@@ -20,15 +20,9 @@ from typing_extensions import override
 
 from pytyr.formalism import ConjunctiveConditionGround, Parser
 from pytyr.planning import SearchStatus, Statistics
-from pytyr.planning.algorithms.astar_eager.lifted import (
-    DefaultEventHandler,
-    EventHandler,
-    Options,
-    find_solution,
-)
 
 # Note: we can easily switch between lifted and ground planning by swapping the submodule,
-# e.g., from pytyr.planning.ground import ..., and from pytyr.planning.algorithms.astar_eager.ground import ...
+# e.g., from pytyr.planning.ground import ..., and from pytyr.planning.ground.deterministic.astar_eager import ...
 # However, some heuristics, like MaxRPGHeuristic might not be available yet.
 from pytyr.planning.lifted import (
     AxiomEvaluator,
@@ -44,12 +38,18 @@ from pytyr.planning.lifted import (
     Task,
 )
 from pytyr.planning.lifted.deterministic import PlanBuilderView
+from pytyr.planning.lifted.deterministic.astar_eager import (
+    DefaultEventHandler,
+    EventHandler,
+    Options,
+    find_solution,
+)
 
 # Lazy Greedy Best-First Search (GBFS) exposes an almost identical interface,
 # although some options and EventHandler events differ slightly.
 # To switch the search algorithm, typically only the import above needs to be changed:
 # import Options, EventHandler, DefaultEventHandler, and find_solution
-# from pytyr.planning.algorithms.gbfs_lazy.lifted instead.
+# from pytyr.planning.lifted.deterministic.gbfs_lazy instead.
 
 
 class CustomHeuristic(Heuristic):

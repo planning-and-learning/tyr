@@ -21,38 +21,50 @@
 #include "pytyr/planning/module.hpp"
 
 #include <nanobind/nanobind.h>
+#include <tyr/planning/axioms/axiom_evaluator.hpp>
 #include <tyr/planning/declarations.hpp>
-#include <tyr/planning/nodes/labeled_node_view.hpp>
 #include <tyr/planning/nodes/node_view.hpp>
+#include <tyr/planning/nodes/nodes.hpp>
 #include <tyr/planning/states/state_repository.hpp>
 #include <urd/python/bindings.hpp>
-#include <yggdrasil/formalism/row_builder.hpp>
-#include <yggdrasil/formalism/row_view.hpp>
+#include <urd/python/owner.hpp>
 
 namespace tyr::planning
 {
 
-/// A search node and a labeled node, as records (S4): their records, builders, and views (a builder's borrowed and owned
-/// view, a record's borrowed and owned view: a node handed out on its own is owned), each borrowed view bound before
-/// the owned one, which lends it.
+/// A search node, as a record (S4): its record, builder, and views (a builder's borrowed and owned view, a record's
+/// borrowed and owned view: a node handed out on its own is owned), each borrowed view bound before the owned one,
+/// which lends it; and the functions that make a node (tyr/planning/nodes/nodes.hpp), as C++ names them.
 template<TaskKind Kind>
 void bind_nodes(nb::module_& m)
 {
+    using namespace nb::literals;
     urd::python::bind_data<Node<Kind>>(m);
     urd::python::bind_builder<Node<Kind>, StateRepository<Kind>>(m);
     urd::python::bind_record_views<Node<Kind>, StateRepository<Kind>>(m);
     urd::python::bind_view<OwnedNodeBuilderView<Kind>>(m);
     urd::python::bind_view<OwnedNodeRecordView<Kind>>(m);
-    // A label's binding being built (a borrowed binding copied), read through the repository of its labeled node.
-    urd::python::bind_view<urd::borrowed_view<ygg::Row<formalism::Action<LiftedTag>>,
-                                              StateRepository<Kind>,
-                                              urd::builder<ygg::Row<formalism::Action<LiftedTag>>, StateRepository<Kind>>>>(m);
-    urd::python::bind_data<LabeledNode<Kind>>(m);
-    urd::python::bind_builder<LabeledNode<Kind>, StateRepository<Kind>>(m);
-    urd::python::bind_record_views<LabeledNode<Kind>, StateRepository<Kind>>(m);
-    urd::python::bind_view<OwnedLabeledNodeBuilderView<Kind>>(m);
-    urd::python::bind_view<OwnedLabeledNodeRecordView<Kind>>(m);
     bind_node_serialization<Kind>();
+
+    m.def(
+        "get_initial_node",
+        [](StateRepository<Kind>& repository, AxiomEvaluator<Kind>& axiom_evaluator) { return tyr::planning::get_initial_node(repository, axiom_evaluator); },
+        "repository"_a,
+        "axiom_evaluator"_a);
+    m.def(
+        "get_node",
+        [](const StateRepository<Kind>& repository, urd::index<State<Kind>> state_index)
+        { return OwnedNodeBuilderView<Kind>(tyr::planning::get_node(repository, state_index), &repository); },
+        "repository"_a,
+        "state_index"_a);
+    m.def(
+        "get_node",
+        [](const StateRepository<Kind>& repository, const urd::data<Node<Kind>>& node)
+        { return OwnedNodeBuilderView<Kind>(tyr::planning::get_node(repository, node), &repository); },
+        "repository"_a,
+        "node"_a);
+    // A node's record through its repository, kept apart from the node: what a search takes as its start node.
+    m.def("packed_node", [](const NodeBuilderView<Kind>& node) { return OwnedNodeRecordView<Kind>(node.pack(), &node.context()); }, "node"_a);
 }
 
 }  // namespace tyr::planning

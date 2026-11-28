@@ -4,6 +4,7 @@ requires = [
     "nanobind-backend>=1.0",
     "pyyggdrasil>=0.14.0,<0.15",
     "pyurd>=0.6.0,<0.7",
+    "pyvefr>=0.5.0,<0.6",
     "pybrokkr>=0.3.1,<0.4",
     "pypddl>=1.15.0,<1.16",
 ]
@@ -24,6 +25,7 @@ dependencies = [
     "nanobind-backend>=1.0",
     "pyyggdrasil>=0.14.0,<0.15",
     "pyurd>=0.6.0,<0.7",
+    "pyvefr>=0.5.0,<0.6",
     "pybrokkr>=0.3.1,<0.4",
     "pypddl>=1.15.0,<1.16",
 ]
@@ -97,10 +99,10 @@ container-engine = "docker"
 # Because --no-isolation also skips scikit-build-core's dynamic build tools,
 # cmake/ninja must be installed here too (manylinux ships cmake but not ninja).
 build-frontend = { name = "build", args = ["--no-isolation"] }
-before-build = "n=0; until python -m pip install --no-cache-dir 'scikit-build-core>=1.0.3,<2' 'cmake>=3.21' 'ninja>=1.5' 'nanobind-backend>=1.0' 'pyyggdrasil>=0.14.0,<0.15' 'pypddl>=1.15.0,<1.16' 'pybrokkr>=0.3.1,<0.4'; do n=$((n+1)); [ $n -ge 30 ] && exit 1; echo 'provider wheels not on the index yet; retrying in 60s'; sleep 60; done"
+before-build = "n=0; until python -m pip install --no-cache-dir 'scikit-build-core>=1.0.3,<2' 'cmake>=3.21' 'ninja>=1.5' 'nanobind-backend>=1.0' 'pyyggdrasil>=0.14.0,<0.15' 'pypddl>=1.15.0,<1.16' 'pybrokkr>=0.3.1,<0.4' 'pyvefr>=0.5.0,<0.6'; do n=$((n+1)); [ $n -ge 30 ] && exit 1; echo 'provider wheels not on the index yet; retrying in 60s'; sleep 60; done"
 
 [tool.cibuildwheel.linux]
-repair-wheel-command = "python -m pyurd.repair --providers pypddl,pyyggdrasil,pyurd_native --dest-dir {dest_dir} {wheel}"
+repair-wheel-command = "python -m pyurd.repair --providers pypddl,pyyggdrasil,pyurd_native,pyvefr --dest-dir {dest_dir} {wheel}"
 
 [tool.cibuildwheel.macos]
-repair-wheel-command = "python -m pyurd.repair --providers pypddl,pyyggdrasil,pyurd_native --require-archs {delocate_archs} --dest-dir {dest_dir} {wheel}"
+repair-wheel-command = "python -m pyurd.repair --providers pypddl,pyyggdrasil,pyurd_native,pyvefr --require-archs {delocate_archs} --dest-dir {dest_dir} {wheel}"

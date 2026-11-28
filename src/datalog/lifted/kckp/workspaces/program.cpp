@@ -34,7 +34,7 @@ void initialize_rule_workspaces(const ConstKCKPWorkspace& const_workspace, RuleW
 
 void initialize_const_rule_workspaces(formalism::ProgramView<LiftedTag> program,
                                       formalism::Repository& program_repository,
-                                      analysis::RuleCompatibilityGraphMap& graphs,
+                                      formalism::analysis::RuleCompatibilityGraphMap& graphs,
                                       ConstRuleWorkspaces& workspaces)
 {
     const auto rules = program.rules();
@@ -47,7 +47,7 @@ void initialize_const_rule_workspaces(formalism::ProgramView<LiftedTag> program,
 
 ConstKCKPWorkspace::ConstKCKPWorkspace(formalism::ProgramView<LiftedTag> program,
                                        formalism::Repository& program_repository,
-                                       analysis::ProgramAnalysis& analysis,
+                                       formalism::analysis::ProgramAnalysis& analysis,
                                        const TaggedFactSets<formalism::StaticTag>& static_fact_sets) :
     assignment_sets(program.predicates<formalism::StaticTag>(),
                     program.functions<formalism::StaticTag>(),
@@ -60,7 +60,7 @@ ConstKCKPWorkspace::ConstKCKPWorkspace(formalism::ProgramView<LiftedTag> program
 
 KCKPWorkspace::KCKPWorkspace(const ConstKCKPWorkspace& const_workspace,
                              formalism::ProgramView<LiftedTag> program,
-                             const analysis::ProgramVariableDomains& domains,
+                             const formalism::analysis::ProgramVariableDomains& domains,
                              const MutableFactSets& fact_sets) :
     assignment_sets(program, domains, fact_sets),
     rules()

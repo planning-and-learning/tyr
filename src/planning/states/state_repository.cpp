@@ -44,6 +44,8 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
+#include "tyr/planning/environments/general/successors/successor_builder.hpp"
+#include "tyr/planning/environments/successors/successor_builder.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_data.hpp"
 #include "tyr/planning/states/state_delta.hpp"
@@ -51,7 +53,6 @@
 #include "tyr/planning/states/storages/policies/policy.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
 #include "tyr/planning/states/successor_hint.hpp"
-#include "tyr/planning/successors/successor_builder.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 

@@ -32,18 +32,12 @@
 namespace tyr::planning
 {
 
-/// Lists of nodes and of labeled nodes: being built or held (their builders) and packed (their records).
+/// Lists of nodes: being built or held (their builders) and packed (their records).
 template<TaskKind Kind>
 using NodeList = urd::Store<urd::sequence<urd::builder<Node<Kind>, StateRepository<Kind>>>>;
 
 template<TaskKind Kind>
 using NodeRecordList = urd::Store<urd::sequence<urd::data<Node<Kind>>>>;
-
-template<TaskKind Kind>
-using LabeledNodeList = urd::Store<urd::sequence<urd::builder<LabeledNode<Kind>, StateRepository<Kind>>>>;
-
-template<TaskKind Kind>
-using LabeledNodeRecordList = urd::Store<urd::sequence<urd::data<LabeledNode<Kind>>>>;
 
 }
 

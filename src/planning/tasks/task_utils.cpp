@@ -17,7 +17,6 @@
 
 #include "tyr/planning/tasks/task_utils.hpp"
 
-#include "tyr/analysis/declarations.hpp"
 #include "tyr/datalog/fact_sets.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"

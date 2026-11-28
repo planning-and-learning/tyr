@@ -5,8 +5,9 @@ once, then choose the backend, suite, and task subset independently.
 
 ```text
 planning/                                  by the component each measures
-  algorithms/astar_eager/astar_blind.cpp   A* with blind heuristic, parallel search
-  algorithms/gbfs_lazy/gbfs.cpp            GBFS with add, FF, or LM-cut heuristic
+  environments/deterministic/algorithms/
+    astar_eager/astar_blind.cpp            A* with blind heuristic, parallel search
+    gbfs_lazy/gbfs.cpp                     GBFS with add, FF, or LM-cut heuristic
   successor_generator.cpp                  Initial-state successors and bindings
   {ground,lifted}/schema_selection.cpp
 support/

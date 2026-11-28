@@ -18,7 +18,6 @@
 #ifndef TYR_PLANNING_TASKS_TASK_UTILS_HPP_
 #define TYR_PLANNING_TASKS_TASK_UTILS_HPP_
 
-#include "tyr/analysis/declarations.hpp"
 #include "tyr/datalog/declarations.hpp"
 #include "tyr/datalog/fact_sets.hpp"
 #include "tyr/datalog/policies/annotation_concepts.hpp"

@@ -18,7 +18,6 @@
 #ifndef TYR_PLANNING_SUCCESSORS_APPLICABILITY_LIFTED_HPP_
 #define TYR_PLANNING_SUCCESSORS_APPLICABILITY_LIFTED_HPP_
 
-#include "tyr/analysis/domains.hpp"
 #include "tyr/formalism/arithmetic_operator_utils.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"

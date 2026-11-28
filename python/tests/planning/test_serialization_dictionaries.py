@@ -19,7 +19,6 @@ from typing_extensions import TypeIs
 
 from pytyr import formalism
 from pytyr.planning import SearchStatus, ground, lifted
-from pytyr.planning.algorithms import brfs
 
 TASKS = Path(__file__).resolve().parents[3] / "tests/support/data/planning/tasks"
 DOMAIN = str(TASKS / "serialization/domain.pddl")
@@ -99,14 +98,18 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
         repository = ground.StateRepository(task)
         evaluator = ground.AxiomEvaluator(task, execution)
         generator = ground.SuccessorGenerator(task, execution)
-        result = brfs.ground.find_solution(task, repository, evaluator, generator, brfs.ground.Options())
+        result = ground.deterministic.brfs.find_solution(
+            task, repository, evaluator, generator, ground.deterministic.brfs.Options()
+        )
         state_type = ground.StateBuilderView
         node_type = ground.NodeBuilderView
     else:
         repository = lifted.StateRepository(task)
         evaluator = lifted.AxiomEvaluator(task, execution)
         generator = lifted.SuccessorGenerator(task, execution)
-        result = brfs.lifted.find_solution(task, repository, evaluator, generator, brfs.lifted.Options())
+        result = lifted.deterministic.brfs.find_solution(
+            task, repository, evaluator, generator, lifted.deterministic.brfs.Options()
+        )
         state_type = lifted.StateBuilderView
         node_type = lifted.NodeBuilderView
     assert result.status == SearchStatus.SOLVED

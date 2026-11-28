@@ -17,8 +17,8 @@
 
 #include "tyr/formalism/planning/planning_task.hpp"
 
-#include "tyr/analysis/domains.hpp"
-#include "tyr/analysis/domains_view.hpp"
+#include "tyr/formalism/planning/analysis/domains.hpp"
+#include "tyr/formalism/planning/analysis/domains_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/fdr_context.hpp"
 #include "tyr/formalism/planning/planning_domain.hpp"

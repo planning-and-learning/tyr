@@ -17,12 +17,12 @@
 
 #include "tyr/datalog/lifted/kckp/assignment_sets.hpp"
 
-#include "tyr/analysis/declarations.hpp"
-#include "tyr/analysis/variable_domain.hpp"
 #include "tyr/datalog/declarations.hpp"
 #include "tyr/datalog/fact_sets.hpp"
 #include "tyr/datalog/lifted/kckp/assignment.hpp"
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/analysis/declarations.hpp"
+#include "tyr/formalism/analysis/variable_domain.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/datalog/program_view.hpp"
@@ -99,7 +99,7 @@ bool update_interval(ygg::ClosedInterval<T>& target, const ygg::ClosedInterval<T
  * PerfectAssignmentHash
  */
 
-PerfectAssignmentHash::PerfectAssignmentHash(const analysis::VariableDomainList& parameter_domains, size_t num_objects) :
+PerfectAssignmentHash::PerfectAssignmentHash(const formalism::analysis::VariableDomainList& parameter_domains, size_t num_objects) :
 
     m_num_objects(num_objects),
     m_remapping(parameter_domains.size() * m_num_objects, 0),
@@ -215,7 +215,7 @@ size_t PerfectAssignmentHash::size() const noexcept { return m_num_assignments; 
 
 template<formalism::FactKind T>
 PredicateAssignmentSet<T>::PredicateAssignmentSet(formalism::PredicateView<T> predicate,
-                                                  const analysis::VariableDomainList& parameter_domains,
+                                                  const formalism::analysis::VariableDomainList& parameter_domains,
                                                   size_t num_objects) :
     m_predicate_index(predicate.index()),
     m_hash(PerfectAssignmentHash(parameter_domains, num_objects)),
@@ -278,7 +278,7 @@ template class PredicateAssignmentSet<formalism::DerivedTag>;
 
 template<formalism::FactKind T>
 PredicateAssignmentSets<T>::PredicateAssignmentSets(formalism::PredicateListView<T> predicates,
-                                                    const analysis::PredicateDomainMap<T>& predicate_domains,
+                                                    const formalism::analysis::PredicateDomainMap<T>& predicate_domains,
                                                     size_t num_objects) :
     m_sets()
 {
@@ -340,7 +340,7 @@ template class PredicateAssignmentSets<formalism::DerivedTag>;
 
 template<formalism::FactKind T>
 FunctionAssignmentSet<T>::FunctionAssignmentSet(formalism::FunctionView<T> function,
-                                                const analysis::VariableDomainList& parameter_domains,
+                                                const formalism::analysis::VariableDomainList& parameter_domains,
                                                 size_t num_objects) :
     m_function_index(function.index()),
     m_hash(PerfectAssignmentHash(parameter_domains, num_objects)),
@@ -421,7 +421,7 @@ template class FunctionAssignmentSet<formalism::FluentTag>;
 
 template<formalism::FactKind T>
 FunctionAssignmentSets<T>::FunctionAssignmentSets(formalism::FunctionListView<T> functions,
-                                                  const analysis::FunctionDomainMap<T>& function_domains,
+                                                  const formalism::analysis::FunctionDomainMap<T>& function_domains,
                                                   size_t num_objects) :
     m_sets()
 {
@@ -498,8 +498,8 @@ template class FunctionAssignmentSets<formalism::FluentTag>;
 template<formalism::FactKind T>
 TaggedAssignmentSets<T>::TaggedAssignmentSets(formalism::PredicateListView<T> predicates,
                                               formalism::FunctionListView<T> functions,
-                                              const analysis::PredicateDomainMap<T>& predicate_domains,
-                                              const analysis::FunctionDomainMap<T>& function_domains,
+                                              const formalism::analysis::PredicateDomainMap<T>& predicate_domains,
+                                              const formalism::analysis::FunctionDomainMap<T>& function_domains,
                                               size_t num_objects) :
     predicate(predicates, predicate_domains, num_objects),
     function(functions, function_domains, num_objects)
@@ -509,8 +509,8 @@ TaggedAssignmentSets<T>::TaggedAssignmentSets(formalism::PredicateListView<T> pr
 template<formalism::FactKind T>
 TaggedAssignmentSets<T>::TaggedAssignmentSets(formalism::PredicateListView<T> predicates,
                                               formalism::FunctionListView<T> functions,
-                                              const analysis::PredicateDomainMap<T>& predicate_domains,
-                                              const analysis::FunctionDomainMap<T>& function_domains,
+                                              const formalism::analysis::PredicateDomainMap<T>& predicate_domains,
+                                              const formalism::analysis::FunctionDomainMap<T>& function_domains,
                                               size_t num_objects,
                                               const TaggedFactSets<T>& fact_sets) :
     TaggedAssignmentSets(predicates, functions, predicate_domains, function_domains, num_objects)
@@ -518,13 +518,13 @@ TaggedAssignmentSets<T>::TaggedAssignmentSets(formalism::PredicateListView<T> pr
 
 template<formalism::FactKind T>
 TaggedAssignmentSets<T>::TaggedAssignmentSets(formalism::ProgramView<LiftedTag> program,
-                                              const analysis::ProgramVariableDomains& domains,
+                                              const formalism::analysis::ProgramVariableDomains& domains,
                                               const TaggedFactSets<T>& fact_sets) :
-    predicate(program.template predicates<T>(), analysis::get_predicate_domains<T>(domains), program.objects().size()),
+    predicate(program.template predicates<T>(), formalism::analysis::get_predicate_domains<T>(domains), program.objects().size()),
     function()
 {
     if constexpr (has_function_facts<T>)
-        function = FunctionAssignmentSets<T>(program.template functions<T>(), analysis::get_function_domains<T>(domains), program.objects().size());
+        function = FunctionAssignmentSets<T>(program.template functions<T>(), formalism::analysis::get_function_domains<T>(domains), program.objects().size());
     insert(fact_sets);
 }
 
@@ -553,7 +553,7 @@ template struct TaggedAssignmentSets<formalism::StaticTag>;
 template struct TaggedAssignmentSets<formalism::FluentTag>;
 // Derived facts have no function: only the members that do not build function sets.
 template TaggedAssignmentSets<formalism::DerivedTag>::TaggedAssignmentSets(formalism::ProgramView<LiftedTag>,
-                                                                           const analysis::ProgramVariableDomains&,
+                                                                           const formalism::analysis::ProgramVariableDomains&,
                                                                            const TaggedFactSets<formalism::DerivedTag>&);
 template void TaggedAssignmentSets<formalism::DerivedTag>::insert(const TaggedFactSets<formalism::DerivedTag>&);
 template void TaggedAssignmentSets<formalism::DerivedTag>::reset() noexcept;
@@ -563,7 +563,7 @@ template void TaggedAssignmentSets<formalism::DerivedTag>::reset() noexcept;
  */
 
 MutableAssignmentSets::MutableAssignmentSets(formalism::ProgramView<LiftedTag> program,
-                                             const analysis::ProgramVariableDomains& domains,
+                                             const formalism::analysis::ProgramVariableDomains& domains,
                                              const MutableFactSets& fact_sets)
 {
     boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F)

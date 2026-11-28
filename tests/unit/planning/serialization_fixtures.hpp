@@ -1,8 +1,8 @@
 #ifndef TYR_TESTS_UNIT_PLANNING_SERIALIZATION_FIXTURES_HPP_
 #define TYR_TESTS_UNIT_PLANNING_SERIALIZATION_FIXTURES_HPP_
 
+#include "planning/environments/deterministic/successors/successor_compositions.hpp"
 #include "planning/parser.hpp"
-#include "planning/successors/successor_compositions.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
@@ -14,13 +14,12 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
-#include "tyr/planning/plans/plan_view.hpp"
 #include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/successors/ground/successor_generator.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
-#include "tyr/planning/successors/successors.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 #include "yggdrasil/serialization/dictionaries.hpp"

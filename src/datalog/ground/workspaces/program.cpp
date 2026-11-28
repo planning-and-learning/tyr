@@ -63,7 +63,7 @@ ConstProgramWorkspace<GroundTag>::ConstProgramWorkspace(formalism::ProgramView<G
           program.template fterm_values<formalism::StaticTag>(),
           program.context()),
     dependencies(program),
-    strata(analysis::compute_rule_stratification(program))
+    strata(formalism::analysis::compute_rule_stratification(program))
 {
     auto mutable_fact_sets = MutableFactSets(program, program.context());
     insert_program_facts(mutable_fact_sets, program);

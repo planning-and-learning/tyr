@@ -2,20 +2,22 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
-#include "tyr/planning/nodes/labeled_node_view.hpp"
-#include "tyr/planning/nodes/node_concepts.hpp"
+#include "tyr/planning/environments/deterministic/nodes/labeled_node_concepts.hpp"
+#include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/deterministic/successors/successors.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
-#include "tyr/planning/successors/successors.hpp"
+#include "tyr/planning/successors/transition_label.hpp"
 
 #include <type_traits>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
 
-// The successors the benchmarks time, composed from a generator and tyr/planning/successors.hpp as a caller does.
+// The successors the benchmarks time, composed from a generator and
+// tyr/planning/environments/deterministic/successors/successors.hpp as a caller does.
 namespace tyr::benchmarks
 {
 

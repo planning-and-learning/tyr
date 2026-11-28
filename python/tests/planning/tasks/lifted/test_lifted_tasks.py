@@ -36,10 +36,12 @@ def test_lifted_tasks_of_one_formalism_task_write_into_their_own_layers() -> Non
     # The successor of each transition, generated and registered (a borrowed binding is valid only during its callback).
     successors: list[Node] = []
 
-    def visit(_transition: planning.lifted.TransitionLabel, successor_state: planning.lifted.SuccessorState) -> bool:
-        planning.lifted.find_successor(state_repository, initial, successor_state)
-        planning.lifted.extend_successor(axiom_evaluator, initial, successor_state)
-        successors.append(planning.lifted.register_successor(state_repository, initial, successor_state))
+    def visit(
+        _transition: planning.lifted.TransitionLabel, successor_state: planning.lifted.deterministic.SuccessorState
+    ) -> bool:
+        planning.lifted.deterministic.find_successor(state_repository, initial, successor_state)
+        planning.lifted.deterministic.extend_successor(axiom_evaluator, initial, successor_state)
+        successors.append(planning.lifted.deterministic.register_successor(state_repository, initial, successor_state))
         return True
 
     planning.lifted.deterministic.for_each_successor(successor_generator, initial, visit)

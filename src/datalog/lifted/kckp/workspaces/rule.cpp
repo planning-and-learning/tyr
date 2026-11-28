@@ -31,7 +31,7 @@ namespace tyr::datalog
 ConstRuleWorkspace<LiftedTag>::ConstRuleWorkspace(formalism::RuleView<LiftedTag> rule_,
                                                   formalism::Builder& builder,
                                                   formalism::Repository& repository,
-                                                  kckp::Graph compatibility_graph) :
+                                                  vefr::kckp::Graph compatibility_graph) :
     rule(rule_),
     nullary_condition(create_ground_nullary_conjunctive_condition(get_rule().body(), builder, repository).first),
     unary_overapproximation_condition(create_overapproximation_conjunctive_condition(1, get_rule().body(), builder, repository).first),

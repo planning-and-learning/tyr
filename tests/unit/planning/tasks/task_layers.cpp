@@ -15,8 +15,8 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "planning/environments/deterministic/successors/successor_compositions.hpp"
 #include "planning/parser.hpp"
-#include "planning/successors/successor_compositions.hpp"
 #include "tyr/formalism/planning/fdr_context.hpp"
 #include "tyr/formalism/planning/parser.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -24,7 +24,6 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
-#include "tyr/planning/successors/successors.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
 #include <filesystem>

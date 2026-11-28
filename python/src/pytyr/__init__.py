@@ -10,6 +10,7 @@ from pathlib import Path
 # Load native dependency packages before this package loads native extensions.
 _import_module("pypddl")
 _import_module("pyyggdrasil")
+_import_module("pyvefr")
 
 from pytyr import (
     datalog as datalog,

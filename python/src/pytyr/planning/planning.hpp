@@ -20,15 +20,13 @@
 
 #include "pytyr/formalism/conversions.hpp"
 #include "pytyr/module.hpp"
-#include "pytyr/planning/algorithms/search_result.hpp"
-#include "pytyr/planning/algorithms/strategies/goal.hpp"
-#include "pytyr/planning/algorithms/strategies/pruning.hpp"
 #include "pytyr/planning/axioms/axiom_evaluator.hpp"
 #include "pytyr/planning/heuristics/heuristics.hpp"
 #include "pytyr/planning/module.hpp"
 #include "pytyr/planning/nodes/nodes.hpp"
-#include "pytyr/planning/plans/plans.hpp"
 #include "pytyr/planning/states/states.hpp"
+#include "pytyr/planning/strategies/goal.hpp"
+#include "pytyr/planning/strategies/pruning.hpp"
 #include "pytyr/planning/successors/successor_generator.hpp"
 #include "pytyr/planning/successors/successors.hpp"
 
@@ -40,28 +38,26 @@
 #include <nanobind/stl/shared_ptr.h>
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/vector.h>
-#include <tyr/planning/algorithms/astar_eager.hpp>
-#include <tyr/planning/algorithms/astar_eager/event_handler.hpp>
-#include <tyr/planning/algorithms/brfs.hpp>
-#include <tyr/planning/algorithms/brfs/event_handler.hpp>
-#include <tyr/planning/algorithms/gbfs_lazy.hpp>
-#include <tyr/planning/algorithms/gbfs_lazy/event_handler.hpp>
-#include <tyr/planning/algorithms/iw.hpp>
-#include <tyr/planning/algorithms/iw/novelty_table.hpp>
-#include <tyr/planning/algorithms/iw/pruning_strategy.hpp>
-#include <tyr/planning/algorithms/search_space/search_node.hpp>
-#include <tyr/planning/algorithms/serialized.hpp>
-#include <tyr/planning/algorithms/serialized/event_handler.hpp>
-#include <tyr/planning/algorithms/serialized/statistics.hpp>
-#include <tyr/planning/algorithms/siw.hpp>
-#include <tyr/planning/algorithms/siw/event_handler.hpp>
-#include <tyr/planning/algorithms/siw/statistics.hpp>
-#include <tyr/planning/algorithms/state_routing/dist_hash.hpp>
-#include <tyr/planning/algorithms/statistics.hpp>
-#include <tyr/planning/algorithms/strategies/goal.hpp>
-#include <tyr/planning/algorithms/strategies/pruning.hpp>
 #include <tyr/planning/axioms/axiom_evaluator.hpp>
 #include <tyr/planning/declarations.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/astar_eager.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/astar_eager/event_handler.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/brfs.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/brfs/event_handler.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/gbfs_lazy.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/gbfs_lazy/event_handler.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/iw.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/iw/novelty_table.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/iw/pruning_strategy.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/search_space/search_node.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/serialized.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/serialized/event_handler.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/serialized/statistics.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/siw.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/siw/event_handler.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/siw/statistics.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/statistics.hpp>
 #include <tyr/planning/heuristics/lmcut.hpp>
 #include <tyr/planning/heuristics/rpg_add.hpp>
 #include <tyr/planning/heuristics/rpg_ff.hpp>
@@ -70,6 +66,8 @@
 #include <tyr/planning/states/state_repository.hpp>
 #include <tyr/planning/states/storages/policies/policy.hpp>
 #include <tyr/planning/states/worker_state_index.hpp>
+#include <tyr/planning/strategies/goal.hpp>
+#include <tyr/planning/strategies/pruning.hpp>
 #include <tyr/planning/tasks/ground/task.hpp>
 #include <tyr/planning/tasks/lifted/task.hpp>
 #include <tyr/planning/tasks/task.hpp>
@@ -84,7 +82,7 @@
 namespace tyr::planning
 {
 
-/// The classes bound identically for both task kinds.
+/// The classes bound identically for both task kinds that are no environment's own.
 template<TaskKind Kind>
 void bind_kind_definitions(nb::module_& m)
 {
@@ -94,7 +92,6 @@ void bind_kind_definitions(nb::module_& m)
     bind_axiom_evaluator<Kind>(m, "AxiomEvaluator");
     bind_state_repository<Kind>(m, "StateRepository");
     bind_successor_generator<Kind>(m, "SuccessorGenerator");
-    bind_search_result<Kind>(m, "SearchResult");
     bind_goal_strategy<Kind>(m, "GoalStrategy");
     bind_conjunctive_goal_strategy<Kind>(m, "ConjunctiveGoalStrategy");
     bind_exhaustive_goal_strategy<Kind>(m, "ExhaustiveGoalStrategy");

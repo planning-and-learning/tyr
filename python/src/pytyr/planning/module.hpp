@@ -23,6 +23,9 @@
 
 #include <nanobind/nanobind.h>
 #include <nanobind/trampoline.h>
+// A view handed to Python keeps its context alive through this caster: every source of the planning bindings sees
+// it here, so that no source returns a view without it.
+#include <urd/python/owner.hpp>
 
 namespace nb = nanobind;
 
@@ -38,9 +41,13 @@ extern void bind_module_definitions(nb::module_& m);
 template<TaskKind Kind>
 void bind_state_serialization();
 
-/// Of the node and labeled node views.
+/// Of the node views.
 template<TaskKind Kind>
 void bind_node_serialization();
+
+/// Of the labeled node views.
+template<TaskKind Kind>
+void bind_labeled_node_serialization();
 
 /// Of the plan views.
 template<TaskKind Kind>

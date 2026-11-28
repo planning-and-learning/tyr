@@ -1,4 +1,4 @@
-set(SUBDIRECTORIES "algorithms" "analysis" "buffer" "common" "formalism" "datalog" "planning" "serialization")
+set(SUBDIRECTORIES "buffer" "common" "formalism" "datalog" "planning" "serialization")
 
 set(TYR_SRC_FILES "")
 set(TYR_PRIVATE_HEADER_FILES "")
@@ -19,15 +19,11 @@ endforeach()
 
 add_library(
     core SHARED ${TYR_PRIVATE_HEADER_FILES} ${TYR_PUBLIC_HEADER_FILES}
-    algorithms/kckp/graphs.cpp
-    algorithms/kckp/kckp.cpp
-    algorithms/kckp/delta_kckp.cpp
-
-    analysis/listeners.cpp
-    analysis/program_domains.cpp
-    analysis/stratification.cpp
-    analysis/task_domains.cpp
-    analysis/domains_translation.cpp
+    formalism/datalog/analysis/listeners.cpp
+    formalism/datalog/analysis/program_domains.cpp
+    formalism/datalog/analysis/stratification.cpp
+    formalism/planning/analysis/task_domains.cpp
+    formalism/planning/analysis/domains_translation.cpp
 
     formalism/formatter.cpp
     formalism/grounder.cpp
@@ -108,22 +104,27 @@ add_library(
     planning/programs/ground/axiom.cpp
     planning/programs/ground/rpg.cpp
 
-    planning/algorithms/astar_eager.cpp
-    planning/algorithms/astar_eager/event_handler.cpp
-    planning/algorithms/brfs.cpp
-    planning/algorithms/brfs/event_handler.cpp
-    planning/algorithms/gbfs_lazy.cpp
-    planning/algorithms/gbfs_lazy/event_handler.cpp
-    planning/algorithms/iw.cpp
-    planning/algorithms/utils.cpp
+    planning/environments/deterministic/algorithms/astar_eager.cpp
+    planning/environments/deterministic/algorithms/astar_eager/event_handler.cpp
+    planning/environments/deterministic/algorithms/brfs.cpp
+    planning/environments/deterministic/algorithms/brfs/event_handler.cpp
+    planning/environments/deterministic/algorithms/gbfs_lazy.cpp
+    planning/environments/deterministic/algorithms/gbfs_lazy/event_handler.cpp
+    planning/environments/deterministic/algorithms/iw.cpp
+    planning/environments/deterministic/algorithms/utils.cpp
 
-    planning/algorithms/state_routing/dist_hash.cpp
+    planning/environments/deterministic/algorithms/state_routing/dist_hash.cpp
 
     planning/successors/applicability.cpp
     planning/successors/applicability_lifted.cpp
     planning/successors/action_executor.cpp
     planning/tasks/task.cpp
-    planning/successors/successors.cpp
+    planning/successors/transition_label.cpp
+    planning/nodes/nodes.cpp
+    planning/environments/successors/successors.cpp
+    planning/environments/deterministic/successors/successors.cpp
+    planning/environments/deterministic/nodes/nodes.cpp
+    planning/environments/deterministic/plans/plans.cpp
     planning/tasks/task_utils.cpp
 )
 add_library(tyr::core ALIAS core)
@@ -135,8 +136,6 @@ brokkr_unity_directories(
     core
     ENABLED ${TYR_UNITY_BUILD}
     DIRECTORIES
-        algorithms/kckp
-        analysis
         datalog
         datalog/ground/workspaces
         datalog/lifted
@@ -146,9 +145,11 @@ brokkr_unity_directories(
         datalog/policies
         formalism
         formalism/datalog
+        formalism/datalog/analysis
+        formalism/planning/analysis
         formalism/planning/invariants
         planning
-        planning/algorithms
+        planning/environments/deterministic/algorithms
         planning/axioms/ground
         planning/heuristics
         planning/programs/ground
@@ -224,6 +225,7 @@ target_link_libraries(
     core
     PUBLIC
         yggdrasil::yggdrasil
+        vefr::vefr
         TBB::tbb
         fmt::fmt-header-only
         gtl::gtl

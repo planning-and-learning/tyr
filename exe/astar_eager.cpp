@@ -17,8 +17,8 @@
 
 #include "search_cli.hpp"
 
-#include <tyr/planning/algorithms/astar_eager.hpp>
-#include <tyr/planning/algorithms/astar_eager/event_handler.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/astar_eager.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/astar_eager/event_handler.hpp>
 
 int main(int argc, char** argv)
 try

@@ -122,12 +122,12 @@ deterministic.require(successor_generator)
 labeled_successor_nodes = []
 
 
-def visit_interned(transition: lifted.TransitionLabel, successor_state: lifted.SuccessorState) -> bool:
-    lifted.find_successor(state_repository, initial_node, successor_state)  # the lookup
-    lifted.extend_successor(axiom_evaluator, initial_node, successor_state)  # the axiom step, unless it was found
-    node = lifted.register_successor(state_repository, initial_node, successor_state)  # interning
+def visit_interned(transition: lifted.TransitionLabel, successor_state: deterministic.SuccessorState) -> bool:
+    deterministic.find_successor(state_repository, initial_node, successor_state)  # the lookup
+    deterministic.extend_successor(axiom_evaluator, initial_node, successor_state)  # the axiom step, unless found
+    node = deterministic.register_successor(state_repository, initial_node, successor_state)  # interning
     label = lifted.intern_action_binding(successor_generator, transition.binding)
-    labeled_successor_nodes.append(lifted.LabeledNodeBuilder(label=label, node=node).view(state_repository))
+    labeled_successor_nodes.append(deterministic.LabeledNodeBuilder(label=label, node=node).view(state_repository))
     return True  # False stops
 
 
@@ -137,9 +137,9 @@ deterministic.for_each_successor(successor_generator, initial_node, visit_intern
 metrics = []
 
 
-def visit(transition: lifted.TransitionLabel, successor_state: lifted.SuccessorState) -> bool:
-    lifted.extend_successor(axiom_evaluator, initial_node, successor_state)
-    node = lifted.successor_node(initial_node, successor_state)
+def visit(transition: lifted.TransitionLabel, successor_state: deterministic.SuccessorState) -> bool:
+    deterministic.extend_successor(axiom_evaluator, initial_node, successor_state)
+    node = deterministic.successor_node(initial_node, successor_state)
     metrics.append(node.metric())
     return True
 
@@ -338,6 +338,7 @@ for_each_successor<NondeterministicTag>(successor_generator, initial_node, visit
 Tyr consumes native dependencies from Python packages:
 
 - `pyyggdrasil >= 0.14.0, < 0.15` for shared third-party native dependencies.
+- `pyvefr >= 0.5.0, < 0.6` for vefr's graph algorithms (k-clique enumeration in k-partite graphs).
 - `pypddl >= 1.15.0, < 1.16` for Loki's PDDL parser library, headers, and CMake package.
 - `pypddl-datasets >= 0.0.22, < 0.1` for the PDDL benchmark data used by the C++ tests and benchmarks (resolved from its cache at CMake configure time).
 
@@ -352,7 +353,7 @@ Install Tyr's native dependency providers into the active Python environment,
 then configure CMake with their native prefixes:
 
 ```console
-python -m pip install 'pyyggdrasil>=0.14.0,<0.15' 'pybrokkr>=0.3.1,<0.4' 'pypddl>=1.15.0,<1.16' 'pypddl-datasets>=0.0.22,<0.1'
+python -m pip install 'pyyggdrasil>=0.14.0,<0.15' 'pyvefr>=0.5.0,<0.6' 'pybrokkr>=0.3.1,<0.4' 'pypddl>=1.15.0,<1.16' 'pypddl-datasets>=0.0.22,<0.1'
 
 cmake -S . -B build \
   -DPython_EXECUTABLE="$(python -c 'import sys; print(sys.executable)')"

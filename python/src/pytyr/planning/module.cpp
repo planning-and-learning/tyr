@@ -17,19 +17,14 @@
 
 #include "module.hpp"
 
-#include "algorithms/astar_eager/module.hpp"
-#include "algorithms/brfs/module.hpp"
-#include "algorithms/gbfs_lazy/module.hpp"
-#include "algorithms/iw/module.hpp"
-#include "algorithms/siw/module.hpp"
 #include "pytyr/module.hpp"
 #include "pytyr/planning/ground/module.hpp"
 #include "pytyr/planning/lifted/module.hpp"
 #include "tyr/formalism/repository.hpp"
-#include "tyr/planning/algorithms/astar_eager.hpp"
-#include "tyr/planning/algorithms/search_budget.hpp"
-#include "tyr/planning/algorithms/utils.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/astar_eager.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/search_budget.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/storages/temporal_parts.hpp"
@@ -141,21 +136,6 @@ void bind_module_definitions(nb::module_& m)
 
     auto lifted_module = m.def_submodule("lifted");
     bind_lifted_module_definitions(lifted_module);
-
-    auto algorithms_module = m.def_submodule("algorithms");
-    const auto bind_algorithm = [&](const char* name, auto bind_ground, auto bind_lifted)
-    {
-        auto algorithm_module = algorithms_module.def_submodule(name);
-        auto ground = algorithm_module.def_submodule("ground");
-        bind_ground(ground);
-        auto lifted = algorithm_module.def_submodule("lifted");
-        bind_lifted(lifted);
-    };
-    bind_algorithm("astar_eager", astar_eager::bind_ground_module_definitions, astar_eager::bind_lifted_module_definitions);
-    bind_algorithm("brfs", brfs::bind_ground_module_definitions, brfs::bind_lifted_module_definitions);
-    bind_algorithm("gbfs_lazy", gbfs_lazy::bind_ground_module_definitions, gbfs_lazy::bind_lifted_module_definitions);
-    bind_algorithm("iw", iw::bind_ground_module_definitions, iw::bind_lifted_module_definitions);
-    bind_algorithm("siw", siw::bind_ground_module_definitions, siw::bind_lifted_module_definitions);
 
     /**
      * Statistics

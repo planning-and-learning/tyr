@@ -15,22 +15,21 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "planning/environments/deterministic/successors/successor_compositions.hpp"
 #include "planning/parser.hpp"
-#include "planning/successors/successor_compositions.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/planning/parser.hpp"
-#include "tyr/planning/algorithms/iw.hpp"
-#include "tyr/planning/algorithms/iw/event_handler.hpp"
-#include "tyr/planning/algorithms/strategies/goal.hpp"
-#include "tyr/planning/algorithms/strategies/pruning.hpp"
-#include "tyr/planning/algorithms/utils.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/iw.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/iw/event_handler.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/heuristics/blind.hpp"
 #include "tyr/planning/heuristics/goal_count.hpp"
+#include "tyr/planning/strategies/goal.hpp"
+#include "tyr/planning/strategies/pruning.hpp"
 #include "tyr/planning/successors/ground/successor_generator.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
-#include "tyr/planning/successors/successors.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 

@@ -26,6 +26,7 @@
 #include "tyr/datalog/lifted/kckp/static_extensions.hpp"
 #include "tyr/datalog/solver.hpp"
 #include "tyr/formalism/grounding_context.hpp"
+#include "tyr/formalism/planning/analysis/variable_domains.hpp"
 #include "tyr/formalism/planning/grounder.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"

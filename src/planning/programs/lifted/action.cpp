@@ -190,8 +190,8 @@ auto create_action_datalog_program(const formalism::PlanningTask<LiftedTag>& pla
 ApplicableActionProgram::SchemaProgram::SchemaProgram(formalism::ProgramView<LiftedTag> program_) :
     program(program_),
     inputs(),
-    strata(analysis::compute_rule_stratification(program)),
-    listeners(analysis::compute_listeners(strata, program.context()))
+    strata(formalism::analysis::compute_rule_stratification(program)),
+    listeners(formalism::analysis::compute_listeners(strata, program.context()))
 {
     const auto rules = program.rules();
     const auto reads_predicate = [&]<typename F>(formalism::PredicateView<F> predicate)

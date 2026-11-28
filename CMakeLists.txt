@@ -149,10 +149,12 @@ add_definitions(-DROOT_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
 set(TYR_YGGDRASIL_REQUIRED_VERSION 0.14.0)
 set(TYR_LOKI_REQUIRED_VERSION 1.15.0)
+set(TYR_VEFR_REQUIRED_VERSION 0.5.0)
 
 brokkr_find_python_native_prefix(pyurd URD_PREFIX)
 brokkr_find_python_native_prefix(pyurd_native URD_NATIVE_PREFIX)
 brokkr_find_python_native_prefix(pyyggdrasil YGGDRASIL_NATIVE_PREFIX)
+brokkr_find_python_native_prefix(pyvefr VEFR_NATIVE_PREFIX)
 
 find_package(
     yggdrasil ${TYR_YGGDRASIL_REQUIRED_VERSION}
@@ -164,14 +166,19 @@ if(yggdrasil_FOUND)
     message(STATUS "Found yggdrasil: ${yggdrasil_DIR} (found version ${yggdrasil_VERSION})")
 endif()
 
+find_package(vefr ${TYR_VEFR_REQUIRED_VERSION} CONFIG REQUIRED PATHS ${CMAKE_PREFIX_PATH} NO_DEFAULT_PATH)
+message(STATUS "Found vefr: ${vefr_DIR} (found version ${vefr_VERSION})")
+
 brokkr_find_python_native_prefix(pypddl LOKI_NATIVE_PREFIX)
 brokkr_register_native_dependency_prefix("${YGGDRASIL_NATIVE_PREFIX}")
 brokkr_register_native_dependency_prefix("${URD_PREFIX}")
 brokkr_register_native_dependency_prefix("${URD_NATIVE_PREFIX}")
+brokkr_register_native_dependency_prefix("${VEFR_NATIVE_PREFIX}")
 brokkr_register_native_dependency_prefix("${LOKI_NATIVE_PREFIX}")
 brokkr_register_python_native_runtime_prefix("pypddl/native" "${LOKI_NATIVE_PREFIX}")
 brokkr_register_python_native_runtime_prefix("pyyggdrasil" "${YGGDRASIL_NATIVE_PREFIX}")
 brokkr_register_python_native_runtime_prefix("pyurd_native" "${URD_NATIVE_PREFIX}")
+brokkr_register_python_native_runtime_prefix("pyvefr/native" "${VEFR_NATIVE_PREFIX}")
 
 find_package(argparse CONFIG REQUIRED PATHS ${CMAKE_PREFIX_PATH} NO_DEFAULT_PATH)
 if(argparse_FOUND)

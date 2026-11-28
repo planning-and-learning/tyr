@@ -32,8 +32,8 @@
 #include <tyr/formalism/planning/formatter.hpp>
 #include <tyr/formalism/planning/parser.hpp>
 #include <tyr/formalism/repository.hpp>
-#include <tyr/planning/algorithms/utils.hpp>
 #include <tyr/planning/axioms/axiom_evaluator.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/utils.hpp>
 #include <tyr/planning/heuristics/blind.hpp>
 #include <tyr/planning/heuristics/goal_count.hpp>
 #include <tyr/planning/heuristics/heuristic.hpp>

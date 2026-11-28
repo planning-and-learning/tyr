@@ -49,7 +49,6 @@
 #include <yggdrasil/formalism/row_view.hpp>
 //
 
-#include "tyr/analysis/domains.hpp"
 #include "tyr/datalog/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/grounder.hpp"

@@ -17,9 +17,9 @@
 
 #include "bindings.hpp"
 #include "pytyr/module.hpp"
-#include "tyr/analysis/domains_view.hpp"
 #include "tyr/formalism/function_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
+#include "tyr/formalism/planning/analysis/domains_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -39,7 +39,7 @@ namespace
 template<typename C>
 void bind_variable_domain_view(nb::module_& m, const char* name)
 {
-    using T = tyr::analysis::VariableDomainView<C>;
+    using T = tyr::formalism::analysis::VariableDomainView<C>;
 
     auto cls = nb::class_<T>(m, name)  //
                    .def_ro("objects", &T::objects);
@@ -49,7 +49,7 @@ void bind_variable_domain_view(nb::module_& m, const char* name)
 template<typename Element, typename C>
 void bind_simple_scoped_domain_view(nb::module_& m, const char* name)
 {
-    using T = tyr::analysis::SimpleScopedDomainView<Element, C>;
+    using T = tyr::formalism::analysis::SimpleScopedDomainView<Element, C>;
 
     auto cls = nb::class_<T>(m, name)  //
                    .def_ro("element", &T::element)
@@ -60,7 +60,7 @@ void bind_simple_scoped_domain_view(nb::module_& m, const char* name)
 template<typename C>
 void bind_conditional_effect_domain_view(nb::module_& m, const char* name)
 {
-    using T = tyr::analysis::ConditionalEffectDomainView<C>;
+    using T = tyr::formalism::analysis::ConditionalEffectDomainView<C>;
 
     auto cls = nb::class_<T>(m, name)
                    .def_ro("element", &T::element)
@@ -72,7 +72,7 @@ void bind_conditional_effect_domain_view(nb::module_& m, const char* name)
 template<typename C>
 void bind_action_domain_view(nb::module_& m, const char* name)
 {
-    using T = tyr::analysis::ActionDomainView<C>;
+    using T = tyr::formalism::analysis::ActionDomainView<C>;
 
     auto cls = nb::class_<T>(m, name)
                    .def_ro("element", &T::element)
@@ -83,7 +83,7 @@ void bind_action_domain_view(nb::module_& m, const char* name)
 
 void bind_task_variable_domains_view(nb::module_& m, const char* name)
 {
-    using T = tyr::analysis::TaskVariableDomainsView;
+    using T = tyr::formalism::analysis::TaskVariableDomainsView;
 
     auto cls = nb::class_<T>(m, name)  //
                    .def_ro("static_predicate_domains", &T::static_predicate_domains)

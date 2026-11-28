@@ -18,14 +18,14 @@
 #ifndef TYR_DATALOG_LIFTED_SCHEDULER_HPP_
 #define TYR_DATALOG_LIFTED_SCHEDULER_HPP_
 
-#include "tyr/analysis/listeners.hpp"
-#include "tyr/analysis/stratification.hpp"
 #include "tyr/datalog/cost_buckets.hpp"
 #include "tyr/datalog/declarations.hpp"
 #include "tyr/datalog/policies/annotation_concepts.hpp"
 #include "tyr/datalog/policies/cost_concepts.hpp"
 #include "tyr/datalog/policies/termination_concepts.hpp"
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/datalog/analysis/listeners.hpp"
+#include "tyr/formalism/datalog/analysis/stratification.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 
@@ -50,8 +50,8 @@ namespace tyr::datalog
 class TypedRuleSchedulerStratum
 {
 public:
-    TypedRuleSchedulerStratum(const analysis::RuleStratum<LiftedTag>& rules,
-                              const analysis::TypedListenerStratum& listeners,
+    TypedRuleSchedulerStratum(const formalism::analysis::RuleStratum<LiftedTag>& rules,
+                              const formalism::analysis::TypedListenerStratum& listeners,
                               const formalism::Repository& context,
                               formalism::ProgramView<LiftedTag> program);
 
@@ -81,8 +81,8 @@ public:
 private:
     void rebuild_sorted_active_rules();
 
-    const analysis::RuleStratum<LiftedTag>* m_rules;
-    const analysis::TypedListenerStratum* m_listeners;
+    const formalism::analysis::RuleStratum<LiftedTag>* m_rules;
+    const formalism::analysis::TypedListenerStratum* m_listeners;
     const formalism::Repository* m_context;
 
     /// The predicates of kind F with a fact committed in the iteration.
@@ -100,8 +100,8 @@ template<>
 class Scheduler<LiftedTag>
 {
 public:
-    Scheduler(const analysis::RuleStratum<LiftedTag>& rules,
-              const analysis::ListenerStratum& listeners,
+    Scheduler(const formalism::analysis::RuleStratum<LiftedTag>& rules,
+              const formalism::analysis::ListenerStratum& listeners,
               const formalism::Repository& context,
               formalism::ProgramView<LiftedTag> program);
 
@@ -156,8 +156,8 @@ private:
     TypedRuleSchedulerStratum predicate_rules;
 };
 
-urd::Store<urd::sequence<Scheduler<LiftedTag>>> create_schedulers(const analysis::RuleStrata<LiftedTag>& rules,
-                                                                  const analysis::ListenerStrata& listeners,
+urd::Store<urd::sequence<Scheduler<LiftedTag>>> create_schedulers(const formalism::analysis::RuleStrata<LiftedTag>& rules,
+                                                                  const formalism::analysis::ListenerStrata& listeners,
                                                                   const formalism::Repository& context,
                                                                   formalism::ProgramView<LiftedTag> program);
 

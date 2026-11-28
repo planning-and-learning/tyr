@@ -19,12 +19,15 @@
 
 #include "pytyr/planning/module.hpp"
 
-#include <concepts>
 #include <nanobind/nanobind.h>
 #include <tyr/planning/declarations.hpp>
 #include <tyr/planning/states/state_repository.hpp>
-#include <tyr/planning/successors/successor_view.hpp>
+#include <tyr/planning/successors/transition_builder.hpp>
+#include <tyr/planning/successors/transition_view.hpp>
 #include <urd/python/bindings.hpp>
+#include <urd/python/owner.hpp>
+#include <yggdrasil/formalism/row_builder.hpp>
+#include <yggdrasil/formalism/row_view.hpp>
 
 namespace tyr::planning
 {
@@ -35,31 +38,13 @@ template<TaskKind Kind>
 void bind_successors(nb::module_& m)
 {
     using Repository = StateRepository<Kind>;
+    // A label's binding being built (a borrowed binding copied), read through the repository of its label.
+    urd::python::bind_view<
+        urd::borrowed_view<ygg::Row<formalism::Action<LiftedTag>>, Repository, urd::builder<ygg::Row<formalism::Action<LiftedTag>>, Repository>>>(m);
     urd::python::bind_builder<Transition, Repository>(m);
     urd::python::bind_view<urd::index_view<Transition, Repository>>(m);
     urd::python::bind_record_views<Transition, Repository>(m);
     bind_successor_serialization<Kind>();
-}
-
-/// A successor of environment E and its parts (its outcome nodes, and in the general environment its distributions), as
-/// records (S4), bound into that environment's submodule: their records, builders and views, each borrowed view bound
-/// before the owned one, which lends it.
-template<NatureEnvironment E, TaskKind Kind>
-void bind_environment_successors(nb::module_& m)
-{
-    using Repository = StateRepository<Kind>;
-    urd::python::bind_record<OutcomeNode<E, Kind>, Repository>(m);
-    urd::python::bind_record_views<OutcomeNode<E, Kind>, Repository>(m);
-    if constexpr (std::same_as<E, GeneralTag>)
-    {
-        urd::python::bind_record<Distribution<Kind>, Repository>(m);
-        urd::python::bind_record_views<Distribution<Kind>, Repository>(m);
-    }
-    urd::python::bind_record<Successor<E, Kind>, Repository>(m);
-    urd::python::bind_record_views<Successor<E, Kind>, Repository>(m);
-    urd::python::bind_view<OwnedSuccessorBuilderView<E, Kind>>(m);
-    urd::python::bind_view<OwnedSuccessorRecordView<E, Kind>>(m);
-    bind_environment_successor_serialization<E, Kind>();
 }
 
 }  // namespace tyr::planning

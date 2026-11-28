@@ -18,13 +18,13 @@
 #ifndef TYR_DATALOG_LIFTED_KCKP_WORKSPACES_PROGRAM_HPP_
 #define TYR_DATALOG_LIFTED_KCKP_WORKSPACES_PROGRAM_HPP_
 
-#include "tyr/analysis/program_analysis.hpp"
-#include "tyr/analysis/variable_domains.hpp"
 #include "tyr/datalog/declarations.hpp"
 #include "tyr/datalog/fact_sets.hpp"
 #include "tyr/datalog/lifted/kckp/assignment_sets.hpp"
 #include "tyr/datalog/lifted/kckp/workspaces/rule.hpp"
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/datalog/analysis/program_analysis.hpp"
+#include "tyr/formalism/datalog/analysis/variable_domains.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 
@@ -51,7 +51,7 @@ struct ConstKCKPWorkspace
 
     ConstKCKPWorkspace(formalism::ProgramView<LiftedTag> program,
                        formalism::Repository& program_repository,
-                       analysis::ProgramAnalysis& analysis,
+                       formalism::analysis::ProgramAnalysis& analysis,
                        const TaggedFactSets<formalism::StaticTag>& static_fact_sets);
 };
 
@@ -64,7 +64,7 @@ struct KCKPWorkspace
 
     KCKPWorkspace(const ConstKCKPWorkspace& const_workspace,
                   formalism::ProgramView<LiftedTag> program,
-                  const analysis::ProgramVariableDomains& domains,
+                  const formalism::analysis::ProgramVariableDomains& domains,
                   const MutableFactSets& fact_sets);
 
     /// Forgets the rules' evaluation state.

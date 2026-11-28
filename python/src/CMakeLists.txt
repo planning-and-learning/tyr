@@ -25,26 +25,36 @@ nanobind_add_module(
     pytyr/datalog/ground/module.cpp
     pytyr/datalog/lifted/module.cpp
     pytyr/planning/module.cpp
-    pytyr/planning/ground/module.cpp
     pytyr/planning/states/serialization.cpp
     pytyr/planning/nodes/serialization.cpp
-    pytyr/planning/plans/serialization.cpp
     pytyr/planning/successors/serialization.cpp
     pytyr/planning/successors/ground/match_tree.cpp
+    pytyr/planning/environments/successors/serialization.cpp
+    pytyr/planning/environments/deterministic/nodes/serialization.cpp
+    pytyr/planning/environments/deterministic/plans/serialization.cpp
     pytyr/planning/tasks/ground/task.cpp
     pytyr/planning/tasks/lifted/task.cpp
-    pytyr/planning/lifted/module.cpp
     pytyr/planning/programs/lifted/programs.cpp
-    pytyr/planning/algorithms/astar_eager/ground.cpp
-    pytyr/planning/algorithms/brfs/ground.cpp
-    pytyr/planning/algorithms/gbfs_lazy/ground.cpp
-    pytyr/planning/algorithms/iw/ground.cpp
-    pytyr/planning/algorithms/siw/ground.cpp
-    pytyr/planning/algorithms/astar_eager/lifted.cpp
-    pytyr/planning/algorithms/brfs/lifted.cpp
-    pytyr/planning/algorithms/gbfs_lazy/lifted.cpp
-    pytyr/planning/algorithms/iw/lifted.cpp
-    pytyr/planning/algorithms/siw/lifted.cpp
+    pytyr/planning/ground/module.cpp
+    pytyr/planning/ground/deterministic/module.cpp
+    pytyr/planning/ground/general/module.cpp
+    pytyr/planning/ground/nondeterministic/module.cpp
+    pytyr/planning/ground/probabilistic/module.cpp
+    pytyr/planning/ground/deterministic/astar_eager/module.cpp
+    pytyr/planning/ground/deterministic/brfs/module.cpp
+    pytyr/planning/ground/deterministic/gbfs_lazy/module.cpp
+    pytyr/planning/ground/deterministic/iw/module.cpp
+    pytyr/planning/ground/deterministic/siw/module.cpp
+    pytyr/planning/lifted/module.cpp
+    pytyr/planning/lifted/deterministic/module.cpp
+    pytyr/planning/lifted/general/module.cpp
+    pytyr/planning/lifted/nondeterministic/module.cpp
+    pytyr/planning/lifted/probabilistic/module.cpp
+    pytyr/planning/lifted/deterministic/astar_eager/module.cpp
+    pytyr/planning/lifted/deterministic/brfs/module.cpp
+    pytyr/planning/lifted/deterministic/gbfs_lazy/module.cpp
+    pytyr/planning/lifted/deterministic/iw/module.cpp
+    pytyr/planning/lifted/deterministic/siw/module.cpp
     BACKEND_MODULE nanobind_backend
 )
 
@@ -109,35 +119,29 @@ brokkr_install_python_files(
         pytyr/planning/__init__.py
         pytyr/planning/ground/__init__.py
         pytyr/planning/ground/deterministic/__init__.py
+        pytyr/planning/ground/deterministic/astar_eager/__init__.py
+        pytyr/planning/ground/deterministic/brfs/__init__.py
+        pytyr/planning/ground/deterministic/gbfs_lazy/__init__.py
+        pytyr/planning/ground/deterministic/iw/__init__.py
+        pytyr/planning/ground/deterministic/siw/__init__.py
         pytyr/planning/ground/general/__init__.py
         pytyr/planning/ground/nondeterministic/__init__.py
         pytyr/planning/ground/probabilistic/__init__.py
         pytyr/planning/lifted/__init__.py
         pytyr/planning/lifted/deterministic/__init__.py
+        pytyr/planning/lifted/deterministic/astar_eager/__init__.py
+        pytyr/planning/lifted/deterministic/brfs/__init__.py
+        pytyr/planning/lifted/deterministic/gbfs_lazy/__init__.py
+        pytyr/planning/lifted/deterministic/iw/__init__.py
+        pytyr/planning/lifted/deterministic/siw/__init__.py
         pytyr/planning/lifted/general/__init__.py
         pytyr/planning/lifted/nondeterministic/__init__.py
         pytyr/planning/lifted/probabilistic/__init__.py
-        pytyr/planning/algorithms/__init__.py
-        pytyr/planning/algorithms/astar_eager/__init__.py
-        pytyr/planning/algorithms/astar_eager/ground/__init__.py
-        pytyr/planning/algorithms/astar_eager/lifted/__init__.py
-        pytyr/planning/algorithms/brfs/__init__.py
-        pytyr/planning/algorithms/brfs/ground/__init__.py
-        pytyr/planning/algorithms/brfs/lifted/__init__.py
-        pytyr/planning/algorithms/gbfs_lazy/__init__.py
-        pytyr/planning/algorithms/gbfs_lazy/ground/__init__.py
-        pytyr/planning/algorithms/gbfs_lazy/lifted/__init__.py
-        pytyr/planning/algorithms/iw/__init__.py
-        pytyr/planning/algorithms/iw/ground/__init__.py
-        pytyr/planning/algorithms/iw/lifted/__init__.py
-        pytyr/planning/algorithms/siw/__init__.py
-        pytyr/planning/algorithms/siw/ground/__init__.py
-        pytyr/planning/algorithms/siw/lifted/__init__.py
 )
 
 brokkr_install_provider_env(
     PYTYR pytyr
-    PREFIXES "${LOKI_NATIVE_PREFIX}" "${YGGDRASIL_NATIVE_PREFIX}" "${URD_NATIVE_PREFIX}"
+    PREFIXES "${LOKI_NATIVE_PREFIX}" "${YGGDRASIL_NATIVE_PREFIX}" "${URD_NATIVE_PREFIX}" "${VEFR_NATIVE_PREFIX}"
 )
 
 brokkr_install_python_stubs(

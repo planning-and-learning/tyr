@@ -18,8 +18,6 @@
 #ifndef TYR_DATALOG_CONSISTENCY_GRAPH_HPP_
 #define TYR_DATALOG_CONSISTENCY_GRAPH_HPP_
 
-#include "tyr/algorithms/kckp/delta_kckp.hpp"
-#include "tyr/algorithms/kckp/kckp.hpp"
 #include "tyr/datalog/declarations.hpp"
 #include "tyr/datalog/lifted/kckp/assignment_sets.hpp"
 #include "tyr/declarations.hpp"
@@ -58,6 +56,8 @@
 #include <urd/tags.hpp>
 #include <utility>
 #include <vector>
+#include <vefr/kckp/delta_kckp.hpp>
+#include <vefr/kckp/kckp.hpp>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
 #include <yggdrasil/formatting/without_format_spec.hpp>
@@ -189,13 +189,14 @@ public:
     StaticConsistencyGraph(formalism::RuleBodyView<LiftedTag> unary_overapproximation_condition,
                            formalism::RuleBodyView<LiftedTag> binary_overapproximation_condition,
                            formalism::RuleBodyView<LiftedTag> hyperedge_condition,
-                           kckp::Graph compatibility_graph);
+                           vefr::kckp::Graph compatibility_graph);
 
-    void initialize_dynamic_consistency_graphs(const AssignmentSets& assignment_sets, kckp::DeltaGraph& delta_graph, kckp::FullGraph& full_graph) const;
+    void
+    initialize_dynamic_consistency_graphs(const AssignmentSets& assignment_sets, vefr::kckp::DeltaGraph& delta_graph, vefr::kckp::FullGraph& full_graph) const;
 
     [[nodiscard]] const formalism::VariableDependencyGraph& get_variable_dependeny_graph() const noexcept;
-    [[nodiscard]] const kckp::Graph& get_graph() const noexcept;
-    [[nodiscard]] const kckp::PartitionedAdjacencyLayout& get_partitioned_adjacency_layout() const noexcept;
+    [[nodiscard]] const vefr::kckp::Graph& get_graph() const noexcept;
+    [[nodiscard]] const vefr::kckp::PartitionedAdjacencyLayout& get_partitioned_adjacency_layout() const noexcept;
     /// The hyperedge condition's literals of each mutable kind, in its literal order.
     [[nodiscard]] const details::MutableLiterals& get_hyperedge_literals() const noexcept;
 
@@ -206,8 +207,8 @@ private:
     formalism::VariableDependencyGraph m_unary_overapproximation_vdg;
     formalism::VariableDependencyGraph m_binary_overapproximation_vdg;
 
-    kckp::Graph m_compatibility_graph;
-    kckp::PartitionedAdjacencyLayout m_partitioned_adjacency_layout;
+    vefr::kckp::Graph m_compatibility_graph;
+    vefr::kckp::PartitionedAdjacencyLayout m_partitioned_adjacency_layout;
 
     details::MutableLiterals m_unary_overapproximation_literals;
     details::MutableLiterals m_binary_overapproximation_literals;

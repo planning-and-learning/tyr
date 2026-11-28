@@ -23,11 +23,11 @@ jobs:
           # clang-tidy needs compile_commands.json, pyright the package in
           # .venv (its stubs are generated at install) and lab, which the
           # experiments import. The native
-          # dependencies come with the pyyggdrasil and pypddl wheels.
+          # dependencies come with the pyyggdrasil, pypddl and pyvefr wheels.
           prepare: |
             "$PYTHON" -m venv .venv
             .venv/bin/python -m pip install 'scikit-build-core>=1.0.3,<2' 'cmake>=3.21' 'ninja>=1.5' \
-              'nanobind-backend>=1.0' 'pybrokkr>=0.3.1,<0.4' 'pyyggdrasil>=0.14.0,<0.15' 'pypddl>=1.15.0,<1.16' \
+              'nanobind-backend>=1.0' 'pybrokkr>=0.3.1,<0.4' 'pyyggdrasil>=0.14.0,<0.15' 'pypddl>=1.15.0,<1.16' 'pyvefr>=0.5.0,<0.6' \
               'pypddl-datasets>=0.0.22,<0.1' 'lab>=8.10,<9'
             PREFIX="$(.venv/bin/python -c 'import pypddl, pyyggdrasil; print(f"{pypddl.native_prefix()};{pyyggdrasil.native_prefix()}")')"
             cmake -S . -B build/peachycheck -G Ninja -DCMAKE_MAKE_PROGRAM="$PWD/.venv/bin/ninja" \

@@ -49,7 +49,7 @@ python3 --version
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install 'cmake>=3.21' 'lab>=8.10' \
-  'pyyggdrasil>=0.14.0,<0.15' 'pypddl>=1.15.0,<1.16' \
+  'pyyggdrasil>=0.14.0,<0.15' 'pypddl>=1.15.0,<1.16' 'pyvefr>=0.5.0,<0.6' \
   'pypddl-datasets>=0.0.22,<0.1'
 ```
 

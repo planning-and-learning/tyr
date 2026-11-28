@@ -18,7 +18,6 @@
 #ifndef TYR_DATALOG_GROUND_WORKSPACES_PROGRAM_HPP_
 #define TYR_DATALOG_GROUND_WORKSPACES_PROGRAM_HPP_
 
-#include "tyr/analysis/stratification.hpp"
 #include "tyr/datalog/cost_buckets.hpp"
 #include "tyr/datalog/declarations.hpp"
 #include "tyr/datalog/ground/scheduler.hpp"
@@ -29,6 +28,7 @@
 #include "tyr/datalog/policies/cost_concepts.hpp"
 #include "tyr/datalog/policies/termination.hpp"
 #include "tyr/datalog/policies/termination_concepts.hpp"
+#include "tyr/formalism/datalog/analysis/stratification.hpp"
 #include "tyr/formalism/repository.hpp"
 
 #include <boost/mp11.hpp>
@@ -73,7 +73,7 @@ struct ConstProgramWorkspace<GroundTag>
     formalism::ProgramView<GroundTag> program;
     ConstFactsWorkspace<GroundTag> facts;
     GroundRuleDependencies dependencies;
-    analysis::RuleStrata<GroundTag> strata;
+    formalism::analysis::RuleStrata<GroundTag> strata;
 
     explicit ConstProgramWorkspace(formalism::ProgramView<GroundTag> program);
 };

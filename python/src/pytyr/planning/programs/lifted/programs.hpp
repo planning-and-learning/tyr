@@ -25,7 +25,7 @@
 namespace tyr::planning
 {
 
-/// The lifted Datalog programs (tyr/planning/programs).
+/// The Datalog programs of lifted tasks only (tyr/planning/programs/lifted).
 void bind_lifted_programs(nb::module_& m);
 
 }  // namespace tyr::planning

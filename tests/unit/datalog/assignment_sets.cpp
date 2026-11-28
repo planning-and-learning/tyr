@@ -17,8 +17,8 @@
 
 #include "tyr/datalog/lifted/kckp/assignment_sets.hpp"
 
-#include "tyr/analysis/variable_domain.hpp"
 #include "tyr/datalog/lifted/kckp/assignment.hpp"
+#include "tyr/formalism/analysis/variable_domain.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/function_data.hpp"
 #include "tyr/formalism/object_data.hpp"
@@ -49,9 +49,9 @@ namespace
 {
 using ObjectIndex = urd::index<tyr::formalism::Object>;
 
-tyr::analysis::VariableDomain domain(std::initializer_list<ygg::uint_t> objects)
+tyr::formalism::analysis::VariableDomain domain(std::initializer_list<ygg::uint_t> objects)
 {
-    auto result = tyr::analysis::VariableDomain {};
+    auto result = tyr::formalism::analysis::VariableDomain {};
     for (const auto object : objects)
         result.objects.emplace_back(object);
     return result;
@@ -100,7 +100,7 @@ struct Fixture
             objects.push_back(intern(repository, urd::data<tyr::formalism::Object>("o" + std::to_string(i))));
     }
 
-    [[nodiscard]] tyr::analysis::VariableDomainList domains() const
+    [[nodiscard]] tyr::formalism::analysis::VariableDomainList domains() const
     {
         return { domain({ static_cast<ygg::uint_t>(objects[0].index().value), static_cast<ygg::uint_t>(objects[2].index().value) }),
                  domain({ static_cast<ygg::uint_t>(objects[1].index().value) }),
@@ -113,7 +113,7 @@ struct Fixture
 
 TEST(TyrDatalogLiftedAssignmentSets, CompactRanksAreDenseAndReportMissingAssignments)
 {
-    const auto domains = tyr::analysis::VariableDomainList { domain({ 0, 2 }), domain({ 1 }), domain({ 0, 3, 4 }) };
+    const auto domains = tyr::formalism::analysis::VariableDomainList { domain({ 0, 2 }), domain({ 1 }), domain({ 0, 3, 4 }) };
     const auto hash = tyr::datalog::PerfectAssignmentHash(domains, 5);
     const auto coordinates = urd::Store<urd::sequence<urd::Store<urd::sequence<ObjectIndex>>>> {
         { ObjectIndex(0), ObjectIndex(2) },
@@ -267,7 +267,7 @@ TEST(TyrDatalogLiftedAssignmentSets, TouchedBlocksAndPreparedRanksMatchScalarRan
     constexpr ygg::uint_t arity = 6;
     const auto predicate = intern(fixture.repository, urd::data<tyr::formalism::Predicate<tyr::formalism::FluentTag>>(std::string("wide"), arity));
     const auto function = intern(fixture.repository, urd::data<tyr::formalism::Function<tyr::formalism::FluentTag>>(std::string("wide-value"), arity));
-    const auto domains = tyr::analysis::VariableDomainList(arity, domain({ 0, 2, 4 }));
+    const auto domains = tyr::formalism::analysis::VariableDomainList(arity, domain({ 0, 2, 4 }));
     auto predicates = tyr::datalog::PredicateAssignmentSet<tyr::formalism::FluentTag>(predicate, domains, fixture.objects.size());
     auto functions = tyr::datalog::FunctionAssignmentSet<tyr::formalism::FluentTag>(function, domains, fixture.objects.size());
     ASSERT_GT(predicates.get_hash().size(), 64);  // ranks over more than one 64-bit word

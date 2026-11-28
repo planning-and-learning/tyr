@@ -58,10 +58,10 @@ def test_the_three_levels_agree() -> None:
 
     found_states: list[bool] = []
 
-    def visit_state(_transition: lifted.TransitionLabel, successor_state: lifted.SuccessorState) -> bool:
-        found_states.append(lifted.find_successor(state_repository, initial_node, successor_state))
-        lifted.extend_successor(axiom_evaluator, initial_node, successor_state)
-        node = lifted.register_successor(state_repository, initial_node, successor_state)
+    def visit_state(_transition: lifted.TransitionLabel, successor_state: lifted.deterministic.SuccessorState) -> bool:
+        found_states.append(lifted.deterministic.find_successor(state_repository, initial_node, successor_state))
+        lifted.deterministic.extend_successor(axiom_evaluator, initial_node, successor_state)
+        node = lifted.deterministic.register_successor(state_repository, initial_node, successor_state)
         metrics.append(node.metric())
         return True
 
@@ -97,13 +97,13 @@ def test_the_three_levels_agree() -> None:
 
     # One known transition, by its binding, without enumerating the node.
     successor_state = deterministic.generate_successor(successor_generator, initial_node, picked[0])
-    assert lifted.find_successor(state_repository, initial_node, successor_state)
-    lifted.extend_successor(axiom_evaluator, initial_node, successor_state)
-    applied = lifted.register_successor(state_repository, initial_node, successor_state)
+    assert lifted.deterministic.find_successor(state_repository, initial_node, successor_state)
+    lifted.deterministic.extend_successor(axiom_evaluator, initial_node, successor_state)
+    applied = lifted.deterministic.register_successor(state_repository, initial_node, successor_state)
     assert applied.metric() == metrics[0]
     # Making the node consumed the successor state.
     with pytest.raises(ValueError, match="consumed"):
-        lifted.register_successor(state_repository, initial_node, successor_state)
+        lifted.deterministic.register_successor(state_repository, initial_node, successor_state)
 
     # A node's record, kept apart from it: what a search takes as its start node.
     packed = lifted.packed_node(initial_node)
@@ -123,9 +123,11 @@ def test_the_three_levels_agree() -> None:
     # The deterministic axiom step without interning.
     metrics = []
 
-    def visit_extended(_transition: lifted.TransitionLabel, successor_state: lifted.SuccessorState) -> bool:
-        lifted.extend_successor(axiom_evaluator, initial_node, successor_state)
-        metrics.append(lifted.successor_node(initial_node, successor_state).metric())
+    def visit_extended(
+        _transition: lifted.TransitionLabel, successor_state: lifted.deterministic.SuccessorState
+    ) -> bool:
+        lifted.deterministic.extend_successor(axiom_evaluator, initial_node, successor_state)
+        metrics.append(lifted.deterministic.successor_node(initial_node, successor_state).metric())
         return True
 
     assert deterministic.for_each_successor(successor_generator, initial_node, visit_extended)

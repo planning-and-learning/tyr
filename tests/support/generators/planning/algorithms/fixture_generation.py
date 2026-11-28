@@ -43,7 +43,6 @@ from pytyr.planning import (
     SearchBudget,
     SearchStatus,
     Statistics,
-    algorithms,
     ground as ground_planning,
     lifted as lifted_planning,
 )
@@ -186,7 +185,7 @@ def planning_module(context: Context) -> ModuleType:
 
 def algorithm_module(context: Context, name: str) -> ModuleType:
     """The runtime-selected bindings of algorithm `name` for this context's kind (see module docstring)."""
-    return getattr(getattr(algorithms, name), context.kind)
+    return getattr(planning_module(context).deterministic, name)
 
 
 def make_context(kind: TaskKind, domain_file: Path, task_file: Path) -> Context:

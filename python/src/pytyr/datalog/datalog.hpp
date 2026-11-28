@@ -31,7 +31,6 @@
 #include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
 #include <ranges>
-#include <tyr/algorithms/kckp/kckp.hpp>
 #include <tyr/datalog/applicability.hpp>
 #include <tyr/datalog/applicability_lifted.hpp>
 #include <tyr/datalog/declarations.hpp>
@@ -58,6 +57,7 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
+#include <vefr/kckp/kckp.hpp>
 #include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/formalism/copy.hpp>
 #include <yggdrasil/python/bindings.hpp>

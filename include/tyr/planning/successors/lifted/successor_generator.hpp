@@ -22,7 +22,6 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/successors/successor_builder.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 
 #include <cstdint>
@@ -67,12 +66,13 @@ public:
     ActionBindingStatus check_action_binding(const Source& node, Binding binding);
 
     /// Validates a borrowed binding's schema, object ownership and arity (invalid_argument otherwise), without checking
-    /// applicability: what interning it takes (intern_action_binding, tyr/planning/successors.hpp).
+    /// applicability: what interning it takes (intern_action_binding, tyr/planning/successors/transition_label.hpp).
     void validate_action_binding(ActionBindingView<LiftedTag> binding);
 
     // The generator never interns: it enumerates applicable bindings borrowed, and writes successor states into builders,
-    // neither closed under the axioms nor registered. Successors as nodes, into builders or registered, and interned
-    // bindings: tyr/planning/successors.hpp.
+    // neither closed under the axioms nor registered. Successors as nodes, into builders or registered:
+    // tyr/planning/environments/deterministic/successors/successors.hpp; interned bindings:
+    // tyr/planning/successors/transition_label.hpp.
 
     formalism::ActionView<GroundTag> ground_action(formalism::ActionRowView binding);
 
@@ -88,7 +88,7 @@ public:
     /// Writes the successor of `node` by `binding` (an interned or a borrowed row of this task: one this generator handed
     /// out, or one validate_action_binding accepted) into `out_state`, neither closed under the axioms nor registered, and
     /// its exact changes relative to `node` into `out_delta`; returns its auxiliary value. Nodes from it, into builders or
-    /// registered: tyr/planning/successors.hpp.
+    /// registered: tyr/planning/environments/deterministic/successors/successors.hpp.
     template<formalism::ActionRowViewConcept Binding>
     ygg::float_t generate_successor_state(const Source& node, Binding binding, Builder& out_state, StateDelta& out_delta);
 
@@ -98,7 +98,7 @@ public:
     // is grounded. An action with oneof or probabilistic effects has several outcomes, a deterministic one a distribution of
     // one. Each is written into `out` (its earlier contents go): its label's binding as given (an interned row as its key, a
     // borrowed one copied), its outcome states into state builders of `node`'s repository, neither closed under the axioms
-    // nor registered (extend_outcomes, register_outcomes: tyr/planning/successors/successors.hpp). A transition whose effects conflict in some
+    // nor registered (extend_outcomes, register_outcomes: tyr/planning/environments/successors/successors.hpp). A transition whose effects conflict in some
     // joint outcome, or whose outcomes all fail, has no distributions (it is not applicable).
 
     template<NatureEnvironment E, formalism::ActionRowViewConcept Binding>

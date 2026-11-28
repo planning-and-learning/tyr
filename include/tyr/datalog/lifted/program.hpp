@@ -18,10 +18,10 @@
 #ifndef TYR_DATALOG_LIFTED_PROGRAM_HPP_
 #define TYR_DATALOG_LIFTED_PROGRAM_HPP_
 
-#include "tyr/analysis/listeners.hpp"
-#include "tyr/analysis/program_analysis.hpp"
-#include "tyr/analysis/stratification.hpp"
 #include "tyr/datalog/lifted/workspaces/program.hpp"
+#include "tyr/formalism/datalog/analysis/listeners.hpp"
+#include "tyr/formalism/datalog/analysis/program_analysis.hpp"
+#include "tyr/formalism/datalog/analysis/stratification.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 
@@ -51,9 +51,9 @@ private:
 
     formalism::ProgramView<LiftedTag> m_program;
     formalism::RepositoryPtr m_program_repository;
-    analysis::ProgramAnalysis m_analysis;
-    analysis::RuleStrata<LiftedTag> m_strata;
-    analysis::ListenerStrata m_listeners;
+    formalism::analysis::ProgramAnalysis m_analysis;
+    formalism::analysis::RuleStrata<LiftedTag> m_strata;
+    formalism::analysis::ListenerStrata m_listeners;
     ConstProgramWorkspace<LiftedTag> m_const_program_workspace;
 };
 

@@ -17,10 +17,10 @@
 
 #include "tyr/formalism/planning/formatter.hpp"
 
-#include "tyr/planning/algorithms/iw/statistics.hpp"
-#include "tyr/planning/algorithms/siw/statistics.hpp"
-#include "tyr/planning/algorithms/statistics.hpp"
-#include "tyr/planning/plans/plan_view.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/iw/statistics.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/siw/statistics.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
+#include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"

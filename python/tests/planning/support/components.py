@@ -17,10 +17,14 @@ GroundNode = planning.ground.OwnedNodeBuilderView | planning.ground.NodeBuilderV
 LiftedNode = planning.lifted.OwnedNodeBuilderView | planning.lifted.NodeBuilderView
 
 
-GroundLabeledNode = planning.ground.OwnedLabeledNodeBuilderView | planning.ground.LabeledNodeBuilderView
+GroundLabeledNode = (
+    planning.ground.deterministic.OwnedLabeledNodeBuilderView | planning.ground.deterministic.LabeledNodeBuilderView
+)
 
 
-LiftedLabeledNode = planning.lifted.OwnedLabeledNodeBuilderView | planning.lifted.LabeledNodeBuilderView
+LiftedLabeledNode = (
+    planning.lifted.deterministic.OwnedLabeledNodeBuilderView | planning.lifted.deterministic.LabeledNodeBuilderView
+)
 
 
 GRIPPER = fetch_task("classical/tests/gripper/test-1.pddl")
@@ -57,11 +61,11 @@ class GroundSuccessors:
         """The initial node."""
         return planning.ground.get_initial_node(self.repository, self.axiom_evaluator)
 
-    def register(self, node: GroundNode, successor_state: planning.ground.SuccessorState) -> GroundNode:
+    def register(self, node: GroundNode, successor_state: planning.ground.deterministic.SuccessorState) -> GroundNode:
         """The node of a successor state of node: the lookup, the axiom step unless it was found, registering."""
-        planning.ground.find_successor(self.repository, node, successor_state)
-        planning.ground.extend_successor(self.axiom_evaluator, node, successor_state)
-        return planning.ground.register_successor(self.repository, node, successor_state)
+        planning.ground.deterministic.find_successor(self.repository, node, successor_state)
+        planning.ground.deterministic.extend_successor(self.axiom_evaluator, node, successor_state)
+        return planning.ground.deterministic.register_successor(self.repository, node, successor_state)
 
     def successor_node(
         self, node: GroundNode, binding: formalism.RowActionLifted | formalism.ActionGround
@@ -80,7 +84,7 @@ class GroundSuccessors:
         """Visit node's successors until callback returns False."""
 
         def visit(
-            _transition: planning.ground.TransitionLabel, successor_state: planning.ground.SuccessorState
+            _transition: planning.ground.TransitionLabel, successor_state: planning.ground.deterministic.SuccessorState
         ) -> bool:
             return callback(self.register(node, successor_state))
 
@@ -94,11 +98,15 @@ class GroundSuccessors:
     ) -> bool:
         """Visit node's successors labeled by their interned bindings until callback returns False."""
 
-        def visit(transition: planning.ground.TransitionLabel, successor_state: planning.ground.SuccessorState) -> bool:
+        def visit(
+            transition: planning.ground.TransitionLabel, successor_state: planning.ground.deterministic.SuccessorState
+        ) -> bool:
             assert transition.binding is not None
             binding = planning.ground.intern_action_binding(self.generator, transition.binding)
             successor = self.register(node, successor_state)
-            return callback(planning.ground.LabeledNodeBuilder(label=binding, node=successor).view(self.repository))
+            return callback(
+                planning.ground.deterministic.LabeledNodeBuilder(label=binding, node=successor).view(self.repository)
+            )
 
         return planning.ground.deterministic.for_each_successor(self.generator, node, visit, action=action)
 
@@ -162,11 +170,11 @@ class LiftedSuccessors:
         """The initial node."""
         return planning.lifted.get_initial_node(self.repository, self.axiom_evaluator)
 
-    def register(self, node: LiftedNode, successor_state: planning.lifted.SuccessorState) -> LiftedNode:
+    def register(self, node: LiftedNode, successor_state: planning.lifted.deterministic.SuccessorState) -> LiftedNode:
         """The node of a successor state of node: the lookup, the axiom step unless it was found, registering."""
-        planning.lifted.find_successor(self.repository, node, successor_state)
-        planning.lifted.extend_successor(self.axiom_evaluator, node, successor_state)
-        return planning.lifted.register_successor(self.repository, node, successor_state)
+        planning.lifted.deterministic.find_successor(self.repository, node, successor_state)
+        planning.lifted.deterministic.extend_successor(self.axiom_evaluator, node, successor_state)
+        return planning.lifted.deterministic.register_successor(self.repository, node, successor_state)
 
     def successor_node(
         self,
@@ -187,7 +195,7 @@ class LiftedSuccessors:
         """Visit node's successors until callback returns False."""
 
         def visit(
-            _transition: planning.lifted.TransitionLabel, successor_state: planning.lifted.SuccessorState
+            _transition: planning.lifted.TransitionLabel, successor_state: planning.lifted.deterministic.SuccessorState
         ) -> bool:
             return callback(self.register(node, successor_state))
 
@@ -201,11 +209,15 @@ class LiftedSuccessors:
     ) -> bool:
         """Visit node's successors labeled by their interned bindings until callback returns False."""
 
-        def visit(transition: planning.lifted.TransitionLabel, successor_state: planning.lifted.SuccessorState) -> bool:
+        def visit(
+            transition: planning.lifted.TransitionLabel, successor_state: planning.lifted.deterministic.SuccessorState
+        ) -> bool:
             assert transition.binding is not None
             binding = planning.lifted.intern_action_binding(self.generator, transition.binding)
             successor = self.register(node, successor_state)
-            return callback(planning.lifted.LabeledNodeBuilder(label=binding, node=successor).view(self.repository))
+            return callback(
+                planning.lifted.deterministic.LabeledNodeBuilder(label=binding, node=successor).view(self.repository)
+            )
 
         return planning.lifted.deterministic.for_each_successor(self.generator, node, visit, action=action)
 
@@ -247,7 +259,7 @@ class LiftedSuccessors:
 
 def algorithm_bindings(task_module: ModuleType, name: str) -> ModuleType:
     """The bindings of algorithm `name` on the tasks of `task_module` (ground or lifted)."""
-    return getattr(getattr(planning.algorithms, name), task_module.__name__.rsplit(".", 1)[-1])
+    return getattr(task_module.deterministic, name)
 
 
 def make_gripper_tasks() -> tuple[planning.ground.Task, planning.lifted.Task]:

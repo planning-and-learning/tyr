@@ -34,7 +34,7 @@
 #include <variant>
 #include <yggdrasil/formatting/without_format_spec.hpp>
 
-namespace tyr::analysis
+namespace tyr::formalism::analysis
 {
 struct TaskVariableDomains;
 struct TaskVariableDomainsView;

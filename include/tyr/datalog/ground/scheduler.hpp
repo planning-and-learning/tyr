@@ -18,7 +18,6 @@
 #ifndef TYR_DATALOG_GROUND_SCHEDULER_HPP_
 #define TYR_DATALOG_GROUND_SCHEDULER_HPP_
 
-#include "tyr/analysis/stratification.hpp"
 #include "tyr/datalog/applicability.hpp"
 #include "tyr/datalog/cost_buckets.hpp"
 #include "tyr/datalog/declarations.hpp"
@@ -27,6 +26,7 @@
 #include "tyr/datalog/policies/cost_concepts.hpp"
 #include "tyr/datalog/policies/termination_concepts.hpp"
 #include "tyr/datalog/rule_evaluation.hpp"
+#include "tyr/formalism/datalog/analysis/stratification.hpp"
 #include "tyr/formalism/repository.hpp"
 
 #include <algorithm>
@@ -95,7 +95,7 @@ public:
     /// What a run starts from is computed once here, by rule: the number of its conditions (fluent and derived literals of
     /// either polarity and numeric constraints), the rules without any, the rules with numeric constraints, and by stratum
     /// the rules with negative literals.
-    Scheduler(formalism::ProgramView<GroundTag> program, const analysis::RuleStrata<GroundTag>& strata) : m_program(program)
+    Scheduler(formalism::ProgramView<GroundTag> program, const formalism::analysis::RuleStrata<GroundTag>& strata) : m_program(program)
     {
         const auto rules = program.rules();
         const auto num_slots = formalism::rule_index_bound(rules);

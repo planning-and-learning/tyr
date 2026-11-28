@@ -25,17 +25,14 @@
 
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/vector.h>
-#include <tyr/formalism/datalog/rule_view.hpp>
 #include <tyr/formalism/planning/action_view.hpp>
 #include <tyr/formalism/planning/axiom_view.hpp>
 #include <tyr/formalism/planning/conditional_effect_view.hpp>
 #include <tyr/formalism/planning/planning_task.hpp>
 #include <tyr/formalism/predicate_view.hpp>
 #include <tyr/formalism/repository.hpp>
-#include <tyr/planning/programs/axiom.hpp>
 #include <tyr/planning/programs/lifted/action.hpp>
 #include <tyr/planning/programs/lifted/ground.hpp>
-#include <tyr/planning/programs/rpg.hpp>
 #include <urd/python/sequences/sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -77,29 +74,6 @@ void bind_lifted_programs(nb::module_& m)
                 return result;
             },
             nb::rv_policy::reference_internal);
-
-    using AxiomProgram = AxiomEvaluatorProgram<LiftedTag>;
-    nb::class_<AxiomProgram>(m, "AxiomEvaluatorProgram")
-        .def(nb::init<const formalism::PlanningTask<LiftedTag>&>(), "task"_a, nb::keep_alive<1, 2>())
-        .def("get_datalog_program", nb::overload_cast<>(&AxiomProgram::get_datalog_program), nb::rv_policy::reference_internal)
-        .def("get_const_program_workspace", &AxiomProgram::get_const_program_workspace, nb::rv_policy::reference_internal);
-
-    using RelaxedProgram = RPGProgram<LiftedTag>;
-    nb::class_<RelaxedProgram>(m, "RPGProgram")
-        .def(nb::init<const formalism::PlanningTask<LiftedTag>&, CostMode>(), "task"_a, "cost_mode"_a = CostMode::UNIT, nb::keep_alive<1, 2>())
-        .def("get_datalog_program", nb::overload_cast<>(&RelaxedProgram::get_datalog_program), nb::rv_policy::reference_internal)
-        .def("get_goal", &RelaxedProgram::get_goal)
-        .def("get_rule_to_action_mapping",
-             [](const RelaxedProgram& self)
-             {
-                 const auto& repository = self.get_datalog_program().get_program_repository();
-                 using Entry = std::pair<formalism::RuleView<LiftedTag>, formalism::ActionView<LiftedTag>>;
-                 auto result = urd::Store<urd::sequence<Entry>> {};
-                 for (const auto& [rule, actions] : self.get_rule_to_action_mapping())
-                     for (const auto action : actions)
-                         result.emplace_back(urd::resolve(rule, repository), action);
-                 return result;
-             });
 
     nb::class_<GroundTaskProgram>(m, "GroundTaskProgram")
         .def(nb::init<const formalism::PlanningTask<LiftedTag>&>(), "task"_a, nb::keep_alive<1, 2>())

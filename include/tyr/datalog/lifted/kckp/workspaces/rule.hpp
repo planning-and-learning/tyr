@@ -18,8 +18,6 @@
 #ifndef TYR_DATALOG_LIFTED_WORKSPACES_RULE_HPP_
 #define TYR_DATALOG_LIFTED_WORKSPACES_RULE_HPP_
 
-#include "tyr/algorithms/kckp/delta_kckp.hpp"
-#include "tyr/algorithms/kckp/kckp.hpp"
 #include "tyr/datalog/declarations.hpp"
 #include "tyr/datalog/lifted/kckp/consistency_graph.hpp"
 #include "tyr/datalog/rule_evaluation.hpp"
@@ -42,6 +40,8 @@
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <urd/tags.hpp>
+#include <vefr/kckp/delta_kckp.hpp>
+#include <vefr/kckp/kckp.hpp>
 
 namespace tyr::datalog
 {
@@ -75,7 +75,7 @@ struct RuleWorkspace<LiftedTag>
 
         /// KCKP
         const StaticConsistencyGraph* static_consistency_graph;
-        kckp::DeltaKCKP kckp;
+        vefr::kckp::DeltaKCKP kckp;
 
         /// Statistics
         RuleStatistics statistics;
@@ -95,10 +95,10 @@ struct RuleWorkspace<LiftedTag>
         PredicateHeadUpdateFamily<LiftedTag> head_updates;
 
         /// KCKP
-        kckp::Workspace kckp_workspace;
+        vefr::kckp::Workspace kckp_workspace;
 
         /// Hyperedge anchors
-        urd::Store<urd::sequence<urd::data<kckp::Vertex>>> anchor_vertices;
+        urd::Store<urd::sequence<urd::data<vefr::kckp::Vertex>>> anchor_vertices;
 
         /// Heads of the current binding that the rule updates, of each mutable fact kind
         MutableFamily<HeadBindings> head_bindings;
@@ -165,7 +165,10 @@ public:
     [[nodiscard]] const auto& get_static_consistency_graph() const noexcept { return static_consistency_graph; }
 
     /// Builds the rule's conditions in `repository` with `builder`, which the rules of a program share.
-    ConstRuleWorkspace(formalism::RuleView<LiftedTag> rule_, formalism::Builder& builder, formalism::Repository& repository, kckp::Graph compatibility_graph);
+    ConstRuleWorkspace(formalism::RuleView<LiftedTag> rule_,
+                       formalism::Builder& builder,
+                       formalism::Repository& repository,
+                       vefr::kckp::Graph compatibility_graph);
 
 private:
     formalism::RuleView<LiftedTag> rule;

@@ -18,7 +18,6 @@
 #include "tyr/datalog/solver.hpp"
 
 #include "../solver_impl.hpp"
-#include "tyr/algorithms/kckp/delta_kckp.hpp"
 #include "tyr/datalog/applicability.hpp"
 #include "tyr/datalog/applicability_lifted.hpp"
 #include "tyr/datalog/declarations.hpp"
@@ -78,6 +77,7 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <vector>
+#include <vefr/kckp/delta_kckp.hpp>
 #include <yggdrasil/core/chrono.hpp>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
@@ -230,7 +230,7 @@ private:
 
     static void create_nullary_binding(urd::flat_vector<urd::index<formalism::Object>>& binding) { binding.clear(); }
 
-    static void create_general_binding(std::span<const urd::data<kckp::Vertex>> clique,
+    static void create_general_binding(std::span<const urd::data<vefr::kckp::Vertex>> clique,
                                        const StaticConsistencyGraph& consistency_graph,
                                        urd::flat_vector<urd::index<formalism::Object>>& binding)
     {
@@ -302,7 +302,7 @@ private:
     { return set.insert(binding).second; }
 
     template<typename Callback>
-    void for_each_relevant_clique(kckp::DeltaKCKP& algorithm, Callback&& callback, kckp::Workspace& workspace, [[maybe_unused]] bool enumerate_all)
+    void for_each_relevant_clique(vefr::kckp::DeltaKCKP& algorithm, Callback&& callback, vefr::kckp::Workspace& workspace, [[maybe_unused]] bool enumerate_all)
     {
 #ifdef TYR_ENABLE_SEMI_NAIVE
         if (!enumerate_all)
@@ -348,10 +348,10 @@ private:
                                               {
                                                   if (!kckp_algorithm.seed_from_anchor(delta_edges[edge_index], kckp_workspace))
                                                       continue;
-                                                  kckp_algorithm.template complete_from_seed<kckp::Edge>([&](auto&& clique)
-                                                                                                         { process_clique(wrctx, clique, true); },
-                                                                                                         0,
-                                                                                                         kckp_workspace);
+                                                  kckp_algorithm.template complete_from_seed<vefr::kckp::Edge>([&](auto&& clique)
+                                                                                                               { process_clique(wrctx, clique, true); },
+                                                                                                               0,
+                                                                                                               kckp_workspace);
                                               }
                                           });
                 return true;
@@ -422,7 +422,7 @@ private:
             ++wrctx.out().statistics().num_rejected_rules;
     }
 
-    void process_clique(RuleWorkerExecutionContext<AP, TP, CP>& wrctx, std::span<const urd::data<kckp::Vertex>> clique, bool require_novel_binding)
+    void process_clique(RuleWorkerExecutionContext<AP, TP, CP>& wrctx, std::span<const urd::data<vefr::kckp::Vertex>> clique, bool require_novel_binding)
     {
         create_general_binding(clique, wrctx.in().cws_rule().get_static_consistency_graph(), wrctx.out().ground_context().binding());
         process_binding(wrctx, require_novel_binding);
@@ -571,11 +571,11 @@ private:
     /// The vertices of the atom's objects at literal `literal`'s parameters, if the atom matches its constants and repeated parameters.
     /// vertices is a per-worker scratch buffer, reused across anchors to avoid allocations.
     template<formalism::FactKind F>
-    static bool match_anchor(const kckp::Graph& graph,
+    static bool match_anchor(const vefr::kckp::Graph& graph,
                              const details::Literals<F>& literals,
                              size_t literal,
                              const auto& objects,
-                             urd::Store<urd::sequence<urd::data<kckp::Vertex>>>& vertices)
+                             urd::Store<urd::sequence<urd::data<vefr::kckp::Vertex>>>& vertices)
     {
         const auto terms = literals.terms[literal];
         for (const auto& term : terms)

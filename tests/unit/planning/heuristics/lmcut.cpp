@@ -18,10 +18,9 @@
 #include "tyr/planning/heuristics/lmcut.hpp"
 
 #include "heuristic.hpp"
-#include "planning/successors/successor_compositions.hpp"
+#include "planning/environments/deterministic/successors/successor_compositions.hpp"
 #include "tyr/planning/successors/ground/successor_generator.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
-#include "tyr/planning/successors/successors.hpp"
 
 #include <cstdint>
 #include <urd/testing/allocations.hpp>

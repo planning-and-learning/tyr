@@ -17,7 +17,6 @@
 
 #include "tyr/datalog/lifted/kckp/consistency_graph.hpp"
 
-#include "tyr/analysis/declarations.hpp"
 #include "tyr/datalog/declarations.hpp"
 #include "tyr/datalog/lifted/kckp/assignment_sets.hpp"
 #include "tyr/formalism/arithmetic_operator_utils.hpp"
@@ -451,14 +450,14 @@ static details::MutableLiterals literals_of(formalism::RuleBodyView<LiftedTag> e
     return result;
 }
 
-static auto classify_adjacency(const kckp::Graph& graph, const formalism::VariableDependencyGraph& dependency_graph)
+static auto classify_adjacency(const vefr::kckp::Graph& graph, const formalism::VariableDependencyGraph& dependency_graph)
 {
     const auto num_partitions = graph.num_parts();
     assert(num_partitions == dependency_graph.k());
-    auto result = urd::Store<urd::sequence<kckp::AdjacencyKind>> {};
+    auto result = urd::Store<urd::sequence<vefr::kckp::AdjacencyKind>> {};
     if (num_partitions != 0 && num_partitions > result.max_size() / num_partitions)
         throw std::overflow_error("StaticConsistencyGraph: partition-pair table size overflow");
-    result.assign(num_partitions * num_partitions, kckp::AdjacencyKind::IMPLICIT);
+    result.assign(num_partitions * num_partitions, vefr::kckp::AdjacencyKind::IMPLICIT);
     const auto& dependencies = dependency_graph.binary();
 
     for (ygg::uint_t pi = 0; pi < num_partitions; ++pi)
@@ -474,7 +473,7 @@ static auto classify_adjacency(const kckp::Graph& graph, const formalism::Variab
                     has_runtime_dependency = has_runtime_dependency || dependencies.has_literal_dependency<F, formalism::PositiveTag>(pi, pj)
                                              || dependencies.has_literal_dependency<F, formalism::NegativeTag>(pi, pj);
                 });
-            result[pi * num_partitions + pj] = has_runtime_dependency ? kckp::AdjacencyKind::RUNTIME : kckp::AdjacencyKind::STATIC_ONLY;
+            result[pi * num_partitions + pj] = has_runtime_dependency ? vefr::kckp::AdjacencyKind::RUNTIME : vefr::kckp::AdjacencyKind::STATIC_ONLY;
         }
 
     return result;
@@ -483,7 +482,7 @@ static auto classify_adjacency(const kckp::Graph& graph, const formalism::Variab
 StaticConsistencyGraph::StaticConsistencyGraph(formalism::RuleBodyView<LiftedTag> unary_overapproximation_condition,
                                                formalism::RuleBodyView<LiftedTag> binary_overapproximation_condition,
                                                formalism::RuleBodyView<LiftedTag> hyperedge_condition,
-                                               kckp::Graph compatibility_graph) :
+                                               vefr::kckp::Graph compatibility_graph) :
     m_unary_overapproximation_condition(unary_overapproximation_condition),
     m_binary_overapproximation_condition(binary_overapproximation_condition),
     m_unary_overapproximation_vdg(unary_overapproximation_condition),
@@ -499,12 +498,12 @@ StaticConsistencyGraph::StaticConsistencyGraph(formalism::RuleBodyView<LiftedTag
 }
 
 void StaticConsistencyGraph::initialize_dynamic_consistency_graphs(const AssignmentSets& assignment_sets,
-                                                                   kckp::DeltaGraph& delta_graph,
-                                                                   kckp::FullGraph& full_graph) const
+                                                                   vefr::kckp::DeltaGraph& delta_graph,
+                                                                   vefr::kckp::FullGraph& full_graph) const
 {
     const auto& graph = m_compatibility_graph;
     const auto num_partitions = graph.num_parts();
-    const auto vertex_of = [&](ygg::uint_t p, urd::data<kckp::Vertex> v)
+    const auto vertex_of = [&](ygg::uint_t p, urd::data<vefr::kckp::Vertex> v)
     { return details::Vertex(formalism::ParameterIndex(p), urd::index<formalism::Object>(graph.label(v))); };
 
     /// 1. Copy old full into delta, then add new vertices and edges into delta, before finally subtracting full from delta.
@@ -645,9 +644,10 @@ void StaticConsistencyGraph::initialize_dynamic_consistency_graphs(const Assignm
 
 const formalism::VariableDependencyGraph& StaticConsistencyGraph::get_variable_dependeny_graph() const noexcept { return m_binary_overapproximation_vdg; }
 
-const kckp::Graph& StaticConsistencyGraph::get_graph() const noexcept { return m_compatibility_graph; }
+const vefr::kckp::Graph& StaticConsistencyGraph::get_graph() const noexcept { return m_compatibility_graph; }
 
-const kckp::PartitionedAdjacencyLayout& StaticConsistencyGraph::get_partitioned_adjacency_layout() const noexcept { return m_partitioned_adjacency_layout; }
+const vefr::kckp::PartitionedAdjacencyLayout& StaticConsistencyGraph::get_partitioned_adjacency_layout() const noexcept
+{ return m_partitioned_adjacency_layout; }
 
 const details::MutableLiterals& StaticConsistencyGraph::get_hyperedge_literals() const noexcept { return m_hyperedge_literals; }
 

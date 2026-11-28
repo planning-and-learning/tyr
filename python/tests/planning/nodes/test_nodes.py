@@ -24,7 +24,9 @@ def _check_packed_nodes_ground(task: planning.ground.Task) -> None:
     node = planning.ground.get_node(
         state_repository, planning.ground.NodeData(successor.node().state().pack().index(), 17.5)
     )
-    labeled = planning.ground.LabeledNodeBuilder(label=successor.label(), node=node).view(state_repository)
+    labeled = planning.ground.deterministic.LabeledNodeBuilder(label=successor.label(), node=node).view(
+        state_repository
+    )
     state_text = str(node.state())
     label_text = str(labeled.label())
     packed = node.pack()
@@ -34,7 +36,7 @@ def _check_packed_nodes_ground(task: planning.ground.Task) -> None:
     assert packed.metric == 17.5
     assert packed == planning.ground.NodeData(node.state().pack().index(), 17.5)
     assert planning.ground.get_node(state_repository, packed) == node
-    assert type(packed_labeled) is planning.ground.LabeledNodeData
+    assert type(packed_labeled) is planning.ground.deterministic.LabeledNodeData
     assert packed_labeled.node == packed
     assert repr(packed) == str(packed)
     assert repr(packed_labeled) == str(packed_labeled)
@@ -46,7 +48,7 @@ def _check_packed_nodes_ground(task: planning.ground.Task) -> None:
     gc.collect()
 
     step = plan.labeled_succ_nodes()[0]
-    assert type(step) is planning.ground.LabeledNodeBuilderView
+    assert type(step) is planning.ground.deterministic.LabeledNodeBuilderView
     assert step.node().metric() == 17.5
     assert str(step.node().state()) == state_text
     assert str(step.label()) == label_text
@@ -60,7 +62,9 @@ def _check_packed_nodes_lifted(task: planning.lifted.Task) -> None:
     node = planning.lifted.get_node(
         state_repository, planning.lifted.NodeData(successor.node().state().pack().index(), 17.5)
     )
-    labeled = planning.lifted.LabeledNodeBuilder(label=successor.label(), node=node).view(state_repository)
+    labeled = planning.lifted.deterministic.LabeledNodeBuilder(label=successor.label(), node=node).view(
+        state_repository
+    )
     state_text = str(node.state())
     label_text = str(labeled.label())
     packed = node.pack()
@@ -70,7 +74,7 @@ def _check_packed_nodes_lifted(task: planning.lifted.Task) -> None:
     assert packed.metric == 17.5
     assert packed == planning.lifted.NodeData(node.state().pack().index(), 17.5)
     assert planning.lifted.get_node(state_repository, packed) == node
-    assert type(packed_labeled) is planning.lifted.LabeledNodeData
+    assert type(packed_labeled) is planning.lifted.deterministic.LabeledNodeData
     assert packed_labeled.node == packed
     assert repr(packed) == str(packed)
     assert repr(packed_labeled) == str(packed_labeled)
@@ -82,7 +86,7 @@ def _check_packed_nodes_lifted(task: planning.lifted.Task) -> None:
     gc.collect()
 
     step = plan.labeled_succ_nodes()[0]
-    assert type(step) is planning.lifted.LabeledNodeBuilderView
+    assert type(step) is planning.lifted.deterministic.LabeledNodeBuilderView
     assert step.node().metric() == 17.5
     assert str(step.node().state()) == state_text
     assert str(step.label()) == label_text
@@ -192,7 +196,7 @@ def _check_labeled_node_plan_construction_ground(task: planning.ground.Task) -> 
         == first_labeled_successor.node()
     )
 
-    labeled_node = planning.ground.LabeledNodeBuilder(
+    labeled_node = planning.ground.deterministic.LabeledNodeBuilder(
         label=label,
         node=first_labeled_successor.node(),
     ).view(state_repository)
@@ -230,7 +234,7 @@ def _check_labeled_node_plan_construction_lifted(task: planning.lifted.Task) -> 
         == first_labeled_successor.node()
     )
 
-    labeled_node = planning.lifted.LabeledNodeBuilder(
+    labeled_node = planning.lifted.deterministic.LabeledNodeBuilder(
         label=label,
         node=first_labeled_successor.node(),
     ).view(state_repository)

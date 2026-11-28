@@ -18,7 +18,6 @@
 #ifndef TYR_FORMALISM_DATALOG_GROUNDER_HPP_
 #define TYR_FORMALISM_DATALOG_GROUNDER_HPP_
 
-#include "tyr/analysis/declarations.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"

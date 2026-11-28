@@ -52,7 +52,7 @@ namespace
 {
 template<typename Relation>
 void collect_active_rules(const urd::Store<urd::set<urd::index<Relation>>, urd::dense>& relations,
-                          const urd::Store<urd::map<urd::index<Relation>, analysis::RuleIndexSet>>& listeners,
+                          const urd::Store<urd::map<urd::index<Relation>, formalism::analysis::RuleIndexSet>>& listeners,
                           urd::Store<urd::set<urd::index<formalism::Rule<LiftedTag>>>, urd::dense>& active_rules)
 {
     for (const auto relation : relations)
@@ -61,8 +61,8 @@ void collect_active_rules(const urd::Store<urd::set<urd::index<Relation>>, urd::
 }
 }
 
-TypedRuleSchedulerStratum::TypedRuleSchedulerStratum(const analysis::RuleStratum<LiftedTag>& rules,
-                                                     const analysis::TypedListenerStratum& listeners,
+TypedRuleSchedulerStratum::TypedRuleSchedulerStratum(const formalism::analysis::RuleStratum<LiftedTag>& rules,
+                                                     const formalism::analysis::TypedListenerStratum& listeners,
                                                      const formalism::Repository& context,
                                                      formalism::ProgramView<LiftedTag> program) :
     m_rules(&rules),
@@ -105,8 +105,8 @@ void TypedRuleSchedulerStratum::on_finish_iteration()
     rebuild_sorted_active_rules();
 }
 
-Scheduler<LiftedTag>::Scheduler(const analysis::RuleStratum<LiftedTag>& rules,
-                                const analysis::ListenerStratum& listeners,
+Scheduler<LiftedTag>::Scheduler(const formalism::analysis::RuleStratum<LiftedTag>& rules,
+                                const formalism::analysis::ListenerStratum& listeners,
                                 const formalism::Repository& context,
                                 formalism::ProgramView<LiftedTag> program) :
     predicate_rules(rules, listeners, context, program)
@@ -119,8 +119,8 @@ void Scheduler<LiftedTag>::on_start_iteration() noexcept { predicate_rules.on_st
 
 void Scheduler<LiftedTag>::on_finish_iteration() { predicate_rules.on_finish_iteration(); }
 
-urd::Store<urd::sequence<Scheduler<LiftedTag>>> create_schedulers(const analysis::RuleStrata<LiftedTag>& rules,
-                                                                  const analysis::ListenerStrata& listeners,
+urd::Store<urd::sequence<Scheduler<LiftedTag>>> create_schedulers(const formalism::analysis::RuleStrata<LiftedTag>& rules,
+                                                                  const formalism::analysis::ListenerStrata& listeners,
                                                                   const formalism::Repository& context,
                                                                   formalism::ProgramView<LiftedTag> program)
 {

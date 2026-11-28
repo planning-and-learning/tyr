@@ -70,8 +70,8 @@ public:
 
         formalism::ProgramView<LiftedTag> program;
         StateInputs inputs;
-        analysis::RuleStrata<LiftedTag> strata;
-        analysis::ListenerStrata listeners;
+        formalism::analysis::RuleStrata<LiftedTag> strata;
+        formalism::analysis::ListenerStrata listeners;
     };
 
     /// A program per action schema with its action rule and the rules of its conditional effects.

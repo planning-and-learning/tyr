@@ -18,14 +18,14 @@
 #ifndef TYR_DATALOG_ASSIGNMENT_SETS_HPP_
 #define TYR_DATALOG_ASSIGNMENT_SETS_HPP_
 
-#include "tyr/analysis/declarations.hpp"
-#include "tyr/analysis/variable_domain.hpp"
-#include "tyr/analysis/variable_domains.hpp"
 #include "tyr/datalog/declarations.hpp"
 #include "tyr/datalog/fact_sets.hpp"
 #include "tyr/datalog/lifted/kckp/assignment.hpp"
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/analysis/declarations.hpp"
+#include "tyr/formalism/analysis/variable_domain.hpp"
 #include "tyr/formalism/atom_view.hpp"
+#include "tyr/formalism/datalog/analysis/variable_domains.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/datalog/program_view.hpp"
 #include "tyr/formalism/declarations.hpp"
@@ -58,7 +58,7 @@ struct PerfectAssignmentHash
     urd::Store<urd::sequence<size_t>> m_vertex_offsets;
     urd::Store<urd::sequence<size_t>> m_pair_offsets;
 
-    PerfectAssignmentHash(const analysis::VariableDomainList& parameter_domains, size_t num_objects);
+    PerfectAssignmentHash(const formalism::analysis::VariableDomainList& parameter_domains, size_t num_objects);
 
     [[nodiscard]] size_t get_rank(const VertexAssignment& assignment) const noexcept;
     [[nodiscard]] size_t get_rank(const EdgeAssignment& assignment) const noexcept;
@@ -80,7 +80,7 @@ private:
     urd::Store<urd::sequence<ygg::uint_t>> m_remapped_objects;
 
 public:
-    PredicateAssignmentSet(formalism::PredicateView<T> predicate, const analysis::VariableDomainList& parameter_domains, size_t num_objects);
+    PredicateAssignmentSet(formalism::PredicateView<T> predicate, const formalism::analysis::VariableDomainList& parameter_domains, size_t num_objects);
 
     void reset() noexcept;
 
@@ -105,7 +105,9 @@ private:
 public:
     PredicateAssignmentSets() = default;
 
-    PredicateAssignmentSets(formalism::PredicateListView<T> predicates, const analysis::PredicateDomainMap<T>& predicate_domains, size_t num_objects);
+    PredicateAssignmentSets(formalism::PredicateListView<T> predicates,
+                            const formalism::analysis::PredicateDomainMap<T>& predicate_domains,
+                            size_t num_objects);
 
     void reset() noexcept;
 
@@ -131,7 +133,7 @@ private:
     urd::Store<urd::sequence<ygg::uint_t>> m_remapped_objects;
 
 public:
-    FunctionAssignmentSet(formalism::FunctionView<T> function, const analysis::VariableDomainList& parameter_domains, size_t num_objects);
+    FunctionAssignmentSet(formalism::FunctionView<T> function, const formalism::analysis::VariableDomainList& parameter_domains, size_t num_objects);
 
     void reset() noexcept;
 
@@ -161,7 +163,7 @@ public:
     /// No function: those of a kind without function facts (has_function_facts).
     FunctionAssignmentSets() = default;
 
-    FunctionAssignmentSets(formalism::FunctionListView<T> functions, const analysis::FunctionDomainMap<T>& function_domains, size_t num_objects);
+    FunctionAssignmentSets(formalism::FunctionListView<T> functions, const formalism::analysis::FunctionDomainMap<T>& function_domains, size_t num_objects);
 
     void reset() noexcept;
 
@@ -190,17 +192,19 @@ struct TaggedAssignmentSets
     TaggedAssignmentSets() = default;
 
     /// The sets of the program's predicates (and functions) of kind T over their domains, holding `fact_sets`.
-    TaggedAssignmentSets(formalism::ProgramView<LiftedTag> program, const analysis::ProgramVariableDomains& domains, const TaggedFactSets<T>& fact_sets);
+    TaggedAssignmentSets(formalism::ProgramView<LiftedTag> program,
+                         const formalism::analysis::ProgramVariableDomains& domains,
+                         const TaggedFactSets<T>& fact_sets);
 
     TaggedAssignmentSets(formalism::PredicateListView<T> predicates,
                          formalism::FunctionListView<T> functions,
-                         const analysis::PredicateDomainMap<T>& predicate_domains,
-                         const analysis::FunctionDomainMap<T>& function_domains,
+                         const formalism::analysis::PredicateDomainMap<T>& predicate_domains,
+                         const formalism::analysis::FunctionDomainMap<T>& function_domains,
                          size_t num_objects);
     TaggedAssignmentSets(formalism::PredicateListView<T> predicates,
                          formalism::FunctionListView<T> functions,
-                         const analysis::PredicateDomainMap<T>& predicate_domains,
-                         const analysis::FunctionDomainMap<T>& function_domains,
+                         const formalism::analysis::PredicateDomainMap<T>& predicate_domains,
+                         const formalism::analysis::FunctionDomainMap<T>& function_domains,
                          size_t num_objects,
                          const TaggedFactSets<T>& fact_sets);
 
@@ -219,7 +223,9 @@ public:
     MutableAssignmentSets() = default;
 
     /// The sets of the program's predicates (and functions) of each mutable kind, holding `fact_sets`.
-    MutableAssignmentSets(formalism::ProgramView<LiftedTag> program, const analysis::ProgramVariableDomains& domains, const MutableFactSets& fact_sets);
+    MutableAssignmentSets(formalism::ProgramView<LiftedTag> program,
+                          const formalism::analysis::ProgramVariableDomains& domains,
+                          const MutableFactSets& fact_sets);
 
     /// Inserts the fact of kind F.
     template<formalism::FactKind F>
