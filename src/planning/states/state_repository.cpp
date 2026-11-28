@@ -44,8 +44,11 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
+#include "tyr/planning/environments/deterministic/nodes/labeled_node_builder.hpp"
+#include "tyr/planning/environments/deterministic/plans/plan_builder.hpp"
 #include "tyr/planning/environments/general/successors/successor_builder.hpp"
 #include "tyr/planning/environments/successors/successor_builder.hpp"
+#include "tyr/planning/nodes/node_builder.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_data.hpp"
 #include "tyr/planning/states/state_delta.hpp"
@@ -62,7 +65,9 @@
 #include <optional>
 #include <span>
 #include <type_traits>
+#include <urd/elements/children.hpp>
 #include <urd/elements/less.hpp>
+#include <urd/elements/view.hpp>
 #include <urd/repr/records/records.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/slots/slots.hpp>
@@ -108,29 +113,7 @@ void prepare_builder(const Task<GroundTag>& task, urd::builder<State<GroundTag>,
 
 void prepare_builder(const Task<LiftedTag>&, urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>& state) { state.clear(); }
 
-/// A shared state (share): its builder's handle, in a slot of its repository.
-template<TaskKind Kind>
-struct SharedState
-{
-    StateBuilderHandle<Kind> state;
-};
-
 }
-
-}  // namespace tyr::planning
-
-namespace urd
-{
-/// A shared state's slot, given back, gives its state's builder back to its pool.
-template<tyr::TaskKind Kind>
-struct slot_release<tyr::planning::SharedState<Kind>>
-{
-    static void release(tyr::planning::SharedState<Kind>& shared) noexcept { shared.state.reset(); }
-};
-}  // namespace urd
-
-namespace tyr::planning
-{
 
 template<TaskKind Kind>
 struct StateRepository<Kind>::Impl
@@ -165,12 +148,12 @@ struct StateRepository<Kind>::Impl
         StoragePool<AtomStorage<Kind>> atom_repository;
         StoragePool<NumericStorage<Kind>> numeric_repository;
         StoragePool<TemporalStorage<Kind>> temporal_repository;
-        /// The builders of states, successors and their parts (StateRepositoryBuilderTypes), and the scratch records
+        /// The builders of states, successors, plans and their parts (StateRepositoryBuilderTypes), and the scratch records
         /// they are interned through.
         StateRepositoryBuilderStorage<Kind> builders;
-        /// The slots of its shared states (share), their control blocks pooled with them. After `builders`: a slot's
-        /// state is a builder of theirs.
-        urd::Store<urd::slots<SharedState<Kind>>> shared_states;
+        /// The slots of its shared states' handles (urd::share), their control blocks pooled with them. After
+        /// `builders`: a slot's state is a builder of theirs.
+        urd::Store<urd::slots<StateBuilderHandle<Kind>>> shared_states;
     };
 
     Impl(ygg::uint_t index_, TaskPtr<Kind> task_, bool concurrent_, std::shared_ptr<Storage> storage, std::shared_ptr<std::atomic<ygg::uint_t>> next_index_) :
@@ -273,20 +256,37 @@ template<TaskKind Kind>
 std::size_t StateRepository<Kind>::layer() const noexcept
 { return m_impl->evaluator.storage->identity; }
 
+template<TaskKind Kind>
+std::shared_ptr<const urd::builder<State<Kind>, StateRepository<Kind>>> StateRepository<Kind>::unpack(urd::index<State<Kind>> state) const
+{ return shared(get_registered_state(*this, state)); }
+
+template<TaskKind Kind>
+std::shared_ptr<const urd::builder<State<Kind>, StateRepository<Kind>>> StateRepository<Kind>::unpack(const urd::data<State<Kind>>& record) const
+{ return shared(::tyr::planning::unpack(*this, record)); }
+
+template<TaskKind Kind>
+std::shared_ptr<const urd::builder<State<Kind>, StateRepository<Kind>>> StateRepository<Kind>::shared(StateBuilderHandle<Kind> state) const
+{
+    // The handle in a slot that keeps the repository alive: the builder goes back to its pool with the last copy,
+    // before the repository goes.
+    return urd::share(m_impl->evaluator.shared_states, std::move(state), this->shared_from_this());
+}
+
 template class StateRepository<GroundTag>;
 template class StateRepository<LiftedTag>;
 
 namespace
 {
-/// A storage of a state (held built) interned through `repository`'s generic insert_built, as a difference to the
-/// parent's where `hint` gives one (its part gives its store the hint where the store takes one).
+/// A storage of a state (its builder, held in place by the state's) interned through `repository`'s generic
+/// insert_built, as a difference to the parent's where `hint` gives one (its part gives its store the hint where the
+/// store takes one).
 template<typename S, TaskKind Kind>
-urd::key<S> intern_storage(StateRepository<Kind>& repository, const urd::built_child<S, StateRepository<Kind>>& storage, const SuccessorHint<Kind>* hint)
+urd::key<S> intern_storage(StateRepository<Kind>& repository, const urd::builder<S, StateRepository<Kind>>& storage, const SuccessorHint<Kind>* hint)
 {
     if (hint != nullptr)
-        return repository.insert_built(*storage, *hint).first.index();
+        return repository.insert_built(storage, *hint).first.index();
     else
-        return repository.insert_built(*storage).first.index();
+        return repository.insert_built(storage).first.index();
 }
 
 /// The record of `state`'s identity: its identifying storages interned (as differences to the parent's where `hint`
@@ -302,11 +302,12 @@ intern_identity(StateRepository<Kind>& repository, const urd::builder<State<Kind
     return record;
 }
 
-/// `state` as the registered state `stored`: its derived atoms read from it, its index set.
+/// `state` as the registered state `stored`: its derived atoms built from its record's (urd::build_member: read into the
+/// builder in place, urd::UnpacksBuilt), its index set.
 template<TaskKind Kind, typename Stored>
 void take_registered(const StateRepository<Kind>& repository, urd::builder<State<Kind>, StateRepository<Kind>>& state, const Stored& stored)
 {
-    repository.unpack_built(repository[stored.index()]->atom_storage, *state.atom_storage);
+    urd::build_member(state.atom_storage, repository[stored.index()]->atom_storage, repository);
     state.set(stored.index());
 }
 
@@ -467,10 +468,7 @@ template<TaskKind Kind>
 StateBuilderHandle<Kind> unpack(const StateRepository<Kind>& repository, const urd::data<State<Kind>>& packed)
 {
     auto state = get_state_builder(repository);
-    repository.unpack_built(packed.fact_storage, *state->fact_storage);
-    repository.unpack_built(packed.atom_storage, *state->atom_storage);
-    repository.unpack_built(packed.numeric_storage, *state->numeric_storage);
-    repository.unpack_built(packed.temporal_storage, *state->temporal_storage);
+    urd::build_from(urd::borrowed_view<State<Kind>, StateRepository<Kind>>(&packed, &repository), *state);
     return state;
 }
 
@@ -484,14 +482,7 @@ StateBuilderHandle<Kind> get_registered_state(const StateRepository<Kind>& repos
 
 template<TaskKind Kind>
 SharedStateBuilderView<Kind> share(const StateRepository<Kind>& repository, StateBuilderHandle<Kind> state)
-{
-    // The handle in a slot that keeps the repository alive: the builder goes back to its pool when the slot is given
-    // back (urd::slot_release), before the repository goes.
-    auto held = repository.m_impl->evaluator.shared_states.make_shared(repository.shared_from_this());
-    held->state = std::move(state);
-    auto* const record = held->state.get();
-    return SharedStateBuilderView<Kind>(std::shared_ptr<const urd::builder<State<Kind>, StateRepository<Kind>>>(std::move(held), record), &repository);
-}
+{ return SharedStateBuilderView<Kind>(repository.shared(std::move(state)), &repository); }
 
 template StateBuilderHandle<GroundTag> get_state_builder(const StateRepository<GroundTag>&);
 template bool find_state(StateRepository<GroundTag>&, urd::builder<State<GroundTag>, StateRepository<GroundTag>>&);
@@ -557,14 +548,14 @@ using LiftedStateRepository = StateRepository<LiftedTag>;
 
 }
 
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 14)
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 14)
-YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 0, 9)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 13)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 13)
+YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 0, 12)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 2, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 3, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 4, 1)
-YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 0, 9)
+YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 0, 12)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 2, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 3, 1)

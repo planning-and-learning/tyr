@@ -117,7 +117,7 @@ def backtrack_plan(
     successor_generator: SuccessorGenerator,
 ) -> PlanBuilderView:
     """Backtracks from the goal search node to compute the labeled state trajectory."""
-    cur_state_index = goal_node.state().pack().index()
+    cur_state_index = goal_node.state().unpack().pack().index()
     backward_state_trajectory: list[StateIndex] = []
 
     while cur_state_index is not None:
@@ -135,7 +135,7 @@ def backtrack_plan(
     for i in range(len(forward_state_trajectory) - 1):
         for labeled_succ_node in labeled_successor_nodes(successor_generator, node, state_repository, axiom_evaluator):
             succ_node = labeled_succ_node.node()
-            succ_state = succ_node.state()
+            succ_state = succ_node.state().unpack()
             succ_state_index = succ_state.pack().index()
 
             if succ_state_index == forward_state_trajectory[i + 1]:
@@ -167,7 +167,7 @@ def find_solution(
         return SearchResult(SearchStatus.UNSOLVABLE)
 
     initial_node = get_initial_node(state_repository, axiom_evaluator)
-    initial_state = initial_node.state()
+    initial_state = initial_node.state().unpack()
 
     if goal_strategy.is_dynamic_goal_satisfied(initial_state, initial_state):
         return SearchResult(
@@ -189,7 +189,7 @@ def find_solution(
     while not queue.empty():
         _, g_value, state_index = queue.get()
         node = get_node(state_repository, NodeData(state_index, g_value))
-        state = node.state()
+        state = node.state().unpack()
         search_node = search_nodes[state_index]
 
         state_h_value = heuristic.evaluate(state)
@@ -203,7 +203,7 @@ def find_solution(
 
         for labeled_succ_node in labeled_successor_nodes(successor_generator, node, state_repository, axiom_evaluator):
             succ_node = labeled_succ_node.node()
-            succ_state = succ_node.state()
+            succ_state = succ_node.state().unpack()
             succ_g_value = succ_node.metric()
             succ_state_index = succ_state.pack().index()
 

@@ -25,11 +25,11 @@
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/node_concepts.hpp"
 #include "tyr/planning/nodes/nodes.hpp"
+#include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/transition_label.hpp"
 
 #include <algorithm>
 #include <cassert>
-#include <optional>
 #include <urd/repr/sequences/segmented.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -75,32 +75,33 @@ PlanBuilder<DeterministicTag, Kind> extract_plan(const NodeRecordList<Kind>& nod
     assert(!node_trajectory.empty());
 
     auto plan = PlanBuilder<DeterministicTag, Kind>();
-    plan.start_node = get_node(state_repository, node_trajectory.front());
+    urd::builder_of(plan.start_node, state_repository.builders()) = get_node(state_repository, node_trajectory.front());
     plan.labeled_succ_nodes.reserve(node_trajectory.size() - 1);
     auto builder = formalism::Builder {};
 
     for (size_t i = 1; i < node_trajectory.size(); ++i)
     {
-        const auto& cur_node = plan.labeled_succ_nodes.empty() ? plan.start_node : plan.labeled_succ_nodes.back().node;
+        const auto& cur_node = urd::built(plan.labeled_succ_nodes.empty() ? plan.start_node : urd::built(plan.labeled_succ_nodes.back()).node);
         const auto cur_view = urd::resolve(cur_node, std::as_const(state_repository));
-        auto next = std::optional<LabeledNodeBuilder<Kind>> {};
-        for_each_successor<DeterministicTag>(
-            successor_generator,
-            cur_view,
-            [&](const TransitionLabel<Kind>& transition, SuccessorState<Kind>& successor_state)
-            {
-                find_successor(state_repository, cur_view, successor_state);
-                extend_successor(axiom_evaluator, cur_view, successor_state);
-                auto successor = register_successor(state_repository, cur_view, successor_state);
-                successor.metric = compute_successor_g_value(cur_view.metric(), successor.metric, action_cost_mode);
-                if (!urd::EqualTo<> {}(urd::resolve(successor, std::as_const(state_repository)).pack(), node_trajectory[i]))
-                    return true;
-                next =
-                    LabeledNodeBuilder<Kind> { intern_action_binding(successor_generator, builder, transition.binding.value()).index(), std::move(successor) };
-                return false;
-            });
-        assert(next.has_value());
-        plan.labeled_succ_nodes.push_back(std::move(*next));
+        [[maybe_unused]] auto found = false;
+        auto& next = urd::builder_of(plan.labeled_succ_nodes.emplace_back(), state_repository.builders());
+        for_each_successor<DeterministicTag>(successor_generator,
+                                             cur_view,
+                                             [&](const TransitionLabel<Kind>& transition, SuccessorState<Kind>& successor_state)
+                                             {
+                                                 find_successor(state_repository, cur_view, successor_state);
+                                                 extend_successor(axiom_evaluator, cur_view, successor_state);
+                                                 auto successor = register_successor(state_repository, cur_view, successor_state);
+                                                 successor.metric = compute_successor_g_value(cur_view.metric(), successor.metric, action_cost_mode);
+                                                 if (!urd::EqualTo<> {}(urd::resolve(successor, std::as_const(state_repository)).pack(), node_trajectory[i]))
+                                                     return true;
+                                                 urd::store(next.label,
+                                                            intern_action_binding(successor_generator, builder, transition.binding.value()).index());
+                                                 urd::builder_of(next.node, state_repository.builders()) = std::move(successor);
+                                                 found = true;
+                                                 return false;
+                                             });
+        assert(found);
     }
 
     return plan;

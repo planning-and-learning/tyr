@@ -35,7 +35,7 @@ namespace urd
 {
 
 /// A ground state's fluent facts: a value per FDR variable. Its pool packs them bitwise (by its storage policy) and names
-/// them by its handle, its key (urd::key_value_of).
+/// them by its handle, its key (urd::compressed_form).
 template<>
 struct data<::tyr::planning::FactStorage<::tyr::GroundTag>>
 {

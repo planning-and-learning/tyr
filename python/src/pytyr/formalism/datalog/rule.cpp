@@ -22,6 +22,7 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
@@ -39,24 +40,16 @@ namespace tyr::formalism
 
 void bind_rule(nb::module_& m, RepositoryBinding& repository)
 {
-    urd::python::bind_index<Rule<LiftedTag>>(m);
-    urd::python::bind_data<Rule<LiftedTag>>(m);
-    urd::python::bind_view<RuleView<LiftedTag>>(m);
-    python::bind_insert<Rule<LiftedTag>>(repository);
-    urd::python::bind_builder<Rule<LiftedTag>, Repository>(m);
-
-    urd::python::bind_index<Rule<GroundTag>>(m);
-
-    urd::python::bind_data<Rule<GroundTag>>(m);
-    urd::python::bind_view<RuleView<GroundTag>>(m);
-    python::bind_insert<Rule<GroundTag>>(repository);
-    urd::python::bind_builder<Rule<GroundTag>, Repository>(m);
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_list<Rule<LiftedTag>, Rule<GroundTag>>>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
 
     // The rows of lifted rules.
-    urd::python::bind_index<ygg::Row<Rule<LiftedTag>>>(m);
     urd::python::bind_index<urd::key<Rule<LiftedTag>, ygg::Row<Rule<LiftedTag>>>>(m);
-    urd::python::bind_data<ygg::Row<Rule<LiftedTag>>>(m);
-    urd::python::bind_view<ygg::RowView<Rule<LiftedTag>, Repository>>(m);
+    urd::python::bind_record<ygg::Row<Rule<LiftedTag>>, Repository>(m);
     ygg::bind_insert<ygg::Row<Rule<LiftedTag>>>(repository);
 }
 

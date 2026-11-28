@@ -40,8 +40,10 @@
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <urd/elements/builder.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/clone.hpp>
+#include <urd/elements/handle.hpp>
 #include <urd/elements/hash.hpp>
 #include <urd/repr/sequences/segmented.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -171,7 +173,7 @@ template<TaskKind Kind>
 void expect_packed_state_identity()
 {
     using Data = urd::data<tyr::planning::State<Kind>>;
-    // A state's storages are keys: their pools' handles (urd::key_value_of).
+    // A state's storages are keys: their pools' handles (urd::compressed_form).
     using FactKey = urd::key<tyr::planning::FactStorage<Kind>>;
     using AtomKey = urd::key<tyr::planning::AtomStorage<Kind>>;
     using NumericKey = urd::key<tyr::planning::NumericStorage<Kind>>;
@@ -209,25 +211,25 @@ void expect_state_builder_identity()
     using Builder = urd::builder<tyr::planning::State<Kind>, tyr::planning::StateRepository<Kind>>;
     auto base = Builder {};
     if constexpr (std::same_as<Kind, GroundTag>)
-        base.fact_storage->values = { 1, 0 };
+        base.fact_storage.values = { 1, 0 };
     else
-        base.fact_storage->indices.insert(0);
-    base.numeric_storage->values = { 3.0 };
+        base.fact_storage.indices.insert(0);
+    base.numeric_storage.values = { 3.0 };
     auto other = urd::clone(base);
     base.set(urd::index<tyr::planning::State<Kind>>(0));
     other.set(urd::index<tyr::planning::State<Kind>>(1));
     for (const auto bit : { 0U, 1U, 2U })
-        other.atom_storage->indices.insert(bit);
+        other.atom_storage.indices.insert(bit);
     EXPECT_TRUE(urd::EqualTo<Builder> {}(base, other));
     EXPECT_EQ(urd::Hash<Builder> {}(base), urd::Hash<Builder> {}(other));
 
     if constexpr (std::same_as<Kind, GroundTag>)
-        other.fact_storage->values.front() = 0;
+        other.fact_storage.values.front() = 0;
     else
-        other.fact_storage->indices.erase(0);
+        other.fact_storage.indices.erase(0);
     EXPECT_FALSE(urd::EqualTo<Builder> {}(base, other));
     other = urd::clone(base);
-    other.numeric_storage->values.front() = 4.0;
+    other.numeric_storage.values.front() = 4.0;
     EXPECT_FALSE(urd::EqualTo<Builder> {}(base, other));
 }
 
@@ -243,9 +245,9 @@ void expect_state_builder_lifecycle(const tyr::planning::TaskPtr<Kind>& task)
     auto target = Builder {};
     // A builder mutates; its storages are read through their views, through a state repository of its task.
     const auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    const auto facts = [&](const Builder& state) { return urd::resolve(*state.fact_storage, *repository); };
-    const auto atoms = [&](const Builder& state) { return urd::resolve(*state.atom_storage, *repository); };
-    const auto numerics = [&](const Builder& state) { return urd::resolve(*state.numeric_storage, *repository); };
+    const auto facts = [&](const Builder& state) { return urd::resolve(state.fact_storage, *repository); };
+    const auto atoms = [&](const Builder& state) { return urd::resolve(state.atom_storage, *repository); };
+    const auto numerics = [&](const Builder& state) { return urd::resolve(state.numeric_storage, *repository); };
     if constexpr (std::same_as<Kind, GroundTag>)
     {
         source.resize_fluent_facts(1);
@@ -262,8 +264,8 @@ void expect_state_builder_lifecycle(const tyr::planning::TaskPtr<Kind>& task)
     source.set(Numeric(1), std::numeric_limits<ygg::float_t>::quiet_NaN());
     EXPECT_TRUE(std::isnan(numerics(source).get(Numeric(1))));
 
-    urd::build_from(facts(source), *target.fact_storage);
-    urd::build_from(numerics(source), *target.numeric_storage);
+    urd::build_from(facts(source), target.fact_storage);
+    urd::build_from(numerics(source), target.numeric_storage);
     EXPECT_EQ(target.index, urd::index<tyr::planning::State<Kind>>(8));
     EXPECT_EQ(facts(target).get(variable), tyr::formalism::FDRValue(1));
     EXPECT_EQ(numerics(target).get(Numeric(2)), 3);
@@ -286,21 +288,21 @@ void expect_state_builder_lifecycle(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_FALSE(atoms(target).test(Atom(1)));
 
     source.clear_extended_part();
-    EXPECT_TRUE(source.atom_storage->indices.empty());
+    EXPECT_TRUE(source.atom_storage.indices.empty());
     EXPECT_EQ(source.index, urd::index<tyr::planning::State<Kind>>(8));
     EXPECT_EQ(facts(source).get(variable), tyr::formalism::FDRValue(1));
     EXPECT_EQ(numerics(source).get(Numeric(2)), 3);
     target.clear_unextended_part();
     EXPECT_TRUE(std::ranges::empty(facts(target).facts()));
-    EXPECT_TRUE(target.numeric_storage->values.empty());
+    EXPECT_TRUE(target.numeric_storage.values.empty());
     EXPECT_EQ(target.index, urd::index<tyr::planning::State<Kind>>(7));
     EXPECT_TRUE(atoms(target).test(Atom(0)));
 
     target.clear();
     EXPECT_TRUE(target.index.is_none());
     EXPECT_TRUE(std::ranges::empty(facts(target).facts()));
-    EXPECT_TRUE(target.atom_storage->indices.empty());
-    EXPECT_TRUE(target.numeric_storage->values.empty());
+    EXPECT_TRUE(target.atom_storage.indices.empty());
+    EXPECT_TRUE(target.numeric_storage.values.empty());
 }
 
 template<typename V>
@@ -315,6 +317,7 @@ auto derived_names(const V& state)
 
 template<TaskKind Kind>
 void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
+                                  tyr::planning::StateRepository<Kind>& repository,
                                   const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& registered,
                                   tyr::formalism::ActionRowView label)
 {
@@ -335,12 +338,16 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
     const auto node = tyr::tests::node_of_state<Kind>(state, 3);
     auto labeled_state = ::tyr::planning::get_state_builder(registered.context());
     labeled_state->assign(state);
-    const auto labeled = tyr::planning::OwnedLabeledNodeBuilderView<Kind>(
-        tyr::planning::LabeledNodeBuilder<Kind> { label.index(), tyr::planning::NodeBuilder<Kind> { std::move(labeled_state), 3 } },
-        &registered.context());
+    auto labeled_builder = tyr::planning::LabeledNodeBuilder<Kind> {};
+    urd::store(labeled_builder.label, label.index());
+    urd::builder_of(labeled_builder.node, registered.context().builders()) =
+        tyr::planning::NodeBuilder<Kind> { .state = std::move(labeled_state), .metric = 3 };
+    const auto labeled = tyr::planning::OwnedLabeledNodeBuilderView<Kind>(std::move(labeled_builder), &registered.context());
     static_assert(Packable<decltype(labeled)>);
     EXPECT_EQ(labeled.node(), tyr::planning::NodeBuilderView<Kind>(node));
-    const auto packed = tyr::planning::OwnedLabeledNodeRecordView<Kind>(labeled.pack(), &registered.context());
+    // Packed, a built node not interned has no key; interned (urd's generic intern), its record names it.
+    EXPECT_TRUE(labeled.pack().node.is_none());
+    const auto packed = tyr::planning::OwnedLabeledNodeRecordView<Kind>(tyr::tests::labeled_record<Kind>(repository, labeled), &registered.context());
     EXPECT_EQ(packed.label(), label);
     EXPECT_EQ(urd::interned_view(tyr::tests::unpacked(packed).label()), label);
     EXPECT_EQ(fmt::format("{}", labeled.node()), fmt::format("{}", node));
@@ -352,8 +359,8 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
     EXPECT_NE(formatted_node.find("metric=3"), std::string::npos);
     EXPECT_EQ(formatted_node.find("index = "), std::string::npos);
     EXPECT_NE(fmt::format("{}", labeled).find(label.relation().name().str()), std::string::npos);
-    EXPECT_EQ(&state.numeric_storage().values(), &owned->numeric_storage->values);
-    EXPECT_EQ(&state.numeric_storage().values(), &owned->numeric_storage->values);
+    EXPECT_EQ(&state.numeric_storage().values(), &owned->numeric_storage.values);
+    EXPECT_EQ(&state.numeric_storage().values(), &owned->numeric_storage.values);
     EXPECT_EQ(&state.context(), &registered.context());
     EXPECT_EQ(&*state.context().get_task(), &*registered.context().get_task());
     EXPECT_EQ(state.formalism_repository(), registered.formalism_repository());
@@ -378,9 +385,9 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
         if constexpr (!std::same_as<F, formalism::StaticTag>)
         {
             if constexpr (std::same_as<F, formalism::FluentTag>)
-                EXPECT_TRUE(std::ranges::equal(urd::resolve(*owned->fact_storage, registered.context()).fluent_atoms(), indices));
+                EXPECT_TRUE(std::ranges::equal(urd::resolve(owned->fact_storage, registered.context()).atoms(), indices));
             else
-                EXPECT_TRUE(std::ranges::equal(urd::resolve(*owned->atom_storage, registered.context()).atoms(), indices));
+                EXPECT_TRUE(std::ranges::equal(urd::resolve(owned->atom_storage, registered.context()).atoms(), indices));
         }
         for (const auto atom : registered.template atoms<F>())
         {
@@ -452,7 +459,7 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
 
     auto moved = std::move(owned);
     EXPECT_FALSE(owned);
-    EXPECT_EQ(&state.numeric_storage().values(), &moved->numeric_storage->values);
+    EXPECT_EQ(&state.numeric_storage().values(), &moved->numeric_storage.values);
     auto numeric = registered.template fterm_values<::tyr::formalism::FluentTag>();
     ASSERT_NE(numeric.begin(), numeric.end());
     const auto [fterm, value] = *numeric.begin();
@@ -462,12 +469,12 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
     EXPECT_EQ(::tyr::planning::num_states(registered.context()), num_states);
     if constexpr (std::same_as<Kind, GroundTag>)
     {
-        auto& values = moved->fact_storage->values;
+        auto& values = moved->fact_storage.values;
         std::ranges::fill(values, static_cast<ygg::uint_t>(0));
     }
     else
-        moved->fact_storage->indices.clear();
-    EXPECT_TRUE(std::ranges::empty(urd::resolve(*moved->fact_storage, registered.context()).fluent_atoms()));
+        moved->fact_storage.indices.clear();
+    EXPECT_TRUE(std::ranges::empty(urd::resolve(moved->fact_storage, registered.context()).atoms()));
     for (const auto atom : registered.template atoms<formalism::FluentTag>())
     {
         auto filtered = state.atoms(atom.predicate());
@@ -532,7 +539,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
             return state.pack();
         }();
         auto recycled_builder = ::tyr::planning::get_state_builder(packed.context());
-        EXPECT_EQ(&recycled_builder->numeric_storage->values, released_builder);
+        EXPECT_EQ(&recycled_builder->numeric_storage.values, released_builder);
         recycled_builder = {};
         EXPECT_EQ(packed.unpack().pack(), packed);
         EXPECT_EQ(::tyr::planning::num_states(packed.context()), 1);
@@ -549,21 +556,20 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
     EXPECT_EQ(tyr::tests::built_state(cheap->node()), tyr::tests::built_state(expensive->node()));
     EXPECT_EQ(cheap->node().metric(), 1);
     EXPECT_EQ(expensive->node().metric(), 7);
-    const auto packed = tyr::planning::OwnedLabeledNodeRecordView<Kind>(cheap->pack(), repository.get());
+    const auto packed = tyr::planning::OwnedLabeledNodeRecordView<Kind>(tyr::tests::labeled_record<Kind>(*repository, *cheap), repository.get());
     EXPECT_EQ(urd::interned_view(packed.label()), urd::interned_view(cheap->label()));
     EXPECT_EQ(packed.node().state(), tyr::tests::built_state(cheap->node()).pack());
     EXPECT_EQ(packed.node().metric(), cheap->node().metric());
-    const auto cheap_record = cheap->node().pack();
-    const auto expensive_record = expensive->node().pack();
-    EXPECT_EQ(packed.node(), tyr::planning::NodeRecordView<Kind>(&cheap_record, repository.get()));
-    EXPECT_NE(packed.node(), tyr::planning::NodeRecordView<Kind>(&expensive_record, repository.get()));
+    // The packed node names the stored node: the cheap one's, interned once, not the expensive one's.
+    EXPECT_EQ(packed.node().index(), tyr::tests::interned_node<Kind>(*repository, urd::built_view(cheap->node())));
+    EXPECT_NE(packed.node().index(), tyr::tests::interned_node<Kind>(*repository, urd::built_view(expensive->node())));
     EXPECT_EQ(urd::interned_view(tyr::tests::unpacked(packed).label()), urd::interned_view(cheap->label()));
     EXPECT_EQ(tyr::tests::unpacked(packed).node(), cheap->node());
 
     EXPECT_EQ(::tyr::planning::num_states(*repository), 2);
     EXPECT_EQ(derived_names(tyr::tests::built_state(cheap->node())), (urd::Store<urd::sequence<std::string>> { "live" }));
     EXPECT_EQ(derived_names(tyr::tests::built_state(expensive->node())), derived_names(tyr::tests::built_state(cheap->node())));
-    expect_borrowed_builder_view(task, tyr::tests::built_state(cheap->node()), urd::interned_view(cheap->label()));
+    expect_borrowed_builder_view(task, *repository, tyr::tests::built_state(cheap->node()), urd::interned_view(cheap->label()));
 
     const auto expect_duplicate = [&](const auto& state)
     {
@@ -580,7 +586,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
 
         auto builder = ::tyr::planning::get_state_builder(*repository);
         builder->assign_unextended_part(state);
-        const auto derived = urd::resolve(*builder->atom_storage, *repository).atoms();
+        const auto derived = urd::resolve(builder->atom_storage, *repository).atoms();
         EXPECT_EQ(derived.begin(), derived.end());
         tyr::tests::register_state(*repository, *axioms, *builder);
         const auto duplicate = ::tyr::planning::share(*repository, std::move(builder));
@@ -594,6 +600,26 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         const auto unpacked_held = urd::resolve(held, *repository).unpack();
         EXPECT_TRUE(std::ranges::equal(unpacked_held.fluent_fact_index_values(), state.fluent_fact_index_values()));
         EXPECT_EQ(derived_names(unpacked_held), derived_names(state));
+
+        // A builder's view unpacks to its builder itself: nothing is checked out.
+        EXPECT_EQ(&urd::record(state.unpack()), &urd::record(state));
+
+        // A node's state, a child, unpacks as the form it holds: interned (by its key, its index kept), built (its
+        // builder itself) and a record of its own.
+        auto interned = tyr::planning::NodeBuilder<Kind> {};
+        interned.state = state.pack().index();
+        const auto unpacked_interned = urd::resolve(interned, *repository).state().unpack();
+        EXPECT_EQ(unpacked_interned, state);
+        EXPECT_EQ(unpacked_interned.pack(), packed_state);
+        const auto built = tyr::planning::NodeBuilder<Kind> { .state = ::tyr::planning::get_registered_state(*repository, state.pack().index()), .metric = 0 };
+        const auto unpacked_built = urd::resolve(built, *repository).state().unpack();
+        EXPECT_EQ(&urd::record(unpacked_built), &urd::built(built.state));
+        EXPECT_EQ(unpacked_built, state);
+        auto recorded = tyr::planning::NodeBuilder<Kind> {};
+        recorded.state = urd::make_owned<urd::data<tyr::planning::State<Kind>>>(held);
+        const auto unpacked_recorded = urd::resolve(recorded, *repository).state().unpack();
+        EXPECT_EQ(unpacked_recorded, state);
+        EXPECT_EQ(derived_names(unpacked_recorded), derived_names(state));
 
         // Its storages' keys read as its storages, unpacked from their pools, through the repository.
         EXPECT_EQ(repository->view(held.atom_storage).indices(), state.atom_storage().indices());
@@ -661,9 +687,9 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
     };
     expect_delta_registration(tyr::tests::built_state(cheap->node()));
     expect_generated_successor_deltas(*generator, *repository, *axioms, initial);
-    expect_generated_successor_deltas(*generator, *repository, *axioms, cheap->node());
+    expect_generated_successor_deltas(*generator, *repository, *axioms, urd::built_view(cheap->node()));
 
-    const auto bindings = tyr::tests::get_applicable_action_bindings(*generator, cheap->node(), {});
+    const auto bindings = tyr::tests::get_applicable_action_bindings(*generator, urd::built_view(cheap->node()), {});
     const auto raise = std::ranges::find_if(bindings, [](const auto binding) { return binding.relation().name().str() == "raise"; });
     const auto disable = std::ranges::find_if(bindings, [](const auto binding) { return binding.relation().name().str() == "disable"; });
     ASSERT_NE(raise, bindings.end());
@@ -671,7 +697,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
     const auto raised = [&]
     {
         if (!concurrent)
-            return tyr::tests::get_successor_node(*generator, cheap->node(), *raise, *repository, *axioms);
+            return tyr::tests::get_successor_node(*generator, urd::built_view(cheap->node()), *raise, *repository, *axioms);
 
         const auto worker_context = ygg::ExecutionContext::create(1);
         auto worker_axioms = axioms->make_worker(worker_context);
@@ -682,14 +708,15 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
                                 [&]
                                 {
                                     start.arrive_and_wait();
-                                    return tyr::tests::get_successor_node(*generator, cheap->node(), *raise, *repository, *axioms);
+                                    return tyr::tests::get_successor_node(*generator, urd::built_view(cheap->node()), *raise, *repository, *axioms);
                                 });
-        auto second = std::async(std::launch::async,
-                                 [&]
-                                 {
-                                     start.arrive_and_wait();
-                                     return tyr::tests::get_successor_node(*worker_generator, cheap->node(), *raise, *worker_repository, *worker_axioms);
-                                 });
+        auto second =
+            std::async(std::launch::async,
+                       [&]
+                       {
+                           start.arrive_and_wait();
+                           return tyr::tests::get_successor_node(*worker_generator, urd::built_view(cheap->node()), *raise, *worker_repository, *worker_axioms);
+                       });
         auto first_node = first.get();
         const auto second_node = second.get();
         EXPECT_EQ(first_node, second_node);
@@ -726,7 +753,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
             expect_same_node(tyr::tests::get_successor_node(*generator, borrowed, *raise, unregistered, *axioms), raised);
 
         auto reference_repository = tyr::planning::StateRepository<Kind>::create(task);
-        const auto expected = tyr::tests::get_labeled_successor_nodes(*generator, cheap->node(), {}, *reference_repository, *axioms);
+        const auto expected = tyr::tests::get_labeled_successor_nodes(*generator, urd::built_view(cheap->node()), {}, *reference_repository, *axioms);
         const auto labeled = tyr::tests::get_labeled_successor_nodes(*generator, borrowed, {}, unregistered, *axioms);
         const auto nodes = tyr::tests::get_successor_nodes(*generator, borrowed, {}, unregistered, *axioms);
         static_assert(std::same_as<decltype(labeled), const tyr::tests::OwnedLabeledNodeBuilderViewList<Kind>>);
@@ -744,7 +771,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         }
         const auto retained = std::ranges::find_if(labeled, [&](const auto& node) { return urd::interned_view(node.label()) == *raise; });
         ASSERT_NE(retained, labeled.end());
-        const auto grandchildren = tyr::tests::get_labeled_successor_nodes(*generator, retained->node(), {}, unregistered, *axioms);
+        const auto grandchildren = tyr::tests::get_labeled_successor_nodes(*generator, urd::built_view(retained->node()), {}, unregistered, *axioms);
         const auto expected_grandchildren = tyr::tests::get_labeled_successor_nodes(*generator, raised, {}, *reference_repository, *axioms);
         ASSERT_EQ(grandchildren.size(), expected_grandchildren.size());
         for (size_t i = 0; i < grandchildren.size(); ++i)
@@ -817,7 +844,9 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
     }
     expect_duplicate(tyr::tests::built_state(raised));
 
-    const auto plan = tyr::tests::make_plan<Kind>(initial, { cheap->pack(), tyr::tests::labeled_record<Kind>(*raise, raised) });
+    const auto plan =
+        tyr::tests::make_plan<Kind>(initial,
+                                    { tyr::tests::labeled_record<Kind>(*repository, *cheap), tyr::tests::labeled_record<Kind>(*repository, *raise, raised) });
     EXPECT_EQ(tyr::tests::built_state(plan.start_node()).pack(), tyr::tests::built_state(initial).pack());
     EXPECT_EQ(plan.start_node().metric(), initial.metric());
     EXPECT_FALSE(plan.empty());
@@ -828,9 +857,11 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
     EXPECT_EQ(urd::interned_view(plan.labeled_succ_nodes()[1].label()), *raise);
     EXPECT_EQ(tyr::tests::built_state(plan.labeled_succ_nodes()[1].node()).pack(), tyr::tests::built_state(raised).pack());
     EXPECT_EQ(plan.goal_node(), static_cast<const tyr::planning::NodeBuilderView<Kind>&>(raised));  // read as the borrowed view
-    // Its record: its nodes' keys and metrics, read through the same repository.
-    const auto record = plan.pack();
-    const auto packed_plan = tyr::planning::PlanRecordView<tyr::planning::DeterministicTag, Kind>(&record, repository.get());
+    // Its record, its nodes built and not interned, names none of them; stored (urd's generic intern: its nodes and labeled
+    // nodes first), it holds their keys, read through the same repository.
+    EXPECT_TRUE(plan.pack().start_node.is_none());
+    const auto packed_plan = repository->insert(plan, repository->builders()).first;
+    static_assert(std::same_as<std::remove_cvref_t<decltype(packed_plan)>, tyr::planning::PlanView<tyr::planning::DeterministicTag, Kind>>);
     EXPECT_EQ(packed_plan.length(), 2);
     EXPECT_EQ(packed_plan.cost(), raised.metric());
     EXPECT_EQ(packed_plan.start_node().state(), tyr::tests::built_state(initial).pack());
@@ -914,15 +945,15 @@ TEST(TyrPlanningStateTest, GroundBuilderRetainsNonbinaryFactsAndDerivedAtoms)
     const auto variable = urd::index<tyr::formalism::FDRVariable<formalism::FluentTag>>(1);
     const auto derived = urd::index<tyr::formalism::Atom<GroundTag, formalism::DerivedTag>>(64);
     builder.resize_fluent_facts(2);
-    EXPECT_EQ(tyr::formalism::FDRValue(builder.fact_storage->values[static_cast<ygg::uint_t>(variable.value)]), tyr::formalism::FDRValue::none());
-    EXPECT_FALSE(builder.atom_storage->indices.contains(static_cast<ygg::uint_t>(derived.value)));
+    EXPECT_EQ(tyr::formalism::FDRValue(builder.fact_storage.values[static_cast<ygg::uint_t>(variable.value)]), tyr::formalism::FDRValue::none());
+    EXPECT_FALSE(builder.atom_storage.indices.contains(static_cast<ygg::uint_t>(derived.value)));
     builder.set(urd::data<tyr::formalism::FDRFact<formalism::FluentTag>>(variable, tyr::formalism::FDRValue(37)));
     builder.set(derived);
-    EXPECT_EQ(tyr::formalism::FDRValue(builder.fact_storage->values[static_cast<ygg::uint_t>(variable.value)]), tyr::formalism::FDRValue(37));
-    EXPECT_TRUE(builder.atom_storage->indices.contains(static_cast<ygg::uint_t>(derived.value)));
+    EXPECT_EQ(tyr::formalism::FDRValue(builder.fact_storage.values[static_cast<ygg::uint_t>(variable.value)]), tyr::formalism::FDRValue(37));
+    EXPECT_TRUE(builder.atom_storage.indices.contains(static_cast<ygg::uint_t>(derived.value)));
     EXPECT_FALSE(
-        builder.atom_storage->indices.contains(static_cast<ygg::uint_t>((urd::index<tyr::formalism::Atom<GroundTag, formalism::DerivedTag>>(129)).value)));
-    EXPECT_EQ(builder.atom_storage->indices.size(), 1);
+        builder.atom_storage.indices.contains(static_cast<ygg::uint_t>((urd::index<tyr::formalism::Atom<GroundTag, formalism::DerivedTag>>(129)).value)));
+    EXPECT_EQ(builder.atom_storage.indices.size(), 1);
 }
 
 TEST(TyrPlanningStateTest, LiftedBuilderGrowsBinaryStorageAndTrimsClearedFacts)
@@ -932,24 +963,24 @@ TEST(TyrPlanningStateTest, LiftedBuilderGrowsBinaryStorageAndTrimsClearedFacts)
     const auto low = urd::index<tyr::formalism::FDRVariable<formalism::FluentTag>>(1);
     const auto high = urd::index<tyr::formalism::FDRVariable<formalism::FluentTag>>(130);
     const auto derived = urd::index<tyr::formalism::Atom<GroundTag, formalism::DerivedTag>>(130);
-    EXPECT_EQ(tyr::formalism::FDRValue(builder.fact_storage->indices.contains(static_cast<ygg::uint_t>(high.value))), tyr::formalism::FDRValue::none());
-    EXPECT_FALSE(builder.atom_storage->indices.contains(static_cast<ygg::uint_t>(derived.value)));
+    EXPECT_EQ(tyr::formalism::FDRValue(builder.fact_storage.indices.contains(static_cast<ygg::uint_t>(high.value))), tyr::formalism::FDRValue::none());
+    EXPECT_FALSE(builder.atom_storage.indices.contains(static_cast<ygg::uint_t>(derived.value)));
     builder.set(Fact(high, tyr::formalism::FDRValue::none()));
-    EXPECT_TRUE(builder.fact_storage->indices.empty());
+    EXPECT_TRUE(builder.fact_storage.indices.empty());
     builder.set(Fact(low, tyr::formalism::FDRValue(1)));
     builder.set(Fact(high, tyr::formalism::FDRValue(1)));
     builder.set(derived);
-    EXPECT_EQ(tyr::formalism::FDRValue(builder.fact_storage->indices.contains(static_cast<ygg::uint_t>(high.value))), tyr::formalism::FDRValue(1));
-    EXPECT_TRUE(builder.atom_storage->indices.contains(static_cast<ygg::uint_t>(derived.value)));
+    EXPECT_EQ(tyr::formalism::FDRValue(builder.fact_storage.indices.contains(static_cast<ygg::uint_t>(high.value))), tyr::formalism::FDRValue(1));
+    EXPECT_TRUE(builder.atom_storage.indices.contains(static_cast<ygg::uint_t>(derived.value)));
     EXPECT_FALSE(
-        builder.atom_storage->indices.contains(static_cast<ygg::uint_t>((urd::index<tyr::formalism::Atom<GroundTag, formalism::DerivedTag>>(131)).value)));
+        builder.atom_storage.indices.contains(static_cast<ygg::uint_t>((urd::index<tyr::formalism::Atom<GroundTag, formalism::DerivedTag>>(131)).value)));
     builder.set(Fact(high, tyr::formalism::FDRValue::none()));
-    EXPECT_EQ(tyr::formalism::FDRValue(builder.fact_storage->indices.contains(static_cast<ygg::uint_t>(high.value))), tyr::formalism::FDRValue::none());
-    EXPECT_EQ(tyr::formalism::FDRValue(builder.fact_storage->indices.contains(static_cast<ygg::uint_t>(low.value))), tyr::formalism::FDRValue(1));
-    EXPECT_EQ(builder.fact_storage->indices.size(), 1);
+    EXPECT_EQ(tyr::formalism::FDRValue(builder.fact_storage.indices.contains(static_cast<ygg::uint_t>(high.value))), tyr::formalism::FDRValue::none());
+    EXPECT_EQ(tyr::formalism::FDRValue(builder.fact_storage.indices.contains(static_cast<ygg::uint_t>(low.value))), tyr::formalism::FDRValue(1));
+    EXPECT_EQ(builder.fact_storage.indices.size(), 1);
     builder.set(Fact(low, tyr::formalism::FDRValue::none()));
-    EXPECT_TRUE(builder.fact_storage->indices.empty());
-    EXPECT_TRUE(builder.atom_storage->indices.contains(static_cast<ygg::uint_t>(derived.value)));
+    EXPECT_TRUE(builder.fact_storage.indices.empty());
+    EXPECT_TRUE(builder.atom_storage.indices.contains(static_cast<ygg::uint_t>(derived.value)));
 }
 
 TEST(TyrPlanningStateTest, DuplicateStatesRetainClosuresAndIndependentTransitionCosts)

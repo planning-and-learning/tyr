@@ -1149,9 +1149,9 @@ void expect_pending_astar_improvement_is_coalesced(const tyr::planning::TaskPtr<
     for (const auto& successor : start_successors)
     {
         if (is_at_location(tyr::tests::built_state(successor.node()), *task->get_repository(), "expensive"))
-            expensive = successor.node();
+            expensive = urd::built_view(successor.node());
         else if (is_at_location(tyr::tests::built_state(successor.node()), *task->get_repository(), "cheap"))
-            cheap = successor.node();
+            cheap = urd::built_view(successor.node());
     }
     ASSERT_TRUE(expensive);
     ASSERT_TRUE(cheap);

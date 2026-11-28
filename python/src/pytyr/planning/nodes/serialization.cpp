@@ -30,7 +30,7 @@ namespace tyr::planning
 /// The serialization hooks of a task kind's node views, once they are bound.
 template<TaskKind Kind>
 void bind_node_serialization()
-{ ygg::python::bind_serialization(boost::mp11::mp_list<NodeBuilderView<Kind>, NodeRecordView<Kind>, OwnedNodeRecordView<Kind>> {}); }
+{ ygg::python::bind_serialization(boost::mp11::mp_list<NodeView<Kind>, NodeBuilderView<Kind>, NodeRecordView<Kind>, OwnedNodeRecordView<Kind>> {}); }
 
 template void bind_node_serialization<GroundTag>();
 template void bind_node_serialization<LiftedTag>();

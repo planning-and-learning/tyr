@@ -101,7 +101,8 @@ bool for_each_label(SuccessorGenerator<Kind>& generator, const NodeBuilderView<K
     if (!temporal || filter.action.has_value())
         return true;
 
-    const auto open_count = static_cast<std::uint32_t>(node.state().temporal_storage().parts().open.size());
+    const auto state = node.state().unpack();
+    const auto open_count = static_cast<std::uint32_t>(state.temporal_storage().parts().open.size());
     for (std::uint32_t open = 0; open < open_count; ++open)
         if (!visit(TransitionLabel<Kind> { TransitionKind::END, std::nullopt, open }))
             return false;
@@ -180,7 +181,7 @@ bool enumerate(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>&
 template<TaskKind Kind, typename Outcome>
 bool check_over_all(SuccessorGenerator<Kind>& generator, const StateRepository<Kind>& repository, Outcome& outcome)
 {
-    if (generator.features().temporal && !generator.over_all_holds(urd::resolve(*outcome.node.state, repository)))
+    if (generator.features().temporal && !generator.over_all_holds(urd::resolve(urd::built(urd::built(outcome.node).state), repository)))
     {
         outcome.failed = true;
         return false;
@@ -188,22 +189,23 @@ bool check_over_all(SuccessorGenerator<Kind>& generator, const StateRepository<K
     return true;
 }
 
-/// Calls `visit` with each outcome of `successor` (a general successor's are its distributions') that did not fail.
+/// Calls `visit` with each outcome of `successor` (a general successor's are its distributions') that did not fail: the
+/// builders generating it made (built).
 template<NatureEnvironment E, TaskKind Kind, typename Visit>
 void for_each_outcome(SuccessorBuilder<E, Kind>& successor, Visit visit)
 {
     if constexpr (std::same_as<E, GeneralTag>)
     {
         for (auto& distribution : successor.distributions)
-            for (auto& outcome : distribution->outcomes)
-                if (!outcome->failed)
-                    visit(*outcome);
+            for (auto& outcome : urd::built(distribution).outcomes)
+                if (!urd::built(outcome).failed)
+                    visit(urd::built(outcome));
     }
     else
     {
         for (auto& outcome : successor.outcomes)
-            if (!outcome->failed)
-                visit(*outcome);
+            if (!urd::built(outcome).failed)
+                visit(urd::built(outcome));
     }
 }
 
@@ -287,7 +289,7 @@ bool for_each_successor(SuccessorGenerator<Kind>& generator,
 template<NatureEnvironment E, TaskKind Kind>
 void find_outcomes(StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& successor)
 {
-    for_each_outcome<E, Kind>(successor, [&](auto& outcome) { ::tyr::planning::find_state(repository, *outcome.node.state); });
+    for_each_outcome<E, Kind>(successor, [&](auto& outcome) { ::tyr::planning::find_state(repository, urd::built(urd::built(outcome.node).state)); });
 }
 
 template<NatureEnvironment E, TaskKind Kind>
@@ -301,8 +303,9 @@ bool extend_outcomes(SuccessorGenerator<Kind>& generator,
                               [&](auto& outcome)
                               {
                                   // A state that has its index is registered: the lookup gave it its derived atoms.
-                                  if (outcome.node.state->index.is_none())
-                                      axiom_evaluator.compute_extended_state(*outcome.node.state, repository);
+                                  auto& state = urd::built(urd::built(outcome.node).state);
+                                  if (state.index.is_none())
+                                      axiom_evaluator.compute_extended_state(state, repository);
                                   if (check_over_all(generator, repository, outcome))
                                       any_valid = true;
                               });
@@ -317,8 +320,9 @@ void register_outcomes(StateRepository<Kind>& repository, SuccessorBuilder<E, Ki
     for_each_outcome<E, Kind>(successor,
                               [&](auto& outcome)
                               {
-                                  if (outcome.node.state->index.is_none())
-                                      ::tyr::planning::register_extended_state(repository, *outcome.node.state);
+                                  auto& state = urd::built(urd::built(outcome.node).state);
+                                  if (state.index.is_none())
+                                      ::tyr::planning::register_extended_state(repository, state);
                               });
 }
 
@@ -355,7 +359,7 @@ template<NatureEnvironment E, TaskKind Kind>
 void intern_label(StateRepository<Kind>& repository, formalism::Builder& builder, SuccessorBuilder<E, Kind>& successor)
 {
     // A label with a binding of its own (one not interned yet).
-    auto& label = *successor.label;
+    auto& label = urd::built(successor.label);
     using Row = ygg::Row<formalism::Action<LiftedTag>>;
     if (!label.binding.has_value() || std::holds_alternative<urd::key_t<Row>>(*label.binding))
         return;

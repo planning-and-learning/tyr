@@ -30,6 +30,7 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <urd/elements/content.hpp>
 #include <urd/elements/hash.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -49,12 +50,12 @@ public:
 
     void initialize(const StateBuilderView<Kind>&) const noexcept {}
 
-    /// By the state's unextended content (hash_unextended): the same state routes to the same owner from every worker.
+    /// By the state's content (urd::hash_content): the same state routes to the same owner from every worker.
     template<StateReadable V>
     [[nodiscard]] ygg::hash_t hash(const V& state) const noexcept
     {
         auto result = static_cast<ygg::hash_t>(m_seed);
-        urd::hash_combine(result, hash_unextended(state));
+        urd::hash_combine(result, urd::hash_content(state));
         // Final avalanche over the accumulated hash, using XXH64's 64-bit seed and result.
         return boost::hash2::xxhash_64(result).result();
     }

@@ -600,7 +600,7 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
             tyr::planning::replay_plan<Kind>(start, {}, *generator, *repository, *axioms),
             repository.get());
         EXPECT_TRUE(empty.empty());
-        EXPECT_TRUE(urd::EqualTo<> {}(empty.start_node().pack(), start));
+        EXPECT_TRUE(urd::EqualTo<> {}(urd::pack(empty.start_node()), start));
         EXPECT_EQ(empty.length(), 0);
         EXPECT_EQ(empty.cost(), 0);
 

@@ -22,6 +22,7 @@
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
@@ -33,41 +34,19 @@
 #include <urd/python/bindings.hpp>
 #include <yggdrasil/python/bindings.hpp>
 
-/// Multi operators: their indices and data, bound here; their views, bound with the repository.
 namespace tyr::formalism
 {
 
-namespace
+void bind_multi_operator(nb::module_& m, RepositoryBinding& repository)
 {
-template<TaskKind T, typename C>
-void bind_multi_operator_view(nb::module_& m, nb::class_<C>& repository)
-{
-    urd::python::bind_view<urd::index_view<MultiOperator<T, ArithmeticOperatorKind>, C>>(m);
-    python::bind_insert<MultiOperator<T, ArithmeticOperatorKind>>(repository);
-    urd::python::bind_builder<MultiOperator<T, ArithmeticOperatorKind>, C>(m);
+    boost::mp11::mp_for_each<
+        boost::mp11::mp_transform<boost::mp11::mp_identity,
+                                  boost::mp11::mp_list<MultiOperator<LiftedTag, ArithmeticOperatorKind>, MultiOperator<GroundTag, ArithmeticOperatorKind>>>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
 }
-
-template<typename C>
-void bind_multi_operator_views(nb::module_& m, nb::class_<C>& repository)
-{
-    bind_multi_operator_view<LiftedTag>(m, repository);
-    bind_multi_operator_view<GroundTag>(m, repository);
-}
-}  // namespace
-
-void bind_multi_operator(nb::module_& m)
-{
-    urd::python::bind_index<MultiOperator<LiftedTag, ArithmeticOperatorKind>>(m);
-    urd::python::bind_data<MultiOperator<LiftedTag, ArithmeticOperatorKind>>(m);
-    urd::python::bind_index<MultiOperator<GroundTag, ArithmeticOperatorKind>>(m);
-    urd::python::bind_data<MultiOperator<GroundTag, ArithmeticOperatorKind>>(m);
-}
-
-}  // namespace tyr::formalism
-
-namespace tyr::formalism
-{
-
-void bind_multi_operator(nb::module_& m, RepositoryBinding& repository) { bind_multi_operator_views(m, repository); }
 
 }  // namespace tyr::formalism

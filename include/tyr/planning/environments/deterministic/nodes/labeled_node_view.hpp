@@ -39,8 +39,9 @@ public:
 
     [[nodiscard]] auto node() const noexcept { return self().template member<&urd::record_of<V>::node>(); }
 
-    /// Its record (urd::pack): its label's key and its node's record. A labeled node's builder's only, its label interned
-    /// (std::invalid_argument otherwise: a borrowed binding is interned first, intern_label).
+    /// Its record (urd::pack): its label's key and its node's key (a built node's own index: none where it is not
+    /// interned). A labeled node's builder's only, its label interned (std::invalid_argument otherwise: a borrowed binding
+    /// is interned first, intern_label).
     [[nodiscard]] urd::data<::tyr::planning::LabeledNode<Kind>> pack() const
         requires urd::Builder<urd::record_of<V>>
     { return urd::pack(self()); }

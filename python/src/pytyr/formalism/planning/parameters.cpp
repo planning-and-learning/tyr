@@ -33,9 +33,8 @@ namespace tyr::formalism
 
 void bind_parameters(nb::module_& m, RepositoryBinding& repository)
 {
-    urd::python::bind_view<ParametersView>(m);
+    urd::python::bind_record<Parameters, Repository>(m);
     python::bind_insert<Parameters>(repository);
-    urd::python::bind_builder<Parameters, Repository>(m);
 }
 
 }  // namespace tyr::formalism

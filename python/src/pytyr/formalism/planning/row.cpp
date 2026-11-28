@@ -20,6 +20,7 @@
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
@@ -37,38 +38,28 @@
 namespace tyr::formalism
 {
 
-namespace
-{
-template<typename Relation>
-void bind_row_view(nb::module_& m, RepositoryBinding& repository)
-{
-    urd::python::bind_view<ygg::RowView<Relation, Repository>>(m);
-    ygg::bind_insert<ygg::Row<Relation>>(repository);
-}
-}  // namespace
-
 void bind_row(nb::module_& m, RepositoryBinding& repository)
 {
-    // The rows of its own relations; those of predicates and functions are bound with the formalism's records.
-    urd::python::bind_index<ygg::Row<Action<LiftedTag>>>(m);
-    urd::python::bind_index<urd::key<Action<LiftedTag>, ygg::Row<Action<LiftedTag>>>>(m);
-    urd::python::bind_data<ygg::Row<Action<LiftedTag>>>(m);
-    urd::python::bind_index<ygg::Row<Axiom<LiftedTag>>>(m);
-    urd::python::bind_index<urd::key<Axiom<LiftedTag>, ygg::Row<Axiom<LiftedTag>>>>(m);
-    urd::python::bind_data<ygg::Row<Axiom<LiftedTag>>>(m);
-
+    // The rows of each relation: its key (its relation's index, then its own there), bind_record and its insert.
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity,
+                                                       boost::mp11::mp_list<Predicate<StaticTag>,
+                                                                            Predicate<FluentTag>,
+                                                                            Predicate<DerivedTag>,
+                                                                            Function<StaticTag>,
+                                                                            Function<FluentTag>,
+                                                                            Function<AuxiliaryTag>,
+                                                                            Action<LiftedTag>,
+                                                                            Axiom<LiftedTag>>>>(
+        [&]<typename Relation>(boost::mp11::mp_identity<Relation> /*relation*/)
+        {
+            urd::python::bind_index<urd::key<Relation, ygg::Row<Relation>>>(m);
+            urd::python::bind_record<ygg::Row<Relation>, Repository>(m);
+            ygg::bind_insert<ygg::Row<Relation>>(repository);
+        });
     // An action binding being built, read through the repository: what a lifted successor generator hands out (borrowed).
     urd::python::bind_view<ActionRowBuilderView>(m);
     // An action binding held as a record of its own (a label's binding not interned).
     urd::python::bind_view<urd::borrowed_view<ygg::Row<Action<LiftedTag>>, Repository, urd::data<ygg::Row<Action<LiftedTag>>>>>(m);
-    bind_row_view<Predicate<DerivedTag>>(m, repository);
-    bind_row_view<Action<LiftedTag>>(m, repository);
-    bind_row_view<Axiom<LiftedTag>>(m, repository);
-    bind_row_view<Predicate<StaticTag>>(m, repository);
-    bind_row_view<Predicate<FluentTag>>(m, repository);
-    bind_row_view<Function<StaticTag>>(m, repository);
-    bind_row_view<Function<FluentTag>>(m, repository);
-    bind_row_view<Function<AuxiliaryTag>>(m, repository);
 }
 
 }  // namespace tyr::formalism

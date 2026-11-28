@@ -32,6 +32,7 @@
 #include <cassert>
 #include <span>
 #include <stdexcept>
+#include <urd/elements/content.hpp>
 #include <urd/elements/equal_to.hpp>
 #include <urd/repr/sequences/segmented.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -138,7 +139,7 @@ struct PlanReconstructionPolicy<ParallelSearch>
                     extend_successor(source_worker.axiom_evaluator(), source_view, successor_state);
                     const auto successor = register_successor(repository, source_view, successor_state);
                     const auto g_value = compute_successor_g_value(source_search_node.g_value, successor.metric, action_cost_mode);
-                    if (g_value != target_search_node.g_value || !equal_unextended(urd::resolve(successor, repository).state(), target_view))
+                    if (g_value != target_search_node.g_value || !urd::equal_content(urd::resolve(successor, repository).state().unpack(), target_view))
                         return true;
                     labels.push_back(intern_action_binding(generator, builder, transition.binding.value()));
                     found = true;
@@ -149,12 +150,16 @@ struct PlanReconstructionPolicy<ParallelSearch>
         }
 
         auto plan = PlanBuilder<DeterministicTag, Kind>();
-        plan.start_node = get_node(caller_state_repository, materialize(trajectory.front(), workers, caller_state_repository));
+        urd::builder_of(plan.start_node, caller_state_repository.builders()) =
+            get_node(caller_state_repository, materialize(trajectory.front(), workers, caller_state_repository));
         plan.labeled_succ_nodes.reserve(labels.size());
         for (size_t i = 0; i < labels.size(); ++i)
-            plan.labeled_succ_nodes.push_back(
-                LabeledNodeBuilder<Kind> { labels[i].index(),
-                                           get_node(caller_state_repository, materialize(trajectory[i + 1], workers, caller_state_repository)) });
+        {
+            auto& labeled = urd::builder_of(plan.labeled_succ_nodes.emplace_back(), caller_state_repository.builders());
+            urd::store(labeled.label, labels[i].index());
+            urd::builder_of(labeled.node, caller_state_repository.builders()) =
+                get_node(caller_state_repository, materialize(trajectory[i + 1], workers, caller_state_repository));
+        }
 
         return plan;
     }

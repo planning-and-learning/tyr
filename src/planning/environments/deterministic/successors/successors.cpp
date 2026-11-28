@@ -46,7 +46,10 @@ namespace tyr::planning
 
 template<TaskKind Kind>
 bool find_successor(StateRepository<Kind>& repository, const std::type_identity_t<NodeBuilderView<Kind>>& node, SuccessorState<Kind>& successor_state)
-{ return ::tyr::planning::find_state(repository, *successor_state.state, node.state(), successor_state.delta); }
+{
+    const auto parent = node.state().unpack();
+    return ::tyr::planning::find_state(repository, *successor_state.state, parent, successor_state.delta);
+}
 
 template<TaskKind Kind>
 void extend_successor(AxiomEvaluator<Kind>& axiom_evaluator, const std::type_identity_t<NodeBuilderView<Kind>>& node, SuccessorState<Kind>& successor_state)
@@ -63,15 +66,18 @@ register_successor(StateRepository<Kind>& repository, const std::type_identity_t
     auto& state = *successor_state.state;
     const auto metric = evaluate_successor_metric(repository, state, successor_state.auxiliary_value);
     if (state.index.is_none())
-        ::tyr::planning::register_extended_state(repository, state, node.state(), successor_state.delta);
-    return NodeBuilder<Kind> { std::move(successor_state.state), metric };
+    {
+        const auto parent = node.state().unpack();
+        ::tyr::planning::register_extended_state(repository, state, parent, successor_state.delta);
+    }
+    return NodeBuilder<Kind> { .state = std::move(successor_state.state), .metric = metric };
 }
 
 template<TaskKind Kind>
 NodeBuilder<Kind> successor_node(const std::type_identity_t<NodeBuilderView<Kind>>& node, SuccessorState<Kind>& successor_state)
 {
     const auto metric = evaluate_successor_metric(node.context(), *successor_state.state, successor_state.auxiliary_value);
-    return NodeBuilder<Kind> { std::move(successor_state.state), metric };
+    return NodeBuilder<Kind> { .state = std::move(successor_state.state), .metric = metric };
 }
 
 template<std::same_as<DeterministicTag> E, TaskKind Kind>
@@ -94,13 +100,13 @@ std::vector<OwnedLabeledNodeBuilderView<Kind>> get_successors(SuccessorGenerator
                                              {
                                                  find_successor(repository, node, successor);
                                                  extend_successor(axiom_evaluator, node, successor);
-                                                 labeled.node = register_successor(repository, node, successor);
+                                                 urd::builder_of(labeled.node, repository.builders()) = register_successor(repository, node, successor);
                                                  urd::store(labeled.label, intern_action_binding(generator, builder, binding));
                                              }
                                              else
                                              {
                                                  extend_successor(axiom_evaluator, node, successor);
-                                                 labeled.node = successor_node(node, successor);
+                                                 urd::builder_of(labeled.node, repository.builders()) = successor_node(node, successor);
                                                  if constexpr (std::same_as<Kind, GroundTag>)
                                                  {
                                                      // A ground binding is its ground action's row, interned already.
@@ -109,10 +115,7 @@ std::vector<OwnedLabeledNodeBuilderView<Kind>> get_successors(SuccessorGenerator
                                                  else
                                                  {
                                                      // A borrowed binding, kept as a row of the label's own.
-                                                     using Row = ygg::Row<formalism::Action<LiftedTag>>;
-                                                     auto& row = urd::builder_of(labeled.label,
-                                                                                 [&repository]() -> urd::built_child<Row, StateRepository<Kind>>
-                                                                                 { return ygg::formalism::checkout<Row>(repository.builders()); });
+                                                     auto& row = urd::builder_of(labeled.label, repository.builders());
                                                      urd::store(row.relation, action_of(binding));
                                                      row.values.clear();
                                                      for (const auto value : binding.values())

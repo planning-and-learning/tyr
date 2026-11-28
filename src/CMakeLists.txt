@@ -196,7 +196,7 @@ if(TYR_ENABLE_SEMI_NAIVE)
 endif()
 
 # The pools of the state storage policy the build chooses, and only those: a state's storage keys are that policy's
-# handles (urd::key_value_of in tyr/planning/states/storages/state_storage.hpp).
+# handles (urd::compressed_form in tyr/planning/states/storages/state_storage.hpp).
 if(TYR_STATE_STORAGE_POLICY STREQUAL "TreeBitset")
     target_sources(core PRIVATE planning/states/storages/policies/tree_bitset/atom.cpp planning/states/storages/policies/tree_bitset/fact.cpp)
     set(TYR_STATE_STORAGE_POLICY_HEADER "tyr/planning/states/storages/policies/tree_bitset.hpp")

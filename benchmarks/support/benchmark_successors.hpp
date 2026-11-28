@@ -7,6 +7,7 @@
 #include "tyr/planning/environments/deterministic/successors/successors.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
+#include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
 #include "tyr/planning/successors/transition_label.hpp"
@@ -65,16 +66,17 @@ void labeled_successors(planning::SuccessorGenerator<Kind>& generator,
 {
     out_successors.clear();
     auto delta = planning::StateDelta {};
-    generator.for_each_applicable_action_binding(
-        node,
-        filter,
-        [&](planning::ActionBindingView<Kind> borrowed)
-        {
-            const auto binding = planning::intern_action_binding(generator, builder, borrowed);
-            out_successors.push_back(
-                planning::LabeledNodeBuilder<Kind> { binding.index(), registered_successor(generator, node, binding, repository, axiom_evaluator, delta) });
-            return true;
-        });
+    generator.for_each_applicable_action_binding(node,
+                                                 filter,
+                                                 [&](planning::ActionBindingView<Kind> borrowed)
+                                                 {
+                                                     const auto binding = planning::intern_action_binding(generator, builder, borrowed);
+                                                     auto& labeled = out_successors.emplace_back();
+                                                     urd::store(labeled.label, binding.index());
+                                                     urd::builder_of(labeled.node, repository.builders()) =
+                                                         registered_successor(generator, node, binding, repository, axiom_evaluator, delta);
+                                                     return true;
+                                                 });
 }
 
 /// The applicable bindings `filter` reports, interned (through scratch rows of `builder`).

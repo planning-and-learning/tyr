@@ -21,6 +21,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <concepts>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
@@ -33,50 +34,23 @@
 #include <urd/python/bindings.hpp>
 #include <yggdrasil/python/bindings.hpp>
 
-/// Atoms: their indices and data, bound here; their views, bound with the repository.
-namespace tyr::formalism
-{
-namespace
-{
-template<TaskKind T, FactKind F, typename C>
-void bind_atom_view(nb::module_& m, nb::class_<C>& repository)
-{
-    using V = urd::index_view<Atom<T, F>, C>;
-    urd::python::bind_view<V>(m);
-    python::bind_insert<Atom<T, F>>(repository);
-    urd::python::bind_builder<Atom<T, F>, C>(m);
-}
-}  // namespace
-
-void bind_atom(nb::module_& m)
-{
-    urd::python::bind_index<Atom<LiftedTag, StaticTag>>(m);
-    urd::python::bind_data<Atom<LiftedTag, StaticTag>>(m);
-    urd::python::bind_index<Atom<LiftedTag, FluentTag>>(m);
-    urd::python::bind_data<Atom<LiftedTag, FluentTag>>(m);
-    urd::python::bind_index<Atom<LiftedTag, DerivedTag>>(m);
-    urd::python::bind_data<Atom<LiftedTag, DerivedTag>>(m);
-    urd::python::bind_index<Atom<GroundTag, StaticTag>>(m);
-    urd::python::bind_data<Atom<GroundTag, StaticTag>>(m);
-    urd::python::bind_index<Atom<GroundTag, FluentTag>>(m);
-    urd::python::bind_data<Atom<GroundTag, FluentTag>>(m);
-    urd::python::bind_index<Atom<GroundTag, DerivedTag>>(m);
-    urd::python::bind_data<Atom<GroundTag, DerivedTag>>(m);
-}
-
-}  // namespace tyr::formalism
-
 namespace tyr::formalism
 {
 
 void bind_atom(nb::module_& m, RepositoryBinding& repository)
 {
-    bind_atom_view<LiftedTag, StaticTag>(m, repository);
-    bind_atom_view<LiftedTag, FluentTag>(m, repository);
-    bind_atom_view<LiftedTag, DerivedTag>(m, repository);
-    bind_atom_view<GroundTag, StaticTag>(m, repository);
-    bind_atom_view<GroundTag, FluentTag>(m, repository);
-    bind_atom_view<GroundTag, DerivedTag>(m, repository);
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity,
+                                                       boost::mp11::mp_list<Atom<LiftedTag, StaticTag>,
+                                                                            Atom<LiftedTag, FluentTag>,
+                                                                            Atom<LiftedTag, DerivedTag>,
+                                                                            Atom<GroundTag, StaticTag>,
+                                                                            Atom<GroundTag, FluentTag>,
+                                                                            Atom<GroundTag, DerivedTag>>>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
 }
 
 }  // namespace tyr::formalism

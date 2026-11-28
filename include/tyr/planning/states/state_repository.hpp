@@ -22,11 +22,14 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/environments/deterministic/nodes/labeled_node_data.hpp"
+#include "tyr/planning/environments/deterministic/plans/plan_data.hpp"
 #include "tyr/planning/environments/general/successors/distribution_data.hpp"
 #include "tyr/planning/environments/general/successors/successor_data.hpp"
 #include "tyr/planning/environments/nondeterministic/successors/outcome_node_data.hpp"
 #include "tyr/planning/environments/successors/outcome_node_data.hpp"
 #include "tyr/planning/environments/successors/successor_data.hpp"
+#include "tyr/planning/nodes/node_data.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
@@ -64,28 +67,30 @@ namespace tyr::planning
 {
 
 /// The storages of a state, each once: its fluent facts, derived atoms, numeric values and temporal part. The state
-/// repository's keys, pools and builders of them follow this list.
+/// repository's keys and pools of them follow this list.
 template<TaskKind Kind>
 using StateStorageTypes = boost::mp11::mp_list<FactStorage<Kind>, AtomStorage<Kind>, NumericStorage<Kind>, TemporalStorage<Kind>>;
 
 /// The builder types read through a state repository (yggdrasil's NamesList): a successor and its parts (a distribution,
-/// an outcome, a transition's label, an action binding's row), a state and its storages. Each before the parts it holds:
-/// a builder that went back to its pool holds its parts until it is checked out again, and a storage's pools are
-/// destroyed in type order (ygg::Family), so the pools of its parts outlive its own.
+/// an outcome, a transition's label, an action binding's row), a plan and its parts (a labeled node, a node) and a state
+/// (its storages held in place). Each before the parts it holds: a builder that went back to its pool holds its parts
+/// until it is checked out again, and a storage's pools are destroyed in type order (ygg::Family), so the pools of its
+/// parts outlive its own.
 template<TaskKind Kind>
 struct StateRepositoryBuilderTypes :
-    boost::mp11::mp_apply<ygg::formalism::Builders,
-                          boost::mp11::mp_append<boost::mp11::mp_list<Successor<NondeterministicTag, Kind>,
-                                                                      Successor<ProbabilisticTag, Kind>,
-                                                                      Successor<GeneralTag, Kind>,
-                                                                      Distribution<Kind>,
-                                                                      OutcomeNode<NondeterministicTag, Kind>,
-                                                                      OutcomeNode<ProbabilisticTag, Kind>,
-                                                                      OutcomeNode<GeneralTag, Kind>,
-                                                                      Transition,
-                                                                      ygg::Row<formalism::Action<LiftedTag>>,
-                                                                      State<Kind>>,
-                                                 StateStorageTypes<Kind>>>
+    ygg::formalism::Builders<Successor<NondeterministicTag, Kind>,
+                             Successor<ProbabilisticTag, Kind>,
+                             Successor<GeneralTag, Kind>,
+                             Distribution<Kind>,
+                             OutcomeNode<NondeterministicTag, Kind>,
+                             OutcomeNode<ProbabilisticTag, Kind>,
+                             OutcomeNode<GeneralTag, Kind>,
+                             Plan<DeterministicTag, Kind>,
+                             LabeledNode<Kind>,
+                             Node<Kind>,
+                             Transition,
+                             ygg::Row<formalism::Action<LiftedTag>>,
+                             State<Kind>>
 {
 };
 
@@ -119,8 +124,12 @@ private:
     explicit StateRepository(const TaskPtr<Kind>& task, bool concurrent);
 
 public:
-    /// The kinds of record it stores, each once: its states, and the successors of each environment and their parts.
+    /// The kinds of record it stores, each once: its states, its nodes, labeled nodes and plans, and the successors of
+    /// each environment and their parts.
     using SymbolTypes = boost::mp11::mp_list<State<Kind>,
+                                             Node<Kind>,
+                                             LabeledNode<Kind>,
+                                             Plan<DeterministicTag, Kind>,
                                              Transition,
                                              OutcomeNode<NondeterministicTag, Kind>,
                                              OutcomeNode<ProbabilisticTag, Kind>,
@@ -185,11 +194,19 @@ public:
     /// shared by all workers of a cohort.
     [[nodiscard]] std::size_t layer() const noexcept;
 
+    /// A state unpacked, shared as share() shares it (urd::Unpacks, urd::UnpacksRecords): a registered one by its index
+    /// (get_registered_state), a record held outside it (tyr::planning::unpack).
+    [[nodiscard]] std::shared_ptr<const urd::builder<State<Kind>, StateRepository>> unpack(urd::index<State<Kind>> state) const;
+    [[nodiscard]] std::shared_ptr<const urd::builder<State<Kind>, StateRepository>> unpack(const urd::data<State<Kind>>& record) const;
+
 private:
     friend class ygg::formalism::KeyedRepository<StateRepository>;
-    /// share() draws the slot of a shared state from its Impl.
+    /// share() shares a state through shared().
     template<TaskKind K>
     friend SharedStateBuilderView<K> share(const StateRepository<K>& repository, StateBuilderHandle<K> state);
+
+    /// A state held by its handle, shared: in a slot of its Impl that keeps it alive (share()).
+    [[nodiscard]] std::shared_ptr<const urd::builder<State<Kind>, StateRepository>> shared(StateBuilderHandle<Kind> state) const;
 
     /// Its own parts as read; written into, likewise: its Impl's stores (state_repository.cpp).
     [[nodiscard]] OwnParts<false> own_parts() const;
@@ -264,12 +281,12 @@ template<TaskKind Kind>
 
 // The keyed members of the repositories' parts (their states and their storages' pools), instantiated once, in
 // src/planning/state_repository.cpp (brokkr's include rule I7).
-YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 0, 9)
+YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 0, 12)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 1, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 2, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 3, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 4, 1)
-YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 0, 9)
+YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 0, 12)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 1, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 2, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 3, 1)

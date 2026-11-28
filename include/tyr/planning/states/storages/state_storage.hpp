@@ -124,8 +124,8 @@ concept StateStorageKind = S::state_storage;
 template<typename S>
 using StoragePool = StateComponentRepository<S, StateStoragePolicyTag, true>;
 
-/// What a lookup of a stored storage hands out (urd::stored_ref_of): its pool and its key there, by value; its fields
-/// read unpacked, in their built form (urd::stored_field), as a builder holds them.
+/// What a lookup of a stored storage hands out (urd::compressed_form): its pool and its key there, by value; its fields
+/// read unpacked, in their built form, as a builder holds them.
 template<typename S, typename Pool>
 class StoredStorage
 {
@@ -145,26 +145,28 @@ public:
 namespace urd
 {
 
-/// A state's storage is named by its pool's handle (key_value_of): a key of one part; none is a handle's default.
+/// A state's storage is stored compressed in its pool: a lookup hands out its reader (StoredStorage), its values read
+/// from the pool, unpacked into their built form (every storage has one field), and it is named by the pool's handle (a
+/// key of one part; none is a handle's default).
 template<::tyr::planning::StateStorageKind S>
-struct key_value_of<S>
+struct compressed_form<S>
 {
-    using type = typename ::tyr::planning::StoragePool<S>::Handle;
-    static constexpr type none = type {};
+    using ref = ::tyr::planning::StoredStorage<S, ::tyr::planning::StoragePool<S>>;
+    using key_value = typename ::tyr::planning::StoragePool<S>::Handle;
+    static constexpr key_value none = key_value {};
+
+    template<auto Member>
+    [[nodiscard]] static auto read(const ref& stored)
+    { return stored.pool().unpack(stored.key()); }
 };
 
-/// A lookup of a stored storage hands out its reader (StoredStorage).
-template<::tyr::planning::StateStorageKind S>
-struct stored_ref_of<S>
+/// A state's storage is built as its builder, held in place by the state's builder (a state builder is its storages):
+/// none is a child, so a state builder is always unpacked. It is made only through its context (no assign): a storage's
+/// record lies in its pool.
+template<::tyr::planning::StateStorageKind S, typename C>
+struct built_form<key<S>, C>
 {
-    using type = ::tyr::planning::StoredStorage<S, ::tyr::planning::StoragePool<S>>;
-};
-
-/// A stored storage's values are read from its pool, unpacked into their built form.
-template<auto Member, ::tyr::planning::StateStorageKind S, typename Pool>
-struct stored_field<Member, ::tyr::planning::StoredStorage<S, Pool>>
-{
-    [[nodiscard]] static auto read(const ::tyr::planning::StoredStorage<S, Pool>& stored) { return stored.pool().unpack(stored.key()); }
+    using type = builder<S, C>;
 };
 
 /// A state's bits are built as their dense set, the words a record holds written into it (in place: its buffer kept).

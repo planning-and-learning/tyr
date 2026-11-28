@@ -22,6 +22,7 @@
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
@@ -33,47 +34,21 @@
 #include <urd/python/bindings.hpp>
 #include <yggdrasil/python/bindings.hpp>
 
-/// Binary operators: their indices and data, bound here; their views, bound with the repository.
 namespace tyr::formalism
 {
 
-namespace
+void bind_binary_operator(nb::module_& m, RepositoryBinding& repository)
 {
-template<TaskKind T, typename O, typename C>
-void bind_binary_operator_view(nb::module_& m, nb::class_<C>& repository)
-{
-    urd::python::bind_view<urd::index_view<BinaryOperator<T, O>, C>>(m);
-    python::bind_insert<BinaryOperator<T, O>>(repository);
-    urd::python::bind_builder<BinaryOperator<T, O>, C>(m);
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity,
+                                                       boost::mp11::mp_list<BinaryOperator<LiftedTag, ArithmeticOperatorKind>,
+                                                                            BinaryOperator<LiftedTag, BooleanOperatorKind>,
+                                                                            BinaryOperator<GroundTag, ArithmeticOperatorKind>,
+                                                                            BinaryOperator<GroundTag, BooleanOperatorKind>>>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
 }
-
-template<typename C>
-void bind_binary_operator_views(nb::module_& m, nb::class_<C>& repository)
-{
-    bind_binary_operator_view<LiftedTag, ArithmeticOperatorKind>(m, repository);
-    bind_binary_operator_view<LiftedTag, BooleanOperatorKind>(m, repository);
-    bind_binary_operator_view<GroundTag, ArithmeticOperatorKind>(m, repository);
-    bind_binary_operator_view<GroundTag, BooleanOperatorKind>(m, repository);
-}
-}  // namespace
-
-void bind_binary_operator(nb::module_& m)
-{
-    urd::python::bind_index<BinaryOperator<LiftedTag, ArithmeticOperatorKind>>(m);
-    urd::python::bind_data<BinaryOperator<LiftedTag, ArithmeticOperatorKind>>(m);
-    urd::python::bind_index<BinaryOperator<LiftedTag, BooleanOperatorKind>>(m);
-    urd::python::bind_data<BinaryOperator<LiftedTag, BooleanOperatorKind>>(m);
-    urd::python::bind_index<BinaryOperator<GroundTag, ArithmeticOperatorKind>>(m);
-    urd::python::bind_data<BinaryOperator<GroundTag, ArithmeticOperatorKind>>(m);
-    urd::python::bind_index<BinaryOperator<GroundTag, BooleanOperatorKind>>(m);
-    urd::python::bind_data<BinaryOperator<GroundTag, BooleanOperatorKind>>(m);
-}
-
-}  // namespace tyr::formalism
-
-namespace tyr::formalism
-{
-
-void bind_binary_operator(nb::module_& m, RepositoryBinding& repository) { bind_binary_operator_views(m, repository); }
 
 }  // namespace tyr::formalism

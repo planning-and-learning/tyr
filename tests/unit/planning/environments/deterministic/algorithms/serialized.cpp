@@ -468,7 +468,7 @@ TEST(TyrPlanningSerialized, BorrowsNoncopyableReaderAndCopiesEachCustomPayload)
 
     auto first = tyr::planning::SearchResult<GroundTag> {};
     first.status = tyr::planning::SearchStatus::SOLVED;
-    first.plan = tyr::tests::make_plan<GroundTag>(start, { successor->pack() });
+    first.plan = tyr::tests::make_plan<GroundTag>(start, { tyr::tests::labeled_record<GroundTag>(*context.state_repository, *successor) });
     first.goal_node = tyr::tests::packed<GroundTag>(successor->node());
     first.statistics.increment_num_generated_successors();
     auto second = tyr::planning::SearchResult<GroundTag> {};
@@ -676,7 +676,7 @@ TEST(TyrPlanningSerialized, RejectsNonFiniteSubplanMetrics)
     sub_result.goal_node = tyr::tests::packed<GroundTag>(successors.front().node());
     sub_result.plan =
         tyr::tests::make_plan<GroundTag>(tyr::tests::node_of_state<GroundTag>(tyr::tests::built_state(start), std::numeric_limits<ygg::float_t>::infinity()),
-                                         { successors.front().pack() });
+                                         { tyr::tests::labeled_record<GroundTag>(*context.state_repository, successors.front()) });
 
     auto solver = ScriptedSolver(results_of(std::move(sub_result)), context.task, context.state_repository, context.axiom_evaluator);
     auto options = tyr::planning::serialized::Options<GroundTag> {};
@@ -801,7 +801,7 @@ TEST(TyrPlanningSerialized, FinalGoalUsesNormalizedStartAsStableSeed)
     auto sub_result = tyr::planning::SearchResult<GroundTag> {};
     sub_result.status = tyr::planning::SearchStatus::SOLVED;
     sub_result.goal_node = tyr::tests::packed<GroundTag>(successor_it->node());
-    sub_result.plan = tyr::tests::make_plan<GroundTag>(initial_node, { successor_it->pack() });
+    sub_result.plan = tyr::tests::make_plan<GroundTag>(initial_node, { tyr::tests::labeled_record<GroundTag>(*context.state_repository, *successor_it) });
 
     auto solver = ScriptedSolver(results_of(std::move(sub_result)), context.task, context.state_repository, context.axiom_evaluator);
     auto foreign = make_worker_context(context);
@@ -900,7 +900,8 @@ TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)
     first_subresult.statistics.set_axiom_bindings_memory_usage(5);
     first_subresult.statistics.set_function_bindings_memory_usage(80);
     first_subresult.goal_node = tyr::tests::packed<GroundTag>(first_goal_node);
-    first_subresult.plan = tyr::tests::make_plan<GroundTag>(start_node, { first_labeled_succ_node.pack() });
+    first_subresult.plan =
+        tyr::tests::make_plan<GroundTag>(start_node, { tyr::tests::labeled_record<GroundTag>(*context.state_repository, first_labeled_succ_node) });
 
     auto second_subresult = tyr::planning::SearchResult<GroundTag> {};
     second_subresult.status = tyr::planning::SearchStatus::SOLVED;
@@ -913,9 +914,9 @@ TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)
     second_subresult.statistics.set_axiom_bindings_memory_usage(7);
     second_subresult.statistics.set_function_bindings_memory_usage(70);
     second_subresult.goal_node = tyr::tests::packed<GroundTag>(repeated_start_node);
-    second_subresult.plan =
-        tyr::tests::make_plan<GroundTag>(second_start_node,
-                                         { tyr::tests::labeled_record<GroundTag>(urd::interned_view(first_labeled_succ_node.label()), repeated_start_node) });
+    second_subresult.plan = tyr::tests::make_plan<GroundTag>(
+        second_start_node,
+        { tyr::tests::labeled_record<GroundTag>(*context.state_repository, urd::interned_view(first_labeled_succ_node.label()), repeated_start_node) });
 
     auto solver =
         ScriptedSolver(results_of(std::move(first_subresult), std::move(second_subresult)), context.task, context.state_repository, context.axiom_evaluator);
@@ -972,16 +973,18 @@ TEST(TyrPlanningSerialized, DetectsCycleUsingCanonicalSubplanStateIdentity)
     auto first_subresult = tyr::planning::SearchResult<GroundTag> {};
     first_subresult.status = tyr::planning::SearchStatus::SOLVED;
     first_subresult.goal_node = tyr::tests::packed<GroundTag>(first_goal);
-    first_subresult.plan =
-        tyr::tests::make_plan<GroundTag>(foreign_start, { tyr::tests::labeled_record<GroundTag>(urd::interned_view(successor.label()), first_goal) });
+    first_subresult.plan = tyr::tests::make_plan<GroundTag>(
+        foreign_start,
+        { tyr::tests::labeled_record<GroundTag>(*foreign.state_repository, urd::interned_view(successor.label()), first_goal) });
 
     const auto second_start = tyr::tests::node_of_state<GroundTag>(tyr::tests::built_state(first_goal), 0);
     const auto second_goal = tyr::tests::node_of_state<GroundTag>(tyr::tests::built_state(foreign_start), 1);
     auto second_subresult = tyr::planning::SearchResult<GroundTag> {};
     second_subresult.status = tyr::planning::SearchStatus::SOLVED;
     second_subresult.goal_node = tyr::tests::packed<GroundTag>(second_goal);
-    second_subresult.plan =
-        tyr::tests::make_plan<GroundTag>(second_start, { tyr::tests::labeled_record<GroundTag>(urd::interned_view(successor.label()), second_goal) });
+    second_subresult.plan = tyr::tests::make_plan<GroundTag>(
+        second_start,
+        { tyr::tests::labeled_record<GroundTag>(*foreign.state_repository, urd::interned_view(successor.label()), second_goal) });
 
     auto solver =
         ScriptedSolver(results_of(std::move(first_subresult), std::move(second_subresult)), context.task, context.state_repository, context.axiom_evaluator);

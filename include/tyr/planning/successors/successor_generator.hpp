@@ -44,11 +44,15 @@ struct ActionBindingResult
     std::optional<formalism::ActionRowView> binding;
 };
 
-/// What applicability reads of a node's state: its storages (the state's builder's, as a node holds it), the node's
-/// metric its auxiliary value.
+/// What applicability reads of a node's state: the storages of `state`, the node's state unpacked (node.state().unpack(),
+/// kept by the caller: the context borrows it), the node's metric its auxiliary value.
 template<TaskKind Kind>
-StateContext<Kind> state_context_of(const NodeBuilderView<Kind>& node)
-{ return StateContext<Kind>(*node.context().get_task(), node.state(), node.metric()); }
+StateContext<Kind> state_context_of(const NodeBuilderView<Kind>& node, const std::type_identity_t<StateBuilderView<Kind>>& state)
+{ return StateContext<Kind>(*node.context().get_task(), state, node.metric()); }
+
+/// Not of an unpacked state that goes with the call.
+template<TaskKind Kind>
+StateContext<Kind> state_context_of(const NodeBuilderView<Kind>& node, std::type_identity_t<SharedStateBuilderView<Kind>>&& state) = delete;
 
 /// Whether a node's state is registered: it has its key (a registered source lets its repository store a registered
 /// successor as a delta to it).

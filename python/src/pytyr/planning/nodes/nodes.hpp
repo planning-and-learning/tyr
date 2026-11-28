@@ -32,15 +32,15 @@
 namespace tyr::planning
 {
 
-/// A search node, as a record (S4): its record, builder, and views (a builder's borrowed and owned view, a record's
-/// borrowed and owned view: a node handed out on its own is owned), each borrowed view bound before the owned one,
-/// which lends it; and the functions that make a node (tyr/planning/nodes/nodes.hpp), as C++ names them.
+/// A search node, as a stored record (S4): its index, record, builder and interned view, and its views (a builder's
+/// borrowed and owned view, a record's borrowed and owned view: a node handed out on its own is owned), each borrowed
+/// view bound before the owned one, which lends it; and the functions that make a node (tyr/planning/nodes/nodes.hpp),
+/// as C++ names them.
 template<TaskKind Kind>
 void bind_nodes(nb::module_& m)
 {
     using namespace nb::literals;
-    urd::python::bind_data<Node<Kind>>(m);
-    urd::python::bind_builder<Node<Kind>, StateRepository<Kind>>(m);
+    urd::python::bind_record<Node<Kind>, StateRepository<Kind>>(m);
     urd::python::bind_record_views<Node<Kind>, StateRepository<Kind>>(m);
     urd::python::bind_view<OwnedNodeBuilderView<Kind>>(m);
     urd::python::bind_view<OwnedNodeRecordView<Kind>>(m);
@@ -60,6 +60,12 @@ void bind_nodes(nb::module_& m)
     m.def(
         "get_node",
         [](const StateRepository<Kind>& repository, const urd::data<Node<Kind>>& node)
+        { return OwnedNodeBuilderView<Kind>(tyr::planning::get_node(repository, node), &repository); },
+        "repository"_a,
+        "node"_a);
+    m.def(
+        "get_node",
+        [](const StateRepository<Kind>& repository, urd::index<Node<Kind>> node)
         { return OwnedNodeBuilderView<Kind>(tyr::planning::get_node(repository, node), &repository); },
         "repository"_a,
         "node"_a);

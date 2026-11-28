@@ -29,16 +29,18 @@
 namespace urd
 {
 /// A search node, packed: its state (registered: its key) and its metric (what reaching it cost, or what a search orders
-/// it by). A value: no store holds it.
+/// it by). Stored in the state repository, each once (its index); a record held outside it (a search's trajectory, a
+/// start node given) has none.
 template<::tyr::TaskKind Kind>
 struct data<::tyr::planning::Node<Kind>>
 {
+    urd::key<::tyr::planning::Node<Kind>> index;
     urd::key<::tyr::planning::State<Kind>> state;
     ygg::float_t metric = 0;
 
     data() = default;
 
-    data(urd::key<::tyr::planning::State<Kind>> state_, ygg::float_t metric_) : state(state_), metric(metric_) {}
+    data(urd::key<::tyr::planning::State<Kind>> state_, ygg::float_t metric_) : index(), state(state_), metric(metric_) {}
 
     static constexpr bool copyable() noexcept
     {
@@ -49,6 +51,8 @@ struct data<::tyr::planning::Node<Kind>>
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"state", &data::state>, urd::field<"metric", &data::metric>> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+
+    [[nodiscard]] urd::key<::tyr::planning::Node<Kind>> key() const noexcept { return index; }
 };
 }
 

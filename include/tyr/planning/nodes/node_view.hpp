@@ -28,7 +28,7 @@
 #include <urd/elements/view.hpp>
 
 /// A search node: its state (a packed node reads it as its StateView; a node's builder as its state builder's view)
-/// and its metric.
+/// and its metric. A holder reads it as the view of its form (a stored node's index_view, a builder's view).
 template<::tyr::TaskKind Kind, typename V>
 struct urd::view_mixin<::tyr::planning::Node<Kind>, V>
 {
@@ -40,8 +40,8 @@ public:
 
     [[nodiscard]] auto metric() const noexcept { return self().template member<&urd::record_of<V>::metric>(); }
 
-    /// Its record (urd::pack): its state's key (a registered state's index; none for a state being built) and its
-    /// metric. A node's builder's only (a packed node is its record).
+    /// Its record (urd::pack): its state's key (a registered state's index; none for a state being built), its metric,
+    /// and its own index (none where the builder is not interned). A node's builder's only (a packed node is its record).
     [[nodiscard]] urd::data<::tyr::planning::Node<Kind>> pack() const
         requires urd::Builder<urd::record_of<V>>
     { return urd::pack(self()); }

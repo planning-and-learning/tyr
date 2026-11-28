@@ -75,8 +75,8 @@ struct Overloaded : Fs...
 
 /// Calls `f(at_end, lower, upper, e)` for each duration constraint of a durative action: (op ?duration e) or
 /// (op e ?duration), conjoined, possibly timed (at end: evaluated when the action ends; otherwise when it starts); = bounds
-/// both ways. PDDL's duration comparisons are <=, >= and =; a strict one bounds like its non-strict one (the open and the
-/// closed interval differ by no time a plan's epsilon-separated happenings can tell).
+/// both ways. PDDL's duration comparisons are <=, >= and = (PDDL 2.1): a strict one is rejected, since it excludes the
+/// bound itself, which a plan may choose as an action's duration.
 template<typename F>
 void for_each_duration_bound(loki::formalism::DurativeActionView action, const F& f)
 {
@@ -106,24 +106,22 @@ void for_each_duration_bound(loki::formalism::DurativeActionView action, const F
                     // The comparison as ?duration op bound.
                     auto comparator = part.comparator();
                     if (!left)
-                        comparator = comparator == Comparator::Le ? Comparator::Ge :
-                                     comparator == Comparator::Lt ? Comparator::Gt :
-                                     comparator == Comparator::Ge ? Comparator::Le :
-                                     comparator == Comparator::Gt ? Comparator::Lt :
-                                                                    comparator;
+                        comparator = comparator == Comparator::Le ? Comparator::Ge : comparator == Comparator::Ge ? Comparator::Le : comparator;
                     switch (comparator)
                     {
                         case Comparator::Eq:
                             f(at_end, true, true, bound);
                             break;
                         case Comparator::Ge:
-                        case Comparator::Gt:
                             f(at_end, true, false, bound);
                             break;
                         case Comparator::Le:
-                        case Comparator::Lt:
                             f(at_end, false, true, bound);
                             break;
+                        case Comparator::Lt:
+                        case Comparator::Gt:
+                            throw std::invalid_argument("A duration constraint (< or >) with a strict bound is no PDDL duration constraint: PDDL "
+                                                        "compares ?duration with <=, >= and =.");
                         case Comparator::Ne:
                             throw std::invalid_argument("A duration constraint (!= ?duration e) is no PDDL duration constraint.");
                     }

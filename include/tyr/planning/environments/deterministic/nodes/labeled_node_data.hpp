@@ -29,17 +29,20 @@
 
 namespace urd
 {
-/// A search node and the action binding that reached it (its label: an interned row of its action), packed. A value.
+/// A search node and the action binding that reached it (its label: an interned row of its action), packed: its node
+/// stored in the state repository (its index). Stored there too, each once (its index).
 template<::tyr::TaskKind Kind>
 struct data<::tyr::planning::LabeledNode<Kind>>
 {
+    urd::key<::tyr::planning::LabeledNode<Kind>> index;
     urd::key<::tyr::formalism::Action<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::Action<::tyr::LiftedTag>>> label;
-    urd::data<::tyr::planning::Node<Kind>> node;
+    urd::index<::tyr::planning::Node<Kind>> node;
 
     data() = default;
 
     data(urd::key<::tyr::formalism::Action<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::Action<::tyr::LiftedTag>>> label_,
-         urd::data<::tyr::planning::Node<Kind>> node_) :
+         urd::index<::tyr::planning::Node<Kind>> node_) :
+        index(),
         label(label_),
         node(node_)
     {
@@ -54,6 +57,8 @@ struct data<::tyr::planning::LabeledNode<Kind>>
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"label", &data::label>, urd::field<"node", &data::node>> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+
+    [[nodiscard]] urd::key<::tyr::planning::LabeledNode<Kind>> key() const noexcept { return index; }
 };
 }
 

@@ -63,9 +63,8 @@
 #include <tuple>
 #include <type_traits>
 #include <urd/elements/builder.hpp>
+#include <urd/elements/child_view.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/equal_to.hpp>
-#include <urd/elements/hash.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/view.hpp>
 #include <urd/repr/slots/slots.hpp>
@@ -139,7 +138,7 @@ public:
         if constexpr (std::same_as<F, ::tyr::formalism::StaticTag>)
             return self().context().get_task()->get_static_state().get_atoms();
         else if constexpr (std::same_as<F, ::tyr::formalism::FluentTag>)
-            return fact_storage().fluent_atoms();
+            return fact_storage().atoms();
         else if constexpr (std::same_as<F, ::tyr::formalism::DerivedTag>)
             return atom_storage().atoms();
         else
@@ -190,6 +189,12 @@ public:
     [[nodiscard]] ::tyr::planning::StateView<Kind> pack() const noexcept
         requires urd::Builder<urd::record_of<V>>
     { return self().template member<&urd::record_of<V>::index>(); }
+
+    /// The state unpacked: its builder itself, shared without an owner (urd::unpacked: valid while the builder is;
+    /// nothing is checked out).
+    [[nodiscard]] ::tyr::planning::SharedStateBuilderView<Kind> unpack() const
+        requires urd::Builder<urd::record_of<V>>
+    { return urd::unpacked(self()); }
 
     static constexpr auto functions() noexcept
     {
@@ -270,16 +275,18 @@ public:
                               std::declval<::tyr::formalism::PredicateView<::tyr::formalism::DerivedTag>>())) (view_mixin::*)(
                               ::tyr::formalism::PredicateView<::tyr::formalism::DerivedTag>) const>(&view_mixin::template atoms<::tyr::formalism::DerivedTag>),
                           urd::arg<"predicate">>> {};
-        // pack(), where it has it (a builder's view).
+        // pack() and unpack(), where it has them (a builder's view).
         if constexpr (urd::Builder<urd::record_of<V>>)
-            return urd::Functions<urd::function<"pack", &view_mixin::pack>> {} + read;
+            return urd::Functions<urd::function<"pack", &view_mixin::pack>, urd::function<"unpack", &view_mixin::unpack>> {} + read;
         else
             return read;
     }
 };
 
 /// A state, packed: registered (StateView: the view of its record's index) or a record held outside its repository
-/// (not registered): its storages packed, and the state unpacked (a registered one's with its index).
+/// (not registered): its storages packed, and the state unpacked (a registered one's with its index). A state as a
+/// builder's child (what a node's state() gives: the view of the form the child holds) reads likewise, its unpack() that
+/// of the form it holds.
 template<::tyr::TaskKind Kind, typename V>
 struct urd::view_mixin<::tyr::planning::State<Kind>, V>
 {
@@ -295,14 +302,9 @@ public:
 
     [[nodiscard]] auto temporal_storage() const noexcept { return self().template member<&urd::record_of<V>::temporal_storage>(); }
 
-    [[nodiscard]] ::tyr::planning::SharedStateBuilderView<Kind> unpack() const
-    {
-        // A registered state by its key (its index kept); a record held outside its repository as it is.
-        if constexpr (urd::Indexed<V>)
-            return ::tyr::planning::share(self().context(), ::tyr::planning::get_registered_state(self().context(), self().index()));
-        else
-            return ::tyr::planning::share(self().context(), ::tyr::planning::unpack(self().context(), urd::record(self())));
-    }
+    /// The state unpacked (urd::unpacked): a child by the form it holds; a registered state by its key (its index kept)
+    /// and a record held outside its repository, each as its repository unpacks it.
+    [[nodiscard]] ::tyr::planning::SharedStateBuilderView<Kind> unpack() const { return urd::unpacked(self()); }
 
     static constexpr auto functions() noexcept { return urd::Functions<urd::function<"unpack", &view_mixin::unpack>> {}; }
 };
@@ -317,18 +319,6 @@ concept StateReadable = requires(const V& state) {
     state.numeric_storage();
     state.temporal_storage();
 };
-
-/// The hash of a state's unextended content (its facts, numeric values and agenda, not its derived atoms): its builder's
-/// (urd::Hash: by its identifying storages, each by what it holds, not by its view, which hashes with its context), so
-/// that the same state hashes alike whichever repository it is read through (the workers').
-template<urd::BuilderView V>
-ygg::hash_t hash_unextended(const V& state)
-{ return urd::Hash<> {}(urd::record(state)); }
-
-/// Whether two states have equal unextended content (hash_unextended), whichever repositories they are read through.
-template<urd::BuilderView V, urd::BuilderView W>
-bool equal_unextended(const V& lhs, const W& rhs)
-{ return urd::EqualTo<> {}(urd::record(lhs), urd::record(rhs)); }
 
 }
 

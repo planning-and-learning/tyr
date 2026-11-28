@@ -107,7 +107,7 @@ def test_the_three_levels_agree() -> None:
 
     # A node's record, kept apart from it: what a search takes as its start node.
     packed = lifted.packed_node(initial_node)
-    assert packed.state().index() == initial_node.state().pack().index()
+    assert packed.state().index() == initial_node.state().unpack().pack().index()
     assert packed.metric() == initial_node.metric()
 
     # Every step at once in the deterministic environment: labeled nodes, registered and their labels interned, or

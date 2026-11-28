@@ -29,12 +29,13 @@
 
 namespace urd
 {
-/// The builder of a distribution: its outcomes, held only built (urd::built_only_t: builders from the repository's pool).
+/// The builder of a distribution: its outcomes, each a child (interned, or built: a builder from the repository's pool,
+/// as generating a successor makes them).
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Distribution<Kind>, C>
 {
     urd::key<::tyr::planning::Distribution<Kind>> index;
-    urd::built_only_t<urd::flat_vector<urd::index<::tyr::planning::OutcomeNode<::tyr::planning::GeneralTag, Kind>>>, C> outcomes;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::planning::OutcomeNode<::tyr::planning::GeneralTag, Kind>>>, C> outcomes;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"outcomes", &builder::outcomes>> {}; }
 };

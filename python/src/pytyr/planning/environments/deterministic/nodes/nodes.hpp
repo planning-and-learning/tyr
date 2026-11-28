@@ -30,14 +30,13 @@
 namespace tyr::planning
 {
 
-/// A labeled node, as a record (S4): its record, builder, and views (a builder's borrowed and owned view, a record's
-/// borrowed and owned view: a node handed out on its own is owned), each borrowed view bound before the owned one,
-/// which lends it.
+/// A labeled node, as a stored record (S4): its index, record, builder and interned view, and its views (a builder's
+/// borrowed and owned view, a record's borrowed and owned view: a node handed out on its own is owned), each borrowed
+/// view bound before the owned one, which lends it.
 template<TaskKind Kind>
 void bind_labeled_nodes(nb::module_& m)
 {
-    urd::python::bind_data<LabeledNode<Kind>>(m);
-    urd::python::bind_builder<LabeledNode<Kind>, StateRepository<Kind>>(m);
+    urd::python::bind_record<LabeledNode<Kind>, StateRepository<Kind>>(m);
     urd::python::bind_record_views<LabeledNode<Kind>, StateRepository<Kind>>(m);
     urd::python::bind_view<OwnedLabeledNodeBuilderView<Kind>>(m);
     urd::python::bind_view<OwnedLabeledNodeRecordView<Kind>>(m);

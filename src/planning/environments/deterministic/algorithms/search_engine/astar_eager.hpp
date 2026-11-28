@@ -216,8 +216,8 @@ public:
                                       EvaluateHeuristic&& evaluate_heuristic,
                                       EmitTransition emit_transition)
     {
-        const auto source_state = source_node.state();
-        const auto successor_state = successor_node.state();
+        const auto source_state = source_node.state().unpack();
+        const auto successor_state = successor_node.state().unpack();
         const auto g_value = successor_node.metric();
 
         if (g_value >= successor_search_node.g_value)

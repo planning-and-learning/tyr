@@ -36,11 +36,8 @@ namespace tyr::formalism
 
 void bind_rule_body(nb::module_& m, RepositoryBinding& repository)
 {
-    urd::python::bind_index<RuleBody<GroundTag>>(m);
-    urd::python::bind_data<RuleBody<GroundTag>>(m);
-    urd::python::bind_view<RuleBodyView<::tyr::GroundTag>>(m);
+    urd::python::bind_record<RuleBody<GroundTag>, Repository>(m);
     python::bind_insert<RuleBody<GroundTag>>(repository);
-    urd::python::bind_builder<RuleBody<GroundTag>, Repository>(m);
 }
 
 }  // namespace tyr::formalism

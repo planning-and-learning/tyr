@@ -275,7 +275,7 @@ void expect_schema_queries_match_filtered_successors()
     if constexpr (!Building)
     {
         const auto recycled_builder = ::tyr::planning::get_state_builder(*state_repository);
-        EXPECT_EQ(&recycled_builder->numeric_storage->values, successor_storage);
+        EXPECT_EQ(&recycled_builder->numeric_storage.values, successor_storage);
     }
     const auto all_successors = tyr::tests::get_labeled_successor_nodes(*source, registered_initial, {}, *state_repository, *axiom_evaluator);
     const auto num_states = ::tyr::planning::num_states(*state_repository);
@@ -316,7 +316,7 @@ void expect_schema_queries_match_filtered_successors()
                 if (urd::interned_view(successor.label()).relation().index() == action.index())
                 {
                     expected_successors.push_back(successor);
-                    expected_nodes.push_back(successor.node());
+                    expected_nodes.push_back(urd::built_view(successor.node()));
                 }
             for (const auto binding : all_bindings)
                 if (binding.relation().index() == action.index())

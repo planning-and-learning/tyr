@@ -362,7 +362,8 @@ template<TaskKind Kind, typename Evaluator, typename Make, typename Out>
 void timed_literal_transition(Evaluator& evaluator, const NodeBuilderView<Kind>& node, Make make, Out& out)
 {
     const auto& task = *node.context().get_task();
-    const auto state_context = state_context_of(node);
+    const auto source_state = node.state().unpack();
+    const auto state_context = state_context_of(node, source_state);
     const auto timed_literals = task.get_task().timed_literals();
     const auto label = urd::data<Transition>(TransitionKind::TIMED_LITERAL, {}, 0);
     const auto progress = state_context.temporal_storage().parts().til_progress;
@@ -407,7 +408,7 @@ void timed_literal_transition(Evaluator& evaluator, const NodeBuilderView<Kind>&
                     apply_timed_literals(timed_literals, begin, end, state, state_context, fdr, happening);
                     compute_state_delta(state_context, StateContext<Kind> { node.context(), state, ygg::float_t { 0 } }, evaluator.successor_delta);
                     auto makespan = time_metric ? node.metric() : ygg::float_t { 0 };
-                    evaluator.scheduled = evaluator.stepper.add(state.temporal_storage->parts, happening, temporal, makespan);
+                    evaluator.scheduled = evaluator.stepper.add(state.temporal_storage.parts, happening, temporal, makespan);
                     return time_metric ? std::max(auxiliary_value, makespan) : auxiliary_value;
                 },
                 outcome,

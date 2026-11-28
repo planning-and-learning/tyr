@@ -147,7 +147,7 @@ public:
         m_state_h_value = std::forward<EvaluateUnlocked>(evaluate_unlocked)(
             [&]
             {
-                const auto h_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(m_heuristic->evaluate(node.state()));
+                const auto h_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(m_heuristic->evaluate(node.state().unpack()));
                 if (std::isnan(h_value))
                     throw std::runtime_error("GBFS heuristic value is NaN.");
                 if (h_value != std::numeric_limits<ygg::float_t>::infinity())
@@ -193,8 +193,8 @@ public:
             return AcceptanceResult::DISCARDED;
         }
 
-        const auto source_state = source_node.state();
-        const auto successor_state = successor_node.state();
+        const auto source_state = source_node.state().unpack();
+        const auto successor_state = successor_node.state().unpack();
         const auto g_value = successor_node.metric();
         successor_search_node.status = SearchNodeStatus::OPEN;
         successor_search_node.parent_state = ParentPolicy::make_parent(routed_successor.metadata.parent);

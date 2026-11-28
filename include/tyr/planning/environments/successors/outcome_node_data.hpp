@@ -24,25 +24,26 @@
 
 #include <type_traits>
 #include <urd/elements/data.hpp>
+#include <urd/elements/index.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
 {
 /// One outcome of a transition in an environment where chance draws (the probabilistic one, and the general one): its
 /// node (its successor state and metric), the probability chance draws it with in its distribution, and whether it fails
-/// (a running durative action's over-all condition does not hold in it: a plan reaching it is invalid). A value, as a
-/// labeled node.
+/// (a running durative action's over-all condition does not hold in it: a plan reaching it is invalid). Stored in the
+/// state repository, each once; its node there too (its index).
 template<::tyr::planning::ChanceEnvironment E, ::tyr::TaskKind Kind>
 struct data<::tyr::planning::OutcomeNode<E, Kind>>
 {
     urd::key<::tyr::planning::OutcomeNode<E, Kind>> index;
-    urd::data<::tyr::planning::Node<Kind>> node;
+    urd::index<::tyr::planning::Node<Kind>> node;
     ygg::float_t probability = 1;
     bool failed = false;
 
     data() = default;
 
-    data(urd::data<::tyr::planning::Node<Kind>> node_, ygg::float_t probability_, bool failed_) :
+    data(urd::index<::tyr::planning::Node<Kind>> node_, ygg::float_t probability_, bool failed_) :
         index(),
         node(node_),
         probability(probability_),

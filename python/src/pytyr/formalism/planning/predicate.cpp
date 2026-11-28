@@ -20,6 +20,7 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
@@ -31,22 +32,15 @@
 namespace tyr::formalism
 {
 
-namespace
-{
-template<FactKind T>
-void bind_predicate_view(nb::module_& m, RepositoryBinding& repository)
-{
-    urd::python::bind_view<PredicateView<T>>(m);
-    python::bind_insert<Predicate<T>>(repository);
-    urd::python::bind_builder<Predicate<T>, Repository>(m);
-}
-}  // namespace
-
 void bind_predicate(nb::module_& m, RepositoryBinding& repository)
 {
-    bind_predicate_view<StaticTag>(m, repository);
-    bind_predicate_view<FluentTag>(m, repository);
-    bind_predicate_view<DerivedTag>(m, repository);
+    boost::mp11::mp_for_each<
+        boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_list<Predicate<StaticTag>, Predicate<FluentTag>, Predicate<DerivedTag>>>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
 }
 
 }  // namespace tyr::formalism

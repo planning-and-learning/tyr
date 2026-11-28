@@ -37,6 +37,17 @@
 
 namespace
 {
+/// A plan's view written: its actions, one per line.
+template<typename Plan>
+fmt::format_context::iterator write_plan(const Plan& value, fmt::format_context& ctx)
+{
+    auto out = ctx.out();
+    for (const auto& labeled_node : value.labeled_succ_nodes())
+        urd::visit_view(labeled_node.label(),
+                        [&](const auto& label) { out = fmt::format_to(out, "{}\n", std::make_pair(label, tyr::formalism::PlanFormatting())); });
+    return out;
+}
+
 /// A state's view written: its atoms, facts and numeric values.
 template<typename State>
 fmt::format_context::iterator write_state(const State& value, fmt::format_context& ctx)
@@ -168,13 +179,14 @@ fmt::format_context::iterator
 fmt::formatter<urd::borrowed_view<tyr::planning::Plan<tyr::planning::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, R>>::format(
     const urd::borrowed_view<tyr::planning::Plan<tyr::planning::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, R>& value,
     fmt::format_context& ctx) const
-{
-    auto out = ctx.out();
-    for (const auto& labeled_node : value.labeled_succ_nodes())
-        urd::visit_view(labeled_node.label(),
-                        [&](const auto& label) { out = fmt::format_to(out, "{}\n", std::make_pair(label, tyr::formalism::PlanFormatting())); });
-    return out;
-}
+{ return write_plan(value, ctx); }
+
+template<::tyr::TaskKind Kind, typename K>
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tyr::planning::Plan<tyr::planning::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, K>>::format(
+    const urd::index_view<tyr::planning::Plan<tyr::planning::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, K>& value,
+    fmt::format_context& ctx) const
+{ return write_plan(value, ctx); }
 
 template<::tyr::TaskKind Kind>
 fmt::format_context::iterator fmt::formatter<::tyr::planning::SharedStateBuilderView<Kind>>::format(const ::tyr::planning::StateBuilderView<Kind>& value,
@@ -190,11 +202,13 @@ template struct fmt::formatter<tyr::planning::iw::Statistics<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::siw::Statistics<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::PlanBuilderView<tyr::planning::DeterministicTag, ::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::PlanRecordView<tyr::planning::DeterministicTag, ::tyr::GroundTag>>;
+template struct fmt::formatter<tyr::planning::PlanView<tyr::planning::DeterministicTag, ::tyr::GroundTag>>;
 template struct fmt::formatter<::tyr::planning::SharedStateBuilderView<::tyr::GroundTag>>;
 template struct fmt::formatter<::tyr::planning::StateBuilderView<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::iw::Statistics<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::siw::Statistics<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::PlanBuilderView<tyr::planning::DeterministicTag, ::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::PlanRecordView<tyr::planning::DeterministicTag, ::tyr::LiftedTag>>;
+template struct fmt::formatter<tyr::planning::PlanView<tyr::planning::DeterministicTag, ::tyr::LiftedTag>>;
 template struct fmt::formatter<::tyr::planning::SharedStateBuilderView<::tyr::LiftedTag>>;
 template struct fmt::formatter<::tyr::planning::StateBuilderView<::tyr::LiftedTag>>;

@@ -52,6 +52,7 @@
 #include "tyr/planning/states/storages/ground/fact_storage_builder.hpp"
 #include "tyr/planning/states/storages/lifted/fact_storage_builder.hpp"
 #include "tyr/planning/states/storages/numeric_storage_builder.hpp"
+#include "tyr/planning/states/storages/state_storage.hpp"
 #include "tyr/planning/states/storages/temporal_storage_builder.hpp"
 
 #include <concepts>
@@ -74,35 +75,33 @@
 namespace urd
 {
 
-/// A state's builder: its record's members (state_data.hpp), each storage held only built (urd::built_child: its
-/// builder's handle, never null: made with the builder, cleared in place with it, its buffers kept), of the state's
-/// context C (its state repository, or a repository nesting it), through which they read the task's facts. A
-/// repository's state builders are pooled (StateRepository::get_state_builder). A state being created has no index
-/// until it is registered; a registered state's pooled builder (StateBuilderView) holds its index. It compares by its
-/// contents (the fluent facts and numeric values), as the repository deduplicates states.
+/// A state's builder: its record's members (state_data.hpp), each storage held in place as its builder (urd::built_form
+/// of a storage's key: cleared in place with it, its buffers kept), of the state's context C (its state repository, or a
+/// repository nesting it), through which they read the task's facts. A state builder is its storages, so it is always
+/// unpacked. A repository's state builders are pooled (StateRepository::get_state_builder). A state being created has
+/// no index until it is registered; a registered state's pooled builder (StateBuilderView) holds its index. It compares
+/// by its contents (the fluent facts and numeric values), as the repository deduplicates states.
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::State<Kind>, C>
 {
     // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): its record's members, read and written by
     // name as the record's are.
     urd::key<::tyr::planning::State<Kind>> index;
-    urd::built_only_t<urd::key<::tyr::planning::FactStorage<Kind>>, C> fact_storage = urd::make_owned<urd::builder<::tyr::planning::FactStorage<Kind>, C>>();
-    urd::built_only_t<urd::key<::tyr::planning::AtomStorage<Kind>>, C> atom_storage = urd::make_owned<urd::builder<::tyr::planning::AtomStorage<Kind>, C>>();
-    urd::built_only_t<urd::key<::tyr::planning::NumericStorage<Kind>>, C> numeric_storage =
-        urd::make_owned<urd::builder<::tyr::planning::NumericStorage<Kind>, C>>();
-    urd::built_only_t<urd::key<::tyr::planning::TemporalStorage<Kind>>, C> temporal_storage =
-        urd::make_owned<urd::builder<::tyr::planning::TemporalStorage<Kind>, C>>();
+    urd::built_t<urd::key<::tyr::planning::FactStorage<Kind>>, C> fact_storage;
+    urd::built_t<urd::key<::tyr::planning::AtomStorage<Kind>>, C> atom_storage;
+    urd::built_t<urd::key<::tyr::planning::NumericStorage<Kind>>, C> numeric_storage;
+    urd::built_t<urd::key<::tyr::planning::TemporalStorage<Kind>>, C> temporal_storage;
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
     void set(urd::index<::tyr::planning::State<Kind>> state) { index = state; }
 
-    void set(urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>> fact) { fact_storage->set(fact); }
+    void set(urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>> fact) { fact_storage.set(fact); }
 
     void set(urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> fterm, ygg::float_t value)
-    { numeric_storage->set(fterm, value); }
+    { numeric_storage.set(fterm, value); }
 
-    void set(urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>> atom) { atom_storage->set(atom); }
+    void set(urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>> atom) { atom_storage.set(atom); }
 
     /// A fact's view (borrowed or computed): its fact set.
     template<urd::ViewOf<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>> V>
@@ -121,20 +120,20 @@ struct builder<::tyr::planning::State<Kind>, C>
 
     void clear_unextended_part()
     {
-        urd::clear_fields(*fact_storage);
-        urd::clear_fields(*numeric_storage);
-        urd::clear_fields(*temporal_storage);
+        urd::clear_fields(fact_storage);
+        urd::clear_fields(numeric_storage);
+        urd::clear_fields(temporal_storage);
     }
 
-    void clear_extended_part() { urd::clear_fields(*atom_storage); }
+    void clear_extended_part() { urd::clear_fields(atom_storage); }
 
     /// Takes a state's facts, numeric values and agenda (a view of it: registered, or another builder's).
     template<typename V>
     void assign_unextended_part(const V& state)
     {
-        urd::build_from(state.fact_storage(), *fact_storage);
-        urd::build_from(state.numeric_storage(), *numeric_storage);
-        urd::build_from(state.temporal_storage(), *temporal_storage);
+        urd::build_from(state.fact_storage(), fact_storage);
+        urd::build_from(state.numeric_storage(), numeric_storage);
+        urd::build_from(state.temporal_storage(), temporal_storage);
     }
 
     /// Takes a state whole: its storages and its index (none for a state being built).
@@ -146,7 +145,7 @@ struct builder<::tyr::planning::State<Kind>, C>
 
     void resize_fluent_facts(size_t size)
         requires std::same_as<Kind, ::tyr::GroundTag>
-    { fact_storage->resize(size); }
+    { fact_storage.resize(size); }
 
     static constexpr auto fields() noexcept
     {
@@ -156,6 +155,9 @@ struct builder<::tyr::planning::State<Kind>, C>
                            urd::field<"temporal_storage", &builder::temporal_storage>> {};
     }
 
+    /// A state is identified by its unextended content: its facts, numeric values and agenda, not its derived atoms (the
+    /// axioms' closure of the others). urd::hash_content / urd::equal_content compare states by it whichever repository
+    /// they are read through (a parallel search's workers').
     static constexpr auto identifying_members() noexcept
     { return urd::Members<&builder::fact_storage, &builder::numeric_storage, &builder::temporal_storage> {}; }
 

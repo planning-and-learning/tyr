@@ -35,7 +35,7 @@ static_assert(requires(const Data& data, const tyr::planning::StateBuilderView<t
     data.atom_storage;
     data.numeric_storage;
     building.fluent_fact_index_values();
-    building.fact_storage().fluent_atoms();
+    building.fact_storage().atoms();
     building.atom_storage().atoms();
     building.numeric_storage().fterm_values();
     view.pack().index();
@@ -59,13 +59,13 @@ TEST(TyrPlanningLiftedStateTest, ClearResetsRegistrationWithoutReallocatingVecto
 {
     auto builder = Builder {};
     builder.set(Index(7));
-    builder.numeric_storage->values.resize(64);
-    const auto numeric_capacity = builder.numeric_storage->values.capacity();
+    builder.numeric_storage.values.resize(64);
+    const auto numeric_capacity = builder.numeric_storage.values.capacity();
 
     builder.clear();
 
     EXPECT_TRUE(builder.index.is_none());
-    EXPECT_EQ(builder.numeric_storage->values.capacity(), numeric_capacity);
+    EXPECT_EQ(builder.numeric_storage.values.capacity(), numeric_capacity);
 }
 
 TEST(TyrPlanningLiftedStateTest, BuilderRegistrationRetainsClosureAndReusesOwnedBuffers)
@@ -91,14 +91,14 @@ TEST(TyrPlanningLiftedStateTest, BuilderRegistrationRetainsClosureAndReusesOwned
     const auto borrowed = urd::resolve(source, *source_repository);
     auto target = tyr::planning::StateRepository<tyr::LiftedTag>::create(task);
     auto warm = ::tyr::planning::get_state_builder(*target);
-    warm->numeric_storage->values.reserve(64);
+    warm->numeric_storage.values.reserve(64);
     const auto slot = warm.get();
-    const auto buffer = std::ranges::data(warm->numeric_storage->values);
-    const auto capacity = warm->numeric_storage->values.capacity();
+    const auto buffer = std::ranges::data(warm->numeric_storage.values);
+    const auto capacity = warm->numeric_storage.values.capacity();
     warm = {};
 
     const auto retained = ::tyr::planning::share(*target, ::tyr::planning::register_extended_state(*target, borrowed));
-    EXPECT_EQ(&retained.numeric_storage().values(), &slot->numeric_storage->values);
+    EXPECT_EQ(&retained.numeric_storage().values(), &slot->numeric_storage.values);
     EXPECT_EQ(std::ranges::data(retained.numeric_storage().values()), buffer);
     EXPECT_EQ(retained.numeric_storage().values().capacity(), capacity);
     EXPECT_TRUE(source.index.is_none());

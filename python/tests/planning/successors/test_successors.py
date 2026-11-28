@@ -57,7 +57,7 @@ def _continue_callback(_successor: object) -> bool:
 def _check_node_lookup_ground(task: planning.ground.Task) -> None:
     state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
     initial_node = GroundSuccessors(successor_generator, state_repository, axiom_evaluator).initial_node()
-    looked_up_node = planning.ground.get_node(state_repository, initial_node.state().pack().index())
+    looked_up_node = planning.ground.get_node(state_repository, initial_node.state().unpack().pack().index())
 
     assert looked_up_node == initial_node
     assert (
@@ -69,7 +69,8 @@ def _check_node_lookup_ground(task: planning.ground.Task) -> None:
     )
     assert (
         planning.ground.get_node(
-            state_repository, planning.ground.get_node(state_repository, initial_node.state().pack().index()).pack()
+            state_repository,
+            planning.ground.get_node(state_repository, initial_node.state().unpack().pack().index()).pack(),
         )
         == initial_node
     )
@@ -78,7 +79,7 @@ def _check_node_lookup_ground(task: planning.ground.Task) -> None:
 def _check_node_lookup_lifted(task: planning.lifted.Task) -> None:
     state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
     initial_node = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).initial_node()
-    looked_up_node = planning.lifted.get_node(state_repository, initial_node.state().pack().index())
+    looked_up_node = planning.lifted.get_node(state_repository, initial_node.state().unpack().pack().index())
 
     assert looked_up_node == initial_node
     assert (
@@ -90,7 +91,8 @@ def _check_node_lookup_lifted(task: planning.lifted.Task) -> None:
     )
     assert (
         planning.lifted.get_node(
-            state_repository, planning.lifted.get_node(state_repository, initial_node.state().pack().index()).pack()
+            state_repository,
+            planning.lifted.get_node(state_repository, initial_node.state().unpack().pack().index()).pack(),
         )
         == initial_node
     )
@@ -203,12 +205,12 @@ def _check_action_schema_successors_ground(task: planning.ground.Task) -> None:
         successors = GroundSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
             node
         )
-        packed = [successor.pack() for successor in successors]
+        packed = [successor.node().pack() for successor in successors]
         packed_plan = planning.ground.deterministic.PlanBuilder(start_node=node, labeled_succ_nodes=successors).view(
             state_repository
         )
         assert [
-            (step.label(), planning.ground.get_node(state_repository, record.node))
+            (step.label(), planning.ground.get_node(state_repository, record))
             for step, record in zip(packed_plan.labeled_succ_nodes(), packed, strict=True)
         ] == [(successor.label(), successor.node()) for successor in all_successors]
         packed_nodes = [
@@ -244,12 +246,12 @@ def _check_action_schema_successors_ground(task: planning.ground.Task) -> None:
             successors = GroundSuccessors(
                 successor_generator, state_repository, axiom_evaluator
             ).labeled_successor_nodes(node, action=action)
-            packed = [successor.pack() for successor in successors]
+            packed = [successor.node().pack() for successor in successors]
             packed_plan = planning.ground.deterministic.PlanBuilder(
                 start_node=node, labeled_succ_nodes=successors
             ).view(state_repository)
             assert {
-                step.label(): planning.ground.get_node(state_repository, record.node)
+                step.label(): planning.ground.get_node(state_repository, record)
                 for step, record in zip(packed_plan.labeled_succ_nodes(), packed, strict=True)
             } == expected
             packed_nodes = [
@@ -286,12 +288,12 @@ def _check_action_schema_successors_lifted(task: planning.lifted.Task) -> None:
         successors = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
             node
         )
-        packed = [successor.pack() for successor in successors]
+        packed = [successor.node().pack() for successor in successors]
         packed_plan = planning.lifted.deterministic.PlanBuilder(start_node=node, labeled_succ_nodes=successors).view(
             state_repository
         )
         assert [
-            (step.label(), planning.lifted.get_node(state_repository, record.node))
+            (step.label(), planning.lifted.get_node(state_repository, record))
             for step, record in zip(packed_plan.labeled_succ_nodes(), packed, strict=True)
         ] == [(successor.label(), successor.node()) for successor in all_successors]
         packed_nodes = [
@@ -327,12 +329,12 @@ def _check_action_schema_successors_lifted(task: planning.lifted.Task) -> None:
             successors = LiftedSuccessors(
                 successor_generator, state_repository, axiom_evaluator
             ).labeled_successor_nodes(node, action=action)
-            packed = [successor.pack() for successor in successors]
+            packed = [successor.node().pack() for successor in successors]
             packed_plan = planning.lifted.deterministic.PlanBuilder(
                 start_node=node, labeled_succ_nodes=successors
             ).view(state_repository)
             assert {
-                step.label(): planning.lifted.get_node(state_repository, record.node)
+                step.label(): planning.lifted.get_node(state_repository, record)
                 for step, record in zip(packed_plan.labeled_succ_nodes(), packed, strict=True)
             } == expected
             packed_nodes = [

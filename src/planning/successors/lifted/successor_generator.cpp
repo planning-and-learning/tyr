@@ -169,15 +169,17 @@ struct SuccessorGenerator<LiftedTag>::Impl
         /// The effect atoms of each action in the facts, grouped at the action's first successor.
     };
 
-    /// Computes the facts of the node's state with the action's effects unless the workspace holds them.
-    void require_action_facts(const Source& node, formalism::ActionView<LiftedTag> action);
+    /// Computes the facts of the node's state (`state_context`: of the node's state unpacked) with the action's effects
+    /// unless the workspace holds them.
+    void require_action_facts(const Source& node, formalism::ActionView<LiftedTag> action, const StateContext<LiftedTag>& state_context);
 
-    /// The repository and index of a registered state, or the address of a state builder.
-    static StateKey state_key(const Source& node)
+    /// The repository and index of a registered state, or the address of a state builder (`state_context`: of the node's
+    /// state unpacked).
+    static StateKey state_key(const Source& node, const StateContext<LiftedTag>& state_context)
     {
         if (is_registered(node))
             return { static_cast<const void*>(&node.context()), static_cast<ygg::uint_t>(node.pack().state.value) };
-        return { static_cast<const void*>(&state_context_of(node).numeric_storage().values()), std::numeric_limits<ygg::uint_t>::max() };
+        return { static_cast<const void*>(&state_context.numeric_storage().values()), std::numeric_limits<ygg::uint_t>::max() };
     }
 
     /// Forgets the facts of a state builder after single-binding work, since the builder can change.
@@ -237,7 +239,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
     ActionBindingStatus check_action_binding(const Source& node, formalism::ActionView<LiftedTag> action, Objects objects);
 
     /// Computes the facts of the node's state with the action's schema program, or with the full program for all actions.
-    void compute_action_facts(const Source& node, std::optional<formalism::ActionView<LiftedTag>> action);
+    void compute_action_facts(const Source& node, std::optional<formalism::ActionView<LiftedTag>> action, const StateContext<LiftedTag>& state_context);
 
     /// Calls `callback` with each applicable binding (in scratch_action_binding) of the action, or of all actions.
     template<typename Callback>
@@ -254,7 +256,8 @@ struct SuccessorGenerator<LiftedTag>::Impl
     /// Like generate(), by a ground action.
     ygg::float_t generate(const Source& node, formalism::ActionView<GroundTag> action, Builder& out_state, StateDelta& out_delta)
     {
-        const auto state_context = state_context_of(node);
+        const auto source_state = node.state().unpack();
+        const auto state_context = state_context_of(node, source_state);
         return evaluator.executor.apply_action_unregistered(state_context, action, out_state, out_delta);
     }
 
@@ -324,18 +327,20 @@ SuccessorGenerator<LiftedTag>::Impl::Evaluator::Evaluator(const Definition& defi
                                                     datalog::create_schedulers(schema.strata, schema.listeners, schema.program.context(), schema.program) });
 }
 
-void SuccessorGenerator<LiftedTag>::Impl::compute_action_facts(const Source& node, std::optional<formalism::ActionView<LiftedTag>> action)
+void SuccessorGenerator<LiftedTag>::Impl::compute_action_facts(const Source& node,
+                                                               std::optional<formalism::ActionView<LiftedTag>> action,
+                                                               const StateContext<LiftedTag>& state_context)
 {
     auto* schema = action ? &get_schema_evaluator(*action) : nullptr;
     evaluator.workspace.reset_evaluation();
-    evaluator.facts.state = state_key(node);
+    evaluator.facts.state = state_key(node, state_context);
     evaluator.facts.action = action ? std::optional(action->index()) : std::nullopt;
     evaluator.effect_atom_index.clear();
 
     if (schema)
-        insert_extended_state(state_context_of(node), *definition->task->get_repository(), *schema->inputs, evaluator.workspace);
+        insert_extended_state(state_context, *definition->task->get_repository(), *schema->inputs, evaluator.workspace);
     else
-        insert_extended_state(state_context_of(node), *definition->task->get_repository(), AllStateInputs {}, evaluator.workspace);
+        insert_extended_state(state_context, *definition->task->get_repository(), AllStateInputs {}, evaluator.workspace);
 
     auto ctx =
         datalog::ProgramExecutionContext<LiftedTag>::from_reset_workspace(evaluator.workspace, schema ? schema->schedulers : evaluator.workspace.schedulers);
@@ -362,7 +367,9 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(con
         return false;
     if (evaluator.facts.enumerating)
         throw std::logic_error("SuccessorGenerator: applicable action bindings are enumerated already.");
-    compute_action_facts(node, action);
+    const auto source_state = node.state().unpack();
+    const auto state_context = state_context_of(node, source_state);
+    compute_action_facts(node, action, state_context);
     evaluator.facts.enumerating = true;
 
     struct EndEnumeration
@@ -387,7 +394,6 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(con
 
     auto& scratch_binding = *evaluator.scratch_action_binding;
 
-    const auto state_context = state_context_of(node);
     auto grounder_context =
         formalism::GroundingContext { evaluator.workspace.planning_builder, *definition->task->get_repository(), evaluator.scratch_objects };
     const auto& mapping = definition->action_program.get_predicate_to_action_mapping();
@@ -441,7 +447,8 @@ ygg::float_t SuccessorGenerator<LiftedTag>::Impl::generate(const Source& node, B
 
     auto grounder_context =
         formalism::GroundingContext { evaluator.workspace.planning_builder, *definition->task->get_repository(), evaluator.workspace.binding };
-    const auto state_context = state_context_of(node);
+    const auto source_state = node.state().unpack();
+    const auto state_context = state_context_of(node, source_state);
     const auto action = action_of(binding);
     if (action.temporal_part().has_value())
         throw std::invalid_argument("SuccessorGenerator: a durative action happens at its start and its end, within a temporal network: use "
@@ -450,7 +457,7 @@ ygg::float_t SuccessorGenerator<LiftedTag>::Impl::generate(const Source& node, B
         throw std::invalid_argument("SuccessorGenerator: an action with oneof or probabilistic effects has several outcomes: no deterministic successor (an "
                                     "environment with an adversary or chance gives them).");
 
-    require_action_facts(node, action);
+    require_action_facts(node, action, state_context);
     const auto auxiliary_value = evaluator.executor.apply_action_unregistered(
         state_context,
         action,
@@ -463,14 +470,16 @@ ygg::float_t SuccessorGenerator<LiftedTag>::Impl::generate(const Source& node, B
     return auxiliary_value;
 }
 
-void SuccessorGenerator<LiftedTag>::Impl::require_action_facts(const Source& node, formalism::ActionView<LiftedTag> action)
+void SuccessorGenerator<LiftedTag>::Impl::require_action_facts(const Source& node,
+                                                               formalism::ActionView<LiftedTag> action,
+                                                               const StateContext<LiftedTag>& state_context)
 {
     // The facts of another state, or without the action's effects, come from the action's schema program.
-    if (evaluator.facts.state == state_key(node) && (!evaluator.facts.action || *evaluator.facts.action == action.index()))
+    if (evaluator.facts.state == state_key(node, state_context) && (!evaluator.facts.action || *evaluator.facts.action == action.index()))
         return;
     if (evaluator.facts.enumerating)
         throw std::logic_error("SuccessorGenerator: the state differs from the one whose applicable action bindings are enumerated.");
-    compute_action_facts(node, action);
+    compute_action_facts(node, action, state_context);
 }
 
 SuccessorGenerator<LiftedTag>::SuccessorGenerator(TaskPtr<LiftedTag> task, ygg::ExecutionContextPtr execution_context) :
@@ -513,10 +522,11 @@ ActionBindingStatus SuccessorGenerator<LiftedTag>::Impl::check_action_binding(co
         evaluator.checked_objects.push_back(object);
     }
     auto grounder = formalism::GroundingContext { workspace.planning_builder, *task->get_repository(), evaluator.checked_objects };
-    const auto state = state_context_of(node);
+    const auto source_state = node.state().unpack();
+    const auto state = state_context_of(node, source_state);
     if (!is_applicable(action.condition(), ApplicabilityContext { state, grounder, *task->get_fdr_context() }))
         return ActionBindingStatus::INAPPLICABLE;
-    require_action_facts(node, action);
+    require_action_facts(node, action, state);
     const auto applicable = evaluator.executor.is_applicable_if_fires(
         action,
         state,
@@ -755,6 +765,7 @@ bool lifted_over_all_holds(Impl& impl, const StateBuilderView<LiftedTag>& state)
 template<typename Impl, typename ForEachEffectBinding, typename Make, typename Out>
 void lifted_transition(Impl& impl,
                        const NodeBuilderView<LiftedTag>& node,
+                       const StateContext<LiftedTag>& state_context,
                        const urd::data<Transition>& label,
                        std::span<const LiftedEffects> effects,
                        OutcomeRange set,
@@ -766,7 +777,6 @@ void lifted_transition(Impl& impl,
     auto& evaluator = impl.evaluator;
     auto& fdr = *impl.definition->task->get_fdr_context();
     auto grounder = formalism::GroundingContext { evaluator.workspace.planning_builder, *impl.definition->task->get_repository(), evaluator.workspace.binding };
-    const auto state_context = state_context_of(node);
     const auto time_metric = minimizes_total_time(*node.context().get_task());
     const auto views = [&](std::span<const LiftedPick> picks)
     {
@@ -803,7 +813,7 @@ void lifted_transition(Impl& impl,
                     evaluator.executor.fired_writes(happening.writes, happening.numeric_writes);
                     auto makespan = time_metric ? node.metric() : ygg::float_t { 0 };
                     evaluator.scheduled =
-                        !impl.definition->features.temporal || evaluator.stepper.add(state.temporal_storage->parts, happening, temporal, makespan);
+                        !impl.definition->features.temporal || evaluator.stepper.add(state.temporal_storage.parts, happening, temporal, makespan);
                     return time_metric ? std::max(auxiliary_value, makespan) : auxiliary_value;
                 },
                 outcome,
@@ -837,11 +847,8 @@ bool can_end(const Impl& impl, formalism::TemporalPartView<LiftedTag> part, cons
 template<formalism::ActionRowViewConcept Binding, typename Out>
 void build_label_binding(Out& out, const StateRepository<LiftedTag>& repository, Binding binding)
 {
-    auto& label = *out.label;
-    using Row = ygg::Row<formalism::Action<LiftedTag>>;
-    auto& row =
-        urd::builder_of(label.binding.has_value() ? *label.binding : label.binding.emplace(),
-                        [&repository]() -> urd::built_child<Row, StateRepository<LiftedTag>> { return ygg::formalism::checkout<Row>(repository.builders()); });
+    auto& label = urd::built(out.label);
+    auto& row = urd::builder_of(label.binding.has_value() ? *label.binding : label.binding.emplace(), repository.builders());
     urd::store(row.relation, action_of(binding));
     row.values.clear();
     for (const auto value : binding.values())
@@ -860,8 +867,9 @@ void lifted_action_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node
     auto tools = LiftedTools<Impl>(impl);
     auto& grounder = tools.grounder;
     set_binding(grounder.binding(), binding);
-    impl.require_action_facts(node, action);
-    const auto state_context = state_context_of(node);
+    const auto source_state = node.state().unpack();
+    const auto state_context = state_context_of(node, source_state);
+    impl.require_action_facts(node, action, state_context);
 
     evaluator.transition_objects.clear();
     for (const auto object : grounder.binding())
@@ -911,7 +919,7 @@ void lifted_action_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node
         const auto set =
             evaluator.outcome_builder.build(evaluator.outcome_distributions, action, action.choices(), grounder.binding(), for_each_own_effect_binding);
         const auto effects = std::array { LiftedEffects { action, action.effects(), objects } };
-        lifted_transition(impl, node, label, std::span<const LiftedEffects>(effects), set, for_each_effect_binding, temporal, make, out);
+        lifted_transition(impl, node, state_context, label, std::span<const LiftedEffects>(effects), set, for_each_effect_binding, temporal, make, out);
     }
     if (!label.binding.has_value())
         build_label_binding(out, node.context(), binding);
@@ -927,7 +935,8 @@ void lifted_end_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node, s
     auto& evaluator = impl.evaluator;
     auto tools = LiftedTools<Impl>(impl);
     auto& grounder = tools.grounder;
-    const auto state_context = state_context_of(node);
+    const auto source_state = node.state().unpack();
+    const auto state_context = state_context_of(node, source_state);
     const auto row = urd::resolve(state_context.temporal_storage().parts().open[open].action, *impl.definition->task->get_repository());
     const auto action = row.relation();
     const auto label = urd::data<Transition>(TransitionKind::END, urd::flat_optional<ActionRowKey>(row.index()), open);
@@ -976,7 +985,7 @@ void lifted_end_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node, s
         return;
     }
     const auto temporal = TemporalStepper::Kind { TransitionKind::END, open, {}, 0, 0, 0, 0, end_min, end_max };
-    lifted_transition(impl, node, label, std::span<const LiftedEffects>(effects), set, for_each_effect_binding, temporal, make, out);
+    lifted_transition(impl, node, state_context, label, std::span<const LiftedEffects>(effects), set, for_each_effect_binding, temporal, make, out);
 }
 
 /// Fills an outcome by writing the applied state into a state builder of `node`'s repository (not closed under the axioms).

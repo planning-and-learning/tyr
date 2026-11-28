@@ -30,15 +30,16 @@
 
 namespace urd
 {
-/// The builder of a successor in the general environment, its children held only built (urd::built_only_t): its label
-/// (its binding interned, or a row built: a borrowed binding copied) and its distributions (builders from the
-/// repository's pool), their outcome states state builders of the node's repository, registered or not.
+/// The builder of a successor in the general environment: its label, a child (interned, or built: its binding interned,
+/// or a row built: a borrowed binding copied), and its distributions, each a child (interned, or built: a builder from
+/// the repository's pool); none until given. Generating a successor makes its label and distributions built (builders of
+/// the repository's pools), their outcome states state builders of the node's repository, registered or not.
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Successor<::tyr::planning::GeneralTag, Kind>, C>
 {
     urd::key<::tyr::planning::Successor<::tyr::planning::GeneralTag, Kind>> index;
-    urd::built_only_t<urd::index<::tyr::planning::Transition>, C> label = urd::make_owned<urd::builder<::tyr::planning::Transition, C>>();
-    urd::built_only_t<urd::flat_vector<urd::index<::tyr::planning::Distribution<Kind>>>, C> distributions;
+    urd::built_t<urd::index<::tyr::planning::Transition>, C> label;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::planning::Distribution<Kind>>>, C> distributions;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"label", &builder::label>, urd::field<"distributions", &builder::distributions>> {}; }

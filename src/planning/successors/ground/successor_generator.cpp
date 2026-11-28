@@ -163,7 +163,8 @@ struct SuccessorGenerator<GroundTag>::Impl
     {
         if (stop())
             return false;
-        const auto state_context = state_context_of(node);
+        const auto source_state = node.state().unpack();
+        const auto state_context = state_context_of(node, source_state);
         tree.generate(state_context, evaluator.applicable_actions);
         for (const auto action : evaluator.applicable_actions)
         {
@@ -238,7 +239,8 @@ struct SuccessorGenerator<GroundTag>::Impl
         if (!action.choices().empty())
             throw std::invalid_argument("SuccessorGenerator: an action with oneof or probabilistic effects has several outcomes: no deterministic successor "
                                         "(an environment with an adversary or chance gives them).");
-        const auto state_context = state_context_of(node);
+        const auto source_state = node.state().unpack();
+        const auto state_context = state_context_of(node, source_state);
         return evaluator.executor.apply_action_unregistered(state_context, action, out_state, out_delta);
     }
 
@@ -328,7 +330,8 @@ SuccessorGenerator<GroundTag>::Impl::try_get_applicable_action_binding(const Sou
     const auto found = definition->action_binding_to_ground_action.find(*binding);
     if (found == definition->action_binding_to_ground_action.end())
         return { ActionBindingStatus::INAPPLICABLE, std::nullopt };
-    const auto state = state_context_of(node);
+    const auto source_state = node.state().unpack();
+    const auto state = state_context_of(node, source_state);
     if (!evaluator.executor.is_applicable(found->second, state))
         return { ActionBindingStatus::INAPPLICABLE, std::nullopt };
     return { ActionBindingStatus::APPLICABLE, binding };
@@ -436,6 +439,7 @@ bool over_all_holds(Generator& generator, const StateBuilderView<GroundTag>& sta
 template<typename Impl, typename Make, typename Out>
 void ground_transition(Impl& impl,
                        const NodeBuilderView<GroundTag>& node,
+                       const StateContext<GroundTag>& state_context,
                        const urd::data<Transition>& label,
                        std::span<const formalism::ConditionalEffectListView<GroundTag>> effects,
                        OutcomeRange set,
@@ -444,7 +448,6 @@ void ground_transition(Impl& impl,
                        Out& out)
 {
     auto& evaluator = impl.evaluator;
-    const auto state_context = state_context_of(node);
     const auto time_metric = minimizes_total_time(*node.context().get_task());
     write_successor(
         out,
@@ -465,7 +468,7 @@ void ground_transition(Impl& impl,
                     evaluator.executor.fired_writes(happening.writes, happening.numeric_writes);
                     auto makespan = time_metric ? node.metric() : ygg::float_t { 0 };
                     evaluator.scheduled =
-                        !impl.definition->features.temporal || evaluator.stepper.add(state.temporal_storage->parts, happening, temporal, makespan);
+                        !impl.definition->features.temporal || evaluator.stepper.add(state.temporal_storage.parts, happening, temporal, makespan);
                     return time_metric ? std::max(auxiliary_value, makespan) : auxiliary_value;
                 },
                 outcome,
@@ -478,7 +481,8 @@ void ground_transition(Impl& impl,
 template<typename Impl, typename Make, typename Out>
 void action_transition(Impl& impl, const NodeBuilderView<GroundTag>& node, formalism::ActionView<GroundTag> action, Make make, Out& out)
 {
-    const auto state_context = state_context_of(node);
+    const auto source_state = node.state().unpack();
+    const auto state_context = state_context_of(node, source_state);
     auto& distributions = impl.evaluator.outcome_distributions;
     auto& happening = impl.evaluator.happening;
     distributions.clear();
@@ -504,7 +508,7 @@ void action_transition(Impl& impl, const NodeBuilderView<GroundTag>& node, forma
         add_reads(temporal_part->over_all(), happening.over_all, happening.numeric_over_all);
     }
     const auto set = build_ground_choices(distributions, action.choices(), state_context);
-    ground_transition(impl, node, label, effects, set, temporal, make, out);
+    ground_transition(impl, node, state_context, label, effects, set, temporal, make, out);
 }
 
 /// The successor of ending the open durative action at position `open` (none if its end condition does not hold): its end
@@ -512,7 +516,8 @@ void action_transition(Impl& impl, const NodeBuilderView<GroundTag>& node, forma
 template<typename Generator, typename Impl, typename Make, typename Out>
 void end_transition(Generator& generator, Impl& impl, const NodeBuilderView<GroundTag>& node, std::uint32_t open, Make make, Out& out)
 {
-    const auto state_context = state_context_of(node);
+    const auto source_state = node.state().unpack();
+    const auto state_context = state_context_of(node, source_state);
     const auto& task = *node.context().get_task();
     const auto row = urd::resolve(state_context.temporal_storage().parts().open[open].action, *task.get_repository());
     const auto label = urd::data<Transition>(TransitionKind::END, urd::flat_optional<ActionRowKey>(row.index()), open);
@@ -540,7 +545,7 @@ void end_transition(Generator& generator, Impl& impl, const NodeBuilderView<Grou
         return;
     }
     const auto temporal = TemporalStepper::Kind { TransitionKind::END, open, {}, 0, 0, 0, 0, end_min, end_max };
-    ground_transition(impl, node, label, effects, set, temporal, make, out);
+    ground_transition(impl, node, state_context, label, effects, set, temporal, make, out);
 }
 
 /// Fills an outcome by writing the applied state into a state builder of `node`'s repository (not closed under the axioms).

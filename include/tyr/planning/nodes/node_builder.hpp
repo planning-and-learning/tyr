@@ -29,12 +29,14 @@
 
 namespace urd
 {
-/// The builder of a search node: its state held only built (urd::built_child: its builder's handle, registered or not,
-/// never null; read as the builder's view, no form to dispatch on), and its metric.
+/// The builder of a search node (its index set where it is interned): its state a child (urd::child: interned, its key;
+/// built, its builder held by its handle, registered or not; or a record of its own; none until one is given), and its
+/// metric. The functions that make nodes make them with their states built (state builders of their repository's pool).
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Node<Kind>, C>
 {
-    urd::built_only_t<urd::key<::tyr::planning::State<Kind>>, C> state = urd::make_owned<urd::builder<::tyr::planning::State<Kind>, C>>();
+    urd::key<::tyr::planning::Node<Kind>> index;
+    urd::built_t<urd::key<::tyr::planning::State<Kind>>, C> state;
     urd::built_t<ygg::float_t, C> metric;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"state", &builder::state>, urd::field<"metric", &builder::metric>> {}; }

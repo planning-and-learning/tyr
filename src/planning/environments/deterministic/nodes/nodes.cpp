@@ -34,7 +34,7 @@ LabeledNodeBuilder<Kind> get_labeled_node(const StateRepository<Kind>& repositor
 {
     auto labeled = LabeledNodeBuilder<Kind>();
     urd::store(labeled.label, node.label);
-    labeled.node = get_node(repository, node.node);
+    urd::builder_of(labeled.node, repository.builders()) = get_node(repository, node.node);
     return labeled;
 }
 

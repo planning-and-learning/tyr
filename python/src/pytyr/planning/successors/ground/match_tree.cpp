@@ -21,8 +21,10 @@
 #include "pytyr/formalism/conversions.hpp"
 #include "pytyr/module.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <tyr/formalism/declarations.hpp>
 #include <tyr/formalism/planning/formatter.hpp>
+#include <tyr/planning/successors/ground/match_tree/declarations.hpp>
 #include <tyr/planning/successors/ground/match_tree/nodes/atom_data.hpp>
 #include <tyr/planning/successors/ground/match_tree/nodes/constraint_data.hpp>
 #include <tyr/planning/successors/ground/match_tree/nodes/generator_data.hpp>
@@ -41,26 +43,8 @@ namespace
 template<typename Tag>
 void bind_match_tree_nodes(nb::module_& m)
 {
-    urd::python::bind_index<match_tree::AtomSelectorNode<Tag>>(m);
-    urd::python::bind_data<match_tree::AtomSelectorNode<Tag>>(m);
-    urd::python::bind_builder<match_tree::AtomSelectorNode<Tag>, match_tree::Repository<Tag>>(m);
-    urd::python::bind_view<urd::index_view<match_tree::AtomSelectorNode<Tag>, match_tree::Repository<Tag>>>(m);
-    urd::python::bind_index<match_tree::VariableSelectorNode<Tag>>(m);
-    urd::python::bind_data<match_tree::VariableSelectorNode<Tag>>(m);
-    urd::python::bind_builder<match_tree::VariableSelectorNode<Tag>, match_tree::Repository<Tag>>(m);
-    urd::python::bind_view<urd::index_view<match_tree::VariableSelectorNode<Tag>, match_tree::Repository<Tag>>>(m);
-    urd::python::bind_index<match_tree::NegativeFactSelectorNode<Tag>>(m);
-    urd::python::bind_data<match_tree::NegativeFactSelectorNode<Tag>>(m);
-    urd::python::bind_builder<match_tree::NegativeFactSelectorNode<Tag>, match_tree::Repository<Tag>>(m);
-    urd::python::bind_view<urd::index_view<match_tree::NegativeFactSelectorNode<Tag>, match_tree::Repository<Tag>>>(m);
-    urd::python::bind_index<match_tree::NumericConstraintSelectorNode<Tag>>(m);
-    urd::python::bind_data<match_tree::NumericConstraintSelectorNode<Tag>>(m);
-    urd::python::bind_builder<match_tree::NumericConstraintSelectorNode<Tag>, match_tree::Repository<Tag>>(m);
-    urd::python::bind_view<urd::index_view<match_tree::NumericConstraintSelectorNode<Tag>, match_tree::Repository<Tag>>>(m);
-    urd::python::bind_index<match_tree::ElementGeneratorNode<Tag>>(m);
-    urd::python::bind_data<match_tree::ElementGeneratorNode<Tag>>(m);
-    urd::python::bind_builder<match_tree::ElementGeneratorNode<Tag>, match_tree::Repository<Tag>>(m);
-    urd::python::bind_view<urd::index_view<match_tree::ElementGeneratorNode<Tag>, match_tree::Repository<Tag>>>(m);
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity, match_tree::NodeTypes<Tag>>>(
+        [&]<typename T>(boost::mp11::mp_identity<T> /*kind*/) { urd::python::bind_record<T, match_tree::Repository<Tag>>(m); });
 }
 }  // namespace
 

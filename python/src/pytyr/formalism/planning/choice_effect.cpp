@@ -20,6 +20,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
@@ -38,23 +39,12 @@ namespace
 template<TaskKind T>
 void bind_choice_effect_kind(nb::module_& m, RepositoryBinding& repository)
 {
-    urd::python::bind_index<Outcome<T>>(m);
-    urd::python::bind_data<Outcome<T>>(m);
-    urd::python::bind_view<OutcomeView<T>>(m);
-    python::bind_insert<Outcome<T>>(repository);
-    urd::python::bind_builder<Outcome<T>, Repository>(m);
-
-    urd::python::bind_index<ChoiceEffect<T>>(m);
-    urd::python::bind_data<ChoiceEffect<T>>(m);
-    urd::python::bind_view<ChoiceEffectView<T>>(m);
-    python::bind_insert<ChoiceEffect<T>>(repository);
-    urd::python::bind_builder<ChoiceEffect<T>, Repository>(m);
-
-    urd::python::bind_index<TemporalPart<T>>(m);
-    urd::python::bind_data<TemporalPart<T>>(m);
-    urd::python::bind_view<TemporalPartView<T>>(m);
-    python::bind_insert<TemporalPart<T>>(repository);
-    urd::python::bind_builder<TemporalPart<T>, Repository>(m);
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_list<Outcome<T>, ChoiceEffect<T>, TemporalPart<T>>>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
 }
 }  // namespace
 
@@ -63,11 +53,8 @@ void bind_choice_effect(nb::module_& m, RepositoryBinding& repository)
     bind_choice_effect_kind<LiftedTag>(m, repository);
     bind_choice_effect_kind<GroundTag>(m, repository);
 
-    urd::python::bind_index<TimedLiteral>(m);
-    urd::python::bind_data<TimedLiteral>(m);
-    urd::python::bind_view<TimedLiteralView>(m);
+    urd::python::bind_record<TimedLiteral, Repository>(m);
     python::bind_insert<TimedLiteral>(repository);
-    urd::python::bind_builder<TimedLiteral, Repository>(m);
 }
 
 }  // namespace tyr::formalism

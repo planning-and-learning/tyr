@@ -9,17 +9,21 @@ submodules are the search algorithms.
 # Import all classes for better IDE support
 
 from pytyr._pytyr.planning.lifted.deterministic import (
+    LabeledNode as LabeledNode,
     LabeledNodeBuilder as LabeledNodeBuilder,
     LabeledNodeBuilderView as LabeledNodeBuilderView,
     LabeledNodeData as LabeledNodeData,
+    LabeledNodeIndex as LabeledNodeIndex,
     LabeledNodeRecordView as LabeledNodeRecordView,
     OwnedLabeledNodeBuilderView as OwnedLabeledNodeBuilderView,
     OwnedLabeledNodeRecordView as OwnedLabeledNodeRecordView,
     OwnedPlanBuilderView as OwnedPlanBuilderView,
     OwnedPlanRecordView as OwnedPlanRecordView,
+    Plan as Plan,
     PlanBuilder as PlanBuilder,
     PlanBuilderView as PlanBuilderView,
     PlanData as PlanData,
+    PlanIndex as PlanIndex,
     PlanRecordView as PlanRecordView,
     SearchResult as SearchResult,
     SuccessorState as SuccessorState,

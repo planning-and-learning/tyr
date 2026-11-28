@@ -106,7 +106,7 @@ public:
 
         detail::register_successor_state(repository, *sender.axiom_evaluator, *target, parent, delta);
         assert(repository.shares_storage_with(*engine.get_worker(owner).state_repository));
-        return PreparedTarget { owner, NodeBuilder<Kind> { std::move(target), metric } };
+        return PreparedTarget { owner, NodeBuilder<Kind> { .state = std::move(target), .metric = metric } };
     }
 
     static size_t search_node_divisor(size_t) noexcept { return 1; }
@@ -167,7 +167,7 @@ public:
     {
         detail::register_successor_state(*worker.state_repository, *worker.axiom_evaluator, *target, parent, delta);
         const auto state_owner = owner(target->index, num_workers);
-        return PreparedTarget { state_owner, NodeBuilder<Kind> { std::move(target), metric } };
+        return PreparedTarget { state_owner, NodeBuilder<Kind> { .state = std::move(target), .metric = metric } };
     }
 
     static size_t search_node_divisor(size_t num_workers) noexcept { return num_workers; }
@@ -545,9 +545,9 @@ public:
         if (!std::isfinite(g_value))
             throw std::runtime_error("find_solution(...): successor path cost is not finite.");
 
-        auto prepared = m_state_policy.prepare_target(engine, sender, source.state(), std::move(target), delta, metric, engine.num_workers());
-        const auto is_goal =
-            sender.goal_strategy->is_dynamic_goal_satisfied(engine.start_node().state(), urd::resolve(prepared.node, *sender.state_repository).state());
+        auto prepared = m_state_policy.prepare_target(engine, sender, source.state().unpack(), std::move(target), delta, metric, engine.num_workers());
+        const auto is_goal = sender.goal_strategy->is_dynamic_goal_satisfied(engine.start_node().state().unpack(),
+                                                                             urd::resolve(prepared.node, *sender.state_repository).state().unpack());
         sender.statistics.increment_num_generated_candidates(prepared.owner != sender.index);
         auto& receiver = engine.get_worker(prepared.owner);
         prepared.node.metric = g_value;
@@ -855,7 +855,7 @@ public:
                                                                                  *m_caller_state_repository,
                                                                                  options.cost_mode);
         auto owned = OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), m_caller_state_repository);
-        auto goal_node = OwnedNodeRecordView<Kind>(owned.goal_node().pack(), m_caller_state_repository);
+        auto goal_node = OwnedNodeRecordView<Kind>(urd::pack(owned.goal_node()), m_caller_state_repository);
         return { std::move(owned), std::move(goal_node) };
     }
 

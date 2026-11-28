@@ -127,19 +127,24 @@ std::pair<std::vector<std::vector<Label>>, std::optional<std::size_t>> explore(c
                                           {
                                               labels.push_back(label_of(urd::resolve(std::as_const(successor), std::as_const(*state_repository))));
                                               for (auto& distribution : successor.distributions)
-                                                  for (auto& child : distribution->outcomes)
+                                                  for (auto& child : urd::built(distribution).outcomes)
                                                   {
-                                                      auto& outcome = *child;
-                                                      if (!outcome.failed && seen.insert(view_of(outcome.node, *state_repository).pack().state).second)
-                                                          next.push_back(urd::clone(outcome.node));
+                                                      auto& outcome = urd::built(child);
+                                                      const auto& reached = urd::built(outcome.node);
+                                                      if (!outcome.failed && seen.insert(view_of(reached, *state_repository).pack().state).second)
+                                                          next.push_back(urd::clone(reached));
                                                   }
                                               return true;
                                           });
         std::ranges::sort(labels);
         layers.push_back(std::move(labels));
         for (const auto& node : next)
-            if (!goal_depth && planning::is_applicable(goal, planning::state_context_of(view_of(node, *state_repository))))
+        {
+            const auto view = view_of(node, *state_repository);
+            const auto state = view.state().unpack();
+            if (!goal_depth && planning::is_applicable(goal, planning::state_context_of(view, state)))
                 goal_depth = depth + 1;
+        }
         layer = std::move(next);
     }
     return { layers, goal_depth };
@@ -204,7 +209,7 @@ std::optional<planning::NodeBuilder<Kind>> step(planning::SuccessorGenerator<Kin
                                   [&](planning::SuccessorBuilder<planning::GeneralTag, Kind>& successor)
                                   {
                                       if (matches(label_of(urd::resolve(std::as_const(successor), std::as_const(repository)))))
-                                          result = urd::clone(successor.distributions.front()->outcomes.front()->node);
+                                          result = urd::clone(urd::built(urd::built(urd::built(successor.distributions.front()).outcomes.front()).node));
                                       return !result;
                                   });
     return result;

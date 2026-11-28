@@ -21,6 +21,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
@@ -32,44 +33,21 @@
 #include <urd/python/bindings.hpp>
 #include <yggdrasil/python/bindings.hpp>
 
-/// Numeric effects: their indices and data, bound here; their views, bound with the repository.
-namespace tyr::formalism
-{
-
-namespace
-{
-template<TaskKind T, FactKind F, typename C>
-void bind_numeric_effect_view(nb::module_& m, nb::class_<C>& repository)
-{
-    urd::python::bind_view<urd::index_view<NumericEffect<T, F>, C>>(m);
-    python::bind_insert<NumericEffect<T, F>>(repository);
-    urd::python::bind_builder<NumericEffect<T, F>, C>(m);
-}
-}  // namespace
-
-void bind_numeric_effect(nb::module_& m)
-{
-    urd::python::bind_index<NumericEffect<LiftedTag, FluentTag>>(m);
-    urd::python::bind_data<NumericEffect<LiftedTag, FluentTag>>(m);
-    urd::python::bind_index<NumericEffect<LiftedTag, AuxiliaryTag>>(m);
-    urd::python::bind_data<NumericEffect<LiftedTag, AuxiliaryTag>>(m);
-    urd::python::bind_index<NumericEffect<GroundTag, FluentTag>>(m);
-    urd::python::bind_data<NumericEffect<GroundTag, FluentTag>>(m);
-    urd::python::bind_index<NumericEffect<GroundTag, AuxiliaryTag>>(m);
-    urd::python::bind_data<NumericEffect<GroundTag, AuxiliaryTag>>(m);
-}
-
-}  // namespace tyr::formalism
-
 namespace tyr::formalism
 {
 
 void bind_numeric_effect(nb::module_& m, RepositoryBinding& repository)
 {
-    bind_numeric_effect_view<LiftedTag, FluentTag>(m, repository);
-    bind_numeric_effect_view<LiftedTag, AuxiliaryTag>(m, repository);
-    bind_numeric_effect_view<GroundTag, FluentTag>(m, repository);
-    bind_numeric_effect_view<GroundTag, AuxiliaryTag>(m, repository);
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity,
+                                                       boost::mp11::mp_list<NumericEffect<LiftedTag, FluentTag>,
+                                                                            NumericEffect<LiftedTag, AuxiliaryTag>,
+                                                                            NumericEffect<GroundTag, FluentTag>,
+                                                                            NumericEffect<GroundTag, AuxiliaryTag>>>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
 }
 
 }  // namespace tyr::formalism

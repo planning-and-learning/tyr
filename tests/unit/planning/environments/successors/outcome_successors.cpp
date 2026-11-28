@@ -29,8 +29,11 @@
 #include <stdexcept>
 #include <string>
 #include <tuple>
+#include <urd/elements/builder.hpp>
+#include <urd/elements/children.hpp>
 #include <urd/elements/view.hpp>
 #include <utility>
+#include <variant>
 #include <vector>
 #include <yggdrasil/execution/onetbb.hpp>
 
@@ -297,7 +300,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
         planning::find_successor(*c.state_repository, c.initial_node, successor);
         planning::extend_successor(*c.axiom_evaluator, c.initial_node, successor);
         const auto node = planning::register_successor(*c.state_repository, c.initial_node, successor);
-        deterministic.push_back(node.state->index);
+        deterministic.push_back(urd::built(node.state).index);
         return true;
     };
     EXPECT_TRUE(planning::for_each_successor<planning::DeterministicTag>(c.generator, c.initial_node, keep_state));
@@ -308,12 +311,12 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     // closed under the axioms only.
     auto kept = std::vector<StateIndex> {};
     for (const auto& labeled : planning::get_successors<planning::DeterministicTag>(c.generator, *c.state_repository, *c.axiom_evaluator, c.initial_node))
-        kept.push_back(labeled.node().state().pack().index());
+        kept.push_back(labeled.node().state().unpack().pack().index());
     EXPECT_EQ(kept, all);
     const auto built = planning::get_successors<planning::DeterministicTag>(c.generator, *c.state_repository, *c.axiom_evaluator, c.initial_node, false);
     EXPECT_EQ(built.size(), all.size());
     for (const auto& labeled : built)
-        EXPECT_TRUE(labeled.node().state().pack().index().is_none());
+        EXPECT_TRUE(labeled.node().state().unpack().pack().index().is_none());
 
     // accept prunes by label, before a successor is generated.
     auto options = planning::SuccessorOptions<Kind> {};
@@ -369,8 +372,9 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
             EXPECT_TRUE(planning::extend_outcomes(c.generator, *c.state_repository, *c.axiom_evaluator, successor));
             planning::register_outcomes(*c.state_repository, successor);
             EXPECT_EQ(successor.distributions.size(), 1);
-            EXPECT_EQ(successor.distributions.front()->outcomes.size(), 1);
-            general.push_back(successor.distributions.front()->outcomes.front()->node.state->index);
+            const auto& outcomes = urd::built(successor.distributions.front()).outcomes;
+            EXPECT_EQ(outcomes.size(), 1);
+            general.push_back(urd::built(urd::built(urd::built(outcomes.front()).node).state).index);
             return true;
         }));
     EXPECT_EQ(general, all);
@@ -382,12 +386,51 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
         for (const auto& successor : planning::get_successors<E>(c.generator, *c.state_repository, *c.axiom_evaluator, c.initial_node))
         {
             EXPECT_EQ(successor.outcomes().size(), 1);
-            states.push_back(successor.outcomes()[0].node().state().pack().index());
+            states.push_back(successor.outcomes()[0].node().state().unpack().pack().index());
         }
         return states;
     };
     EXPECT_EQ(outcome_states(planning::NondeterministicTag {}), all);
     EXPECT_EQ(outcome_states(planning::ProbabilisticTag {}), all);
+
+    // A node whose state is interned (its key assigned, or the node built from its record) has the successors of the
+    // node whose state is built: the generator and the three steps unpack it. In a repository of its own, so that every
+    // step runs (the lookup misses, the axioms close, registering stores a state by its parent).
+    for (const auto from_record : { false, true })
+    {
+        auto d = Components<Kind>(task);
+        const auto record = d.initial_node.pack();
+        auto interned = planning::NodeBuilder<Kind> {};
+        if (from_record)
+        {
+            urd::build_from(planning::NodeRecordView<Kind>(&record, d.state_repository.get()), interned);
+        }
+        else
+        {
+            interned.state = record.state;
+            interned.metric = record.metric;
+        }
+        ASSERT_TRUE(std::holds_alternative<urd::key<planning::State<Kind>>>(interned.state));
+        const auto node = planning::NodeBuilderView<Kind>(&interned, d.state_repository.get());
+
+        auto registered = std::vector<StateIndex> {};
+        EXPECT_TRUE(planning::for_each_successor<planning::DeterministicTag>(
+            d.generator,
+            node,
+            [&](const planning::TransitionLabel<Kind>& /*transition*/, planning::SuccessorState<Kind>& successor)
+            {
+                planning::find_successor(*d.state_repository, node, successor);
+                planning::extend_successor(*d.axiom_evaluator, node, successor);
+                registered.push_back(urd::built(planning::register_successor(*d.state_repository, node, successor).state).index);
+                return true;
+            }));
+        EXPECT_EQ(registered, all);
+
+        auto drawn = std::vector<StateIndex> {};
+        for (const auto& successor : planning::get_successors<planning::GeneralTag>(d.generator, *d.state_repository, *d.axiom_evaluator, node))
+            drawn.push_back(successor.distributions()[0].outcomes()[0].node().state().unpack().pack().index());
+        EXPECT_EQ(drawn, all);
+    }
 }
 
 TEST(TyrTests, SuccessorsOfAClassicalTaskAgreeAcrossEnvironments)

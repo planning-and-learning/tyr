@@ -21,6 +21,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
@@ -31,44 +32,19 @@
 #include <urd/python/bindings.hpp>
 #include <yggdrasil/python/bindings.hpp>
 
-/// Ground function term values: their indices and data, bound here; their views, bound with the repository.
 namespace tyr::formalism
 {
 
-namespace
+void bind_function_term_value(nb::module_& m, RepositoryBinding& repository)
 {
-template<FactKind F, typename C>
-void bind_function_term_value_view(nb::module_& m, nb::class_<C>& repository)
-{
-    urd::python::bind_view<urd::index_view<FunctionTermValue<GroundTag, F>, C>>(m);
-    python::bind_insert<FunctionTermValue<GroundTag, F>>(repository);
-    urd::python::bind_builder<FunctionTermValue<GroundTag, F>, C>(m);
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<
+        boost::mp11::mp_identity,
+        boost::mp11::mp_list<FunctionTermValue<GroundTag, StaticTag>, FunctionTermValue<GroundTag, FluentTag>, FunctionTermValue<GroundTag, AuxiliaryTag>>>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
 }
-
-template<typename C>
-void bind_function_term_value_views(nb::module_& m, nb::class_<C>& repository)
-{
-    bind_function_term_value_view<StaticTag>(m, repository);
-    bind_function_term_value_view<FluentTag>(m, repository);
-    bind_function_term_value_view<AuxiliaryTag>(m, repository);
-}
-}  // namespace
-
-void bind_function_term_value(nb::module_& m)
-{
-    urd::python::bind_index<FunctionTermValue<GroundTag, StaticTag>>(m);
-    urd::python::bind_data<FunctionTermValue<GroundTag, StaticTag>>(m);
-    urd::python::bind_index<FunctionTermValue<GroundTag, FluentTag>>(m);
-    urd::python::bind_data<FunctionTermValue<GroundTag, FluentTag>>(m);
-    urd::python::bind_index<FunctionTermValue<GroundTag, AuxiliaryTag>>(m);
-    urd::python::bind_data<FunctionTermValue<GroundTag, AuxiliaryTag>>(m);
-}
-
-}  // namespace tyr::formalism
-
-namespace tyr::formalism
-{
-
-void bind_function_term_value(nb::module_& m, RepositoryBinding& repository) { bind_function_term_value_views(m, repository); }
 
 }  // namespace tyr::formalism

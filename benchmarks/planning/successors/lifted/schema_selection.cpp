@@ -165,7 +165,12 @@ try
             {
                 successors.clear();
                 for (const auto binding : bindings)
-                    successors.emplace_back(binding.index(), tyr::benchmarks::registered_successor(*generator, node, binding, *repository, *evaluator));
+                {
+                    auto& labeled = successors.emplace_back();
+                    urd::store(labeled.label, binding.index());
+                    urd::builder_of(labeled.node, repository->builders()) =
+                        tyr::benchmarks::registered_successor(*generator, node, binding, *repository, *evaluator);
+                }
             }
         }
         benchmark::DoNotOptimize(bindings);

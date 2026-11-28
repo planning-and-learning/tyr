@@ -97,16 +97,18 @@ struct TemporalStorage
 template<TaskKind Kind>
 using TaskPtr = std::shared_ptr<Task<Kind>>;
 
-/// The tag of a search node: its record urd::data<Node<Kind>> holds its state's key and its metric (node_data.hpp); its
-/// builder urd::builder<Node<Kind>, StateRepository<Kind>> holds its state built, by its handle (node_builder.hpp).
+/// The tag of a search node, a record of its state repository: its record urd::data<Node<Kind>> holds its state's key and
+/// its metric (node_data.hpp); its builder urd::builder<Node<Kind>, StateRepository<Kind>> its state as a child, which the
+/// functions that make nodes make built (node_builder.hpp).
 template<TaskKind Kind>
 struct Node
 {
     static constexpr std::string_view name = "Node";
 };
 
-/// The tag of a node and the action binding that reached it (an interned row of its action): its record holds the label
-/// and the node's record, its builder the label and the node's builder (labeled_node_data.hpp, labeled_node_builder.hpp).
+/// The tag of a node and the action binding that reached it (an interned row of its action), a record of its state
+/// repository: its record holds the label and the node's key, its builder the label and the node, each a child
+/// (labeled_node_data.hpp, labeled_node_builder.hpp).
 template<TaskKind Kind>
 struct LabeledNode
 {
@@ -216,8 +218,9 @@ constexpr bool supports(TaskFeatures features) noexcept
 }
 
 /// The tag of a plan in environment E: what solves a task there. A deterministic plan is a start node and the labeled
-/// nodes that follow it; its record holds their records (plan_data.hpp), its builder their builders: states unpacked,
-/// registered or not (plan_builder.hpp). Where nature acts a solution is a policy, which has no record yet.
+/// nodes that follow it, a record of its state repository; its record holds their keys (plan_data.hpp), its builder them
+/// as children, which the functions that make plans make built: states unpacked, registered or not (plan_builder.hpp).
+/// Where nature acts a solution is a policy, which has no record yet.
 template<Environment E, TaskKind Kind>
 struct Plan
 {
@@ -310,9 +313,18 @@ using StateView = urd::index_view<State<Kind>, StateRepository<Kind>>;
 template<TaskKind Kind>
 using StateRecordView = urd::borrowed_view<State<Kind>, StateRepository<Kind>, urd::data<State<Kind>>>;
 /// A node being built or held (its builder: its state built), and a node packed (its record: its state's key), each
-/// borrowed and read through its state repository; likewise a labeled node.
+/// borrowed and read through its state repository; likewise a labeled node (its node a child: read as the view of its
+/// form). A stored one is read as its index_view.
 template<TaskKind Kind>
 using NodeBuilder = urd::builder<Node<Kind>, StateRepository<Kind>>;
+/// A stored node, labeled node and plan: the view of its index, through its repository (as a holder reads an interned
+/// child).
+template<TaskKind Kind>
+using NodeView = urd::index_view<Node<Kind>, StateRepository<Kind>>;
+template<TaskKind Kind>
+using LabeledNodeView = urd::index_view<LabeledNode<Kind>, StateRepository<Kind>>;
+template<Environment E, TaskKind Kind>
+using PlanView = urd::index_view<Plan<E, Kind>, StateRepository<Kind>>;
 template<TaskKind Kind>
 using NodeBuilderView = urd::borrowed_view<Node<Kind>, StateRepository<Kind>, NodeBuilder<Kind>>;
 template<TaskKind Kind>

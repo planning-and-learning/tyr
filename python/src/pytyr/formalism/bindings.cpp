@@ -48,21 +48,6 @@ void bind_formalism(nb::module_& m)
         .value("ScaleDown", NumericEffectOperatorKind::ScaleDown);
 
     bind_parameter(m);
-    bind_object(m);
-    bind_variable(m);
-    bind_parameters(m);
-    bind_row(m);
-    bind_predicate(m);
-    bind_function(m);
-    bind_atom(m);
-    bind_literal(m);
-    bind_function_term(m);
-    bind_function_term_value(m);
-    bind_unary_operator(m);
-    bind_binary_operator(m);
-    bind_multi_operator(m);
-    bind_conjunctive_condition(m);
-    bind_numeric_effect(m);
 }
 
 }  // namespace tyr::formalism

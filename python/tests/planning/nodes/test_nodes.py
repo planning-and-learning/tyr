@@ -22,7 +22,7 @@ def _check_packed_nodes_ground(task: planning.ground.Task) -> None:
     initial_node = successors.initial_node()
     successor = successors.labeled_successor_nodes(initial_node)[0]
     node = planning.ground.get_node(
-        state_repository, planning.ground.NodeData(successor.node().state().pack().index(), 17.5)
+        state_repository, planning.ground.NodeData(successor.node().state().unpack().pack().index(), 17.5)
     )
     labeled = planning.ground.deterministic.LabeledNodeBuilder(label=successor.label(), node=node).view(
         state_repository
@@ -34,10 +34,11 @@ def _check_packed_nodes_ground(task: planning.ground.Task) -> None:
 
     assert type(packed) is planning.ground.NodeData
     assert packed.metric == 17.5
-    assert packed == planning.ground.NodeData(node.state().pack().index(), 17.5)
+    assert packed == planning.ground.NodeData(node.state().unpack().pack().index(), 17.5)
     assert planning.ground.get_node(state_repository, packed) == node
     assert type(packed_labeled) is planning.ground.deterministic.LabeledNodeData
-    assert packed_labeled.node == packed
+    # A labeled node's record names its node by its key: a built node not interned has none.
+    assert packed_labeled.node.is_none()
     assert repr(packed) == str(packed)
     assert repr(packed_labeled) == str(packed_labeled)
     plan = planning.ground.deterministic.PlanBuilder(start_node=initial_node, labeled_succ_nodes=[labeled]).view(
@@ -60,7 +61,7 @@ def _check_packed_nodes_lifted(task: planning.lifted.Task) -> None:
     initial_node = successors.initial_node()
     successor = successors.labeled_successor_nodes(initial_node)[0]
     node = planning.lifted.get_node(
-        state_repository, planning.lifted.NodeData(successor.node().state().pack().index(), 17.5)
+        state_repository, planning.lifted.NodeData(successor.node().state().unpack().pack().index(), 17.5)
     )
     labeled = planning.lifted.deterministic.LabeledNodeBuilder(label=successor.label(), node=node).view(
         state_repository
@@ -72,10 +73,11 @@ def _check_packed_nodes_lifted(task: planning.lifted.Task) -> None:
 
     assert type(packed) is planning.lifted.NodeData
     assert packed.metric == 17.5
-    assert packed == planning.lifted.NodeData(node.state().pack().index(), 17.5)
+    assert packed == planning.lifted.NodeData(node.state().unpack().pack().index(), 17.5)
     assert planning.lifted.get_node(state_repository, packed) == node
     assert type(packed_labeled) is planning.lifted.deterministic.LabeledNodeData
-    assert packed_labeled.node == packed
+    # A labeled node's record names its node by its key: a built node not interned has none.
+    assert packed_labeled.node.is_none()
     assert repr(packed) == str(packed)
     assert repr(packed_labeled) == str(packed_labeled)
     plan = planning.lifted.deterministic.PlanBuilder(start_node=initial_node, labeled_succ_nodes=[labeled]).view(
@@ -207,9 +209,9 @@ def _check_labeled_node_plan_construction_ground(task: planning.ground.Task) -> 
     assert plan.length() == 1
     assert not plan.empty()
     assert plan.cost() == labeled_node.node().metric()
-    assert plan.start_node().state().pack() == start_node.state().pack()
+    assert plan.start_node().state().unpack().pack() == start_node.state().unpack().pack()
     assert interned_label(plan.labeled_succ_nodes()[0]) == interned_label(labeled_node)
-    assert plan.labeled_succ_nodes()[0].node().state().pack() == labeled_node.node().state().pack()
+    assert plan.labeled_succ_nodes()[0].node().state().unpack().pack() == labeled_node.node().state().unpack().pack()
 
 
 def _check_labeled_node_plan_construction_lifted(task: planning.lifted.Task) -> None:
@@ -245,9 +247,9 @@ def _check_labeled_node_plan_construction_lifted(task: planning.lifted.Task) -> 
     assert plan.length() == 1
     assert not plan.empty()
     assert plan.cost() == labeled_node.node().metric()
-    assert plan.start_node().state().pack() == start_node.state().pack()
+    assert plan.start_node().state().unpack().pack() == start_node.state().unpack().pack()
     assert interned_label(plan.labeled_succ_nodes()[0]) == interned_label(labeled_node)
-    assert plan.labeled_succ_nodes()[0].node().state().pack() == labeled_node.node().state().pack()
+    assert plan.labeled_succ_nodes()[0].node().state().unpack().pack() == labeled_node.node().state().unpack().pack()
 
 
 def test_packed_nodes_preserve_state_metric_and_label() -> None:

@@ -65,7 +65,7 @@ void insert_unextended_state(const StateContext<GroundTag>& state,
                              datalog::ProgramWorkspace<GroundTag, AP, TP, CP>& workspace)
 {
     auto& fact_sets = workspace.facts.fact_sets.template get<formalism::FluentTag>();
-    for (const auto atom : state.fact_storage().fluent_atoms())
+    for (const auto atom : state.fact_storage().atoms())
         datalog::insert(fact_sets, urd::resolve(atom, repository).row().index());
     for (const auto& [fterm, value] : state.numeric_storage().fterm_values())
         datalog::insert(fact_sets, urd::resolve(fterm, repository).row().index(), ygg::ClosedInterval<ygg::float_t>(value, value));
@@ -82,7 +82,7 @@ void insert_unextended_state(const StateContext<LiftedTag>& state,
 {
     auto& fact_sets = workspace.facts.fact_sets.template get<formalism::FluentTag>();
     auto& workspace_repository = *workspace.workspace_repository;
-    for (const auto atom_index : state.fact_storage().fluent_atoms())
+    for (const auto atom_index : state.fact_storage().atoms())
     {
         const auto atom = urd::resolve(atom_index, repository);
         if (inputs.reads(atom.predicate()))

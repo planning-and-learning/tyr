@@ -49,7 +49,7 @@ OwnedNodeBuilderView<Kind> get_initial_node(StateRepository<Kind>& repository, A
 {
     auto state = ::tyr::planning::get_initial_state(repository, axiom_evaluator);
     const auto metric = state_metric(repository, *state);
-    return OwnedNodeBuilderView<Kind>(NodeBuilder<Kind> { std::move(state), metric }, &repository);
+    return OwnedNodeBuilderView<Kind>(NodeBuilder<Kind> { .state = std::move(state), .metric = metric }, &repository);
 }
 
 template<TaskKind Kind>
@@ -57,18 +57,27 @@ NodeBuilder<Kind> get_node(const StateRepository<Kind>& repository, urd::index<S
 {
     auto state = ::tyr::planning::get_registered_state(repository, state_index);
     const auto metric = state_metric(repository, *state);
-    return NodeBuilder<Kind> { std::move(state), metric };
+    return NodeBuilder<Kind> { .state = std::move(state), .metric = metric };
 }
 
 template<TaskKind Kind>
 NodeBuilder<Kind> get_node(const StateRepository<Kind>& repository, const urd::data<Node<Kind>>& node)
-{ return NodeBuilder<Kind> { ::tyr::planning::get_registered_state(repository, node.state), node.metric }; }
+{ return NodeBuilder<Kind> { .state = ::tyr::planning::get_registered_state(repository, node.state), .metric = node.metric }; }
+
+template<TaskKind Kind>
+NodeBuilder<Kind> get_node(const StateRepository<Kind>& repository, urd::index<Node<Kind>> node)
+{
+    const auto stored = repository.view(node);
+    return NodeBuilder<Kind> { .state = ::tyr::planning::get_registered_state(repository, stored.state().index()), .metric = stored.metric() };
+}
 
 template OwnedNodeBuilderView<GroundTag> get_initial_node(StateRepository<GroundTag>&, AxiomEvaluator<GroundTag>&);
 template NodeBuilder<GroundTag> get_node(const StateRepository<GroundTag>&, urd::index<State<GroundTag>>);
 template NodeBuilder<GroundTag> get_node(const StateRepository<GroundTag>&, const urd::data<Node<GroundTag>>&);
+template NodeBuilder<GroundTag> get_node(const StateRepository<GroundTag>&, urd::index<Node<GroundTag>>);
 template OwnedNodeBuilderView<LiftedTag> get_initial_node(StateRepository<LiftedTag>&, AxiomEvaluator<LiftedTag>&);
 template NodeBuilder<LiftedTag> get_node(const StateRepository<LiftedTag>&, urd::index<State<LiftedTag>>);
 template NodeBuilder<LiftedTag> get_node(const StateRepository<LiftedTag>&, const urd::data<Node<LiftedTag>>&);
+template NodeBuilder<LiftedTag> get_node(const StateRepository<LiftedTag>&, urd::index<Node<LiftedTag>>);
 
 }

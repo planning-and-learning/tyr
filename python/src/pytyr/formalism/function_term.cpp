@@ -21,6 +21,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <concepts>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
@@ -33,54 +34,23 @@
 #include <urd/python/bindings.hpp>
 #include <yggdrasil/python/bindings.hpp>
 
-/// Function terms: their indices and data, bound here; their views, bound with the repository.
 namespace tyr::formalism
 {
 
-namespace
+void bind_function_term(nb::module_& m, RepositoryBinding& repository)
 {
-template<TaskKind T, FactKind F, typename C>
-void bind_function_term_view(nb::module_& m, nb::class_<C>& repository)
-{
-    using V = urd::index_view<FunctionTerm<T, F>, C>;
-    urd::python::bind_view<V>(m);
-    python::bind_insert<FunctionTerm<T, F>>(repository);
-    urd::python::bind_builder<FunctionTerm<T, F>, C>(m);
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity,
+                                                       boost::mp11::mp_list<FunctionTerm<LiftedTag, StaticTag>,
+                                                                            FunctionTerm<LiftedTag, FluentTag>,
+                                                                            FunctionTerm<LiftedTag, AuxiliaryTag>,
+                                                                            FunctionTerm<GroundTag, StaticTag>,
+                                                                            FunctionTerm<GroundTag, FluentTag>,
+                                                                            FunctionTerm<GroundTag, AuxiliaryTag>>>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
 }
-
-template<typename C>
-void bind_function_term_views(nb::module_& m, nb::class_<C>& repository)
-{
-    bind_function_term_view<LiftedTag, StaticTag>(m, repository);
-    bind_function_term_view<LiftedTag, FluentTag>(m, repository);
-    bind_function_term_view<LiftedTag, AuxiliaryTag>(m, repository);
-    bind_function_term_view<GroundTag, StaticTag>(m, repository);
-    bind_function_term_view<GroundTag, FluentTag>(m, repository);
-    bind_function_term_view<GroundTag, AuxiliaryTag>(m, repository);
-}
-}  // namespace
-
-void bind_function_term(nb::module_& m)
-{
-    urd::python::bind_index<FunctionTerm<LiftedTag, StaticTag>>(m);
-    urd::python::bind_data<FunctionTerm<LiftedTag, StaticTag>>(m);
-    urd::python::bind_index<FunctionTerm<LiftedTag, FluentTag>>(m);
-    urd::python::bind_data<FunctionTerm<LiftedTag, FluentTag>>(m);
-    urd::python::bind_index<FunctionTerm<LiftedTag, AuxiliaryTag>>(m);
-    urd::python::bind_data<FunctionTerm<LiftedTag, AuxiliaryTag>>(m);
-    urd::python::bind_index<FunctionTerm<GroundTag, StaticTag>>(m);
-    urd::python::bind_data<FunctionTerm<GroundTag, StaticTag>>(m);
-    urd::python::bind_index<FunctionTerm<GroundTag, FluentTag>>(m);
-    urd::python::bind_data<FunctionTerm<GroundTag, FluentTag>>(m);
-    urd::python::bind_index<FunctionTerm<GroundTag, AuxiliaryTag>>(m);
-    urd::python::bind_data<FunctionTerm<GroundTag, AuxiliaryTag>>(m);
-}
-
-}  // namespace tyr::formalism
-
-namespace tyr::formalism
-{
-
-void bind_function_term(nb::module_& m, RepositoryBinding& repository) { bind_function_term_views(m, repository); }
 
 }  // namespace tyr::formalism

@@ -21,6 +21,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
@@ -36,35 +37,16 @@
 /// with the repository.
 namespace tyr::formalism
 {
-namespace
-{
-template<TaskKind T, typename C>
-void bind_conjunctive_condition_view(nb::module_& m, nb::class_<C>& repository)
-{
-    urd::python::bind_view<urd::index_view<ConjunctiveCondition<T>, C>>(m);
-    python::bind_insert<ConjunctiveCondition<T>>(repository);
-    urd::python::bind_builder<ConjunctiveCondition<T>, C>(m);
-}
-}  // namespace
-
-void bind_conjunctive_condition(nb::module_& m)
-{
-    urd::python::bind_index<ConjunctiveCondition<LiftedTag>>(m);
-    urd::python::bind_data<ConjunctiveCondition<LiftedTag>>(m);
-}
-
-}  // namespace tyr::formalism
-
-namespace tyr::formalism
-{
 
 void bind_conjunctive_condition(nb::module_& m, RepositoryBinding& repository)
 {
-    bind_conjunctive_condition_view<LiftedTag>(m, repository);
-
-    urd::python::bind_index<ConjunctiveCondition<GroundTag>>(m);
-    urd::python::bind_data<ConjunctiveCondition<GroundTag>>(m);
-    bind_conjunctive_condition_view<GroundTag>(m, repository);
+    boost::mp11::mp_for_each<
+        boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_list<ConjunctiveCondition<LiftedTag>, ConjunctiveCondition<GroundTag>>>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
 }
 
 }  // namespace tyr::formalism

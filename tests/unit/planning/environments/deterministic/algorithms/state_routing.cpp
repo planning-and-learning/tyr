@@ -135,8 +135,8 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     first_numeric->set(numeric_index, first_value);
     second_numeric->set(numeric_index, second_value);
     EXPECT_EQ(dist_hash.hash(urd::resolve(*first_numeric, *repository)), dist_hash.hash(urd::resolve(*second_numeric, *repository)));
-    EXPECT_EQ(urd::resolve(*first_numeric->numeric_storage, *repository).get(numeric_index), first_value);
-    EXPECT_EQ(urd::resolve(*second_numeric->numeric_storage, *repository).get(numeric_index), ygg::FloatTolerance<ygg::float_t>::canonicalize(second_value));
+    EXPECT_EQ(urd::resolve(first_numeric->numeric_storage, *repository).get(numeric_index), first_value);
+    EXPECT_EQ(urd::resolve(second_numeric->numeric_storage, *repository).get(numeric_index), ygg::FloatTolerance<ygg::float_t>::canonicalize(second_value));
     second_numeric->set(numeric_index, ygg::float_t { 2 });
     EXPECT_NE(dist_hash.hash(urd::resolve(*first_numeric, *repository)), dist_hash.hash(urd::resolve(*second_numeric, *repository)));
 
@@ -150,7 +150,7 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
         trailing_zero_facts->set(urd::data<tyr::formalism::FDRFact<tyr::formalism::FluentTag>>(low_variable, tyr::formalism::FDRValue { 1 }));
         trailing_zero_facts->set(urd::data<tyr::formalism::FDRFact<tyr::formalism::FluentTag>>(high_variable, tyr::formalism::FDRValue { 1 }));
         trailing_zero_facts->set(urd::data<tyr::formalism::FDRFact<tyr::formalism::FluentTag>>(high_variable, tyr::formalism::FDRValue::none()));
-        EXPECT_EQ(urd::resolve(*trailing_zero_facts->fact_storage, *repository).get(low_variable), tyr::formalism::FDRValue { 1 });
+        EXPECT_EQ(urd::resolve(trailing_zero_facts->fact_storage, *repository).get(low_variable), tyr::formalism::FDRValue { 1 });
         EXPECT_EQ(dist_hash.hash(urd::resolve(*canonical_facts, *repository)), dist_hash.hash(urd::resolve(*trailing_zero_facts, *repository)));
 
         auto owners = urd::Store<urd::set<ygg::uint_t>> {};
@@ -199,7 +199,8 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_EQ(dist_hash.hash(urd::resolve(*owner_state, *worker_repository)), remote_hash);
     ::tyr::planning::register_extended_state(*worker_repository, *owner_state);
     const auto owner_node =
-        tyr::planning::OwnedNodeBuilderView<Kind>(tyr::planning::NodeBuilder<Kind> { std::move(owner_state), remote_metric }, worker_repository.get());
+        tyr::planning::OwnedNodeBuilderView<Kind>(tyr::planning::NodeBuilder<Kind> { .state = std::move(owner_state), .metric = remote_metric },
+                                                  worker_repository.get());
     EXPECT_EQ(owner_node.metric(), compatibility_node.metric());
     EXPECT_EQ(::tyr::planning::num_states(*repository), source_states_after_local_registration);
     EXPECT_EQ(::tyr::planning::num_states(*worker_repository), 2);

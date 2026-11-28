@@ -79,7 +79,8 @@ std::pair<tyr::planning::StateRepositoryPtr<Kind>, tyr::planning::OwnedPlanBuild
     const auto successors = tyr::tests::get_labeled_successor_nodes(*generator, initial, {}, *repository, *evaluator);
     if (successors.size() != 1)
         throw std::runtime_error("Serialization fixture requires one successor");
-    return { repository, tyr::tests::make_plan<Kind>(initial, { successors.front().pack(), successors.front().pack() }) };
+    const auto step = tyr::tests::labeled_record<Kind>(*repository, successors.front());
+    return { repository, tyr::tests::make_plan<Kind>(initial, { step, step }) };
 }
 
 template<TaskKind Kind>

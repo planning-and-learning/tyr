@@ -20,6 +20,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
@@ -33,25 +34,15 @@
 namespace tyr::formalism
 {
 
-namespace
-{
-template<TaskKind T>
-void bind_conjunctive_effect_kind(nb::module_& m, RepositoryBinding& repository)
-{
-    urd::python::bind_view<ConjunctiveEffectView<T>>(m);
-    python::bind_insert<ConjunctiveEffect<T>>(repository);
-    urd::python::bind_builder<ConjunctiveEffect<T>, Repository>(m);
-}
-}  // namespace
-
 void bind_conjunctive_effect(nb::module_& m, RepositoryBinding& repository)
 {
-    urd::python::bind_index<ConjunctiveEffect<LiftedTag>>(m);
-    urd::python::bind_data<ConjunctiveEffect<LiftedTag>>(m);
-    bind_conjunctive_effect_kind<LiftedTag>(m, repository);
-    urd::python::bind_index<ConjunctiveEffect<GroundTag>>(m);
-    urd::python::bind_data<ConjunctiveEffect<GroundTag>>(m);
-    bind_conjunctive_effect_kind<GroundTag>(m, repository);
+    boost::mp11::mp_for_each<
+        boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_list<ConjunctiveEffect<LiftedTag>, ConjunctiveEffect<GroundTag>>>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
 }
 
 }  // namespace tyr::formalism

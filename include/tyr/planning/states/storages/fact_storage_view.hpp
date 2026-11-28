@@ -76,7 +76,7 @@ public:
     }
 
     /// Each fact's atom, through the repository, which owns its variable.
-    [[nodiscard]] auto fluent_atoms() const noexcept
+    [[nodiscard]] auto atoms() const noexcept
     {
         return facts() | std::views::transform([repository = &self().context()](auto fact) { return *urd::resolve(fact, *repository).atom_index(); });
     }
@@ -86,7 +86,7 @@ public:
         return urd::Functions<urd::function<"get", &view_mixin::get, urd::arg<"index">>,
                               urd::function<"num_variables", &view_mixin::num_variables>,
                               urd::function<"facts", &view_mixin::facts>,
-                              urd::function<"fluent_atoms", &view_mixin::fluent_atoms>> {};
+                              urd::function<"atoms", &view_mixin::atoms>> {};
     }
 };
 
@@ -120,7 +120,7 @@ public:
     }
 
     /// Each fact's atom, through the repository, which owns its variable.
-    [[nodiscard]] auto fluent_atoms() const noexcept
+    [[nodiscard]] auto atoms() const noexcept
     {
         return facts() | std::views::transform([repository = &self().context()](auto fact) { return *urd::resolve(fact, *repository).atom_index(); });
     }
@@ -130,7 +130,7 @@ public:
         return urd::Functions<urd::function<"get", &view_mixin::get, urd::arg<"index">>,
                               urd::function<"num_variables", &view_mixin::num_variables>,
                               urd::function<"facts", &view_mixin::facts>,
-                              urd::function<"fluent_atoms", &view_mixin::fluent_atoms>> {};
+                              urd::function<"atoms", &view_mixin::atoms>> {};
     }
 };
 

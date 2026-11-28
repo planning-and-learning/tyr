@@ -31,12 +31,15 @@
 
 namespace urd
 {
-/// The builder of a labeled node: its label (an interned row of its action) and its node's builder.
+/// The builder of a labeled node (its index set where it is interned): its label (an interned row of its action, or a
+/// row built) and its node, each a child (interned, or built: the functions that make labeled nodes make their nodes
+/// built, builders of the repository's pool).
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::LabeledNode<Kind>, C>
 {
+    urd::key<::tyr::planning::LabeledNode<Kind>> index;
     urd::built_t<urd::key<::tyr::formalism::Action<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::Action<::tyr::LiftedTag>>>, C> label;
-    urd::built_t<urd::data<::tyr::planning::Node<Kind>>, C> node;
+    urd::built_t<urd::index<::tyr::planning::Node<Kind>>, C> node;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"label", &builder::label>, urd::field<"node", &builder::node>> {}; }
 };

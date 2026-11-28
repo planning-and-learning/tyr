@@ -86,7 +86,7 @@ void expect_effect_validity_successors(const tyr::planning::TaskPtr<Kind>& task)
 
     ASSERT_EQ(successor_nodes.size(), successors.size());
     for (size_t i = 0; i < successors.size(); ++i)
-        EXPECT_EQ(successor_nodes[i], successors[i].node());
+        EXPECT_EQ(successor_nodes[i], urd::built_view(successors[i].node()));
 
     auto action_names = urd::Store<urd::sequence<std::string>> {};
     for (const auto& successor : successors)

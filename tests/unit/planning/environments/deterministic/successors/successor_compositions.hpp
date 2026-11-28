@@ -39,6 +39,7 @@
 #include <stdexcept>
 #include <type_traits>
 #include <urd/elements/builder.hpp>
+#include <urd/elements/child_view.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
@@ -56,7 +57,29 @@ namespace tyr::tests
 /// repository's node).
 template<TaskKind Kind, typename C, typename R>
 planning::StateBuilderView<Kind> built_state(const urd::borrowed_view<planning::Node<Kind>, C, R>& node)
-{ return node.state(); }
+{ return urd::built_view(node.state()); }
+
+/// The built state of a node a holder holds built (a labeled node's, a plan's: urd::built_view).
+template<TaskKind Kind, typename... Vs>
+planning::StateBuilderView<Kind> built_state(const urd::child_view<planning::Node<Kind>, Vs...>& node)
+{ return built_state(urd::built_view(node)); }
+
+/// A node of a builder interned into `repository` (urd's generic intern: its state first, then its record): its key.
+template<TaskKind Kind>
+urd::index<planning::Node<Kind>> interned_node(planning::StateRepository<Kind>& repository, const std::type_identity_t<planning::NodeBuilderView<Kind>>& node)
+{ return repository.insert(node, repository.builders()).first.index(); }
+
+/// A labeled node's record from its label and its node, the node interned into `repository`.
+template<TaskKind Kind>
+urd::data<planning::LabeledNode<Kind>>
+labeled_record(planning::StateRepository<Kind>& repository, formalism::ActionRowView label, const std::type_identity_t<planning::NodeBuilderView<Kind>>& node)
+{ return urd::data<planning::LabeledNode<Kind>>(label.index(), interned_node<Kind>(repository, node)); }
+
+/// A labeled node of a builder, packed (its label interned) and kept apart from it, its node interned into `repository`.
+template<TaskKind Kind>
+urd::data<planning::LabeledNode<Kind>> labeled_record(planning::StateRepository<Kind>& repository,
+                                                      const std::type_identity_t<planning::LabeledNodeBuilderView<Kind>>& labeled)
+{ return labeled_record<Kind>(repository, urd::interned_view(labeled.label()), urd::built_view(labeled.node())); }
 
 /// Successors closed under the axioms in builders of `repository`'s pool, not registered (extend_successor).
 template<TaskKind Kind>
@@ -196,7 +219,9 @@ planning::OwnedLabeledNodeBuilderView<Kind> get_labeled_successor_node(planning:
         else
             return planning::intern_action_binding(generator, builder, binding);
     }();
-    auto labeled = planning::LabeledNodeBuilder<Kind> { label.index(), successor_builder(generator, node, binding, storage, axiom_evaluator, delta) };
+    auto labeled = planning::LabeledNodeBuilder<Kind> {};
+    urd::store(labeled.label, label.index());
+    urd::builder_of(labeled.node, repository_of<Kind>(storage).builders()) = successor_builder(generator, node, binding, storage, axiom_evaluator, delta);
     return planning::OwnedLabeledNodeBuilderView<Kind>(std::move(labeled), &repository_of<Kind>(storage));
 }
 
@@ -242,15 +267,18 @@ bool for_each_labeled_successor_node(planning::SuccessorGenerator<Kind>& generat
     validate_storage(generator, storage, axiom_evaluator);
     auto delta = planning::StateDelta {};
     auto builder = formalism::Builder {};
-    return generator.for_each_applicable_action_binding(
-        node,
-        filter,
-        [&](planning::ActionBindingView<Kind> borrowed)
-        {
-            const auto binding = planning::intern_action_binding(generator, builder, borrowed);
-            auto labeled = planning::LabeledNodeBuilder<Kind> { binding.index(), successor_builder(generator, node, binding, storage, axiom_evaluator, delta) };
-            return callback(planning::OwnedLabeledNodeBuilderView<Kind>(std::move(labeled), &repository_of<Kind>(storage)));
-        });
+    return generator.for_each_applicable_action_binding(node,
+                                                        filter,
+                                                        [&](planning::ActionBindingView<Kind> borrowed)
+                                                        {
+                                                            const auto binding = planning::intern_action_binding(generator, builder, borrowed);
+                                                            auto labeled = planning::LabeledNodeBuilder<Kind> {};
+                                                            urd::store(labeled.label, binding.index());
+                                                            urd::builder_of(labeled.node, repository_of<Kind>(storage).builders()) =
+                                                                successor_builder(generator, node, binding, storage, axiom_evaluator, delta);
+                                                            return callback(
+                                                                planning::OwnedLabeledNodeBuilderView<Kind>(std::move(labeled), &repository_of<Kind>(storage)));
+                                                        });
 }
 
 template<TaskKind Kind, typename Storage>
@@ -355,7 +383,7 @@ OwnedLabeledNodeRecordViewList<Kind> get_packed_labeled_successor_nodes(planning
                                     axiom_evaluator,
                                     [&](const planning::OwnedLabeledNodeBuilderView<Kind>& successor)
                                     {
-                                        result.emplace_back(successor.pack(), &repository);
+                                        result.emplace_back(labeled_record<Kind>(repository, successor), &repository);
                                         return true;
                                     });
     return result;
@@ -455,7 +483,7 @@ planning::OwnedNodeBuilderView<Kind> node_of_state(const std::type_identity_t<pl
 {
     auto builder = ::tyr::planning::get_state_builder(state.context());
     builder->assign(state);
-    return planning::OwnedNodeBuilderView<Kind>(planning::NodeBuilder<Kind> { std::move(builder), metric }, &state.context());
+    return planning::OwnedNodeBuilderView<Kind>(planning::NodeBuilder<Kind> { .state = std::move(builder), .metric = metric }, &state.context());
 }
 
 /// A packed node unpacked: its state unpacked from its repository, and its metric.
@@ -468,35 +496,32 @@ planning::OwnedNodeBuilderView<Kind> unpacked(const planning::OwnedNodeRecordVie
 
 template<TaskKind Kind>
 planning::OwnedLabeledNodeBuilderView<Kind> unpacked(const planning::OwnedLabeledNodeRecordView<Kind>& node)
-{
-    const auto packed_node = node.node();
-    const auto record =
-        urd::data<planning::LabeledNode<Kind>>(node.label().index(), urd::data<planning::Node<Kind>>(packed_node.state().index(), packed_node.metric()));
-    return planning::OwnedLabeledNodeBuilderView<Kind>(planning::get_labeled_node(node.context(), record), &node.context());
-}
+{ return planning::OwnedLabeledNodeBuilderView<Kind>(planning::get_labeled_node(node.context(), urd::record(node)), &node.context()); }
 
 /// A node of a builder, packed and kept apart from it (a start or goal node a search takes or reports).
 template<TaskKind Kind>
 planning::OwnedNodeRecordView<Kind> packed(const std::type_identity_t<planning::NodeBuilderView<Kind>>& node)
 { return planning::OwnedNodeRecordView<Kind>(node.pack(), &node.context()); }
 
-/// The plan from `start` through the labeled nodes `steps` (records), unpacked from `start`'s repository.
+/// A node a holder holds built (a labeled node's, a plan's), packed likewise.
+template<TaskKind Kind, typename... Vs>
+planning::OwnedNodeRecordView<Kind> packed(const urd::child_view<planning::Node<Kind>, Vs...>& node)
+{ return packed<Kind>(urd::built_view(node)); }
+
+/// The plan from `start` through the labeled nodes `steps` (records, their nodes stored in `start`'s repository), unpacked
+/// from that repository: each a builder of its pool.
 template<TaskKind Kind>
 planning::OwnedPlanBuilderView<planning::DeterministicTag, Kind> make_plan(const std::type_identity_t<planning::NodeBuilderView<Kind>>& start,
                                                                            std::initializer_list<urd::data<planning::LabeledNode<Kind>>> steps)
 {
     const auto& repository = start.context();
     auto plan = planning::PlanBuilder<planning::DeterministicTag, Kind>();
-    plan.start_node = planning::get_node(repository, start.pack());
+    urd::builder_of(plan.start_node, repository.builders()) = planning::get_node(repository, start.pack());
     for (const auto& step : steps)
-        plan.labeled_succ_nodes.push_back(planning::get_labeled_node(repository, step));
+        urd::builder_of(plan.labeled_succ_nodes.emplace_back(), repository.builders()) = planning::get_labeled_node(repository, step);
     return planning::OwnedPlanBuilderView<planning::DeterministicTag, Kind>(std::move(plan), &repository);
 }
 
-/// A labeled node's record from its label and its node.
-template<TaskKind Kind>
-urd::data<planning::LabeledNode<Kind>> labeled_record(formalism::ActionRowView label, const std::type_identity_t<planning::NodeBuilderView<Kind>>& node)
-{ return urd::data<planning::LabeledNode<Kind>>(label.index(), node.pack()); }
 }
 
 #endif

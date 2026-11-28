@@ -1,16 +1,91 @@
-Supported PDDL Features
-=======================
+Supported PDDL
+==============
 
-Tyr supports the following Planning Domain Definition Language (PDDL) features:
+tyr reads PDDL through `loki <https://github.com/drexlerd/Loki>`__, which parses it, normalizes it and hands tyr the
+normalized task (Helmert 2009, Section 4): typing and ``either`` types become static predicates, equality is
+materialized, disjunctions are split into several actions, existential quantifiers become parameters and universal
+quantifiers are expanded. A requirement tyr does not support is rejected with an error, never silently dropped.
 
-- ``:action-costs``
-- ``:conditional-effects``
-- ``:derived-predicates``
-- ``:disjunctive-preconditions``
-- ``:equality``
-- ``:existential-preconditions``
-- ``:negative-preconditions``
-- ``:numeric-fluents``
-- ``:strips``
-- ``:typing``
-- ``:universal-preconditions``
+Requirements
+------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 66
+
+   * - Requirement
+     - Support
+   * - ``:strips``, ``:typing``, ``:negative-preconditions``, ``:equality``
+     - Supported.
+   * - ``:disjunctive-preconditions``, ``:existential-preconditions``, ``:universal-preconditions``,
+       ``:quantified-preconditions``, ``:adl``
+     - Supported, through loki's normalization.
+   * - ``:conditional-effects``
+     - Supported: ``when`` and ``forall`` effects.
+   * - ``:derived-predicates``
+     - Supported: axioms in the domain and the task.
+   * - ``:numeric-fluents``, ``:fluents``
+     - Supported: numeric conditions (``=``, ``!=``, ``<``, ``<=``, ``>``, ``>=``) and effects (``assign``,
+       ``increase``, ``decrease``, ``scale-up``, ``scale-down``) on fluent functions. Initial values are numbers.
+   * - ``:action-costs``
+     - Supported: ``total-cost``, which only ``increase`` may change. loki adds unit costs where a domain has none.
+   * - ``:non-deterministic``
+     - Supported: ``oneof`` effects, nested in any way, also under ``forall`` and ``when``.
+   * - ``:probabilistic-effects``
+     - Supported: ``probabilistic`` effects, nested in any way, also with ``oneof``.
+   * - ``:durative-actions``
+     - Supported: conditions ``at start``, ``at end`` and ``over all``, effects ``at start`` and ``at end``, and the
+       ``total-time`` metric (the makespan).
+   * - ``:duration-inequalities``
+     - Supported: duration constraints comparing ``?duration`` with ``=``, ``<=`` or ``>=``, as PDDL 2.1 defines them.
+   * - ``:timed-initial-literals``
+     - Supported: a predicate that only timed initial literals change is fluent.
+   * - ``:preferences``, ``:constraints``, ``:trajectory-formulas``
+     - Not supported yet (rejected).
+   * - ``:rewards``, ``:mdp``
+     - Not supported yet: a goal reward and probabilistic initial states are rejected.
+   * - ``:object-fluents``, ``:continuous-effects``
+     - Not supported (loki does not parse them).
+
+Not supported yet
+-----------------
+
+These constructs are parsed by loki and rejected by tyr with an error:
+
+- ``?duration`` outside a duration constraint (in a condition, an effect or a bound), and a duration constraint with
+  ``<``, ``>`` or ``!=``, or one that does not compare ``?duration``;
+- a timed condition or effect outside a durative action, and a ``when`` whose condition is timed differently from its
+  effect;
+- ``total-cost`` together with ``total-time`` in a temporal domain;
+- a timed initial literal of a static or derived predicate, and a derived atom in the initial state;
+- a numeric effect on a static function, and an initial function value that is not a number;
+- preferences and ``is-violated``, domain and task constraints, probabilistic initial states, a goal reward.
+
+The metric's direction is read but not used: tyr minimizes.
+
+Environments
+------------
+
+A task's requirements decide which environments its successors can be generated in (``require`` in Python,
+``require_environment`` in C++, which reject one that does not fit):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 78
+
+   * - Environment
+     - Tasks
+   * - ``deterministic``
+     - Without ``oneof``, ``probabilistic`` effects, durative actions and timed initial literals. The search algorithms
+       work in this environment.
+   * - ``nondeterministic``
+     - Without ``probabilistic`` effects.
+   * - ``probabilistic``
+     - Without ``oneof`` effects.
+   * - ``general``
+     - Any.
+
+Temporal tasks (durative actions, timed initial literals) have successors in the three environments other than the
+deterministic one. Ground and lifted tasks support the same features; for a temporal task the grounder uses one binary
+variable per atom instead of synthesizing finite-domain variables. The relaxed planning graph heuristics take unit
+action costs.

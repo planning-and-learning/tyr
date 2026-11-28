@@ -36,9 +36,14 @@ OwnedNodeBuilderView<Kind> get_initial_node(StateRepository<Kind>& repository, A
 template<TaskKind Kind>
 NodeBuilder<Kind> get_node(const StateRepository<Kind>& repository, urd::index<State<Kind>> state_index);
 
-/// A packed node unpacked: its state unpacked from `repository`, which registered it, and its metric.
+/// A packed node unpacked (a record held outside `repository`, or a stored one's): its state unpacked from `repository`,
+/// which registered it, and its metric.
 template<TaskKind Kind>
 NodeBuilder<Kind> get_node(const StateRepository<Kind>& repository, const urd::data<Node<Kind>>& node);
+
+/// A stored node unpacked: its state unpacked from `repository`, which stores it, and its metric.
+template<TaskKind Kind>
+NodeBuilder<Kind> get_node(const StateRepository<Kind>& repository, urd::index<Node<Kind>> node);
 
 }
 

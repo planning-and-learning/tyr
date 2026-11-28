@@ -141,7 +141,8 @@ try
     auto repository = tyr::planning::StateRepository<GroundTag>::create(task);
     auto generator = prepared.generator->make_worker(execution_context);
     const auto node = tyr::planning::get_initial_node(*repository, *evaluator);
-    const auto context = tyr::planning::StateContext<GroundTag>(*task, node.state(), node.metric());
+    const auto node_state = node.state().unpack();
+    const auto context = tyr::planning::StateContext<GroundTag>(*task, node_state, node.metric());
     auto applicable = tyr::formalism::ActionViewList<GroundTag> {};
     auto scratch = tyr::formalism::ActionViewList<GroundTag> {};
     auto expected = tyr::formalism::ActionViewList<GroundTag> {};
@@ -225,9 +226,15 @@ try
             {
                 successors.clear();
                 for (const auto action : applicable)
+                {
                     if (executor.is_applicable_if_fires(action, context))
-                        successors.emplace_back(action.row().index(),
-                                                tyr::benchmarks::registered_successor(*generator, node, action.row(), *repository, *evaluator));
+                    {
+                        auto& labeled = successors.emplace_back();
+                        urd::store(labeled.label, action.row().index());
+                        urd::builder_of(labeled.node, repository->builders()) =
+                            tyr::benchmarks::registered_successor(*generator, node, action.row(), *repository, *evaluator);
+                    }
+                }
                 benchmark::DoNotOptimize(successors);
                 benchmark::DoNotOptimize(successors.size());
             }

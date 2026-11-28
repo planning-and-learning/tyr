@@ -318,11 +318,13 @@ private:
         if (!root_worker.goal_strategy->is_static_goal_satisfied(*m_task))
             return stop(SearchStatus::UNSOLVABLE);
 
-        const auto start_node_state = start_node().state();
+        const auto start_node_state = start_node().state().unpack();
         if (root_worker.goal_strategy->is_dynamic_goal_satisfied(start_node_state, start_node_state))
         {
-            m_result.plan.emplace(PlanBuilder<DeterministicTag, Kind> { get_node(*m_start_node_repository, start_node().pack()), {} }, m_start_node_repository);
-            m_result.goal_node = OwnedNodeRecordView<Kind>(m_result.plan->goal_node().pack(), m_start_node_repository);
+            auto plan = PlanBuilder<DeterministicTag, Kind>();
+            urd::builder_of(plan.start_node, m_start_node_repository->builders()) = get_node(*m_start_node_repository, start_node().pack());
+            m_result.plan.emplace(std::move(plan), m_start_node_repository);
+            m_result.goal_node = OwnedNodeRecordView<Kind>(urd::pack(m_result.plan->goal_node()), m_start_node_repository);
             finalize(SearchStatus::SOLVED);
             call_root_event([&](auto& handler) { handler.on_solved(*m_result.plan); });
             return std::move(m_result);
@@ -377,7 +379,8 @@ private:
         }
     }
 
-    std::pair<urd::index<Worker>, StateBuilderHandle<Kind>> prepare_start_state() { return m_execution.prepare_start_state(*this, start_node().state()); }
+    std::pair<urd::index<Worker>, StateBuilderHandle<Kind>> prepare_start_state()
+    { return m_execution.prepare_start_state(*this, start_node().state().unpack()); }
 
     /// The start node, its state registered in the caller's repository.
     [[nodiscard]] NodeBuilderView<Kind> start_node() const noexcept { return NodeBuilderView<Kind>(&m_start_node, m_start_node_repository); }
@@ -462,7 +465,7 @@ private:
                                       EvaluateHeuristic&& evaluate_heuristic)
     {
         const auto successor_node = NodeBuilderView<Kind>(&routed_successor.node, worker.state_repository.get());
-        const auto successor_state = successor_node.state();
+        const auto successor_state = successor_node.state().unpack();
         auto& successor_search_node = worker.get_search_node(successor_state.pack().index());
 
         const auto is_new = successor_search_node.status == SearchNodeStatus::NEW;

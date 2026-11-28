@@ -181,8 +181,8 @@ public:
             return AcceptanceResult::DISCARDED;
         }
 
-        const auto source_state = source_node.state();
-        const auto successor_state = successor_node.state();
+        const auto source_state = source_node.state().unpack();
+        const auto successor_state = successor_node.state().unpack();
         const auto g_value = successor_node.metric();
         successor_search_node.status = SearchNodeStatus::OPEN;
         successor_search_node.g_value = static_cast<ygg::uint_t>(g_value);

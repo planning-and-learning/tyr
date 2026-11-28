@@ -57,6 +57,14 @@ TEST(TyrTests, ParserTranslatesDurativeActions)
 TEST(TyrTests, ParserRejectsDurationInEffects)
 { EXPECT_THROW(tyr::formalism::Parser(benchmark("temporal", "ipc2006-rovers-metric-time") / "domain.pddl"), std::invalid_argument); }
 
+/// A strict duration bound (< or >) is rejected: PDDL compares ?duration with <=, >= and =.
+TEST(TyrTests, ParserRejectsStrictDurationBounds)
+{
+    const auto fixture = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/tasks/strict_duration";
+    EXPECT_THROW(tyr::formalism::Parser(fixture / "domain_less.pddl"), std::invalid_argument);
+    EXPECT_THROW(tyr::formalism::Parser(fixture / "domain_greater.pddl"), std::invalid_argument);
+}
+
 /// The choices of a domain's actions: their number, and the sum of the probabilities of each (0 for a oneof).
 struct Choices
 {

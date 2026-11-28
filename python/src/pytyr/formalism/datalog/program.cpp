@@ -20,6 +20,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
@@ -32,25 +33,14 @@
 namespace tyr::formalism
 {
 
-namespace
-{
-template<TaskKind T>
-void bind_program_kind(nb::module_& m, RepositoryBinding& repository)
-{
-    urd::python::bind_view<ProgramView<T>>(m);
-    python::bind_insert<Program<T>>(repository);
-    urd::python::bind_builder<Program<T>, Repository>(m);
-}
-}  // namespace
-
 void bind_program(nb::module_& m, RepositoryBinding& repository)
 {
-    urd::python::bind_index<Program<LiftedTag>>(m);
-    urd::python::bind_data<Program<LiftedTag>>(m);
-    bind_program_kind<LiftedTag>(m, repository);
-    urd::python::bind_index<Program<GroundTag>>(m);
-    urd::python::bind_data<Program<GroundTag>>(m);
-    bind_program_kind<GroundTag>(m, repository);
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_list<Program<LiftedTag>, Program<GroundTag>>>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
 }
 
 }  // namespace tyr::formalism

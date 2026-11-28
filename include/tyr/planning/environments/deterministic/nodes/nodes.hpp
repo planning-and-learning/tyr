@@ -27,7 +27,7 @@
 namespace tyr::planning
 {
 
-/// A packed labeled node unpacked: its label, and its node unpacked from `repository`.
+/// A packed labeled node unpacked: its label, and its node (stored in `repository`) unpacked from it, a builder of its pool.
 template<TaskKind Kind>
 LabeledNodeBuilder<Kind> get_labeled_node(const StateRepository<Kind>& repository, const urd::data<LabeledNode<Kind>>& node);
 

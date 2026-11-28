@@ -25,16 +25,19 @@
 
 #include <urd/elements/builder.hpp>
 #include <urd/elements/children.hpp>
+#include <urd/elements/index.hpp>
 
 namespace urd
 {
-/// The builder of a plan: its start node's builder and its labeled nodes' builders (their states unpacked, registered or
-/// not; their labels interned).
+/// The builder of a plan (its index set where it is interned): its start node and its labeled nodes, each a child
+/// (interned, or built: the functions that make plans make them built, builders of the repository's pool, their states
+/// unpacked, registered or not, their labels interned).
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Plan<::tyr::planning::DeterministicTag, Kind>, C>
 {
-    urd::built_t<urd::data<::tyr::planning::Node<Kind>>, C> start_node;
-    urd::built_t<urd::flat_vector<urd::data<::tyr::planning::LabeledNode<Kind>>>, C> labeled_succ_nodes;
+    urd::key<::tyr::planning::Plan<::tyr::planning::DeterministicTag, Kind>> index;
+    urd::built_t<urd::index<::tyr::planning::Node<Kind>>, C> start_node;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::planning::LabeledNode<Kind>>>, C> labeled_succ_nodes;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"start_node", &builder::start_node>, urd::field<"labeled_succ_nodes", &builder::labeled_succ_nodes>> {}; }

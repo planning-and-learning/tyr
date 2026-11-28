@@ -47,6 +47,7 @@
 #include <stdexcept>
 #include <urd/elements/builder.hpp>
 #include <urd/elements/children.hpp>
+#include <urd/elements/content.hpp>
 #include <urd/elements/handle.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -266,19 +267,26 @@ GroundOutcomeDistributions::Set build_ground_choices(GroundOutcomeDistributions&
     return result;
 }
 
-/// Whether two outcomes (builders of one kind of outcome) are the same: equal metrics and equal states (read through
-/// `repository`: equal content, as the search compares states, whatever their builders' representations).
+/// Whether two outcomes (builders of one kind of outcome, their nodes and states built) are the same: equal metrics and
+/// equal states (read through `repository`: equal content, as the search compares states, whatever their builders'
+/// representations).
 template<TaskKind Kind, typename Outcome>
 bool same_outcome(const StateRepository<Kind>& repository, const Outcome& lhs, const Outcome& rhs)
-{ return lhs.node.metric == rhs.node.metric && equal_unextended(urd::resolve(*lhs.node.state, repository), urd::resolve(*rhs.node.state, repository)); }
-
-/// Starts the successor labeled `label` in `out`, a builder of `repository`'s: its label written in place, nothing for
-/// nature to pick from yet (the transition is not applicable unless something is added). What it held earlier goes
-/// back to its pool.
-template<NatureEnvironment E, TaskKind Kind>
-void start_successor(SuccessorBuilder<E, Kind>& out, const StateRepository<Kind>& /*repository*/, const urd::data<Transition>& label)
 {
-    urd::built_form<urd::data<Transition>, StateRepository<Kind>>::assign(label, *out.label);
+    const auto& lhs_node = urd::built(lhs.node);
+    const auto& rhs_node = urd::built(rhs.node);
+    return lhs_node.metric == rhs_node.metric
+           && urd::equal_content(urd::resolve(urd::built(lhs_node.state), repository), urd::resolve(urd::built(rhs_node.state), repository));
+}
+
+/// Starts the successor labeled `label` in `out`, a builder of `repository`'s: its label built (a builder of the
+/// repository's pool where it holds none) and written in place, nothing for nature to pick from yet (the transition is
+/// not applicable unless something is added). What it held earlier goes back to its pool.
+template<NatureEnvironment E, TaskKind Kind>
+void start_successor(SuccessorBuilder<E, Kind>& out, const StateRepository<Kind>& repository, const urd::data<Transition>& label)
+{
+    auto& built_label = urd::builder_of(out.label, repository.builders());
+    urd::built_form<urd::data<Transition>, StateRepository<Kind>>::assign(label, built_label);
     clear_outcomes(out);
 }
 
@@ -288,17 +296,17 @@ void start_successor(SuccessorBuilder<E, Kind>& out, const StateRepository<Kind>
 template<NatureEnvironment E, TaskKind Kind, typename Outcomes, typename Picks, typename Make>
 bool add_outcome(const StateRepository<Kind>& repository, Outcomes& outcomes, ygg::float_t probability, Picks picks, Make& make)
 {
-    auto& outcome = *outcomes.emplace_back(ygg::formalism::checkout<OutcomeNode<E, Kind>>(repository.builders()));
+    auto& outcome = urd::builder_of(outcomes.emplace_back(), repository.builders());
     const auto valid = make(picks, outcome);
     outcome.failed = !valid;
     if constexpr (ChanceEnvironment<E>)
         outcome.probability = probability;
     const auto earlier = std::span(outcomes).first(outcomes.size() - 1);
-    const auto equal = std::ranges::find_if(earlier, [&](auto& existing) { return same_outcome(repository, *existing, outcome); });
+    const auto equal = std::ranges::find_if(earlier, [&](auto& existing) { return same_outcome(repository, urd::built(existing), outcome); });
     if (equal != earlier.end())
     {
         if constexpr (ChanceEnvironment<E>)
-            (*equal)->probability += probability;
+            urd::built(*equal).probability += probability;
         outcomes.pop_back();
     }
     return valid;
@@ -334,7 +342,7 @@ void write_successor(SuccessorBuilder<E, Kind>& out,
     {
         for (const auto distribution : distributions.distributions(set))
         {
-            auto& outcomes = out.distributions.emplace_back(ygg::formalism::checkout<Distribution<Kind>>(repository.builders()))->outcomes;
+            auto& outcomes = urd::builder_of(out.distributions.emplace_back(), repository.builders()).outcomes;
             for (const auto& joint : distributions.joints(distribution))
             {
                 const auto valid = add_outcome<E>(repository, outcomes, joint.probability, distributions.picks(joint), make);
@@ -413,8 +421,9 @@ TaskFeatures task_features(const Task<Kind>& task)
 }
 
 /// Fills `outcome` (an outcome's builder, of any environment) with the node of `apply(builder) -> auxiliary value`, written
-/// into a state builder of `node`'s repository: its state that builder (a built child), neither closed under the axioms
-/// nor registered (extend_outcomes, register_outcomes). Returns `scheduled()`: whether the happening fits the
+/// into a state builder of `node`'s repository: its node a builder of the repository's pool (a built child), its state
+/// that state builder (a built child), neither closed under the axioms nor registered (extend_outcomes,
+/// register_outcomes). Returns `scheduled()`: whether the happening fits the
 /// state's temporal network (true where the task is not temporal).
 template<TaskKind Kind, typename Outcome, typename Apply, typename Scheduled>
 bool build_outcome(const NodeBuilderView<Kind>& node, Outcome& outcome, Apply apply, Scheduled scheduled)
@@ -423,8 +432,9 @@ bool build_outcome(const NodeBuilderView<Kind>& node, Outcome& outcome, Apply ap
     auto state = ::tyr::planning::get_state_builder(repository);
     const auto auxiliary_value = apply(*state);
     const auto metric = evaluate_successor_metric(repository, *state, auxiliary_value);
-    outcome.node.state = std::move(state);
-    outcome.node.metric = metric;
+    auto& built_node = urd::builder_of(outcome.node, repository.builders());
+    built_node.state = std::move(state);
+    built_node.metric = metric;
     return scheduled();
 }
 

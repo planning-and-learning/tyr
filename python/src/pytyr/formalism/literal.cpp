@@ -21,6 +21,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
@@ -32,49 +33,23 @@
 #include <urd/python/bindings.hpp>
 #include <yggdrasil/python/bindings.hpp>
 
-/// Literals: their indices and data, bound here; their views, bound with the repository.
-namespace tyr::formalism
-{
-namespace
-{
-template<TaskKind T, FactKind F, typename C>
-void bind_literal_view(nb::module_& m, nb::class_<C>& repository)
-{
-    urd::python::bind_view<urd::index_view<Literal<T, F>, C>>(m);
-    python::bind_insert<Literal<T, F>>(repository);
-    urd::python::bind_builder<Literal<T, F>, C>(m);
-}
-}  // namespace
-
-void bind_literal(nb::module_& m)
-{
-    urd::python::bind_index<Literal<LiftedTag, StaticTag>>(m);
-    urd::python::bind_data<Literal<LiftedTag, StaticTag>>(m);
-    urd::python::bind_index<Literal<LiftedTag, FluentTag>>(m);
-    urd::python::bind_data<Literal<LiftedTag, FluentTag>>(m);
-    urd::python::bind_index<Literal<LiftedTag, DerivedTag>>(m);
-    urd::python::bind_data<Literal<LiftedTag, DerivedTag>>(m);
-    urd::python::bind_index<Literal<GroundTag, StaticTag>>(m);
-    urd::python::bind_data<Literal<GroundTag, StaticTag>>(m);
-    urd::python::bind_index<Literal<GroundTag, FluentTag>>(m);
-    urd::python::bind_data<Literal<GroundTag, FluentTag>>(m);
-    urd::python::bind_index<Literal<GroundTag, DerivedTag>>(m);
-    urd::python::bind_data<Literal<GroundTag, DerivedTag>>(m);
-}
-
-}  // namespace tyr::formalism
-
 namespace tyr::formalism
 {
 
 void bind_literal(nb::module_& m, RepositoryBinding& repository)
 {
-    bind_literal_view<LiftedTag, StaticTag>(m, repository);
-    bind_literal_view<LiftedTag, FluentTag>(m, repository);
-    bind_literal_view<LiftedTag, DerivedTag>(m, repository);
-    bind_literal_view<GroundTag, StaticTag>(m, repository);
-    bind_literal_view<GroundTag, FluentTag>(m, repository);
-    bind_literal_view<GroundTag, DerivedTag>(m, repository);
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity,
+                                                       boost::mp11::mp_list<Literal<LiftedTag, StaticTag>,
+                                                                            Literal<LiftedTag, FluentTag>,
+                                                                            Literal<LiftedTag, DerivedTag>,
+                                                                            Literal<GroundTag, StaticTag>,
+                                                                            Literal<GroundTag, FluentTag>,
+                                                                            Literal<GroundTag, DerivedTag>>>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
 }
 
 }  // namespace tyr::formalism

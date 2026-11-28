@@ -28,14 +28,14 @@
 
 namespace urd
 {
-/// The builder of an outcome an adversary picks: its node's builder (its state a child: built, or registered) and whether
-/// it fails.
+/// The builder of an outcome an adversary picks: its node, a child (interned, or built: generating a successor makes it a
+/// builder of the repository's pool, its state built, registered or not) and whether it fails.
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::OutcomeNode<::tyr::planning::NondeterministicTag, Kind>, C>
 {
     urd::key<::tyr::planning::OutcomeNode<::tyr::planning::NondeterministicTag, Kind>> index;
-    urd::built_t<urd::data<::tyr::planning::Node<Kind>>, C> node;
-    urd::built_t<bool, C> failed = false;
+    urd::built_t<urd::index<::tyr::planning::Node<Kind>>, C> node;
+    urd::built_t<bool, C> failed;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"node", &builder::node>, urd::field<"failed", &builder::failed>> {}; }
 };

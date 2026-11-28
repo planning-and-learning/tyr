@@ -47,19 +47,20 @@ PlanBuilder<DeterministicTag, Kind> replay_plan(const urd::data<Node<Kind>>& ini
                                                 AxiomEvaluator<Kind>& axioms)
 {
     auto plan = PlanBuilder<DeterministicTag, Kind>();
-    plan.start_node = get_node(states, initial);
+    urd::builder_of(plan.start_node, states.builders()) = get_node(states, initial);
     plan.labeled_succ_nodes.reserve(actions.size());
     auto successor = SuccessorState<Kind> {};
     for (const auto action : actions)
     {
-        const auto& source = plan.labeled_succ_nodes.empty() ? plan.start_node : plan.labeled_succ_nodes.back().node;
+        const auto& source = urd::built(plan.labeled_succ_nodes.empty() ? plan.start_node : urd::built(plan.labeled_succ_nodes.back()).node);
         const auto source_view = urd::resolve(source, std::as_const(states));
         successor.state = ::tyr::planning::get_state_builder(states);
         successor.auxiliary_value = generator.generate_successor_state(source_view, action, *successor.state, successor.delta);
         find_successor(states, source_view, successor);
         extend_successor(axioms, source_view, successor);
-        auto node = register_successor(states, source_view, successor);
-        plan.labeled_succ_nodes.push_back(LabeledNodeBuilder<Kind> { action.index(), std::move(node) });
+        auto& labeled = urd::builder_of(plan.labeled_succ_nodes.emplace_back(), states.builders());
+        urd::store(labeled.label, action.index());
+        urd::builder_of(labeled.node, states.builders()) = register_successor(states, source_view, successor);
     }
     return plan;
 }

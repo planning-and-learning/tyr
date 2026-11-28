@@ -24,22 +24,24 @@
 
 #include <type_traits>
 #include <urd/elements/data.hpp>
+#include <urd/elements/index.hpp>
 
 namespace urd
 {
 /// One outcome of a transition in the nondeterministic environment, where an adversary picks it: its node (its successor
 /// state and metric) and whether it fails (a running durative action's over-all condition does not hold in it: a plan
-/// reaching it is invalid). No probability: an adversary's pick has none. A value, as a labeled node.
+/// reaching it is invalid). No probability: an adversary's pick has none. Stored in the state repository, each once; its
+/// node there too (its index).
 template<::tyr::TaskKind Kind>
 struct data<::tyr::planning::OutcomeNode<::tyr::planning::NondeterministicTag, Kind>>
 {
     urd::key<::tyr::planning::OutcomeNode<::tyr::planning::NondeterministicTag, Kind>> index;
-    urd::data<::tyr::planning::Node<Kind>> node;
+    urd::index<::tyr::planning::Node<Kind>> node;
     bool failed = false;
 
     data() = default;
 
-    data(urd::data<::tyr::planning::Node<Kind>> node_, bool failed_) : index(), node(node_), failed(failed_) {}
+    data(urd::index<::tyr::planning::Node<Kind>> node_, bool failed_) : index(), node(node_), failed(failed_) {}
 
     static constexpr bool copyable() noexcept
     {
