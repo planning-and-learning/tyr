@@ -1,24 +1,11 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_SRC_PLANNING_OUTCOME_DISTRIBUTIONS_HPP_
 #define TYR_SRC_PLANNING_OUTCOME_DISTRIBUTIONS_HPP_
 
 #include "../metric.hpp"
+#include "../task_features.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
@@ -283,7 +270,7 @@ bool same_outcome(const StateRepository<Kind>& repository, const Outcome& lhs, c
 /// repository's pool where it holds none) and written in place, nothing for nature to pick from yet (the transition is
 /// not applicable unless something is added). What it held earlier goes back to its pool.
 template<NatureEnvironment E, TaskKind Kind>
-void start_successor(SuccessorBuilder<E, Kind>& out, const StateRepository<Kind>& repository, const urd::data<Transition>& label)
+void start_successor(urd::builder<Successor<E, Kind>, StateRepository<Kind>>& out, const StateRepository<Kind>& repository, const urd::data<Transition>& label)
 {
     auto& built_label = urd::builder_of(out.label, repository.builders());
     urd::built_form<urd::data<Transition>, StateRepository<Kind>>::assign(label, built_label);
@@ -320,9 +307,9 @@ bool add_outcome(const StateRepository<Kind>& repository, Outcomes& outcomes, yg
 /// the nondeterministic one, the one outcome of each (chance draws nothing there); in the probabilistic one, the outcomes
 /// of the single distribution (no adversary picks there). Nothing to pick from if `fires(picks)` says the effects
 /// conflict in some joint outcome, or if every outcome fails (the transition is not applicable). A set that does not have
-/// the environment's shape is a task the environment does not fit (require_environment): std::logic_error.
+/// the environment's shape is a task the environment does not fit (require): std::logic_error.
 template<NatureEnvironment E, TaskKind Kind, typename Pick, typename Fires, typename Make>
-void write_successor(SuccessorBuilder<E, Kind>& out,
+void write_successor(urd::builder<Successor<E, Kind>, StateRepository<Kind>>& out,
                      const StateRepository<Kind>& repository,
                      const urd::data<Transition>& label,
                      const OutcomeDistributions<Pick>& distributions,
@@ -376,6 +363,56 @@ void write_successor(SuccessorBuilder<E, Kind>& out,
         clear_outcomes(out);
 }
 
+/// The deterministic successor a transition's single outcome is written into (the shape of the deterministic environment:
+/// DeterministicSuccessorBuilder, pointed to), and whether the transition happens: what the outcome environments' code writes where nature picks
+/// nothing (write_successor below).
+template<TaskKind Kind>
+struct DeterministicOutcome
+{
+    DeterministicSuccessorBuilder<Kind>* successor;
+    bool written;
+};
+
+/// Starts the deterministic successor labeled `label`: nothing written yet (the transition does not happen unless its
+/// outcome is).
+template<TaskKind Kind>
+void start_successor(DeterministicOutcome<Kind>& out, const StateRepository<Kind>& /*repository*/, const urd::data<Transition>& /*label*/)
+{ out.written = false; }
+
+/// Writes into `out` the single outcome of the set of distributions `set` (one distribution of one joint outcome: a
+/// task the deterministic environment fits, require), filled by `make(picks, out)`, which returns whether it is valid.
+/// Nothing is written if `fires(picks)` says the effects conflict, or if the outcome fails. Another shape is a task the
+/// deterministic environment does not fit: std::logic_error.
+template<TaskKind Kind, typename Pick, typename Fires, typename Make>
+void write_successor(DeterministicOutcome<Kind>& out,
+                     const StateRepository<Kind>& repository,
+                     const urd::data<Transition>& label,
+                     const OutcomeDistributions<Pick>& distributions,
+                     OutcomeRange set,
+                     Fires fires,
+                     Make make)
+{
+    start_successor(out, repository, label);
+    const auto alternatives = distributions.distributions(set);
+    if (alternatives.size() != 1 || distributions.joints(alternatives.front()).size() != 1)
+        throw std::logic_error("successors: nature picks an outcome, which the deterministic environment does not model.");
+    const auto& joint = distributions.joints(alternatives.front()).front();
+    if (!fires(distributions.picks(joint)))
+        return;
+    out.written = make(distributions.picks(joint), out);
+}
+
+/// Fills a deterministic successor with `apply(builder) -> auxiliary value`, written into its state builder (not closed
+/// under the axioms), its changes to the parent those `delta` received (swapped in: the buffers circulate). Returns
+/// `scheduled()`: whether the happening fits the state's temporal network.
+template<TaskKind Kind, typename Apply, typename Scheduled>
+bool write_outcome(DeterministicOutcome<Kind>& out, StateDelta& delta, Apply apply, Scheduled scheduled)
+{
+    out.successor->auxiliary_value = apply(*out.successor->state);
+    std::swap(out.successor->delta, delta);
+    return scheduled();
+}
+
 /// The temporal part of a running durative action (an agenda event's action has one).
 template<TaskKind T>
 formalism::TemporalPartView<T> running_temporal_part(formalism::ActionView<T> action)
@@ -393,7 +430,7 @@ formalism::TemporalPartView<T> running_temporal_part(formalism::ActionView<T> ac
 template<TaskKind Kind>
 bool minimizes_total_time(const Task<Kind>& task)
 {
-    const auto metric = task.get_task().metric();
+    const auto metric = task.task().metric();
     if (!metric.has_value())
         return false;
     const auto fexpr = metric->fexpr();
@@ -401,35 +438,16 @@ bool minimizes_total_time(const Task<Kind>& task)
     return term != nullptr && term->function().name() == "total-time";
 }
 
-/// What the task asks of an environment (TaskFeatures; alike ground and lifted), as its requirements and its domain's
-/// say: a parser sets them from what a task uses (a oneof needs :non-deterministic, a probabilistic effect
-/// :probabilistic-effects, a durative action :durative-actions, a timed initial literal :timed-initial-literals), and one
-/// built by hand states them itself. Only a temporal task's transitions keep a temporal network in their states;
-/// elsewhere a state is its facts and numeric values, so outcomes of equal facts are equal.
-template<TaskKind Kind>
-TaskFeatures task_features(const Task<Kind>& task)
-{
-    const auto view = task.get_task();
-    const auto requires_kind = [&view](formalism::RequirementKind kind)
-    {
-        const auto declares = [kind](const auto& requirements) { return std::ranges::find(requirements, kind) != std::ranges::end(requirements); };
-        return declares(view.requirements()) || declares(view.domain().requirements());
-    };
-    return TaskFeatures { requires_kind(formalism::RequirementKind::NonDeterministic),
-                          requires_kind(formalism::RequirementKind::ProbabilisticEffects),
-                          requires_kind(formalism::RequirementKind::DurativeActions) || requires_kind(formalism::RequirementKind::TimedInitialLiterals) };
-}
-
 /// Fills `outcome` (an outcome's builder, of any environment) with the node of `apply(builder) -> auxiliary value`, written
 /// into a state builder of `node`'s repository: its node a builder of the repository's pool (a built child), its state
-/// that state builder (a built child), neither closed under the axioms nor registered (extend_outcomes,
-/// register_outcomes). Returns `scheduled()`: whether the happening fits the
+/// that state builder (a built child), neither closed under the axioms nor registered (extend, applicable,
+/// intern). Returns `scheduled()`: whether the happening fits the
 /// state's temporal network (true where the task is not temporal).
 template<TaskKind Kind, typename Outcome, typename Apply, typename Scheduled>
 bool build_outcome(const NodeBuilderView<Kind>& node, Outcome& outcome, Apply apply, Scheduled scheduled)
 {
     const auto& repository = node.context();
-    auto state = ::tyr::planning::get_state_builder(repository);
+    auto state = ::tyr::planning::state_builder(repository);
     const auto auxiliary_value = apply(*state);
     const auto metric = evaluate_successor_metric(repository, *state, auxiliary_value);
     auto& built_node = urd::builder_of(outcome.node, repository.builders());

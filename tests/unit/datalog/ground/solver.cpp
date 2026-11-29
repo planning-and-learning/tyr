@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/datalog/solver.hpp"
 
@@ -380,7 +366,7 @@ TEST(TyrDatalogGroundQueueTest, InitialFluentFactsSatisfyDynamicUnsatisfiedCount
     EXPECT_EQ(rule_indices(*a_rules), (urd::Store<urd::sequence<urd::index<tyr::formalism::Rule<GroundTag>>>>({ fixture.ground_rules[0] })));
 
     ctx.initialize(fixture.initial_fluent_atoms);
-    EXPECT_EQ(ctx.out().scheduler().get_states()[fixture.ground_rules[0].value].unsatisfied_count, 0);
+    EXPECT_EQ(ctx.out().scheduler().states()[fixture.ground_rules[0].value].unsatisfied_count, 0);
 }
 
 TEST(TyrDatalogGroundQueueTest, ExplicitFluentStateDrivesDynamicUnsatisfiedCounts)
@@ -398,7 +384,7 @@ TEST(TyrDatalogGroundQueueTest, ExplicitFluentStateDrivesDynamicUnsatisfiedCount
 
     ctx.out().facts().reset();
     ctx.initialize();
-    EXPECT_EQ(ctx.out().scheduler().get_states()[fixture.ground_rules[0].value].unsatisfied_count, 1);
+    EXPECT_EQ(ctx.out().scheduler().states()[fixture.ground_rules[0].value].unsatisfied_count, 1);
 }
 
 TEST(TyrDatalogGroundQueueTest, DerivedFactOnlyDecrementsRulesWaitingOnThatFact)
@@ -421,8 +407,8 @@ TEST(TyrDatalogGroundQueueTest, DerivedFactOnlyDecrementsRulesWaitingOnThatFact)
     tyr::datalog::compute_model(ctx);
 
     EXPECT_EQ(binding_views(ctx), binding_views({ a, b }));
-    EXPECT_EQ(ctx.out().scheduler().get_states()[fixture.ground_rules[1].value].unsatisfied_count, 0);
-    EXPECT_EQ(ctx.out().scheduler().get_states()[fixture.ground_rules[2].value].unsatisfied_count, 1);
+    EXPECT_EQ(ctx.out().scheduler().states()[fixture.ground_rules[1].value].unsatisfied_count, 0);
+    EXPECT_EQ(ctx.out().scheduler().states()[fixture.ground_rules[2].value].unsatisfied_count, 1);
 }
 
 TEST(TyrDatalogGroundQueueTest, DuplicateHeadsDeriveFactOnce)
@@ -464,7 +450,7 @@ TEST(TyrDatalogGroundQueueTest, GroundUsedCostOverrideDoesNotCreateEdgeCost)
     EXPECT_EQ(binding_views(ctx), binding_views({ a, b }));
     const auto* annotation = ctx.out().annotations().find(a.row().index());
     ASSERT_NE(annotation, nullptr);
-    EXPECT_EQ(datalog::get_cost(*annotation), 0);
+    EXPECT_EQ(datalog::cost(*annotation), 0);
 }
 
 TEST(TyrDatalogGroundQueueTest, GroundTerminationSkipsWorkWhenInitialFactsSatisfyGoal)
@@ -555,7 +541,7 @@ TEST(TyrDatalogGroundQueueTest, GroundTerminationCommitsLowestCostBucket)
     EXPECT_TRUE(tyr::datalog::contains(ctx.out().facts().fact_sets, peer_atom.row().index()));
     const auto* goal_annotation = ctx.out().annotations().find(goal_atom.row().index());
     ASSERT_NE(goal_annotation, nullptr);
-    EXPECT_EQ(datalog::get_cost(*goal_annotation), 0);
+    EXPECT_EQ(datalog::cost(*goal_annotation), 0);
     EXPECT_EQ(ctx.out().scheduler().statistics().num_rules_fired, 2);
 }
 
@@ -585,7 +571,7 @@ TEST(TyrDatalogGroundQueueTest, GroundTerminationExposesOnlyOptimalGoalFrontierA
     const auto* achievers = ctx.out().annotation_policy().find_achievers(goal.row().index());
     ASSERT_NE(achievers, nullptr);
     ASSERT_EQ(achievers->size(), 1);
-    EXPECT_EQ(achievers->front().get_rule_key(), cheap.index());
+    EXPECT_EQ(achievers->front().rule_key(), cheap.index());
 }
 
 TEST(TyrDatalogGroundQueueTest, GroundRetainsFirstEqualCostWitness)
@@ -607,7 +593,7 @@ TEST(TyrDatalogGroundQueueTest, GroundRetainsFirstEqualCostWitness)
     ASSERT_NE(annotation, nullptr);
     const auto* witness = std::get_if<datalog::WitnessAnnotation<GroundTag>>(annotation);
     ASSERT_NE(witness, nullptr);
-    EXPECT_EQ(witness->get_rule_key(), scheduled_first.index());
+    EXPECT_EQ(witness->rule_key(), scheduled_first.index());
 }
 
 TEST(TyrDatalogGroundQueueTest, AchieverPolicyGroundRecordsDistinctRuleBindings)
@@ -636,8 +622,8 @@ TEST(TyrDatalogGroundQueueTest, AchieverPolicyGroundRecordsDistinctRuleBindings)
     const auto* achievers = ctx.out().annotation_policy().find_achievers(b.row().index());
     ASSERT_NE(achievers, nullptr);
     ASSERT_EQ(achievers->size(), 2);
-    const auto first_key = (*achievers)[0].get_rule_key();
-    const auto second_key = (*achievers)[1].get_rule_key();
+    const auto first_key = (*achievers)[0].rule_key();
+    const auto second_key = (*achievers)[1].rule_key();
     EXPECT_NE(first_key, second_key);
     EXPECT_TRUE((first_key == first_derive_b.index() && second_key == second_derive_b.index())
                 || (first_key == second_derive_b.index() && second_key == first_derive_b.index()));
@@ -657,13 +643,13 @@ TEST(TyrDatalogGroundQueueTest, AchieverPolicyKeepsFirstEqualAndReplacesStrictly
     const auto* achievers = policy.find_achievers(head.index());
     ASSERT_NE(achievers, nullptr);
     ASSERT_EQ(achievers->size(), 1);
-    EXPECT_EQ(achievers->front().get_cost(), static_cast<datalog::Cost>(2));
+    EXPECT_EQ(achievers->front().cost(), static_cast<datalog::Cost>(2));
 
     policy.record_achiever(head.index(), datalog::WitnessAnnotation<GroundTag>(rule.index(), static_cast<datalog::Cost>(1)));
     achievers = policy.find_achievers(head.index());
     ASSERT_NE(achievers, nullptr);
     ASSERT_EQ(achievers->size(), 1);
-    EXPECT_EQ(achievers->front().get_cost(), static_cast<datalog::Cost>(1));
+    EXPECT_EQ(achievers->front().cost(), static_cast<datalog::Cost>(1));
 }
 
 TEST(TyrDatalogGroundQueueTest, StaticLiteralsUseTheirPolarityAndInitialTruth)

@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_SRC_PLANNING_LIFTED_EFFECT_ATOM_INDEX_HPP_
 #define TYR_SRC_PLANNING_LIFTED_EFFECT_ATOM_INDEX_HPP_
@@ -102,14 +88,14 @@ public:
                                  urd::flat_vector<urd::index<formalism::Object>>& binding,
                                  Apply apply)
     {
-        const auto atoms = get_atoms(action, effect, binding);
-        if (!atoms)
+        const auto effect_atoms = atoms(action, effect, binding);
+        if (!effect_atoms)
         {
             apply();
             return;
         }
         const auto action_arity = binding.size();
-        for (const auto atom : std::ranges::subrange(atoms->first, atoms->second) | std::views::values)
+        for (const auto atom : std::ranges::subrange(effect_atoms->first, effect_atoms->second) | std::views::values)
         {
             binding.clear();
             for (const auto object : urd::resolve(atom, *m_repository).template get<urd::index<formalism::Object>>())
@@ -134,9 +120,8 @@ private:
 
     /// The atoms of the effect's predicate whose action binding is `binding`, as the entries of its row (an
     /// equal_range), or none if the effect has no predicate.
-    std::optional<std::pair<Atoms::const_iterator, Atoms::const_iterator>> get_atoms(formalism::ActionView<LiftedTag> action,
-                                                                                     formalism::ConditionalEffectView<LiftedTag> effect,
-                                                                                     std::span<const urd::index<formalism::Object>> binding);
+    std::optional<std::pair<Atoms::const_iterator, Atoms::const_iterator>>
+    atoms(formalism::ActionView<LiftedTag> action, formalism::ConditionalEffectView<LiftedTag> effect, std::span<const urd::index<formalism::Object>> binding);
 
     void rebuild(Groups& groups,
                  formalism::PredicateView<formalism::DerivedTag> effect_predicate,

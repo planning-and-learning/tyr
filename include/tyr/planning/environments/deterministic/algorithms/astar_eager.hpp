@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_ASTAR_EAGER_HPP_
 #define TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_ASTAR_EAGER_HPP_
@@ -21,6 +7,7 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_budget.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
+#include "tyr/planning/environments/deterministic/environment.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -59,54 +46,38 @@ struct Options
     Options() = default;
 };
 
+/// The search in `environment` (a deterministic one: an environment that exists fits its task, temporal ones included).
 template<TaskKind Kind>
-SearchResult<Kind> find_solution(Task<Kind>& task,
-                                 StateRepository<Kind>& state_repository,
-                                 AxiomEvaluator<Kind>& axiom_evaluator,
-                                 SuccessorGenerator<Kind>& successor_generator,
-                                 Heuristic<Kind>& heuristic,
-                                 const Options<Kind>& options = Options<Kind>());
+SearchResult<Kind> find_solution(Environment<DeterministicTag, Kind>& environment, Heuristic<Kind>& heuristic, const Options<Kind>& options = Options<Kind>());
 
-/// @brief Adapter that exposes A* eager search through the generic solver interface.
+/// @brief Adapter that exposes the search through the generic solver interface.
 template<TaskKind Kind>
 struct Solver
 {
-    TaskPtr<Kind> task;
-    StateRepositoryPtr<Kind> state_repository;
-    AxiomEvaluatorPtr<Kind> axiom_evaluator;
-    SuccessorGeneratorPtr<Kind> successor_generator;
+    std::shared_ptr<Environment<DeterministicTag, Kind>> environment;
     HeuristicPtr<Kind> heuristic;
     Options<Kind> options;
 
     OwnedNodeRecordView<Kind> normalize_start_node(std::optional<OwnedNodeRecordView<Kind>> start_node)
     {
-        if (!task)
-            throw std::invalid_argument("astar_eager::Solver::normalize_start_node(): task is required.");
-        if (!state_repository)
-            throw std::invalid_argument("astar_eager::Solver::normalize_start_node(): state repository is required.");
-        if (!axiom_evaluator)
-            throw std::invalid_argument("astar_eager::Solver::normalize_start_node(): axiom evaluator is required.");
+        if (!environment)
+            throw std::invalid_argument("astar_eager::Solver::normalize_start_node(): environment is required.");
         if (!start_node)
             start_node = options.start_node;
 
-        const auto node = tyr::planning::normalize_start_node(*task, *state_repository, *axiom_evaluator, start_node);
-        return OwnedNodeRecordView<Kind>(urd::resolve(node, *state_repository).pack(), state_repository.get());
+        auto& state_repository = *environment->state_repository();
+        const auto node = tyr::planning::normalize_start_node(*state_repository.task(), state_repository, *environment->axiom_evaluator(), start_node);
+        return OwnedNodeRecordView<Kind>(urd::resolve(node, state_repository).pack(), &state_repository);
     }
 
     SearchResult<Kind> solve()
     {
-        if (!task)
-            throw std::invalid_argument("astar_eager::Solver::solve(): task is required.");
-        if (!state_repository)
-            throw std::invalid_argument("astar_eager::Solver::solve(): state repository is required.");
-        if (!axiom_evaluator)
-            throw std::invalid_argument("astar_eager::Solver::solve(): axiom evaluator is required.");
-        if (!successor_generator)
-            throw std::invalid_argument("astar_eager::Solver::solve(): successor generator is required.");
+        if (!environment)
+            throw std::invalid_argument("astar_eager::Solver::solve(): environment is required.");
         if (!heuristic)
             throw std::invalid_argument("astar_eager::Solver::solve(): heuristic is required.");
 
-        return find_solution(*task, *state_repository, *axiom_evaluator, *successor_generator, *heuristic, options);
+        return find_solution(*environment, *heuristic, options);
     }
 };
 }

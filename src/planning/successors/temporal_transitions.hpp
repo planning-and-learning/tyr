@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_SRC_PLANNING_TEMPORAL_TRANSITIONS_HPP_
 #define TYR_SRC_PLANNING_TEMPORAL_TRANSITIONS_HPP_
@@ -160,7 +146,7 @@ void apply_timed_literals(TimedLiterals timed_literals,
             const auto literal = timed_literals[i].literal();
             if (literal.polarity() != polarity)
                 continue;
-            const auto fact = fdr.get_fact(literal.atom());
+            const auto fact = fdr.fact(literal.atom());
             const auto variable = fact.variable().index();
             happening.writes.push_back(static_cast<std::uint32_t>(variable.value));
             if (polarity)
@@ -361,10 +347,10 @@ private:
 template<TaskKind Kind, typename Evaluator, typename Make, typename Out>
 void timed_literal_transition(Evaluator& evaluator, const NodeBuilderView<Kind>& node, Make make, Out& out)
 {
-    const auto& task = *node.context().get_task();
+    const auto& task = *node.context().task();
     const auto source_state = node.state().unpack();
     const auto state_context = state_context_of(node, source_state);
-    const auto timed_literals = task.get_task().timed_literals();
+    const auto timed_literals = task.task().timed_literals();
     const auto label = urd::data<Transition>(TransitionKind::TIMED_LITERAL, {}, 0);
     const auto progress = state_context.temporal_storage().parts().til_progress;
     if (progress >= timed_literals.size())
@@ -378,7 +364,7 @@ void timed_literal_transition(Evaluator& evaluator, const NodeBuilderView<Kind>&
     temporal.time = timed_literals[begin].time();
     temporal.timed_literals = end - begin;
     const auto time_metric = minimizes_total_time(task);
-    auto& fdr = *task.get_fdr_context();
+    auto& fdr = *task.fdr_context();
 
     auto& distributions = evaluator.outcome_distributions;
     distributions.clear();

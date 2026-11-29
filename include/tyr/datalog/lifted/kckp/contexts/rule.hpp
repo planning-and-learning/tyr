@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_DATALOG_LIFTED_KCKP_CONTEXTS_RULE_HPP_
 #define TYR_DATALOG_LIFTED_KCKP_CONTEXTS_RULE_HPP_
@@ -166,7 +152,7 @@ struct RuleExecutionContext
 
     RuleExecutionContext(urd::index<formalism::Rule<LiftedTag>> rule, StratumExecutionContext<AP, TP, CP>& ctx) :
         m_ctx(&ctx),
-        m_in(get_cws_rule(ctx.in().program().engine().rules, rule)),
+        m_in(cws_rule(ctx.in().program().engine().rules, rule)),
         m_out(*ctx.out().program().engine().rules[static_cast<ygg::uint_t>(rule.value)])
     {
     }
@@ -183,8 +169,7 @@ struct RuleExecutionContext
             worker.iteration.clear();
     }
 
-    auto get_rule_worker_execution_context(std::size_t worker_index = 0)
-    { return RuleWorkerExecutionContext<AP, TP, CP>(*this, out().workers()[worker_index]); }
+    auto rule_worker_execution_context(std::size_t worker_index = 0) { return RuleWorkerExecutionContext<AP, TP, CP>(*this, out().workers()[worker_index]); }
 
     [[nodiscard]] const auto& in() const noexcept { return m_in; }
 
@@ -200,7 +185,7 @@ struct RuleExecutionContext
 
 private:
     /// Every rule a stratum schedules has a const workspace.
-    static const ConstRuleWorkspace<LiftedTag>& get_cws_rule(const auto& cws_rules, urd::index<formalism::Rule<LiftedTag>> rule) noexcept
+    static const ConstRuleWorkspace<LiftedTag>& cws_rule(const auto& cws_rules, urd::index<formalism::Rule<LiftedTag>> rule) noexcept
     {
         const auto& cws_rule = cws_rules[static_cast<ygg::uint_t>(rule.value)];
         URD_ASSUME(cws_rule.has_value());

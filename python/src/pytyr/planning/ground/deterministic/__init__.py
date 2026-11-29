@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 """The deterministic environment on ground tasks.
 
 One successor state per transition: what nature does not touch. Its plans are sequences of labeled nodes, and its
@@ -9,6 +9,7 @@ submodules are the search algorithms.
 # Import all classes for better IDE support
 
 from pytyr._pytyr.planning.ground.deterministic import (
+    Environment as Environment,
     LabeledNode as LabeledNode,
     LabeledNodeBuilder as LabeledNodeBuilder,
     LabeledNodeBuilderView as LabeledNodeBuilderView,
@@ -26,15 +27,7 @@ from pytyr._pytyr.planning.ground.deterministic import (
     PlanIndex as PlanIndex,
     PlanRecordView as PlanRecordView,
     SearchResult as SearchResult,
-    SuccessorState as SuccessorState,
-    extend_successor as extend_successor,
-    find_successor as find_successor,
-    for_each_successor as for_each_successor,
-    generate_successor as generate_successor,
-    get_successors as get_successors,
-    register_successor as register_successor,
-    require as require,
-    successor_node as successor_node,
+    SuccessorBuilder as SuccessorBuilder,
 )
 from pytyr.planning.ground.deterministic import (
     astar_eager as astar_eager,

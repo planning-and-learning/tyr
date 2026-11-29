@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 """Build the gripper domain and a task over it programmatically with pytyr's builders, then ground the task.
 
 A builder is a record being built: its fields take keys, views or other builders, so a whole domain is written as
@@ -134,7 +134,7 @@ def goal(
     repository: tyr.Repository, fdr_context: tyr.FDRContext, *atoms: tyr.AtomGroundFluentBuilder
 ) -> tyr.ConjunctiveConditionGroundBuilder:
     """The conjunction of fluent ground atoms, as FDR facts: the FDR context gives each atom its binary variable."""
-    facts = [fdr_context.get_fact(repository.insert(atom)[0]) for atom in atoms]
+    facts = [fdr_context.fact(repository.insert(atom)[0]) for atom in atoms]
     return tyr.ConjunctiveConditionGroundBuilder(
         positive_facts=[tyr.FDRFactFluentBuilder(variable=fact.variable(), value=fact.value()) for fact in facts]
     )
@@ -250,7 +250,7 @@ def build_gripper() -> tyr.LiftedPlanningTask:
 def main() -> None:
     """Build the gripper task, instantiate its ground task and print it."""
     result = Task(build_gripper()).instantiate_ground_task(ExecutionContext(1), GroundTaskInstantiationOptions())
-    print(result.task.get_formalism_task().get_task())
+    print(result.task.formalism_task().task())
 
 
 if __name__ == "__main__":

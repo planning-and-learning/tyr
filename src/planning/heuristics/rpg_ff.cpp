@@ -1,22 +1,9 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/planning/heuristics/rpg_ff.hpp"
 
+#include "../task_features.hpp"
 #include "ground/rpg.hpp"
 #include "lifted/rpg.hpp"
 #include "rpg.hpp"
@@ -75,7 +62,7 @@ struct FFRPGHeuristic<Kind, V>::Impl :
                     markings.clear();
             });
 
-        if (const auto& goal = this->workspace().tp.get_goal())
+        if (const auto& goal = this->workspace().tp.goal())
         {
             for (const auto literal : goal->template literals<formalism::FluentTag>())
             {
@@ -87,7 +74,7 @@ struct FFRPGHeuristic<Kind, V>::Impl :
         return static_cast<ygg::float_t>(m_relaxed_plan.size());
     }
 
-    [[nodiscard]] const auto& get_relaxed_plan() const noexcept { return m_relaxed_plan; }
+    [[nodiscard]] const auto& relaxed_plan() const noexcept { return m_relaxed_plan; }
 
 private:
     /// One marking per predicate of each mutable kind: the fluent atoms and the derived ones (projections of split rules).
@@ -118,7 +105,7 @@ private:
 
     void extract_relaxed_plan(const datalog::WitnessAnnotation<Kind>& witness)
     {
-        if (const auto action_binding = this->get_action_binding(witness))
+        if (const auto action_binding = this->action_binding(witness))
             m_relaxed_plan.insert(*action_binding);
 
         this->for_each_witness_precondition(witness, [&](const auto precondition) { extract_relaxed_plan(precondition); });
@@ -135,7 +122,7 @@ private:
 
 template<TaskKind Kind, typename V>
 FFRPGHeuristic<Kind, V>::FFRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode) :
-    m_impl(std::make_unique<Impl>(std::move(task), std::move(execution_context), cost_mode))
+    m_impl(std::make_unique<Impl>(non_temporal(std::move(task), "FFRPGHeuristic"), std::move(execution_context), cost_mode))
 {
 }
 
@@ -170,8 +157,8 @@ HeuristicPtr<Kind, V> FFRPGHeuristic<Kind, V>::make_worker(ygg::ExecutionContext
 { return HeuristicPtr<Kind, V>(new FFRPGHeuristic(std::make_unique<Impl>(*m_impl, std::move(execution_context)))); }
 
 template<TaskKind Kind, typename V>
-const urd::Store<urd::set<formalism::ActionRowView>>* FFRPGHeuristic<Kind, V>::get_relaxed_plan() const
-{ return &m_impl->get_relaxed_plan(); }
+const urd::Store<urd::set<formalism::ActionRowView>>* FFRPGHeuristic<Kind, V>::relaxed_plan() const
+{ return &m_impl->relaxed_plan(); }
 
 template<TaskKind Kind, typename V>
 void FFRPGHeuristic<Kind, V>::print_summary(size_t verbosity) const

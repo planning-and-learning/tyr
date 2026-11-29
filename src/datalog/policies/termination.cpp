@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/datalog/policies/termination.hpp"
 
@@ -62,7 +48,7 @@ bool TerminationPolicy<AggregationFunction>::should_terminate(const FactSets& fa
 
 template<typename AggregationFunction>
 template<TaskKind Kind>
-Cost TerminationPolicy<AggregationFunction>::get_total_cost(const FactSets&, const PredicateAnnotations<Kind>& annotations) const
+Cost TerminationPolicy<AggregationFunction>::total_cost(const FactSets&, const PredicateAnnotations<Kind>& annotations) const
 {
     if (!goals)
         return AggregationFunction::identity();
@@ -78,12 +64,12 @@ Cost TerminationPolicy<AggregationFunction>::get_total_cost(const FactSets&, con
                     return;
                 const auto* annotation = annotations.find(literal.atom().row().index());
                 assert(annotation);
-                if (!annotation || get_cost(*annotation) == std::numeric_limits<Cost>::max())
+                if (!annotation || cost(*annotation) == std::numeric_limits<Cost>::max())
                 {
                     reachable = false;
                     return;
                 }
-                total = agg(total, get_cost(*annotation));
+                total = agg(total, cost(*annotation));
             }
         });
 
@@ -104,9 +90,9 @@ void TerminationPolicy<AggregationFunction>::clear() noexcept
 
 template class TerminationPolicy<SumAggregation>;
 template class TerminationPolicy<MaxAggregation>;
-template Cost TerminationPolicy<SumAggregation>::get_total_cost(const FactSets&, const PredicateAnnotations<GroundTag>&) const;
-template Cost TerminationPolicy<SumAggregation>::get_total_cost(const FactSets&, const PredicateAnnotations<LiftedTag>&) const;
-template Cost TerminationPolicy<MaxAggregation>::get_total_cost(const FactSets&, const PredicateAnnotations<GroundTag>&) const;
-template Cost TerminationPolicy<MaxAggregation>::get_total_cost(const FactSets&, const PredicateAnnotations<LiftedTag>&) const;
+template Cost TerminationPolicy<SumAggregation>::total_cost(const FactSets&, const PredicateAnnotations<GroundTag>&) const;
+template Cost TerminationPolicy<SumAggregation>::total_cost(const FactSets&, const PredicateAnnotations<LiftedTag>&) const;
+template Cost TerminationPolicy<MaxAggregation>::total_cost(const FactSets&, const PredicateAnnotations<GroundTag>&) const;
+template Cost TerminationPolicy<MaxAggregation>::total_cost(const FactSets&, const PredicateAnnotations<LiftedTag>&) const;
 
 }

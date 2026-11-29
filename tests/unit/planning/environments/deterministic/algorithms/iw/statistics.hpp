@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_TESTS_UNIT_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_IW_STATISTICS_HPP_
 #define TYR_TESTS_UNIT_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_IW_STATISTICS_HPP_
@@ -87,11 +73,7 @@ template<TaskKind Kind>
 void check_expectation(const IwExpectation& expectation, const IwCase& test_case)
 {
     auto context = create_search_context<Kind>(test_case.domain_file, test_case.task_file);
-    auto brfs_solver = tyr::planning::brfs::Solver<Kind> { context.task,
-                                                           context.state_repository,
-                                                           context.axiom_evaluator,
-                                                           context.successor_generator,
-                                                           tyr::planning::brfs::Options<Kind> {} };
+    auto brfs_solver = tyr::planning::brfs::Solver<Kind> { context.environment, tyr::planning::brfs::Options<Kind> {} };
     brfs_solver.options.event_handler = tyr::planning::brfs::DefaultEventHandler<Kind>::create();
 
     auto options = tyr::planning::iw::Options<Kind> {};
@@ -100,7 +82,7 @@ void check_expectation(const IwExpectation& expectation, const IwCase& test_case
 
     const auto result = tyr::planning::iw::find_solution(brfs_solver, test_case.max_arity, options);
 
-    const auto solution_arity = event_handler->get_statistics().get_solution_arity();
+    const auto solution_arity = event_handler->statistics().solution_arity();
     if (result.status == tyr::planning::SearchStatus::SOLVED)
     {
         EXPECT_TRUE(solution_arity);

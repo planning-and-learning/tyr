@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/planning/environments/deterministic/algorithms/iw.hpp"
 
@@ -83,14 +69,13 @@ PruningStrategyPtr<Kind> make_pruning_strategy(ygg::uint_t arity, PruningStrateg
 template<TaskKind Kind>
 SearchResult<Kind> find_solution(brfs::Solver<Kind>& brfs_solver, ygg::uint_t max_arity, const Options<Kind>& options)
 {
-    if (!brfs_solver.task)
-        throw std::invalid_argument("iw::find_solution(...): BRFS task is required.");
-    if (!brfs_solver.state_repository)
-        throw std::invalid_argument("iw::find_solution(...): BRFS state repository is required.");
-    if (!brfs_solver.axiom_evaluator)
-        throw std::invalid_argument("iw::find_solution(...): BRFS axiom evaluator is required.");
-    if (!brfs_solver.successor_generator)
-        throw std::invalid_argument("iw::find_solution(...): BRFS successor generator is required.");
+    if (!brfs_solver.environment)
+        throw std::invalid_argument("iw::find_solution(...): BRFS environment is required.");
+    // ponytail: novelty reads a state's atoms, not its temporal part (open actions, their network), so it would prune
+    // states that differ only there; temporal tasks join when novelty covers the temporal part.
+    if (brfs_solver.environment->successor_generator()->features().temporal)
+        throw std::invalid_argument("iw::find_solution(...): the task is temporal (a durative action or a timed initial literal), whose states novelty "
+                                    "does not tell apart (it reads their atoms, not their open actions).");
     if (max_arity > MaxArity)
         throw std::invalid_argument("iw::find_solution(...): max_arity exceeds iw::MaxArity.");
 

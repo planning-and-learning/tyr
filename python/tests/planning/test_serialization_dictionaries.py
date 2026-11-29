@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 import gc
 import json
@@ -66,7 +66,7 @@ def test_default_fields_need_no_live_entity() -> None:
 def test_field_enum_selection_validates_the_native_type_before_registration() -> None:
     parser = formalism.Parser(DOMAIN, ParserOptions())
     task = parser.parse_task(PROBLEM, ParserOptions())
-    (atom,) = task.get_task().static_atoms()
+    (atom,) = task.task().static_atoms()
     dictionaries = Dictionaries()
     with pytest.raises(TypeError):
         dictionaries.register_table(formalism.RowPredicateStatic, "bindings", "b", fields="relation")
@@ -99,7 +99,7 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
         evaluator = ground.AxiomEvaluator(task, execution)
         generator = ground.SuccessorGenerator(task, execution)
         result = ground.deterministic.brfs.find_solution(
-            task, repository, evaluator, generator, ground.deterministic.brfs.Options()
+            ground.deterministic.Environment(generator, repository, evaluator), ground.deterministic.brfs.Options()
         )
         state_type = ground.StateBuilderView
         node_type = ground.NodeBuilderView
@@ -108,7 +108,7 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
         evaluator = lifted.AxiomEvaluator(task, execution)
         generator = lifted.SuccessorGenerator(task, execution)
         result = lifted.deterministic.brfs.find_solution(
-            task, repository, evaluator, generator, lifted.deterministic.brfs.Options()
+            lifted.deterministic.Environment(generator, repository, evaluator), lifted.deterministic.brfs.Options()
         )
         state_type = lifted.StateBuilderView
         node_type = lifted.NodeBuilderView
@@ -124,10 +124,11 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     dictionaries = Dictionaries()
     dictionaries.register_table(state_type, "visited", "s")
     dictionaries.register_table(node_type, "nodes", "v")
+    module = ground if backend == "ground" else lifted
+    dictionaries.register_table(module.Transition, "transitions", "t")
     dictionaries.register_table(formalism.RowActionLifted, "actions", "a")
     dictionaries.register_table(formalism.ActionLifted, "action_schemas", "A", fields=["name"])
     # A state is serialized by its fields, the references to its storages, each in a table of its own.
-    module = ground if backend == "ground" else lifted
     dictionaries.register_table(module.FactStorageBuilderView, "fact_storages", "F")
     dictionaries.register_table(module.AtomStorageBuilderView, "atom_storages", "p")
     dictionaries.register_table(module.NumericStorageBuilderView, "numeric_storages", "n")
@@ -142,10 +143,11 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     assert [atom.predicate().name() for atom in step.node().state().unpack().fluent_atoms()] == ["done"]
     assert dictionaries.serialize(step.node()) == "v1"
     label = step.label()
-    assert isinstance(label, formalism.RowActionLifted)
-    assert dictionaries.serialize(label) == "a0"
+    # A plan's label is its transition: its kind, its action binding (a row) and the open action it ends.
+    assert dictionaries.serialize(label) == "t0"
+    assert dictionaries.table(module.Transition) == [{"kind": "apply", "binding": "a0", "open": 0}]
     assert dictionaries.table(formalism.RowActionLifted) == [{"relation": "A0", "values": []}]
-    assert dictionaries.table(formalism.ActionLifted) == [{"name": label.relation().name()}]
+    assert dictionaries.table(formalism.ActionLifted) == [{"name": "finish"}]
     assert list(formalism.RowActionLifted.Fields.__members__) == list(
         _rows(dictionaries.table(formalism.RowActionLifted))[0]
     )
@@ -177,7 +179,7 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
 def test_registration_errors_and_explicit_native_text() -> None:
     parser = formalism.Parser(DOMAIN, ParserOptions())
     task = lifted.Task(parser.parse_task(PROBLEM, ParserOptions()))
-    term = next(iter(task.get_task().static_fterm_values())).fterm()
+    term = next(iter(task.task().static_fterm_values())).fterm()
     dictionaries = Dictionaries()
     with pytest.raises(ValueError, match="prefix must end in a non-digit"):
         dictionaries.register_table(formalism.FunctionTermGroundStatic, "terms", "t0")
@@ -200,7 +202,7 @@ def test_registration_errors_and_explicit_native_text() -> None:
 def test_unregistered_entities_name_the_missing_type_and_invalidate_registry(nested: bool) -> None:
     parser = formalism.Parser(DOMAIN, ParserOptions())
     task = parser.parse_task(PROBLEM, ParserOptions())
-    term = next(iter(task.get_task().static_fterm_values())).fterm()
+    term = next(iter(task.task().static_fterm_values())).fterm()
     dictionaries = Dictionaries()
     if nested:
         dictionaries.register_table(formalism.FunctionTermGroundStatic, "terms", "t")
@@ -224,7 +226,7 @@ def test_task_field_selection_limits_collected_descendants(fields: list[str]) ->
     dictionaries.register_table(formalism.PredicateStatic, "predicates", "p")
     dictionaries.register_table(formalism.AtomGroundFluent, "fluent_atoms", "f")
 
-    assert dictionaries.serialize(task.get_task()) == "t0"
+    assert dictionaries.serialize(task.task()) == "t0"
     (row,) = _rows(dictionaries.table(formalism.TaskLifted))
     if fields == []:
         assert row == {}
@@ -243,9 +245,9 @@ def test_task_field_selection_limits_collected_descendants(fields: list[str]) ->
 def test_projected_binding_collects_only_selected_output_fields(fields: list[str] | None) -> None:
     parser = formalism.Parser(str(TASKS / "bindings/domain.pddl"), ParserOptions())
     task = parser.parse_task(str(TASKS / "bindings/binding-1.pddl"), ParserOptions())
-    (action,) = parser.get_domain().get_domain().actions()
-    (item,) = task.get_task().objects()
-    binding = task.get_repository().insert(formalism.RowActionLiftedData(action.index(), [item.index().value]))[0]
+    (action,) = parser.domain().domain().actions()
+    (item,) = task.task().objects()
+    binding = task.repository().insert(formalism.RowActionLiftedData(action.index(), [item.index().value]))[0]
     calls: list[formalism.RowActionLifted] = []
     payload: dict[str, object] = {
         "scalars": [None, True, False, -(2**63), 2**63 - 1, 2**64 - 1, 1.25],
@@ -253,7 +255,7 @@ def test_projected_binding_collects_only_selected_output_fields(fields: list[str
     }
 
     # A row holds its objects' indices: the projection hands out the task's objects of them, serialized as references.
-    objects = {obj.index().value: obj for obj in task.get_task().objects()}
+    objects = {obj.index().value: obj for obj in task.task().objects()}
 
     def project(value: formalism.RowActionLifted) -> dict[str, object]:
         calls.append(value)
@@ -387,7 +389,7 @@ def test_serialize_time_per_call_does_not_grow_with_the_tables() -> None:
     )
     parser = formalism.Parser(domain, None, ParserOptions())
     task = parser.parse_task(problem, None, ParserOptions())
-    atoms = list(task.get_task().static_atoms())
+    atoms = list(task.task().static_atoms())
     assert len(atoms) >= count * (count - 1)
     holder = _Holder(Dictionaries())
     dictionaries = holder.dictionaries

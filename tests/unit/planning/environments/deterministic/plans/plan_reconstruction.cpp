@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "planning/environments/deterministic/successors/successor_compositions.hpp"
 #include "planning/parser.hpp"
@@ -40,7 +26,7 @@
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 #include "tyr/planning/environments/deterministic/plans/plans.hpp"
-#include "tyr/planning/environments/deterministic/successors/successors.hpp"
+#include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/heuristics/blind.hpp"
 #include "tyr/planning/nodes/node_concepts.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
@@ -114,7 +100,7 @@ public:
     void on_expand_node(const tyr::planning::NodeBuilderView<Kind>&) override { m_statistics->increment_num_expanded(); }
 
     void on_generate_transition(const tyr::planning::NodeBuilderView<Kind>&,
-                                tyr::planning::ActionBindingView<Kind>,
+                                const tyr::planning::TransitionLabel<Kind>&,
                                 const tyr::planning::NodeBuilderView<Kind>&,
                                 tyr::planning::TransitionOutcome outcome) override
     {
@@ -198,7 +184,7 @@ public:
     void on_expand_node(const tyr::planning::NodeBuilderView<Kind>&) override { m_statistics->increment_num_expanded(); }
 
     void on_generate_transition(const tyr::planning::NodeBuilderView<Kind>&,
-                                tyr::planning::ActionBindingView<Kind>,
+                                const tyr::planning::TransitionLabel<Kind>&,
                                 const tyr::planning::NodeBuilderView<Kind>&,
                                 tyr::planning::TransitionOutcome outcome) override
     {
@@ -355,7 +341,7 @@ public:
     { m_guard->access(m_worker, tyr::tests::built_state(node)); }
 
     void on_generate_transition(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& source,
-                                tyr::planning::ActionBindingView<Kind>,
+                                const tyr::planning::TransitionLabel<Kind>&,
                                 const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& target,
                                 tyr::planning::TransitionOutcome outcome) override
     {
@@ -444,7 +430,7 @@ public:
     }
 
     void on_generate_transition(const tyr::planning::NodeBuilderView<Kind>&,
-                                tyr::planning::ActionBindingView<Kind>,
+                                const tyr::planning::TransitionLabel<Kind>&,
                                 const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& successor,
                                 tyr::planning::TransitionOutcome outcome) override
     {
@@ -550,8 +536,9 @@ public:
     { return std::make_unique<ThrowingAStarWorkerEventHandler<Kind>>(); }
 };
 
+/// The search node at `index`, created on demand.
 template<typename SearchNode>
-SearchNode& get_or_create_search_node(ygg::uint_t index, urd::Store<urd::sequence<SearchNode>, urd::stable_refs>& search_nodes, const SearchNode& default_node)
+SearchNode& search_node(ygg::uint_t index, urd::Store<urd::sequence<SearchNode>, urd::stable_refs>& search_nodes, const SearchNode& default_node)
 {
     while (search_nodes.size() <= index)
         search_nodes.push_back(default_node);
@@ -563,7 +550,7 @@ tyr::planning::SharedStateBuilderView<Kind> copy_state(const std::type_identity_
                                                        tyr::planning::StateRepository<Kind>& destination,
                                                        tyr::planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
-    auto builder = ::tyr::planning::get_state_builder(destination);
+    auto builder = ::tyr::planning::state_builder(destination);
     builder->assign_unextended_part(source);
     tyr::tests::register_state(destination, axiom_evaluator, *builder);
     return ::tyr::planning::share(destination, std::move(builder));
@@ -577,7 +564,7 @@ auto find_successor(const tyr::tests::OwnedLabeledNodeBuilderViewList<Kind>& suc
     return std::ranges::find_if(successors,
                                 [&](const auto& successor)
                                 {
-                                    return urd::interned_view(successor.label()).relation().name().str() == action
+                                    return tyr::tests::label_binding(successor.label()).relation().name().str() == action
                                            && (!excluded_state || tyr::tests::built_state(successor.node()).pack().index() != *excluded_state);
                                 });
 }
@@ -590,14 +577,14 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
     auto plan = std::optional<tyr::planning::OwnedPlanBuilderView<tyr::planning::DeterministicTag, Kind>> {};
     {
         auto execution = ygg::ExecutionContext::create(1);
-        auto axioms = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution);
+        auto axioms = tyr::planning::AxiomEvaluator<Kind>::create(task, execution);
         auto repository = tyr::planning::StateRepository<Kind>::create(task);
-        auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution);
+        auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution);
         retained_repository = repository;
         const auto initial = tyr::tests::owned_initial_node(*repository, *axioms).pack();
         const auto start = urd::data<tyr::planning::Node<Kind>>(initial.state, 11);
         const auto empty = tyr::planning::OwnedPlanBuilderView<tyr::planning::DeterministicTag, Kind>(
-            tyr::planning::replay_plan<Kind>(start, {}, *generator, *repository, *axioms),
+            tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start, {}),
             repository.get());
         EXPECT_TRUE(empty.empty());
         EXPECT_TRUE(urd::EqualTo<> {}(urd::pack(empty.start_node()), start));
@@ -615,14 +602,14 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
             node = tyr::tests::get_successor_node(*generator, node, actions.back(), *repository, *axioms);
         }
         const auto states_before_replay = ::tyr::planning::num_states(*repository);
-        plan.emplace(tyr::planning::replay_plan<Kind>(start, actions, *generator, *repository, *axioms), repository.get());
+        plan.emplace(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start, actions), repository.get());
         EXPECT_EQ(::tyr::planning::num_states(*repository), states_before_replay);
     }
     ASSERT_TRUE(plan);
     ASSERT_EQ(plan->length(), 2);
     EXPECT_EQ(plan->start_node().metric(), 11);
-    EXPECT_EQ(urd::interned_view(plan->labeled_succ_nodes()[0].label()).relation().name().str(), "first");
-    EXPECT_EQ(urd::interned_view(plan->labeled_succ_nodes()[1].label()).relation().name().str(), "second");
+    EXPECT_EQ(tyr::tests::label_binding(plan->labeled_succ_nodes()[0].label()).relation().name().str(), "first");
+    EXPECT_EQ(tyr::tests::label_binding(plan->labeled_succ_nodes()[1].label()).relation().name().str(), "second");
     EXPECT_EQ(plan->labeled_succ_nodes()[0].node().metric(), 14);
     EXPECT_EQ(plan->labeled_succ_nodes()[1].node().metric(), 21);
     EXPECT_EQ(plan->cost(), 21);
@@ -636,9 +623,9 @@ template<TaskKind Kind>
 void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
 
     const auto start = tyr::tests::owned_initial_node(*repository, *axiom_evaluator);
     const auto successors = tyr::tests::get_labeled_successor_nodes(*generator, start, {}, *repository, *axiom_evaluator);
@@ -649,21 +636,19 @@ void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
     const auto final_node = tyr::tests::node_of_state<Kind>(tyr::tests::built_state(selected->node()), g_value);
     const auto default_node = SequentialSearchNode<Kind> { std::numeric_limits<ygg::float_t>::infinity(), urd::index<tyr::planning::State<Kind>>() };
     auto search_nodes = urd::Store<urd::sequence<SequentialSearchNode<Kind>>, urd::stable_refs> {};
-    get_or_create_search_node(static_cast<ygg::uint_t>(tyr::tests::built_state(start).pack().index().value), search_nodes, default_node) =
+    search_node(static_cast<ygg::uint_t>(tyr::tests::built_state(start).pack().index().value), search_nodes, default_node) =
         SequentialSearchNode<Kind> { start.metric(), urd::index<tyr::planning::State<Kind>>() };
-    auto& final_search_node =
-        get_or_create_search_node(static_cast<ygg::uint_t>(tyr::tests::built_state(final_node).pack().index().value), search_nodes, default_node);
+    auto& final_search_node = search_node(static_cast<ygg::uint_t>(tyr::tests::built_state(final_node).pack().index().value), search_nodes, default_node);
     final_search_node = SequentialSearchNode<Kind> { g_value, tyr::tests::built_state(start).pack().index() };
 
     const auto num_states = ::tyr::planning::num_states(*repository);
     const auto plan = tyr::planning::OwnedPlanBuilderView<tyr::planning::DeterministicTag, Kind>(
-        tyr::planning::PlanReconstructionPolicy<tyr::planning::SequentialSearch>::extract_total_ordered_plan(final_search_node,
-                                                                                                             final_node.pack(),
-                                                                                                             search_nodes,
-                                                                                                             *repository,
-                                                                                                             *axiom_evaluator,
-                                                                                                             *generator,
-                                                                                                             CostMode::GENERAL),
+        tyr::planning::PlanReconstructionPolicy<tyr::planning::SequentialSearch>::extract_total_ordered_plan(
+            *tyr::tests::deterministic_environment(generator, repository, axiom_evaluator),
+            final_search_node,
+            final_node.pack(),
+            search_nodes,
+            CostMode::GENERAL),
         repository.get());
 
     ASSERT_EQ(plan.length(), 1);
@@ -678,9 +663,9 @@ template<TaskKind Kind>
 void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto caller_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto caller_generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto caller_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     auto plan = std::optional<tyr::planning::OwnedPlanBuilderView<tyr::planning::DeterministicTag, Kind>> {};
     auto first_repository = std::weak_ptr<tyr::planning::StateRepository<Kind>> {};
     auto second_repository = std::weak_ptr<tyr::planning::StateRepository<Kind>> {};
@@ -719,16 +704,17 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
         const auto default_node = ParallelSearchNode<Kind> { std::numeric_limits<ygg::float_t>::infinity(), no_parent };
         auto first_search_nodes = urd::Store<urd::sequence<ParallelSearchNode<Kind>>, urd::stable_refs> {};
         auto second_search_nodes = urd::Store<urd::sequence<ParallelSearchNode<Kind>>, urd::stable_refs> {};
-        get_or_create_search_node(static_cast<ygg::uint_t>(root.state.value), first_search_nodes, default_node) =
-            ParallelSearchNode<Kind> { start.metric(), no_parent };
-        get_or_create_search_node(static_cast<ygg::uint_t>(final.state.value), first_search_nodes, default_node) =
-            ParallelSearchNode<Kind> { final_g_value, middle_index };
-        get_or_create_search_node(static_cast<ygg::uint_t>(middle_index.state.value), second_search_nodes, default_node) =
-            ParallelSearchNode<Kind> { middle_g_value, root };
+        search_node(static_cast<ygg::uint_t>(root.state.value), first_search_nodes, default_node) = ParallelSearchNode<Kind> { start.metric(), no_parent };
+        search_node(static_cast<ygg::uint_t>(final.state.value), first_search_nodes, default_node) = ParallelSearchNode<Kind> { final_g_value, middle_index };
+        search_node(static_cast<ygg::uint_t>(middle_index.state.value), second_search_nodes, default_node) = ParallelSearchNode<Kind> { middle_g_value, root };
 
+        auto first_environment =
+            tyr::planning::Environment<tyr::planning::DeterministicTag, Kind>(first_generator, first_repository_owner, first_axiom_evaluator);
+        auto second_environment =
+            tyr::planning::Environment<tyr::planning::DeterministicTag, Kind>(second_generator, second_repository_owner, second_axiom_evaluator);
         const auto workers = urd::Store<urd::sequence<tyr::planning::WorkerSearchSpaceView<Kind, ParallelSearchNode<Kind>>>> {
-            { *first_repository_owner, *first_axiom_evaluator, *first_generator, first_search_nodes },
-            { *second_repository_owner, *second_axiom_evaluator, *second_generator, second_search_nodes },
+            { first_environment, first_search_nodes },
+            { second_environment, second_search_nodes },
         };
         EXPECT_EQ(::tyr::planning::num_states(*caller_repository), 0);
         plan.emplace(tyr::planning::PlanReconstructionPolicy<tyr::planning::ParallelSearch>::extract_total_ordered_plan(
@@ -747,8 +733,8 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_EQ(&plan->start_node().context(), caller_repository.get());
     EXPECT_EQ(&plan->labeled_succ_nodes()[0].node().context(), caller_repository.get());
     EXPECT_EQ(&plan->labeled_succ_nodes()[1].node().context(), caller_repository.get());
-    EXPECT_EQ(urd::interned_view(plan->labeled_succ_nodes()[0].label()).relation().name().str(), "pick");
-    EXPECT_EQ(urd::interned_view(plan->labeled_succ_nodes()[1].label()).relation().name().str(), "move");
+    EXPECT_EQ(tyr::tests::label_binding(plan->labeled_succ_nodes()[0].label()).relation().name().str(), "pick");
+    EXPECT_EQ(tyr::tests::label_binding(plan->labeled_succ_nodes()[1].label()).relation().name().str(), "move");
 }
 
 template<TaskKind Kind>
@@ -762,15 +748,16 @@ template<TaskKind Kind>
 void expect_parallel_lazy_gbfs(const tyr::planning::TaskPtr<Kind>& task, RepositoryMode state_repository_mode)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = make_repository(task, state_repository_mode);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
 
     auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
     options.num_search_workers = 2;
 
-    const auto result = tyr::planning::gbfs_lazy::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options);
+    const auto result =
+        tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options);
 
     ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
     ASSERT_TRUE(result.plan);
@@ -781,7 +768,7 @@ void expect_parallel_lazy_gbfs(const tyr::planning::TaskPtr<Kind>& task, Reposit
     {
         const auto state = tyr::tests::built_state(node);
         EXPECT_EQ(&state.context(), repository.get());
-        EXPECT_EQ(::tyr::planning::share(*repository, ::tyr::planning::get_registered_state(*repository, state.pack().index())).pack(), state.pack());
+        EXPECT_EQ(::tyr::planning::share(*repository, ::tyr::planning::registered_state(*repository, state.pack().index())).pack(), state.pack());
     };
     expect_caller_state(result.plan.value().start_node());
     for (const auto& successor : result.plan.value().labeled_succ_nodes())
@@ -792,59 +779,69 @@ void expect_parallel_lazy_gbfs(const tyr::planning::TaskPtr<Kind>& task, Reposit
     EXPECT_TRUE(goal.is_dynamic_goal_satisfied(tyr::tests::built_state(result.plan.value().start_node()), result.goal_node.value().state().unpack()));
 
     options.num_search_workers = 0;
-    EXPECT_THROW(tyr::planning::gbfs_lazy::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options), std::invalid_argument);
+    EXPECT_THROW(tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options),
+                 std::invalid_argument);
 
     if constexpr (std::numeric_limits<size_t>::max() > std::numeric_limits<ygg::uint_t>::max())
     {
         options.num_search_workers = static_cast<size_t>(std::numeric_limits<ygg::uint_t>::max()) + 1;
-        EXPECT_THROW(tyr::planning::gbfs_lazy::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options), std::invalid_argument);
+        EXPECT_THROW(
+            tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options),
+            std::invalid_argument);
     }
 
     options.num_search_workers = 2;
     options.pruning_strategy = tyr::planning::PruningStrategy<Kind>::create();
-    EXPECT_EQ(tyr::planning::gbfs_lazy::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options).status,
-              tyr::planning::SearchStatus::SOLVED);
+    EXPECT_EQ(
+        tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options).status,
+        tyr::planning::SearchStatus::SOLVED);
 
     options.pruning_strategy = nullptr;
     options.goal_strategy = tyr::planning::ConjunctiveGoalStrategy<Kind>::create(*task);
-    EXPECT_EQ(tyr::planning::gbfs_lazy::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options).status,
-              tyr::planning::SearchStatus::SOLVED);
+    EXPECT_EQ(
+        tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options).status,
+        tyr::planning::SearchStatus::SOLVED);
 
     options.goal_strategy = nullptr;
     options.pruning_strategy = std::make_shared<UnsupportedParallelPruningStrategy<Kind>>();
-    EXPECT_THROW(tyr::planning::gbfs_lazy::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options), std::invalid_argument);
+    EXPECT_THROW(tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options),
+                 std::invalid_argument);
 
     options.pruning_strategy = nullptr;
     options.goal_strategy = std::make_shared<UnsupportedParallelGoalStrategy<Kind>>();
-    EXPECT_THROW(tyr::planning::gbfs_lazy::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options), std::invalid_argument);
+    EXPECT_THROW(tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options),
+                 std::invalid_argument);
 
     options.goal_strategy = nullptr;
     options.search_budget.max_num_states = 0;
-    EXPECT_EQ(tyr::planning::gbfs_lazy::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options).status,
-              tyr::planning::SearchStatus::OUT_OF_STATES);
+    EXPECT_EQ(
+        tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options).status,
+        tyr::planning::SearchStatus::OUT_OF_STATES);
 
     options.search_budget.max_num_states = 1;
-    EXPECT_EQ(tyr::planning::gbfs_lazy::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options).status,
-              tyr::planning::SearchStatus::OUT_OF_STATES);
+    EXPECT_EQ(
+        tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options).status,
+        tyr::planning::SearchStatus::OUT_OF_STATES);
 
     options.search_budget.max_num_states = std::nullopt;
     options.search_budget.max_time = std::chrono::steady_clock::duration::zero();
-    EXPECT_EQ(tyr::planning::gbfs_lazy::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options).status,
-              tyr::planning::SearchStatus::OUT_OF_TIME);
+    EXPECT_EQ(
+        tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options).status,
+        tyr::planning::SearchStatus::OUT_OF_TIME);
 }
 
 template<TaskKind Kind>
 void expect_parallel_brfs(const tyr::planning::TaskPtr<Kind>& task, RepositoryMode state_repository_mode)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = make_repository(task, state_repository_mode);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
 
     auto options = tyr::planning::brfs::Options<Kind> {};
     options.num_search_workers = 2;
 
-    const auto result = tyr::planning::brfs::find_solution(*task, *repository, *axiom_evaluator, *generator, options);
+    const auto result = tyr::planning::brfs::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), options);
 
     ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
     ASSERT_TRUE(result.plan);
@@ -861,41 +858,45 @@ void expect_parallel_brfs(const tyr::planning::TaskPtr<Kind>& task, RepositoryMo
     auto state_storage_memory_usage = size_t { 0 };
     for (const auto& statistics : result.worker_statistics)
     {
-        num_registered_states += statistics.get_num_registered_states();
-        state_storage_memory_usage += statistics.get_state_storage_memory_usage();
+        num_registered_states += statistics.num_registered_states();
+        state_storage_memory_usage += statistics.state_storage_memory_usage();
     }
-    EXPECT_EQ(num_registered_states, result.statistics.get_num_registered_states());
-    EXPECT_EQ(state_storage_memory_usage, result.statistics.get_state_storage_memory_usage());
+    EXPECT_EQ(num_registered_states, result.statistics.num_registered_states());
+    EXPECT_EQ(state_storage_memory_usage, result.statistics.state_storage_memory_usage());
 
     options.num_search_workers = 0;
-    EXPECT_THROW(tyr::planning::brfs::find_solution(*task, *repository, *axiom_evaluator, *generator, options), std::invalid_argument);
+    EXPECT_THROW(tyr::planning::brfs::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), options),
+                 std::invalid_argument);
 
     options.num_search_workers = 2;
     options.search_budget.max_num_states = 0;
-    EXPECT_EQ(tyr::planning::brfs::find_solution(*task, *repository, *axiom_evaluator, *generator, options).status, tyr::planning::SearchStatus::OUT_OF_STATES);
+    EXPECT_EQ(tyr::planning::brfs::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), options).status,
+              tyr::planning::SearchStatus::OUT_OF_STATES);
 
     options.search_budget.max_num_states = 1;
-    EXPECT_EQ(tyr::planning::brfs::find_solution(*task, *repository, *axiom_evaluator, *generator, options).status, tyr::planning::SearchStatus::OUT_OF_STATES);
+    EXPECT_EQ(tyr::planning::brfs::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), options).status,
+              tyr::planning::SearchStatus::OUT_OF_STATES);
 
     options.search_budget.max_num_states = std::nullopt;
     options.search_budget.max_time = std::chrono::steady_clock::duration::zero();
-    EXPECT_EQ(tyr::planning::brfs::find_solution(*task, *repository, *axiom_evaluator, *generator, options).status, tyr::planning::SearchStatus::OUT_OF_TIME);
+    EXPECT_EQ(tyr::planning::brfs::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), options).status,
+              tyr::planning::SearchStatus::OUT_OF_TIME);
 }
 
 template<TaskKind Kind>
 void expect_brfs_events(const tyr::planning::TaskPtr<Kind>& task, RepositoryMode state_repository_mode, size_t num_workers)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = make_repository(task, state_repository_mode);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     auto event_handler = std::make_shared<CountingBrFSEventHandler<Kind>>();
 
     auto options = tyr::planning::brfs::Options<Kind> {};
     options.event_handler = event_handler;
     options.num_search_workers = num_workers;
 
-    const auto result = tyr::planning::brfs::find_solution(*task, *repository, *axiom_evaluator, *generator, options);
+    const auto result = tyr::planning::brfs::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), options);
 
     ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
     ASSERT_TRUE(result.plan);
@@ -905,15 +906,15 @@ void expect_brfs_events(const tyr::planning::TaskPtr<Kind>& task, RepositoryMode
     ASSERT_TRUE(event_handler->end_status);
     EXPECT_EQ(event_handler->end_status.value(), result.status);
     ASSERT_TRUE(event_handler->end_statistics);
-    EXPECT_EQ(event_handler->end_statistics.value().get_num_generated_successors(), result.statistics.get_num_generated_successors());
-    EXPECT_EQ(event_handler->end_statistics.value().get_num_expanded(), result.statistics.get_num_expanded());
+    EXPECT_EQ(event_handler->end_statistics.value().num_generated_successors(), result.statistics.num_generated_successors());
+    EXPECT_EQ(event_handler->end_statistics.value().num_expanded(), result.statistics.num_expanded());
 
     auto worker_totals = tyr::planning::Statistics {};
     for (const auto& statistics : event_handler->worker_statistics)
         worker_totals.add(statistics);
-    EXPECT_EQ(worker_totals.get_num_generated_successors(), result.statistics.get_num_generated_successors());
-    EXPECT_EQ(worker_totals.get_num_expanded(), result.statistics.get_num_expanded());
-    EXPECT_EQ(worker_totals.get_num_pruned(), result.statistics.get_num_pruned());
+    EXPECT_EQ(worker_totals.num_generated_successors(), result.statistics.num_generated_successors());
+    EXPECT_EQ(worker_totals.num_expanded(), result.statistics.num_expanded());
+    EXPECT_EQ(worker_totals.num_pruned(), result.statistics.num_pruned());
 
     ASSERT_EQ(event_handler->finished_layers.size(), event_handler->layer_statistics.size());
     ASSERT_FALSE(event_handler->finished_layers.empty());
@@ -922,8 +923,8 @@ void expect_brfs_events(const tyr::planning::TaskPtr<Kind>& task, RepositoryMode
     for (size_t i = 1; i < event_handler->layer_statistics.size(); ++i)
     {
         EXPECT_EQ(event_handler->finished_layers[i], event_handler->finished_layers[i - 1] + 1);
-        EXPECT_LE(event_handler->layer_statistics[i - 1].get_num_generated_successors(), event_handler->layer_statistics[i].get_num_generated_successors());
-        EXPECT_LE(event_handler->layer_statistics[i - 1].get_num_expanded(), event_handler->layer_statistics[i].get_num_expanded());
+        EXPECT_LE(event_handler->layer_statistics[i - 1].num_generated_successors(), event_handler->layer_statistics[i].num_generated_successors());
+        EXPECT_LE(event_handler->layer_statistics[i - 1].num_expanded(), event_handler->layer_statistics[i].num_expanded());
     }
 }
 
@@ -935,25 +936,25 @@ void expect_aggregated_worker_statistics(const tyr::planning::SearchResult<Kind>
     for (const auto& worker : result.worker_statistics)
     {
         totals.add(worker);
-        EXPECT_EQ(worker.get_search_time(), result.statistics.get_search_time());
+        EXPECT_EQ(worker.search_time(), result.statistics.search_time());
     }
-    EXPECT_EQ(totals.get_num_generated_successors(), result.statistics.get_num_generated_successors());
-    EXPECT_EQ(totals.get_num_expanded(), result.statistics.get_num_expanded());
-    EXPECT_EQ(totals.get_num_deadends(), result.statistics.get_num_deadends());
-    EXPECT_EQ(totals.get_num_pruned(), result.statistics.get_num_pruned());
-    EXPECT_EQ(totals.get_num_generated_candidates(), result.statistics.get_num_generated_candidates());
-    EXPECT_EQ(totals.get_num_transferred_candidates(), result.statistics.get_num_transferred_candidates());
-    EXPECT_EQ(totals.get_idle_time(), result.statistics.get_idle_time());
+    EXPECT_EQ(totals.num_generated_successors(), result.statistics.num_generated_successors());
+    EXPECT_EQ(totals.num_expanded(), result.statistics.num_expanded());
+    EXPECT_EQ(totals.num_deadends(), result.statistics.num_deadends());
+    EXPECT_EQ(totals.num_pruned(), result.statistics.num_pruned());
+    EXPECT_EQ(totals.num_generated_candidates(), result.statistics.num_generated_candidates());
+    EXPECT_EQ(totals.num_transferred_candidates(), result.statistics.num_transferred_candidates());
+    EXPECT_EQ(totals.idle_time(), result.statistics.idle_time());
 }
 
 template<TaskKind Kind>
 void expect_parallel_iw(const tyr::planning::TaskPtr<Kind>& task, RepositoryMode state_repository_mode)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = make_repository(task, state_repository_mode);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
-    auto brfs_solver = tyr::planning::brfs::Solver<Kind> { task, repository, axiom_evaluator, generator };
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto brfs_solver = tyr::planning::brfs::Solver<Kind> { tyr::tests::deterministic_environment(generator, repository, axiom_evaluator) };
     brfs_solver.options.num_search_workers = 2;
 
     const auto iw_result = tyr::planning::iw::find_solution(brfs_solver, 2);
@@ -967,10 +968,10 @@ template<TaskKind Kind>
 void expect_parallel_siw_outer_orchestration(const tyr::planning::TaskPtr<Kind>& task)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = tyr::planning::StateRepository<Kind>::create(task, true);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
-    auto brfs_solver = tyr::planning::brfs::Solver<Kind> { task, repository, axiom_evaluator, generator };
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto brfs_solver = tyr::planning::brfs::Solver<Kind> { tyr::tests::deterministic_environment(generator, repository, axiom_evaluator) };
     brfs_solver.options.num_search_workers = 2;
 
     auto iw_solver = tyr::planning::iw::Solver<Kind> { brfs_solver, 2 };
@@ -980,7 +981,7 @@ void expect_parallel_siw_outer_orchestration(const tyr::planning::TaskPtr<Kind>&
     const auto siw_result = tyr::planning::siw::find_solution(iw_solver, options);
     ASSERT_EQ(siw_result.status, tyr::planning::SearchStatus::SOLVED);
     ASSERT_TRUE(siw_result.plan);
-    EXPECT_GT(event_handler->get_statistics().get_num_solved_subsearches(), 1);
+    EXPECT_GT(event_handler->statistics().num_solved_subsearches(), 1);
     EXPECT_EQ(&siw_result.plan.value().start_node().context(), repository.get());
     for (const auto& successor : siw_result.plan.value().labeled_succ_nodes())
         EXPECT_EQ(&successor.node().context(), repository.get());
@@ -993,16 +994,17 @@ void expect_parallel_astar(const tyr::planning::TaskPtr<Kind>& task,
                            tyr::planning::astar_eager::ParallelSearchMode parallel_search_mode)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = make_repository(task, state_repository_mode);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
 
     auto options = tyr::planning::astar_eager::Options<Kind> {};
     options.num_search_workers = 2;
 
     options.parallel_search_mode = parallel_search_mode;
-    const auto result = tyr::planning::astar_eager::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options);
+    const auto result =
+        tyr::planning::astar_eager::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options);
 
     ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
     ASSERT_TRUE(result.plan);
@@ -1018,17 +1020,17 @@ void expect_parallel_astar(const tyr::planning::TaskPtr<Kind>& task,
     auto state_storage_memory_usage = size_t { 0 };
     for (const auto& statistics : result.worker_statistics)
     {
-        num_registered_states += statistics.get_num_registered_states();
-        state_storage_memory_usage += statistics.get_state_storage_memory_usage();
+        num_registered_states += statistics.num_registered_states();
+        state_storage_memory_usage += statistics.state_storage_memory_usage();
     }
-    EXPECT_EQ(num_registered_states, result.statistics.get_num_registered_states());
-    EXPECT_EQ(state_storage_memory_usage, result.statistics.get_state_storage_memory_usage());
+    EXPECT_EQ(num_registered_states, result.statistics.num_registered_states());
+    EXPECT_EQ(state_storage_memory_usage, result.statistics.state_storage_memory_usage());
     if (state_repository_mode == RepositoryMode::SHARED)
     {
-        EXPECT_EQ(result.worker_statistics[0].get_num_registered_states(), (result.statistics.get_num_registered_states() + 1) / 2);
-        EXPECT_EQ(result.worker_statistics[1].get_num_registered_states(), result.statistics.get_num_registered_states() / 2);
-        EXPECT_EQ(result.worker_statistics[0].get_state_storage_memory_usage(), result.statistics.get_state_storage_memory_usage());
-        EXPECT_EQ(result.worker_statistics[1].get_state_storage_memory_usage(), 0);
+        EXPECT_EQ(result.worker_statistics[0].num_registered_states(), (result.statistics.num_registered_states() + 1) / 2);
+        EXPECT_EQ(result.worker_statistics[1].num_registered_states(), result.statistics.num_registered_states() / 2);
+        EXPECT_EQ(result.worker_statistics[0].state_storage_memory_usage(), result.statistics.state_storage_memory_usage());
+        EXPECT_EQ(result.worker_statistics[1].state_storage_memory_usage(), 0);
     }
 }
 
@@ -1036,9 +1038,9 @@ template<TaskKind Kind>
 void expect_lazy_gbfs_worker_events(const tyr::planning::TaskPtr<Kind>& task, RepositoryMode state_repository_mode, size_t num_search_workers)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = make_repository(task, state_repository_mode);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
     auto event_handler = std::make_shared<CountingGBFSEventHandler<Kind>>(repository.get());
 
@@ -1046,25 +1048,26 @@ void expect_lazy_gbfs_worker_events(const tyr::planning::TaskPtr<Kind>& task, Re
     options.event_handler = event_handler;
     options.num_search_workers = num_search_workers;
 
-    const auto result = tyr::planning::gbfs_lazy::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options);
+    const auto result =
+        tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options);
 
     ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
     ASSERT_TRUE(result.plan);
     EXPECT_EQ(event_handler->num_workers_created, num_search_workers);
 
     const auto totals = event_handler->totals();
-    EXPECT_EQ(totals.get_num_generated_successors(), result.statistics.get_num_generated_successors());
-    EXPECT_EQ(totals.get_num_expanded(), result.statistics.get_num_expanded());
-    EXPECT_EQ(totals.get_num_pruned(), result.statistics.get_num_pruned());
+    EXPECT_EQ(totals.num_generated_successors(), result.statistics.num_generated_successors());
+    EXPECT_EQ(totals.num_expanded(), result.statistics.num_expanded());
+    EXPECT_EQ(totals.num_pruned(), result.statistics.num_pruned());
 
     ASSERT_TRUE(event_handler->end_status);
     EXPECT_EQ(event_handler->end_status.value(), result.status);
     ASSERT_TRUE(event_handler->end_statistics);
-    EXPECT_EQ(event_handler->end_statistics.value().get_num_generated_successors(), result.statistics.get_num_generated_successors());
-    EXPECT_EQ(event_handler->end_statistics.value().get_num_expanded(), result.statistics.get_num_expanded());
-    EXPECT_EQ(event_handler->end_statistics.value().get_num_deadends(), result.statistics.get_num_deadends());
-    EXPECT_EQ(event_handler->end_statistics.value().get_num_pruned(), result.statistics.get_num_pruned());
-    EXPECT_EQ(event_handler->end_statistics.value().get_search_time(), result.statistics.get_search_time());
+    EXPECT_EQ(event_handler->end_statistics.value().num_generated_successors(), result.statistics.num_generated_successors());
+    EXPECT_EQ(event_handler->end_statistics.value().num_expanded(), result.statistics.num_expanded());
+    EXPECT_EQ(event_handler->end_statistics.value().num_deadends(), result.statistics.num_deadends());
+    EXPECT_EQ(event_handler->end_statistics.value().num_pruned(), result.statistics.num_pruned());
+    EXPECT_EQ(event_handler->end_statistics.value().search_time(), result.statistics.search_time());
 
     EXPECT_TRUE(event_handler->plan_materialized);
     EXPECT_EQ(event_handler->solved_plan_length, result.plan.value().length());
@@ -1076,23 +1079,23 @@ void expect_lazy_gbfs_worker_events(const tyr::planning::TaskPtr<Kind>& task, Re
     for (const auto& statistics : result.worker_statistics)
     {
         worker_totals.add(statistics);
-        num_registered_states += statistics.get_num_registered_states();
-        state_storage_memory_usage += statistics.get_state_storage_memory_usage();
-        EXPECT_LE(statistics.get_idle_time(), std::chrono::duration_cast<std::chrono::nanoseconds>(statistics.get_search_time()));
+        num_registered_states += statistics.num_registered_states();
+        state_storage_memory_usage += statistics.state_storage_memory_usage();
+        EXPECT_LE(statistics.idle_time(), std::chrono::duration_cast<std::chrono::nanoseconds>(statistics.search_time()));
     }
-    EXPECT_EQ(worker_totals.get_num_generated_successors(), result.statistics.get_num_generated_successors());
-    EXPECT_EQ(worker_totals.get_num_expanded(), result.statistics.get_num_expanded());
-    EXPECT_EQ(worker_totals.get_num_deadends(), result.statistics.get_num_deadends());
-    EXPECT_EQ(worker_totals.get_num_pruned(), result.statistics.get_num_pruned());
-    EXPECT_EQ(worker_totals.get_idle_time(), result.statistics.get_idle_time());
-    EXPECT_EQ(num_registered_states, result.statistics.get_num_registered_states());
-    EXPECT_EQ(state_storage_memory_usage, result.statistics.get_state_storage_memory_usage());
+    EXPECT_EQ(worker_totals.num_generated_successors(), result.statistics.num_generated_successors());
+    EXPECT_EQ(worker_totals.num_expanded(), result.statistics.num_expanded());
+    EXPECT_EQ(worker_totals.num_deadends(), result.statistics.num_deadends());
+    EXPECT_EQ(worker_totals.num_pruned(), result.statistics.num_pruned());
+    EXPECT_EQ(worker_totals.idle_time(), result.statistics.idle_time());
+    EXPECT_EQ(num_registered_states, result.statistics.num_registered_states());
+    EXPECT_EQ(state_storage_memory_usage, result.statistics.state_storage_memory_usage());
     if (num_search_workers > 1 && state_repository_mode == RepositoryMode::SHARED)
     {
-        EXPECT_EQ(result.worker_statistics[0].get_num_registered_states(), (result.statistics.get_num_registered_states() + 1) / 2);
-        EXPECT_EQ(result.worker_statistics[1].get_num_registered_states(), result.statistics.get_num_registered_states() / 2);
-        EXPECT_EQ(result.worker_statistics[0].get_state_storage_memory_usage(), result.statistics.get_state_storage_memory_usage());
-        EXPECT_EQ(result.worker_statistics[1].get_state_storage_memory_usage(), 0);
+        EXPECT_EQ(result.worker_statistics[0].num_registered_states(), (result.statistics.num_registered_states() + 1) / 2);
+        EXPECT_EQ(result.worker_statistics[1].num_registered_states(), result.statistics.num_registered_states() / 2);
+        EXPECT_EQ(result.worker_statistics[0].state_storage_memory_usage(), result.statistics.state_storage_memory_usage());
+        EXPECT_EQ(result.worker_statistics[1].state_storage_memory_usage(), 0);
     }
 }
 
@@ -1102,13 +1105,17 @@ std::optional<uint64_t> find_weighted_astar_seed(tyr::planning::SuccessorGenerat
                                                  tyr::planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
     const auto start = tyr::tests::owned_initial_node(state_repository, axiom_evaluator);
-    auto direct = std::optional<decltype(::tyr::planning::get_state_builder(state_repository))> {};
-    auto via = std::optional<decltype(::tyr::planning::get_state_builder(state_repository))> {};
+    auto direct = std::optional<decltype(::tyr::planning::state_builder(state_repository))> {};
+    auto via = std::optional<decltype(::tyr::planning::state_builder(state_repository))> {};
     for (const auto action : tyr::tests::get_applicable_action_bindings(generator, start, {}))
     {
-        auto state = ::tyr::planning::get_state_builder(state_repository);
+        auto state = ::tyr::planning::state_builder(state_repository);
         auto delta = tyr::planning::StateDelta {};
-        const auto auxiliary_value = generator.generate_successor_state(start, action, *state, delta);
+        auto state_successor = tyr::tests::successor_into<Kind>(std::move(state));
+        EXPECT_TRUE(generator.generate_successor(start, action, state_successor));
+        state = std::move(state_successor.state);
+        delta = std::move(state_successor.delta);
+        const auto auxiliary_value = state_successor.auxiliary_value;
         if (auxiliary_value == 100)
             direct.emplace(std::move(state));
         else if (auxiliary_value == 1)
@@ -1133,9 +1140,9 @@ void expect_parallel_astar_keeps_searching_after_first_goal(const tyr::planning:
                                                             tyr::planning::astar_eager::ParallelSearchMode mode)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = make_repository(task, state_repository_mode);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
     const auto seed = state_repository_mode == RepositoryMode::HASH_DISTRIBUTED ? find_weighted_astar_seed(*generator, *repository, *axiom_evaluator) :
                                                                                   std::optional<uint64_t> { 0 };
@@ -1149,7 +1156,8 @@ void expect_parallel_astar_keeps_searching_after_first_goal(const tyr::planning:
     options.dist_hash_mode = tyr::planning::DistHashMode::RANDOM;
     options.parallel_search_mode = mode;
     options.random_seed = seed.value();
-    const auto result = tyr::planning::astar_eager::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options);
+    const auto result =
+        tyr::planning::astar_eager::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options);
 
     ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
     ASSERT_TRUE(result.plan);
@@ -1161,12 +1169,12 @@ void expect_parallel_astar_keeps_searching_after_first_goal(const tyr::planning:
     ASSERT_EQ(result.worker_statistics.size(), 2);
     for (const auto& statistics : result.worker_statistics)
     {
-        EXPECT_GT(statistics.get_num_registered_states(), 0);
+        EXPECT_GT(statistics.num_registered_states(), 0);
     }
     if (state_repository_mode == RepositoryMode::HASH_DISTRIBUTED)
-        EXPECT_GT(result.worker_statistics[1].get_state_storage_memory_usage(), 0);
+        EXPECT_GT(result.worker_statistics[1].state_storage_memory_usage(), 0);
     else
-        EXPECT_EQ(result.worker_statistics[1].get_state_storage_memory_usage(), 0);
+        EXPECT_EQ(result.worker_statistics[1].state_storage_memory_usage(), 0);
     EXPECT_EQ(&result.plan.value().start_node().context(), repository.get());
     for (const auto& successor : result.plan.value().labeled_succ_nodes())
         EXPECT_EQ(&successor.node().context(), repository.get());
@@ -1180,9 +1188,9 @@ void expect_parallel_astar_coordinates_f_layers(const tyr::planning::TaskPtr<Kin
                                                 bool expect_higher_expansion)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = make_repository(task, state_repository_mode);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
     const auto seed = state_repository_mode == RepositoryMode::HASH_DISTRIBUTED ? find_weighted_astar_seed(*generator, *repository, *axiom_evaluator) :
                                                                                   std::optional<uint64_t> { 0 };
@@ -1197,11 +1205,12 @@ void expect_parallel_astar_coordinates_f_layers(const tyr::planning::TaskPtr<Kin
     options.dist_hash_mode = tyr::planning::DistHashMode::RANDOM;
     options.parallel_search_mode = mode;
     options.random_seed = seed.value();
-    const auto result = tyr::planning::astar_eager::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options);
+    const auto result =
+        tyr::planning::astar_eager::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options);
 
     EXPECT_EQ(result.status, tyr::planning::SearchStatus::EXHAUSTED);
     EXPECT_EQ(event_handler->gate.higher_expanded.load(std::memory_order_relaxed), expect_higher_expansion);
-    EXPECT_EQ(result.statistics.get_num_expanded(), expect_higher_expansion ? 4 : 3);
+    EXPECT_EQ(result.statistics.num_expanded(), expect_higher_expansion ? 4 : 3);
     if (mode == tyr::planning::astar_eager::ParallelSearchMode::SYNCHRONOUS)
         EXPECT_EQ(event_handler->finished_f_layers, (urd::Store<urd::sequence<ygg::float_t>> { 0, 1, 2 }));
     else
@@ -1212,9 +1221,9 @@ template<TaskKind Kind>
 void expect_synchronous_parallel_astar_stops_all_workers(const tyr::planning::TaskPtr<Kind>& task)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
     const auto seed = find_weighted_astar_seed(*generator, *repository, *axiom_evaluator);
     ASSERT_TRUE(seed);
@@ -1227,29 +1236,32 @@ void expect_synchronous_parallel_astar_stops_all_workers(const tyr::planning::Ta
     options.parallel_search_mode = tyr::planning::astar_eager::ParallelSearchMode::SYNCHRONOUS;
     options.random_seed = seed.value();
     options.search_budget.max_time = std::chrono::milliseconds(50);
-    EXPECT_EQ(tyr::planning::astar_eager::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options).status,
-              tyr::planning::SearchStatus::OUT_OF_TIME);
+    EXPECT_EQ(
+        tyr::planning::astar_eager::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options).status,
+        tyr::planning::SearchStatus::OUT_OF_TIME);
 
     options.search_budget.max_time = std::nullopt;
     options.event_handler = std::make_shared<ThrowingAStarEventHandler<Kind>>();
-    EXPECT_THROW(tyr::planning::astar_eager::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options), std::runtime_error);
+    EXPECT_THROW(tyr::planning::astar_eager::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options),
+                 std::runtime_error);
 }
 
 template<TaskKind Kind>
 void expect_parallel_lazy_gbfs_exhaustion(const tyr::planning::TaskPtr<Kind>& task, RepositoryMode state_repository_mode)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = make_repository(task, state_repository_mode);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
     auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
     options.num_search_workers = 2;
 
-    const auto result = tyr::planning::gbfs_lazy::find_solution(*task, *repository, *axiom_evaluator, *generator, *heuristic, options);
+    const auto result =
+        tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options);
     EXPECT_EQ(result.status, tyr::planning::SearchStatus::EXHAUSTED);
-    EXPECT_GT(result.statistics.get_num_expanded(), 0);
-    EXPECT_GT(result.statistics.get_num_generated_successors(), 0);
+    EXPECT_GT(result.statistics.num_expanded(), 0);
+    EXPECT_GT(result.statistics.num_generated_successors(), 0);
 }
 
 template<TaskKind Kind>
@@ -1260,18 +1272,19 @@ void expect_parallel_brfs_exhaustion(const tyr::planning::TaskPtr<Kind>& task, R
     SCOPED_TRACE(state_repository_mode == RepositoryMode::HASH_DISTRIBUTED ? "hash-distributed" : "shared");
 
     auto sequential_execution_context = ygg::ExecutionContext::create(1);
-    auto sequential_axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, sequential_execution_context);
+    auto sequential_axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, sequential_execution_context);
     auto sequential_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto sequential_generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, sequential_execution_context);
+    auto sequential_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, sequential_execution_context);
     auto sequential_options = tyr::planning::brfs::Options<Kind> {};
     sequential_options.goal_strategy = tyr::planning::ExhaustiveGoalStrategy<Kind>::create();
     const auto sequential_result =
-        tyr::planning::brfs::find_solution(*task, *sequential_repository, *sequential_axiom_evaluator, *sequential_generator, sequential_options);
+        tyr::planning::brfs::find_solution(*tyr::tests::deterministic_environment(sequential_generator, sequential_repository, sequential_axiom_evaluator),
+                                           sequential_options);
 
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = make_repository(task, state_repository_mode);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     constexpr auto seed = uint64_t { 0 };
     auto guard = std::make_shared<OwnerAccessGuard<Kind>>(state_repository_mode, seed);
     auto options = tyr::planning::brfs::Options<Kind> {};
@@ -1283,31 +1296,30 @@ void expect_parallel_brfs_exhaustion(const tyr::planning::TaskPtr<Kind>& task, R
     options.dist_hash_mode = tyr::planning::DistHashMode::RANDOM;
     options.random_seed = seed;
 
-    const auto result = tyr::planning::brfs::find_solution(*task, *repository, *axiom_evaluator, *generator, options);
+    const auto result = tyr::planning::brfs::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), options);
     guard->expect_valid();
 
     EXPECT_EQ(sequential_result.status, tyr::planning::SearchStatus::EXHAUSTED);
     EXPECT_EQ(result.status, tyr::planning::SearchStatus::EXHAUSTED);
-    EXPECT_EQ(result.statistics.get_num_registered_states(), sequential_result.statistics.get_num_registered_states());
-    EXPECT_EQ(result.statistics.get_num_expanded(), sequential_result.statistics.get_num_expanded());
-    EXPECT_EQ(result.statistics.get_num_generated_successors(), sequential_result.statistics.get_num_generated_successors());
-    EXPECT_EQ(result.statistics.get_num_pruned(), 0);
+    EXPECT_EQ(result.statistics.num_registered_states(), sequential_result.statistics.num_registered_states());
+    EXPECT_EQ(result.statistics.num_expanded(), sequential_result.statistics.num_expanded());
+    EXPECT_EQ(result.statistics.num_generated_successors(), sequential_result.statistics.num_generated_successors());
+    EXPECT_EQ(result.statistics.num_pruned(), 0);
     EXPECT_EQ(result.worker_statistics.size(), OwnerAccessGuard<Kind>::num_workers);
-    EXPECT_GT(sequential_result.statistics.get_num_generated_candidates(), 0);
-    EXPECT_EQ(sequential_result.statistics.get_num_transferred_candidates(), 0);
-    EXPECT_DOUBLE_EQ(sequential_result.statistics.get_communication_overhead(), 0.0);
-    EXPECT_GT(result.statistics.get_num_generated_candidates(), 0);
-    EXPECT_GT(result.statistics.get_num_transferred_candidates(), 0);
-    EXPECT_LE(result.statistics.get_num_transferred_candidates(), result.statistics.get_num_generated_candidates());
-    EXPECT_DOUBLE_EQ(result.statistics.get_communication_overhead(),
-                     static_cast<double>(result.statistics.get_num_transferred_candidates())
-                         / static_cast<double>(result.statistics.get_num_generated_candidates()));
+    EXPECT_GT(sequential_result.statistics.num_generated_candidates(), 0);
+    EXPECT_EQ(sequential_result.statistics.num_transferred_candidates(), 0);
+    EXPECT_DOUBLE_EQ(sequential_result.statistics.communication_overhead(), 0.0);
+    EXPECT_GT(result.statistics.num_generated_candidates(), 0);
+    EXPECT_GT(result.statistics.num_transferred_candidates(), 0);
+    EXPECT_LE(result.statistics.num_transferred_candidates(), result.statistics.num_generated_candidates());
+    EXPECT_DOUBLE_EQ(result.statistics.communication_overhead(),
+                     static_cast<double>(result.statistics.num_transferred_candidates()) / static_cast<double>(result.statistics.num_generated_candidates()));
 
     auto worker_totals = tyr::planning::Statistics {};
     for (const auto& statistics : result.worker_statistics)
         worker_totals.add(statistics);
-    EXPECT_EQ(worker_totals.get_num_generated_candidates(), result.statistics.get_num_generated_candidates());
-    EXPECT_EQ(worker_totals.get_num_transferred_candidates(), result.statistics.get_num_transferred_candidates());
+    EXPECT_EQ(worker_totals.num_generated_candidates(), result.statistics.num_generated_candidates());
+    EXPECT_EQ(worker_totals.num_transferred_candidates(), result.statistics.num_transferred_candidates());
 }
 
 }

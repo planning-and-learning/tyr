@@ -1,13 +1,16 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #include "planning/parser.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/parser.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
+#include "tyr/planning/environments/deterministic/environment.hpp"
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
+#include "tyr/planning/environments/successors/environment.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
-#include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
-#include "tyr/planning/nodes/nodes.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/ground/successor_generator.hpp"
@@ -68,32 +71,67 @@ Label label_of(const Successor& successor)
     return { label.kind(), name, label.open() };
 }
 
+/// A binding's action and objects, in the form label_of names them.
+template<typename Binding>
+std::string label_of_binding(const Binding& binding)
+{
+    auto name = std::string();
+    urd::visit_view(binding.relation(),
+                    [&](const auto& relation)
+                    {
+                        name = relation.name().str();
+                        for (std::size_t column = 0; column < relation.arity(); ++column)
+                            name += " " + urd::resolve(binding.template get<urd::index<formalism::Object>>(column), binding.context()).name().str();
+                    });
+    return name;
+}
+
 /// A node read through its repository.
 template<TaskKind Kind>
 planning::NodeBuilderView<Kind> view_of(const planning::NodeBuilder<Kind>& node, const planning::StateRepository<Kind>& repository)
 { return urd::resolve(node, repository); }
 
-/// Calls `callback` with each applicable successor of `node`, its outcome states closed under the axioms and registered (a
-/// node of one is moved out of it).
-template<TaskKind Kind, typename Callback>
-void for_each_registered_successor(planning::SuccessorGenerator<Kind>& generator,
-                                   const planning::NodeBuilder<Kind>& node,
-                                   planning::StateRepository<Kind>& repository,
-                                   planning::AxiomEvaluator<Kind>& axiom_evaluator,
-                                   Callback callback)
+/// A task's services, and its deterministic and general environments over them.
+template<TaskKind Kind>
+struct Services
 {
-    planning::for_each_successor<planning::GeneralTag>(
-        generator,
-        view_of(node, repository),
-        [&](const planning::TransitionLabel<Kind>& /*transition*/, planning::SuccessorBuilder<planning::GeneralTag, Kind>& successor)
-        {
-            // The axiom step: a transition whose outcomes all fail there is not applicable.
-            planning::find_outcomes(repository, successor);
-            if (!planning::extend_outcomes(generator, repository, axiom_evaluator, successor))
-                return true;
-            planning::register_outcomes(repository, successor);
-            return callback(successor);
-        });
+    ygg::ExecutionContextPtr execution_context;
+    planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
+    planning::StateRepositoryPtr<Kind> repository;
+    planning::SuccessorGeneratorPtr<Kind> generator;
+    planning::Environment<planning::DeterministicTag, Kind> deterministic;
+    planning::Environment<planning::GeneralTag, Kind> general;
+
+    explicit Services(const planning::TaskPtr<Kind>& task) :
+        execution_context(ygg::ExecutionContext::create(1)),
+        axiom_evaluator(planning::AxiomEvaluator<Kind>::create(task, execution_context)),
+        repository(planning::StateRepository<Kind>::create(task)),
+        generator(planning::SuccessorGenerator<Kind>::create(task, execution_context)),
+        deterministic(generator, repository, axiom_evaluator),
+        general(generator, repository, axiom_evaluator)
+    {
+    }
+
+    /// The task's initial node, its builder taken out.
+    planning::NodeBuilder<Kind> initial_node() { return repository->initial_node(*axiom_evaluator).release(); }
+};
+
+/// Calls `callback` with each applicable successor of `node` in the general environment, its outcome states closed under
+/// the axioms and registered (a node of one is moved out of it); false from `callback` stops.
+template<TaskKind Kind, typename Callback>
+void for_each_registered_successor(Services<Kind>& services, const planning::NodeBuilder<Kind>& node, Callback callback)
+{
+    services.general.for_each_successor(view_of(node, *services.repository),
+                                        [&](planning::SuccessorBuilder<planning::GeneralTag, Kind>& successor)
+                                        {
+                                            // The axiom step: a transition whose outcomes all fail there is not applicable.
+                                            services.repository->find(successor);
+                                            services.axiom_evaluator->extend(successor);
+                                            if (!services.generator->applicable(successor))
+                                                return true;
+                                            auto interned = services.repository->intern(successor);
+                                            return callback(interned);
+                                        });
 }
 
 /// The search space of a task explored breadth first through successors with outcomes: per depth the sorted labels of
@@ -101,11 +139,9 @@ void for_each_registered_successor(planning::SuccessorGenerator<Kind>& generator
 template<TaskKind Kind>
 std::pair<std::vector<std::vector<Label>>, std::optional<std::size_t>> explore(const planning::TaskPtr<Kind>& task, std::size_t max_depth)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<planning::AxiomEvaluator<Kind>>(task, execution_context);
-    auto state_repository = planning::StateRepository<Kind>::create(task);
-    auto generator = planning::SuccessorGenerator<Kind>(task, execution_context);
-    auto initial = planning::get_initial_node(*state_repository, *axiom_evaluator).release();
+    auto services = Services<Kind>(task);
+    auto& state_repository = services.repository;
+    auto initial = services.initial_node();
 
     auto layers = std::vector<std::vector<Label>>();
     auto goal_depth = std::optional<std::size_t>();
@@ -113,20 +149,18 @@ std::pair<std::vector<std::vector<Label>>, std::optional<std::size_t>> explore(c
     seen.insert(view_of(initial, *state_repository).pack().state);
     auto layer = std::vector<planning::NodeBuilder<Kind>>();
     layer.push_back(std::move(initial));
-    const auto goal = task->get_task().goal();
+    const auto goal = task->task().goal();
     for (std::size_t depth = 0; depth < max_depth && !layer.empty(); ++depth)
     {
         auto labels = std::vector<Label>();
         auto next = std::vector<planning::NodeBuilder<Kind>>();
         for (const auto& node : layer)
-            for_each_registered_successor(generator,
+            for_each_registered_successor(services,
                                           node,
-                                          *state_repository,
-                                          *axiom_evaluator,
                                           [&](planning::SuccessorBuilder<planning::GeneralTag, Kind>& successor)
                                           {
-                                              labels.push_back(label_of(urd::resolve(std::as_const(successor), std::as_const(*state_repository))));
-                                              for (auto& distribution : successor.distributions)
+                                              labels.push_back(label_of(urd::resolve(std::as_const(successor.builder), std::as_const(*state_repository))));
+                                              for (auto& distribution : successor.builder.distributions)
                                                   for (auto& child : urd::built(distribution).outcomes)
                                                   {
                                                       auto& outcome = urd::built(child);
@@ -159,7 +193,9 @@ std::pair<std::vector<std::vector<Label>>, std::optional<std::size_t>> explore_b
     EXPECT_TRUE(ground);
     const auto result = explore<LiftedTag>(lifted, max_depth);
     if (ground)
+    {
         EXPECT_EQ(explore<GroundTag>(ground, max_depth), result);
+    }
     return result;
 }
 
@@ -195,21 +231,16 @@ TEST(TyrTests, TemporalTransitionsOfABenchmark)
 
 /// Applies the first transition `matches(label)` accepts, its first outcome: the successor node.
 template<TaskKind Kind, typename Matches>
-std::optional<planning::NodeBuilder<Kind>> step(planning::SuccessorGenerator<Kind>& generator,
-                                                const planning::NodeBuilder<Kind>& node,
-                                                planning::StateRepository<Kind>& repository,
-                                                planning::AxiomEvaluator<Kind>& axiom_evaluator,
-                                                Matches matches)
+std::optional<planning::NodeBuilder<Kind>> step(Services<Kind>& services, const planning::NodeBuilder<Kind>& node, Matches matches)
 {
     auto result = std::optional<planning::NodeBuilder<Kind>>();
-    for_each_registered_successor(generator,
+    for_each_registered_successor(services,
                                   node,
-                                  repository,
-                                  axiom_evaluator,
                                   [&](planning::SuccessorBuilder<planning::GeneralTag, Kind>& successor)
                                   {
-                                      if (matches(label_of(urd::resolve(std::as_const(successor), std::as_const(repository)))))
-                                          result = urd::clone(urd::built(urd::built(urd::built(successor.distributions.front()).outcomes.front()).node));
+                                      if (matches(label_of(urd::resolve(std::as_const(successor.builder), std::as_const(*services.repository)))))
+                                          result =
+                                              urd::clone(urd::built(urd::built(urd::built(successor.builder.distributions.front()).outcomes.front()).node));
                                       return !result;
                                   });
     return result;
@@ -219,18 +250,11 @@ std::optional<planning::NodeBuilder<Kind>> step(planning::SuccessorGenerator<Kin
 template<TaskKind Kind>
 void expect_makespan_metric(const planning::TaskPtr<Kind>& task)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<planning::AxiomEvaluator<Kind>>(task, execution_context);
-    auto state_repository = planning::StateRepository<Kind>::create(task);
-    auto generator = planning::SuccessorGenerator<Kind>(task, execution_context);
-    auto node = planning::get_initial_node(*state_repository, *axiom_evaluator).release();
+    auto services = Services<Kind>(task);
+    auto node = services.initial_node();
     for (const auto* name : { "work o1", "work o2" })
     {
-        auto started = step(generator,
-                            node,
-                            *state_repository,
-                            *axiom_evaluator,
-                            [&](const Label& label) { return std::get<0>(label) == START && std::get<1>(label) == name; });
+        auto started = step(services, node, [&](const Label& label) { return std::get<0>(label) == START && std::get<1>(label) == name; });
         if (!started.has_value())
         {
             ADD_FAILURE() << name << " does not start";
@@ -241,7 +265,7 @@ void expect_makespan_metric(const planning::TaskPtr<Kind>& task)
     }
     for (std::size_t i = 0; i < 2; ++i)
     {
-        auto ended = step(generator, node, *state_repository, *axiom_evaluator, [](const Label& label) { return std::get<0>(label) == END; });
+        auto ended = step(services, node, [](const Label& label) { return std::get<0>(label) == END; });
         if (!ended.has_value())
         {
             ADD_FAILURE() << "no end";
@@ -269,19 +293,12 @@ TEST(TyrTests, TemporalTransitionsMeasureTheMakespan)
 template<TaskKind Kind>
 std::vector<double> run(const planning::TaskPtr<Kind>& task, const std::vector<std::pair<planning::TransitionKind, std::string>>& labels)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<planning::AxiomEvaluator<Kind>>(task, execution_context);
-    auto state_repository = planning::StateRepository<Kind>::create(task);
-    auto generator = planning::SuccessorGenerator<Kind>(task, execution_context);
+    auto services = Services<Kind>(task);
     auto nodes = std::vector<planning::NodeBuilder<Kind>>();
-    nodes.push_back(planning::get_initial_node(*state_repository, *axiom_evaluator).release());
+    nodes.push_back(services.initial_node());
     for (const auto& [kind, name] : labels)
     {
-        auto next = step(generator,
-                         nodes.back(),
-                         *state_repository,
-                         *axiom_evaluator,
-                         [&](const Label& label) { return std::get<0>(label) == kind && std::get<1>(label) == name; });
+        auto next = step(services, nodes.back(), [&](const Label& label) { return std::get<0>(label) == kind && std::get<1>(label) == name; });
         if (!next.has_value())
             break;
         nodes.push_back(std::move(*next));
@@ -355,5 +372,111 @@ TEST(TyrTests, TemporalTransitionsAllowRequiredConcurrencyAndSelfOverlap)
     const auto overlapping = run_both(domain, problem, { { START, "light-match" }, { START, "cook" }, { START, "cook" }, { END, "cook" }, { END, "cook" } });
     EXPECT_EQ(overlapping.size(), 6);
 }
+
+/// A transition and the node it reaches, to compare the deterministic environment's successors with the general one's
+/// single outcomes by: its kind, its action (name and objects; an end's none), the open action it ends, and the reached
+/// state's index and metric.
+using Reached = std::tuple<planning::TransitionKind, std::string, std::uint32_t, std::uint32_t, ygg::float_t>;
+
+/// The deterministic successors of `node` that can happen (the four steps: find, extend, applicable, intern), and the
+/// labels of those that cannot (an open over-all condition fails).
+template<TaskKind Kind>
+std::pair<std::vector<Reached>, std::vector<Label>> deterministic_successors(Services<Kind>& services, const planning::NodeBuilder<Kind>& node)
+{
+    auto reached = std::vector<Reached>();
+    auto failed = std::vector<Label>();
+    services.deterministic.for_each_successor(
+        view_of(node, *services.repository),
+        [&](planning::SuccessorBuilder<planning::DeterministicTag, Kind>& successor)
+        {
+            const auto transition = std::get<planning::TransitionLabel<Kind>>(successor.label);
+            auto name = std::string();
+            if (transition.binding.has_value())
+                name = label_of_binding(*transition.binding);
+            const auto label = Label { transition.kind, name, transition.open };
+            services.repository->find(successor);
+            services.axiom_evaluator->extend(successor);
+            if (!services.generator->applicable(successor))
+            {
+                failed.push_back(label);
+                return;
+            }
+            const auto labeled = services.repository->intern(successor);
+            const auto& reached_node = urd::built(labeled.node);
+            reached.emplace_back(transition.kind, name, transition.open, urd::built(reached_node.state).index.value, reached_node.metric);
+        });
+    std::ranges::sort(reached);
+    std::ranges::sort(failed);
+    return { reached, failed };
+}
+
+/// The general environment's successors of `node` (each with one distribution of one outcome in a task without oneof and
+/// probabilistic effects), in the same form.
+template<TaskKind Kind>
+std::vector<Reached> general_successors(Services<Kind>& services, const planning::NodeBuilder<Kind>& node)
+{
+    auto reached = std::vector<Reached>();
+    for_each_registered_successor(services,
+                                  node,
+                                  [&](planning::SuccessorBuilder<planning::GeneralTag, Kind>& successor)
+                                  {
+                                      auto [kind, name, open] = label_of(urd::resolve(std::as_const(successor.builder), std::as_const(*services.repository)));
+                                      if (kind == planning::TransitionKind::END)
+                                          name.clear();
+                                      EXPECT_EQ(successor.builder.distributions.size(), 1);
+                                      const auto& outcomes = urd::built(successor.builder.distributions.front()).outcomes;
+                                      EXPECT_EQ(outcomes.size(), 1);
+                                      const auto& outcome = urd::built(urd::built(outcomes.front()).node);
+                                      reached.emplace_back(kind, name, open, urd::built(outcome.state).index.value, outcome.metric);
+                                      return true;
+                                  });
+    std::ranges::sort(reached);
+    return reached;
+}
+
+/// In a temporal task without oneof and probabilistic effects, the deterministic environment's successors are the
+/// general environment's single outcomes, node by node along a breadth-first exploration; and starting block while work
+/// runs is generated but not applicable (work's over-all condition fails on the closed state).
+template<TaskKind Kind>
+void expect_deterministic_temporal_successors(const planning::TaskPtr<Kind>& task)
+{
+    auto services = Services<Kind>(task);
+    auto& repository = services.repository;
+    auto layer = std::vector<planning::NodeBuilder<Kind>>();
+    layer.push_back(services.initial_node());
+    auto seen = std::set<std::uint32_t> {};
+    auto any_failed = false;
+    for (std::size_t depth = 0; depth < 4 && !layer.empty(); ++depth)
+    {
+        auto next = std::vector<planning::NodeBuilder<Kind>>();
+        for (const auto& node : layer)
+        {
+            const auto [deterministic, failed] = deterministic_successors(services, node);
+            EXPECT_EQ(deterministic, general_successors(services, node));
+            any_failed =
+                any_failed || std::ranges::any_of(failed, [](const Label& label) { return std::get<0>(label) == START && std::get<1>(label) == "block"; });
+            for (const auto& [kind, name, open, state, metric] : deterministic)
+                if (seen.insert(state).second)
+                {
+                    const auto record = urd::data<planning::Node<Kind>>(urd::index<planning::State<Kind>> { state }, metric);
+                    next.push_back(urd::clone(urd::record(urd::resolve(record, std::as_const(*repository)).unpack())));
+                }
+        }
+        layer = std::move(next);
+    }
+    EXPECT_TRUE(any_failed);
+}
 }  // namespace
+
+TEST(TyrTests, TemporalTransitionsDeterministicEqualGeneralSingleOutcomes)
+{
+    auto parser = formalism::Parser(task_fixture(work_domain));
+    const auto lifted = planning::Task<LiftedTag>::create(parser.parse_task(task_fixture(work_problem)));
+    expect_deterministic_temporal_successors<LiftedTag>(lifted);
+    const auto execution_context = ygg::ExecutionContext::create(1);
+    const auto ground = lifted->instantiate_ground_task(*execution_context).task;
+    ASSERT_TRUE(ground);
+    expect_deterministic_temporal_successors<GroundTag>(ground);
+}
+
 }  // namespace tyr::tests::planning_temporal_successors

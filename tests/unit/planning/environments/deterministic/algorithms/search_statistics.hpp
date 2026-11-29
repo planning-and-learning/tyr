@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_TESTS_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_STATISTICS_HPP_
 #define TYR_TESTS_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_STATISTICS_HPP_
@@ -21,6 +7,7 @@
 #include "planning/parser.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
+#include "tyr/planning/environments/deterministic/environment.hpp"
 #include "tyr/planning/successors/ground/successor_generator.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
 
@@ -88,10 +75,10 @@ inline std::optional<Counters> parse_optional_counters(const boost::json::object
 
 inline void expect_counters(const Counters& expected, const planning::Statistics& actual)
 {
-    EXPECT_EQ(actual.get_num_generated_successors(), expected.num_generated_successors);
-    EXPECT_EQ(actual.get_num_expanded(), expected.num_expanded);
-    EXPECT_EQ(actual.get_num_deadends(), expected.num_deadends);
-    EXPECT_EQ(actual.get_num_pruned(), expected.num_pruned);
+    EXPECT_EQ(actual.num_generated_successors(), expected.num_generated_successors);
+    EXPECT_EQ(actual.num_expanded(), expected.num_expanded);
+    EXPECT_EQ(actual.num_deadends(), expected.num_deadends);
+    EXPECT_EQ(actual.num_pruned(), expected.num_pruned);
 }
 
 inline std::optional<PlanStatistics> parse_optional_plan(const boost::json::object& object)
@@ -123,7 +110,12 @@ urd::Store<urd::sequence<std::string>> plan_actions(const planning::PlanBuilderV
     auto result = urd::Store<urd::sequence<std::string>> {};
     for (const auto& labeled_node : plan.labeled_succ_nodes())
         urd::visit_view(labeled_node.label(),
-                        [&](const auto& label) { result.push_back(fmt::format("{}", std::make_pair(label, formalism::PlanFormatting()))); });
+                        [&](const auto& label)
+                        {
+                            urd::visit_view(*label.binding(),
+                                            [&](const auto& binding)
+                                            { result.push_back(fmt::format("{}", std::make_pair(binding, formalism::PlanFormatting()))); });
+                        });
     return result;
 }
 
@@ -210,6 +202,7 @@ struct SearchContext
     planning::StateRepositoryPtr<Kind> state_repository;
     planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
     planning::SuccessorGeneratorPtr<Kind> successor_generator;
+    std::shared_ptr<planning::Environment<planning::DeterministicTag, Kind>> environment;
 };
 
 template<TaskKind Kind>
@@ -224,32 +217,30 @@ SearchContext<Kind> create_search_context(const std::filesystem::path& domain_fi
     else
         task = lifted_task->instantiate_ground_task(*execution_context).task;
 
-    auto axiom_evaluator = std::make_shared<planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto state_repository = planning::StateRepository<Kind>::create(task);
-    auto successor_generator = std::make_shared<planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto successor_generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
 
-    return SearchContext<Kind> { std::move(execution_context),
-                                 std::move(task),
-                                 std::move(state_repository),
-                                 std::move(axiom_evaluator),
-                                 std::move(successor_generator) };
+    auto environment = std::make_shared<planning::Environment<planning::DeterministicTag, Kind>>(successor_generator, state_repository, axiom_evaluator);
+    return SearchContext<Kind> { std::move(execution_context),   std::move(task),       std::move(state_repository), std::move(axiom_evaluator),
+                                 std::move(successor_generator), std::move(environment) };
 }
 
 template<TaskKind Kind>
 void expect_repository_statistics(const SearchContext<Kind>& context, const planning::Statistics& statistics)
 {
     const auto& state_repository = *context.state_repository;
-    const auto& task_repository = *context.task->get_repository();
+    const auto& task_repository = *context.task->repository();
 
-    EXPECT_EQ(statistics.get_num_registered_states(), ::tyr::planning::num_states(state_repository));
-    EXPECT_EQ(statistics.get_state_storage_memory_usage(), state_repository.memory_usage());
-    EXPECT_EQ(statistics.get_action_bindings_memory_usage(), task_repository.template memory_usage<ygg::Row<formalism::Action<LiftedTag>>>());
-    EXPECT_EQ(statistics.get_predicate_bindings_memory_usage(),
+    EXPECT_EQ(statistics.num_registered_states(), ::tyr::planning::num_states(state_repository));
+    EXPECT_EQ(statistics.state_storage_memory_usage(), state_repository.memory_usage());
+    EXPECT_EQ(statistics.action_bindings_memory_usage(), task_repository.template memory_usage<ygg::Row<formalism::Action<LiftedTag>>>());
+    EXPECT_EQ(statistics.predicate_bindings_memory_usage(),
               task_repository.template memory_usage<ygg::Row<formalism::Predicate<formalism::StaticTag>>>()
                   + task_repository.template memory_usage<ygg::Row<formalism::Predicate<formalism::FluentTag>>>()
                   + task_repository.template memory_usage<ygg::Row<formalism::Predicate<formalism::DerivedTag>>>());
-    EXPECT_EQ(statistics.get_axiom_bindings_memory_usage(), task_repository.template memory_usage<ygg::Row<formalism::Axiom<LiftedTag>>>());
-    EXPECT_EQ(statistics.get_function_bindings_memory_usage(),
+    EXPECT_EQ(statistics.axiom_bindings_memory_usage(), task_repository.template memory_usage<ygg::Row<formalism::Axiom<LiftedTag>>>());
+    EXPECT_EQ(statistics.function_bindings_memory_usage(),
               task_repository.template memory_usage<ygg::Row<formalism::Function<formalism::StaticTag>>>()
                   + task_repository.template memory_usage<ygg::Row<formalism::Function<formalism::FluentTag>>>()
                   + task_repository.template memory_usage<ygg::Row<formalism::Function<formalism::AuxiliaryTag>>>());

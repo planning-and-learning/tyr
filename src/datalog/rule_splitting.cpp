@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/datalog/rule_splitting.hpp"
 
@@ -251,11 +237,12 @@ private:
             for (const auto literal : rest.static_literals)
                 if (const auto parameters = parameters_of(literal);
                     urd::resolve(literal, m_context->destination()).polarity() && parameters.contains(variable) && parameters.size() > 1)
-                    projected.static_literals.push_back(get_or_create_domain_literal(literal, variable));
+                    projected.static_literals.push_back(domain_literal(literal, variable));
     }
 
-    /// A literal over the variable alone that admits the objects that the static literal admits at the variable.
-    StaticLiteral get_or_create_domain_literal(StaticLiteral literal, formalism::ParameterIndex variable)
+    /// A literal over the variable alone that admits the objects that the static literal admits at the variable, created on
+    /// demand (its predicate and literal the first time it is asked for, then the same one).
+    StaticLiteral domain_literal(StaticLiteral literal, formalism::ParameterIndex variable)
     {
         const auto atom = urd::resolve(literal, m_context->destination()).atom();
         const auto key = std::pair(atom.index(), variable);
@@ -284,7 +271,7 @@ private:
             {
                 const auto& value = (*match)[variable];
                 URD_ASSUME(value.has_value());  ///< The variable occurs in the matched atom.
-                const auto object = formalism::unification::get_object(*value);
+                const auto object = formalism::unification::object(*value);
                 if (objects.insert(object).second)
                 {
                     auto domain_binding = formalism::checkout<ygg::Row<formalism::Predicate<formalism::StaticTag>>>(m_context->builder());
@@ -343,7 +330,7 @@ private:
         {
             const auto value = urd::as_member<formalism::Term>(term);
             urd::build_member(data->terms.emplace_back(),
-                              formalism::unification::is_parameter(value) ? formalism::Term(local.at(formalism::unification::get_parameter(value))) : value,
+                              formalism::unification::is_parameter(value) ? formalism::Term(local.at(formalism::unification::parameter(value))) : value,
                               destination);
         }
         return m_context->destination().insert(*data, m_context->builder()).first.index();

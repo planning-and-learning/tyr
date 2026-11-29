@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_EXE_SEARCH_CLI_HPP_
 #define TYR_EXE_SEARCH_CLI_HPP_
@@ -185,40 +171,40 @@ inline void print_summary(const formalism::Repository& repository, const plannin
     std::cout << "[Total] Number of fluent atoms: " << repository.size<formalism::Atom<GroundTag, formalism::FluentTag>>() << '\n';
     std::cout << "[Total] Number of derived atoms: " << repository.size<formalism::Atom<GroundTag, formalism::DerivedTag>>() << '\n';
     std::cout << "[Total] Number of fluent fterms: " << repository.size<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>() << '\n';
-    std::cout << "[Total] Action bindings memory usage: " << statistics.get_action_bindings_memory_usage() << " bytes" << '\n';
-    std::cout << "[Total] Predicate bindings memory usage: " << statistics.get_predicate_bindings_memory_usage() << " bytes" << '\n';
-    std::cout << "[Total] Axiom bindings memory usage: " << statistics.get_axiom_bindings_memory_usage() << " bytes" << '\n';
-    std::cout << "[Total] Function bindings memory usage: " << statistics.get_function_bindings_memory_usage() << " bytes" << '\n';
+    std::cout << "[Total] Action bindings memory usage: " << statistics.action_bindings_memory_usage() << " bytes" << '\n';
+    std::cout << "[Total] Predicate bindings memory usage: " << statistics.predicate_bindings_memory_usage() << " bytes" << '\n';
+    std::cout << "[Total] Axiom bindings memory usage: " << statistics.axiom_bindings_memory_usage() << " bytes" << '\n';
+    std::cout << "[Total] Function bindings memory usage: " << statistics.function_bindings_memory_usage() << " bytes" << '\n';
 }
 
 template<TaskKind Kind>
 void print_search_statistics(const planning::SearchResult<Kind>& result)
 {
-    fmt::print(std::cout, "[Search] Worker utilization: {}\n", result.get_worker_utilization());
+    fmt::print(std::cout, "[Search] Worker utilization: {}\n", result.worker_utilization());
     for (std::size_t i = 0; i < result.worker_statistics.size(); ++i)
     {
         const auto& worker = result.worker_statistics[i];
         fmt::print(std::cout,
                    "[Search] Worker {}: idle={} ns, expanded={}, generated={}, deadends={}, pruned={}, registered={}, state_storage={} bytes\n",
                    i,
-                   ygg::to_ns(worker.get_idle_time()),
-                   worker.get_num_expanded(),
-                   worker.get_num_generated_successors(),
-                   worker.get_num_deadends(),
-                   worker.get_num_pruned(),
-                   worker.get_num_registered_states(),
-                   worker.get_state_storage_memory_usage());
+                   ygg::to_ns(worker.idle_time()),
+                   worker.num_expanded(),
+                   worker.num_generated_successors(),
+                   worker.num_deadends(),
+                   worker.num_pruned(),
+                   worker.num_registered_states(),
+                   worker.state_storage_memory_usage());
         fmt::print(std::cout,
                    "[Search] Worker {} communication: generated_candidates={}, transferred_candidates={}\n",
                    i,
-                   worker.get_num_generated_candidates(),
-                   worker.get_num_transferred_candidates());
+                   worker.num_generated_candidates(),
+                   worker.num_transferred_candidates());
         fmt::print(std::cout,
                    "[Search] Worker {} destination lock: acquisitions={}, wait={} ns, hold={} ns\n",
                    i,
-                   worker.get_num_destination_lock_acquisitions(),
-                   ygg::to_ns(worker.get_destination_lock_wait_time()),
-                   ygg::to_ns(worker.get_destination_lock_hold_time()));
+                   worker.num_destination_lock_acquisitions(),
+                   ygg::to_ns(worker.destination_lock_wait_time()),
+                   ygg::to_ns(worker.destination_lock_hold_time()));
     }
 }
 
@@ -231,9 +217,9 @@ int run_search(const Arguments& arguments,
                bool print_component_summaries)
 {
     auto search = Search<Kind> { std::move(task), std::move(execution_context) };
-    search.axiom_evaluator = std::make_shared<planning::AxiomEvaluator<Kind>>(search.task, search.execution_context);
+    search.axiom_evaluator = planning::AxiomEvaluator<Kind>::create(search.task, search.execution_context);
     search.state_repository = planning::StateRepository<Kind>::create(search.task, arguments.state_repository_mode == "shared");
-    search.successor_generator = std::make_shared<planning::SuccessorGenerator<Kind>>(search.task, search.execution_context);
+    search.successor_generator = planning::SuccessorGenerator<Kind>::create(search.task, search.execution_context);
     search.heuristic = make_heuristic(arguments, search);
 
     const planning::SearchResult<Kind> result = solve(search);
@@ -262,7 +248,7 @@ int run_search(const Arguments& arguments,
     }
     search.heuristic->print_summary(arguments.verbosity);
 
-    print_summary(*search.task->get_repository(), result.statistics);
+    print_summary(*search.task->repository(), result.statistics);
     std::cout << (arguments.num_search_workers == 1 ? "[Total] States memory usage: " : "[Total] Retained plan states memory usage: ")
               << search.state_repository->memory_usage() << " bytes" << '\n';
     return 0;
@@ -309,7 +295,7 @@ int run(int argc, char** argv, argparse::ArgumentParser& program, PrintInputs pr
 
             auto parser_options = loki::semantic::ParserOptions();
             auto parser = formalism::Parser(arguments.domain_filepath, parser_options);
-            auto domain = parser.get_domain();
+            auto domain = parser.domain();
             auto lifted_task = planning::Task<LiftedTag>::create(parser.parse_task(arguments.problem_filepath));
 
             if (arguments.verbosity > 1)

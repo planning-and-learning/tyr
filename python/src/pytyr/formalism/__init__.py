@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 """The formalisms tyr works on: planning tasks and Datalog programs, as the C++ library builds them."""
 
 # Import all classes for better IDE support
@@ -272,6 +272,7 @@ from pytyr._pytyr.formalism import (
     Repository as Repository,
     RequirementKind as RequirementKind,
     RowActionLifted as RowActionLifted,
+    RowActionLiftedBuilder as RowActionLiftedBuilder,
     RowActionLiftedBuilderView as RowActionLiftedBuilderView,
     RowActionLiftedData as RowActionLiftedData,
     RowActionLiftedKey as RowActionLiftedKey,

@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PYTHON_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_IW_HPP_
 #define TYR_PYTHON_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_IW_HPP_
@@ -44,7 +30,7 @@ public:
 
     void on_solved(ygg::uint_t arity) override { NB_OVERRIDE_PURE(on_solved, arity); }
 
-    [[nodiscard]] const Statistics<Kind>& get_statistics() const override { NB_OVERRIDE_PURE(get_statistics); }
+    [[nodiscard]] const Statistics<Kind>& statistics() const override { NB_OVERRIDE_PURE(statistics); }
 };
 
 template<TaskKind Kind>
@@ -57,7 +43,7 @@ void bind_statistics(nb::module_& m, const std::string& name)
                    .def(nb::init<>())
                    .def("clear", &T::clear)
                    .def("set_solution_arity", &T::set_solution_arity, "arity"_a)
-                   .def("get_solution_arity", &T::get_solution_arity);
+                   .def("solution_arity", &T::solution_arity);
     ygg::add_print(cls);
 }
 
@@ -68,7 +54,18 @@ void bind_options(nb::module_& m, const std::string& name)
 
     nb::class_<T>(m, name.c_str())
         .def(nb::init<>())
-        .def_rw("start_node", &T::start_node, nb::for_setter(nb::keep_alive<1, 2>()))
+        .def_prop_rw(
+            "start_node",
+            [](const T& self) { return self.start_node; },
+            [](T& self, const std::optional<NodeForm<Kind>>& node)
+            {
+                // A node of any form, kept packed (its record through its repository).
+                if (node.has_value())
+                    self.start_node.emplace(urd::unpacked(*node).pack(), &node->context());
+                else
+                    self.start_node.reset();
+            },
+            nb::for_setter(nb::keep_alive<1, 2>()))
         .def_rw("event_handler", &T::event_handler)
         .def_rw("goal_strategy", &T::goal_strategy)
         .def_rw("search_budget", &T::search_budget)
@@ -116,7 +113,7 @@ void bind_event_handler(nb::module_& m, const std::string& name)
         .def("on_end_arity", &T::on_end_arity, "arity"_a, "status"_a)
         .def("on_end_search", &T::on_end_search, "status"_a, "statistics"_a)
         .def("on_solved", &T::on_solved, "arity"_a)
-        .def("get_statistics", &T::get_statistics, nb::rv_policy::reference_internal);
+        .def("statistics", &T::statistics, nb::rv_policy::reference_internal);
 }
 
 template<TaskKind Kind>
@@ -127,7 +124,7 @@ void bind_default_event_handler(nb::module_& m, const std::string& name)
 
     nb::class_<T, EventHandler<Kind>>(m, name.c_str())  //
         .def(nb::init<size_t>(), "verbosity"_a = 0)
-        .def("get_statistics", &T::get_statistics, nb::rv_policy::reference_internal);
+        .def("statistics", &T::statistics, nb::rv_policy::reference_internal);
 }
 
 template<TaskKind Kind>

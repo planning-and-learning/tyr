@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_SRC_PLANNING_HEURISTICS_RPG_HPP_
 #define TYR_SRC_PLANNING_HEURISTICS_RPG_HPP_
@@ -87,7 +73,7 @@ struct RPGDefinition
 
     RPGDefinition(TaskPtr<Kind> task_, CostMode cost_mode, bool split_rules = false) :
         task(std::move(task_)),
-        rpg_program(this->task->get_formalism_task(), cost_mode, split_rules)
+        rpg_program(this->task->formalism_task(), cost_mode, split_rules)
     {
     }
 };
@@ -105,7 +91,7 @@ void materialize_goal(RPGDefinition<Kind>& definition, Workspace& workspace, for
     auto& destination = [&]() -> formalism::Repository&
     {
         if constexpr (std::same_as<Kind, GroundTag>)
-            return definition.rpg_program.get_datalog_program().get_program_repository();
+            return definition.rpg_program.datalog_program().program_repository();
         else
             return *workspace.workspace_repository;
     }();
@@ -149,15 +135,15 @@ public:
     RPGEvaluator(std::shared_ptr<Definition> definition, ygg::ExecutionContextPtr execution_context) :
         m_definition(std::move(definition)),
         m_execution_context(std::move(execution_context)),
-        m_source_goal(m_definition->task->get_task().goal()),
-        m_workspace(m_definition->rpg_program.get_datalog_program(), AP {}, TP {}, make_cost_policy(*m_definition))
+        m_source_goal(m_definition->task->task().goal()),
+        m_workspace(m_definition->rpg_program.datalog_program(), AP {}, TP {}, make_cost_policy(*m_definition))
     { Policy::set_goal(*m_definition, m_workspace, m_source_goal); }
 
     RPGEvaluator(const RPGEvaluator& source, ygg::ExecutionContextPtr execution_context) :
         m_definition(source.m_definition),
         m_execution_context(std::move(execution_context)),
         m_source_goal(source.m_source_goal),
-        m_workspace(m_definition->rpg_program.get_datalog_program(), AP {}, TP {}, make_cost_policy(*m_definition))
+        m_workspace(m_definition->rpg_program.datalog_program(), AP {}, TP {}, make_cost_policy(*m_definition))
     { Policy::set_goal(*m_definition, m_workspace, m_source_goal); }
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
@@ -181,7 +167,7 @@ protected:
     template<typename V>
     ygg::float_t evaluate_current_state(const V& state)
     {
-        const auto& repository = *m_definition->task->get_repository();
+        const auto& repository = *m_definition->task->repository();
         // LM-cut repeats this evaluation while retaining the current goal and cost overrides.
         m_workspace.facts.reset();
         const auto state_context = StateContext<Kind> { *m_definition->task, state, ygg::float_t { 0 } };
@@ -199,23 +185,23 @@ protected:
 
     template<typename V>
     ygg::float_t compute_result(const V&) const
-    { return get_goal_cost(); }
+    { return goal_cost(); }
 
     void set_action_binding_cost(formalism::ActionRowView action_binding, datalog::Cost cost)
         requires std::same_as<CP, datalog::RuleCostOverridePolicy<Kind>>
     { m_workspace.cost_policy.set_action_cost(action_binding, cost); }
 
     template<formalism::FactKind F>
-    [[nodiscard]] datalog::Cost get_predicate_cost(formalism::PredicateRowView<F> head) const noexcept
+    [[nodiscard]] datalog::Cost predicate_cost(formalism::PredicateRowView<F> head) const noexcept
     {
         const auto* annotation = m_workspace.annotations.find(head.index());
-        return annotation ? datalog::get_cost(*annotation) : static_cast<datalog::Cost>(0);
+        return annotation ? datalog::cost(*annotation) : static_cast<datalog::Cost>(0);
     }
 
-    [[nodiscard]] datalog::Cost get_goal_cost() const
+    [[nodiscard]] datalog::Cost goal_cost() const
     {
-        return m_workspace.tp.get_total_cost(datalog::FactSets { m_workspace.const_workspace->facts.fact_sets, m_workspace.facts.fact_sets },
-                                             m_workspace.annotations);
+        return m_workspace.tp.total_cost(datalog::FactSets { m_workspace.const_workspace->facts.fact_sets, m_workspace.facts.fact_sets },
+                                         m_workspace.annotations);
     }
 
     /// Whether the witness instantiates an action rule.
@@ -227,7 +213,7 @@ protected:
     { Policy::for_each_action_binding(*m_definition, m_workspace, witness, callback); }
 
     /// The binding of one action whose rule the witness instantiates, if any.
-    std::optional<formalism::ActionRowView> get_action_binding(const datalog::WitnessAnnotation<Kind>& witness)
+    std::optional<formalism::ActionRowView> action_binding(const datalog::WitnessAnnotation<Kind>& witness)
     {
         auto result = std::optional<formalism::ActionRowView> {};
         for_each_action_binding(witness,
@@ -258,7 +244,7 @@ protected:
                                                 boost::mp11::mp_for_each<datalog::MutableTags>(
                                                     [&]<typename F>(F)
                                                     {
-                                                        for (const auto literal : instance.get_body().template literals<F>())
+                                                        for (const auto literal : instance.body().template literals<F>())
                                                             if (literal.polarity())
                                                                 callback(instance.resolve(literal.atom()));
                                                     });
@@ -277,7 +263,7 @@ protected:
             callback(achiever);
     }
 
-    const Task<Kind>& get_task() const noexcept { return *m_definition->task; }
+    const Task<Kind>& task() const noexcept { return *m_definition->task; }
 
     Workspace& workspace() noexcept { return m_workspace; }
 
@@ -292,7 +278,7 @@ private:
     static CP make_cost_policy(const Definition& definition)
     {
         if constexpr (std::same_as<CP, datalog::RuleCostOverridePolicy<Kind>>)
-            return CP(definition.rpg_program.get_rule_to_action_mapping());
+            return CP(definition.rpg_program.rule_to_action_mapping());
         else
             return CP {};
     }

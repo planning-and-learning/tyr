@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/formalism/planning/formatter.hpp"
 
@@ -400,11 +386,11 @@ fmt::format_context::iterator fmt::formatter<tf::ActionRowBuilderView>::format(c
 }
 
 fmt::format_context::iterator fmt::formatter<tf::PlanningDomain>::format(const tf::PlanningDomain& value, fmt::format_context& context) const
-{ return fmt::format_to(context.out(), "{}", value.get_domain()); }
+{ return fmt::format_to(context.out(), "{}", value.domain()); }
 
 template<tyr::TaskKind T>
 fmt::format_context::iterator fmt::formatter<tf::PlanningTask<T>>::format(const tf::PlanningTask<T>& value, fmt::format_context& context) const
-{ return fmt::format_to(context.out(), "{}\n{}", value.get_task().domain(), value.get_task()); }
+{ return fmt::format_to(context.out(), "{}\n{}", value.task().domain(), value.task()); }
 
 fmt::format_context::iterator
 fmt::formatter<std::pair<tf::ActionView<GroundTag>, tf::PlanFormatting>>::format(const std::pair<tf::ActionView<GroundTag>, tf::PlanFormatting>& value,

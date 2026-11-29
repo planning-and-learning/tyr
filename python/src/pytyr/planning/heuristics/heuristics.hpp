@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PYTHON_PLANNING_HEURISTICS_HEURISTICS_HPP_
 #define TYR_PYTHON_PLANNING_HEURISTICS_HEURISTICS_HPP_
@@ -59,12 +45,12 @@ public:
     HeuristicPtr<Kind> make_worker(ygg::ExecutionContextPtr execution_context) const override { NB_OVERRIDE_PURE(make_worker, execution_context); }
 
     /// A Python override returns None or a set; the set is kept here so the returned pointer stays valid until the next call.
-    const urd::Store<urd::set<formalism::ActionRowView>>* get_relaxed_plan() const override
+    const urd::Store<urd::set<formalism::ActionRowView>>* relaxed_plan() const override
     {
-        constexpr uint64_t nb_hash = nanobind::detail::str_hash("get_relaxed_plan");
-        nanobind::detail::ticket nb_ticket(nb_trampoline, "get_relaxed_plan", nb_hash, false);
+        constexpr uint64_t nb_hash = nanobind::detail::str_hash("relaxed_plan");
+        nanobind::detail::ticket nb_ticket(nb_trampoline, "relaxed_plan", nb_hash, false);
         if (!nb_ticket.key.is_valid())
-            return Base::get_relaxed_plan();
+            return Base::relaxed_plan();
         m_relaxed_plan = nb::cast<std::optional<urd::Store<urd::set<formalism::ActionRowView>>>>(nb_trampoline.base().attr(nb_ticket.key)());
         return m_relaxed_plan ? &*m_relaxed_plan : nullptr;
     }
@@ -92,10 +78,10 @@ void bind_heuristic(nb::module_& m, const std::string& name)
             "A search calls it with views it owns, valid during the call: keep one by copying it (a registered state: state.pack(); a state: "
             "StateBuilder.assign).",
             nb::call_guard<nb::gil_scoped_release>())
-        .def("get_relaxed_plan",
+        .def("relaxed_plan",
              [](const T& self) -> std::optional<urd::Store<urd::set<formalism::ActionRowView>>>
              {
-                 const auto* plan = self.get_relaxed_plan();
+                 const auto* plan = self.relaxed_plan();
                  return plan ? std::optional(*plan) : std::nullopt;
              });
 }

@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_AXIOMS_AXIOM_EVALUATOR_HPP_
 #define TYR_PLANNING_AXIOMS_AXIOM_EVALUATOR_HPP_
@@ -40,7 +26,8 @@ private:
     explicit AxiomEvaluator(std::unique_ptr<Impl> impl);
 
 public:
-    AxiomEvaluator(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context);
+    /// An evaluator of `task`'s axioms, shared (an environment and a search keep it alive).
+    [[nodiscard]] static AxiomEvaluatorPtr<Kind> create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context);
     ~AxiomEvaluator();
 
     AxiomEvaluator(const AxiomEvaluator&) = delete;
@@ -48,11 +35,17 @@ public:
     AxiomEvaluator(AxiomEvaluator&&) = delete;
     AxiomEvaluator& operator=(AxiomEvaluator&&) = delete;
 
-    void compute_extended_state(urd::builder<State<Kind>, StateRepository<Kind>>& state_builder, const StateRepository<Kind>& repository);
+    void extend(urd::builder<State<Kind>, StateRepository<Kind>>& state_builder, const StateRepository<Kind>& repository);
+    /// The axiom step for a successor of any environment: closes each of its states under the axioms in place, read
+    /// through the state repository it carries, unless it has its index already (the lookup found it registered: it holds
+    /// its derived atoms).
+    template<GeneratedSuccessor<Kind> S>
+    void extend(S& successor);
+
     [[nodiscard]] AxiomEvaluatorPtr<Kind> make_worker(ygg::ExecutionContextPtr execution_context) const;
 
-    [[nodiscard]] const TaskPtr<Kind>& get_task() const noexcept;
-    [[nodiscard]] const ygg::ExecutionContextPtr& get_execution_context() const noexcept;
+    [[nodiscard]] const TaskPtr<Kind>& task() const noexcept;
+    [[nodiscard]] const ygg::ExecutionContextPtr& execution_context() const noexcept;
 
     /// Lifted axioms are evaluated by a Datalog program, whose statistics this prints.
     void print_summary(size_t verbosity) const
@@ -62,13 +55,11 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-// Each kind defines compute_extended_state in its own source file (src/planning/{ground,lifted}/axiom_evaluator.cpp).
+// Each kind defines extend in its own source file (src/planning/{ground,lifted}/axiom_evaluator.cpp).
 template<>
-void AxiomEvaluator<GroundTag>::compute_extended_state(urd::builder<State<GroundTag>, StateRepository<GroundTag>>& state_builder,
-                                                       const StateRepository<GroundTag>& repository);
+void AxiomEvaluator<GroundTag>::extend(urd::builder<State<GroundTag>, StateRepository<GroundTag>>& state_builder, const StateRepository<GroundTag>& repository);
 template<>
-void AxiomEvaluator<LiftedTag>::compute_extended_state(urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>& state_builder,
-                                                       const StateRepository<LiftedTag>& repository);
+void AxiomEvaluator<LiftedTag>::extend(urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>& state_builder, const StateRepository<LiftedTag>& repository);
 
 extern template class AxiomEvaluator<GroundTag>;
 extern template class AxiomEvaluator<LiftedTag>;

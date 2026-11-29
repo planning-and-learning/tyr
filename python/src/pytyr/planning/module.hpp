@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PYTHON_PLANNING_MODULE_HPP_
 #define TYR_PYTHON_PLANNING_MODULE_HPP_
@@ -25,6 +11,7 @@
 #include <nanobind/trampoline.h>
 // A view handed to Python keeps its context alive through this caster: every source of the planning bindings sees
 // it here, so that no source returns a view without it.
+#include <urd/elements/child_view.hpp>
 #include <urd/python/owner.hpp>
 
 namespace nb = nanobind;
@@ -60,6 +47,11 @@ void bind_successor_serialization();
 /// Of the successor views of environment E and its parts' builder views.
 template<NatureEnvironment E, TaskKind Kind>
 void bind_environment_successor_serialization();
+
+/// A node of any form, as Python passes one where a node is taken: a stored one, a builder's view or a record's view (or
+/// one that owns or shares either: a subclass of these); read unpacked (urd::unpacked) where its contents are needed.
+template<TaskKind Kind>
+using NodeForm = urd::child_view<Node<Kind>, NodeView<Kind>, NodeBuilderView<Kind>, NodeRecordView<Kind>>;
 
 }  // namespace tyr::planning
 

@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "../axiom_evaluator_impl.hpp"
 #include "tyr/datalog/fact_sets.hpp"
@@ -84,7 +70,7 @@ struct AxiomDefinition<LiftedTag>
     explicit AxiomDefinition(TaskPtr<LiftedTag> task_) : task(std::move(task_)), program()
     {
         if (task->has_axioms())
-            program = std::make_unique<AxiomEvaluatorProgram<LiftedTag>>(task->get_formalism_task());
+            program = std::make_unique<AxiomEvaluatorProgram<LiftedTag>>(task->formalism_task());
     }
 
     TaskPtr<LiftedTag> task;
@@ -96,7 +82,7 @@ struct AxiomWorkspace<LiftedTag>
 {
     AxiomWorkspace(const AxiomDefinition<LiftedTag>& definition, ygg::ExecutionContextPtr execution_context_) :
         execution_context(std::move(execution_context_)),
-        workspace(definition.program ? std::make_unique<datalog::ProgramWorkspace<LiftedTag>>(definition.program->get_datalog_program()) : nullptr),
+        workspace(definition.program ? std::make_unique<datalog::ProgramWorkspace<LiftedTag>>(definition.program->datalog_program()) : nullptr),
         derived_bindings()
     {
     }
@@ -108,8 +94,7 @@ struct AxiomWorkspace<LiftedTag>
 }
 
 template<>
-void AxiomEvaluator<LiftedTag>::compute_extended_state(urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>& state_builder,
-                                                       const StateRepository<LiftedTag>& repository)
+void AxiomEvaluator<LiftedTag>::extend(urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>& state_builder, const StateRepository<LiftedTag>& repository)
 {
     auto& evaluator = m_impl->evaluator;
     if (!evaluator.workspace)
@@ -119,7 +104,7 @@ void AxiomEvaluator<LiftedTag>::compute_extended_state(urd::builder<State<Lifted
     workspace.reset_evaluation();
 
     insert_unextended_state(StateContext<LiftedTag> { repository, state_builder, ygg::float_t { 0 } },
-                            *m_impl->definition->task->get_repository(),
+                            *m_impl->definition->task->repository(),
                             AllStateInputs {},
                             workspace);
 
@@ -127,8 +112,8 @@ void AxiomEvaluator<LiftedTag>::compute_extended_state(urd::builder<State<Lifted
     datalog::execute_model(ctx, *evaluator.execution_context);
 
     read_derived_atoms_from_fact_set(state_builder,
-                                     *m_impl->definition->task->get_repository(),
-                                     num_task_derived_predicates(m_impl->definition->task->get_formalism_task().get_task()),
+                                     *m_impl->definition->task->repository(),
+                                     num_task_derived_predicates(m_impl->definition->task->formalism_task().task()),
                                      workspace,
                                      evaluator.derived_bindings);
 }

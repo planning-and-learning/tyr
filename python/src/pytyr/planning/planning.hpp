@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PYTHON_PLANNING_PLANNING_HPP_
 #define TYR_PYTHON_PLANNING_PLANNING_HPP_
@@ -87,10 +73,10 @@ template<TaskKind Kind>
 void bind_kind_definitions(nb::module_& m)
 {
     bind_states<Kind>(m);
-    bind_nodes<Kind>(m);
     bind_successors<Kind>(m);
     bind_axiom_evaluator<Kind>(m, "AxiomEvaluator");
     bind_state_repository<Kind>(m, "StateRepository");
+    bind_nodes<Kind>(m);
     bind_successor_generator<Kind>(m, "SuccessorGenerator");
     bind_goal_strategy<Kind>(m, "GoalStrategy");
     bind_conjunctive_goal_strategy<Kind>(m, "ConjunctiveGoalStrategy");

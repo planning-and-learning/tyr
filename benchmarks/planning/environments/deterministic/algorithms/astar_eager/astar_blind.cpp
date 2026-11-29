@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "benchmark_successors.hpp"
 #include "common.hpp"
@@ -21,7 +7,6 @@
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/astar_eager.hpp"
 #include "tyr/planning/heuristics/blind.hpp"
-#include "tyr/planning/nodes/nodes.hpp"
 #include "tyr/planning/successors/ground/successor_generator.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
@@ -171,8 +156,8 @@ void run(benchmark::State& state, const BenchmarkCase& benchmark_case, PreparedC
         {
             prepared.task = create_task<Kind>(benchmark_case, prepared, *execution_context);
             const auto component_start = Clock::now();
-            prepared.axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(prepared.task, execution_context);
-            prepared.successor_generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(prepared.task, execution_context);
+            prepared.axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(prepared.task, execution_context);
+            prepared.successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(prepared.task, execution_context);
             prepared.component_setup_seconds = std::chrono::duration<double>(Clock::now() - component_start).count();
         }
 
@@ -188,13 +173,13 @@ void run(benchmark::State& state, const BenchmarkCase& benchmark_case, PreparedC
             search_options.parallel_search_mode = options.search_mode;
             search_options.search_budget.max_num_states = options.max_states;
             search_options.search_budget.max_time = std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(options.search_timeout));
-            const auto initial_node = tyr::planning::get_initial_node(*repository, *axiom_evaluator);
+            const auto initial_node = repository->initial_node(*axiom_evaluator);
             search_options.start_node = tyr::planning::OwnedNodeRecordView<Kind>(initial_node.pack(), repository.get());
             const auto worker_setup_seconds = std::chrono::duration<double>(Clock::now() - worker_setup_start).count();
 
+            auto environment = tyr::planning::Environment<tyr::planning::DeterministicTag, Kind>(successor_generator, repository, axiom_evaluator);
             const auto search_start = Clock::now();
-            const auto result =
-                tyr::planning::astar_eager::find_solution(*prepared.task, *repository, *axiom_evaluator, *successor_generator, heuristic, search_options);
+            const auto result = tyr::planning::astar_eager::find_solution(environment, heuristic, search_options);
             state.SetIterationTime(std::chrono::duration<double>(Clock::now() - search_start).count());
 
             if (result.worker_statistics.size() != cores)
@@ -219,13 +204,13 @@ void run(benchmark::State& state, const BenchmarkCase& benchmark_case, PreparedC
             state.counters["cost"] = result.plan ? result.plan->cost() : -1;
             state.counters["length"] = result.plan ? static_cast<double>(result.plan->length()) : -1;
             state.counters["workers"] = static_cast<double>(result.worker_statistics.size());
-            state.counters["num_expanded"] = static_cast<double>(result.statistics.get_num_expanded());
-            state.counters["num_generated_successors"] = static_cast<double>(result.statistics.get_num_generated_successors());
-            state.counters["num_generated_candidates"] = static_cast<double>(result.statistics.get_num_generated_candidates());
-            state.counters["num_registered_states"] = static_cast<double>(result.statistics.get_num_registered_states());
-            state.counters["num_transferred_candidates"] = static_cast<double>(result.statistics.get_num_transferred_candidates());
-            state.counters["state_storage_bytes"] = static_cast<double>(result.statistics.get_state_storage_memory_usage());
-            state.counters["worker_utilization"] = result.get_worker_utilization();
+            state.counters["num_expanded"] = static_cast<double>(result.statistics.num_expanded());
+            state.counters["num_generated_successors"] = static_cast<double>(result.statistics.num_generated_successors());
+            state.counters["num_generated_candidates"] = static_cast<double>(result.statistics.num_generated_candidates());
+            state.counters["num_registered_states"] = static_cast<double>(result.statistics.num_registered_states());
+            state.counters["num_transferred_candidates"] = static_cast<double>(result.statistics.num_transferred_candidates());
+            state.counters["state_storage_bytes"] = static_cast<double>(result.statistics.state_storage_memory_usage());
+            state.counters["worker_utilization"] = result.worker_utilization();
             state.counters["parse_seconds"] = prepared.parse_seconds;
             state.counters["ground_seconds"] = prepared.ground_seconds;
             state.counters["component_setup_seconds"] = prepared.component_setup_seconds;

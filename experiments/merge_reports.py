@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """Merge the results of several experiments into one report.
 

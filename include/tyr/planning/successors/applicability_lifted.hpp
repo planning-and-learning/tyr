@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_SUCCESSORS_APPLICABILITY_LIFTED_HPP_
 #define TYR_PLANNING_SUCCESSORS_APPLICABILITY_LIFTED_HPP_
@@ -183,7 +169,7 @@ inline ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::S
     if (!fterm_or_nullopt.has_value())
         return std::numeric_limits<ygg::float_t>::quiet_NaN();
 
-    return context.state().task().get_static_state().get(*fterm_or_nullopt);
+    return context.state().task().static_state().get(*fterm_or_nullopt);
 }
 
 inline ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::FluentTag> element, const ApplicabilityContext& context)
@@ -222,7 +208,7 @@ inline bool is_applicable(formalism::LiteralView<LiftedTag, formalism::StaticTag
     if (!atom_or_nullopt.has_value())
         return !element.polarity();
 
-    return context.state().task().get_static_state().test(*atom_or_nullopt) == element.polarity();
+    return context.state().task().static_state().test(*atom_or_nullopt) == element.polarity();
 }
 
 inline bool is_applicable(formalism::LiteralView<LiftedTag, formalism::FluentTag> element, const ApplicabilityContext& context)
@@ -231,7 +217,7 @@ inline bool is_applicable(formalism::LiteralView<LiftedTag, formalism::FluentTag
     if (!atom_or_nullopt.has_value())
         return !element.polarity();
 
-    const auto fact_or_nullopt = context.fdr().get_fact(*atom_or_nullopt);
+    const auto fact_or_nullopt = context.fdr().fact(*atom_or_nullopt);
 
     if (!fact_or_nullopt.has_value())
         return !element.polarity();

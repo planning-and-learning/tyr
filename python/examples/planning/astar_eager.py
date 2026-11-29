@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """Off-the-shelf A* eager with customization points explained.
 
@@ -37,7 +37,7 @@ from pytyr.planning.lifted import (
     SuccessorGenerator,
     Task,
 )
-from pytyr.planning.lifted.deterministic import PlanBuilderView
+from pytyr.planning.lifted.deterministic import Environment, PlanBuilderView
 from pytyr.planning.lifted.deterministic.astar_eager import (
     DefaultEventHandler,
     EventHandler,
@@ -160,14 +160,9 @@ def main() -> None:
     )  # Terminates the search when reaching a state that satisfies the task's goal.
     options.pruning_strategy = PruningStrategy()  # Never prunes
 
-    search_result = find_solution(
-        lifted_task,
-        state_repository,
-        axiom_evaluator,
-        successor_generator,
-        heuristic,
-        options,
-    )
+    # The search's deterministic environment over the three services.
+    environment = Environment(successor_generator, state_repository, axiom_evaluator)
+    search_result = find_solution(environment, heuristic, options)
 
     print("Search status:", search_result.status)
     print("Search statistics:", search_result.statistics)

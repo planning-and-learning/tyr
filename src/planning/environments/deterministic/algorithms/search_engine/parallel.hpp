@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_PARALLEL_HPP_
 #define TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_PARALLEL_HPP_
@@ -80,18 +66,18 @@ public:
     {
         m_dist_hash.initialize(start_state);
         const auto owner = m_dist_hash.owner(start_state, engine.num_workers());
-        auto& worker = engine.get_worker(owner);
-        return { owner, register_extended_state(*worker.state_repository, start_state) };
+        auto& worker = engine.worker(owner);
+        return { owner, intern(*worker.state_repository, start_state) };
     }
 
     template<typename Engine, typename WorkerData>
-    PreparedTarget prepare_target([[maybe_unused]] Engine& engine,
-                                  WorkerData& sender,
-                                  const StateBuilderView<Kind>& parent,
-                                  BuilderPtr target,
-                                  const StateDelta& delta,
-                                  ygg::float_t metric,
-                                  size_t num_workers)
+    std::optional<PreparedTarget> prepare_target([[maybe_unused]] Engine& engine,
+                                                 WorkerData& sender,
+                                                 const StateBuilderView<Kind>& parent,
+                                                 BuilderPtr target,
+                                                 const StateDelta& delta,
+                                                 ygg::float_t metric,
+                                                 size_t num_workers)
     {
         const auto owner = m_dist_hash.owner(urd::resolve(*target, parent.context()), num_workers);
         const auto owner_index = static_cast<size_t>(static_cast<ygg::uint_t>(owner.value));
@@ -99,14 +85,15 @@ public:
         auto& repository = *sender.registration_repositories[owner_index];
         if (owner != sender.index)
         {
-            auto receiver_target = ::tyr::planning::get_state_builder(repository);
+            auto receiver_target = ::tyr::planning::state_builder(repository);
             std::swap(*receiver_target, *target);
             target = std::move(receiver_target);
         }
 
-        detail::register_successor_state(repository, *sender.axiom_evaluator, *target, parent, delta);
-        assert(repository.shares_storage_with(*engine.get_worker(owner).state_repository));
-        return PreparedTarget { owner, NodeBuilder<Kind> { .state = std::move(target), .metric = metric } };
+        if (!detail::register_successor_state(*sender.successor_generator, repository, *sender.axiom_evaluator, *target, parent, delta))
+            return std::nullopt;
+        assert(repository.shares_storage_with(*engine.worker(owner).state_repository));
+        return PreparedTarget { owner, NodeBuilder<Kind> { .index = {}, .state = std::move(target), .metric = metric } };
     }
 
     static size_t search_node_divisor(size_t) noexcept { return 1; }
@@ -118,7 +105,7 @@ public:
     {
         for (size_t i = 0; i < engine.num_workers(); ++i)
         {
-            auto& worker = engine.get_worker(urd::index<Worker>(static_cast<ygg::uint_t>(i)));
+            auto& worker = engine.worker(urd::index<Worker>(static_cast<ygg::uint_t>(i)));
             detail::snapshot_state_repository_statistics(*worker.state_repository, worker.statistics);
         }
     }
@@ -147,7 +134,7 @@ public:
     static std::pair<urd::index<Worker>, StateBuilderHandle<Kind>> prepare_start_state(Engine& engine, const StateBuilderView<Kind>& start_state)
     {
         const auto start_owner = SharedStatePolicy::owner(start_state.pack().index(), engine.num_workers());
-        return { start_owner, ::tyr::planning::get_registered_state(start_state.context(), start_state.pack().index()) };
+        return { start_owner, ::tyr::planning::registered_state(start_state.context(), start_state.pack().index()) };
     }
 
     static urd::index<Worker> owner(urd::index<State<Kind>> state, size_t num_workers) noexcept
@@ -157,17 +144,18 @@ public:
     }
 
     template<typename Engine, typename WorkerData>
-    static PreparedTarget prepare_target(Engine&,
-                                         WorkerData& worker,
-                                         const StateBuilderView<Kind>& parent,
-                                         BuilderPtr target,
-                                         const StateDelta& delta,
-                                         ygg::float_t metric,
-                                         size_t num_workers)
+    static std::optional<PreparedTarget> prepare_target(Engine&,
+                                                        WorkerData& worker,
+                                                        const StateBuilderView<Kind>& parent,
+                                                        BuilderPtr target,
+                                                        const StateDelta& delta,
+                                                        ygg::float_t metric,
+                                                        size_t num_workers)
     {
-        detail::register_successor_state(*worker.state_repository, *worker.axiom_evaluator, *target, parent, delta);
+        if (!detail::register_successor_state(*worker.successor_generator, *worker.state_repository, *worker.axiom_evaluator, *target, parent, delta))
+            return std::nullopt;
         const auto state_owner = owner(target->index, num_workers);
-        return PreparedTarget { state_owner, NodeBuilder<Kind> { .state = std::move(target), .metric = metric } };
+        return PreparedTarget { state_owner, NodeBuilder<Kind> { .index = {}, .state = std::move(target), .metric = metric } };
     }
 
     static size_t search_node_divisor(size_t num_workers) noexcept { return num_workers; }
@@ -188,12 +176,12 @@ public:
     template<typename Engine>
     static void snapshot_worker_state_statistics(Engine& engine)
     {
-        const auto& repository = *engine.get_worker(urd::index<Worker>(0)).state_repository;
+        const auto& repository = *engine.worker(urd::index<Worker>(0)).state_repository;
         const auto num_states = ::tyr::planning::num_states(repository);
         const auto memory_usage = repository.memory_usage();
         for (size_t i = 0; i < engine.num_workers(); ++i)
         {
-            auto& worker = engine.get_worker(urd::index<Worker>(static_cast<ygg::uint_t>(i)));
+            auto& worker = engine.worker(urd::index<Worker>(static_cast<ygg::uint_t>(i)));
             worker.statistics.set_num_registered_states(owned_state_count(num_states, worker.index, engine.num_workers()));
             worker.statistics.set_state_storage_memory_usage(i == 0 ? memory_usage : 0);
         }
@@ -237,7 +225,7 @@ public:
         if (!m_synchronize_priority_layers)
             return !worker.search.empty();
 
-        const auto min_priority = worker.search.get_min_priority();
+        const auto min_priority = worker.search.min_priority();
         const auto incumbent = execution.incumbent_cost();
         return min_priority <= m_active_priority.load(std::memory_order_acquire)
                && (incumbent == std::numeric_limits<ygg::float_t>::infinity() || min_priority < incumbent);
@@ -278,9 +266,9 @@ private:
                 auto num_open_entries = size_t { 0 };
                 for (size_t i = 0; i < engine.num_workers(); ++i)
                 {
-                    const auto& search = engine.get_worker(urd::index<Worker>(static_cast<ygg::uint_t>(i))).search;
-                    next_priority = std::min(next_priority, search.get_min_priority());
-                    num_open_entries += search.get_num_open_entries();
+                    const auto& search = engine.worker(urd::index<Worker>(static_cast<ygg::uint_t>(i))).search;
+                    next_priority = std::min(next_priority, search.min_priority());
+                    num_open_entries += search.num_open_entries();
                 }
 
                 const auto work = execution.m_work.load(std::memory_order_acquire);
@@ -448,7 +436,7 @@ public:
                     {
                         try
                         {
-                            engine.worker_loop(engine.get_worker(urd::index<Worker>(static_cast<ygg::uint_t>(i))));
+                            engine.worker_loop(engine.worker(urd::index<Worker>(static_cast<ygg::uint_t>(i))));
                         }
                         catch (...)
                         {
@@ -537,7 +525,7 @@ public:
                            BuilderPtr target,
                            const StateDelta& delta,
                            ygg::float_t auxiliary_value,
-                           ActionBindingView<Kind> action,
+                           const TransitionLabel<Kind>& action,
                            Metadata metadata)
     {
         const auto metric = engine.evaluate_successor_metric(source.context(), *target, auxiliary_value);
@@ -545,11 +533,14 @@ public:
         if (!std::isfinite(g_value))
             throw std::runtime_error("find_solution(...): successor path cost is not finite.");
 
-        auto prepared = m_state_policy.prepare_target(engine, sender, source.state().unpack(), std::move(target), delta, metric, engine.num_workers());
+        auto target_prepared = m_state_policy.prepare_target(engine, sender, source.state().unpack(), std::move(target), delta, metric, engine.num_workers());
+        if (!target_prepared.has_value())
+            return AcceptanceResult::DISCARDED;
+        auto& prepared = *target_prepared;
         const auto is_goal = sender.goal_strategy->is_dynamic_goal_satisfied(engine.start_node().state().unpack(),
                                                                              urd::resolve(prepared.node, *sender.state_repository).state().unpack());
         sender.statistics.increment_num_generated_candidates(prepared.owner != sender.index);
-        auto& receiver = engine.get_worker(prepared.owner);
+        auto& receiver = engine.worker(prepared.owner);
         prepared.node.metric = g_value;
         auto routed = RoutedSuccessorT<Engine> { action, std::move(prepared.node), std::move(metadata), g_value, is_goal };
 
@@ -698,7 +689,7 @@ private:
     {
         for (size_t i = 0; i < engine.num_workers(); ++i)
         {
-            auto& execution = engine.get_worker(urd::index<Worker>(static_cast<ygg::uint_t>(i))).execution;
+            auto& execution = engine.worker(urd::index<Worker>(static_cast<ygg::uint_t>(i))).execution;
             const auto lock = std::lock_guard(execution.mutex);
             execution.condition.notify_all();
         }
@@ -742,14 +733,14 @@ public:
         {
             m_owner_state_repositories.reserve(num_workers);
             for (size_t i = 0; i < num_workers; ++i)
-                m_owner_state_repositories.push_back(StateRepository<Kind>::create(state_repository.get_task(), true));
+                m_owner_state_repositories.push_back(StateRepository<Kind>::create(state_repository.task(), true));
         }
 
         m_workers.reserve(num_workers);
 
         auto pruning_strategy = options.pruning_strategy ? options.pruning_strategy : PruningStrategy<Kind>::create();
         auto goal_strategy = options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(task);
-        const auto num_datalog_threads = axiom_evaluator.get_execution_context()->get_num_threads();
+        const auto num_datalog_threads = axiom_evaluator.execution_context()->get_num_threads();
         auto root_state_repository = uses_owner_repositories ? m_owner_state_repositories.front() : borrowed(state_repository);
         m_workers.push_back(std::make_unique<WorkerData>(urd::index<Worker>(0),
                                                          std::move(root_state_repository),
@@ -838,13 +829,11 @@ public:
         views.reserve(size());
         const auto state_index_divisor = ExecutionPolicy::search_node_divisor(options);
         for_each(
-            [&](const auto& worker)
+            [&](auto& worker)
             {
                 views.push_back(WorkerSearchSpaceView<Kind, SearchNodeT<SearchPolicy>> {
-                    *worker.state_repository,
-                    *worker.axiom_evaluator,
-                    *worker.successor_generator,
-                    worker.search.get_search_nodes(),
+                    worker.environment,
+                    worker.search.search_nodes(),
                     state_index_divisor,
                 });
             });
@@ -867,10 +856,7 @@ private:
 
 /// Runs search policy Policy (A*, GBFS, BrFS) sequentially or, with more than one worker, in parallel; name prefixes errors.
 template<template<TaskKind, SearchKind> class Policy, TaskKind Kind>
-SearchResult<Kind> find_solution(Task<Kind>& task,
-                                 StateRepository<Kind>& state_repository,
-                                 AxiomEvaluator<Kind>& axiom_evaluator,
-                                 SuccessorGenerator<Kind>& successor_generator,
+SearchResult<Kind> find_solution(Environment<DeterministicTag, Kind>& environment,
                                  Heuristic<Kind>& heuristic,
                                  const OptionsT<Policy<Kind, SequentialSearch>>& options,
                                  std::string_view name)
@@ -881,25 +867,14 @@ SearchResult<Kind> find_solution(Task<Kind>& task,
     if (options.num_search_workers == 1)
     {
         using Search = Policy<Kind, SequentialSearch>;
-        return SearchEngine<Kind, Search, SequentialExecutionPolicy<Kind, Search>>::find_solution(task,
-                                                                                                  state_repository,
-                                                                                                  axiom_evaluator,
-                                                                                                  successor_generator,
-                                                                                                  heuristic,
-                                                                                                  options);
+        return SearchEngine<Kind, Search, SequentialExecutionPolicy<Kind, Search>>::find_solution(environment, heuristic, options);
     }
 
     using Search = Policy<Kind, ParallelSearch>;
     const auto run = [&]<typename Routing>
-    {
-        return SearchEngine<Kind, Search, ParallelExecutionPolicy<Kind, Search, Routing>>::find_solution(task,
-                                                                                                         state_repository,
-                                                                                                         axiom_evaluator,
-                                                                                                         successor_generator,
-                                                                                                         heuristic,
-                                                                                                         options);
-    };
+    { return SearchEngine<Kind, Search, ParallelExecutionPolicy<Kind, Search, Routing>>::find_solution(environment, heuristic, options); };
 
+    const auto& state_repository = *environment.state_repository();
     if (state_repository.is_concurrent())
         return run.template operator()<SharedStatePolicy<Kind>>();
 

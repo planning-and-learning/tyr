@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include <gtest/gtest.h>
 #include <stdexcept>
@@ -58,7 +44,7 @@ TEST(PlanningAlgorithmUtilsTest, BlindHeuristicHasNoRelaxedPlan)
 {
     auto heuristic = tyr::planning::BlindHeuristic<GroundTag> {};
 
-    EXPECT_EQ(heuristic.get_relaxed_plan(), nullptr);
+    EXPECT_EQ(heuristic.relaxed_plan(), nullptr);
 }
 
 TEST(PlanningAlgorithmUtilsTest, DefaultConstructedBasicSolverAdaptersRejectMissingRequiredMembers)
@@ -69,30 +55,24 @@ TEST(PlanningAlgorithmUtilsTest, DefaultConstructedBasicSolverAdaptersRejectMiss
     auto iw_solver = tyr::planning::iw::Solver<GroundTag> {};
     auto siw_solver = tyr::planning::siw::Solver<GroundTag> {};
 
-    expect_invalid_argument_message([&]() { (void) astar_solver.solve(); }, "astar_eager::Solver::solve(): task is required");
-    expect_invalid_argument_message([&]() { (void) brfs_solver.solve(); }, "brfs::Solver::solve(): task is required");
-    expect_invalid_argument_message([&]() { (void) gbfs_solver.solve(); }, "gbfs_lazy::Solver::solve(): task is required");
-    expect_invalid_argument_message([&]() { (void) iw_solver.solve(); }, "iw::find_solution(...): BRFS task is required");
-    expect_invalid_argument_message([&]() { (void) siw_solver.solve(); }, "siw::find_solution(...): IW BRFS task is required");
+    expect_invalid_argument_message([&]() { (void) astar_solver.solve(); }, "astar_eager::Solver::solve(): environment is required");
+    expect_invalid_argument_message([&]() { (void) brfs_solver.solve(); }, "brfs::Solver::solve(): environment is required");
+    expect_invalid_argument_message([&]() { (void) gbfs_solver.solve(); }, "gbfs_lazy::Solver::solve(): environment is required");
+    expect_invalid_argument_message([&]() { (void) iw_solver.solve(); }, "iw::find_solution(...): BRFS environment is required");
+    expect_invalid_argument_message([&]() { (void) siw_solver.solve(); }, "siw::find_solution(...): IW BRFS environment is required");
 }
 
 TEST(PlanningAlgorithmUtilsTest, DefaultConstructedWidthSolverAdaptersExposeNestedDefaults)
 {
     auto iw_solver = tyr::planning::iw::Solver<GroundTag> {};
 
-    EXPECT_EQ(iw_solver.brfs_solver.task, nullptr);
-    EXPECT_EQ(iw_solver.brfs_solver.state_repository, nullptr);
-    EXPECT_EQ(iw_solver.brfs_solver.axiom_evaluator, nullptr);
-    EXPECT_EQ(iw_solver.brfs_solver.successor_generator, nullptr);
+    EXPECT_EQ(iw_solver.brfs_solver.environment, nullptr);
     EXPECT_EQ(iw_solver.max_arity, tyr::planning::iw::MaxArity);
     EXPECT_EQ(iw_solver.options.event_handler, nullptr);
 
     auto siw_solver = tyr::planning::siw::Solver<GroundTag> {};
 
-    EXPECT_EQ(siw_solver.iw_solver.brfs_solver.task, nullptr);
-    EXPECT_EQ(siw_solver.iw_solver.brfs_solver.state_repository, nullptr);
-    EXPECT_EQ(siw_solver.iw_solver.brfs_solver.axiom_evaluator, nullptr);
-    EXPECT_EQ(siw_solver.iw_solver.brfs_solver.successor_generator, nullptr);
+    EXPECT_EQ(siw_solver.iw_solver.brfs_solver.environment, nullptr);
     EXPECT_EQ(siw_solver.iw_solver.max_arity, tyr::planning::iw::MaxArity);
     EXPECT_EQ(siw_solver.iw_solver.options.event_handler, nullptr);
     EXPECT_EQ(siw_solver.options.event_handler, nullptr);

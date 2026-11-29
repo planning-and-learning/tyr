@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 # matplotlib's methods take numpy's ArrayLike, which pyright reads as partially unknown.
 # pyright: reportUnknownMemberType=false
 """The figure of docs/lmcut.rst, from the properties of an LM-cut evaluation (experiments/README.md).

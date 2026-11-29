@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #ifndef TYR_TESTS_UNIT_PLANNING_SERIALIZATION_FIXTURES_HPP_
 #define TYR_TESTS_UNIT_PLANNING_SERIALIZATION_FIXTURES_HPP_
 
@@ -73,8 +76,8 @@ std::pair<tyr::planning::StateRepositoryPtr<Kind>, tyr::planning::OwnedPlanBuild
     auto task = make_task<Kind>();
     auto execution = ygg::ExecutionContext::create(1);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution);
+    auto evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution);
     const auto initial = tyr::tests::owned_initial_node(*repository, *evaluator);
     const auto successors = tyr::tests::get_labeled_successor_nodes(*generator, initial, {}, *repository, *evaluator);
     if (successors.size() != 1)
@@ -127,13 +130,13 @@ void check_runtime_serialization()
 
     const auto task = make_task<Kind>();
     ASSERT_NE(task, nullptr);
-    const auto& formalism_task = task->get_formalism_task();
+    const auto& formalism_task = task->formalism_task();
 
     auto task_dictionaries = ygg::serialization::Dictionaries {};
     task_dictionaries.template register_table<tyr::formalism::TaskView<Kind>>("tasks", "t", urd::Store<urd::sequence<std::string>> { "name" });
     task_dictionaries.template register_table<tyr::formalism::DomainView>("domains", "d", urd::Store<urd::sequence<std::string>> {});
-    EXPECT_EQ(task_dictionaries.serialize(formalism_task.get_task()).as_string(), "t0");
-    EXPECT_EQ(task_dictionaries.serialize(formalism_task.get_domain().get_domain()).as_string(), "d0");
+    EXPECT_EQ(task_dictionaries.serialize(formalism_task.task()).as_string(), "t0");
+    EXPECT_EQ(task_dictionaries.serialize(formalism_task.domain().domain()).as_string(), "d0");
     EXPECT_EQ(task_dictionaries.template table<tyr::formalism::TaskView<Kind>>()[0].as_object().at("name").as_string(), "serialization-1");
     EXPECT_EQ(task_dictionaries.template table<tyr::formalism::DomainView>(), (boost::json::array { boost::json::object {} }));
 
@@ -145,7 +148,7 @@ void check_runtime_serialization()
         EXPECT_THROW(owner_dictionaries.serialize(owner), std::invalid_argument);
         EXPECT_THROW(owner_dictionaries.tables(), std::logic_error);
     };
-    check_rejected_owner(formalism_task.get_domain());
+    check_rejected_owner(formalism_task.domain());
     check_rejected_owner(formalism_task);
     check_rejected_owner(*task);
 }

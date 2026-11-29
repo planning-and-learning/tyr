@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_FORMALISM_DATALOG_ANALYSIS_VARIABLE_DOMAINS_HPP_
 #define TYR_FORMALISM_DATALOG_ANALYSIS_VARIABLE_DOMAINS_HPP_
@@ -54,7 +40,7 @@ struct ProgramVariableDomains
 
 /// The domains of the predicates of kind F of a program.
 template<formalism::FactKind F>
-const PredicateDomainMap<F>& get_predicate_domains(const ProgramVariableDomains& domains) noexcept
+const PredicateDomainMap<F>& predicate_domains(const ProgramVariableDomains& domains) noexcept
 {
     if constexpr (std::same_as<F, formalism::StaticTag>)
         return domains.static_predicate_domains;
@@ -66,7 +52,7 @@ const PredicateDomainMap<F>& get_predicate_domains(const ProgramVariableDomains&
 
 /// The domains of the functions of kind F of a program: static and fluent ones.
 template<formalism::FactKind F>
-const FunctionDomainMap<F>& get_function_domains(const ProgramVariableDomains& domains) noexcept
+const FunctionDomainMap<F>& function_domains(const ProgramVariableDomains& domains) noexcept
 {
     if constexpr (std::same_as<F, formalism::StaticTag>)
         return domains.static_function_domains;

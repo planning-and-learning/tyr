@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash.hpp"
 
@@ -37,11 +23,11 @@ void DistHash<Kind, LMCutDistHashTag>::initialize(const StateBuilderView<Kind>& 
     if (m_initialized)
         throw std::logic_error("LMCutDistHash::initialize(...): distribution features are already initialized.");
 
-    const auto& task = start_state.context().get_task();
+    const auto& task = start_state.context().task();
     auto heuristic = LMCutHeuristic<Kind>(task, ygg::ExecutionContext::create(1), CostMode::UNIT);
     auto atoms = heuristic.compute_cut_frontier_atoms(start_state);
 
-    for (const auto fact : task->get_task().goal().template facts<formalism::PositiveTag>())
+    for (const auto fact : task->task().goal().template facts<formalism::PositiveTag>())
         if (const auto atom = fact.atom())
             atoms.push_back(*atom);
 
@@ -51,7 +37,7 @@ void DistHash<Kind, LMCutDistHashTag>::initialize(const StateBuilderView<Kind>& 
     m_features.reserve(atoms.size());
     for (const auto atom : atoms)
     {
-        const auto fact = task->get_fdr_context()->get_fact(atom);
+        const auto fact = task->fdr_context()->fact(atom);
         m_features.push_back(Feature { atom.index(), urd::make<formalism::FDRFact<formalism::FluentTag>>(fact.variable(), fact.value()) });
     }
 

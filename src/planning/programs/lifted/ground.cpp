@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/planning/programs/lifted/ground.hpp"
 
@@ -303,8 +289,8 @@ static auto create_ground_datalog_program(const formalism::PlanningTask<LiftedTa
                                           GroundTaskProgram::AppPredicateToAxiomMapping& predicate_to_axioms,
                                           ConditionalEffectToPredicateMapping& effect_to_predicate)
 {
-    const auto task = planning_task.get_task();
-    auto repository = layer_over(planning_task.get_repository());
+    const auto task = planning_task.task();
+    auto repository = layer_over(planning_task.repository());
     auto program = create_ground_program(task, predicate_to_actions, predicate_to_axioms, effect_to_predicate, *repository);
     return datalog::Program<LiftedTag>(program, std::move(repository));
 }
@@ -317,21 +303,21 @@ GroundTaskProgram::GroundTaskProgram(const formalism::PlanningTask<LiftedTag>& t
     m_conditional_effect_to_predicate(),
     m_datalog_program(create_ground_datalog_program(task, m_predicate_to_actions, m_predicate_to_axioms, m_conditional_effect_to_predicate))
 {
-    // std::cout << m_datalog_program.get_program() << std::endl;
+    // std::cout << m_datalog_program.program() << std::endl;
 }
 
-const AppPredicateToActionMapping& GroundTaskProgram::get_predicate_to_action_mapping() const noexcept { return m_predicate_to_actions; }
+const AppPredicateToActionMapping& GroundTaskProgram::predicate_to_action_mapping() const noexcept { return m_predicate_to_actions; }
 
-const GroundTaskProgram::AppPredicateToAxiomMapping& GroundTaskProgram::get_predicate_to_axiom_mapping() const noexcept { return m_predicate_to_axioms; }
+const GroundTaskProgram::AppPredicateToAxiomMapping& GroundTaskProgram::predicate_to_axiom_mapping() const noexcept { return m_predicate_to_axioms; }
 
-const ConditionalEffectToPredicateMapping& GroundTaskProgram::get_conditional_effect_to_predicate_mapping() const noexcept
+const ConditionalEffectToPredicateMapping& GroundTaskProgram::conditional_effect_to_predicate_mapping() const noexcept
 { return m_conditional_effect_to_predicate; }
 
-datalog::Program<LiftedTag>& GroundTaskProgram::get_datalog_program() noexcept { return m_datalog_program; }
+datalog::Program<LiftedTag>& GroundTaskProgram::datalog_program() noexcept { return m_datalog_program; }
 
-const datalog::Program<LiftedTag>& GroundTaskProgram::get_datalog_program() const noexcept { return m_datalog_program; }
+const datalog::Program<LiftedTag>& GroundTaskProgram::datalog_program() const noexcept { return m_datalog_program; }
 
-const datalog::ConstProgramWorkspace<LiftedTag>& GroundTaskProgram::get_const_program_workspace() const noexcept
-{ return m_datalog_program.get_const_program_workspace(); }
+const datalog::ConstProgramWorkspace<LiftedTag>& GroundTaskProgram::const_program_workspace() const noexcept
+{ return m_datalog_program.const_program_workspace(); }
 
 }

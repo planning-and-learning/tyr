@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 """Planning on ground tasks."""
 
 # Import all classes for better IDE support
@@ -31,6 +31,7 @@ from pytyr._pytyr.planning.ground import (
     PruningStrategy as PruningStrategy,
     RowActionLiftedBuilderView as RowActionLiftedBuilderView,
     RPGProgram as RPGProgram,
+    SharedNodeBuilderView as SharedNodeBuilderView,
     SharedStateBuilderView as SharedStateBuilderView,
     State as State,
     StateBuilder as StateBuilder,
@@ -41,14 +42,11 @@ from pytyr._pytyr.planning.ground import (
     SuccessorGenerator as SuccessorGenerator,
     Task as Task,
     TemporalStorageBuilderView as TemporalStorageBuilderView,
+    Transition as Transition,
     TransitionBuilder as TransitionBuilder,
     TransitionBuilderView as TransitionBuilderView,
     TransitionLabel as TransitionLabel,
     TransitionRecordView as TransitionRecordView,
-    get_initial_node as get_initial_node,
-    get_node as get_node,
-    intern_action_binding as intern_action_binding,
-    packed_node as packed_node,
 )
 from pytyr.planning.ground import (
     deterministic as deterministic,

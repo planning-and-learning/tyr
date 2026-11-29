@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_FORMALISM_UNIFICATION_APPLY_SUBSTITUTION_HPP_
 #define TYR_FORMALISM_UNIFICATION_APPLY_SUBSTITUTION_HPP_
@@ -39,7 +25,7 @@ namespace tyr::formalism::unification
     if (!is_parameter(term))
         return term;
 
-    const auto p = get_parameter(term);
+    const auto p = parameter(term);
     if (!rho.is_bound(p))
         return term;
 
@@ -67,7 +53,7 @@ template<TermUnifiableStructure T>
 
     while (is_parameter(current))
     {
-        const auto p = get_parameter(current);
+        const auto p = parameter(current);
 
         // Stop on cycles and return the repeated parameter unchanged.
         if (std::find(seen.begin(), seen.end(), p) != seen.end())

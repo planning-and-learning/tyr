@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #include "tyr/formalism/planning/formatter.hpp"
 
 #include "tyr/formalism/planning/declarations.hpp"
@@ -81,7 +84,7 @@ TEST(TyrFormalismPlanningFormatter, PrintsTheParserCountsSuiteAsPddlThatParsesBa
 
             auto parser = tyr::formalism::Parser(domain_file, options);
             const auto task = parser.parse_task(task_file, options);
-            EXPECT_EQ(counts(task.get_task()), expected);
+            EXPECT_EQ(counts(task.task()), expected);
 
             // The text is the domain, then the problem.
             const auto text = fmt::format("{}", task);
@@ -95,7 +98,7 @@ TEST(TyrFormalismPlanningFormatter, PrintsTheParserCountsSuiteAsPddlThatParsesBa
 
             auto reparser = tyr::formalism::Parser(domain_text, std::nullopt, options);
             const auto reparsed = reparser.parse_task(problem_text, std::nullopt, options);
-            EXPECT_EQ(counts(reparsed.get_task()), expected);
+            EXPECT_EQ(counts(reparsed.task()), expected);
             EXPECT_EQ(fmt::format("{}", reparsed), text);
         }
     }

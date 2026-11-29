@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SIW_EVENT_HANDLER_HPP_
 #define TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SIW_EVENT_HANDLER_HPP_
@@ -33,7 +19,7 @@ template<TaskKind Kind>
 class EventHandler : public serialized::EventHandler<Kind, iw::Statistics<Kind>>
 {
 public:
-    [[nodiscard]] virtual const Statistics<Kind>& get_statistics() const = 0;
+    [[nodiscard]] virtual const Statistics<Kind>& statistics() const = 0;
 };
 
 template<TaskKind Kind>
@@ -76,7 +62,7 @@ public:
     void add_subsearch_statistics(const tyr::planning::Statistics& search_statistics, const iw::Statistics<Kind>& solver_statistics) override
     {
         static_cast<void>(search_statistics);
-        if (auto arity = solver_statistics.get_solution_arity())
+        if (auto arity = solver_statistics.solution_arity())
             m_statistics.add_effective_width(*arity);
     }
 
@@ -98,7 +84,7 @@ public:
             self().on_solved_impl(plan);
     }
 
-    [[nodiscard]] const Statistics<Kind>& get_statistics() const override { return m_statistics; }
+    [[nodiscard]] const Statistics<Kind>& statistics() const override { return m_statistics; }
 };
 
 template<TaskKind Kind>

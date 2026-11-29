@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 import gc
 
@@ -11,7 +11,7 @@ from pytyr import formalism, planning
 
 def _check_state_reads_ground(task: planning.ground.Task) -> None:
     state_repository, axiom_evaluator, _ = make_components_ground(task)
-    state = state_repository.get_initial_state(axiom_evaluator)
+    state = state_repository.initial_state(axiom_evaluator)
 
     static_atoms = state.static_atoms()
 
@@ -33,7 +33,7 @@ def _check_state_reads_ground(task: planning.ground.Task) -> None:
 
 def _check_state_reads_lifted(task: planning.lifted.Task) -> None:
     state_repository, axiom_evaluator, _ = make_components_lifted(task)
-    state = state_repository.get_initial_state(axiom_evaluator)
+    state = state_repository.initial_state(axiom_evaluator)
 
     static_atoms = state.static_atoms()
 
@@ -55,7 +55,7 @@ def _check_state_reads_lifted(task: planning.lifted.Task) -> None:
 
 def _check_packed_state_roundtrip_ground(task: planning.ground.Task) -> None:
     state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
-    state = state_repository.get_initial_state(axiom_evaluator)
+    state = state_repository.initial_state(axiom_evaluator)
     state_index = state.pack().index()
     state_text = str(state)
     packed = state.pack()
@@ -83,7 +83,7 @@ def _check_packed_state_roundtrip_ground(task: planning.ground.Task) -> None:
 
 def _check_packed_state_roundtrip_lifted(task: planning.lifted.Task) -> None:
     state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
-    state = state_repository.get_initial_state(axiom_evaluator)
+    state = state_repository.initial_state(axiom_evaluator)
     state_index = state.pack().index()
     state_text = str(state)
     packed = state.pack()
@@ -115,7 +115,7 @@ def _check_create_state_ground(task: planning.ground.Task) -> None:
     assert state_repository.num_states() == 0
     assert state_repository.memory_usage() >= 0
 
-    initial_state = state_repository.get_initial_state(axiom_evaluator)
+    initial_state = state_repository.initial_state(axiom_evaluator)
     recreated_state = state_repository.create_state(
         axiom_evaluator,
         list(initial_state.fluent_facts()),
@@ -127,7 +127,7 @@ def _check_create_state_ground(task: planning.ground.Task) -> None:
         [(fterm.index(), value) for fterm, value in initial_state.fluent_fterm_values()],
     )
 
-    registered_state = state_repository.get_registered_state(initial_state.pack().index())
+    registered_state = state_repository.registered_state(initial_state.pack().index())
 
     assert registered_state == initial_state
     assert registered_state.pack().index() == initial_state.pack().index()
@@ -144,7 +144,7 @@ def _check_create_state_lifted(task: planning.lifted.Task) -> None:
     assert state_repository.num_states() == 0
     assert state_repository.memory_usage() >= 0
 
-    initial_state = state_repository.get_initial_state(axiom_evaluator)
+    initial_state = state_repository.initial_state(axiom_evaluator)
     recreated_state = state_repository.create_state(
         axiom_evaluator,
         list(initial_state.fluent_facts()),
@@ -156,7 +156,7 @@ def _check_create_state_lifted(task: planning.lifted.Task) -> None:
         [(fterm.index(), value) for fterm, value in initial_state.fluent_fterm_values()],
     )
 
-    registered_state = state_repository.get_registered_state(initial_state.pack().index())
+    registered_state = state_repository.registered_state(initial_state.pack().index())
 
     assert registered_state == initial_state
     assert registered_state.pack().index() == initial_state.pack().index()
@@ -224,11 +224,11 @@ def test_state_views_from_independent_repository_factories_use_distinct_storage_
         first_repository = task_module.StateRepository(task)
         second_repository = task_module.StateRepository(task)
 
-        first_state = first_repository.get_initial_state(first_axiom_evaluator)
-        second_state = second_repository.get_initial_state(second_axiom_evaluator)
+        first_state = first_repository.initial_state(first_axiom_evaluator)
+        second_state = second_repository.initial_state(second_axiom_evaluator)
 
-        assert first_repository.get_worker_index() == 0
-        assert second_repository.get_worker_index() == 0
+        assert first_repository.worker_index() == 0
+        assert second_repository.worker_index() == 0
         assert first_state.pack().index() == second_state.pack().index()
         assert first_state != second_state
         assert len({first_state, second_state}) == 2

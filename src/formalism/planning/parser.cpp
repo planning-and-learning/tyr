@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/formalism/planning/parser.hpp"
 
@@ -86,7 +72,7 @@ Parser::parse_task(const std::string& task_description, std::optional<std::files
 
     // A predicate only the task's timed initial literals change is fluent in this task: its domain translated again so.
     auto fluent = std::set<std::string>();
-    for (const auto predicate : m_domain.get_domain().predicates<FluentTag>())
+    for (const auto predicate : m_domain.domain().predicates<FluentTag>())
         fluent.insert(predicate.name().str());
     auto changed = std::set<std::string>();
     for (const auto timed_literal : task.timed_initial_literals())
@@ -105,10 +91,10 @@ Parser::parse_task(const std::string& task_description, std::optional<std::files
             result.make_fluent(name);
         return result;
     };
-    const auto domain = translator().translate(m_loki->domain_translation_result.get_translated_domain(), m_domain.get_path());
+    const auto domain = translator().translate(m_loki->domain_translation_result.get_translated_domain(), m_domain.path());
     return translator().translate(task, domain, std::move(task_filepath));
 }
 
-PlanningDomain Parser::get_domain() const { return m_domain; }
+PlanningDomain Parser::domain() const { return m_domain; }
 
 }

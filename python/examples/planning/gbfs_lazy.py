@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """Custom lazy Greedy Best-First Search (GBFS) with customization points explained.
 
@@ -31,32 +31,24 @@ from pytyr.planning.lifted import (
     ConjunctiveGoalStrategy,
     FFRPGHeuristic,
     Heuristic,
+    Node,
     NodeBuilderView,
     NodeData,
-    OwnedNodeBuilderView,
+    NodeRecordView,
     StateIndex,
     StateRepository,
     SuccessorGenerator,
     Task,
-    TransitionLabel,
-    deterministic,
-    get_initial_node,
-    get_node,
-    intern_action_binding,
 )
 from pytyr.planning.lifted.deterministic import (
-    LabeledNodeBuilder,
+    Environment,
     LabeledNodeBuilderView,
     PlanBuilder,
     PlanBuilderView,
-    SuccessorState,
-    extend_successor,
-    find_successor,
-    register_successor,
 )
 
-# A node a caller holds (owned: returned on its own) or reads in place (borrowed: a labeled node's).
-Node = OwnedNodeBuilderView | NodeBuilderView
+# A node of any form: stored, a builder's (a labeled node's, or one returned on its own) or a record's.
+AnyNode = Node | NodeBuilderView | NodeRecordView
 LabeledNode = LabeledNodeBuilderView
 
 
@@ -70,34 +62,13 @@ class SearchNodeStatus(Enum):
     GOAL = 4
 
 
-def labeled_successor_nodes(
-    successor_generator: SuccessorGenerator,
-    node: Node,
-    state_repository: StateRepository,
-    axiom_evaluator: AxiomEvaluator,
-) -> list[LabeledNode]:
-    """The successors of `node`, each registered and labeled by its action binding.
+def labeled_successor_nodes(environment: Environment, node: AnyNode) -> list[LabeledNode]:
+    """The successors of `node`, each registered and labeled by its transition (stored).
 
-    The search is deterministic: one successor state per transition (the `deterministic` environment). The lookup gives
-    a state that is registered already its index and derived atoms, the axiom step closes any other under the axioms,
-    and register_successor registers it. The binding is interned: a transition's binding is borrowed, valid only during
-    its callback.
+    The search is deterministic: one successor state per transition (the deterministic environment), its state closed
+    under the axioms, registered, and its label interned.
     """
-    successors: list[LabeledNode] = []
-
-    def visit(transition: TransitionLabel, successor_state: SuccessorState) -> bool:
-        if transition.binding is None:
-            message = "A transition without an action binding (a temporal end or timed literals) is not supported."
-            raise ValueError(message)
-        binding = intern_action_binding(successor_generator, transition.binding)
-        find_successor(state_repository, node, successor_state)
-        extend_successor(axiom_evaluator, node, successor_state)
-        successor = register_successor(state_repository, node, successor_state)
-        successors.append(LabeledNodeBuilder(label=binding, node=successor).view(state_repository))
-        return True
-
-    deterministic.for_each_successor(successor_generator, node, visit)
-    return successors
+    return list(environment.successors(node))
 
 
 @dataclass
@@ -110,13 +81,12 @@ class SearchNode:
 
 
 def backtrack_plan(
-    goal_node: Node,
+    goal_node: AnyNode,
     search_nodes: dict[StateIndex, SearchNode],
-    state_repository: StateRepository,
-    axiom_evaluator: AxiomEvaluator,
-    successor_generator: SuccessorGenerator,
+    environment: Environment,
 ) -> PlanBuilderView:
     """Backtracks from the goal search node to compute the labeled state trajectory."""
+    state_repository = environment.state_repository()
     cur_state_index = goal_node.state().unpack().pack().index()
     backward_state_trajectory: list[StateIndex] = []
 
@@ -128,21 +98,22 @@ def backtrack_plan(
     # The trajectory contains at least the goal state.
     forward_state_trajectory = list(reversed(backward_state_trajectory))
 
-    start_node = get_node(state_repository, forward_state_trajectory[0])
-    node = start_node
+    start = NodeData(forward_state_trajectory[0], search_nodes[forward_state_trajectory[0]].g_value)
+    current_node: AnyNode = start.view(state_repository)
     labeled_succ_nodes: list[LabeledNode] = []
 
     for i in range(len(forward_state_trajectory) - 1):
-        for labeled_succ_node in labeled_successor_nodes(successor_generator, node, state_repository, axiom_evaluator):
+        for labeled_succ_node in labeled_successor_nodes(environment, current_node):
             succ_node = labeled_succ_node.node()
             succ_state = succ_node.state().unpack()
             succ_state_index = succ_state.pack().index()
 
             if succ_state_index == forward_state_trajectory[i + 1]:
                 labeled_succ_nodes.append(labeled_succ_node)
-                node = labeled_succ_node.node()
+                current_node = labeled_succ_node.node()
+                break
 
-    return PlanBuilder(start_node=start_node, labeled_succ_nodes=labeled_succ_nodes).view(state_repository)
+    return PlanBuilder(start_node=start, labeled_succ_nodes=labeled_succ_nodes).view(state_repository)
 
 
 @dataclass
@@ -153,47 +124,45 @@ class SearchResult:
     plan: PlanBuilderView | None = None
 
 
-def find_solution(
-    task: Task,
-    state_repository: StateRepository,
-    axiom_evaluator: AxiomEvaluator,
-    successor_generator: SuccessorGenerator,
-    heuristic: Heuristic,
-) -> SearchResult:
+def find_solution(task: Task, environment: Environment, heuristic: Heuristic) -> SearchResult:
     """Run lazy GBFS from the initial state until a state satisfies the task's goal."""
+    state_repository = environment.state_repository()
     goal_strategy = ConjunctiveGoalStrategy(task)
 
     if not goal_strategy.is_static_goal_satisfied(task):
         return SearchResult(SearchStatus.UNSOLVABLE)
 
-    initial_node = get_initial_node(state_repository, axiom_evaluator)
-    initial_state = initial_node.state().unpack()
+    root = state_repository.initial_node(environment.axiom_evaluator())
+    initial_state = root.state().unpack()
 
     if goal_strategy.is_dynamic_goal_satisfied(initial_state, initial_state):
         return SearchResult(
-            SearchStatus.SOLVED, PlanBuilder(start_node=initial_node, labeled_succ_nodes=[]).view(state_repository)
+            SearchStatus.SOLVED, PlanBuilder(start_node=root, labeled_succ_nodes=[]).view(state_repository)
         )
 
     initial_h_value = heuristic.evaluate(initial_state)
-    initial_g_value = initial_node.metric()
+    initial_g_value = root.metric()
     initial_state_index = initial_state.pack().index()
 
     search_nodes: dict[StateIndex, SearchNode] = {}
     search_nodes[initial_state_index] = SearchNode(initial_g_value, None, SearchNodeStatus.NEW)
 
-    queue: PriorityQueue[tuple[float, float, StateIndex]] = PriorityQueue()
-    # Note: we insert cheap state indices to allow memory to be returned to the pool.
-    # We can always retrieve a state by calling state_repository.get_registered_state(i) for a StateIndex i.
-    queue.put((initial_h_value, initial_g_value, initial_state_index))
+    # The queue holds packed nodes (a state's index and its g-value), cheap to keep: a packed node is read in place
+    # through its state repository (packed.view(state_repository)), its state unpacked from the repository on demand.
+    # The step breaks ties in insertion order.
+    queue: PriorityQueue[tuple[float, float, int, NodeData]] = PriorityQueue()
+    step = 0
+    queue.put((initial_h_value, initial_g_value, step, root.pack()))
 
     while not queue.empty():
-        _, g_value, state_index = queue.get()
-        node = get_node(state_repository, NodeData(state_index, g_value))
-        state = node.state().unpack()
+        _, _, _, packed = queue.get()
+        current_node = packed.view(state_repository)
+        state = current_node.state().unpack()
+        state_index = state.pack().index()
         search_node = search_nodes[state_index]
 
         state_h_value = heuristic.evaluate(state)
-        relaxed_plan = heuristic.get_relaxed_plan()
+        relaxed_plan = heuristic.relaxed_plan()
 
         search_node.status = SearchNodeStatus.CLOSED
 
@@ -201,7 +170,7 @@ def find_solution(
             search_node.status = SearchNodeStatus.DEADEND
             continue
 
-        for labeled_succ_node in labeled_successor_nodes(successor_generator, node, state_repository, axiom_evaluator):
+        for labeled_succ_node in labeled_successor_nodes(environment, current_node):
             succ_node = labeled_succ_node.node()
             succ_state = succ_node.state().unpack()
             succ_g_value = succ_node.metric()
@@ -217,18 +186,16 @@ def find_solution(
 
             succ_search_node.parent = state_index
 
-            action = labeled_succ_node.label()
+            action = labeled_succ_node.label().binding()
             if relaxed_plan is not None and action in relaxed_plan:
                 pass  # the action is applicable and in the relaxed plan: a preferred successor
 
             if goal_strategy.is_dynamic_goal_satisfied(initial_state, succ_state):
-                return SearchResult(
-                    SearchStatus.SOLVED,
-                    backtrack_plan(succ_node, search_nodes, state_repository, axiom_evaluator, successor_generator),
-                )
+                return SearchResult(SearchStatus.SOLVED, backtrack_plan(succ_node, search_nodes, environment))
 
             succ_search_node.status = SearchNodeStatus.OPEN
-            queue.put((state_h_value, succ_g_value, succ_state_index))
+            step += 1
+            queue.put((state_h_value, succ_g_value, step, NodeData(succ_state_index, succ_g_value)))
 
     return SearchResult(SearchStatus.EXHAUSTED)
 
@@ -264,7 +231,8 @@ def main() -> None:
     state_repository = StateRepository(lifted_task)
     successor_generator = SuccessorGenerator(lifted_task, execution_context)
 
-    search_result = find_solution(lifted_task, state_repository, axiom_evaluator, successor_generator, heuristic)
+    environment = Environment(successor_generator, state_repository, axiom_evaluator)
+    search_result = find_solution(lifted_task, environment, heuristic)
 
     print("Search status:", search_result.status)
 

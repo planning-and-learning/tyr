@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 import gc
 from pathlib import Path
@@ -13,20 +13,20 @@ from pytyr.formalism import Parser
 
 def test_lifted_datalog_workspaces_own_independent_repositories() -> None:
     task = lifted_task()
-    translated_program = planning.lifted.GroundTaskProgram(task.get_formalism_task())
-    program = translated_program.get_datalog_program()
+    translated_program = planning.lifted.GroundTaskProgram(task.formalism_task())
+    program = translated_program.datalog_program()
     first = datalog.lifted.UnannotatedProgramWorkspace(program)
     second = datalog.lifted.UnannotatedProgramWorkspace(program)
 
-    assert first.get_workspace_repository() is not second.get_workspace_repository()
+    assert first.workspace_repository() is not second.workspace_repository()
 
     first.reset_evaluation()
 
     del program, translated_program
     gc.collect()
 
-    assert first.get_static_fact_sets() is not None
-    assert second.get_static_fact_sets() is not None
+    assert first.static_fact_sets() is not None
+    assert second.static_fact_sets() is not None
 
 
 def test_fact_sets_give_a_predicates_rows() -> None:
@@ -37,9 +37,9 @@ def test_fact_sets_give_a_predicates_rows() -> None:
             str(fixture / "iw_goal_before_novelty_problem.pddl"), options
         )
     )
-    program = planning.lifted.RPGProgram(task.get_formalism_task()).get_datalog_program()
+    program = planning.lifted.RPGProgram(task.formalism_task()).datalog_program()
     workspace = datalog.lifted.UnannotatedProgramWorkspace(program)
-    facts = workspace.get_fluent_fact_sets()
+    facts = workspace.fluent_fact_sets()
 
     rows = list(facts.rows(0))
     assert all(isinstance(row, formalism.RowPredicateFluent) for row in rows)

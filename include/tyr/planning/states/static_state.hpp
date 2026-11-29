@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_STATES_STATIC_STATE_HPP_
 #define TYR_PLANNING_STATES_STATIC_STATE_HPP_
@@ -60,9 +46,9 @@ public:
     [[nodiscard]] ygg::float_t get(formalism::FunctionTermView<GroundTag, formalism::StaticTag> fterm) const noexcept { return get(fterm.index()); }
 
     /// In ascending order.
-    [[nodiscard]] auto get_atoms() const noexcept { return std::views::all(m_atoms); }
+    [[nodiscard]] auto atoms() const noexcept { return std::views::all(m_atoms); }
 
-    [[nodiscard]] auto get_fterm_index_values() const noexcept
+    [[nodiscard]] auto fterm_index_values() const noexcept
     {
         return urd::transform(m_numeric_variables, [](const auto& entry) { return std::pair(entry.first, entry.second); });
     }

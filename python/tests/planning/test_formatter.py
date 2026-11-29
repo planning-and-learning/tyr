@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 from python.tests.planning.support.components import (
     GroundSuccessors,
@@ -14,12 +14,13 @@ from pytyr import planning
 
 def _check_repr_matches_str_ground(task: planning.ground.Task) -> None:
     state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
-    state = state_repository.get_initial_state(axiom_evaluator)
-    node = planning.ground.get_node(state_repository, planning.ground.NodeData(state.pack().index(), 0.0))
+    state = state_repository.initial_state(axiom_evaluator)
+    record = planning.ground.NodeData(state.pack().index(), 0.0)
+    node = record.view(state_repository)
     labeled_node = GroundSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
         node
     )[0]
-    plan = planning.ground.deterministic.PlanBuilder(start_node=node, labeled_succ_nodes=[]).view(state_repository)
+    plan = planning.ground.deterministic.PlanBuilder(start_node=record, labeled_succ_nodes=[]).view(state_repository)
 
     assert repr(state) == str(state)
     assert repr(node) == str(node)
@@ -31,12 +32,13 @@ def _check_repr_matches_str_ground(task: planning.ground.Task) -> None:
 
 def _check_repr_matches_str_lifted(task: planning.lifted.Task) -> None:
     state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
-    state = state_repository.get_initial_state(axiom_evaluator)
-    node = planning.lifted.get_node(state_repository, planning.lifted.NodeData(state.pack().index(), 0.0))
+    state = state_repository.initial_state(axiom_evaluator)
+    record = planning.lifted.NodeData(state.pack().index(), 0.0)
+    node = record.view(state_repository)
     labeled_node = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
         node
     )[0]
-    plan = planning.lifted.deterministic.PlanBuilder(start_node=node, labeled_succ_nodes=[]).view(state_repository)
+    plan = planning.lifted.deterministic.PlanBuilder(start_node=record, labeled_succ_nodes=[]).view(state_repository)
 
     assert repr(state) == str(state)
     assert repr(node) == str(node)

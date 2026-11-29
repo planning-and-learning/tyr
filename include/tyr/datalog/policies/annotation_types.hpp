@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_DATALOG_POLICIES_ANNOTATION_TYPES_HPP_
 #define TYR_DATALOG_POLICIES_ANNOTATION_TYPES_HPP_
@@ -67,17 +53,17 @@ namespace tyr::datalog
 template<TaskKind Kind>
 struct WitnessAnnotation : urd::compared_by_identity<WitnessAnnotation<Kind>>
 {
-    WitnessAnnotation(RuleKey<Kind> rule_key_, Cost cost_) : rule_key(rule_key_), cost(cost_) {}
+    WitnessAnnotation(RuleKey<Kind> rule_key_, Cost cost_) : m_rule_key(rule_key_), m_cost(cost_) {}
 
-    [[nodiscard]] auto get_rule_key() const noexcept { return rule_key; }
+    [[nodiscard]] auto rule_key() const noexcept { return m_rule_key; }
 
-    [[nodiscard]] auto get_cost() const noexcept { return cost; }
+    [[nodiscard]] auto cost() const noexcept { return m_cost; }
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&WitnessAnnotation::rule_key, &WitnessAnnotation::cost> {}; }
+    static constexpr auto identifying_members() noexcept { return urd::Members<&WitnessAnnotation::m_rule_key, &WitnessAnnotation::m_cost> {}; }
 
 private:
-    RuleKey<Kind> rule_key;
-    Cost cost;
+    RuleKey<Kind> m_rule_key;
+    Cost m_cost;
 };
 
 template<TaskKind Kind, formalism::FactKind F>
@@ -149,8 +135,8 @@ template<TaskKind Kind, formalism::FactKind F>
 void insert_pending_achiever(PendingPredicateAchieverFamily<Kind>& pending_family, PredicateAchiever<Kind, F> achiever)
 {
     auto& pending = pending_family.template get<F>();
-    const auto cost = achiever.witness.get_cost();
-    const auto key = PredicateAchieverKey<Kind, F>(achiever.witness.get_rule_key(), achiever.head);
+    const auto cost = achiever.witness.cost();
+    const auto key = PredicateAchieverKey<Kind, F>(achiever.witness.rule_key(), achiever.head);
     const auto it = pending.by_key.find(key);
     if (it == pending.by_key.end())
     {
@@ -158,7 +144,7 @@ void insert_pending_achiever(PendingPredicateAchieverFamily<Kind>& pending_famil
     }
     else
     {
-        if (it->second.witness.get_cost() <= cost)
+        if (it->second.witness.cost() <= cost)
             return;
         it->second = achiever;
     }
@@ -182,7 +168,7 @@ void publish_pending_achievers(PendingPredicateAchieverFamily<Kind>& pending_fam
                         // publishes it. Published entries are erased: record_achiever keeps the cheapest witness per (head, rule)
                         // itself.
                         const auto it = pending.by_key.find(key);
-                        if (it == pending.by_key.end() || it->second.witness.get_cost() != bucket->first)
+                        if (it == pending.by_key.end() || it->second.witness.cost() != bucket->first)
                             continue;
                         annotation_policy.record_achiever(it->second.head, std::move(it->second.witness));
                         pending.by_key.erase(it);
@@ -198,7 +184,7 @@ public:
 
     explicit BaseAnnotation(Cost cost) : m_cost(cost) {}
 
-    [[nodiscard]] auto get_cost() const noexcept { return m_cost; }
+    [[nodiscard]] auto cost() const noexcept { return m_cost; }
 
     static constexpr auto identifying_members() noexcept { return urd::Members<&BaseAnnotation::m_cost> {}; }
 
@@ -210,14 +196,14 @@ template<TaskKind Kind>
 using Annotation = std::variant<BaseAnnotation, WitnessAnnotation<Kind>>;
 
 template<TaskKind Kind>
-Cost get_cost(const std::variant<BaseAnnotation, WitnessAnnotation<Kind>>& annotation) noexcept
+Cost cost(const std::variant<BaseAnnotation, WitnessAnnotation<Kind>>& annotation) noexcept
 {
     // get_if rather than std::visit, which throws for a valueless variant; annotations are never valueless.
     if (const auto* base = std::get_if<BaseAnnotation>(&annotation))
-        return base->get_cost();
+        return base->cost();
     const auto* witness = std::get_if<WitnessAnnotation<Kind>>(&annotation);
     URD_ASSUME(witness != nullptr);
-    return witness->get_cost();
+    return witness->cost();
 }
 
 struct CostUpdate
@@ -357,7 +343,7 @@ public:
     template<formalism::FactKind F>
     [[nodiscard]] Cost fetch_cost(formalism::PredicateRowKey<F> key) const noexcept
     {
-        return m_annotations.template get<F>().read(key, [](const auto& annotation) { return get_cost(annotation); }, std::numeric_limits<Cost>::max());
+        return m_annotations.template get<F>().read(key, [](const auto& annotation) { return cost(annotation); }, std::numeric_limits<Cost>::max());
     }
 
     template<formalism::FactKind F>
@@ -366,8 +352,8 @@ public:
         return m_annotations.template get<F>().update(key,
                                                       [&](auto& incumbent, bool initialized)
                                                       {
-                                                          const auto new_cost = get_cost(annotation);
-                                                          const auto old_cost = initialized ? std::optional<Cost>(get_cost(incumbent)) : std::nullopt;
+                                                          const auto new_cost = cost(annotation);
+                                                          const auto old_cost = initialized ? std::optional<Cost>(cost(incumbent)) : std::nullopt;
                                                           if (old_cost && *old_cost <= new_cost)
                                                               return std::optional<CostUpdate> {};
 
@@ -427,7 +413,7 @@ public:
     [[nodiscard]] Cost fetch_cost(formalism::PredicateRowKey<F> key) const noexcept
     {
         const auto* annotation = find(key);
-        return annotation ? get_cost(*annotation) : std::numeric_limits<Cost>::max();
+        return annotation ? cost(*annotation) : std::numeric_limits<Cost>::max();
     }
 
     template<formalism::FactKind F>
@@ -442,7 +428,7 @@ public:
     std::optional<CostUpdate> insert_if_better(formalism::PredicateRowKey<F> key, Annotation annotation)
     {
         auto& entries = m_entries.template get<F>();
-        const auto new_cost = get_cost(annotation);
+        const auto new_cost = cost(annotation);
         const auto it = std::find_if(entries.begin(), entries.end(), [&](const auto& entry) { return entry.first == key; });
         if (it == entries.end())
         {
@@ -450,7 +436,7 @@ public:
             return std::optional<CostUpdate>(std::in_place, std::nullopt, new_cost);
         }
 
-        const auto old_cost = get_cost(it->second);
+        const auto old_cost = cost(it->second);
         if (old_cost <= new_cost)
             return std::nullopt;
 

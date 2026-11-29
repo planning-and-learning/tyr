@@ -250,7 +250,7 @@ Environments
 
 An environment says who acts after the agent has chosen a transition, and so what the successor of a transition is.
 It is the first template argument of everything under ``environments/`` (``Successor<E, Kind>``,
-``get_successors<E>``).
+``successors<E>``).
 
 .. list-table::
    :header-rows: 1

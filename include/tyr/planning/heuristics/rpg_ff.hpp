@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_HEURISTICS_RPG_FF_HPP_
 #define TYR_PLANNING_HEURISTICS_RPG_FF_HPP_
@@ -53,7 +39,7 @@ public:
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) override;
     ygg::float_t evaluate(const V& state) override;
     [[nodiscard]] HeuristicPtr<Kind, V> make_worker(ygg::ExecutionContextPtr execution_context) const override;
-    [[nodiscard]] const urd::Store<urd::set<formalism::ActionRowView>>* get_relaxed_plan() const override;
+    [[nodiscard]] const urd::Store<urd::set<formalism::ActionRowView>>* relaxed_plan() const override;
     void print_summary(size_t verbosity) const override;
 
 private:

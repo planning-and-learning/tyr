@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/datalog/lifted/scheduler.hpp"
 
@@ -99,7 +85,7 @@ void TypedRuleSchedulerStratum::on_finish_iteration()
     m_active_rules.clear();
     m_full_enumeration_rules.clear();
     boost::mp11::mp_for_each<MutableTags>(
-        [&]<typename F>(F) { collect_active_rules(m_active_predicates.template get<F>(), m_listeners->template get_predicates<F>(), m_active_rules); });
+        [&]<typename F>(F) { collect_active_rules(m_active_predicates.template get<F>(), m_listeners->template predicates<F>(), m_active_rules); });
     collect_active_rules(m_active_functions, m_listeners->functions, m_full_enumeration_rules);
     m_active_rules.insert(m_full_enumeration_rules.begin(), m_full_enumeration_rules.end());
     rebuild_sorted_active_rules();

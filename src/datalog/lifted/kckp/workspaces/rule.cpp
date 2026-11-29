@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/datalog/lifted/kckp/workspaces/rule.hpp"
 
@@ -32,20 +18,20 @@ ConstRuleWorkspace<LiftedTag>::ConstRuleWorkspace(formalism::RuleView<LiftedTag>
                                                   formalism::Builder& builder,
                                                   formalism::Repository& repository,
                                                   vefr::kckp::Graph compatibility_graph) :
-    rule(rule_),
-    nullary_condition(create_ground_nullary_conjunctive_condition(get_rule().body(), builder, repository).first),
-    unary_overapproximation_condition(create_overapproximation_conjunctive_condition(1, get_rule().body(), builder, repository).first),
-    binary_overapproximation_condition(create_overapproximation_conjunctive_condition(2, get_rule().body(), builder, repository).first),
-    conflicting_overapproximation_condition(
-        create_overapproximation_conflicting_conjunctive_condition(get_rule().body().arity() == 1 ? 1 : 2, get_rule().body(), builder, repository).first),
-    hyperedge_condition(create_hyperedge_conjunctive_condition(conflicting_overapproximation_condition, builder, repository).first),
-    static_consistency_graph(unary_overapproximation_condition, binary_overapproximation_condition, hyperedge_condition, std::move(compatibility_graph))
+    m_rule(rule_),
+    m_nullary_condition(create_ground_nullary_conjunctive_condition(rule().body(), builder, repository).first),
+    m_unary_overapproximation_condition(create_overapproximation_conjunctive_condition(1, rule().body(), builder, repository).first),
+    m_binary_overapproximation_condition(create_overapproximation_conjunctive_condition(2, rule().body(), builder, repository).first),
+    m_conflicting_overapproximation_condition(
+        create_overapproximation_conflicting_conjunctive_condition(rule().body().arity() == 1 ? 1 : 2, rule().body(), builder, repository).first),
+    m_hyperedge_condition(create_hyperedge_conjunctive_condition(m_conflicting_overapproximation_condition, builder, repository).first),
+    m_static_consistency_graph(m_unary_overapproximation_condition, m_binary_overapproximation_condition, m_hyperedge_condition, std::move(compatibility_graph))
 {
 }
 
 RuleWorkspace<LiftedTag>::Common::Common(const StaticConsistencyGraph& static_consistency_graph_) :
     static_consistency_graph(&static_consistency_graph_),
-    kckp(static_consistency_graph_.get_graph(), static_consistency_graph_.get_partitioned_adjacency_layout()),
+    kckp(static_consistency_graph_.graph(), static_consistency_graph_.partitioned_adjacency_layout()),
     statistics()
 {
 }
@@ -89,13 +75,13 @@ void RuleWorkspace<LiftedTag>::Worker::clear() noexcept
     solve.clear();
 }
 
-RuleWorkspace<LiftedTag>::RuleWorkspace(const ConstRuleWorkspace<LiftedTag>& cws_) : common(cws_.get_static_consistency_graph()), worker()
+RuleWorkspace<LiftedTag>::RuleWorkspace(const ConstRuleWorkspace<LiftedTag>& cws_) : common(cws_.static_consistency_graph()), worker()
 {
     worker.emplace_back(cws_, common);
 
 #if defined(TYR_ENABLE_INNER_PARALLELISM) && defined(TYR_ENABLE_SEMI_NAIVE)
     // Only propositional heads use partitionable delta KCKP; numeric effects require full KCKP enumeration.
-    if (supports_inner_parallelism() && cws_.get_rule().arity() > 2)
+    if (supports_inner_parallelism() && cws_.rule().arity() > 2)
         worker.emplace_back(cws_, common);
 #endif
 }

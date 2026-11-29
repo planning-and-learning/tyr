@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/formalism/planning/fdr_context.hpp"
 
@@ -99,7 +85,7 @@ FDRContext::FDRContext(const FDRContext* parent, RepositoryPtr context) :
         throw std::invalid_argument("FDRContext: the repository is not a layer over the parent's.");
 }
 
-FDRFactView<FluentTag> FDRContext::get_fact(AtomView<GroundTag, FluentTag> atom)
+FDRFactView<FluentTag> FDRContext::fact(AtomView<GroundTag, FluentTag> atom)
 {
     if (const auto fact = find_fact(atom))
         return *fact;
@@ -124,7 +110,7 @@ FDRFactView<FluentTag> FDRContext::get_fact(AtomView<GroundTag, FluentTag> atom)
     return *fact;
 }
 
-std::optional<FDRFactView<FluentTag>> FDRContext::get_fact(AtomView<GroundTag, FluentTag> atom) const { return find_fact(atom); }
+std::optional<FDRFactView<FluentTag>> FDRContext::fact(AtomView<GroundTag, FluentTag> atom) const { return find_fact(atom); }
 
 std::optional<FDRFactView<FluentTag>> FDRContext::find_fact(AtomView<GroundTag, FluentTag> atom) const
 {
@@ -164,5 +150,5 @@ bool FDRContext::publish_fact(AtomView<GroundTag, FluentTag> atom, urd::data<FDR
 
 FDRContext::~FDRContext() = default;
 
-const FDRVariableViewList<FluentTag>& FDRContext::get_variables() const noexcept { return m_variables; }
+const FDRVariableViewList<FluentTag>& FDRContext::variables() const noexcept { return m_variables; }
 }

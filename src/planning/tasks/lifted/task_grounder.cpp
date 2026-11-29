@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/planning/tasks/lifted/task_grounder.hpp"
 
@@ -133,7 +119,7 @@ RemappedFDRFact remap_fdr_fact(formalism::FDRFactView<formalism::FluentTag> fact
     if (status != RemapStatus::mapped)
         return { status, std::nullopt };
 
-    const auto new_fact = fdr_context.get_fact(new_atom);
+    const auto new_fact = fdr_context.fact(new_atom);
     if (!new_fact)
         return { RemapStatus::contradiction, std::nullopt };
 
@@ -274,7 +260,7 @@ ground_pruned(formalism::ConjunctiveConditionView<LiftedTag> element,
 
         URD_ASSUME(remapped.literal.has_value());  // Mapped literals are present.
 
-        const auto new_fact = fdr_context.get_fact(remapped.literal->atom());
+        const auto new_fact = fdr_context.fact(remapped.literal->atom());
         if (!new_fact)
             return std::nullopt;
 
@@ -329,7 +315,7 @@ ground_pruned(formalism::ConjunctiveEffectView<LiftedTag> element,
             continue;
         }
 
-        const auto new_fact = fdr.get_fact(new_atom);
+        const auto new_fact = fdr.fact(new_atom);
         if (!new_fact)
             return std::nullopt;
 
@@ -492,14 +478,12 @@ choose_mutex_groups(const formalism::PlanningDomain& planning_domain,
     auto groups = urd::Store<urd::sequence<invariant::MutexGroup>> {};
     if (!invariant_order.has_value())
     {
-        groups = invariant::compute_mutex_groups(initial_atoms, fluent_atoms, invariant::synthesize_invariants(planning_domain.get_domain(), repository));
+        groups = invariant::compute_mutex_groups(initial_atoms, fluent_atoms, invariant::synthesize_invariants(planning_domain.domain(), repository));
     }
     else
     {
         if (!invariant_order->empty())
-            validate_invariant_order(*invariant_order,
-                                     invariant::synthesize_invariants(planning_domain.get_domain(), repository),
-                                     *planning_domain.get_repository());
+            validate_invariant_order(*invariant_order, invariant::synthesize_invariants(planning_domain.domain(), repository), *planning_domain.repository());
         groups = invariant::compute_mutex_groups_in_order(initial_atoms, fluent_atoms, *invariant_order);
     }
 
@@ -519,8 +503,8 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
      * Execute datalog program.
      */
 
-    auto ground_program = GroundTaskProgram(lifted_task.get_formalism_task());
-    auto workspace = datalog::ProgramWorkspace<LiftedTag>(ground_program.get_datalog_program());
+    auto ground_program = GroundTaskProgram(lifted_task.formalism_task());
+    auto workspace = datalog::ProgramWorkspace<LiftedTag>(ground_program.datalog_program());
     auto ctx = datalog::ProgramExecutionContext(workspace);
     datalog::execute_model(ctx, execution_context);
 
@@ -540,11 +524,11 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
      * Create basic structures of task
      */
 
-    const auto& planning_task = lifted_task.get_formalism_task();
-    const auto& planning_domain = planning_task.get_domain();
+    const auto& planning_task = lifted_task.formalism_task();
+    const auto& planning_domain = planning_task.domain();
 
-    auto task = planning_task.get_task();
-    auto repository = std::make_shared<formalism::Repository>(planning_domain.get_repository().get());
+    auto task = planning_task.task();
+    auto repository = std::make_shared<formalism::Repository>(planning_domain.repository().get());
     auto builder = formalism::Builder();
 
     auto ground_task = formalism::checkout<formalism::Task<GroundTag>>(builder);
@@ -613,7 +597,7 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     // ponytail: invariants are synthesized for instantaneous actions only: a delete at a durative action's start does not
     // balance an add at its end (another action may add in between). Its tasks get a binary variable per atom; synthesize
     // over start and end snap actions to get their mutex groups back.
-    const auto durative = std::ranges::any_of(planning_domain.get_domain().actions(), [](const auto action) { return action.temporal_part().has_value(); });
+    const auto durative = std::ranges::any_of(planning_domain.domain().actions(), [](const auto action) { return action.temporal_part().has_value(); });
     // Likewise a timed initial literal makes atoms true whatever an invariant's balance.
     if (options.disable_invariant_synthesis || durative || !task.timed_literals().empty())
     {
@@ -656,12 +640,12 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
         urd::append(ground_task->timed_literals, urd::copy(timed_literal, *repository, builder));
 
     /// --- Create FDR variables
-    for (const auto variable : fdr_context->get_variables())
+    for (const auto variable : fdr_context->variables())
         urd::append(ground_task->fluent_variables, variable);
 
     /// --- Create FDR fluent facts
     for (const auto atom : task.atoms<formalism::FluentTag>())
-        if (const auto fact = std::as_const(*fdr_context).get_fact(repository->view(urd::copy(atom, *repository, builder))))
+        if (const auto fact = std::as_const(*fdr_context).fact(repository->view(urd::copy(atom, *repository, builder))))
             urd::build_member(ground_task->fluent_facts.emplace_back(),
                               urd::make<formalism::FDRFact<formalism::FluentTag>>(fact->variable(), fact->value()),
                               *repository);
@@ -682,15 +666,15 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     auto derived_assign = urd::Store<urd::map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>> {};
 
     // The atoms of the effect predicates are the relaxed reachable groundings of the conditional effects.
-    auto effect_atom_index = EffectAtomIndex(ground_program.get_predicate_to_action_mapping(),
-                                             ground_program.get_conditional_effect_to_predicate_mapping(),
+    auto effect_atom_index = EffectAtomIndex(ground_program.predicate_to_action_mapping(),
+                                             ground_program.conditional_effect_to_predicate_mapping(),
                                              workspace.facts.fact_sets.get<formalism::DerivedTag>(),
                                              *workspace.workspace_repository);
 
     for_each_predicate_binding(
         [&](const auto binding)
         {
-            const auto& mapping = ground_program.get_predicate_to_action_mapping();
+            const auto& mapping = ground_program.predicate_to_action_mapping();
 
             if (const auto it = mapping.find(binding.relation()); it != mapping.end())
             {
@@ -730,7 +714,7 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     for_each_predicate_binding(
         [&](const auto binding)
         {
-            const auto& mapping = ground_program.get_predicate_to_axiom_mapping();
+            const auto& mapping = ground_program.predicate_to_axiom_mapping();
 
             if (const auto it = mapping.find(binding.relation()); it != mapping.end())
             {
@@ -763,8 +747,8 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     return GroundTaskInstantiationResult { std::make_shared<Task<GroundTag>>(formalism::PlanningTask<GroundTag>(repository->insert(*ground_task, builder).first,
                                                                                                                 std::move(fdr_context),
                                                                                                                 repository,
-                                                                                                                planning_task.get_domain(),
-                                                                                                                planning_task.get_path())),
+                                                                                                                planning_task.domain(),
+                                                                                                                planning_task.path())),
                                            GroundTaskInstantiationStatus::SUCCESS };
 }
 }

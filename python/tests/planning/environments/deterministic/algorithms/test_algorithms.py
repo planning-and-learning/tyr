@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 import gc
 from datetime import timedelta
@@ -40,23 +40,19 @@ def _check_lazy_gbfs_relaxed_plan_requests_ground(task: planning.ground.Task) ->
                 return self
 
             @override
-            def get_relaxed_plan(self) -> set[formalism.RowActionLifted] | None:
+            def relaxed_plan(self) -> set[formalism.RowActionLifted] | None:
                 self.num_plan_requests += 1
                 return self.plan
 
         heuristic = RelaxedPlanHeuristic(plan)
         state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
+        environment = planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator)
         result = planning.ground.deterministic.gbfs_lazy.find_solution(
-            task,
-            state_repository,
-            axiom_evaluator,
-            successor_generator,
-            heuristic,
-            planning.ground.deterministic.gbfs_lazy.Options(),
+            environment, heuristic, planning.ground.deterministic.gbfs_lazy.Options()
         )
 
         assert result.status == planning.SearchStatus.SOLVED
-        assert heuristic.num_plan_requests == result.statistics.get_num_expanded()
+        assert heuristic.num_plan_requests == result.statistics.num_expanded()
 
 
 def _check_lazy_gbfs_relaxed_plan_requests_lifted(task: planning.lifted.Task) -> None:
@@ -81,23 +77,19 @@ def _check_lazy_gbfs_relaxed_plan_requests_lifted(task: planning.lifted.Task) ->
                 return self
 
             @override
-            def get_relaxed_plan(self) -> set[formalism.RowActionLifted] | None:
+            def relaxed_plan(self) -> set[formalism.RowActionLifted] | None:
                 self.num_plan_requests += 1
                 return self.plan
 
         heuristic = RelaxedPlanHeuristic(plan)
         state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
+        environment = planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator)
         result = planning.lifted.deterministic.gbfs_lazy.find_solution(
-            task,
-            state_repository,
-            axiom_evaluator,
-            successor_generator,
-            heuristic,
-            planning.lifted.deterministic.gbfs_lazy.Options(),
+            environment, heuristic, planning.lifted.deterministic.gbfs_lazy.Options()
         )
 
         assert result.status == planning.SearchStatus.SOLVED
-        assert heuristic.num_plan_requests == result.statistics.get_num_expanded()
+        assert heuristic.num_plan_requests == result.statistics.num_expanded()
 
 
 def test_planning_modules_export_expected_algorithm_submodules() -> None:
@@ -106,37 +98,34 @@ def test_planning_modules_export_expected_algorithm_submodules() -> None:
             solver = getattr(getattr(planning, kind).deterministic, algorithm_name).Solver()
             assert solver.options is not None
             if algorithm_name in ("astar_eager", "brfs", "gbfs_lazy"):
-                assert solver.task is None
-                assert solver.state_repository is None
-                assert solver.axiom_evaluator is None
-                assert solver.successor_generator is None
+                assert solver.environment is None
             if algorithm_name in ("astar_eager", "gbfs_lazy"):
                 assert solver.heuristic is None
-            with pytest.raises(ValueError, match="task is required"):
+            with pytest.raises(ValueError, match="environment is required"):
                 solver.solve()
 
 
 def test_planning_statistics_bindings_expose_counters_and_progress_snapshots() -> None:
     statistics = planning.Statistics()
 
-    assert statistics.get_num_generated_successors() == 0
-    assert statistics.get_num_expanded() == 0
-    assert statistics.get_num_deadends() == 0
-    assert statistics.get_num_pruned() == 0
-    assert statistics.get_num_generated_candidates() == 0
-    assert statistics.get_num_transferred_candidates() == 0
-    assert statistics.get_communication_overhead() == 0
-    assert statistics.get_num_registered_states() == 0
-    assert statistics.get_idle_time() == timedelta(0)
-    assert statistics.get_num_destination_lock_acquisitions() == 0
-    assert statistics.get_destination_lock_wait_time() == timedelta(0)
-    assert statistics.get_destination_lock_hold_time() == timedelta(0)
+    assert statistics.num_generated_successors() == 0
+    assert statistics.num_expanded() == 0
+    assert statistics.num_deadends() == 0
+    assert statistics.num_pruned() == 0
+    assert statistics.num_generated_candidates() == 0
+    assert statistics.num_transferred_candidates() == 0
+    assert statistics.communication_overhead() == 0
+    assert statistics.num_registered_states() == 0
+    assert statistics.idle_time() == timedelta(0)
+    assert statistics.num_destination_lock_acquisitions() == 0
+    assert statistics.destination_lock_wait_time() == timedelta(0)
+    assert statistics.destination_lock_hold_time() == timedelta(0)
     for getter in (
-        "get_state_storage_memory_usage",
-        "get_action_bindings_memory_usage",
-        "get_predicate_bindings_memory_usage",
-        "get_axiom_bindings_memory_usage",
-        "get_function_bindings_memory_usage",
+        "state_storage_memory_usage",
+        "action_bindings_memory_usage",
+        "predicate_bindings_memory_usage",
+        "axiom_bindings_memory_usage",
+        "function_bindings_memory_usage",
     ):
         assert getattr(statistics, getter)() == 0
     statistics.increment_num_generated_successors()
@@ -145,21 +134,21 @@ def test_planning_statistics_bindings_expose_counters_and_progress_snapshots() -
     statistics.increment_num_pruned()
     statistics.increment_num_generated_candidates(transferred=False)
     statistics.increment_num_generated_candidates(transferred=True)
-    assert statistics.get_num_generated_successors() == 1
-    assert statistics.get_num_expanded() == 1
-    assert statistics.get_num_deadends() == 1
-    assert statistics.get_num_pruned() == 1
-    assert statistics.get_num_generated_candidates() == 2
-    assert statistics.get_num_transferred_candidates() == 1
-    assert statistics.get_communication_overhead() == 0.5
+    assert statistics.num_generated_successors() == 1
+    assert statistics.num_expanded() == 1
+    assert statistics.num_deadends() == 1
+    assert statistics.num_pruned() == 1
+    assert statistics.num_generated_candidates() == 2
+    assert statistics.num_transferred_candidates() == 1
+    assert statistics.communication_overhead() == 0.5
     statistics.clear()
-    assert statistics.get_num_generated_successors() == 0
-    assert statistics.get_num_expanded() == 0
-    assert statistics.get_num_deadends() == 0
-    assert statistics.get_num_pruned() == 0
-    assert statistics.get_num_generated_candidates() == 0
-    assert statistics.get_num_transferred_candidates() == 0
-    assert statistics.get_communication_overhead() == 0
+    assert statistics.num_generated_successors() == 0
+    assert statistics.num_expanded() == 0
+    assert statistics.num_deadends() == 0
+    assert statistics.num_pruned() == 0
+    assert statistics.num_generated_candidates() == 0
+    assert statistics.num_transferred_candidates() == 0
+    assert statistics.communication_overhead() == 0
     assert repr(statistics) == str(statistics)
     for label in (
         "Number of registered states",
@@ -179,7 +168,7 @@ def test_planning_statistics_bindings_expose_counters_and_progress_snapshots() -
 
     progress_statistics = planning.ProgressStatistics()
 
-    assert progress_statistics.get_snapshots() == []
+    assert progress_statistics.snapshots() == []
     assert progress_statistics.empty()
     assert progress_statistics.size() == 0
     statistics.increment_num_generated_candidates(transferred=False)
@@ -188,29 +177,29 @@ def test_planning_statistics_bindings_expose_counters_and_progress_snapshots() -
     statistics.increment_num_generated_candidates(transferred=False)
     progress_statistics.add_snapshot(statistics)
     statistics.clear()
-    assert len(progress_statistics.get_snapshots()) == 2
+    assert len(progress_statistics.snapshots()) == 2
     assert progress_statistics.size() == 2
     assert not progress_statistics.empty()
-    assert progress_statistics.get_snapshots()[0].get_num_generated_successors() == 0
-    assert progress_statistics.get_snapshots()[1].get_num_generated_successors() == 0
-    assert progress_statistics.get_snapshots()[0].get_num_generated_candidates() == 2
-    assert progress_statistics.get_snapshots()[0].get_num_transferred_candidates() == 1
-    assert progress_statistics.get_snapshots()[1].get_num_generated_candidates() == 3
-    assert progress_statistics.get_snapshots()[1].get_num_transferred_candidates() == 1
+    assert progress_statistics.snapshots()[0].num_generated_successors() == 0
+    assert progress_statistics.snapshots()[1].num_generated_successors() == 0
+    assert progress_statistics.snapshots()[0].num_generated_candidates() == 2
+    assert progress_statistics.snapshots()[0].num_transferred_candidates() == 1
+    assert progress_statistics.snapshots()[1].num_generated_candidates() == 3
+    assert progress_statistics.snapshots()[1].num_transferred_candidates() == 1
     assert "Number of generated candidates at last snapshot: 3" in str(progress_statistics)
     assert "Number of transferred candidates at last snapshot: 1" in str(progress_statistics)
     progress_statistics.clear()
-    assert progress_statistics.get_snapshots() == []
+    assert progress_statistics.snapshots() == []
     assert progress_statistics.empty()
     assert progress_statistics.size() == 0
 
     progress_statistics = planning.ProgressStatistics()
     progress_statistics.add_snapshot(statistics)
-    assert len(progress_statistics.get_snapshots()) == 1
-    assert progress_statistics.get_snapshots()[0].get_num_generated_successors() == 0
+    assert len(progress_statistics.snapshots()) == 1
+    assert progress_statistics.snapshots()[0].num_generated_successors() == 0
     assert repr(progress_statistics) == str(progress_statistics)
-    assert progress_statistics.get_snapshots()[0].get_num_generated_candidates() == 0
-    assert progress_statistics.get_snapshots()[0].get_num_transferred_candidates() == 0
+    assert progress_statistics.snapshots()[0].num_generated_candidates() == 0
+    assert progress_statistics.snapshots()[0].num_transferred_candidates() == 0
     assert "deadend" in str(progress_statistics)
 
     for task_module in (planning.ground, planning.lifted):
@@ -224,25 +213,25 @@ def test_planning_statistics_bindings_expose_counters_and_progress_snapshots() -
             algorithm_bindings(task_module, "brfs").DefaultEventHandler(),
             algorithm_bindings(task_module, "brfs").DefaultEventHandler(0),
         ):
-            assert isinstance(event_handler.get_progress_statistics(), planning.ProgressStatistics)
+            assert isinstance(event_handler.progress_statistics(), planning.ProgressStatistics)
 
         for event_handler in (
             algorithm_bindings(task_module, "iw").DefaultEventHandler(),
             algorithm_bindings(task_module, "iw").DefaultEventHandler(0),
         ):
-            assert isinstance(event_handler.get_statistics(), algorithm_bindings(task_module, "iw").Statistics)
+            assert isinstance(event_handler.statistics(), algorithm_bindings(task_module, "iw").Statistics)
 
         for event_handler in (
             algorithm_bindings(task_module, "siw").DefaultEventHandler(),
             algorithm_bindings(task_module, "siw").DefaultEventHandler(0),
         ):
-            assert isinstance(event_handler.get_statistics(), algorithm_bindings(task_module, "siw").Statistics)
+            assert isinstance(event_handler.statistics(), algorithm_bindings(task_module, "siw").Statistics)
 
 
 def test_default_event_handler_statistics_keep_handlers_alive() -> None:
     for task_module in (planning.ground, planning.lifted):
         event_handler = algorithm_bindings(task_module, "brfs").DefaultEventHandler()
-        progress_statistics = event_handler.get_progress_statistics()
+        progress_statistics = event_handler.progress_statistics()
 
         del event_handler
         gc.collect()
@@ -250,54 +239,54 @@ def test_default_event_handler_statistics_keep_handlers_alive() -> None:
         assert progress_statistics.empty()
 
         event_handler = algorithm_bindings(task_module, "iw").DefaultEventHandler()
-        statistics = event_handler.get_statistics()
+        statistics = event_handler.statistics()
 
         del event_handler
         gc.collect()
 
-        assert statistics.get_solution_arity() is None
+        assert statistics.solution_arity() is None
 
         event_handler = algorithm_bindings(task_module, "siw").DefaultEventHandler()
-        statistics = event_handler.get_statistics()
+        statistics = event_handler.statistics()
 
         del event_handler
         gc.collect()
 
-        assert statistics.get_num_solved_subsearches() == 0
+        assert statistics.num_solved_subsearches() == 0
 
 
 def test_algorithm_statistics_are_constructible_and_mutable() -> None:
     for task_module in (planning.ground, planning.lifted):
         iw_statistics = algorithm_bindings(task_module, "iw").Statistics()
 
-        assert iw_statistics.get_solution_arity() is None
+        assert iw_statistics.solution_arity() is None
         assert repr(iw_statistics) == str(iw_statistics)
 
         iw_statistics.set_solution_arity(3)
-        assert iw_statistics.get_solution_arity() == 3
+        assert iw_statistics.solution_arity() == 3
 
         iw_statistics.clear()
-        assert iw_statistics.get_solution_arity() is None
+        assert iw_statistics.solution_arity() is None
 
         siw_statistics = algorithm_bindings(task_module, "siw").Statistics()
 
-        assert siw_statistics.get_maximum_effective_width() is None
-        assert siw_statistics.get_average_effective_width() is None
-        assert siw_statistics.get_num_solved_subsearches() == 0
+        assert siw_statistics.maximum_effective_width() is None
+        assert siw_statistics.average_effective_width() is None
+        assert siw_statistics.num_solved_subsearches() == 0
         assert repr(siw_statistics) == str(siw_statistics)
 
         siw_statistics.add_effective_width(2)
         siw_statistics.add_effective_width(4)
 
-        assert siw_statistics.get_maximum_effective_width() == 4
-        assert siw_statistics.get_average_effective_width() == 3.0
-        assert siw_statistics.get_num_solved_subsearches() == 2
+        assert siw_statistics.maximum_effective_width() == 4
+        assert siw_statistics.average_effective_width() == 3.0
+        assert siw_statistics.num_solved_subsearches() == 2
         assert "effective width" in str(siw_statistics)
 
         siw_statistics.clear()
-        assert siw_statistics.get_maximum_effective_width() is None
-        assert siw_statistics.get_average_effective_width() is None
-        assert siw_statistics.get_num_solved_subsearches() == 0
+        assert siw_statistics.maximum_effective_width() is None
+        assert siw_statistics.average_effective_width() is None
+        assert siw_statistics.num_solved_subsearches() == 0
 
 
 def test_nested_width_search_solvers_expose_expected_defaults() -> None:
@@ -307,10 +296,7 @@ def test_nested_width_search_solvers_expose_expected_defaults() -> None:
         iw_solver = algorithm_bindings(task_module, "iw").Solver()
 
         assert isinstance(iw_solver.brfs_solver, algorithm_bindings(task_module, "brfs").Solver)
-        assert iw_solver.brfs_solver.task is None
-        assert iw_solver.brfs_solver.state_repository is None
-        assert iw_solver.brfs_solver.axiom_evaluator is None
-        assert iw_solver.brfs_solver.successor_generator is None
+        assert iw_solver.brfs_solver.environment is None
         assert iw_solver.max_arity == iw_max_arity
         assert iw_solver.options is not None
 
@@ -318,10 +304,7 @@ def test_nested_width_search_solvers_expose_expected_defaults() -> None:
 
         assert isinstance(siw_solver.iw_solver, algorithm_bindings(task_module, "iw").Solver)
         assert isinstance(siw_solver.iw_solver.brfs_solver, algorithm_bindings(task_module, "brfs").Solver)
-        assert siw_solver.iw_solver.brfs_solver.task is None
-        assert siw_solver.iw_solver.brfs_solver.state_repository is None
-        assert siw_solver.iw_solver.brfs_solver.axiom_evaluator is None
-        assert siw_solver.iw_solver.brfs_solver.successor_generator is None
+        assert siw_solver.iw_solver.brfs_solver.environment is None
         assert siw_solver.iw_solver.max_arity == iw_max_arity
         assert siw_solver.options is not None
 
@@ -336,7 +319,7 @@ def test_search_result_exposes_all_result_fields() -> None:
         assert result.cycle_range is None
         assert isinstance(result.statistics, planning.Statistics)
         assert result.worker_statistics == []
-        assert result.statistics.get_num_generated_successors() == 0
+        assert result.statistics.num_generated_successors() == 0
 
         result.status = planning.SearchStatus.CYCLE
         result.cycle_range = (1, 3)
@@ -344,7 +327,7 @@ def test_search_result_exposes_all_result_fields() -> None:
 
         assert result.status == planning.SearchStatus.CYCLE
         assert result.cycle_range == (1, 3)
-        assert result.statistics.get_num_generated_successors() == 1
+        assert result.statistics.num_generated_successors() == 1
 
 
 def test_search_budget_defaults_arguments_and_mutable_fields() -> None:

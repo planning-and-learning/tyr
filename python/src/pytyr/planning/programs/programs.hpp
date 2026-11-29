@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PYTHON_PLANNING_PROGRAMS_PROGRAMS_HPP_
 #define TYR_PYTHON_PLANNING_PROGRAMS_PROGRAMS_HPP_
@@ -44,21 +30,21 @@ void bind_programs(nb::module_& m)
     using AxiomProgram = AxiomEvaluatorProgram<Kind>;
     nb::class_<AxiomProgram>(m, "AxiomEvaluatorProgram")
         .def(nb::init<const formalism::PlanningTask<Kind>&>(), "task"_a, nb::keep_alive<1, 2>())
-        .def("get_datalog_program", nb::overload_cast<>(&AxiomProgram::get_datalog_program), nb::rv_policy::reference_internal)
-        .def("get_const_program_workspace", &AxiomProgram::get_const_program_workspace, nb::rv_policy::reference_internal);
+        .def("datalog_program", nb::overload_cast<>(&AxiomProgram::datalog_program), nb::rv_policy::reference_internal)
+        .def("const_program_workspace", &AxiomProgram::const_program_workspace, nb::rv_policy::reference_internal);
 
     using RelaxedProgram = RPGProgram<Kind>;
     nb::class_<RelaxedProgram>(m, "RPGProgram")
         .def(nb::init<const formalism::PlanningTask<Kind>&, CostMode>(), "task"_a, "cost_mode"_a = CostMode::UNIT, nb::keep_alive<1, 2>())
-        .def("get_datalog_program", nb::overload_cast<>(&RelaxedProgram::get_datalog_program), nb::rv_policy::reference_internal)
-        .def("get_goal", &RelaxedProgram::get_goal)
-        .def("get_rule_to_action_mapping",
+        .def("datalog_program", nb::overload_cast<>(&RelaxedProgram::datalog_program), nb::rv_policy::reference_internal)
+        .def("goal", &RelaxedProgram::goal)
+        .def("rule_to_action_mapping",
              [](const RelaxedProgram& self)
              {
-                 const auto& repository = self.get_datalog_program().get_program_repository();
+                 const auto& repository = self.datalog_program().program_repository();
                  using Entry = std::pair<formalism::RuleView<Kind>, typename RelaxedProgram::Action>;
                  auto result = urd::Store<urd::sequence<Entry>> {};
-                 for (const auto& [rule, actions] : self.get_rule_to_action_mapping())
+                 for (const auto& [rule, actions] : self.rule_to_action_mapping())
                      for (const auto action : actions)
                          result.emplace_back(urd::resolve(rule, repository), action);
                  return result;

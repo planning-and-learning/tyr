@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 // The bindings of the lifted Datalog programs, apart from the rest of the lifted module (module.cpp), so that no one
 // source compiles both (brokkr's template rule T5).
@@ -49,27 +35,27 @@ void bind_lifted_programs(nb::module_& m)
     using ApplicableProgram = ApplicableActionProgram;
     nb::class_<ApplicableProgram>(m, "ApplicableActionProgram")
         .def(nb::init<const formalism::PlanningTask<LiftedTag>&>(), "task"_a, nb::keep_alive<1, 2>())
-        .def("get_datalog_program", nb::overload_cast<>(&ApplicableProgram::get_datalog_program), nb::rv_policy::reference_internal)
-        .def("get_const_program_workspace", &ApplicableProgram::get_const_program_workspace, nb::rv_policy::reference_internal)
+        .def("datalog_program", nb::overload_cast<>(&ApplicableProgram::datalog_program), nb::rv_policy::reference_internal)
+        .def("const_program_workspace", &ApplicableProgram::const_program_workspace, nb::rv_policy::reference_internal)
         .def(
-            "get_conditional_effect_to_predicate_mapping",
+            "conditional_effect_to_predicate_mapping",
             [](const ApplicableProgram& self)
             {
                 using Key = std::pair<const formalism::ActionView<LiftedTag>*, const formalism::ConditionalEffectView<LiftedTag>*>;
                 using Entry = std::pair<Key, const formalism::PredicateView<formalism::DerivedTag>*>;
                 auto result = urd::Store<urd::sequence<Entry>> {};
-                for (const auto& [key, predicate] : self.get_conditional_effect_to_predicate_mapping())
+                for (const auto& [key, predicate] : self.conditional_effect_to_predicate_mapping())
                     result.emplace_back(Key { &key.first, &key.second }, &predicate);
                 return result;
             },
             nb::rv_policy::reference_internal)
         .def(
-            "get_predicate_to_action_mapping",
+            "predicate_to_action_mapping",
             [](const ApplicableProgram& self)
             {
                 using Entry = std::pair<const formalism::PredicateView<formalism::DerivedTag>*, const formalism::ActionView<LiftedTag>*>;
                 auto result = urd::Store<urd::sequence<Entry>> {};
-                for (const auto& [predicate, action] : self.get_predicate_to_action_mapping())
+                for (const auto& [predicate, action] : self.predicate_to_action_mapping())
                     result.emplace_back(&predicate, &action);
                 return result;
             },
@@ -77,39 +63,39 @@ void bind_lifted_programs(nb::module_& m)
 
     nb::class_<GroundTaskProgram>(m, "GroundTaskProgram")
         .def(nb::init<const formalism::PlanningTask<LiftedTag>&>(), "task"_a, nb::keep_alive<1, 2>())
-        .def("get_datalog_program", nb::overload_cast<>(&GroundTaskProgram::get_datalog_program), nb::rv_policy::reference_internal)
-        .def("get_const_program_workspace", &GroundTaskProgram::get_const_program_workspace, nb::rv_policy::reference_internal)
+        .def("datalog_program", nb::overload_cast<>(&GroundTaskProgram::datalog_program), nb::rv_policy::reference_internal)
+        .def("const_program_workspace", &GroundTaskProgram::const_program_workspace, nb::rv_policy::reference_internal)
         .def(
-            "get_conditional_effect_to_predicate_mapping",
+            "conditional_effect_to_predicate_mapping",
             [](const GroundTaskProgram& self)
             {
                 using Key = std::pair<const formalism::ActionView<LiftedTag>*, const formalism::ConditionalEffectView<LiftedTag>*>;
                 using Entry = std::pair<Key, const formalism::PredicateView<formalism::DerivedTag>*>;
                 auto result = urd::Store<urd::sequence<Entry>> {};
-                for (const auto& [key, predicate] : self.get_conditional_effect_to_predicate_mapping())
+                for (const auto& [key, predicate] : self.conditional_effect_to_predicate_mapping())
                     result.emplace_back(Key { &key.first, &key.second }, &predicate);
                 return result;
             },
             nb::rv_policy::reference_internal)
         .def(
-            "get_predicate_to_action_mapping",
+            "predicate_to_action_mapping",
             [](const GroundTaskProgram& self)
             {
                 using Entry = std::pair<const formalism::PredicateView<formalism::DerivedTag>*, const formalism::ActionView<LiftedTag>*>;
                 auto result = urd::Store<urd::sequence<Entry>> {};
-                for (const auto& [predicate, action] : self.get_predicate_to_action_mapping())
+                for (const auto& [predicate, action] : self.predicate_to_action_mapping())
                     result.emplace_back(&predicate, &action);
                 return result;
             },
             nb::rv_policy::reference_internal)
         .def(
-            "get_predicate_to_axiom_mapping",
+            "predicate_to_axiom_mapping",
             [](const GroundTaskProgram& self)
             {
                 using Axioms = urd::Store<urd::sequence<const formalism::AxiomView<LiftedTag>*>>;
                 using Entry = std::pair<const formalism::PredicateView<formalism::DerivedTag>*, Axioms>;
                 auto result = urd::Store<urd::sequence<Entry>> {};
-                for (const auto& [predicate, axioms] : self.get_predicate_to_axiom_mapping())
+                for (const auto& [predicate, axioms] : self.predicate_to_axiom_mapping())
                 {
                     auto views = Axioms {};
                     for (const auto& axiom : axioms)

@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/formalism/planning/planning_task.hpp"
 
@@ -65,12 +51,12 @@ PlanningTask<T>::PlanningTask(TaskView<T> task,
 }
 
 template<TaskKind T>
-const analysis::TaskVariableDomains& PlanningTask<T>::get_variable_domains() const noexcept
+const analysis::TaskVariableDomains& PlanningTask<T>::variable_domains() const noexcept
     requires std::same_as<T, LiftedTag>
 { return m_variable_domains->domains; }
 
 template<TaskKind T>
-const analysis::TaskVariableDomainsView& PlanningTask<T>::get_variable_domains_view() const noexcept
+const analysis::TaskVariableDomainsView& PlanningTask<T>::variable_domains_view() const noexcept
     requires std::same_as<T, LiftedTag>
 { return m_variable_domains->view; }
 

@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/planning/successors/ground/successor_generator.hpp"
 
@@ -25,7 +11,6 @@
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_concepts.hpp"
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
-#include "tyr/planning/nodes/nodes.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -67,18 +52,17 @@ void benchmark_initial_successors(benchmark::State& state, const BenchmarkCase& 
 try
 {
     // The scratch rows bindings are interned through, reused across iterations.
-    auto builder = tyr::formalism::Builder {};
     auto execution_context = ygg::ExecutionContext::create(1);
     auto task = create_task(benchmark_case, *execution_context);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto successor_generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
-    const auto initial_node = tyr::planning::get_initial_node(*state_repository, *axiom_evaluator);
+    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    const auto initial_node = state_repository->initial_node(*axiom_evaluator);
     auto successors = tyr::planning::LabeledNodeList<Kind>();
 
     for ([[maybe_unused]] auto _ : state)
     {
-        tyr::benchmarks::labeled_successors(*successor_generator, builder, initial_node, {}, *state_repository, *axiom_evaluator, successors);
+        tyr::benchmarks::labeled_successors(*successor_generator, initial_node, {}, *state_repository, *axiom_evaluator, successors);
         benchmark::DoNotOptimize(successors);
         benchmark::DoNotOptimize(successors.size());
     }
@@ -94,18 +78,17 @@ void benchmark_interned_action_bindings(benchmark::State& state, const Benchmark
 try
 {
     // The scratch rows bindings are interned through, reused across iterations.
-    auto builder = tyr::formalism::Builder {};
     auto execution_context = ygg::ExecutionContext::create(1);
     auto task = create_task(benchmark_case, *execution_context);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto successor_generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
-    const auto initial_node = tyr::planning::get_initial_node(*state_repository, *axiom_evaluator);
+    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    const auto initial_node = state_repository->initial_node(*axiom_evaluator);
     auto bindings = urd::Store<urd::sequence<tyr::formalism::ActionRowView>>();
 
     for ([[maybe_unused]] auto _ : state)
     {
-        tyr::benchmarks::interned_bindings(*successor_generator, builder, initial_node, {}, bindings);
+        tyr::benchmarks::interned_bindings(*successor_generator, initial_node, {}, bindings);
         benchmark::DoNotOptimize(bindings);
         benchmark::DoNotOptimize(bindings.size());
     }

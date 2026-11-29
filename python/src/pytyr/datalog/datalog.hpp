@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PYTHON_DATALOG_DATALOG_HPP_
 #define TYR_PYTHON_DATALOG_DATALOG_HPP_
@@ -110,7 +96,7 @@ inline void bind_annotations(nb::module_& m)
     using namespace nb::literals;
 
     auto base_annotation_cls =
-        nb::class_<BaseAnnotation>(m, "BaseAnnotation").def(nb::init<>()).def(nb::init<Cost>(), "cost"_a).def("get_cost", &BaseAnnotation::get_cost);
+        nb::class_<BaseAnnotation>(m, "BaseAnnotation").def(nb::init<>()).def(nb::init<Cost>(), "cost"_a).def("cost", &BaseAnnotation::cost);
     urd::python::add_comparison(base_annotation_cls);
 }
 
@@ -125,8 +111,8 @@ void bind_task_annotations(nb::module_& m)
 
     auto witness_annotation_cls = nb::class_<WitnessAnnotationT>(m, "WitnessAnnotation")
                                       .def(nb::init<RuleKey<Kind>, Cost>(), "rule_key"_a, "cost"_a)
-                                      .def("get_rule_key", &WitnessAnnotationT::get_rule_key)
-                                      .def("get_cost", &WitnessAnnotationT::get_cost);
+                                      .def("rule_key", &WitnessAnnotationT::rule_key)
+                                      .def("cost", &WitnessAnnotationT::cost);
     urd::python::add_comparison(witness_annotation_cls);
 
     nb::class_<PredicateAnnotationStore>(m, "PredicateAnnotations")
@@ -144,7 +130,7 @@ void bind_termination_policy(nb::module_& m, const char* name)
     nb::class_<Policy>(m, name)
         .def(nb::init<>())
         .def("set_goals", &Policy::set_goals, "goals"_a)
-        .def("get_goal", &Policy::get_goal, nb::rv_policy::copy)
+        .def("goal", &Policy::goal, nb::rv_policy::copy)
         .def("reset", &Policy::reset)
         .def("clear", &Policy::clear);
 }
@@ -167,7 +153,7 @@ inline void bind_policies(nb::module_& m)
     bind_termination_policy<SumAggregation>(m, "SumTerminationPolicy");
     bind_termination_policy<MaxAggregation>(m, "MaxTerminationPolicy");
 
-    // Its costs are all zero, of any rule: no get_cost or set_cost to bind.
+    // Its costs are all zero, of any rule: no cost or set_cost to bind.
     nb::class_<RuleCostPolicy>(m, "RuleCostPolicy").def(nb::init<>()).def("clear", &RuleCostPolicy::clear);
 }
 
@@ -195,7 +181,7 @@ void bind_task_policies(nb::module_& m)
             },
             "binding"_a);
 
-    // The credit of a rule instance (get_cost) is read during evaluation only, from the worker's rule instance.
+    // The credit of a rule instance (cost) is read during evaluation only, from the worker's rule instance.
     nb::class_<CostPolicy>(m, "RuleCostOverridePolicy")
         .def(nb::init<>())
         .def("clear", &CostPolicy::clear)
@@ -210,32 +196,32 @@ void bind_workspace(nb::module_& m, const std::string& name)
         nb::class_<Workspace>(m, name.c_str())
             .def(nb::init<Program<Kind>&>(), "program"_a, nb::keep_alive<1, 2>())
             .def(
-                "get_static_fact_sets",
+                "static_fact_sets",
                 [](const Workspace& self) -> const TaggedFactSets<formalism::StaticTag>& { return self.const_workspace->facts.fact_sets; },
                 nb::rv_policy::reference_internal)
             .def(
-                "get_fluent_fact_sets",
+                "fluent_fact_sets",
                 [](const Workspace& self) -> const TaggedFactSets<formalism::FluentTag>& { return self.facts.fact_sets.template get<formalism::FluentTag>(); },
                 nb::rv_policy::reference_internal)
             .def(
-                "get_derived_fact_sets",
+                "derived_fact_sets",
                 [](const Workspace& self) -> const TaggedFactSets<formalism::DerivedTag>&
                 { return self.facts.fact_sets.template get<formalism::DerivedTag>(); },
                 nb::rv_policy::reference_internal)
             .def(
-                "get_annotations",
+                "annotations",
                 [](Workspace& self) -> auto& { return self.annotations; },
                 nb::rv_policy::reference_internal)
             .def(
-                "get_annotation_policy",
+                "annotation_policy",
                 [](Workspace& self) -> auto& { return self.annotation_policy; },
                 nb::rv_policy::reference_internal)
             .def(
-                "get_termination_policy",
+                "termination_policy",
                 [](Workspace& self) -> auto& { return self.tp; },
                 nb::rv_policy::reference_internal)
             .def(
-                "get_cost_policy",
+                "cost_policy",
                 [](Workspace& self) -> auto& { return self.cost_policy; },
                 nb::rv_policy::reference_internal)
             .def("clear_costs", &Workspace::clear_costs);
@@ -264,7 +250,7 @@ void bind_workspace(nb::module_& m, const std::string& name)
         using FunctionBinding = formalism::FunctionRowView<formalism::FluentTag>;
 
         cls.def(
-               "get_workspace_repository",
+               "workspace_repository",
                [](Workspace& self) -> auto& { return *self.workspace_repository; },
                nb::rv_policy::reference_internal)
             .def("reset_evaluation", &Workspace::reset_evaluation)
@@ -294,7 +280,7 @@ void bind_workspace(nb::module_& m, const std::string& name)
                 },
                 "binding"_a,
                 "interval"_a)
-            .def("get_statistics", [](Workspace& self) -> auto& { return self.statistics; }, nb::rv_policy::reference_internal);
+            .def("statistics", [](Workspace& self) -> auto& { return self.statistics; }, nb::rv_policy::reference_internal);
     }
 }
 
@@ -310,7 +296,7 @@ void bind_configuration(nb::module_& m, const char* prefix)
     cls.def(nb::init<Workspace&>(), "workspace"_a, nb::keep_alive<1, 2>())
         .def("clear", &Context::clear)
         .def(
-            "get_statistics",
+            "statistics",
             [](Context& self) -> auto&
             {
                 if constexpr (std::same_as<Kind, GroundTag>)

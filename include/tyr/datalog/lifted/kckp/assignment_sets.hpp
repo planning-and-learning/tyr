@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_DATALOG_ASSIGNMENT_SETS_HPP_
 #define TYR_DATALOG_ASSIGNMENT_SETS_HPP_
@@ -60,8 +46,8 @@ struct PerfectAssignmentHash
 
     PerfectAssignmentHash(const formalism::analysis::VariableDomainList& parameter_domains, size_t num_objects);
 
-    [[nodiscard]] size_t get_rank(const VertexAssignment& assignment) const noexcept;
-    [[nodiscard]] size_t get_rank(const EdgeAssignment& assignment) const noexcept;
+    [[nodiscard]] size_t rank(const VertexAssignment& assignment) const noexcept;
+    [[nodiscard]] size_t rank(const EdgeAssignment& assignment) const noexcept;
     [[nodiscard]] std::optional<size_t> find_rank(const VertexAssignment& assignment) const noexcept;
     [[nodiscard]] std::optional<size_t> find_rank(const EdgeAssignment& assignment) const noexcept;
 
@@ -92,8 +78,8 @@ public:
     [[nodiscard]] bool at(const EdgeAssignment& assignment) const noexcept;
 
     [[nodiscard]] size_t size() const noexcept;
-    [[nodiscard]] const PerfectAssignmentHash& get_hash() const noexcept;
-    [[nodiscard]] const urd::Store<urd::set<size_t>, urd::dense, urd::proportional_clear>& get_set() const noexcept;
+    [[nodiscard]] const PerfectAssignmentHash& hash() const noexcept;
+    [[nodiscard]] const urd::Store<urd::set<size_t>, urd::dense, urd::proportional_clear>& set() const noexcept;
 };
 
 template<formalism::FactKind T>
@@ -115,11 +101,11 @@ public:
     void insert(formalism::PredicateRowView<T> binding);
     void insert(formalism::PredicateRowsView<T> bindings);
 
-    [[nodiscard]] const PredicateAssignmentSet<T>& get_set(urd::index<formalism::Predicate<T>> index) const noexcept;
+    [[nodiscard]] const PredicateAssignmentSet<T>& set(urd::index<formalism::Predicate<T>> index) const noexcept;
 
     [[nodiscard]] size_t size() const noexcept;
 
-    [[nodiscard]] const urd::Store<urd::sequence<PredicateAssignmentSet<T>>>& get_sets() const noexcept;
+    [[nodiscard]] const urd::Store<urd::sequence<PredicateAssignmentSet<T>>>& sets() const noexcept;
 };
 
 template<formalism::FactKind T>
@@ -150,7 +136,7 @@ public:
     [[nodiscard]] ygg::ClosedInterval<ygg::float_t> at(const EdgeAssignment& assignment) const noexcept;
 
     [[nodiscard]] size_t size() const noexcept;
-    [[nodiscard]] const PerfectAssignmentHash& get_hash() const noexcept;
+    [[nodiscard]] const PerfectAssignmentHash& hash() const noexcept;
 };
 
 template<formalism::FactKind T>
@@ -173,9 +159,9 @@ public:
     void insert(formalism::FunctionTermListView<GroundTag, T> function_terms, const urd::Store<urd::sequence<ygg::float_t>>& values);
     void insert(formalism::FunctionTermValueListView<GroundTag, T> fterm_values);
 
-    [[nodiscard]] const FunctionAssignmentSet<T>& get_set(urd::index<formalism::Function<T>> index) const noexcept;
-    urd::Store<urd::sequence<FunctionAssignmentSet<T>>>& get_sets() noexcept;
-    [[nodiscard]] const urd::Store<urd::sequence<FunctionAssignmentSet<T>>>& get_sets() const noexcept;
+    [[nodiscard]] const FunctionAssignmentSet<T>& set(urd::index<formalism::Function<T>> index) const noexcept;
+    urd::Store<urd::sequence<FunctionAssignmentSet<T>>>& sets() noexcept;
+    [[nodiscard]] const urd::Store<urd::sequence<FunctionAssignmentSet<T>>>& sets() const noexcept;
 
     [[nodiscard]] size_t size() const noexcept;
 };

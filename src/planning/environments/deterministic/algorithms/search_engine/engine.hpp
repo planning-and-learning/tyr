@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_ENGINE_HPP_
 #define TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_ENGINE_HPP_
@@ -24,12 +10,11 @@
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
+#include "tyr/planning/environments/deterministic/environment.hpp"
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
-#include "tyr/planning/environments/deterministic/successors/successors.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/heuristics/heuristic.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
-#include "tyr/planning/nodes/nodes.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
@@ -54,6 +39,7 @@
 #include <random>
 #include <span>
 #include <stdexcept>
+#include <urd/elements/clone.hpp>
 #include <urd/repr/sequences/segmented.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -71,10 +57,10 @@ enum class ExpansionResult : uint8_t
     GOAL,
 };
 
+/// The search node of a state, created on demand (`search_nodes` grows to hold it, new nodes copies of `default_node`).
 template<TaskKind Kind, typename SearchNode>
-SearchNode& get_or_create_search_node(urd::index<State<Kind>> state_index,
-                                      urd::Store<urd::sequence<SearchNode>, urd::stable_refs>& search_nodes,
-                                      const SearchNode& default_node)
+SearchNode&
+search_node(urd::index<State<Kind>> state_index, urd::Store<urd::sequence<SearchNode>, urd::stable_refs>& search_nodes, const SearchNode& default_node)
 {
     const auto i = static_cast<ygg::uint_t>(state_index.value);
     if (i >= search_nodes.size())
@@ -83,20 +69,24 @@ SearchNode& get_or_create_search_node(urd::index<State<Kind>> state_index,
     return search_nodes[i];
 }
 
-/// The three steps for a successor state `state` of `parent`, in `repository`: the lookup, the axiom step unless a
-/// state of its identity is registered already, registering.
+/// The steps for a successor state `state` of `parent`, in `repository`: the lookup, the axiom step and, in a temporal
+/// task, the over-all check unless a state of its identity is registered already, registering. Whether the transition
+/// can happen (false: nothing is registered).
 template<TaskKind Kind>
-void register_successor_state(StateRepository<Kind>& repository,
+bool register_successor_state(SuccessorGenerator<Kind>& successor_generator,
+                              StateRepository<Kind>& repository,
                               AxiomEvaluator<Kind>& axiom_evaluator,
                               urd::builder<State<Kind>, StateRepository<Kind>>& state,
                               const StateBuilderView<Kind>& parent,
                               const StateDelta& delta)
 {
-    if (!::tyr::planning::find_state(repository, state, parent, delta))
-    {
-        axiom_evaluator.compute_extended_state(state, repository);
-        ::tyr::planning::register_extended_state(repository, state, parent, delta);
-    }
+    if (::tyr::planning::find_state(repository, state, parent, delta))
+        return true;
+    axiom_evaluator.extend(state, repository);
+    if (successor_generator.features().temporal && !successor_generator.applicable(StateBuilderView<Kind>(&state, &repository)))
+        return false;
+    ::tyr::planning::intern(repository, state, parent, delta);
+    return true;
 }
 
 /// The worker's event handler: one the root handler makes, if there is a root handler.
@@ -122,11 +112,11 @@ public:
     using WorkerExecutionState = typename ExecutionPolicy::WorkerState;
 
     /// A successor routed to the worker that owns its state (its node: its state registered there, its metric its g
-    /// value), labeled by its binding as the generator handed it out: routing is synchronous (the receiver accepts it
-    /// within route), so the borrowed binding is still valid.
+    /// value), labeled by its transition as the environment handed it out: routing is synchronous (the receiver accepts
+    /// it within route), so the borrowed label is still valid.
     struct RoutedSuccessor
     {
-        ActionBindingView<Kind> label;
+        TransitionLabel<Kind> label;
         NodeBuilder<Kind> node;
         SuccessorMetadataT<SearchPolicy> metadata;
         ygg::float_t g_value;
@@ -151,6 +141,7 @@ public:
             state_repository(std::move(state_repository_)),
             axiom_evaluator(std::move(axiom_evaluator_)),
             successor_generator(std::move(successor_generator_)),
+            environment(successor_generator, state_repository, axiom_evaluator),
             heuristic(std::move(heuristic_)),
             search(*heuristic, options),
             rng(options.random_seed + static_cast<ygg::uint_t>(index.value)),
@@ -159,13 +150,13 @@ public:
             event_handler(std::move(event_handler_))
         { assert(num_state_owners > 0 && state_repository && axiom_evaluator && successor_generator && heuristic); }
 
-        urd::index<State<Kind>> get_search_node_index(urd::index<State<Kind>> state) const noexcept
+        urd::index<State<Kind>> search_node_index(urd::index<State<Kind>> state) const noexcept
         { return ExecutionPolicy::search_node_index(state, index, num_state_owners); }
 
         SearchNode& initialize_start(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t h_value)
-        { return search.initialize_start(get_search_node_index(state), g_value, h_value); }
+        { return search.initialize_start(search_node_index(state), g_value, h_value); }
 
-        SearchNode& get_search_node(urd::index<State<Kind>> state) { return search.get_search_node(get_search_node_index(state)); }
+        SearchNode& search_node(urd::index<State<Kind>> state) { return search.search_node(search_node_index(state)); }
 
         urd::index<Worker> index;
         size_t num_state_owners { 1 };
@@ -173,6 +164,8 @@ public:
         urd::Store<urd::sequence<StateRepositoryPtr<Kind>>> registration_repositories;
         AxiomEvaluatorPtr<Kind> axiom_evaluator;
         SuccessorGeneratorPtr<Kind> successor_generator;
+        /// The worker's deterministic environment over its services: what generates its nodes' successors.
+        Environment<DeterministicTag, Kind> environment;
         HeuristicPtr<Kind> heuristic;
         SearchPolicy search;
         WorkerExecutionState execution;
@@ -187,34 +180,25 @@ public:
 
     static_assert(WorkerPolicyConcept<Workers, WorkerData, Kind, SearchPolicy>);
 
-    static SearchResult<Kind> find_solution(Task<Kind>& task,
-                                            StateRepository<Kind>& state_repository,
-                                            AxiomEvaluator<Kind>& axiom_evaluator,
-                                            SuccessorGenerator<Kind>& successor_generator,
-                                            Heuristic<Kind>& heuristic,
-                                            const Options& options)
+    /// The search over `environment`'s services (an environment that exists fits its task: its constructor checked it).
+    static SearchResult<Kind> find_solution(Environment<DeterministicTag, Kind>& environment, Heuristic<Kind>& heuristic, const Options& options)
     {
-        if (state_repository.get_task().get() != &task)
-            throw std::invalid_argument("find_solution(...): state repository belongs to a different task.");
-        if (axiom_evaluator.get_task().get() != &task)
-            throw std::invalid_argument("find_solution(...): axiom evaluator belongs to a different task.");
-        if (successor_generator.get_task().get() != &task)
-            throw std::invalid_argument("find_solution(...): successor generator belongs to a different task.");
-        // A search expands a node deterministically: one successor state per transition.
-        require_environment<DeterministicTag>(successor_generator);
-        // ponytail: a plan's labels are action bindings; temporal tasks join when they are transitions.
-        if (successor_generator.features().temporal)
-            throw std::invalid_argument("find_solution(...): the task is temporal (a durative action or a timed initial literal), which the "
-                                        "search does not expand yet.");
-
+        auto& task = *environment.successor_generator()->task();
         const auto search_start = std::chrono::steady_clock::now();
         ExecutionPolicy::validate(options);
-        return SearchEngine(task, state_repository, axiom_evaluator, successor_generator, heuristic, options, search_start).run();
+        return SearchEngine(task,
+                            *environment.state_repository(),
+                            *environment.axiom_evaluator(),
+                            *environment.successor_generator(),
+                            heuristic,
+                            options,
+                            search_start)
+            .run();
     }
 
     [[nodiscard]] size_t num_workers() const noexcept { return m_workers.size(); }
 
-    WorkerData& get_worker(urd::index<Worker> index) noexcept { return m_workers.get(index); }
+    WorkerData& worker(urd::index<Worker> index) noexcept { return m_workers.get(index); }
 
     std::optional<Statistics> collect_priority_layer_statistics()
     {
@@ -313,7 +297,7 @@ private:
             });
 
         auto [start_owner, start_state_builder] = prepare_start_state();
-        auto& root_worker = get_worker(urd::index<Worker>(0));
+        auto& root_worker = worker(urd::index<Worker>(0));
 
         if (!root_worker.goal_strategy->is_static_goal_satisfied(*m_task))
             return stop(SearchStatus::UNSOLVABLE);
@@ -322,7 +306,7 @@ private:
         if (root_worker.goal_strategy->is_dynamic_goal_satisfied(start_node_state, start_node_state))
         {
             auto plan = PlanBuilder<DeterministicTag, Kind>();
-            urd::builder_of(plan.start_node, m_start_node_repository->builders()) = get_node(*m_start_node_repository, start_node().pack());
+            urd::builder_of(plan.start_node, m_start_node_repository->builders()) = urd::clone(urd::record(start_node().unpack()));
             m_result.plan.emplace(std::move(plan), m_start_node_repository);
             m_result.goal_node = OwnedNodeRecordView<Kind>(urd::pack(m_result.plan->goal_node()), m_start_node_repository);
             finalize(SearchStatus::SOLVED);
@@ -338,7 +322,7 @@ private:
         if (timed_out())
             return stop(SearchStatus::OUT_OF_TIME);
 
-        auto& start_worker = get_worker(start_owner);
+        auto& start_worker = worker(start_owner);
         const auto start_state = urd::resolve(*start_state_builder, *start_worker.state_repository);
         const auto start_state_index = start_state.pack().index();
         const auto start_g_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(m_start_node.metric);
@@ -356,7 +340,7 @@ private:
             return stop(SearchStatus::OUT_OF_TIME);
         m_execution.initialize_best_h(start_h_value);
         auto& start_search_node = start_worker.initialize_start(start_state_index, start_g_value, start_h_value);
-        call_root_event([&](auto& handler) { SearchPolicy::on_start_search(handler, start_node(), start_worker.search.get_start_priority()); });
+        call_root_event([&](auto& handler) { SearchPolicy::on_start_search(handler, start_node(), start_worker.search.start_priority()); });
 
         if (start_search_node.status == SearchNodeStatus::DEAD_END)
         {
@@ -365,7 +349,7 @@ private:
         }
 
         start_worker.search.open_start(start_state_index, start_search_node);
-        m_execution.start(deadline, start_worker.search.get_start_priority(), *m_options);
+        m_execution.start(deadline, start_worker.search.start_priority(), *m_options);
         try
         {
             m_execution.invoke(*this);
@@ -415,12 +399,12 @@ private:
 
                 const auto is_stale = [](SearchNodeStatus status)
                 { return status == SearchNodeStatus::CLOSED || status == SearchNodeStatus::DEAD_END || status == SearchNodeStatus::HEURISTIC_PENDING; };
-                if (is_stale(worker.get_search_node(entry.state).status))
+                if (is_stale(worker.search_node(entry.state).status))
                     return;
 
-                auto state = evaluate_unlocked([&] { return ::tyr::planning::get_registered_state(*worker.state_repository, entry.state); });
+                auto state = evaluate_unlocked([&] { return ::tyr::planning::registered_state(*worker.state_repository, entry.state); });
                 // Incoming successors can relax this node while its immutable state is being decoded.
-                auto& search_node = worker.get_search_node(entry.state);
+                auto& search_node = worker.search_node(entry.state);
                 if (!m_execution.running() || is_stale(search_node.status))
                     return;
                 auto node = NodeBuilder<Kind>();
@@ -466,7 +450,7 @@ private:
     {
         const auto successor_node = NodeBuilderView<Kind>(&routed_successor.node, worker.state_repository.get());
         const auto successor_state = successor_node.state().unpack();
-        auto& successor_search_node = worker.get_search_node(successor_state.pack().index());
+        auto& successor_search_node = worker.search_node(successor_state.pack().index());
 
         const auto is_new = successor_search_node.status == SearchNodeStatus::NEW;
         if (is_new && m_options->search_budget.max_num_states && !m_execution.reserve_state(*m_options->search_budget.max_num_states))
@@ -499,14 +483,15 @@ private:
             { ygg::portable_shuffle(order.begin(), order.end(), worker.rng); };
 
         // Passed by reference (std::ref): a std::function of the lambda itself would allocate for its captures.
-        const auto route = [&](const TransitionLabel<Kind>& transition, SuccessorState<Kind>& successor)
+        const auto route = [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
         {
-            const auto binding = transition.binding.value();
-            auto metadata = worker.search.make_successor_metadata(worker.index, node, binding);
-            return m_execution.route(*this, worker, node, std::move(successor.state), successor.delta, successor.auxiliary_value, binding, std::move(metadata))
+            const auto& transition = std::get<TransitionLabel<Kind>>(successor.label);
+            auto metadata = worker.search.make_successor_metadata(worker.index, node, transition);
+            return m_execution
+                       .route(*this, worker, node, std::move(successor.state), successor.delta, successor.auxiliary_value, transition, std::move(metadata))
                    != AcceptanceResult::TERMINAL;
         };
-        for_each_successor<DeterministicTag>(*worker.successor_generator, node, std::ref(route), options);
+        worker.environment.for_each_successor(node, std::ref(route), options);
     }
 
     ygg::float_t evaluate_successor_metric(const StateRepository<Kind>& repository,
@@ -531,7 +516,7 @@ private:
         snapshot_statistics();
         // The task repository as the solve leaves it: a search interns no action binding; reconstructing its plan interns the
         // plan's.
-        snapshot_task_repository_statistics(*m_task->get_repository(), m_result.statistics);
+        snapshot_task_repository_statistics(*m_task->repository(), m_result.statistics);
         m_finalized = true;
         call_root_event([&](auto& handler) { handler.on_end_search(status, m_result.statistics); });
     }
@@ -551,8 +536,8 @@ private:
         for_each_worker(
             [&](auto& worker)
             {
-                num_registered_states += worker.statistics.get_num_registered_states();
-                state_storage_memory_usage += worker.statistics.get_state_storage_memory_usage();
+                num_registered_states += worker.statistics.num_registered_states();
+                state_storage_memory_usage += worker.statistics.state_storage_memory_usage();
                 m_result.statistics.add(worker.statistics);
                 m_result.worker_statistics.push_back(worker.statistics);
             });

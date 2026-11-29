@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/datalog/lifted/kckp/consistency_graph.hpp"
 
@@ -119,7 +105,7 @@ inline Source source_of(const Term& term, const Vertex& vertex) noexcept
 {
     if (term.constant)
         return Source::constant;
-    return term.value == vertex.get_parameter_index().value ? Source::p : Source::unbound;
+    return term.value == vertex.parameter_index().value ? Source::p : Source::unbound;
 }
 
 /// At an edge: the parameter of its first vertex (p), of its second (q), or a constant.
@@ -127,19 +113,19 @@ inline Source source_of(const Term& term, const Edge& edge) noexcept
 {
     if (term.constant)
         return Source::constant;
-    if (term.value == edge.vi().get_parameter_index().value)
+    if (term.value == edge.vi().parameter_index().value)
         return Source::p;
-    return term.value == edge.vj().get_parameter_index().value ? Source::q : Source::unbound;
+    return term.value == edge.vj().parameter_index().value ? Source::q : Source::unbound;
 }
 
 inline urd::index<formalism::Object> object_of(const Term& term, Source from, const Vertex& vertex) noexcept
-{ return from == Source::constant ? urd::index<formalism::Object>(term.value) : vertex.get_object_index(); }
+{ return from == Source::constant ? urd::index<formalism::Object>(term.value) : vertex.object_index(); }
 
 inline urd::index<formalism::Object> object_of(const Term& term, Source from, const Edge& edge) noexcept
 {
     if (from == Source::constant)
         return urd::index<formalism::Object>(term.value);
-    return from == Source::p ? edge.vi().get_object_index() : edge.vj().get_object_index();
+    return from == Source::p ? edge.vi().object_index() : edge.vj().object_index();
 }
 
 /// f(assignment) for each assignment `wanted` names of the terms a vertex or an edge binds, the constants included:
@@ -186,7 +172,7 @@ inline bool consistent_literals(const Literals<T>& literals,
     for (const auto literal : filed)
     {
         const auto& [predicate, polarity] = literals.heads[literal];
-        const auto& set = predicate_assignment_sets.get_set(predicate);
+        const auto& set = predicate_assignment_sets.set(predicate);
         if (!for_each_assignment(literals.terms[literal], structure, wanted, [&](const auto& assignment) { return set.at(assignment) == polarity; }))
             return false;
     }
@@ -195,13 +181,13 @@ inline bool consistent_literals(const Literals<T>& literals,
 
 template<formalism::FactKind T>
 inline bool consistent_literals(const Vertex& vertex, const Literals<T>& literals, const PredicateAssignmentSets<T>& predicate_assignment_sets) noexcept
-{ return consistent_literals(literals, literals.by_parameter[vertex.get_parameter_index().value], vertex, at_vertex, predicate_assignment_sets); }
+{ return consistent_literals(literals, literals.by_parameter[vertex.parameter_index().value], vertex, at_vertex, predicate_assignment_sets); }
 
 template<formalism::FactKind T>
 inline bool consistent_literals(const Edge& edge, const Literals<T>& literals, const PredicateAssignmentSets<T>& predicate_assignment_sets) noexcept
 {
-    const auto i = edge.vi().get_parameter_index().value;
-    const auto j = edge.vj().get_parameter_index().value;
+    const auto i = edge.vi().parameter_index().value;
+    const auto j = edge.vj().parameter_index().value;
     return consistent_literals(literals, literals.by_pair[(std::min(i, j) * literals.arity) + std::max(i, j)], edge, at_edge, predicate_assignment_sets);
 }
 
@@ -223,7 +209,7 @@ inline ygg::ClosedInterval<ygg::float_t> consistent_interval(const FunctionTerms
                                                              const FunctionAssignmentSets<T>& function_assignment_sets)
 {
     const auto number = terms.number.at(term);
-    const auto& set = function_assignment_sets.get_set(terms.functions[number]);
+    const auto& set = function_assignment_sets.set(terms.functions[number]);
     auto bounds = set.at(EmptyAssignment());
     if (empty(bounds))
         return bounds;
@@ -642,14 +628,13 @@ void StaticConsistencyGraph::initialize_dynamic_consistency_graphs(const Assignm
     }
 }
 
-const formalism::VariableDependencyGraph& StaticConsistencyGraph::get_variable_dependeny_graph() const noexcept { return m_binary_overapproximation_vdg; }
+const formalism::VariableDependencyGraph& StaticConsistencyGraph::variable_dependeny_graph() const noexcept { return m_binary_overapproximation_vdg; }
 
-const vefr::kckp::Graph& StaticConsistencyGraph::get_graph() const noexcept { return m_compatibility_graph; }
+const vefr::kckp::Graph& StaticConsistencyGraph::graph() const noexcept { return m_compatibility_graph; }
 
-const vefr::kckp::PartitionedAdjacencyLayout& StaticConsistencyGraph::get_partitioned_adjacency_layout() const noexcept
-{ return m_partitioned_adjacency_layout; }
+const vefr::kckp::PartitionedAdjacencyLayout& StaticConsistencyGraph::partitioned_adjacency_layout() const noexcept { return m_partitioned_adjacency_layout; }
 
-const details::MutableLiterals& StaticConsistencyGraph::get_hyperedge_literals() const noexcept { return m_hyperedge_literals; }
+const details::MutableLiterals& StaticConsistencyGraph::hyperedge_literals() const noexcept { return m_hyperedge_literals; }
 
 std::pair<formalism::RuleBodyView<LiftedTag>, bool> create_overapproximation_conjunctive_condition(size_t k,
                                                                                                    formalism::RuleBodyView<LiftedTag> condition,

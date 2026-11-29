@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "planning/bindings.hpp"
 #include "planning/module.hpp"
@@ -105,8 +91,8 @@ void bind_planning_module_definitions(nb::module_& m)
                          RepositoryPtr repository) { return std::make_shared<FDRContext>(ground_mutex_groups, std::move(repository)); }),
              "ground_mutex_groups"_a,
              "repository"_a)
-        .def("get_fact", nb::overload_cast<AtomView<GroundTag, FluentTag>>(&FDRContext::get_fact), "atom"_a, nb::keep_alive<0, 1>())
-        .def("get_variables", &FDRContext::get_variables);
+        .def("fact", nb::overload_cast<AtomView<GroundTag, FluentTag>>(&FDRContext::fact), "atom"_a, nb::keep_alive<0, 1>())
+        .def("variables", &FDRContext::variables);
 
     /**
      * PlanningDomain
@@ -115,9 +101,9 @@ void bind_planning_module_definitions(nb::module_& m)
     {
         auto cls = nb::class_<PlanningDomain>(m, "PlanningDomain")  //
                        .def(nb::init<DomainView, RepositoryPtr, std::optional<std::filesystem::path>>(), "domain"_a, "repository"_a, "path"_a = nb::none())
-                       .def("get_domain", &PlanningDomain::get_domain)
-                       .def("get_repository", &PlanningDomain::get_repository)
-                       .def("get_path", &PlanningDomain::get_path);
+                       .def("domain", &PlanningDomain::domain)
+                       .def("repository", &PlanningDomain::repository)
+                       .def("path", &PlanningDomain::path);
         ygg::add_print(cls);
     }
 
@@ -135,23 +121,23 @@ void bind_planning_module_definitions(nb::module_& m)
                             "repository"_a,
                             "planning_domain"_a,
                             "path"_a = nb::none())
-                       .def("get_task", &V::get_task)
-                       .def("get_repository", &V::get_repository)
-                       .def("get_fdr_context", &V::get_fdr_context, nb::rv_policy::reference_internal)
-                       .def("get_domain", &V::get_domain, nb::rv_policy::reference_internal)
-                       .def("get_path", &V::get_path)
-                       .def("get_variable_domains", &V::get_variable_domains_view, nb::rv_policy::reference_internal);
+                       .def("task", &V::task)
+                       .def("repository", &V::repository)
+                       .def("fdr_context", &V::fdr_context, nb::rv_policy::reference_internal)
+                       .def("domain", &V::domain, nb::rv_policy::reference_internal)
+                       .def("path", &V::path)
+                       .def("variable_domains", &V::variable_domains_view, nb::rv_policy::reference_internal);
         ygg::add_print(cls);
     }
 
     {
         using V = PlanningTask<GroundTag>;
         auto cls = nb::class_<V>(m, "GroundPlanningTask")  //
-                       .def("get_task", &V::get_task)
-                       .def("get_repository", &V::get_repository)
-                       .def("get_fdr_context", &V::get_fdr_context, nb::rv_policy::reference_internal)
-                       .def("get_domain", &V::get_domain, nb::rv_policy::reference_internal)
-                       .def("get_path", &V::get_path);
+                       .def("task", &V::task)
+                       .def("repository", &V::repository)
+                       .def("fdr_context", &V::fdr_context, nb::rv_policy::reference_internal)
+                       .def("domain", &V::domain, nb::rv_policy::reference_internal)
+                       .def("path", &V::path);
         ygg::add_print(cls);
     }
 }

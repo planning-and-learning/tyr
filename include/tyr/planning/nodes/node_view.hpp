@@ -1,19 +1,6 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #ifndef TYR_PLANNING_NODES_NODE_VIEW_HPP_
 #define TYR_PLANNING_NODES_NODE_VIEW_HPP_
 
@@ -46,12 +33,16 @@ public:
         requires urd::Builder<urd::record_of<V>>
     { return urd::pack(self()); }
 
+    /// The node unpacked (urd::unpacked), on every form: a builder's view the builder itself, unowned; a stored node and a
+    /// record held outside its repository as the repository unpacks them (StateRepository::unpack: the state unpacked).
+    [[nodiscard]] ::tyr::planning::SharedNodeBuilderView<Kind> unpack() const { return urd::unpacked(self()); }
+
     static constexpr auto functions() noexcept
     {
         if constexpr (urd::Builder<urd::record_of<V>>)
-            return urd::Functions<urd::function<"pack", &view_mixin::pack>> {};
+            return urd::Functions<urd::function<"pack", &view_mixin::pack>, urd::function<"unpack", &view_mixin::unpack>> {};
         else
-            return urd::Functions<> {};
+            return urd::Functions<urd::function<"unpack", &view_mixin::unpack>> {};
     }
 };
 

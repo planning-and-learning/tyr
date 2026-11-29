@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 import gc
 
@@ -20,7 +20,7 @@ def test_planning_task_view_accessors_keep_temporary_owners_alive() -> None:
         parser_options,
     )
 
-    lifted_task_view = planning.lifted.Task(formalism_task).get_task()
+    lifted_task_view = planning.lifted.Task(formalism_task).task()
 
     gc.collect()
 
@@ -38,7 +38,7 @@ def test_planning_task_view_accessors_keep_temporary_owners_alive() -> None:
             ExecutionContext(1),
             planning.lifted.GroundTaskInstantiationOptions(),
         )
-        .task.get_task()
+        .task.task()
     )
 
     gc.collect()
@@ -78,4 +78,4 @@ def test_lifted_task_instantiates_ground_task_from_parsed_pddl(
 
     assert result.status == planning.lifted.GroundTaskInstantiationStatus.SUCCESS
     assert isinstance(result.task, planning.ground.Task)
-    assert result.task.get_task().name() == "gripper-2"
+    assert result.task.task().name() == "gripper-2"

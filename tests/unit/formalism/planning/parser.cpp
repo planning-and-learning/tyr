@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #include "tyr/formalism/planning/parser.hpp"
 
 #include "tyr/formalism/planning/action_view.hpp"
@@ -35,7 +38,7 @@ TEST(TyrTests, ParserTranslatesDurativeActions)
     const auto domain = benchmark("temporal", "ipc2002-depots-time-simple-automatic");
     auto parser = tyr::formalism::Parser(domain / "domain.pddl");
     EXPECT_NO_THROW(static_cast<void>(parser.parse_task(domain / "test-1.pddl")));
-    const auto actions = parser.get_domain().get_domain().actions();
+    const auto actions = parser.domain().domain().actions();
     ASSERT_FALSE(actions.empty());
     auto ending = 0;
     for (const auto action : actions)
@@ -75,7 +78,7 @@ struct Choices
 Choices choices_of(const tyr::formalism::Parser& parser)
 {
     auto result = Choices();
-    for (const auto action : parser.get_domain().get_domain().actions())
+    for (const auto action : parser.domain().domain().actions())
         for (const auto choice : action.choices())
         {
             ++result.count;

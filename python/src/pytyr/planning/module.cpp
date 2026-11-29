@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "module.hpp"
 
@@ -149,25 +135,25 @@ void bind_module_definitions(nb::module_& m)
                               .def("increment_num_deadends", &Statistics::increment_num_deadends)
                               .def("increment_num_pruned", &Statistics::increment_num_pruned)
                               .def("increment_num_generated_candidates", &Statistics::increment_num_generated_candidates, "transferred"_a)
-                              .def("get_num_generated_successors", &Statistics::get_num_generated_successors)
-                              .def("get_num_expanded", &Statistics::get_num_expanded)
-                              .def("get_num_deadends", &Statistics::get_num_deadends)
-                              .def("get_num_pruned", &Statistics::get_num_pruned)
-                              .def("get_num_generated_candidates", &Statistics::get_num_generated_candidates)
-                              .def("get_num_transferred_candidates", &Statistics::get_num_transferred_candidates)
-                              .def("get_communication_overhead", &Statistics::get_communication_overhead)
-                              .def("get_num_registered_states", &Statistics::get_num_registered_states)
-                              .def("get_state_storage_memory_usage", &Statistics::get_state_storage_memory_usage)
-                              .def("get_action_bindings_memory_usage", &Statistics::get_action_bindings_memory_usage)
-                              .def("get_predicate_bindings_memory_usage", &Statistics::get_predicate_bindings_memory_usage)
-                              .def("get_axiom_bindings_memory_usage", &Statistics::get_axiom_bindings_memory_usage)
-                              .def("get_function_bindings_memory_usage", &Statistics::get_function_bindings_memory_usage)
-                              .def("get_search_time", &Statistics::get_search_time)
-                              .def("get_current_search_time", &Statistics::get_current_search_time)
-                              .def("get_idle_time", &Statistics::get_idle_time)
-                              .def("get_num_destination_lock_acquisitions", &Statistics::get_num_destination_lock_acquisitions)
-                              .def("get_destination_lock_wait_time", &Statistics::get_destination_lock_wait_time)
-                              .def("get_destination_lock_hold_time", &Statistics::get_destination_lock_hold_time);
+                              .def("num_generated_successors", &Statistics::num_generated_successors)
+                              .def("num_expanded", &Statistics::num_expanded)
+                              .def("num_deadends", &Statistics::num_deadends)
+                              .def("num_pruned", &Statistics::num_pruned)
+                              .def("num_generated_candidates", &Statistics::num_generated_candidates)
+                              .def("num_transferred_candidates", &Statistics::num_transferred_candidates)
+                              .def("communication_overhead", &Statistics::communication_overhead)
+                              .def("num_registered_states", &Statistics::num_registered_states)
+                              .def("state_storage_memory_usage", &Statistics::state_storage_memory_usage)
+                              .def("action_bindings_memory_usage", &Statistics::action_bindings_memory_usage)
+                              .def("predicate_bindings_memory_usage", &Statistics::predicate_bindings_memory_usage)
+                              .def("axiom_bindings_memory_usage", &Statistics::axiom_bindings_memory_usage)
+                              .def("function_bindings_memory_usage", &Statistics::function_bindings_memory_usage)
+                              .def("search_time", &Statistics::search_time)
+                              .def("current_search_time", &Statistics::current_search_time)
+                              .def("idle_time", &Statistics::idle_time)
+                              .def("num_destination_lock_acquisitions", &Statistics::num_destination_lock_acquisitions)
+                              .def("destination_lock_wait_time", &Statistics::destination_lock_wait_time)
+                              .def("destination_lock_hold_time", &Statistics::destination_lock_hold_time);
     ygg::add_print(statistics_cls);
 
     auto progress_statistics_cls = nb::class_<ProgressStatistics>(m, "ProgressStatistics")
@@ -176,7 +162,7 @@ void bind_module_definitions(nb::module_& m)
                                        .def("clear", &ProgressStatistics::clear)
                                        .def("empty", &ProgressStatistics::empty)
                                        .def("size", &ProgressStatistics::size)
-                                       .def("get_snapshots", &ProgressStatistics::get_snapshots, nb::rv_policy::copy);
+                                       .def("snapshots", &ProgressStatistics::snapshots, nb::rv_policy::copy);
     ygg::add_print(progress_statistics_cls);
 }
 

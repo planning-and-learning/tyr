@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_STATES_STATE_BUILDER_HPP_
 #define TYR_PLANNING_STATES_STATE_BUILDER_HPP_
@@ -78,7 +64,7 @@ namespace urd
 /// A state's builder: its record's members (state_data.hpp), each storage held in place as its builder (urd::built_form
 /// of a storage's key: cleared in place with it, its buffers kept), of the state's context C (its state repository, or a
 /// repository nesting it), through which they read the task's facts. A state builder is its storages, so it is always
-/// unpacked. A repository's state builders are pooled (StateRepository::get_state_builder). A state being created has
+/// unpacked. A repository's state builders are pooled (StateRepository::state_builder). A state being created has
 /// no index until it is registered; a registered state's pooled builder (StateBuilderView) holds its index. It compares
 /// by its contents (the fluent facts and numeric values), as the repository deduplicates states.
 template<::tyr::TaskKind Kind, typename C>

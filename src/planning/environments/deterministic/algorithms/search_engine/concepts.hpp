@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_CONCEPTS_HPP_
 #define TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_CONCEPTS_HPP_
@@ -24,6 +10,7 @@
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/worker_state_index.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
+#include "tyr/planning/successors/transition_label.hpp"
 
 #include <chrono>
 #include <concepts>
@@ -70,25 +57,27 @@ template<typename Engine>
 using RoutedSuccessorT = typename Engine::RoutedSuccessor;
 
 template<typename T, typename Kind>
-concept SearchPolicyConcept = TaskKind<Kind> && requires {
-    typename std::bool_constant<T::supports_priority_layer_synchronization>;
-    requires SearchKind<SearchTagT<T>>;
-} && std::constructible_from<T, Heuristic<Kind>&, const OptionsT<T>&> && requires(T& policy, const T& const_policy, urd::index<Worker> worker, urd::index<State<Kind>> state, ygg::float_t value, const SearchNodeT<T>& const_search_node, const NodeBuilderView<Kind>& node, const typename T::PoppedEntry& entry, ActionBindingView<Kind> action, const EventHandlerPtrT<T>& event_handler) {
-    { T::terminate_on_goal } -> std::convertible_to<bool>;
-    { policy.initialize_start(state, value, value) } -> std::same_as<SearchNodeT<T>&>;
-    { const_policy.get_start_priority() } -> std::same_as<ygg::float_t>;
-    { policy.open_start(state, const_search_node) } -> std::same_as<void>;
-    { const_policy.empty() } -> std::convertible_to<bool>;
-    { policy.pop() } -> std::same_as<typename T::PoppedEntry>;
-    { const_policy.should_discard(entry, value) } -> std::convertible_to<bool>;
-    { policy.get_search_node(state) } -> std::same_as<SearchNodeT<T>&>;
-    { const_policy.make_successor_metadata(worker, node, action) } -> std::same_as<SuccessorMetadataT<T>>;
-    { const_policy.get_search_nodes() } -> std::same_as<const urd::Store<urd::sequence<SearchNodeT<T>>, urd::stable_refs>&>;
-} && (!T::supports_priority_layer_synchronization || requires(const T& policy, const OptionsT<T>& options) {
-                                  { T::synchronize_priority_layers(options) } -> std::convertible_to<bool>;
-                                  { policy.get_min_priority() } -> std::same_as<ygg::float_t>;
-                                  { policy.get_num_open_entries() } -> std::same_as<size_t>;
-                              });
+concept SearchPolicyConcept =
+    TaskKind<Kind>
+    && requires {
+           typename std::bool_constant<T::supports_priority_layer_synchronization>;
+           requires SearchKind<SearchTagT<T>>;
+       } && std::constructible_from<T, Heuristic<Kind>&, const OptionsT<T>&> && requires(T& policy, const T& const_policy, urd::index<Worker> worker, urd::index<State<Kind>> state, ygg::float_t value, const SearchNodeT<T>& const_search_node, const NodeBuilderView<Kind>& node, const typename T::PoppedEntry& entry, const TransitionLabel<Kind>& action, const EventHandlerPtrT<T>& event_handler) {
+           { T::terminate_on_goal } -> std::convertible_to<bool>;
+           { policy.initialize_start(state, value, value) } -> std::same_as<SearchNodeT<T>&>;
+           { const_policy.start_priority() } -> std::same_as<ygg::float_t>;
+           { policy.open_start(state, const_search_node) } -> std::same_as<void>;
+           { const_policy.empty() } -> std::convertible_to<bool>;
+           { policy.pop() } -> std::same_as<typename T::PoppedEntry>;
+           { const_policy.should_discard(entry, value) } -> std::convertible_to<bool>;
+           { policy.search_node(state) } -> std::same_as<SearchNodeT<T>&>;
+           { const_policy.make_successor_metadata(worker, node, action) } -> std::same_as<SuccessorMetadataT<T>>;
+           { const_policy.search_nodes() } -> std::same_as<const urd::Store<urd::sequence<SearchNodeT<T>>, urd::stable_refs>&>;
+       } && (!T::supports_priority_layer_synchronization || requires(const T& policy, const OptionsT<T>& options) {
+           { T::synchronize_priority_layers(options) } -> std::convertible_to<bool>;
+           { policy.min_priority() } -> std::same_as<ygg::float_t>;
+           { policy.num_open_entries() } -> std::same_as<size_t>;
+       });
 
 template<typename T, typename Kind>
 concept StateRoutingPolicyConcept = TaskKind<Kind> && std::constructible_from<T, uint64_t> && requires {

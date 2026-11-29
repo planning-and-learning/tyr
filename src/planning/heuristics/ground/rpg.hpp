@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_SRC_PLANNING_GROUND_HEURISTICS_RPG_HPP_
 #define TYR_SRC_PLANNING_GROUND_HEURISTICS_RPG_HPP_
@@ -43,7 +29,7 @@ struct RPGPolicy<GroundTag>
     translate_cut_atom(const RPGDefinition<GroundTag>& definition, Workspace&, formalism::PredicateRowView<formalism::FluentTag> head)
     {
         // The head is a row of the task's: its atom, where the task has one.
-        return find_ground_atom(head, *definition.task->get_repository());
+        return find_ground_atom(head, *definition.task->repository());
     }
 
     template<typename Workspace>
@@ -55,14 +41,14 @@ struct RPGPolicy<GroundTag>
     { workspace.clear_costs(); }
 
     static bool is_action_witness(const RPGDefinition<GroundTag>& definition, const datalog::WitnessAnnotation<GroundTag>& witness)
-    { return definition.rpg_program.get_rule_to_action_mapping().contains(witness.get_rule_key()); }
+    { return definition.rpg_program.rule_to_action_mapping().contains(witness.rule_key()); }
 
     template<typename Workspace, typename Callback>
     static void
     for_each_action_binding(const RPGDefinition<GroundTag>& definition, Workspace&, const datalog::WitnessAnnotation<GroundTag>& witness, Callback callback)
     {
-        const auto& mapping = definition.rpg_program.get_rule_to_action_mapping();
-        if (const auto it = mapping.find(witness.get_rule_key()); it != mapping.end())
+        const auto& mapping = definition.rpg_program.rule_to_action_mapping();
+        if (const auto it = mapping.find(witness.rule_key()); it != mapping.end())
             for (const auto action : it->second)
                 callback(detail::to_action_binding(action));
     }
@@ -70,7 +56,7 @@ struct RPGPolicy<GroundTag>
     template<typename Workspace, typename Callback>
     static void visit_witness_rule_instance(Workspace& workspace, const datalog::WitnessAnnotation<GroundTag>& witness, Callback&& callback)
     {
-        const auto instance = datalog::RuleInstance<GroundTag>(urd::resolve(witness.get_rule_key(), workspace.const_workspace->program.context()));
+        const auto instance = datalog::RuleInstance<GroundTag>(urd::resolve(witness.rule_key(), workspace.const_workspace->program.context()));
         std::forward<Callback>(callback)(instance);
     }
 

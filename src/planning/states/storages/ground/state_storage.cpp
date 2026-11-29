@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -30,7 +16,7 @@ StateLayout<GroundTag>::StateLayout(const Task<GroundTag>& task)
     constexpr auto bits_per_block = static_cast<ygg::uint_t>(urd::bits::bits_per_block_v<ygg::uint_t>);
 
     auto current_bit = ygg::uint_t { 0 };
-    for (const auto variable : task.get_formalism_task().get_task().fluent_variables())
+    for (const auto variable : task.formalism_task().task().fluent_variables())
     {
         const auto domain_size = static_cast<ygg::uint_t>(variable.atoms().size() + 1);
         const auto length = static_cast<ygg::uint_t>(urd::bits::bits_needed(domain_size));
@@ -45,7 +31,7 @@ StateLayout<GroundTag>::StateLayout(const Task<GroundTag>& task)
     }
 
     fluent_num_blocks = urd::bits::ceil_div(current_bit, bits_per_block);
-    derived_num_bits = static_cast<ygg::uint_t>(task.get_formalism_task().get_task().atoms<formalism::DerivedTag>().size());
+    derived_num_bits = static_cast<ygg::uint_t>(task.formalism_task().task().atoms<formalism::DerivedTag>().size());
 }
 
 }

@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/datalog/lifted/kckp/assignment_sets.hpp"
 
@@ -124,13 +110,13 @@ TEST(TyrDatalogLiftedAssignmentSets, CompactRanksAreDenseAndReportMissingAssignm
 
     for (ygg::uint_t i = 0; i < coordinates.size(); ++i)
         for (const auto object : coordinates[i])
-            ranks.push_back(hash.get_rank(tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(i), object)));
+            ranks.push_back(hash.rank(tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(i), object)));
 
     for (ygg::uint_t i = 0; i < coordinates.size(); ++i)
         for (ygg::uint_t j = i + 1; j < coordinates.size(); ++j)
             for (const auto first_object : coordinates[i])
                 for (const auto second_object : coordinates[j])
-                    ranks.push_back(hash.get_rank(
+                    ranks.push_back(hash.rank(
                         tyr::datalog::EdgeAssignment(tyr::formalism::ParameterIndex(i), first_object, tyr::formalism::ParameterIndex(j), second_object)));
 
     std::ranges::sort(ranks);
@@ -160,7 +146,7 @@ TEST(TyrDatalogLiftedAssignmentSets, PredicateInsertionUsesOnlyCompleteAssignmen
     set.insert(binding);
 
     EXPECT_EQ(set.size(), 18);
-    EXPECT_EQ(set.get_set().size(), 6);
+    EXPECT_EQ(set.set().size(), 6);
     EXPECT_TRUE(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(0), fixture.objects[0].index())));
     EXPECT_TRUE(set.at(tyr::datalog::EdgeAssignment(tyr::formalism::ParameterIndex(0),
                                                     fixture.objects[0].index(),
@@ -179,7 +165,7 @@ TEST(TyrDatalogLiftedAssignmentSets, PredicateInsertionUsesOnlyCompleteAssignmen
         predicate,
         { fixture.objects[1].index(), fixture.objects[1].index(), fixture.objects[3].index() });
     set.insert(out_of_domain);
-    EXPECT_EQ(set.get_set().size(), 3);
+    EXPECT_EQ(set.set().size(), 3);
     EXPECT_FALSE(set[tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(0), fixture.objects[1].index())]);
     EXPECT_TRUE(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(1), fixture.objects[1].index())));
     EXPECT_TRUE(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(2), fixture.objects[3].index())));
@@ -189,7 +175,7 @@ TEST(TyrDatalogLiftedAssignmentSets, PredicateInsertionUsesOnlyCompleteAssignmen
                                                     fixture.objects[3].index())));
 
     set.reset();
-    EXPECT_TRUE(set.get_set().empty());
+    EXPECT_TRUE(set.set().empty());
 }
 
 TEST(TyrDatalogLiftedAssignmentSets, FunctionInsertionTracksHullsAndEmptyAssignments)
@@ -270,7 +256,7 @@ TEST(TyrDatalogLiftedAssignmentSets, TouchedBlocksAndPreparedRanksMatchScalarRan
     const auto domains = tyr::formalism::analysis::VariableDomainList(arity, domain({ 0, 2, 4 }));
     auto predicates = tyr::datalog::PredicateAssignmentSet<tyr::formalism::FluentTag>(predicate, domains, fixture.objects.size());
     auto functions = tyr::datalog::FunctionAssignmentSet<tyr::formalism::FluentTag>(function, domains, fixture.objects.size());
-    ASSERT_GT(predicates.get_hash().size(), 64);  // ranks over more than one 64-bit word
+    ASSERT_GT(predicates.hash().size(), 64);  // ranks over more than one 64-bit word
 
     for (const auto objects :
          { std::initializer_list<ObjectIndex> { ObjectIndex(0), ObjectIndex(2), ObjectIndex(4), ObjectIndex(0), ObjectIndex(2), ObjectIndex(4) },
@@ -288,7 +274,7 @@ TEST(TyrDatalogLiftedAssignmentSets, TouchedBlocksAndPreparedRanksMatchScalarRan
         for (ygg::uint_t i = 0; i < arity; ++i)
         {
             const auto vertex = tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(i), indices[i]);
-            if (const auto rank = predicates.get_hash().find_rank(vertex))
+            if (const auto rank = predicates.hash().find_rank(vertex))
             {
                 expected[*rank] = true;
                 EXPECT_EQ(functions.at(vertex), interval);
@@ -296,7 +282,7 @@ TEST(TyrDatalogLiftedAssignmentSets, TouchedBlocksAndPreparedRanksMatchScalarRan
             for (ygg::uint_t j = i + 1; j < arity; ++j)
             {
                 const auto edge = tyr::datalog::EdgeAssignment(tyr::formalism::ParameterIndex(i), indices[i], tyr::formalism::ParameterIndex(j), indices[j]);
-                if (const auto rank = predicates.get_hash().find_rank(edge))
+                if (const auto rank = predicates.hash().find_rank(edge))
                 {
                     expected[*rank] = true;
                     EXPECT_EQ(functions.at(edge), interval);
@@ -304,12 +290,12 @@ TEST(TyrDatalogLiftedAssignmentSets, TouchedBlocksAndPreparedRanksMatchScalarRan
             }
         }
         for (size_t i = 0; i < expected.size(); ++i)
-            EXPECT_EQ(predicates.get_set().contains(i), expected[i]);
-        EXPECT_EQ(predicates.get_set().size(), static_cast<size_t>(std::ranges::count(expected, true)));
+            EXPECT_EQ(predicates.set().contains(i), expected[i]);
+        EXPECT_EQ(predicates.set().size(), static_cast<size_t>(std::ranges::count(expected, true)));
         predicates.reset();
         predicates.reset();
         functions.reset();
-        EXPECT_TRUE(predicates.get_set().empty());
+        EXPECT_TRUE(predicates.set().empty());
         EXPECT_TRUE(empty(functions[tyr::datalog::EmptyAssignment {}]));
     }
 }

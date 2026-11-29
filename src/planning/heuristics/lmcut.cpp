@@ -1,22 +1,9 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/planning/heuristics/lmcut.hpp"
 
+#include "../task_features.hpp"
 #include "ground/rpg.hpp"
 #include "lifted/rpg.hpp"
 #include "rpg.hpp"
@@ -155,7 +142,7 @@ private:
         std::chrono::nanoseconds cut_time { 0 };
     };
 
-    Arc get_arc(const Witness& witness);
+    Arc arc(const Witness& witness);
     template<formalism::FactKind F>
     [[nodiscard]] bool is_state_node(Fact<F> fact) const;
     void append_cut_frontier_atom(Fact<formalism::FluentTag> fact, CutFrontierAtoms& atoms);
@@ -239,7 +226,7 @@ ygg::float_t LMCutImplementation<Kind>::evaluate(const V& state, CutFrontierAtom
 }
 
 template<TaskKind Kind>
-typename LMCutImplementation<Kind>::Arc LMCutImplementation<Kind>::get_arc(const Witness& witness)
+typename LMCutImplementation<Kind>::Arc LMCutImplementation<Kind>::arc(const Witness& witness)
 {
     auto arc = Arc {};
     auto body_cost = static_cast<datalog::Cost>(0);
@@ -247,7 +234,7 @@ typename LMCutImplementation<Kind>::Arc LMCutImplementation<Kind>::get_arc(const
     this->for_each_witness_precondition(witness,
                                         [&]<formalism::FactKind F>(const Fact<F> precondition)
                                         {
-                                            const auto cost = this->get_predicate_cost(precondition);
+                                            const auto cost = this->predicate_cost(precondition);
                                             if (!arc.has_source() || cost > body_cost)
                                             {
                                                 body_cost = cost;
@@ -255,7 +242,7 @@ typename LMCutImplementation<Kind>::Arc LMCutImplementation<Kind>::get_arc(const
                                                 arc.source.template get<F>() = precondition;
                                             }
                                         });
-    arc.cost = witness.get_cost() > body_cost ? witness.get_cost() - body_cost : static_cast<datalog::Cost>(0);
+    arc.cost = witness.cost() > body_cost ? witness.cost() - body_cost : static_cast<datalog::Cost>(0);
     return arc;
 }
 
@@ -303,15 +290,15 @@ bool LMCutImplementation<Kind>::pop(datalog::MutableFamily<FactStack>& stacks, C
 template<TaskKind Kind>
 void LMCutImplementation<Kind>::mark_goal_zone()
 {
-    const auto goal_cost = this->get_goal_cost();
-    if (const auto& goal = this->workspace().tp.get_goal())
+    const auto goal_cost = this->goal_cost();
+    if (const auto& goal = this->workspace().tp.goal())
     {
         auto seeded = false;
         boost::mp11::mp_for_each<datalog::MutableTags>(
             [&]<typename F>(F)
             {
                 for (const auto literal : goal->template literals<F>())
-                    if (const auto head = literal.atom().row(); !seeded && literal.polarity() && this->get_predicate_cost(head) == goal_cost)
+                    if (const auto head = literal.atom().row(); !seeded && literal.polarity() && this->predicate_cost(head) == goal_cost)
                     {
                         m_goal_zone.template get<F>().insert(head);
                         m_stack.template get<F>().push_back(head);
@@ -326,10 +313,10 @@ void LMCutImplementation<Kind>::mark_goal_zone()
                    this->for_each_achiever(fact,
                                            [&](const Witness& witness)
                                            {
-                                               const auto arc = get_arc(witness);
-                                               if (arc.cost != 0)
+                                               const auto witness_arc = arc(witness);
+                                               if (witness_arc.cost != 0)
                                                    return;
-                                               arc.visit_source(
+                                               witness_arc.visit_source(
                                                    [&]<formalism::FactKind G>(const Fact<G> source)
                                                    {
                                                        if (m_goal_zone.template get<G>().insert(source).second)
@@ -356,10 +343,10 @@ void LMCutImplementation<Kind>::mark_before_goal_zone()
                                         {
                                             if (!this->is_action_witness(witness))
                                                 return;
-                                            const auto arc = get_arc(witness);
-                                            if (arc.cost == 0)
+                                            const auto witness_arc = arc(witness);
+                                            if (witness_arc.cost == 0)
                                                 return;
-                                            arc.visit_source(
+                                            witness_arc.visit_source(
                                                 [&]<formalism::FactKind G>(const Fact<G> source)
                                                 {
                                                     if (!m_goal_zone.template get<G>().contains(source))
@@ -384,13 +371,13 @@ void LMCutImplementation<Kind>::mark_before_goal_zone()
                                            [&](const Witness& witness)
                                            {
                                                has_arc = true;
-                                               const auto arc = get_arc(witness);
-                                               if (!arc.has_source())
+                                               const auto witness_arc = arc(witness);
+                                               if (!witness_arc.has_source())
                                                {
                                                    m_base.template get<F>().push_back(fact);
                                                    return;
                                                }
-                                               arc.visit_source(
+                                               witness_arc.visit_source(
                                                    [&]<formalism::FactKind G>(const Fact<G> source)
                                                    {
                                                        if (m_goal_zone.template get<G>().contains(source))
@@ -471,16 +458,16 @@ void LMCutImplementation<Kind>::extract_cut(CutFrontierAtoms* cut_frontier_atoms
                                         {
                                             if (!this->is_action_witness(witness))
                                                 return;
-                                            const auto arc = get_arc(witness);
-                                            if (arc.cost == 0)
+                                            const auto witness_arc = arc(witness);
+                                            if (witness_arc.cost == 0)
                                                 return;
                                             auto from_before_goal_zone = true;
-                                            arc.visit_source([&]<formalism::FactKind G>(const Fact<G> source)
-                                                             { from_before_goal_zone = m_before_goal_zone.template get<G>().contains(source); });
+                                            witness_arc.visit_source([&]<formalism::FactKind G>(const Fact<G> source)
+                                                                     { from_before_goal_zone = m_before_goal_zone.template get<G>().contains(source); });
                                             if (!from_before_goal_zone)
                                                 return;
 
-                                            m_cut_cost = std::min(m_cut_cost, arc.cost);
+                                            m_cut_cost = std::min(m_cut_cost, witness_arc.cost);
                                             this->for_each_action_binding(witness, [&](const auto action_binding) { m_cut.insert(action_binding); });
                                             if (cut_frontier_atoms)
                                                 append_cut_frontier_atom(head, *cut_frontier_atoms);
@@ -537,7 +524,7 @@ private:
 
 template<TaskKind Kind, typename V>
 LMCutHeuristic<Kind, V>::LMCutHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode) :
-    m_impl(std::make_unique<Impl>(std::move(task), std::move(execution_context), cost_mode))
+    m_impl(std::make_unique<Impl>(non_temporal(std::move(task), "LMCutHeuristic"), std::move(execution_context), cost_mode))
 {
 }
 

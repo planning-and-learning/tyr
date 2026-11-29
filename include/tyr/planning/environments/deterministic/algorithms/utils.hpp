@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_UTILS_HPP_
 #define TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_UTILS_HPP_
@@ -83,14 +69,14 @@ struct SearchResult
     urd::Store<urd::sequence<Statistics>> worker_statistics;
 
     /// Fraction of aggregate search-worker capacity not spent waiting for work.
-    [[nodiscard]] ygg::float_t get_worker_utilization() const noexcept
+    [[nodiscard]] ygg::float_t worker_utilization() const noexcept
     {
-        const auto search_time = std::chrono::duration<long double>(statistics.get_search_time()).count();
+        const auto search_time = std::chrono::duration<long double>(statistics.search_time()).count();
         const auto capacity = search_time * worker_statistics.size();
         if (capacity <= 0)
             return 0;
 
-        const auto idle_time = std::chrono::duration<long double>(statistics.get_idle_time()).count();
+        const auto idle_time = std::chrono::duration<long double>(statistics.idle_time()).count();
         constexpr auto full_utilization = 1.0L;
         return static_cast<ygg::float_t>(std::clamp(full_utilization - idle_time / capacity, 0.0L, full_utilization));
     }

@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_STATES_STATE_REPOSITORY_HPP_
 #define TYR_PLANNING_STATES_STATE_REPOSITORY_HPP_
@@ -22,6 +8,7 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/environments/deterministic/nodes/labeled_node_builder.hpp"
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_data.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_data.hpp"
 #include "tyr/planning/environments/general/successors/distribution_data.hpp"
@@ -34,6 +21,7 @@
 #include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
 #include "tyr/planning/successors/transition_data.hpp"
+#include "tyr/planning/successors/transition_label.hpp"
 #include "tyr/planning/tasks/task.hpp"
 
 #include <atomic>
@@ -107,7 +95,7 @@ using ConcurrentSymbolStores = ygg::formalism::SymbolStores<true, Ts...>;
 /// pools of their storages (StoragePool: a storage's key is its pool's handle); over its task's formalism repository,
 /// nested read only, through which a state's storages read the task's facts. Its records are read, viewed, found and
 /// inserted, and a state's builder interned (its storages first, into their pools), by the keyed members (operator[],
-/// at, view, find, insert); its domain operations below (find_state, register_extended_state: deltas to a parent) store
+/// at, view, find, insert); its domain operations below (find_state, intern: deltas to a parent) store
 /// through them.
 template<TaskKind Kind>
 class StateRepository :
@@ -181,29 +169,65 @@ public:
 
     [[nodiscard]] StateRepositoryPtr<Kind> make_worker() const;
 
+    /// The keyed lookup of a record (ygg::formalism::KeyedRepository), beside the lookup of a successor state below.
+    using ygg::formalism::KeyedRepository<StateRepository<Kind>>::find;
+
+    /// The lookup for a successor of any environment (a builder of this repository, or of another of its task): each of
+    /// its states (a deterministic one has one) whose identity is registered already is given that state's index and its
+    /// derived atoms (find_state), so its axioms are not evaluated again: it is closed under them.
+    template<GeneratedSuccessor<Kind> S>
+    void find(S& successor);
+
+    /// Interning a deterministic successor, closed under the axioms (std::logic_error otherwise): its labeled node, its
+    /// state registered unless it is already (stored as its changes to its parent's state where that is registered in
+    /// the same storage), its metric, and its label interned (a borrowed one stored). The successor is consumed: its
+    /// state becomes the node's. No axiom is evaluated here.
+    LabeledNodeBuilder<Kind> intern(SuccessorBuilder<DeterministicTag, Kind>& successor);
+
+    /// Interning a successor where nature acts, its outcome states closed under the axioms: those that did not fail and
+    /// have no index yet registered (a state with an index is registered or was found), and its label interned. The
+    /// successor is taken (urd::take): the one given is left empty, fit to be filled again.
+    template<NatureEnvironment E>
+    NatureSuccessorBuilder<E, Kind> intern(NatureSuccessorBuilder<E, Kind>& successor);
+
+    /// A transition stored: its action binding interned into the task's repository (a borrowed one copied), its record
+    /// into this one.
+    urd::index<Transition> intern(const TransitionLabel<Kind>& transition);
+
+    /// The initial node: the task's initial state, registered, and its metric, read through this repository (its builder
+    /// taken out with release()).
+    [[nodiscard]] OwnedNodeBuilderView<Kind> initial_node(AxiomEvaluator<Kind>& axiom_evaluator);
+
     /// All repositories sharing this storage must be quiescent while inspecting memory usage. Its own, as the storage
     /// pools' shared sets are not reached through their parts (KeyedRepository::memory_usage<T>).
     [[nodiscard]] size_t memory_usage() const noexcept;
 
-    const TaskPtr<Kind>& get_task() const noexcept;
+    const TaskPtr<Kind>& task() const noexcept;
     bool shares_storage_with(const StateRepository& other) const noexcept;
     [[nodiscard]] bool is_concurrent() const noexcept;
     /// The index of this worker among the repositories sharing its storage.
-    [[nodiscard]] ygg::uint_t get_worker_index() const noexcept;
+    [[nodiscard]] ygg::uint_t worker_index() const noexcept;
     /// The repository's number, as urd's views ask of a context: the identity of the storage that owns the states,
     /// shared by all workers of a cohort.
     [[nodiscard]] std::size_t layer() const noexcept;
 
     /// A state unpacked, shared as share() shares it (urd::Unpacks, urd::UnpacksRecords): a registered one by its index
-    /// (get_registered_state), a record held outside it (tyr::planning::unpack).
+    /// (registered_state), a record held outside it (tyr::planning::unpack).
     [[nodiscard]] std::shared_ptr<const urd::builder<State<Kind>, StateRepository>> unpack(urd::index<State<Kind>> state) const;
     [[nodiscard]] std::shared_ptr<const urd::builder<State<Kind>, StateRepository>> unpack(const urd::data<State<Kind>>& record) const;
+    /// A node unpacked, shared (urd::Unpacks, urd::UnpacksRecords): a stored one by its index, a record held outside it, each
+    /// with its state unpacked (a registered state's builder, its index kept) and its metric.
+    [[nodiscard]] std::shared_ptr<const urd::builder<Node<Kind>, StateRepository>> unpack(urd::index<Node<Kind>> node) const;
+    [[nodiscard]] std::shared_ptr<const urd::builder<Node<Kind>, StateRepository>> unpack(const urd::data<Node<Kind>>& record) const;
 
 private:
     friend class ygg::formalism::KeyedRepository<StateRepository>;
     /// share() shares a state through shared().
     template<TaskKind K>
     friend SharedStateBuilderView<K> share(const StateRepository<K>& repository, StateBuilderHandle<K> state);
+
+    /// The scratch through which a borrowed action binding is interned into the task's repository.
+    [[nodiscard]] formalism::Builder& formalism_builder();
 
     /// A state held by its handle, shared: in a slot of its Impl that keeps it alive (share()).
     [[nodiscard]] std::shared_ptr<const urd::builder<State<Kind>, StateRepository>> shared(StateBuilderHandle<Kind> state) const;
@@ -218,7 +242,7 @@ private:
 extern template class StateRepository<GroundTag>;
 extern template class StateRepository<LiftedTag>;
 
-// get_state_builder, unpack, get_registered_state and share are declared in tyr/planning/declarations.hpp.
+// state_builder, unpack, registered_state and share are declared in tyr/planning/declarations.hpp.
 
 /// The lookup: whether a state with the identity of `state` (a builder of `repository`: its fluent facts, numeric values
 /// and temporal part) is registered already. If so, `state` is given that state's index and its derived atoms (the
@@ -239,23 +263,23 @@ bool find_state(StateRepository<Kind>& repository,
 /// Registers `state`, a builder of `repository` that holds its axiom closure (its derived atoms), in place: its storages
 /// interned, its record inserted, its index set. No axiom is evaluated here.
 template<TaskKind Kind>
-void register_extended_state(StateRepository<Kind>& repository, urd::builder<State<Kind>, StateRepository<Kind>>& state);
+void intern(StateRepository<Kind>& repository, urd::builder<State<Kind>, StateRepository<Kind>>& state);
 
-/// Like register_extended_state, its storages stored as differences to `parent`'s by `delta` where both share storage
+/// Like intern of a state, its storages stored as differences to `parent`'s by `delta` where both share storage
 /// and `parent` is registered.
 template<TaskKind Kind>
-void register_extended_state(StateRepository<Kind>& repository,
-                             urd::builder<State<Kind>, StateRepository<Kind>>& state,
-                             const StateBuilderView<Kind>& parent,
-                             const StateDelta& delta);
+void intern(StateRepository<Kind>& repository,
+            urd::builder<State<Kind>, StateRepository<Kind>>& state,
+            const StateBuilderView<Kind>& parent,
+            const StateDelta& delta);
 
 /// An already extended state of `repository`'s task, copied into a builder of it and registered; the source is read only.
 template<TaskKind Kind>
-StateBuilderHandle<Kind> register_extended_state(StateRepository<Kind>& repository, const StateBuilderView<Kind>& source);
+StateBuilderHandle<Kind> intern(StateRepository<Kind>& repository, const StateBuilderView<Kind>& source);
 
 /// The task's initial state, registered.
 template<TaskKind Kind>
-StateBuilderHandle<Kind> get_initial_state(StateRepository<Kind>& repository, AxiomEvaluator<Kind>& axiom_evaluator);
+StateBuilderHandle<Kind> initial_state(StateRepository<Kind>& repository, AxiomEvaluator<Kind>& axiom_evaluator);
 
 /// A state of the given fluent facts and function term values, registered.
 template<TaskKind Kind>

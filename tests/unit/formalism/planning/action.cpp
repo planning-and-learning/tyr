@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #include "planning/parser.hpp"
 #include "tyr/formalism/planning/action_data.hpp"
 #include "tyr/formalism/planning/action_index.hpp"
@@ -55,8 +58,8 @@ static_assert(requires(const ActionView& view) {
 TEST(TyrFormalismPlanningAction, PreservesOriginalArityAfterNormalization)
 {
     const auto parser = tyr::formalism::Parser(task_fixture("witness/domain.pddl"));
-    const auto domain = parser.get_domain();
-    const auto actions = domain.get_domain().actions();
+    const auto domain = parser.domain();
+    const auto actions = domain.domain().actions();
     ASSERT_EQ(actions.size(), 1);
     EXPECT_EQ(actions.front().original_arity(), 1);
     EXPECT_EQ(actions.front().arity(), 2);
@@ -97,8 +100,8 @@ TEST(TyrFormalismPlanningAction, FormatsBinding)
 TEST(TyrFormalismPlanningCopy, CopiesActionClosureAndBindingObjects)
 {
     const auto parser = tyr::formalism::Parser(task_fixture("transfer/domain.pddl"));
-    const auto domain = parser.get_domain();
-    const auto source_action = domain.get_domain().actions().front();
+    const auto domain = parser.domain();
+    const auto source_action = domain.domain().actions().front();
     auto source = tyr::formalism::Repository(&source_action.context());
     auto destination = tyr::formalism::Repository();
     auto object_data = urd::data<tyr::formalism::Object>(std::string("truck"));

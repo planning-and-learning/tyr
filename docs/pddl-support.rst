@@ -66,8 +66,8 @@ The metric's direction is read but not used: tyr minimizes.
 Environments
 ------------
 
-A task's requirements decide which environments its successors can be generated in (``require`` in Python,
-``require_environment`` in C++, which reject one that does not fit):
+A task's requirements decide which environments its successors can be generated in (``require``, in Python and C++,
+rejects one that does not fit):
 
 .. list-table::
    :header-rows: 1
@@ -76,8 +76,7 @@ A task's requirements decide which environments its successors can be generated 
    * - Environment
      - Tasks
    * - ``deterministic``
-     - Without ``oneof``, ``probabilistic`` effects, durative actions and timed initial literals. The search algorithms
-       work in this environment.
+     - Without ``oneof`` and ``probabilistic`` effects. The search algorithms work in this environment.
    * - ``nondeterministic``
      - Without ``probabilistic`` effects.
    * - ``probabilistic``
@@ -85,7 +84,17 @@ A task's requirements decide which environments its successors can be generated 
    * - ``general``
      - Any.
 
-Temporal tasks (durative actions, timed initial literals) have successors in the three environments other than the
-deterministic one. Ground and lifted tasks support the same features; for a temporal task the grounder uses one binary
-variable per atom instead of synthesizing finite-domain variables. The relaxed planning graph heuristics take unit
-action costs.
+Temporal tasks (durative actions, timed initial literals) have successors in every environment: a temporal task without
+``oneof`` and ``probabilistic`` effects has one outcome per transition, its deterministic successor state, and a
+transition whose open over-all condition fails on the closed state is not applicable (``applicable``). A plan's labels
+are transitions (an action applied or started, a durative action ended, the next timed initial literals).
+
+The search algorithms take a temporal task in the deterministic environment: ``astar_eager`` and ``brfs`` (sequential
+and parallel) and a sequential ``gbfs_lazy`` expand temporal states (a state's temporal network is part of its
+identity), and under ``(minimize (total-time))`` a plan's cost is its makespan. A parallel ``gbfs_lazy``, ``iw`` and
+``siw`` reject a temporal task (``ValueError``): IW's novelty reads a state's atoms, not its open actions. Of the
+heuristics, ``blind`` and ``goal count`` take a temporal task; the relaxed planning graph heuristics (``add``, ``max``,
+``FF``) and ``LM-cut`` reject one, as their relaxation reads no durative action, open action or timed initial literal.
+
+Ground and lifted tasks support the same features; for a temporal task the grounder uses one binary variable per atom
+instead of synthesizing finite-domain variables. The relaxed planning graph heuristics take unit action costs.

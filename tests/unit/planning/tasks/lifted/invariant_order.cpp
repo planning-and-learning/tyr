@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "planning/parser.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
@@ -76,7 +62,7 @@ InvariantView find_invariant(const InvariantViewList& invariants, const std::set
 std::multiset<std::string> variable_texts(const planning::GroundTaskInstantiationResult& result)
 {
     auto texts = std::multiset<std::string> {};
-    for (const auto variable : result.task->get_fdr_context()->get_variables())
+    for (const auto variable : result.task->fdr_context()->variables())
     {
         auto names = urd::Store<urd::sequence<std::string>> {};
         for (const auto atom : variable.atoms())
@@ -102,8 +88,8 @@ struct ParsedTask
 ParsedTask parse(const std::filesystem::path& domain_file, const std::function<formalism::PlanningTask<LiftedTag>(formalism::Parser&)>& parse_task)
 {
     auto parser = make_test_parser(domain_file);
-    const auto domain = parser.get_domain();
-    auto invariants = formalism::invariant::synthesize_invariants(domain.get_domain(), *domain.get_repository());
+    const auto domain = parser.domain();
+    auto invariants = formalism::invariant::synthesize_invariants(domain.domain(), *domain.repository());
     return ParsedTask { planning::Task<LiftedTag>::create(parse_task(parser)), std::move(invariants) };
 }
 

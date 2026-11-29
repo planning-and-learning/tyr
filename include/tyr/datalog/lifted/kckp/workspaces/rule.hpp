@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_DATALOG_LIFTED_WORKSPACES_RULE_HPP_
 #define TYR_DATALOG_LIFTED_WORKSPACES_RULE_HPP_
@@ -154,15 +140,15 @@ template<>
 struct ConstRuleWorkspace<LiftedTag>
 {
 public:
-    [[nodiscard]] auto get_rule() const noexcept { return rule; }
+    [[nodiscard]] auto rule() const noexcept { return m_rule; }
 
-    [[nodiscard]] auto get_nullary_condition() const noexcept { return nullary_condition; }
+    [[nodiscard]] auto nullary_condition() const noexcept { return m_nullary_condition; }
 
-    [[nodiscard]] auto get_conflicting_overapproximation_condition() const noexcept { return conflicting_overapproximation_condition; }
+    [[nodiscard]] auto conflicting_overapproximation_condition() const noexcept { return m_conflicting_overapproximation_condition; }
 
-    [[nodiscard]] auto get_hyperedge_condition() const noexcept { return hyperedge_condition; }
+    [[nodiscard]] auto hyperedge_condition() const noexcept { return m_hyperedge_condition; }
 
-    [[nodiscard]] const auto& get_static_consistency_graph() const noexcept { return static_consistency_graph; }
+    [[nodiscard]] const auto& static_consistency_graph() const noexcept { return m_static_consistency_graph; }
 
     /// Builds the rule's conditions in `repository` with `builder`, which the rules of a program share.
     ConstRuleWorkspace(formalism::RuleView<LiftedTag> rule_,
@@ -171,14 +157,14 @@ public:
                        vefr::kckp::Graph compatibility_graph);
 
 private:
-    formalism::RuleView<LiftedTag> rule;
-    formalism::RuleBodyView<GroundTag> nullary_condition;
-    formalism::RuleBodyView<LiftedTag> unary_overapproximation_condition;
-    formalism::RuleBodyView<LiftedTag> binary_overapproximation_condition;
-    formalism::RuleBodyView<LiftedTag> conflicting_overapproximation_condition;
-    formalism::RuleBodyView<LiftedTag> hyperedge_condition;
+    formalism::RuleView<LiftedTag> m_rule;
+    formalism::RuleBodyView<GroundTag> m_nullary_condition;
+    formalism::RuleBodyView<LiftedTag> m_unary_overapproximation_condition;
+    formalism::RuleBodyView<LiftedTag> m_binary_overapproximation_condition;
+    formalism::RuleBodyView<LiftedTag> m_conflicting_overapproximation_condition;
+    formalism::RuleBodyView<LiftedTag> m_hyperedge_condition;
 
-    StaticConsistencyGraph static_consistency_graph;
+    StaticConsistencyGraph m_static_consistency_graph;
 };
 
 /**

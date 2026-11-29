@@ -1,11 +1,5 @@
-/*
- * Copyright (C) 2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_FORMALISM_DATALOG_ANALYSIS_PROGRAM_ANALYSIS_HPP_
 #define TYR_FORMALISM_DATALOG_ANALYSIS_PROGRAM_ANALYSIS_HPP_

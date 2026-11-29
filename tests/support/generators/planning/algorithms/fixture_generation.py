@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """Shared plumbing for the per-algorithm search-statistics fixture generators.
 
@@ -188,6 +188,15 @@ def algorithm_module(context: Context, name: str) -> ModuleType:
     return getattr(planning_module(context).deterministic, name)
 
 
+def environment_of(
+    context: Context,
+) -> ground_planning.deterministic.Environment | lifted_planning.deterministic.Environment:
+    """The deterministic environment over the context's services, as the searches take it."""
+    return planning_module(context).deterministic.Environment(
+        context.successor_generator, context.state_repository, context.axiom_evaluator
+    )
+
+
 def make_context(kind: TaskKind, domain_file: Path, task_file: Path) -> Context:
     execution_context = ExecutionContext(1)
     lifted_task = lifted_planning.Task(parse_task(domain_file, task_file))
@@ -227,10 +236,10 @@ def make_heuristic(context: Context, name: HeuristicName, cost_suffix: CostSuffi
 
 def counters_of(statistics: Statistics) -> ConfigStatistics:
     return ConfigStatistics(
-        num_generated_successors=statistics.get_num_generated_successors(),
-        num_expanded=statistics.get_num_expanded(),
-        num_deadends=statistics.get_num_deadends(),
-        num_pruned=statistics.get_num_pruned(),
+        num_generated_successors=statistics.num_generated_successors(),
+        num_expanded=statistics.num_expanded(),
+        num_deadends=statistics.num_deadends(),
+        num_pruned=statistics.num_pruned(),
     )
 
 
@@ -259,13 +268,7 @@ def run_search_config(algorithm: Algorithm, run: ConfigRun) -> ConfigResult | st
     if run.heuristic_name is None:
         result = cast(
             "SearchResultLike",
-            module.find_solution(
-                context.task,
-                context.state_repository,
-                context.axiom_evaluator,
-                context.successor_generator,
-                options,
-            ),
+            module.find_solution(environment_of(context), options),
         )
     else:
         options.cost_mode = cost_mode_of(run.cost_suffix)
@@ -275,14 +278,7 @@ def run_search_config(algorithm: Algorithm, run: ConfigRun) -> ConfigResult | st
             return f"unsupported heuristic: {error}"
         result = cast(
             "SearchResultLike",
-            module.find_solution(
-                context.task,
-                context.state_repository,
-                context.axiom_evaluator,
-                context.successor_generator,
-                heuristic,
-                options,
-            ),
+            module.find_solution(environment_of(context), heuristic, options),
         )
 
     if result.status not in RECORDED_STATUSES:

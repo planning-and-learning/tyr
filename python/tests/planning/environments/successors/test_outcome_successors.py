@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 from types import ModuleType
 
@@ -11,18 +11,19 @@ from pyyggdrasil.execution import ExecutionContext
 from pytyr.formalism import Parser
 from pytyr.planning import ground, lifted
 
-Summary = tuple[str, tuple[int, ...], list[tuple[int, float]]]
+Summary = tuple[str, list[tuple[int, float]]]
 
 
 def _summary(successor: ground.general.SuccessorBuilderView | lifted.general.SuccessorBuilderView) -> Summary:
-    """A successor's action binding (its action's name and objects) and each distribution's size and probability sum."""
-    binding = successor.label().binding()
-    assert binding is not None
+    """A successor's label and each distribution's size and probability sum.
+
+    The label is its transition: its kind and its action binding.
+    """
     sizes = sorted(
         (len(distribution.outcomes()), float(sum(outcome.probability() for outcome in distribution.outcomes())))
         for distribution in successor.distributions()
     )
-    return (binding.relation().name(), tuple(binding.values()), sizes)
+    return (str(successor.label()), sizes)
 
 
 def _lifted_task(name: str) -> lifted.Task:
@@ -38,20 +39,18 @@ def _summaries(module: ModuleType, task: ground.Task | lifted.Task) -> list[Summ
     evaluator = module.AxiomEvaluator(task, execution)
     generator = module.SuccessorGenerator(task, execution)
     result: list[Summary] = []
+    environment = module.general.Environment(generator, repository, evaluator)
 
-    def collect(
-        _transition: ground.TransitionLabel | lifted.TransitionLabel,
-        successor: ground.general.SuccessorBuilderView | lifted.general.SuccessorBuilderView,
-    ) -> bool:
-        summary = _summary(successor)
-        found = module.general.find_outcomes(repository, successor)
-        extended = module.general.extend_outcomes(generator, evaluator, found)
-        assert extended is not None
-        assert _summary(module.general.register_outcomes(repository, extended)) == summary
+    def collect(successor: ground.general.SuccessorBuilder | lifted.general.SuccessorBuilder) -> None:
+        distributions = len(successor.view().distributions())
+        repository.find(successor)
+        evaluator.extend(successor)
+        assert generator.applicable(successor)
+        summary = _summary(repository.intern(successor).view())  # its label stored: written alike ground and lifted
+        assert len(summary[1]) == distributions
         result.append(summary)
-        return True
 
-    module.general.for_each_successor(generator, module.get_initial_node(repository, evaluator), collect)
+    environment.for_each_successor(repository.initial_node(evaluator), collect)
     return sorted(result)
 
 
@@ -61,11 +60,11 @@ def test_successors_are_distributions(name: str) -> None:
     task = _lifted_task(name)
     summaries = _summaries(lifted, task)
     assert summaries == _summaries(ground, task.instantiate_ground_task(ExecutionContext(1)).task)
-    for _, _, distributions in summaries:
+    for _, distributions in summaries:
         for size, total in distributions:
             assert size > 0
             assert total == pytest.approx(1.0)
-    assert any(len(distributions) > 1 or distributions[0][0] > 1 for _, _, distributions in summaries)
+    assert any(len(distributions) > 1 or distributions[0][0] > 1 for _, distributions in summaries)
 
 
 def _environment_outcomes(environment: ModuleType, module: ModuleType, task: ground.Task | lifted.Task) -> list[int]:
@@ -77,9 +76,8 @@ def _environment_outcomes(environment: ModuleType, module: ModuleType, task: gro
     repository = module.StateRepository(task)
     evaluator = module.AxiomEvaluator(task, execution)
     generator = module.SuccessorGenerator(task, execution)
-    environment.require(generator)
-    successors = environment.get_successors(
-        generator, repository, evaluator, module.get_initial_node(repository, evaluator)
+    successors = environment.Environment(generator, repository, evaluator).successors(
+        repository.initial_node(evaluator)
     )
     return sorted(len(successor.outcomes()) for successor in successors)
 
@@ -100,11 +98,13 @@ def test_environments_follow_a_tasks_effects() -> None:
         (probabilistic, lifted.probabilistic, lifted.nondeterministic),
     ):
         generator = lifted.SuccessorGenerator(task, execution)
-        fitting.require(generator)
-        lifted.general.require(generator)
+        repository = lifted.StateRepository(task)
+        evaluator = lifted.AxiomEvaluator(task, execution)
+        fitting.Environment(generator, repository, evaluator)
+        lifted.general.Environment(generator, repository, evaluator)
         for unfit in (lifted.deterministic, other):
             with pytest.raises(ValueError, match="environment"):
-                unfit.require(generator)
+                unfit.Environment(generator, repository, evaluator)
 
     # An adversary's outcomes: several where a oneof fires, alike ground and lifted.
     outcomes = _environment_outcomes(lifted.nondeterministic, lifted, oneof)
@@ -118,8 +118,8 @@ def test_environments_follow_a_tasks_effects() -> None:
     repository = lifted.StateRepository(probabilistic)
     evaluator = lifted.AxiomEvaluator(probabilistic, execution)
     generator = lifted.SuccessorGenerator(probabilistic, execution)
-    successors = lifted.probabilistic.get_successors(
-        generator, repository, evaluator, lifted.get_initial_node(repository, evaluator)
+    successors = lifted.probabilistic.Environment(generator, repository, evaluator).successors(
+        repository.initial_node(evaluator)
     )
     assert successors
     for successor in successors:

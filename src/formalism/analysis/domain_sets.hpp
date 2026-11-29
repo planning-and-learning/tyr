@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_SRC_FORMALISM_ANALYSIS_DOMAIN_SETS_HPP_
 #define TYR_SRC_FORMALISM_ANALYSIS_DOMAIN_SETS_HPP_
@@ -210,20 +196,20 @@ struct InsertConstantPolicy
 
     [[nodiscard]] bool should_skip(formalism::FunctionView<formalism::FluentTag>) const { return true; }
 
-    [[nodiscard]] auto& get_domains(formalism::PredicateView<formalism::StaticTag>) const { return *static_predicate_domain_sets; }
+    [[nodiscard]] auto& domains(formalism::PredicateView<formalism::StaticTag>) const { return *static_predicate_domain_sets; }
 
-    [[nodiscard]] auto& get_domains(formalism::PredicateView<formalism::FluentTag>) const { return *fluent_predicate_domain_sets; }
+    [[nodiscard]] auto& domains(formalism::PredicateView<formalism::FluentTag>) const { return *fluent_predicate_domain_sets; }
 
-    [[nodiscard]] auto& get_domains(formalism::PredicateView<formalism::DerivedTag>) const { return *derived_predicate_domain_sets; }
+    [[nodiscard]] auto& domains(formalism::PredicateView<formalism::DerivedTag>) const { return *derived_predicate_domain_sets; }
 
-    [[nodiscard]] auto& get_domains(formalism::FunctionView<formalism::StaticTag>) const { return *static_function_domain_sets; }
+    [[nodiscard]] auto& domains(formalism::FunctionView<formalism::StaticTag>) const { return *static_function_domain_sets; }
 
-    [[nodiscard]] auto& get_domains(formalism::FunctionView<formalism::FluentTag>) const { return *fluent_function_domain_sets; }
+    [[nodiscard]] auto& domains(formalism::FunctionView<formalism::FluentTag>) const { return *fluent_function_domain_sets; }
 
     template<typename Symbol>
     void on_object(size_t pos, formalism::ObjectView object, Symbol symbol)
     {
-        auto& domain = get_domains(symbol).at(symbol.index())[pos];
+        auto& domain = domains(symbol).at(symbol.index())[pos];
         domain.objects.insert(object.index());
     }
 
@@ -252,15 +238,15 @@ struct RestrictPolicy
 
     [[nodiscard]] bool should_skip(formalism::FunctionView<formalism::FluentTag>) const { return true; }
 
-    [[nodiscard]] const auto& get_domains(formalism::PredicateView<formalism::StaticTag>) const { return *static_predicate_domain_sets; }
+    [[nodiscard]] const auto& domains(formalism::PredicateView<formalism::StaticTag>) const { return *static_predicate_domain_sets; }
 
-    [[nodiscard]] const auto& get_domains(formalism::PredicateView<formalism::FluentTag>) const { return *fluent_predicate_domain_sets; }
+    [[nodiscard]] const auto& domains(formalism::PredicateView<formalism::FluentTag>) const { return *fluent_predicate_domain_sets; }
 
-    [[nodiscard]] const auto& get_domains(formalism::PredicateView<formalism::DerivedTag>) const { return *derived_predicate_domain_sets; }
+    [[nodiscard]] const auto& domains(formalism::PredicateView<formalism::DerivedTag>) const { return *derived_predicate_domain_sets; }
 
-    [[nodiscard]] const auto& get_domains(formalism::FunctionView<formalism::StaticTag>) const { return *static_function_domain_sets; }
+    [[nodiscard]] const auto& domains(formalism::FunctionView<formalism::StaticTag>) const { return *static_function_domain_sets; }
 
-    [[nodiscard]] const auto& get_domains(formalism::FunctionView<formalism::FluentTag>) const { return *fluent_function_domain_sets; }
+    [[nodiscard]] const auto& domains(formalism::FunctionView<formalism::FluentTag>) const { return *fluent_function_domain_sets; }
 
     template<typename Symbol>
     void on_object(size_t, formalism::ObjectView, Symbol)
@@ -271,7 +257,7 @@ struct RestrictPolicy
     void on_parameter(size_t pos, formalism::ParameterIndex param, Symbol symbol)
     {
         auto& parameter_domain = (*parameter_domains)[param.value];
-        const auto& symbol_domain = get_domains(symbol).at(symbol.index())[pos];
+        const auto& symbol_domain = domains(symbol).at(symbol.index())[pos];
         erase_if(parameter_domain.objects, [&](const auto& object) { return !symbol_domain.objects.contains(object); });
     }
 };
@@ -291,27 +277,27 @@ struct LiftPolicy
 
     [[nodiscard]] bool should_skip(formalism::FunctionView<formalism::StaticTag>) const { return true; }
 
-    [[nodiscard]] auto& get_domains(formalism::PredicateView<formalism::StaticTag>) const { return *static_predicate_domain_sets; }
+    [[nodiscard]] auto& domains(formalism::PredicateView<formalism::StaticTag>) const { return *static_predicate_domain_sets; }
 
-    [[nodiscard]] auto& get_domains(formalism::PredicateView<formalism::FluentTag>) const { return *fluent_predicate_domain_sets; }
+    [[nodiscard]] auto& domains(formalism::PredicateView<formalism::FluentTag>) const { return *fluent_predicate_domain_sets; }
 
-    [[nodiscard]] auto& get_domains(formalism::PredicateView<formalism::DerivedTag>) const { return *derived_predicate_domain_sets; }
+    [[nodiscard]] auto& domains(formalism::PredicateView<formalism::DerivedTag>) const { return *derived_predicate_domain_sets; }
 
-    [[nodiscard]] auto& get_domains(formalism::FunctionView<formalism::StaticTag>) const { return *static_function_domain_sets; }
+    [[nodiscard]] auto& domains(formalism::FunctionView<formalism::StaticTag>) const { return *static_function_domain_sets; }
 
-    [[nodiscard]] auto& get_domains(formalism::FunctionView<formalism::FluentTag>) const { return *fluent_function_domain_sets; }
+    [[nodiscard]] auto& domains(formalism::FunctionView<formalism::FluentTag>) const { return *fluent_function_domain_sets; }
 
     template<typename Symbol>
     void on_object(size_t pos, formalism::ObjectView object, Symbol symbol)
     {
-        auto& domain = get_domains(symbol).at(symbol.index())[pos];
+        auto& domain = domains(symbol).at(symbol.index())[pos];
         domain.objects.insert(object.index());
     }
 
     template<typename Symbol>
     void on_parameter(size_t pos, formalism::ParameterIndex param, Symbol symbol)
     {
-        auto& domain = get_domains(symbol).at(symbol.index())[pos];
+        auto& domain = domains(symbol).at(symbol.index())[pos];
         {
             const auto& source = (*parameter_domains)[param.value].objects;
             domain.objects.insert(source.begin(), source.end());

@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 // The successors of each test task's initial node, ground and lifted each, against the fixture
 // (tests/support/generators/planning/successors/generate_initial_successors.py): for_each_successor's successors serialized by
@@ -25,9 +11,9 @@
 #include "planning/successors/initial_successor_tables.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
+#include "tyr/planning/environments/successors/environment.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
-#include "tyr/planning/nodes/nodes.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/ground/successor_generator.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
@@ -144,22 +130,23 @@ template<TaskKind Kind>
 boost::json::value serialized_initial_successors(const planning::TaskPtr<Kind>& task, const ygg::ExecutionContextPtr& execution_context)
 {
     auto repository = planning::StateRepository<Kind>::create(task);
-    auto axiom_evaluator = planning::AxiomEvaluator<Kind>(task, execution_context);
-    auto generator = planning::SuccessorGenerator<Kind>(task, execution_context);
-    const auto initial = planning::get_initial_node(*repository, axiom_evaluator);
+    auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto environment = planning::Environment<planning::GeneralTag, Kind>(generator, repository, axiom_evaluator);
+    const auto initial = repository->initial_node(*axiom_evaluator);
     auto dictionaries = ygg::serialization::Dictionaries {};
     register_initial_successor_tables<Kind>(dictionaries);
     // The generator's successors as it writes them (builders), each kept as a clone: they outlive the tables, which read
     // them (each as its borrowed view).
     auto successors = std::vector<planning::OwnedSuccessorBuilderView<planning::GeneralTag, Kind>> {};
-    const auto keep = [&](const planning::TransitionLabel<Kind>& /*transition*/, planning::SuccessorBuilder<planning::GeneralTag, Kind>& successor)
+    const auto keep = [&](planning::SuccessorBuilder<planning::GeneralTag, Kind>& successor)
     {
         // The axiom step, without interning: a transition whose outcomes all fail there is not applicable.
-        if (planning::extend_outcomes(generator, *repository, axiom_evaluator, successor))
-            successors.emplace_back(urd::clone(successor), repository.get());
-        return true;
+        axiom_evaluator->extend(successor);
+        if (generator->applicable(successor))
+            successors.emplace_back(urd::clone(successor.builder), repository.get());
     };
-    planning::for_each_successor<planning::GeneralTag>(generator, initial, keep);
+    environment.for_each_successor(initial, keep);
     auto serialized = boost::json::array {};
     for (const planning::SuccessorBuilderView<planning::GeneralTag, Kind>& successor : successors)
         serialized.push_back(dictionaries.serialize(successor));
@@ -174,12 +161,12 @@ void expect_no_allocations_after_warmup(const planning::TaskPtr<Kind>& task, con
     if constexpr (!urd::testing::counts_allocations)
         return;
     auto repository = planning::StateRepository<Kind>::create(task);
-    auto axiom_evaluator = planning::AxiomEvaluator<Kind>(task, execution_context);
-    auto generator = planning::SuccessorGenerator<Kind>(task, execution_context);
-    const auto initial = planning::get_initial_node(*repository, axiom_evaluator);
-    const auto visit = [](const planning::TransitionLabel<Kind>& /*transition*/, planning::SuccessorBuilder<planning::GeneralTag, Kind>& /*successor*/)
-    { return true; };
-    const auto expand = [&] { return planning::for_each_successor<planning::GeneralTag>(generator, initial, visit); };
+    auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto environment = planning::Environment<planning::GeneralTag, Kind>(generator, repository, axiom_evaluator);
+    const auto initial = repository->initial_node(*axiom_evaluator);
+    const auto visit = [](planning::SuccessorBuilder<planning::GeneralTag, Kind>& /*successor*/) {};
+    const auto expand = [&] { return environment.for_each_successor(initial, visit); };
     ASSERT_TRUE(expand());
     ASSERT_TRUE(expand());
     {
@@ -231,10 +218,10 @@ TEST_P(InitialSuccessorsTest, SuccessorsMatchFixtureGroundAndLifted)
 INSTANTIATE_TEST_SUITE_P(TyrPlanningInitialSuccessors,
                          InitialSuccessorsTest,
                          ::testing::ValuesIn(load_cases()),
-                         [](const ::testing::TestParamInfo<InitialSuccessorsCase>& info)
+                         [](const ::testing::TestParamInfo<InitialSuccessorsCase>& test_info)
                          {
                              // A test name of letters, digits and underscores.
-                             auto name = info.param.name;
+                             auto name = test_info.param.name;
                              for (auto& character : name)
                                  if (!std::isalnum(static_cast<unsigned char>(character)))
                                      character = '_';

@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_SEQUENTIAL_HPP_
 #define TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_SEQUENTIAL_HPP_
@@ -70,7 +56,7 @@ public:
 
     template<typename Engine>
     static std::pair<urd::index<Worker>, StateBuilderHandle<Kind>> prepare_start_state(Engine&, const StateBuilderView<Kind>& start_state)
-    { return { urd::index<Worker>(0), ::tyr::planning::get_registered_state(start_state.context(), start_state.pack().index()) }; }
+    { return { urd::index<Worker>(0), ::tyr::planning::registered_state(start_state.context(), start_state.pack().index()) }; }
 
     void initialize_best_h(ygg::float_t value) noexcept { m_best_h_value = value; }
 
@@ -86,7 +72,7 @@ public:
 
     template<typename Engine>
     static void invoke(Engine& engine)
-    { engine.worker_loop(engine.get_worker(urd::index<Worker>(0))); }
+    { engine.worker_loop(engine.worker(urd::index<Worker>(0))); }
 
     template<typename Engine, typename WorkerData>
     bool begin_iteration(Engine&, WorkerData& worker)
@@ -161,12 +147,18 @@ public:
                            StateBuilderHandle<Kind> target,
                            const StateDelta& delta,
                            ygg::float_t auxiliary_value,
-                           ActionBindingView<Kind> action,
+                           const TransitionLabel<Kind>& action,
                            SuccessorMetadataT<SearchPolicy> metadata)
     {
         const auto metric = engine.evaluate_successor_metric(*worker.state_repository, *target, auxiliary_value);
-        detail::register_successor_state(*worker.state_repository, *worker.axiom_evaluator, *target, source.state().unpack(), delta);
-        auto node = NodeBuilder<Kind> { .state = std::move(target), .metric = metric };
+        if (!detail::register_successor_state(*worker.successor_generator,
+                                              *worker.state_repository,
+                                              *worker.axiom_evaluator,
+                                              *target,
+                                              source.state().unpack(),
+                                              delta))
+            return AcceptanceResult::DISCARDED;
+        auto node = NodeBuilder<Kind> { .index = {}, .state = std::move(target), .metric = metric };
         const auto g_value = compute_successor_g_value(metadata.source_g_value, node.metric, engine.m_options->cost_mode);
         if (!std::isfinite(g_value))
             throw std::runtime_error("find_solution(...): successor path cost is not finite.");
@@ -194,7 +186,7 @@ public:
     template<typename Engine>
     static void snapshot_worker_state_statistics(Engine& engine)
     {
-        auto& worker = engine.get_worker(urd::index<Worker>(0));
+        auto& worker = engine.worker(urd::index<Worker>(0));
         detail::snapshot_state_repository_statistics(*worker.state_repository, worker.statistics);
     }
 
@@ -260,14 +252,12 @@ public:
                                                                                                             const OptionsT<SearchPolicy>& options)
     {
         auto& worker = get(goal.worker);
-        const auto& search_node = worker.get_search_node(goal.state);
+        const auto& search_node = worker.search_node(goal.state);
         const auto node = urd::data<Node<Kind>>(goal.state, search_node.g_value);
-        auto plan = PlanReconstructionPolicy<SequentialSearch>::extract_total_ordered_plan(search_node,
+        auto plan = PlanReconstructionPolicy<SequentialSearch>::extract_total_ordered_plan(worker.environment,
+                                                                                           search_node,
                                                                                            node,
-                                                                                           worker.search.get_search_nodes(),
-                                                                                           *worker.state_repository,
-                                                                                           *worker.axiom_evaluator,
-                                                                                           *worker.successor_generator,
+                                                                                           worker.search.search_nodes(),
                                                                                            options.cost_mode);
         return { OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), worker.state_repository.get()),
                  OwnedNodeRecordView<Kind>(node, worker.state_repository.get()) };

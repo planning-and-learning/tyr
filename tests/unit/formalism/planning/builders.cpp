@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #include "tyr/formalism/atom_builder.hpp"
 #include "tyr/formalism/binary_operator_builder.hpp"
 #include "tyr/formalism/conjunctive_condition_builder.hpp"

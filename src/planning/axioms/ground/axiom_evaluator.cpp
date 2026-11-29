@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "../axiom_evaluator_impl.hpp"
 #include "tyr/datalog/ground/contexts/program.hpp"
@@ -74,7 +60,7 @@ struct AxiomDefinition<GroundTag>
     explicit AxiomDefinition(TaskPtr<GroundTag> task_) : task(std::move(task_)), program()
     {
         if (task->has_axioms())
-            program = std::make_unique<AxiomEvaluatorProgram<GroundTag>>(task->get_formalism_task());
+            program = std::make_unique<AxiomEvaluatorProgram<GroundTag>>(task->formalism_task());
     }
 
     TaskPtr<GroundTag> task;
@@ -86,7 +72,7 @@ struct AxiomWorkspace<GroundTag>
 {
     AxiomWorkspace(const AxiomDefinition<GroundTag>& definition, ygg::ExecutionContextPtr execution_context_) :
         execution_context(std::move(execution_context_)),
-        workspace(definition.program ? std::make_unique<datalog::ProgramWorkspace<GroundTag>>(definition.program->get_datalog_program()) : nullptr)
+        workspace(definition.program ? std::make_unique<datalog::ProgramWorkspace<GroundTag>>(definition.program->datalog_program()) : nullptr)
     {
     }
 
@@ -96,15 +82,14 @@ struct AxiomWorkspace<GroundTag>
 }
 
 template<>
-void AxiomEvaluator<GroundTag>::compute_extended_state(urd::builder<State<GroundTag>, StateRepository<GroundTag>>& state_builder,
-                                                       const StateRepository<GroundTag>& repository)
+void AxiomEvaluator<GroundTag>::extend(urd::builder<State<GroundTag>, StateRepository<GroundTag>>& state_builder, const StateRepository<GroundTag>& repository)
 {
     auto& evaluator = m_impl->evaluator;
     if (!evaluator.workspace)
         return;
 
     auto& workspace = *evaluator.workspace;
-    const auto& task_repository = *m_impl->definition->task->get_repository();
+    const auto& task_repository = *m_impl->definition->task->repository();
     workspace.facts.reset();
     insert_unextended_state(StateContext<GroundTag> { repository, state_builder, ygg::float_t { 0 } }, task_repository, workspace);
 

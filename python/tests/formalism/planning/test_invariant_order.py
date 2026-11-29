@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 from collections.abc import Callable, Sequence
 
@@ -38,7 +38,7 @@ def _predicate_names(invariant: Invariant) -> set[str]:
 def ferry() -> Ferry:
     parser = Parser(str(FERRY.domain_path), ParserOptions())
     # Interned into the domain's repository, so before any task of the domain is parsed.
-    invariants = synthesize_invariants(parser.get_domain())
+    invariants = synthesize_invariants(parser.domain())
     formalism_task = parser.parse_task(str(FERRY.task_path), ParserOptions())
     # The parser owns the repository the invariants are interned into.
     return parser, formalism_task, invariants
@@ -107,7 +107,7 @@ def test_grounding_follows_the_order(ferry: Ferry) -> None:
 
     result = _ground(formalism_task, compute_invariant_order_greedy(invariants))
 
-    assert _variable_predicates(result.task.get_fdr_context().get_variables()) == [
+    assert _variable_predicates(result.task.fdr_context().variables()) == [
         ["at", "at"],
         ["at", "at"],
         ["at-ferry", "at-ferry"],
@@ -120,7 +120,7 @@ def test_empty_order_gives_one_variable_per_atom(ferry: Ferry) -> None:
 
     result = _ground(formalism_task, [])
 
-    assert all(len(variable.atoms()) == 1 for variable in result.task.get_fdr_context().get_variables())
+    assert all(len(variable.atoms()) == 1 for variable in result.task.fdr_context().variables())
 
 
 def test_options_stay_backward_compatible() -> None:
@@ -148,7 +148,7 @@ def test_all_mutex_groups_are_the_proven_instances(ferry: Ferry) -> None:
     result = lifted.Task(formalism_task).instantiate_ground_task(
         ExecutionContext(1), lifted.GroundTaskInstantiationOptions()
     )
-    ground = result.task.get_task()
+    ground = result.task.task()
     all_atoms = list(ground.fluent_atoms())
     initial_atoms = _fact_atoms(ground.fluent_facts())
 
@@ -176,14 +176,14 @@ def test_variables_trace_back_to_their_invariant(ferry: Ferry) -> None:
     # Ferry contents first, so the order uses that invariant, which has no rigid variable.
     order = sorted(invariants, key=lambda invariant: _predicate_names(invariant) != {"empty-ferry", "on"})
     result = _ground(formalism_task, order)
-    ground = result.task.get_task()
+    ground = result.task.task()
     all_atoms = list(ground.fluent_atoms())
     initial_atoms = _fact_atoms(ground.fluent_facts())
 
     groups = compute_mutex_groups_in_order(initial_atoms, all_atoms, order)
 
     # The same partition as the grounder's variables, each group naming the invariant it instantiates.
-    assert _variable_predicates(result.task.get_fdr_context().get_variables()) == sorted(
+    assert _variable_predicates(result.task.fdr_context().variables()) == sorted(
         sorted(str(atom.predicate().name()) for atom in group.atoms) for group in groups
     )
     assert all(group.invariant is not None for group in groups)
@@ -201,7 +201,7 @@ def test_all_mutex_groups_need_every_atom_in_index_order(ferry: Ferry) -> None:
     result = lifted.Task(formalism_task).instantiate_ground_task(
         ExecutionContext(1), lifted.GroundTaskInstantiationOptions()
     )
-    all_atoms = list(result.task.get_task().fluent_atoms())
+    all_atoms = list(result.task.task().fluent_atoms())
 
     with pytest.raises(ValueError, match="all_atoms must be the fluent atoms ordered by index"):
         compute_all_mutex_groups([], all_atoms[1:], invariants)

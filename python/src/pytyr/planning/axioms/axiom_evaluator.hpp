@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PYTHON_PLANNING_AXIOMS_AXIOM_EVALUATOR_HPP_
 #define TYR_PYTHON_PLANNING_AXIOMS_AXIOM_EVALUATOR_HPP_
@@ -26,9 +12,10 @@
 #include <string>
 #include <tyr/planning/axioms/axiom_evaluator.hpp>
 #include <tyr/planning/declarations.hpp>
+#include <tyr/planning/environments/deterministic/successors/successor_builder.hpp>
+#include <tyr/planning/environments/successors/successors.hpp>
 #include <tyr/planning/tasks/task.hpp>
 #include <urd/python/bindings.hpp>
-#include <utility>
 #include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::planning
@@ -41,10 +28,25 @@ void bind_axiom_evaluator(nb::module_& m, const std::string& name)
     using T = AxiomEvaluator<Kind>;
 
     nb::class_<T>(m, name.c_str())
-        .def(nb::new_([](TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context)
-                      { return std::make_shared<T>(std::move(task), std::move(execution_context)); }),
-             "task"_a,
-             "execution_context"_a);
+        .def(nb::new_(&T::create), "task"_a, "execution_context"_a)
+        .def(
+            "extend",
+            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor) { self.extend(successor); },
+            "successor"_a)
+        .def(
+            "extend",
+            [](T& self, SuccessorBuilder<NondeterministicTag, Kind>& successor) { self.extend(successor); },
+            "successor"_a)
+        .def(
+            "extend",
+            [](T& self, SuccessorBuilder<ProbabilisticTag, Kind>& successor) { self.extend(successor); },
+            "successor"_a)
+        .def(
+            "extend",
+            [](T& self, SuccessorBuilder<GeneralTag, Kind>& successor) { self.extend(successor); },
+            "successor"_a,
+            "The axiom step for a successor of any environment, in place: closes its states under the axioms, but those the "
+            "lookup found registered.");
 }
 
 }  // namespace tyr::planning

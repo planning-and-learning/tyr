@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_PROGRAMS_RPG_HPP_
 #define TYR_PLANNING_PROGRAMS_RPG_HPP_
@@ -79,18 +65,18 @@ public:
     /// With split_rules, action rules project away the variables that only some of their preconditions use (lifted tasks only).
     explicit RPGProgram(const Task& task, CostMode cost_mode = CostMode::UNIT, bool split_rules = false);
 
-    [[nodiscard]] const RuleToActionMapping& get_rule_to_action_mapping() const noexcept { return m_rule_to_action; }
+    [[nodiscard]] const RuleToActionMapping& rule_to_action_mapping() const noexcept { return m_rule_to_action; }
 
     /// The splitting of the action rules, empty unless they were split.
-    [[nodiscard]] const datalog::RuleSplitting& get_rule_splitting() const noexcept { return m_rule_splitting; }
+    [[nodiscard]] const datalog::RuleSplitting& rule_splitting() const noexcept { return m_rule_splitting; }
 
-    datalog::Program<Kind>& get_datalog_program() noexcept { return m_datalog_program; }
+    datalog::Program<Kind>& datalog_program() noexcept { return m_datalog_program; }
 
-    [[nodiscard]] const datalog::Program<Kind>& get_datalog_program() const noexcept { return m_datalog_program; }
+    [[nodiscard]] const datalog::Program<Kind>& datalog_program() const noexcept { return m_datalog_program; }
 
     /// Not noexcept: the view accessors it goes through are checked and may throw.
     // NOLINTNEXTLINE(bugprone-unchecked-optional-access): value() is the check: it throws for a program without a goal
-    [[nodiscard]] formalism::RuleBodyView<GroundTag> get_goal() const { return m_datalog_program.get_program().goal().value(); }
+    [[nodiscard]] formalism::RuleBodyView<GroundTag> goal() const { return m_datalog_program.program().goal().value(); }
 
 private:
     RuleToActionMapping m_rule_to_action;

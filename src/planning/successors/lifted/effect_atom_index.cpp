@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "effect_atom_index.hpp"
 
@@ -55,9 +41,9 @@ void EffectAtomIndex::clear() noexcept
 }
 
 std::optional<std::pair<EffectAtomIndex::Atoms::const_iterator, EffectAtomIndex::Atoms::const_iterator>>
-EffectAtomIndex::get_atoms(formalism::ActionView<LiftedTag> action,
-                           formalism::ConditionalEffectView<LiftedTag> effect,
-                           std::span<const urd::index<formalism::Object>> binding)
+EffectAtomIndex::atoms(formalism::ActionView<LiftedTag> action,
+                       formalism::ConditionalEffectView<LiftedTag> effect,
+                       std::span<const urd::index<formalism::Object>> binding)
 {
     const auto effect_predicate = m_effect_to_predicate->find(std::pair(action, effect));
     if (effect_predicate == m_effect_to_predicate->end())

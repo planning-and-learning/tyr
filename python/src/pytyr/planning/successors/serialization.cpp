@@ -1,19 +1,6 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #include "pytyr/planning/module.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/planning/declarations.hpp"
@@ -27,8 +14,8 @@
 namespace tyr::planning
 {
 
-/// The serialization hooks of a task kind's label views (a transition's builder view and its binding's), once they are
-/// bound: alike in every environment.
+/// The serialization hooks of a task kind's label views (a stored transition's, a transition's builder view and record
+/// view, and a built binding's), once they are bound: alike in every environment.
 template<TaskKind Kind>
 void bind_successor_serialization()
 {
@@ -36,7 +23,9 @@ void bind_successor_serialization()
     ygg::python::bind_serialization(
         boost::mp11::mp_list<
             urd::borrowed_view<ygg::Row<formalism::Action<LiftedTag>>, Repository, urd::builder<ygg::Row<formalism::Action<LiftedTag>>, Repository>>,
-            urd::borrowed_view<Transition, Repository, urd::builder<Transition, Repository>>> {});
+            TransitionView<Kind>,
+            urd::borrowed_view<Transition, Repository, urd::builder<Transition, Repository>>,
+            urd::borrowed_view<Transition, Repository>> {});
 }
 
 template void bind_successor_serialization<GroundTag>();

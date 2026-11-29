@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_STATISTICS_HPP_
 #define TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_STATISTICS_HPP_
@@ -134,45 +120,45 @@ public:
      * Getters
      */
 
-    [[nodiscard]] uint64_t get_num_generated_candidates() const noexcept { return m_num_generated_candidates; }
+    [[nodiscard]] uint64_t num_generated_candidates() const noexcept { return m_num_generated_candidates; }
 
-    [[nodiscard]] uint64_t get_num_generated_successors() const noexcept { return m_num_generated_successors; }
+    [[nodiscard]] uint64_t num_generated_successors() const noexcept { return m_num_generated_successors; }
 
-    [[nodiscard]] uint64_t get_num_expanded() const { return m_num_expanded; }
+    [[nodiscard]] uint64_t num_expanded() const { return m_num_expanded; }
 
-    [[nodiscard]] uint64_t get_num_deadends() const { return m_num_deadends; }
+    [[nodiscard]] uint64_t num_deadends() const { return m_num_deadends; }
 
-    [[nodiscard]] uint64_t get_num_pruned() const { return m_num_pruned; }
+    [[nodiscard]] uint64_t num_pruned() const { return m_num_pruned; }
 
-    [[nodiscard]] uint64_t get_num_transferred_candidates() const noexcept { return m_num_transferred_candidates; }
+    [[nodiscard]] uint64_t num_transferred_candidates() const noexcept { return m_num_transferred_candidates; }
 
     /// HDA* communication overhead: the fraction of generated candidates transferred to another worker.
-    [[nodiscard]] double get_communication_overhead() const noexcept
+    [[nodiscard]] double communication_overhead() const noexcept
     { return m_num_generated_candidates == 0 ? 0.0 : static_cast<double>(m_num_transferred_candidates) / static_cast<double>(m_num_generated_candidates); }
 
-    [[nodiscard]] uint64_t get_num_registered_states() const noexcept { return m_num_registered_states; }
+    [[nodiscard]] uint64_t num_registered_states() const noexcept { return m_num_registered_states; }
 
-    [[nodiscard]] size_t get_state_storage_memory_usage() const noexcept { return m_state_storage_memory_usage; }
+    [[nodiscard]] size_t state_storage_memory_usage() const noexcept { return m_state_storage_memory_usage; }
 
-    [[nodiscard]] size_t get_action_bindings_memory_usage() const noexcept { return m_action_bindings_memory_usage; }
+    [[nodiscard]] size_t action_bindings_memory_usage() const noexcept { return m_action_bindings_memory_usage; }
 
-    [[nodiscard]] size_t get_predicate_bindings_memory_usage() const noexcept { return m_predicate_bindings_memory_usage; }
+    [[nodiscard]] size_t predicate_bindings_memory_usage() const noexcept { return m_predicate_bindings_memory_usage; }
 
-    [[nodiscard]] size_t get_axiom_bindings_memory_usage() const noexcept { return m_axiom_bindings_memory_usage; }
+    [[nodiscard]] size_t axiom_bindings_memory_usage() const noexcept { return m_axiom_bindings_memory_usage; }
 
-    [[nodiscard]] size_t get_function_bindings_memory_usage() const noexcept { return m_function_bindings_memory_usage; }
+    [[nodiscard]] size_t function_bindings_memory_usage() const noexcept { return m_function_bindings_memory_usage; }
 
-    [[nodiscard]] auto get_search_time() const { return m_search_end_time_point - m_search_start_time_point; }
+    [[nodiscard]] auto search_time() const { return m_search_end_time_point - m_search_start_time_point; }
 
-    [[nodiscard]] auto get_current_search_time() const { return std::chrono::steady_clock::now() - m_search_start_time_point; }
+    [[nodiscard]] auto current_search_time() const { return std::chrono::steady_clock::now() - m_search_start_time_point; }
 
-    [[nodiscard]] auto get_idle_time() const noexcept { return m_idle_time; }
+    [[nodiscard]] auto idle_time() const noexcept { return m_idle_time; }
 
-    [[nodiscard]] uint64_t get_num_destination_lock_acquisitions() const noexcept { return m_num_destination_lock_acquisitions; }
+    [[nodiscard]] uint64_t num_destination_lock_acquisitions() const noexcept { return m_num_destination_lock_acquisitions; }
 
-    [[nodiscard]] auto get_destination_lock_wait_time() const noexcept { return m_destination_lock_wait_time; }
+    [[nodiscard]] auto destination_lock_wait_time() const noexcept { return m_destination_lock_wait_time; }
 
-    [[nodiscard]] auto get_destination_lock_hold_time() const noexcept { return m_destination_lock_hold_time; }
+    [[nodiscard]] auto destination_lock_hold_time() const noexcept { return m_destination_lock_hold_time; }
 };
 
 class ProgressStatistics
@@ -187,7 +173,7 @@ public:
 
     [[nodiscard]] size_t size() const noexcept { return m_snapshots.size(); }
 
-    [[nodiscard]] const auto& get_snapshots() const { return m_snapshots; }
+    [[nodiscard]] const auto& snapshots() const { return m_snapshots; }
 
 private:
     urd::Store<urd::sequence<Statistics>> m_snapshots;

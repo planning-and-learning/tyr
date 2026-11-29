@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "benchmark_successors.hpp"
 #include "common.hpp"
@@ -25,7 +11,6 @@
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_concepts.hpp"
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
-#include "tyr/planning/nodes/nodes.hpp"
 #include "tyr/planning/successors/action_executor.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/ground/match_tree/match_tree.hpp"
@@ -73,13 +58,13 @@ struct BenchmarkCase
 Forest make_forest(const tyr::planning::Task<GroundTag>& task)
 {
     auto groups = urd::Store<urd::map<tyr::formalism::ActionView<LiftedTag>, tyr::formalism::ActionViewList<GroundTag>>> {};
-    for (const auto schema : task.get_task().domain().actions())
+    for (const auto schema : task.task().domain().actions())
         groups.try_emplace(schema);
-    for (const auto action : task.get_task().ground_actions())
+    for (const auto action : task.task().ground_actions())
         groups.at(action.action()).push_back(action);
     auto forest = Forest {};
     for (auto& [schema, actions] : groups)
-        forest.emplace(schema, Tree::create(std::move(actions), task.get_repository()));
+        forest.emplace(schema, Tree::create(std::move(actions), task.repository()));
     return forest;
 }
 
@@ -110,7 +95,6 @@ void run(benchmark::State& state, const BenchmarkCase& benchmark_case)
 try
 {
     // The scratch rows bindings are interned through, reused across iterations.
-    auto builder = tyr::formalism::Builder {};
     auto execution_context = ygg::ExecutionContext::create(1);
     auto& prepared = *benchmark_case.prepared;
     if (!prepared.task)
@@ -119,10 +103,10 @@ try
         prepared.task = lifted_task->instantiate_ground_task(*execution_context).task;
         if (prepared.task)
         {
-            const auto actions = prepared.task->get_task().ground_actions();
-            prepared.tree = Tree::create(tyr::formalism::ActionViewList<GroundTag>(actions.begin(), actions.end()), prepared.task->get_repository());
+            const auto actions = prepared.task->task().ground_actions();
+            prepared.tree = Tree::create(tyr::formalism::ActionViewList<GroundTag>(actions.begin(), actions.end()), prepared.task->repository());
             prepared.forest = make_forest(*prepared.task);
-            prepared.generator = std::make_shared<tyr::planning::SuccessorGenerator<GroundTag>>(prepared.task, execution_context);
+            prepared.generator = tyr::planning::SuccessorGenerator<GroundTag>::create(prepared.task, execution_context);
         }
     }
     auto task = prepared.task;
@@ -131,16 +115,16 @@ try
         state.SkipWithError("Grounding failed.");
         return;
     }
-    const auto actions = task->get_task().ground_actions();
+    const auto actions = task->task().ground_actions();
     const auto all_actions = tyr::formalism::ActionViewList<GroundTag>(actions.begin(), actions.end());
     auto tree = prepared.tree->make_worker();
     auto forest = Forest {};
     for (const auto& [schema, prototype] : prepared.forest)
         forest.emplace(schema, prototype->make_worker());
-    auto evaluator = std::make_shared<tyr::planning::AxiomEvaluator<GroundTag>>(task, execution_context);
+    auto evaluator = tyr::planning::AxiomEvaluator<GroundTag>::create(task, execution_context);
     auto repository = tyr::planning::StateRepository<GroundTag>::create(task);
     auto generator = prepared.generator->make_worker(execution_context);
-    const auto node = tyr::planning::get_initial_node(*repository, *evaluator);
+    const auto node = repository->initial_node(*evaluator);
     const auto node_state = node.state().unpack();
     const auto context = tyr::planning::StateContext<GroundTag>(*task, node_state, node.metric());
     auto applicable = tyr::formalism::ActionViewList<GroundTag> {};
@@ -155,8 +139,8 @@ try
         throw std::runtime_error("Global and per-schema match trees disagree.");
 
     auto all_bindings = urd::Store<urd::sequence<tyr::formalism::ActionRowView>> {};
-    tyr::benchmarks::interned_bindings(*generator, builder, node, {}, all_bindings);
-    auto schemas = task->get_task().domain().actions();
+    tyr::benchmarks::interned_bindings(*generator, node, {}, all_bindings);
+    auto schemas = task->task().domain().actions();
     const auto selected =
         std::ranges::find_if(schemas,
                              [&](auto schema) { return std::ranges::any_of(all_bindings, [&](auto binding) { return binding.relation() == schema; }); });
@@ -188,17 +172,17 @@ try
             }
             else
             {
-                auto result = Tree::create(all_actions, task->get_repository());
+                auto result = Tree::create(all_actions, task->repository());
                 benchmark::DoNotOptimize(result);
             }
         }
         else if constexpr (operation == Operation::BINDINGS)
         {
             if constexpr (per_schema)
-                tyr::benchmarks::interned_bindings(*generator, builder, node, { .action = schema }, bindings);
+                tyr::benchmarks::interned_bindings(*generator, node, { .action = schema, .accept = {}, .stop = {} }, bindings);
             else
             {
-                tyr::benchmarks::interned_bindings(*generator, builder, node, {}, bindings);
+                tyr::benchmarks::interned_bindings(*generator, node, {}, bindings);
                 erase_if(bindings, reject_binding);
             }
             benchmark::DoNotOptimize(bindings);
@@ -206,7 +190,7 @@ try
         }
         else if constexpr (operation == Operation::SUCCESSORS && per_schema)
         {
-            tyr::benchmarks::labeled_successors(*generator, builder, node, { .action = schema }, *repository, *evaluator, successors);
+            tyr::benchmarks::labeled_successors(*generator, node, { .action = schema, .accept = {}, .stop = {} }, *repository, *evaluator, successors);
             benchmark::DoNotOptimize(successors);
             benchmark::DoNotOptimize(successors.size());
         }
@@ -230,7 +214,7 @@ try
                     if (executor.is_applicable_if_fires(action, context))
                     {
                         auto& labeled = successors.emplace_back();
-                        urd::store(labeled.label, action.row().index());
+                        urd::store(labeled.label, tyr::benchmarks::transition_of(*repository, action.row()));
                         urd::builder_of(labeled.node, repository->builders()) =
                             tyr::benchmarks::registered_successor(*generator, node, action.row(), *repository, *evaluator);
                     }
@@ -255,8 +239,9 @@ try
     if constexpr (operation == Operation::SUCCESSORS)
     {
         auto reference = tyr::planning::LabeledNodeList<GroundTag> {};
-        tyr::benchmarks::labeled_successors(*generator, builder, node, {}, *repository, *evaluator, reference);
-        erase_if(reference, [&](const auto& successor) { return reject_binding(urd::resolve(successor, *repository).label()); });
+        tyr::benchmarks::labeled_successors(*generator, node, {}, *repository, *evaluator, reference);
+        erase_if(reference,
+                 [&](const auto& successor) { return reject_binding(tyr::benchmarks::label_binding(urd::resolve(successor, *repository).label())); });
         const auto by_label = [](const auto& lhs, const auto& rhs) { return lhs.label < rhs.label; };
         std::ranges::sort(reference, by_label);
         std::ranges::sort(successors, by_label);

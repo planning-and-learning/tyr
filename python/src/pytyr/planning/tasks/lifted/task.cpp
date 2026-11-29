@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "pytyr/planning/tasks/lifted/task.hpp"
 
@@ -72,14 +58,14 @@ Notes
 -----
 The formalism task stays usable and is shared, not copied: its repository and
 FDR context are frozen. The planning task grounds and registers into layers of
-its own over them (get_repository, get_fdr_context), so several planning tasks
+its own over them (repository, fdr_context), so several planning tasks
 of one formalism task do not see each other's writes. Do not insert into the
 formalism task's repository afterwards.
         )doc")
-            .def("get_formalism_task", &Task<LiftedTag>::get_formalism_task, nb::rv_policy::reference_internal)
-            .def("get_repository", &Task<LiftedTag>::get_repository)
-            .def("get_task", &Task<LiftedTag>::get_task)
-            .def("get_fdr_context", &Task<LiftedTag>::get_fdr_context, nb::rv_policy::reference_internal)
+            .def("formalism_task", &Task<LiftedTag>::formalism_task, nb::rv_policy::reference_internal)
+            .def("repository", &Task<LiftedTag>::repository)
+            .def("task", &Task<LiftedTag>::task)
+            .def("fdr_context", &Task<LiftedTag>::fdr_context, nb::rv_policy::reference_internal)
             .def("instantiate_ground_task", &Task<LiftedTag>::instantiate_ground_task, "execution_context"_a, "options"_a = GroundTaskInstantiationOptions());
     ygg::add_print(task);
     ygg::python::bind_serialization(boost::mp11::mp_list<Task<LiftedTag>> {});

@@ -1,0 +1,52 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
+#ifndef TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_SUCCESSORS_SUCCESSOR_BUILDER_HPP_
+#define TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_SUCCESSORS_SUCCESSOR_BUILDER_HPP_
+
+#include "tyr/declarations.hpp"
+#include "tyr/planning/declarations.hpp"
+#include "tyr/planning/states/state_builder.hpp"
+#include "tyr/planning/states/state_delta.hpp"
+#include "tyr/planning/successors/transition_label.hpp"
+
+#include <optional>
+#include <urd/elements/index.hpp>
+#include <variant>
+#include <yggdrasil/core/config.hpp>
+
+namespace tyr::planning
+{
+
+/// A deterministic transition's successor as the environment wrote it from a node (SuccessorBuilder<DeterministicTag,
+/// Kind>): its state, a builder of the node's state repository, neither closed under the axioms nor registered (find,
+/// extend and intern do that, each its own step); its auxiliary value, the cost term the metric reads; its exact changes
+/// to its parent's state; its parent, the state of the node it was generated from, unpacked (shared where the node holds
+/// it registered, so it outlives the node's view), through which it carries its state repository; and its label, the
+/// transition: borrowed where the environment enumerated it (valid during the callback, kept by interning), its key where
+/// a stored one was given; a successor kept beyond its callback holds a borrowed label until it is interned. Whether its
+/// state is closed under the axioms (extend, or found registered) is tracked. None of it is set until the environment
+/// writes the successor (for_each_successor, successor).
+template<TaskKind Kind>
+struct DeterministicSuccessorBuilder
+{
+    StateBuilderHandle<Kind> state;
+    ygg::float_t auxiliary_value = 0;
+    StateDelta delta;
+    std::optional<SharedStateBuilderView<Kind>> parent {};
+    std::variant<TransitionLabel<Kind>, urd::index<Transition>> label {};
+    bool closed = false;
+
+    /// The state repository of its states: its parent's (std::logic_error before the environment wrote it).
+    [[nodiscard]] const StateRepository<Kind>& repository() const;
+
+    /// Without interning: its labeled node, its node its state as it is (closed under the axioms by
+    /// AxiomEvaluator::extend, registered nowhere) and its metric, its label its transition made its own (a borrowed
+    /// binding copied into a row of the label's own; a stored transition by its key), so it stays valid after the
+    /// callback. It is consumed: its state becomes the node's.
+    LabeledNodeBuilder<Kind> labeled_node();
+};
+
+}
+
+#endif

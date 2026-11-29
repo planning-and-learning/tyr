@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "constraints.hpp"
 
@@ -71,7 +57,7 @@ void EqualityConjunction::compute() const
     urd::Store<urd::map<ConstraintTerm, size_t>, urd::sorted> ids;
     urd::Store<urd::sequence<ConstraintTerm>> terms;
 
-    auto get_id = [&](const ConstraintTerm& t) -> size_t
+    auto id_of = [&](const ConstraintTerm& t) -> size_t
     {
         auto it = ids.find(t);
         if (it != ids.end())
@@ -85,8 +71,8 @@ void EqualityConjunction::compute() const
 
     for (const auto& [a, b] : m_equalities)
     {
-        get_id(a);
-        get_id(b);
+        id_of(a);
+        id_of(b);
     }
 
     auto dsu = urd::Store<urd::partition<size_t>>();
@@ -141,7 +127,7 @@ bool EqualityConjunction::is_consistent() const
     return m_consistent;
 }
 
-const urd::Store<urd::map<ConstraintTerm, ConstraintTerm>, urd::sorted>& EqualityConjunction::get_representative() const
+const urd::Store<urd::map<ConstraintTerm, ConstraintTerm>, urd::sorted>& EqualityConjunction::representative() const
 {
     compute();
     return m_representative;
@@ -166,13 +152,13 @@ EqualityConjunction ConstraintSystem::combine_equality_conjunctions(const urd::S
 {
     size_t total = 0;
     for (const auto& c : conjunctions)
-        total += c.get_equalities().size();
+        total += c.equalities().size();
 
     urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> all_equalities;
     all_equalities.reserve(total);
 
     for (const auto& c : conjunctions)
-        all_equalities.insert(all_equalities.end(), c.get_equalities().begin(), c.get_equalities().end());
+        all_equalities.insert(all_equalities.end(), c.equalities().begin(), c.equalities().end());
     return EqualityConjunction(std::move(all_equalities));
 }
 
@@ -193,7 +179,7 @@ bool ConstraintSystem::is_solvable() const
     if (equality_DNFs.empty())
     {
         EqualityConjunction combined({});
-        const auto& rep = combined.get_representative();
+        const auto& rep = combined.representative();
 
         for (const auto& term : not_constant)
         {
@@ -224,7 +210,7 @@ bool ConstraintSystem::is_solvable() const
         auto combined = combine_equality_conjunctions(chosen);
         if (combined.is_consistent())
         {
-            const auto& rep = combined.get_representative();
+            const auto& rep = combined.representative();
 
             bool ok = true;
 

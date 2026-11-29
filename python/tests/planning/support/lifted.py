@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 from pypddl.formalism import ParserOptions
 from pypddl_datasets import fetch_task
@@ -7,7 +7,7 @@ from pypddl_datasets import fetch_task
 from pytyr import planning
 from pytyr.formalism import Parser
 
-Node = planning.lifted.OwnedNodeBuilderView | planning.lifted.NodeBuilderView
+Node = planning.lifted.Node | planning.lifted.NodeBuilderView | planning.lifted.NodeRecordView
 
 
 StateBuilderView = planning.lifted.StateBuilderView

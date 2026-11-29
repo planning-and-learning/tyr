@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PYTHON_PLANNING_STATES_STATES_HPP_
 #define TYR_PYTHON_PLANNING_STATES_STATES_HPP_
@@ -29,10 +15,17 @@
 #include <string>
 #include <tyr/planning/axioms/axiom_evaluator.hpp>
 #include <tyr/planning/declarations.hpp>
+#include <tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp>
+#include <tyr/planning/environments/deterministic/successors/successor_builder.hpp>
+#include <tyr/planning/environments/general/successors/successor_view.hpp>
+#include <tyr/planning/environments/successors/successor_view.hpp>
+#include <tyr/planning/environments/successors/successors.hpp>
 #include <tyr/planning/states/state_builder.hpp>
 #include <tyr/planning/states/state_data.hpp>
 #include <tyr/planning/states/state_repository.hpp>
 #include <tyr/planning/states/storages/policies/policy.hpp>
+#include <tyr/planning/successors/transition_label.hpp>
+#include <tyr/planning/successors/transition_view.hpp>
 #include <tyr/planning/tasks/task.hpp>
 #include <urd/python/bindings.hpp>
 #include <urd/python/sequences/sequence.hpp>
@@ -78,21 +71,72 @@ void bind_state_repository(nb::module_& m, const std::string& name)
 
     nb::class_<T>(m, name.c_str())  //
         .def(nb::new_(&T::create), "task"_a, "concurrent"_a = false)
-        .def("get_worker_index", &T::get_worker_index)
+        .def(
+            "initial_node",
+            [](T& self, AxiomEvaluator<Kind>& axiom_evaluator) { return self.initial_node(axiom_evaluator); },
+            "axiom_evaluator"_a,
+            "The initial node: the task's initial state, registered, and its metric.")
+        // The lookup and interning of a successor of any environment, in place on the successor a callback gets (Environment.
+        // for_each_successor): the lookup gives each of its states registered already its index and derived atoms;
+        // interning registers its states (closed under the axioms: RuntimeError otherwise) and stores its label.
+        .def(
+            "find",
+            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor) { self.find(successor); },
+            "successor"_a)
+        .def(
+            "find",
+            [](T& self, SuccessorBuilder<NondeterministicTag, Kind>& successor) { self.find(successor); },
+            "successor"_a)
+        .def(
+            "find",
+            [](T& self, SuccessorBuilder<ProbabilisticTag, Kind>& successor) { self.find(successor); },
+            "successor"_a)
+        .def(
+            "find",
+            [](T& self, SuccessorBuilder<GeneralTag, Kind>& successor) { self.find(successor); },
+            "successor"_a)
+        .def(
+            "intern",
+            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor) { return OwnedLabeledNodeBuilderView<Kind>(self.intern(successor), &self); },
+            "successor"_a,
+            "A deterministic successor interned: its labeled node (the successor's state becomes the node's).")
+        .def(
+            "intern",
+            [](T& self, SuccessorBuilder<NondeterministicTag, Kind>& successor) { return self.intern(successor); },
+            "successor"_a,
+            nb::keep_alive<0, 1>(),
+            "A successor interned: the successor kept (the one given is left empty).")
+        .def(
+            "intern",
+            [](T& self, SuccessorBuilder<ProbabilisticTag, Kind>& successor) { return self.intern(successor); },
+            "successor"_a,
+            nb::keep_alive<0, 1>(),
+            "A successor interned: the successor kept (the one given is left empty).")
+        .def(
+            "intern",
+            [](T& self, SuccessorBuilder<GeneralTag, Kind>& successor) { return self.intern(successor); },
+            "successor"_a,
+            nb::keep_alive<0, 1>(),
+            "A successor interned: the successor kept (the one given is left empty).")
+        .def(
+            "intern",
+            [](T& self, const TransitionLabel<Kind>& transition) { return TransitionView<Kind>(self.intern(transition), &self); },
+            "transition"_a,
+            "A transition stored: its action binding interned into the task's repository (a borrowed one copied).")
+        .def("worker_index", &T::worker_index)
         .def("layer", &T::layer)
         .def(
-            "get_initial_state",
-            [](T& self, AxiomEvaluator<Kind>& axiom_evaluator)
-            { return ::tyr::planning::share(self, ::tyr::planning::get_initial_state(self, axiom_evaluator)); },
+            "initial_state",
+            [](T& self, AxiomEvaluator<Kind>& axiom_evaluator) { return ::tyr::planning::share(self, ::tyr::planning::initial_state(self, axiom_evaluator)); },
             "axiom_evaluator"_a)
         .def(
-            "get_state_builder",
-            [](const T& self) { return urd::clone(*::tyr::planning::get_state_builder(self)); },
+            "state_builder",
+            [](const T& self) { return urd::clone(*::tyr::planning::state_builder(self)); },
             "A builder of a state of this repository, emptied: what a successor is written into.")
         .def(
-            "get_registered_state",
+            "registered_state",
             [](const T& self, urd::index<State<Kind>> state_index)
-            { return ::tyr::planning::share(self, ::tyr::planning::get_registered_state(self, state_index)); },
+            { return ::tyr::planning::share(self, ::tyr::planning::registered_state(self, state_index)); },
             "state_index"_a)
         .def("is_concurrent", &T::is_concurrent)
         .def("num_states", [](const T& self) { return ::tyr::planning::num_states(self); })

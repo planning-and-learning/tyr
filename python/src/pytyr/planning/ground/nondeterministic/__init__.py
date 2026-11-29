@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 """The nondeterministic environment on ground tasks.
 
 An adversary picks one of a transition's outcomes (oneof): an outcome has no probability.
@@ -8,6 +8,7 @@ An adversary picks one of a transition's outcomes (oneof): an outcome has no pro
 # Import all classes for better IDE support
 
 from pytyr._pytyr.planning.ground.nondeterministic import (
+    Environment as Environment,
     OutcomeNodeBuilder as OutcomeNodeBuilder,
     OutcomeNodeBuilderView as OutcomeNodeBuilderView,
     OutcomeNodeData as OutcomeNodeData,
@@ -18,14 +19,4 @@ from pytyr._pytyr.planning.ground.nondeterministic import (
     SuccessorBuilderView as SuccessorBuilderView,
     SuccessorData as SuccessorData,
     SuccessorRecordView as SuccessorRecordView,
-    extend_outcomes as extend_outcomes,
-    find_outcomes as find_outcomes,
-    for_each_successor as for_each_successor,
-    generate_end_successor as generate_end_successor,
-    generate_successor as generate_successor,
-    generate_timed_literal_successor as generate_timed_literal_successor,
-    get_successors as get_successors,
-    intern_label as intern_label,
-    register_outcomes as register_outcomes,
-    require as require,
 )

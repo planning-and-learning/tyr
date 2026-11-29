@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/planning/environments/successors/successors.hpp"
 
@@ -23,6 +9,8 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/environments/deterministic/environment.hpp"
+#include "tyr/planning/environments/successors/environment.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
@@ -54,7 +42,7 @@ namespace tyr::planning
 
 namespace
 {
-template<Environment E>
+template<EnvironmentTag E>
 constexpr std::string_view environment_name() noexcept
 {
     if constexpr (std::same_as<E, DeterministicTag>)
@@ -68,16 +56,31 @@ constexpr std::string_view environment_name() noexcept
 }
 }
 
-template<Environment E, TaskKind Kind>
-void require_environment(const SuccessorGenerator<Kind>& generator)
+namespace detail
 {
-    const auto features = generator.features();
+namespace
+{
+/// The fit checks of environment E, made once by its constructor: the services are of one task, and the environment
+/// gives that task its exact successors (supports).
+template<EnvironmentTag E, TaskKind Kind>
+void require(const SuccessorGeneratorPtr<Kind>& generator, const StateRepositoryPtr<Kind>& repository, const AxiomEvaluatorPtr<Kind>& axiom_evaluator)
+{
+    if (!generator || !repository || !axiom_evaluator)
+        throw std::invalid_argument(
+            fmt::format("Environment: the {} environment is made from a successor generator, a state repository and an axiom evaluator.",
+                        environment_name<E>()));
+    if (repository->task() != generator->task() || axiom_evaluator->task() != generator->task())
+        throw std::invalid_argument(
+            fmt::format("Environment: the {} environment's successor generator, state repository and axiom evaluator are not of one task.",
+                        environment_name<E>()));
+    const auto features = generator->features();
     if (!supports<E>(features))
-        throw std::invalid_argument(fmt::format("successors: the {} environment does not give this task its successors: it has {}{}{} effects.",
+        throw std::invalid_argument(fmt::format("Environment: the {} environment does not give this task its successors: it has {}{}{} effects.",
                                                 environment_name<E>(),
                                                 features.oneof ? "oneof" : "",
                                                 features.oneof && features.probabilistic ? " and " : "",
                                                 features.probabilistic ? "probabilistic" : ""));
+}
 }
 
 namespace
@@ -154,7 +157,7 @@ bool enumerate(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>&
 
     // ponytail: buffers of the call's own; pooled in the generator if an arranged enumeration (a shuffled search) matters.
     auto kept = KeptLabels<Kind> {};
-    const auto& repository = *generator.get_task()->get_repository();
+    const auto& repository = *generator.task()->repository();
     const auto keep = [&](const TransitionLabel<Kind>& label)
     {
         kept.keep(label, repository);
@@ -176,12 +179,12 @@ bool enumerate(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>&
     return true;
 }
 
-/// Whether `outcome`, its state closed under the axioms, is valid: in a temporal task every open durative action's
-/// over-all condition holds in it. Marks it failed otherwise.
+/// Whether `outcome`, its state closed under the axioms (a builder of `repository`), is valid: every open durative
+/// action's over-all condition holds in it. Marks it failed otherwise.
 template<TaskKind Kind, typename Outcome>
 bool check_over_all(SuccessorGenerator<Kind>& generator, const StateRepository<Kind>& repository, Outcome& outcome)
 {
-    if (generator.features().temporal && !generator.over_all_holds(urd::resolve(urd::built(urd::built(outcome.node).state), repository)))
+    if (!generator.applicable(urd::resolve(urd::built(urd::built(outcome.node).state), repository)))
     {
         outcome.failed = true;
         return false;
@@ -189,10 +192,20 @@ bool check_over_all(SuccessorGenerator<Kind>& generator, const StateRepository<K
     return true;
 }
 
+/// The environment of a successor where nature acts.
+template<typename S>
+struct environment_of;
+
+template<NatureEnvironment E, TaskKind Kind>
+struct environment_of<NatureSuccessorBuilder<E, Kind>>
+{
+    using type = E;
+};
+
 /// Calls `visit` with each outcome of `successor` (a general successor's are its distributions') that did not fail: the
 /// builders generating it made (built).
 template<NatureEnvironment E, TaskKind Kind, typename Visit>
-void for_each_outcome(SuccessorBuilder<E, Kind>& successor, Visit visit)
+void for_each_outcome(urd::builder<Successor<E, Kind>, StateRepository<Kind>>& successor, Visit visit)
 {
     if constexpr (std::same_as<E, GeneralTag>)
     {
@@ -209,314 +222,490 @@ void for_each_outcome(SuccessorBuilder<E, Kind>& successor, Visit visit)
     }
 }
 
-/// The action binding `transition` applies or starts (a transition of another kind has none).
-template<TaskKind Kind>
-const ActionBindingView<Kind>& binding_of(const TransitionLabel<Kind>& transition)
-{
-    if (!transition.binding.has_value())
-        throw std::invalid_argument("generate_successor: an application and a start have an action binding.");
-    return *transition.binding;
-}
 }
 
-template<Environment E, TaskKind Kind>
-bool generate_successor(SuccessorGenerator<Kind>& generator,
-                        const std::type_identity_t<NodeBuilderView<Kind>>& node,
-                        const std::type_identity_t<TransitionLabel<Kind>>& transition,
-                        std::type_identity_t<SuccessorOf<E, Kind>>& out)
+namespace
+{
+/// Writes into `out` the successor of `node` by `transition` in environment E; whether the transition can happen.
+template<EnvironmentTag E, TaskKind Kind>
+bool write(const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>& transition, SuccessorGenerator<Kind>& generator, SuccessorBuilder<E, Kind>& out)
 {
     if constexpr (std::same_as<E, DeterministicTag>)
     {
-        // ponytail: a deterministic successor carries no temporal network yet (a plan's labels are action bindings);
-        // temporal transitions join when a labeled node's label is a transition.
-        if (transition.kind != TransitionKind::APPLY)
-            throw std::invalid_argument("generate_successor<DeterministicTag>: a temporal transition (a durative action's start or end, timed "
-                                        "initial literals) has no deterministic successor yet.");
-        out.auxiliary_value = generator.generate_successor_state(node, binding_of<Kind>(transition), *out.state, out.delta);
-        return true;
+        if (transition.kind == TransitionKind::APPLY || transition.kind == TransitionKind::START)
+            return generator.generate_successor(node, binding_of<Kind>(transition), out);
+        else if (transition.kind == TransitionKind::END)
+            return generator.generate_end_successor(node, transition.open, out);
+        else
+            return generator.generate_timed_literal_successor(node, out);
     }
     else
     {
         if (transition.kind == TransitionKind::APPLY || transition.kind == TransitionKind::START)
-            generator.template generate_successor<E>(node, binding_of<Kind>(transition), out);
+            generator.template generate_successor<E>(node, binding_of<Kind>(transition), out.builder);
         else if (transition.kind == TransitionKind::END)
-            generator.template generate_end_successor<E>(node, transition.open, out);
+            generator.template generate_end_successor<E>(node, transition.open, out.builder);
         else
-            generator.template generate_timed_literal_successor<E>(node, out);
-        return has_outcomes(out);
+            generator.template generate_timed_literal_successor<E>(node, out.builder);
+        return has_outcomes(out.builder);
     }
 }
 
-template<Environment E, TaskKind Kind>
+/// Writes into `out` the successor of `node` by the stored transition `transition`; whether it can happen.
+template<EnvironmentTag E, TaskKind Kind>
+bool write(const NodeBuilderView<Kind>& node, const TransitionView<Kind>& transition, SuccessorGenerator<Kind>& generator, SuccessorBuilder<E, Kind>& out)
+{
+    const auto kind = transition.kind();
+    if (kind == TransitionKind::APPLY || kind == TransitionKind::START)
+    {
+        const auto binding = transition.binding();
+        if (!binding.has_value())
+            throw std::invalid_argument("successor: an application and a start have an action binding.");
+        const auto row = urd::resolve(binding->index(), *generator.task()->repository());
+        if constexpr (std::same_as<E, DeterministicTag>)
+        {
+            return generator.generate_successor(node, row, out);
+        }
+        else
+        {
+            generator.template generate_successor<E>(node, row, out.builder);
+            return has_outcomes(out.builder);
+        }
+    }
+    else
+    {
+        return write<E>(node, TransitionLabel<Kind> { kind, std::nullopt, transition.open() }, generator, out);
+    }
+}
+
+/// The successor of `node` by `transition` in environment E, written into a new successor (a deterministic one's state a
+/// builder of `repository`'s pool, its parent the node's state, its label `transition`).
+template<EnvironmentTag E, TaskKind Kind, typename Transition>
+SuccessorBuilder<E, Kind>
+successor(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node, const Transition& transition, StateRepository<Kind>& repository);
+
+/// A labeled node's label: a stored one (a label of the labeled node's own is stored first: StateRepository::intern).
+template<EnvironmentTag E, TaskKind Kind>
+SuccessorBuilder<E, Kind> successor(SuccessorGenerator<Kind>& generator,
+                                    const NodeBuilderView<Kind>& node,
+                                    const TransitionChildView<Kind>& transition,
+                                    StateRepository<Kind>& repository)
+{
+    if (!std::holds_alternative<TransitionView<Kind>>(transition.form()))
+        throw std::invalid_argument("successor: the transition is a labeled node's own, not stored: intern it first (StateRepository::intern).");
+    return successor<E, Kind, TransitionView<Kind>>(generator, node, std::get<TransitionView<Kind>>(transition.form()), repository);
+}
+
+template<EnvironmentTag E, TaskKind Kind, typename Transition>
+SuccessorBuilder<E, Kind>
+successor(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node, const Transition& transition, StateRepository<Kind>& repository)
+{
+    check_repository(repository, node);
+    auto out = SuccessorBuilder<E, Kind> {};
+    if constexpr (std::same_as<E, DeterministicTag>)
+    {
+        out.state = ::tyr::planning::state_builder(repository);
+        out.parent = node.state().unpack();
+        if constexpr (std::same_as<Transition, TransitionLabel<Kind>>)
+            out.label = transition;
+        else
+            out.label = transition.index();
+    }
+    else
+    {
+        out.state_repository = &repository;
+    }
+    const auto happens = write<E>(node, transition, generator, out);
+    if constexpr (std::same_as<E, DeterministicTag>)
+    {
+        if (!happens)
+            out.state = nullptr;
+    }
+    return out;
+}
+
+/// Calls `callback` with the successor of each transition of `node` that `options` let through and that can happen.
+template<EnvironmentTag E, TaskKind Kind>
 bool for_each_successor(SuccessorGenerator<Kind>& generator,
-                        const std::type_identity_t<NodeBuilderView<Kind>>& node,
-                        const std::type_identity_t<std::function<bool(const TransitionLabel<Kind>&, SuccessorOf<E, Kind>&)>>& callback,
-                        const std::type_identity_t<SuccessorOptions<Kind>>& options)
+                        const NodeBuilderView<Kind>& node,
+                        const std::function<bool(SuccessorBuilder<E, Kind>&)>& callback,
+                        const SuccessorOptions<Kind>& options)
 {
     const auto& repository = node.context();
     if constexpr (std::same_as<E, DeterministicTag>)
     {
-        // One successor state reused across the transitions (a callback that took its builder gets a fresh one next), its
-        // changes' buffers the generator's, reused across calls.
-        auto successor = SuccessorState<Kind> {};
-        std::swap(successor.delta, generator.scratch_delta());
+        // One successor reused across the transitions (a callback that took its state gets a fresh one next), its changes'
+        // buffers the generator's, reused across calls; its parent the node's state, unpacked once.
+        auto written = SuccessorBuilder<DeterministicTag, Kind> {};
+        std::swap(written.delta, generator.scratch_delta());
+        const auto parent = node.state().unpack();
         const auto expand = [&](const TransitionLabel<Kind>& transition)
         {
-            if (successor.state == nullptr)
-                successor.state = ::tyr::planning::get_state_builder(repository);
-            if (!generate_successor<E>(generator, node, transition, successor))
+            if (written.state == nullptr)
+                written.state = ::tyr::planning::state_builder(repository);
+            written.parent = parent;
+            written.label = transition;
+            written.closed = false;
+            if (!write<E>(node, transition, generator, written))
                 return true;
-            return callback(transition, successor);
+            return callback(written);
         };
         const auto exhausted = enumerate(generator, node, options, expand);
-        std::swap(successor.delta, generator.scratch_delta());
+        std::swap(written.delta, generator.scratch_delta());
         return exhausted;
     }
     else
     {
-        // One of the node's repository's builders, reused across its successors: back to its pool when this returns.
-        auto successor = ygg::formalism::checkout<Successor<E, Kind>>(repository.builders());
+        // One of the node's repository's builders, reused across its successors (swapped into the successor and back:
+        // to its pool when this returns).
+        auto pooled = ygg::formalism::checkout<Successor<E, Kind>>(repository.builders());
+        auto written = SuccessorBuilder<E, Kind> {};
+        std::swap(written.builder, *pooled);
+        written.state_repository = &repository;
         const auto expand = [&](const TransitionLabel<Kind>& transition)
         {
-            if (!generate_successor<E>(generator, node, transition, *successor))
+            written.closed = false;
+            if (!write<E>(node, transition, generator, written))
                 return true;
-            return callback(transition, *successor);
+            return callback(written);
         };
-        return enumerate(generator, node, options, expand);
+        const auto exhausted = enumerate(generator, node, options, expand);
+        std::swap(written.builder, *pooled);
+        return exhausted;
     }
 }
 
+/// The successors of `node` where nature acts, every step at once.
 template<NatureEnvironment E, TaskKind Kind>
-void find_outcomes(StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& successor)
-{
-    for_each_outcome<E, Kind>(successor, [&](auto& outcome) { ::tyr::planning::find_state(repository, urd::built(urd::built(outcome.node).state)); });
-}
-
-template<NatureEnvironment E, TaskKind Kind>
-bool extend_outcomes(SuccessorGenerator<Kind>& generator,
-                     const StateRepository<Kind>& repository,
-                     AxiomEvaluator<Kind>& axiom_evaluator,
-                     SuccessorBuilder<E, Kind>& successor)
-{
-    auto any_valid = false;
-    for_each_outcome<E, Kind>(successor,
-                              [&](auto& outcome)
-                              {
-                                  // A state that has its index is registered: the lookup gave it its derived atoms.
-                                  auto& state = urd::built(urd::built(outcome.node).state);
-                                  if (state.index.is_none())
-                                      axiom_evaluator.compute_extended_state(state, repository);
-                                  if (check_over_all(generator, repository, outcome))
-                                      any_valid = true;
-                              });
-    if (!any_valid)
-        clear_outcomes(successor);
-    return any_valid;
-}
-
-template<NatureEnvironment E, TaskKind Kind>
-void register_outcomes(StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& successor)
-{
-    for_each_outcome<E, Kind>(successor,
-                              [&](auto& outcome)
-                              {
-                                  auto& state = urd::built(urd::built(outcome.node).state);
-                                  if (state.index.is_none())
-                                      ::tyr::planning::register_extended_state(repository, state);
-                              });
-}
-
-template<NatureEnvironment E, TaskKind Kind>
-std::vector<OwnedSuccessorBuilderView<E, Kind>> get_successors(SuccessorGenerator<Kind>& generator,
-                                                               StateRepository<Kind>& repository,
-                                                               AxiomEvaluator<Kind>& axiom_evaluator,
-                                                               const std::type_identity_t<NodeBuilderView<Kind>>& node,
-                                                               bool intern)
+std::vector<OwnedSuccessorBuilderView<E, Kind>> successors(SuccessorGenerator<Kind>& generator,
+                                                           const NodeBuilderView<Kind>& node,
+                                                           StateRepository<Kind>& repository,
+                                                           AxiomEvaluator<Kind>& axiom_evaluator,
+                                                           bool intern)
 {
     check_repository(repository, node);
     auto result = std::vector<OwnedSuccessorBuilderView<E, Kind>> {};
-    auto builder = formalism::Builder {};
-    for_each_successor<E>(generator,
-                          node,
-                          [&](const TransitionLabel<Kind>& /*transition*/, SuccessorBuilder<E, Kind>& successor)
-                          {
-                              if (intern)
-                                  find_outcomes(repository, successor);
-                              if (!extend_outcomes(generator, repository, axiom_evaluator, successor))
-                                  return true;
-                              if (intern)
-                              {
-                                  register_outcomes(repository, successor);
-                                  intern_label(repository, builder, successor);
-                              }
-                              result.emplace_back(urd::take(successor), &repository);
-                              return true;
-                          });
+    const auto expand = [&](SuccessorBuilder<E, Kind>& successor)
+    {
+        if (intern)
+            repository.find(successor);
+        axiom_evaluator.extend(successor);
+        if (!generator.applicable(successor))
+            return true;
+        if (intern)
+            result.emplace_back(repository.intern(successor).builder, &repository);
+        else
+            result.emplace_back(urd::take(successor.builder), &repository);
+        return true;
+    };
+    for_each_successor<E>(generator, node, std::function<bool(SuccessorBuilder<E, Kind>&)>(std::cref(expand)), SuccessorOptions<Kind> {});
     return result;
+}
+}
+
+}
+
+namespace detail
+{
+namespace
+{
+/// Calls `visit` with each state of `successor` (a builder of its repository): a deterministic one's state, or the states
+/// of the outcomes that did not fail.
+template<TaskKind Kind, GeneratedSuccessor<Kind> S, typename Visit>
+void for_each_state(S& successor, Visit visit)
+{
+    if constexpr (std::same_as<S, SuccessorBuilder<DeterministicTag, Kind>>)
+    {
+        if (successor.state == nullptr)
+            throw std::invalid_argument("successors: the successor was consumed: intern or node made its node.");
+        visit(*successor.state);
+    }
+    else
+    {
+        detail::for_each_outcome<typename detail::environment_of<S>::type, Kind>(successor.builder,
+                                                                                 [&](auto& outcome) { visit(urd::built(urd::built(outcome.node).state)); });
+    }
+}
+
+/// `successor`, its states closed under the axioms (std::logic_error otherwise: AxiomEvaluator::extend, or found
+/// registered).
+template<typename S>
+void require_closed(const S& successor, std::string_view step)
+{
+    if (!successor.closed)
+        throw std::logic_error(fmt::format("{}: the successor is not closed under the axioms (AxiomEvaluator::extend).", step));
+}
+}
+}
+
+template<TaskKind Kind>
+template<GeneratedSuccessor<Kind> S>
+void AxiomEvaluator<Kind>::extend(S& successor)
+{
+    const auto& repository = successor.repository();
+    detail::for_each_state<Kind>(successor,
+                                 [&](urd::builder<State<Kind>, StateRepository<Kind>>& state)
+                                 {
+                                     // A state that has its index is registered: the lookup gave it its derived atoms.
+                                     if (state.index.is_none())
+                                         extend(state, repository);
+                                 });
+    successor.closed = true;
+}
+
+namespace detail
+{
+namespace
+{
+/// Whether the transition that gave `successor` can happen (SuccessorGenerator::applicable, alike in both kinds).
+template<TaskKind Kind, GeneratedSuccessor<Kind> S>
+bool successor_applicable(SuccessorGenerator<Kind>& generator, S& successor)
+{
+    require_closed(successor, "SuccessorGenerator::applicable");
+    const auto& repository = successor.repository();
+    if constexpr (std::same_as<S, SuccessorBuilder<DeterministicTag, Kind>>)
+    {
+        if (!generator.features().temporal)
+            return true;
+        return generator.applicable(StateBuilderView<Kind>(successor.state.get(), &repository));
+    }
+    else
+    {
+        if (!generator.features().temporal)
+            return has_outcomes(successor.builder);
+        auto any_valid = false;
+        detail::for_each_outcome<typename detail::environment_of<S>::type, Kind>(successor.builder,
+                                                                                 [&](auto& outcome)
+                                                                                 {
+                                                                                     if (detail::check_over_all(generator, repository, outcome))
+                                                                                         any_valid = true;
+                                                                                 });
+        if (!any_valid)
+            clear_outcomes(successor.builder);
+        return any_valid;
+    }
+}
+}
+}
+
+template<GeneratedSuccessor<GroundTag> S>
+bool SuccessorGenerator<GroundTag>::applicable(S& successor)
+{ return detail::successor_applicable<GroundTag>(*this, successor); }
+
+template<GeneratedSuccessor<LiftedTag> S>
+bool SuccessorGenerator<LiftedTag>::applicable(S& successor)
+{ return detail::successor_applicable<LiftedTag>(*this, successor); }
+
+template<TaskKind Kind>
+template<GeneratedSuccessor<Kind> S>
+void StateRepository<Kind>::find(S& successor)
+{
+    if constexpr (std::same_as<S, SuccessorBuilder<DeterministicTag, Kind>>)
+    {
+        if (successor.state == nullptr)
+            throw std::invalid_argument("StateRepository::find: the successor was consumed: intern or node made its node.");
+        if (!successor.parent.has_value())
+            throw std::logic_error("StateRepository::find: the successor has no parent: the environment writes it (for_each_successor, successor).");
+        if (::tyr::planning::find_state(*this, *successor.state, *successor.parent, successor.delta))
+            successor.closed = true;
+    }
+    else
+    {
+        detail::for_each_state<Kind>(successor, [&](urd::builder<State<Kind>, StateRepository<Kind>>& state) { ::tyr::planning::find_state(*this, state); });
+    }
+}
+
+template<TaskKind Kind>
+urd::index<Transition> StateRepository<Kind>::intern(const TransitionLabel<Kind>& transition)
+{
+    auto record = urd::data<Transition> {};
+    record.kind = transition.kind;
+    record.open = transition.open;
+    if (transition.binding.has_value())
+    {
+        if constexpr (std::same_as<Kind, GroundTag>)
+            record.binding = transition.binding->index();
+        else
+            record.binding = task()->repository()->insert(*transition.binding, formalism_builder()).first.index();
+    }
+    return this->insert(record).first.index();
+}
+
+template<TaskKind Kind>
+template<NatureEnvironment E>
+NatureSuccessorBuilder<E, Kind> StateRepository<Kind>::intern(NatureSuccessorBuilder<E, Kind>& successor)
+{
+    detail::require_closed(successor, "StateRepository::intern");
+    auto& kept = successor.builder;
+    detail::for_each_outcome<E, Kind>(kept,
+                                      [&](auto& outcome)
+                                      {
+                                          auto& state = urd::built(urd::built(outcome.node).state);
+                                          if (state.index.is_none())
+                                              ::tyr::planning::intern(*this, state);
+                                      });
+    // Its label stored: its binding, where it holds one of its own, interned into the task's repository first.
+    if (std::holds_alternative<urd::built_child<Transition, StateRepository<Kind>>>(kept.label))
+    {
+        auto& label = urd::built(kept.label);
+        using Row = ygg::Row<formalism::Action<LiftedTag>>;
+        if (label.binding.has_value() && !std::holds_alternative<urd::key_t<Row>>(*label.binding))
+        {
+            auto& binding = *label.binding;
+            auto scratch = builders().template scratch<Row>();
+            urd::store(binding, task()->repository()->insert(urd::child_record(binding, *scratch)).first);
+        }
+        auto scratch = builders().template scratch<Transition>();
+        urd::store(kept.label, this->insert(urd::child_record(kept.label, *scratch)).first.index());
+    }
+    return NatureSuccessorBuilder<E, Kind> { urd::take(kept), this, true };
+}
+
+template<TaskKind Kind>
+Environment<DeterministicTag, Kind>::Environment(SuccessorGeneratorPtr<Kind> successor_generator,
+                                                 StateRepositoryPtr<Kind> state_repository,
+                                                 AxiomEvaluatorPtr<Kind> axiom_evaluator) :
+    m_successor_generator(std::move(successor_generator)),
+    m_state_repository(std::move(state_repository)),
+    m_axiom_evaluator(std::move(axiom_evaluator))
+{ detail::require<DeterministicTag>(m_successor_generator, m_state_repository, m_axiom_evaluator); }
+
+template<TaskKind Kind>
+bool Environment<DeterministicTag, Kind>::enumerate(const NodeBuilderView<Kind>& node,
+                                                    const std::function<bool(SuccessorBuilder<DeterministicTag, Kind>&)>& visit,
+                                                    const SuccessorOptions<Kind>& options)
+{
+    check_repository(*m_state_repository, node);
+    return detail::for_each_successor<DeterministicTag>(*m_successor_generator, node, visit, options);
+}
+
+template<TaskKind Kind>
+template<typename Transition>
+SuccessorBuilder<DeterministicTag, Kind> Environment<DeterministicTag, Kind>::successor(const NodeBuilderView<Kind>& node, const Transition& transition)
+{ return detail::successor<DeterministicTag>(*m_successor_generator, node, transition, *m_state_repository); }
+
+template<NatureEnvironment E, TaskKind Kind>
+Environment<E, Kind>::Environment(SuccessorGeneratorPtr<Kind> successor_generator,
+                                  StateRepositoryPtr<Kind> state_repository,
+                                  AxiomEvaluatorPtr<Kind> axiom_evaluator) :
+    m_successor_generator(std::move(successor_generator)),
+    m_state_repository(std::move(state_repository)),
+    m_axiom_evaluator(std::move(axiom_evaluator))
+{ detail::require<E>(m_successor_generator, m_state_repository, m_axiom_evaluator); }
+
+template<NatureEnvironment E, TaskKind Kind>
+std::vector<OwnedSuccessorBuilderView<E, Kind>> Environment<E, Kind>::successors(const NodeBuilderView<Kind>& node, bool intern)
+{ return detail::successors<E>(*m_successor_generator, node, *m_state_repository, *m_axiom_evaluator, intern); }
+
+template<NatureEnvironment E, TaskKind Kind>
+bool Environment<E, Kind>::enumerate(const NodeBuilderView<Kind>& node,
+                                     const std::function<bool(SuccessorBuilder<E, Kind>&)>& visit,
+                                     const SuccessorOptions<Kind>& options)
+{
+    check_repository(*m_state_repository, node);
+    return detail::for_each_successor<E>(*m_successor_generator, node, visit, options);
 }
 
 template<NatureEnvironment E, TaskKind Kind>
-void intern_label(StateRepository<Kind>& repository, formalism::Builder& builder, SuccessorBuilder<E, Kind>& successor)
-{
-    // A label with a binding of its own (one not interned yet).
-    auto& label = urd::built(successor.label);
-    using Row = ygg::Row<formalism::Action<LiftedTag>>;
-    if (!label.binding.has_value() || std::holds_alternative<urd::key_t<Row>>(*label.binding))
-        return;
-    auto& binding = *label.binding;
-    auto scratch = builder.template scratch<Row>();
-    urd::store(binding, repository.get_task()->get_repository()->insert(urd::child_record(binding, *scratch)).first);
-}
+template<typename Transition>
+SuccessorBuilder<E, Kind> Environment<E, Kind>::successor(const NodeBuilderView<Kind>& node, const Transition& transition)
+{ return detail::successor<E>(*m_successor_generator, node, transition, *m_state_repository); }
 
-template void require_environment<DeterministicTag, GroundTag>(const SuccessorGenerator<GroundTag>&);
-template bool generate_successor<DeterministicTag, GroundTag>(SuccessorGenerator<GroundTag>&,
-                                                              const NodeBuilderView<GroundTag>&,
-                                                              const TransitionLabel<GroundTag>&,
-                                                              SuccessorState<GroundTag>&);
-template bool for_each_successor<DeterministicTag, GroundTag>(SuccessorGenerator<GroundTag>&,
-                                                              const NodeBuilderView<GroundTag>&,
-                                                              const std::function<bool(const TransitionLabel<GroundTag>&, SuccessorState<GroundTag>&)>&,
-                                                              const SuccessorOptions<GroundTag>&);
-template void require_environment<NondeterministicTag, GroundTag>(const SuccessorGenerator<GroundTag>&);
-template bool generate_successor<NondeterministicTag, GroundTag>(SuccessorGenerator<GroundTag>&,
-                                                                 const NodeBuilderView<GroundTag>&,
-                                                                 const TransitionLabel<GroundTag>&,
-                                                                 SuccessorBuilder<NondeterministicTag, GroundTag>&);
-template bool for_each_successor<NondeterministicTag, GroundTag>(
-    SuccessorGenerator<GroundTag>&,
-    const NodeBuilderView<GroundTag>&,
-    const std::function<bool(const TransitionLabel<GroundTag>&, SuccessorBuilder<NondeterministicTag, GroundTag>&)>&,
-    const SuccessorOptions<GroundTag>&);
-template void find_outcomes<NondeterministicTag, GroundTag>(StateRepository<GroundTag>&, SuccessorBuilder<NondeterministicTag, GroundTag>&);
-template void register_outcomes<NondeterministicTag, GroundTag>(StateRepository<GroundTag>&, SuccessorBuilder<NondeterministicTag, GroundTag>&);
-template bool extend_outcomes<NondeterministicTag, GroundTag>(SuccessorGenerator<GroundTag>&,
-                                                              const StateRepository<GroundTag>&,
-                                                              AxiomEvaluator<GroundTag>&,
-                                                              SuccessorBuilder<NondeterministicTag, GroundTag>&);
-template std::vector<OwnedSuccessorBuilderView<NondeterministicTag, GroundTag>>
-get_successors<NondeterministicTag, GroundTag>(SuccessorGenerator<GroundTag>&,
-                                               StateRepository<GroundTag>&,
-                                               AxiomEvaluator<GroundTag>&,
-                                               const NodeBuilderView<GroundTag>&,
-                                               bool);
-template void intern_label<NondeterministicTag, GroundTag>(StateRepository<GroundTag>&, formalism::Builder&, SuccessorBuilder<NondeterministicTag, GroundTag>&);
-template void require_environment<ProbabilisticTag, GroundTag>(const SuccessorGenerator<GroundTag>&);
-template bool generate_successor<ProbabilisticTag, GroundTag>(SuccessorGenerator<GroundTag>&,
-                                                              const NodeBuilderView<GroundTag>&,
-                                                              const TransitionLabel<GroundTag>&,
-                                                              SuccessorBuilder<ProbabilisticTag, GroundTag>&);
-template bool
-for_each_successor<ProbabilisticTag, GroundTag>(SuccessorGenerator<GroundTag>&,
-                                                const NodeBuilderView<GroundTag>&,
-                                                const std::function<bool(const TransitionLabel<GroundTag>&, SuccessorBuilder<ProbabilisticTag, GroundTag>&)>&,
-                                                const SuccessorOptions<GroundTag>&);
-template void find_outcomes<ProbabilisticTag, GroundTag>(StateRepository<GroundTag>&, SuccessorBuilder<ProbabilisticTag, GroundTag>&);
-template void register_outcomes<ProbabilisticTag, GroundTag>(StateRepository<GroundTag>&, SuccessorBuilder<ProbabilisticTag, GroundTag>&);
-template bool extend_outcomes<ProbabilisticTag, GroundTag>(SuccessorGenerator<GroundTag>&,
-                                                           const StateRepository<GroundTag>&,
-                                                           AxiomEvaluator<GroundTag>&,
-                                                           SuccessorBuilder<ProbabilisticTag, GroundTag>&);
-template std::vector<OwnedSuccessorBuilderView<ProbabilisticTag, GroundTag>> get_successors<ProbabilisticTag, GroundTag>(SuccessorGenerator<GroundTag>&,
-                                                                                                                         StateRepository<GroundTag>&,
-                                                                                                                         AxiomEvaluator<GroundTag>&,
-                                                                                                                         const NodeBuilderView<GroundTag>&,
-                                                                                                                         bool);
-template void intern_label<ProbabilisticTag, GroundTag>(StateRepository<GroundTag>&, formalism::Builder&, SuccessorBuilder<ProbabilisticTag, GroundTag>&);
-template void require_environment<GeneralTag, GroundTag>(const SuccessorGenerator<GroundTag>&);
-template bool generate_successor<GeneralTag, GroundTag>(SuccessorGenerator<GroundTag>&,
-                                                        const NodeBuilderView<GroundTag>&,
-                                                        const TransitionLabel<GroundTag>&,
-                                                        SuccessorBuilder<GeneralTag, GroundTag>&);
-template bool for_each_successor<GeneralTag, GroundTag>(SuccessorGenerator<GroundTag>&,
-                                                        const NodeBuilderView<GroundTag>&,
-                                                        const std::function<bool(const TransitionLabel<GroundTag>&, SuccessorBuilder<GeneralTag, GroundTag>&)>&,
-                                                        const SuccessorOptions<GroundTag>&);
-template void find_outcomes<GeneralTag, GroundTag>(StateRepository<GroundTag>&, SuccessorBuilder<GeneralTag, GroundTag>&);
-template void register_outcomes<GeneralTag, GroundTag>(StateRepository<GroundTag>&, SuccessorBuilder<GeneralTag, GroundTag>&);
-template bool extend_outcomes<GeneralTag, GroundTag>(SuccessorGenerator<GroundTag>&,
-                                                     const StateRepository<GroundTag>&,
-                                                     AxiomEvaluator<GroundTag>&,
-                                                     SuccessorBuilder<GeneralTag, GroundTag>&);
-template std::vector<OwnedSuccessorBuilderView<GeneralTag, GroundTag>> get_successors<GeneralTag, GroundTag>(SuccessorGenerator<GroundTag>&,
-                                                                                                             StateRepository<GroundTag>&,
-                                                                                                             AxiomEvaluator<GroundTag>&,
-                                                                                                             const NodeBuilderView<GroundTag>&,
-                                                                                                             bool);
-template void intern_label<GeneralTag, GroundTag>(StateRepository<GroundTag>&, formalism::Builder&, SuccessorBuilder<GeneralTag, GroundTag>&);
-template void require_environment<DeterministicTag, LiftedTag>(const SuccessorGenerator<LiftedTag>&);
-template bool generate_successor<DeterministicTag, LiftedTag>(SuccessorGenerator<LiftedTag>&,
-                                                              const NodeBuilderView<LiftedTag>&,
-                                                              const TransitionLabel<LiftedTag>&,
-                                                              SuccessorState<LiftedTag>&);
-template bool for_each_successor<DeterministicTag, LiftedTag>(SuccessorGenerator<LiftedTag>&,
-                                                              const NodeBuilderView<LiftedTag>&,
-                                                              const std::function<bool(const TransitionLabel<LiftedTag>&, SuccessorState<LiftedTag>&)>&,
-                                                              const SuccessorOptions<LiftedTag>&);
-template void require_environment<NondeterministicTag, LiftedTag>(const SuccessorGenerator<LiftedTag>&);
-template bool generate_successor<NondeterministicTag, LiftedTag>(SuccessorGenerator<LiftedTag>&,
-                                                                 const NodeBuilderView<LiftedTag>&,
-                                                                 const TransitionLabel<LiftedTag>&,
-                                                                 SuccessorBuilder<NondeterministicTag, LiftedTag>&);
-template bool for_each_successor<NondeterministicTag, LiftedTag>(
-    SuccessorGenerator<LiftedTag>&,
-    const NodeBuilderView<LiftedTag>&,
-    const std::function<bool(const TransitionLabel<LiftedTag>&, SuccessorBuilder<NondeterministicTag, LiftedTag>&)>&,
-    const SuccessorOptions<LiftedTag>&);
-template void find_outcomes<NondeterministicTag, LiftedTag>(StateRepository<LiftedTag>&, SuccessorBuilder<NondeterministicTag, LiftedTag>&);
-template void register_outcomes<NondeterministicTag, LiftedTag>(StateRepository<LiftedTag>&, SuccessorBuilder<NondeterministicTag, LiftedTag>&);
-template bool extend_outcomes<NondeterministicTag, LiftedTag>(SuccessorGenerator<LiftedTag>&,
-                                                              const StateRepository<LiftedTag>&,
-                                                              AxiomEvaluator<LiftedTag>&,
-                                                              SuccessorBuilder<NondeterministicTag, LiftedTag>&);
-template std::vector<OwnedSuccessorBuilderView<NondeterministicTag, LiftedTag>>
-get_successors<NondeterministicTag, LiftedTag>(SuccessorGenerator<LiftedTag>&,
-                                               StateRepository<LiftedTag>&,
-                                               AxiomEvaluator<LiftedTag>&,
-                                               const NodeBuilderView<LiftedTag>&,
-                                               bool);
-template void intern_label<NondeterministicTag, LiftedTag>(StateRepository<LiftedTag>&, formalism::Builder&, SuccessorBuilder<NondeterministicTag, LiftedTag>&);
-template void require_environment<ProbabilisticTag, LiftedTag>(const SuccessorGenerator<LiftedTag>&);
-template bool generate_successor<ProbabilisticTag, LiftedTag>(SuccessorGenerator<LiftedTag>&,
-                                                              const NodeBuilderView<LiftedTag>&,
-                                                              const TransitionLabel<LiftedTag>&,
-                                                              SuccessorBuilder<ProbabilisticTag, LiftedTag>&);
-template bool
-for_each_successor<ProbabilisticTag, LiftedTag>(SuccessorGenerator<LiftedTag>&,
-                                                const NodeBuilderView<LiftedTag>&,
-                                                const std::function<bool(const TransitionLabel<LiftedTag>&, SuccessorBuilder<ProbabilisticTag, LiftedTag>&)>&,
-                                                const SuccessorOptions<LiftedTag>&);
-template void find_outcomes<ProbabilisticTag, LiftedTag>(StateRepository<LiftedTag>&, SuccessorBuilder<ProbabilisticTag, LiftedTag>&);
-template void register_outcomes<ProbabilisticTag, LiftedTag>(StateRepository<LiftedTag>&, SuccessorBuilder<ProbabilisticTag, LiftedTag>&);
-template bool extend_outcomes<ProbabilisticTag, LiftedTag>(SuccessorGenerator<LiftedTag>&,
-                                                           const StateRepository<LiftedTag>&,
-                                                           AxiomEvaluator<LiftedTag>&,
-                                                           SuccessorBuilder<ProbabilisticTag, LiftedTag>&);
-template std::vector<OwnedSuccessorBuilderView<ProbabilisticTag, LiftedTag>> get_successors<ProbabilisticTag, LiftedTag>(SuccessorGenerator<LiftedTag>&,
-                                                                                                                         StateRepository<LiftedTag>&,
-                                                                                                                         AxiomEvaluator<LiftedTag>&,
-                                                                                                                         const NodeBuilderView<LiftedTag>&,
-                                                                                                                         bool);
-template void intern_label<ProbabilisticTag, LiftedTag>(StateRepository<LiftedTag>&, formalism::Builder&, SuccessorBuilder<ProbabilisticTag, LiftedTag>&);
-template void require_environment<GeneralTag, LiftedTag>(const SuccessorGenerator<LiftedTag>&);
-template bool generate_successor<GeneralTag, LiftedTag>(SuccessorGenerator<LiftedTag>&,
-                                                        const NodeBuilderView<LiftedTag>&,
-                                                        const TransitionLabel<LiftedTag>&,
-                                                        SuccessorBuilder<GeneralTag, LiftedTag>&);
-template bool for_each_successor<GeneralTag, LiftedTag>(SuccessorGenerator<LiftedTag>&,
-                                                        const NodeBuilderView<LiftedTag>&,
-                                                        const std::function<bool(const TransitionLabel<LiftedTag>&, SuccessorBuilder<GeneralTag, LiftedTag>&)>&,
-                                                        const SuccessorOptions<LiftedTag>&);
-template void find_outcomes<GeneralTag, LiftedTag>(StateRepository<LiftedTag>&, SuccessorBuilder<GeneralTag, LiftedTag>&);
-template void register_outcomes<GeneralTag, LiftedTag>(StateRepository<LiftedTag>&, SuccessorBuilder<GeneralTag, LiftedTag>&);
-template bool extend_outcomes<GeneralTag, LiftedTag>(SuccessorGenerator<LiftedTag>&,
-                                                     const StateRepository<LiftedTag>&,
-                                                     AxiomEvaluator<LiftedTag>&,
-                                                     SuccessorBuilder<GeneralTag, LiftedTag>&);
-template std::vector<OwnedSuccessorBuilderView<GeneralTag, LiftedTag>> get_successors<GeneralTag, LiftedTag>(SuccessorGenerator<LiftedTag>&,
-                                                                                                             StateRepository<LiftedTag>&,
-                                                                                                             AxiomEvaluator<LiftedTag>&,
-                                                                                                             const NodeBuilderView<LiftedTag>&,
-                                                                                                             bool);
-template void intern_label<GeneralTag, LiftedTag>(StateRepository<LiftedTag>&, formalism::Builder&, SuccessorBuilder<GeneralTag, LiftedTag>&);
+template void AxiomEvaluator<GroundTag>::extend<SuccessorBuilder<DeterministicTag, GroundTag>>(SuccessorBuilder<DeterministicTag, GroundTag>&);
+template bool SuccessorGenerator<GroundTag>::applicable<SuccessorBuilder<DeterministicTag, GroundTag>>(SuccessorBuilder<DeterministicTag, GroundTag>&);
+template void StateRepository<GroundTag>::find<SuccessorBuilder<DeterministicTag, GroundTag>>(SuccessorBuilder<DeterministicTag, GroundTag>&);
+template void AxiomEvaluator<GroundTag>::extend<SuccessorBuilder<NondeterministicTag, GroundTag>>(SuccessorBuilder<NondeterministicTag, GroundTag>&);
+template bool SuccessorGenerator<GroundTag>::applicable<SuccessorBuilder<NondeterministicTag, GroundTag>>(SuccessorBuilder<NondeterministicTag, GroundTag>&);
+template void StateRepository<GroundTag>::find<SuccessorBuilder<NondeterministicTag, GroundTag>>(SuccessorBuilder<NondeterministicTag, GroundTag>&);
+template void AxiomEvaluator<GroundTag>::extend<SuccessorBuilder<ProbabilisticTag, GroundTag>>(SuccessorBuilder<ProbabilisticTag, GroundTag>&);
+template bool SuccessorGenerator<GroundTag>::applicable<SuccessorBuilder<ProbabilisticTag, GroundTag>>(SuccessorBuilder<ProbabilisticTag, GroundTag>&);
+template void StateRepository<GroundTag>::find<SuccessorBuilder<ProbabilisticTag, GroundTag>>(SuccessorBuilder<ProbabilisticTag, GroundTag>&);
+template void AxiomEvaluator<GroundTag>::extend<SuccessorBuilder<GeneralTag, GroundTag>>(SuccessorBuilder<GeneralTag, GroundTag>&);
+template bool SuccessorGenerator<GroundTag>::applicable<SuccessorBuilder<GeneralTag, GroundTag>>(SuccessorBuilder<GeneralTag, GroundTag>&);
+template void StateRepository<GroundTag>::find<SuccessorBuilder<GeneralTag, GroundTag>>(SuccessorBuilder<GeneralTag, GroundTag>&);
+template void AxiomEvaluator<LiftedTag>::extend<SuccessorBuilder<DeterministicTag, LiftedTag>>(SuccessorBuilder<DeterministicTag, LiftedTag>&);
+template bool SuccessorGenerator<LiftedTag>::applicable<SuccessorBuilder<DeterministicTag, LiftedTag>>(SuccessorBuilder<DeterministicTag, LiftedTag>&);
+template void StateRepository<LiftedTag>::find<SuccessorBuilder<DeterministicTag, LiftedTag>>(SuccessorBuilder<DeterministicTag, LiftedTag>&);
+template void AxiomEvaluator<LiftedTag>::extend<SuccessorBuilder<NondeterministicTag, LiftedTag>>(SuccessorBuilder<NondeterministicTag, LiftedTag>&);
+template bool SuccessorGenerator<LiftedTag>::applicable<SuccessorBuilder<NondeterministicTag, LiftedTag>>(SuccessorBuilder<NondeterministicTag, LiftedTag>&);
+template void StateRepository<LiftedTag>::find<SuccessorBuilder<NondeterministicTag, LiftedTag>>(SuccessorBuilder<NondeterministicTag, LiftedTag>&);
+template void AxiomEvaluator<LiftedTag>::extend<SuccessorBuilder<ProbabilisticTag, LiftedTag>>(SuccessorBuilder<ProbabilisticTag, LiftedTag>&);
+template bool SuccessorGenerator<LiftedTag>::applicable<SuccessorBuilder<ProbabilisticTag, LiftedTag>>(SuccessorBuilder<ProbabilisticTag, LiftedTag>&);
+template void StateRepository<LiftedTag>::find<SuccessorBuilder<ProbabilisticTag, LiftedTag>>(SuccessorBuilder<ProbabilisticTag, LiftedTag>&);
+template void AxiomEvaluator<LiftedTag>::extend<SuccessorBuilder<GeneralTag, LiftedTag>>(SuccessorBuilder<GeneralTag, LiftedTag>&);
+template bool SuccessorGenerator<LiftedTag>::applicable<SuccessorBuilder<GeneralTag, LiftedTag>>(SuccessorBuilder<GeneralTag, LiftedTag>&);
+template void StateRepository<LiftedTag>::find<SuccessorBuilder<GeneralTag, LiftedTag>>(SuccessorBuilder<GeneralTag, LiftedTag>&);
+
+template NatureSuccessorBuilder<NondeterministicTag, GroundTag>
+StateRepository<GroundTag>::intern<NondeterministicTag>(NatureSuccessorBuilder<NondeterministicTag, GroundTag>&);
+template class Environment<NondeterministicTag, GroundTag>;
+template SuccessorBuilder<NondeterministicTag, GroundTag>
+Environment<NondeterministicTag, GroundTag>::successor<TransitionLabel<GroundTag>>(const NodeBuilderView<GroundTag>&, const TransitionLabel<GroundTag>&);
+template SuccessorBuilder<NondeterministicTag, GroundTag>
+Environment<NondeterministicTag, GroundTag>::successor<TransitionView<GroundTag>>(const NodeBuilderView<GroundTag>&, const TransitionView<GroundTag>&);
+template SuccessorBuilder<NondeterministicTag, GroundTag>
+Environment<NondeterministicTag, GroundTag>::successor<TransitionChildView<GroundTag>>(const NodeBuilderView<GroundTag>&,
+                                                                                       const TransitionChildView<GroundTag>&);
+template NatureSuccessorBuilder<ProbabilisticTag, GroundTag>
+StateRepository<GroundTag>::intern<ProbabilisticTag>(NatureSuccessorBuilder<ProbabilisticTag, GroundTag>&);
+template class Environment<ProbabilisticTag, GroundTag>;
+template SuccessorBuilder<ProbabilisticTag, GroundTag>
+Environment<ProbabilisticTag, GroundTag>::successor<TransitionLabel<GroundTag>>(const NodeBuilderView<GroundTag>&, const TransitionLabel<GroundTag>&);
+template SuccessorBuilder<ProbabilisticTag, GroundTag>
+Environment<ProbabilisticTag, GroundTag>::successor<TransitionView<GroundTag>>(const NodeBuilderView<GroundTag>&, const TransitionView<GroundTag>&);
+template SuccessorBuilder<ProbabilisticTag, GroundTag>
+Environment<ProbabilisticTag, GroundTag>::successor<TransitionChildView<GroundTag>>(const NodeBuilderView<GroundTag>&, const TransitionChildView<GroundTag>&);
+template NatureSuccessorBuilder<GeneralTag, GroundTag> StateRepository<GroundTag>::intern<GeneralTag>(NatureSuccessorBuilder<GeneralTag, GroundTag>&);
+template class Environment<GeneralTag, GroundTag>;
+template SuccessorBuilder<GeneralTag, GroundTag> Environment<GeneralTag, GroundTag>::successor<TransitionLabel<GroundTag>>(const NodeBuilderView<GroundTag>&,
+                                                                                                                           const TransitionLabel<GroundTag>&);
+template SuccessorBuilder<GeneralTag, GroundTag> Environment<GeneralTag, GroundTag>::successor<TransitionView<GroundTag>>(const NodeBuilderView<GroundTag>&,
+                                                                                                                          const TransitionView<GroundTag>&);
+template SuccessorBuilder<GeneralTag, GroundTag>
+Environment<GeneralTag, GroundTag>::successor<TransitionChildView<GroundTag>>(const NodeBuilderView<GroundTag>&, const TransitionChildView<GroundTag>&);
+template NatureSuccessorBuilder<NondeterministicTag, LiftedTag>
+StateRepository<LiftedTag>::intern<NondeterministicTag>(NatureSuccessorBuilder<NondeterministicTag, LiftedTag>&);
+template class Environment<NondeterministicTag, LiftedTag>;
+template SuccessorBuilder<NondeterministicTag, LiftedTag>
+Environment<NondeterministicTag, LiftedTag>::successor<TransitionLabel<LiftedTag>>(const NodeBuilderView<LiftedTag>&, const TransitionLabel<LiftedTag>&);
+template SuccessorBuilder<NondeterministicTag, LiftedTag>
+Environment<NondeterministicTag, LiftedTag>::successor<TransitionView<LiftedTag>>(const NodeBuilderView<LiftedTag>&, const TransitionView<LiftedTag>&);
+template SuccessorBuilder<NondeterministicTag, LiftedTag>
+Environment<NondeterministicTag, LiftedTag>::successor<TransitionChildView<LiftedTag>>(const NodeBuilderView<LiftedTag>&,
+                                                                                       const TransitionChildView<LiftedTag>&);
+template NatureSuccessorBuilder<ProbabilisticTag, LiftedTag>
+StateRepository<LiftedTag>::intern<ProbabilisticTag>(NatureSuccessorBuilder<ProbabilisticTag, LiftedTag>&);
+template class Environment<ProbabilisticTag, LiftedTag>;
+template SuccessorBuilder<ProbabilisticTag, LiftedTag>
+Environment<ProbabilisticTag, LiftedTag>::successor<TransitionLabel<LiftedTag>>(const NodeBuilderView<LiftedTag>&, const TransitionLabel<LiftedTag>&);
+template SuccessorBuilder<ProbabilisticTag, LiftedTag>
+Environment<ProbabilisticTag, LiftedTag>::successor<TransitionView<LiftedTag>>(const NodeBuilderView<LiftedTag>&, const TransitionView<LiftedTag>&);
+template SuccessorBuilder<ProbabilisticTag, LiftedTag>
+Environment<ProbabilisticTag, LiftedTag>::successor<TransitionChildView<LiftedTag>>(const NodeBuilderView<LiftedTag>&, const TransitionChildView<LiftedTag>&);
+template NatureSuccessorBuilder<GeneralTag, LiftedTag> StateRepository<LiftedTag>::intern<GeneralTag>(NatureSuccessorBuilder<GeneralTag, LiftedTag>&);
+template class Environment<GeneralTag, LiftedTag>;
+template SuccessorBuilder<GeneralTag, LiftedTag> Environment<GeneralTag, LiftedTag>::successor<TransitionLabel<LiftedTag>>(const NodeBuilderView<LiftedTag>&,
+                                                                                                                           const TransitionLabel<LiftedTag>&);
+template SuccessorBuilder<GeneralTag, LiftedTag> Environment<GeneralTag, LiftedTag>::successor<TransitionView<LiftedTag>>(const NodeBuilderView<LiftedTag>&,
+                                                                                                                          const TransitionView<LiftedTag>&);
+template SuccessorBuilder<GeneralTag, LiftedTag>
+Environment<GeneralTag, LiftedTag>::successor<TransitionChildView<LiftedTag>>(const NodeBuilderView<LiftedTag>&, const TransitionChildView<LiftedTag>&);
+
+template urd::index<Transition> StateRepository<GroundTag>::intern(const TransitionLabel<GroundTag>&);
+template urd::index<Transition> StateRepository<LiftedTag>::intern(const TransitionLabel<LiftedTag>&);
+template class Environment<DeterministicTag, GroundTag>;
+template SuccessorBuilder<DeterministicTag, GroundTag>
+Environment<DeterministicTag, GroundTag>::successor<TransitionLabel<GroundTag>>(const NodeBuilderView<GroundTag>&, const TransitionLabel<GroundTag>&);
+template SuccessorBuilder<DeterministicTag, GroundTag>
+Environment<DeterministicTag, GroundTag>::successor<TransitionView<GroundTag>>(const NodeBuilderView<GroundTag>&, const TransitionView<GroundTag>&);
+template SuccessorBuilder<DeterministicTag, GroundTag>
+Environment<DeterministicTag, GroundTag>::successor<TransitionChildView<GroundTag>>(const NodeBuilderView<GroundTag>&, const TransitionChildView<GroundTag>&);
+template class Environment<DeterministicTag, LiftedTag>;
+template SuccessorBuilder<DeterministicTag, LiftedTag>
+Environment<DeterministicTag, LiftedTag>::successor<TransitionLabel<LiftedTag>>(const NodeBuilderView<LiftedTag>&, const TransitionLabel<LiftedTag>&);
+template SuccessorBuilder<DeterministicTag, LiftedTag>
+Environment<DeterministicTag, LiftedTag>::successor<TransitionView<LiftedTag>>(const NodeBuilderView<LiftedTag>&, const TransitionView<LiftedTag>&);
+template SuccessorBuilder<DeterministicTag, LiftedTag>
+Environment<DeterministicTag, LiftedTag>::successor<TransitionChildView<LiftedTag>>(const NodeBuilderView<LiftedTag>&, const TransitionChildView<LiftedTag>&);
 
 }

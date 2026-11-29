@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #include "planning/environments/deterministic/successors/successor_compositions.hpp"
 #include "planning/parser.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
@@ -87,9 +90,9 @@ TEST(TyrPlanningGroundStateTest, BuilderRegistrationRetainsClosureAndReusesOwned
     };
     const auto task = make_task();
     ASSERT_TRUE(task);
-    auto axioms = std::make_shared<tyr::planning::AxiomEvaluator<tyr::GroundTag>>(task, execution_context);
+    auto axioms = tyr::planning::AxiomEvaluator<tyr::GroundTag>::create(task, execution_context);
     auto source_repository = tyr::planning::StateRepository<tyr::GroundTag>::create(task);
-    const auto initial = ::tyr::planning::share(*source_repository, ::tyr::planning::get_initial_state(*source_repository, *axioms));
+    const auto initial = ::tyr::planning::share(*source_repository, ::tyr::planning::initial_state(*source_repository, *axioms));
     const auto derived = initial.template atom_indices<::tyr::formalism::DerivedTag>();
     ASSERT_FALSE(derived.begin() == derived.end());
     auto source = urd::builder<tyr::planning::State<tyr::GroundTag>, tyr::planning::StateRepository<tyr::GroundTag>>();
@@ -97,14 +100,14 @@ TEST(TyrPlanningGroundStateTest, BuilderRegistrationRetainsClosureAndReusesOwned
     source.set(Index {});
     const auto borrowed = urd::resolve(source, *source_repository);
     auto target = tyr::planning::StateRepository<tyr::GroundTag>::create(task);
-    auto warm = ::tyr::planning::get_state_builder(*target);
+    auto warm = ::tyr::planning::state_builder(*target);
     warm->numeric_storage.values.reserve(64);
     const auto slot = warm.get();
     const auto buffer = std::ranges::data(warm->numeric_storage.values);
     const auto capacity = warm->numeric_storage.values.capacity();
     warm = {};
 
-    const auto retained = ::tyr::planning::share(*target, ::tyr::planning::register_extended_state(*target, borrowed));
+    const auto retained = ::tyr::planning::share(*target, ::tyr::planning::intern(*target, borrowed));
     EXPECT_EQ(&retained.numeric_storage().values(), &slot->numeric_storage.values);
     EXPECT_EQ(std::ranges::data(retained.numeric_storage().values()), buffer);
     EXPECT_EQ(retained.numeric_storage().values().capacity(), capacity);
@@ -112,10 +115,10 @@ TEST(TyrPlanningGroundStateTest, BuilderRegistrationRetainsClosureAndReusesOwned
     EXPECT_TRUE(std::ranges::equal(borrowed.fluent_fact_index_values(), initial.fluent_fact_index_values()));
     EXPECT_TRUE(std::ranges::equal(borrowed.atom_storage().atoms(), initial.template atom_indices<tyr::formalism::DerivedTag>()));
     EXPECT_TRUE(std::ranges::equal(borrowed.numeric_storage().fterm_values(), initial.template fterm_index_values<tyr::formalism::FluentTag>()));
-    EXPECT_EQ(::tyr::planning::share(*target, ::tyr::planning::register_extended_state(*target, borrowed)), retained);
+    EXPECT_EQ(::tyr::planning::share(*target, ::tyr::planning::intern(*target, borrowed)), retained);
     EXPECT_EQ(::tyr::planning::num_states(*target), 1);
     auto foreign = tyr::planning::StateRepository<tyr::GroundTag>::create(make_task());
-    EXPECT_THROW(::tyr::planning::share(*foreign, ::tyr::planning::register_extended_state(*foreign, borrowed)), std::invalid_argument);
+    EXPECT_THROW(::tyr::planning::share(*foreign, ::tyr::planning::intern(*foreign, borrowed)), std::invalid_argument);
     EXPECT_EQ(::tyr::planning::num_states(*foreign), 0);
 
     source.clear();
@@ -134,18 +137,18 @@ TEST(TyrPlanningGroundStateTest, FluentAtomMembershipDistinguishesMutexValues)
                                                         .parse_task(tyr::tests::task_fixture("mutex-membership/mutex-membership-problem.pddl")));
     const auto task = lifted->instantiate_ground_task(*execution_context).task;
     ASSERT_TRUE(task);
-    auto axioms = std::make_shared<tyr::planning::AxiomEvaluator<tyr::GroundTag>>(task, execution_context);
+    auto axioms = tyr::planning::AxiomEvaluator<tyr::GroundTag>::create(task, execution_context);
     auto repository = tyr::planning::StateRepository<tyr::GroundTag>::create(task);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<tyr::GroundTag>>(task, execution_context);
-    const auto initial = ::tyr::planning::share(*repository, ::tyr::planning::get_initial_state(*repository, *axioms));
+    auto generator = tyr::planning::SuccessorGenerator<tyr::GroundTag>::create(task, execution_context);
+    const auto initial = ::tyr::planning::share(*repository, ::tyr::planning::initial_state(*repository, *axioms));
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*generator, tyr::tests::node_of_state<tyr::GroundTag>(initial, 0), {}, *repository, *axioms);
     ASSERT_EQ(successors.size(), 1);
     const auto target = tyr::tests::built_state(successors[0].node());
     const auto source_atom = *initial.atoms<tyr::formalism::FluentTag>().begin();
     const auto target_atom = *target.atoms<tyr::formalism::FluentTag>().begin();
-    const auto source_fact = std::as_const(*task->get_fdr_context()).get_fact(source_atom);
-    const auto target_fact = std::as_const(*task->get_fdr_context()).get_fact(target_atom);
+    const auto source_fact = std::as_const(*task->fdr_context()).fact(source_atom);
+    const auto target_fact = std::as_const(*task->fdr_context()).fact(target_atom);
     ASSERT_TRUE(source_fact && target_fact);
     ASSERT_EQ(source_fact.value().variable(), target_fact.value().variable());
     ASSERT_NE(source_fact.value().value(), target_fact.value().value());

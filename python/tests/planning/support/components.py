@@ -1,8 +1,9 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 from collections.abc import Callable, Sequence
 from types import ModuleType
+from typing import overload
 
 from pypddl.formalism import ParserOptions
 from pypddl_datasets import fetch_task
@@ -11,10 +12,16 @@ from pyyggdrasil.execution import ExecutionContext
 from pytyr import formalism, planning
 from pytyr.formalism import Parser
 
-GroundNode = planning.ground.OwnedNodeBuilderView | planning.ground.NodeBuilderView
+GroundNode = planning.ground.Node | planning.ground.NodeBuilderView | planning.ground.NodeRecordView
 
 
-LiftedNode = planning.lifted.OwnedNodeBuilderView | planning.lifted.NodeBuilderView
+LiftedNode = planning.lifted.Node | planning.lifted.NodeBuilderView | planning.lifted.NodeRecordView
+
+
+GroundLabel = planning.ground.Transition | planning.ground.TransitionBuilderView | planning.ground.TransitionRecordView
+
+
+LiftedLabel = planning.lifted.Transition | planning.lifted.TransitionBuilderView | planning.lifted.TransitionRecordView
 
 
 GroundLabeledNode = (
@@ -30,20 +37,44 @@ LiftedLabeledNode = (
 GRIPPER = fetch_task("classical/tests/gripper/test-1.pddl")
 
 
-def interned_label(labeled: GroundLabeledNode | LiftedLabeledNode) -> formalism.RowActionLifted:
-    """A labeled node's label where it is interned: a registered node's, a plan step's."""
-    label = labeled.label()
-    assert isinstance(label, formalism.RowActionLifted)
-    return label
+# A labeled node of any form: stored, a builder's or a record's (a plan's steps are read as one of these).
+GroundAnyLabeledNode = (
+    planning.ground.deterministic.LabeledNode
+    | planning.ground.deterministic.LabeledNodeBuilderView
+    | planning.ground.deterministic.LabeledNodeRecordView
+)
+LiftedAnyLabeledNode = (
+    planning.lifted.deterministic.LabeledNode
+    | planning.lifted.deterministic.LabeledNodeBuilderView
+    | planning.lifted.deterministic.LabeledNodeRecordView
+)
+
+
+@overload
+def node_of(labeled: GroundAnyLabeledNode) -> planning.ground.SharedNodeBuilderView: ...
+
+
+@overload
+def node_of(labeled: LiftedAnyLabeledNode) -> planning.lifted.SharedNodeBuilderView: ...
+
+
+def node_of(
+    labeled: GroundAnyLabeledNode | LiftedAnyLabeledNode,
+) -> planning.ground.SharedNodeBuilderView | planning.lifted.SharedNodeBuilderView:
+    """A labeled node's node, unpacked: its forms (stored, a builder's, a record's) read as one."""
+    return labeled.node().unpack()
+
+
+def label_of(labeled: GroundLabeledNode | LiftedLabeledNode) -> planning.TransitionIndex:
+    """A labeled node's label, by its key: the stored transition that reached it."""
+    return labeled.pack().label
 
 
 class GroundSuccessors:
-    """Ground successors composed as a caller does.
+    """Ground successors composed as a caller does, in the deterministic environment over the services.
 
-    The deterministic environment gives each transition's label (its binding borrowed) and its successor state, written
-    into a builder of the state repository (deterministic.for_each_successor; deterministic.generate_successor for one
-    known binding); the three steps (find_successor, extend_successor, register_successor) make its node, interning a
-    binding (intern_action_binding) the label.
+    Each successor is looked up, closed under the axioms, checked and interned (find, extend, applicable, intern), its
+    label a stored transition.
     """
 
     def __init__(
@@ -56,39 +87,32 @@ class GroundSuccessors:
         self.generator = generator
         self.repository = repository
         self.axiom_evaluator = axiom_evaluator
+        self.environment = planning.ground.deterministic.Environment(generator, repository, axiom_evaluator)
 
     def initial_node(self) -> GroundNode:
         """The initial node."""
-        return planning.ground.get_initial_node(self.repository, self.axiom_evaluator)
+        return self.repository.initial_node(self.axiom_evaluator)
 
-    def register(self, node: GroundNode, successor_state: planning.ground.deterministic.SuccessorState) -> GroundNode:
-        """The node of a successor state of node: the lookup, the axiom step unless it was found, registering."""
-        planning.ground.deterministic.find_successor(self.repository, node, successor_state)
-        planning.ground.deterministic.extend_successor(self.axiom_evaluator, node, successor_state)
-        return planning.ground.deterministic.register_successor(self.repository, node, successor_state)
+    def register(self, successor: planning.ground.deterministic.SuccessorBuilder) -> GroundLabeledNode | None:
+        """The labeled node of a successor, or None where it cannot happen.
+
+        The lookup, the axiom step unless it was found, interning.
+        """
+        self.repository.find(successor)
+        self.axiom_evaluator.extend(successor)
+        if not self.generator.applicable(successor):
+            return None
+        return self.repository.intern(successor)
 
     def successor_node(
-        self, node: GroundNode, binding: formalism.RowActionLifted | formalism.ActionGround
-    ) -> GroundNode:
-        """The successor of node under binding, registered."""
-        row = binding.row() if isinstance(binding, formalism.ActionGround) else binding
-        successor_state = planning.ground.deterministic.generate_successor(self.generator, node, row)
-        return self.register(node, successor_state)
-
-    def for_each_successor_node(
-        self,
-        node: GroundNode,
-        callback: Callable[[GroundNode], bool],
-        action: formalism.ActionLifted | None = None,
-    ) -> bool:
-        """Visit node's successors until callback returns False."""
-
-        def visit(
-            _transition: planning.ground.TransitionLabel, successor_state: planning.ground.deterministic.SuccessorState
-        ) -> bool:
-            return callback(self.register(node, successor_state))
-
-        return planning.ground.deterministic.for_each_successor(self.generator, node, visit, action=action)
+        self, node: GroundNode, transition: GroundLabel | planning.ground.TransitionLabel
+    ) -> planning.ground.SharedNodeBuilderView:
+        """The successor of node by a transition (stored, or a label), registered."""
+        successor = self.environment.successor(node, transition)
+        assert successor is not None
+        labeled = self.register(successor)
+        assert labeled is not None
+        return labeled.node().unpack()
 
     def for_each_labeled_successor_node(
         self,
@@ -96,63 +120,61 @@ class GroundSuccessors:
         callback: Callable[[GroundLabeledNode], bool],
         action: formalism.ActionLifted | None = None,
     ) -> bool:
-        """Visit node's successors labeled by their interned bindings until callback returns False."""
+        """Visit node's successors labeled by their stored transitions until callback returns False."""
 
-        def visit(
-            transition: planning.ground.TransitionLabel, successor_state: planning.ground.deterministic.SuccessorState
-        ) -> bool:
-            assert transition.binding is not None
-            binding = planning.ground.intern_action_binding(self.generator, transition.binding)
-            successor = self.register(node, successor_state)
-            return callback(
-                planning.ground.deterministic.LabeledNodeBuilder(label=binding, node=successor).view(self.repository)
-            )
+        def visit(successor: planning.ground.deterministic.SuccessorBuilder) -> bool:
+            labeled = self.register(successor)
+            return True if labeled is None else callback(labeled)
 
-        return planning.ground.deterministic.for_each_successor(self.generator, node, visit, action=action)
+        return self.environment.for_each_successor(node, visit, action=action)
 
-    def successor_nodes(self, node: GroundNode, action: formalism.ActionLifted | None = None) -> list[GroundNode]:
-        """Node's successors."""
-        result: list[GroundNode] = []
+    def for_each_successor_node(
+        self,
+        node: GroundNode,
+        callback: Callable[[planning.ground.SharedNodeBuilderView], bool],
+        action: formalism.ActionLifted | None = None,
+    ) -> bool:
+        """Visit node's successors (unpacked) until callback returns False."""
+        return self.for_each_labeled_successor_node(
+            node, lambda labeled: callback(labeled.node().unpack()), action=action
+        )
+
+    def successor_nodes(
+        self, node: GroundNode, action: formalism.ActionLifted | None = None
+    ) -> list[planning.ground.SharedNodeBuilderView]:
+        """Node's successors, unpacked."""
+        result: list[planning.ground.SharedNodeBuilderView] = []
         self.for_each_successor_node(node, lambda successor: result.append(successor) or True, action=action)
         return result
 
     def labeled_successor_nodes(
         self, node: GroundNode, action: formalism.ActionLifted | None = None
     ) -> list[GroundLabeledNode]:
-        """Node's successors labeled by their interned bindings."""
+        """Node's successors labeled by their stored transitions."""
         result: list[GroundLabeledNode] = []
         self.for_each_labeled_successor_node(node, lambda successor: result.append(successor) or True, action=action)
         return result
 
-    @staticmethod
-    def applicable_action_bindings(
-        generator: planning.ground.SuccessorGenerator,
-        node: GroundNode,
-        action: formalism.ActionLifted | None = None,
-    ) -> list[formalism.RowActionLifted]:
-        """Node's applicable action bindings, interned."""
-        result: list[formalism.RowActionLifted] = []
+    def applicable_transitions(
+        self, node: GroundNode, action: formalism.ActionLifted | None = None
+    ) -> list[planning.ground.Transition]:
+        """Node's applicable transitions, stored."""
+        result: list[planning.ground.Transition] = []
 
         # Labels only: arrange sees every transition's label and has none generated.
         def collect(labels: Sequence[planning.ground.TransitionLabel]) -> list[int]:
-            for label in labels:
-                assert label.binding is not None
-                result.append(planning.ground.intern_action_binding(generator, label.binding))
+            result.extend(self.repository.intern(label) for label in labels)
             return []
 
-        planning.ground.deterministic.for_each_successor(
-            generator, node, lambda _transition, _successor_state: True, action=action, arrange=collect
-        )
+        self.environment.for_each_successor(node, lambda _successor: None, action=action, arrange=collect)
         return result
 
 
 class LiftedSuccessors:
-    """Lifted successors composed as a caller does.
+    """Lifted successors composed as a caller does, in the deterministic environment over the services.
 
-    The deterministic environment gives each transition's label (its binding borrowed) and its successor state, written
-    into a builder of the state repository (deterministic.for_each_successor; deterministic.generate_successor for one
-    known binding); the three steps (find_successor, extend_successor, register_successor) make its node, interning a
-    binding (intern_action_binding) the label.
+    Each successor is looked up, closed under the axioms, checked and interned (find, extend, applicable, intern), its
+    label a stored transition.
     """
 
     def __init__(
@@ -165,41 +187,32 @@ class LiftedSuccessors:
         self.generator = generator
         self.repository = repository
         self.axiom_evaluator = axiom_evaluator
+        self.environment = planning.lifted.deterministic.Environment(generator, repository, axiom_evaluator)
 
     def initial_node(self) -> LiftedNode:
         """The initial node."""
-        return planning.lifted.get_initial_node(self.repository, self.axiom_evaluator)
+        return self.repository.initial_node(self.axiom_evaluator)
 
-    def register(self, node: LiftedNode, successor_state: planning.lifted.deterministic.SuccessorState) -> LiftedNode:
-        """The node of a successor state of node: the lookup, the axiom step unless it was found, registering."""
-        planning.lifted.deterministic.find_successor(self.repository, node, successor_state)
-        planning.lifted.deterministic.extend_successor(self.axiom_evaluator, node, successor_state)
-        return planning.lifted.deterministic.register_successor(self.repository, node, successor_state)
+    def register(self, successor: planning.lifted.deterministic.SuccessorBuilder) -> LiftedLabeledNode | None:
+        """The labeled node of a successor, or None where it cannot happen.
+
+        The lookup, the axiom step unless it was found, interning.
+        """
+        self.repository.find(successor)
+        self.axiom_evaluator.extend(successor)
+        if not self.generator.applicable(successor):
+            return None
+        return self.repository.intern(successor)
 
     def successor_node(
-        self,
-        node: LiftedNode,
-        binding: formalism.RowActionLiftedBuilderView | formalism.RowActionLifted | formalism.ActionGround,
-    ) -> LiftedNode:
-        """The successor of node under binding, registered."""
-        row = binding.row() if isinstance(binding, formalism.ActionGround) else binding
-        successor_state = planning.lifted.deterministic.generate_successor(self.generator, node, row)
-        return self.register(node, successor_state)
-
-    def for_each_successor_node(
-        self,
-        node: LiftedNode,
-        callback: Callable[[LiftedNode], bool],
-        action: formalism.ActionLifted | None = None,
-    ) -> bool:
-        """Visit node's successors until callback returns False."""
-
-        def visit(
-            _transition: planning.lifted.TransitionLabel, successor_state: planning.lifted.deterministic.SuccessorState
-        ) -> bool:
-            return callback(self.register(node, successor_state))
-
-        return planning.lifted.deterministic.for_each_successor(self.generator, node, visit, action=action)
+        self, node: LiftedNode, transition: LiftedLabel | planning.lifted.TransitionLabel
+    ) -> planning.lifted.SharedNodeBuilderView:
+        """The successor of node by a transition (stored, or a label), registered."""
+        successor = self.environment.successor(node, transition)
+        assert successor is not None
+        labeled = self.register(successor)
+        assert labeled is not None
+        return labeled.node().unpack()
 
     def for_each_labeled_successor_node(
         self,
@@ -207,53 +220,53 @@ class LiftedSuccessors:
         callback: Callable[[LiftedLabeledNode], bool],
         action: formalism.ActionLifted | None = None,
     ) -> bool:
-        """Visit node's successors labeled by their interned bindings until callback returns False."""
+        """Visit node's successors labeled by their stored transitions until callback returns False."""
 
-        def visit(
-            transition: planning.lifted.TransitionLabel, successor_state: planning.lifted.deterministic.SuccessorState
-        ) -> bool:
-            assert transition.binding is not None
-            binding = planning.lifted.intern_action_binding(self.generator, transition.binding)
-            successor = self.register(node, successor_state)
-            return callback(
-                planning.lifted.deterministic.LabeledNodeBuilder(label=binding, node=successor).view(self.repository)
-            )
+        def visit(successor: planning.lifted.deterministic.SuccessorBuilder) -> bool:
+            labeled = self.register(successor)
+            return True if labeled is None else callback(labeled)
 
-        return planning.lifted.deterministic.for_each_successor(self.generator, node, visit, action=action)
+        return self.environment.for_each_successor(node, visit, action=action)
 
-    def successor_nodes(self, node: LiftedNode, action: formalism.ActionLifted | None = None) -> list[LiftedNode]:
-        """Node's successors."""
-        result: list[LiftedNode] = []
+    def for_each_successor_node(
+        self,
+        node: LiftedNode,
+        callback: Callable[[planning.lifted.SharedNodeBuilderView], bool],
+        action: formalism.ActionLifted | None = None,
+    ) -> bool:
+        """Visit node's successors (unpacked) until callback returns False."""
+        return self.for_each_labeled_successor_node(
+            node, lambda labeled: callback(labeled.node().unpack()), action=action
+        )
+
+    def successor_nodes(
+        self, node: LiftedNode, action: formalism.ActionLifted | None = None
+    ) -> list[planning.lifted.SharedNodeBuilderView]:
+        """Node's successors, unpacked."""
+        result: list[planning.lifted.SharedNodeBuilderView] = []
         self.for_each_successor_node(node, lambda successor: result.append(successor) or True, action=action)
         return result
 
     def labeled_successor_nodes(
         self, node: LiftedNode, action: formalism.ActionLifted | None = None
     ) -> list[LiftedLabeledNode]:
-        """Node's successors labeled by their interned bindings."""
+        """Node's successors labeled by their stored transitions."""
         result: list[LiftedLabeledNode] = []
         self.for_each_labeled_successor_node(node, lambda successor: result.append(successor) or True, action=action)
         return result
 
-    @staticmethod
-    def applicable_action_bindings(
-        generator: planning.lifted.SuccessorGenerator,
-        node: LiftedNode,
-        action: formalism.ActionLifted | None = None,
-    ) -> list[formalism.RowActionLifted]:
-        """Node's applicable action bindings, interned."""
-        result: list[formalism.RowActionLifted] = []
+    def applicable_transitions(
+        self, node: LiftedNode, action: formalism.ActionLifted | None = None
+    ) -> list[planning.lifted.Transition]:
+        """Node's applicable transitions, stored."""
+        result: list[planning.lifted.Transition] = []
 
         # Labels only: arrange sees every transition's label and has none generated.
         def collect(labels: Sequence[planning.lifted.TransitionLabel]) -> list[int]:
-            for label in labels:
-                assert label.binding is not None
-                result.append(planning.lifted.intern_action_binding(generator, label.binding))
+            result.extend(self.repository.intern(label) for label in labels)
             return []
 
-        planning.lifted.deterministic.for_each_successor(
-            generator, node, lambda _transition, _successor_state: True, action=action, arrange=collect
-        )
+        self.environment.for_each_successor(node, lambda _successor: None, action=action, arrange=collect)
         return result
 
 

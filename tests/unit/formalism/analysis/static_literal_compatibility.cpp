@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #include "formalism/analysis/static_literal_compatibility.hpp"
 
 #include "tyr/formalism/analysis/variable_domain.hpp"

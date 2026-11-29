@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_SRC_PLANNING_LIFTED_HEURISTICS_RPG_HPP_
 #define TYR_SRC_PLANNING_LIFTED_HEURISTICS_RPG_HPP_
@@ -55,7 +41,7 @@ struct RPGPolicy<LiftedTag>
     translate_cut_atom(const RPGDefinition<LiftedTag>& definition, Workspace& workspace, formalism::PredicateRowView<formalism::FluentTag> head)
     {
         // Programs add no fluent predicates: the head's predicate is the task's.
-        auto& repository = *definition.task->get_repository();
+        auto& repository = *definition.task->repository();
         auto atom = formalism::checkout<formalism::Atom<GroundTag, formalism::FluentTag>>(workspace.planning_builder);
         urd::store(atom->row, urd::copy(head, repository, workspace.planning_builder));
         return repository.insert(*atom, workspace.planning_builder).first;
@@ -77,7 +63,7 @@ struct RPGPolicy<LiftedTag>
     }
 
     static bool is_action_witness(const RPGDefinition<LiftedTag>& definition, const datalog::WitnessAnnotation<LiftedTag>& witness)
-    { return definition.rpg_program.get_rule_to_action_mapping().contains(witness.get_rule_key().template get<formalism::Rule<LiftedTag>>()); }
+    { return definition.rpg_program.rule_to_action_mapping().contains(witness.rule_key().template get<formalism::Rule<LiftedTag>>()); }
 
     /// Grounds every action of the witness's rule with the binding the witness recovers.
     template<typename Workspace, typename Callback>
@@ -86,16 +72,16 @@ struct RPGPolicy<LiftedTag>
                                         const datalog::WitnessAnnotation<LiftedTag>& witness,
                                         Callback callback)
     {
-        const auto& mapping = definition.rpg_program.get_rule_to_action_mapping();
-        const auto it = mapping.find(witness.get_rule_key().template get<formalism::Rule<LiftedTag>>());
+        const auto& mapping = definition.rpg_program.rule_to_action_mapping();
+        const auto it = mapping.find(witness.rule_key().template get<formalism::Rule<LiftedTag>>());
         if (it == mapping.end())
             return;
 
-        auto grounder_context = formalism::GroundingContext { workspace.planning_builder, *definition.task->get_repository(), workspace.binding };
+        auto grounder_context = formalism::GroundingContext { workspace.planning_builder, *definition.task->repository(), workspace.binding };
         workspace.binding.clear();
         auto recovered = false;
-        const auto& origins = definition.rpg_program.get_rule_splitting().origins;
-        if (const auto origin = origins.find(witness.get_rule_key().template get<formalism::Rule<LiftedTag>>()); origin != origins.end())
+        const auto& origins = definition.rpg_program.rule_splitting().origins;
+        if (const auto origin = origins.find(witness.rule_key().template get<formalism::Rule<LiftedTag>>()); origin != origins.end())
         {
             workspace.binding.resize(origin->second.num_source_variables);
             recover_split_binding(definition, workspace, witness);
@@ -103,7 +89,7 @@ struct RPGPolicy<LiftedTag>
         }
         if (!recovered)
         {
-            const auto rule_binding = urd::resolve(witness.get_rule_key(), *workspace.workspace_repository);
+            const auto rule_binding = urd::resolve(witness.rule_key(), *workspace.workspace_repository);
             for (const auto object : rule_binding.template get<urd::index<formalism::Object>>())
                 workspace.binding.push_back(object);
         }
@@ -116,18 +102,18 @@ struct RPGPolicy<LiftedTag>
     template<typename Workspace>
     static void recover_split_binding(const RPGDefinition<LiftedTag>& definition, Workspace& workspace, const datalog::WitnessAnnotation<LiftedTag>& witness)
     {
-        const auto& origin = definition.rpg_program.get_rule_splitting().origins.at(witness.get_rule_key().template get<formalism::Rule<LiftedTag>>());
-        const auto rule_binding = urd::resolve(witness.get_rule_key(), *workspace.workspace_repository);
+        const auto& origin = definition.rpg_program.rule_splitting().origins.at(witness.rule_key().template get<formalism::Rule<LiftedTag>>());
+        const auto rule_binding = urd::resolve(witness.rule_key(), *workspace.workspace_repository);
         auto position = static_cast<size_t>(0);
         for (const auto object : rule_binding.template get<urd::index<formalism::Object>>())
             workspace.binding[origin.source_positions[position++]] = object;
 
-        const auto& projection_rules = definition.rpg_program.get_rule_splitting().projection_rules;
+        const auto& projection_rules = definition.rpg_program.rule_splitting().projection_rules;
         visit_witness_rule_instance(workspace,
                                     witness,
                                     [&](const auto& instance)
                                     {
-                                        for (const auto literal : instance.get_body().template literals<formalism::DerivedTag>())
+                                        for (const auto literal : instance.body().template literals<formalism::DerivedTag>())
                                         {
                                             if (!projection_rules.contains(literal.atom().predicate().index()))
                                                 continue;
@@ -143,14 +129,14 @@ struct RPGPolicy<LiftedTag>
     template<typename Workspace, typename Callback>
     static void visit_witness_rule_instance(Workspace& workspace, const datalog::WitnessAnnotation<LiftedTag>& witness, Callback&& callback)
     {
-        const auto rule_binding = urd::resolve(witness.get_rule_key(), *workspace.workspace_repository);
+        const auto rule_binding = urd::resolve(witness.rule_key(), *workspace.workspace_repository);
         const auto& const_rule_workspace =
-            *workspace.const_workspace->engine.rules[static_cast<ygg::uint_t>(witness.get_rule_key().template get<formalism::Rule<LiftedTag>>().value)];
+            *workspace.const_workspace->engine.rules[static_cast<ygg::uint_t>(witness.rule_key().template get<formalism::Rule<LiftedTag>>().value)];
         auto binding = urd::flat_vector<urd::index<formalism::Object>> {};
         for (const auto object : rule_binding.template get<urd::index<formalism::Object>>())
             binding.push_back(object);
         auto grounder_context = formalism::GroundingContext { workspace.datalog_builder, *workspace.workspace_repository, binding };
-        const auto instance = datalog::RuleInstance<LiftedTag>(const_rule_workspace.get_rule(), grounder_context);
+        const auto instance = datalog::RuleInstance<LiftedTag>(const_rule_workspace.rule(), grounder_context);
         std::forward<Callback>(callback)(instance);
     }
 

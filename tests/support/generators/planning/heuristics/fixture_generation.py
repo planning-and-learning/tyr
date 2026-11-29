@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """Shared plumbing for heuristic fixture generators.
 
@@ -111,7 +111,7 @@ def make_heuristic(context: Context, heuristic_name: HeuristicName, cost_mode: C
 
 
 def evaluate_initial(context: Context, heuristic_name: HeuristicName, cost_mode: CostMode) -> JsonNumber:
-    node = planning_module(context).get_initial_node(context.state_repository, context.axiom_evaluator)
+    node = context.state_repository.initial_node(context.axiom_evaluator)
     state = node.state().unpack()
     heuristic = make_heuristic(context, heuristic_name, cost_mode)
     return as_json_number(float(heuristic.evaluate(state)))

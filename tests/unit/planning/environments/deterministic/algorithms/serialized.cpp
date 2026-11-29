@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "planning/environments/deterministic/successors/successor_compositions.hpp"
 #include "planning/parser.hpp"
@@ -82,9 +68,9 @@ GroundSearchContext create_gripper_context()
 
     auto execution_context = ygg::ExecutionContext::create(1);
     auto task = tyr::planning::Task<LiftedTag>(make_test_parser(domain_file).parse_task(task_file)).instantiate_ground_task(*execution_context).task;
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<GroundTag>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<GroundTag>::create(task, execution_context);
     auto state_repository = tyr::planning::StateRepository<GroundTag>::create(task);
-    auto successor_generator = std::make_shared<tyr::planning::SuccessorGenerator<GroundTag>>(task, execution_context);
+    auto successor_generator = tyr::planning::SuccessorGenerator<GroundTag>::create(task, execution_context);
 
     return GroundSearchContext { std::move(task), std::move(state_repository), std::move(axiom_evaluator), std::move(successor_generator) };
 }
@@ -300,11 +286,11 @@ public:
     size_t num_arity_ends = 0;
     std::chrono::steady_clock::duration start_arity_delay {};
     std::chrono::steady_clock::duration end_arity_delay;
-    tyr::planning::iw::Statistics<GroundTag> statistics;
+    tyr::planning::iw::Statistics<GroundTag> recorded_statistics;
 
     void on_start_search(ygg::uint_t) override
     {
-        statistics.clear();
+        recorded_statistics.clear();
         ++num_search_starts;
     }
 
@@ -322,9 +308,9 @@ public:
 
     void on_end_search(tyr::planning::SearchStatus, const tyr::planning::Statistics&) override { ++num_search_ends; }
 
-    void on_solved(ygg::uint_t arity) override { statistics.set_solution_arity(arity); }
+    void on_solved(ygg::uint_t arity) override { recorded_statistics.set_solution_arity(arity); }
 
-    [[nodiscard]] const tyr::planning::iw::Statistics<GroundTag>& get_statistics() const override { return statistics; }
+    [[nodiscard]] const tyr::planning::iw::Statistics<GroundTag>& statistics() const override { return recorded_statistics; }
 };
 }
 
@@ -343,33 +329,33 @@ TEST(TyrPlanningSerialized, StatisticsClearResetsCountersAndProgressSnapshots)
 
     ASSERT_EQ(progress_statistics.size(), 1);
     ASSERT_FALSE(progress_statistics.empty());
-    ASSERT_EQ(progress_statistics.get_snapshots().size(), 1);
-    EXPECT_EQ(progress_statistics.get_snapshots().front().get_num_generated_successors(), 1);
-    EXPECT_EQ(progress_statistics.get_snapshots().front().get_num_generated_candidates(), 2);
-    EXPECT_EQ(progress_statistics.get_snapshots().front().get_num_transferred_candidates(), 1);
-    EXPECT_EQ(statistics.get_num_generated_successors(), 1);
-    EXPECT_EQ(statistics.get_num_expanded(), 1);
-    EXPECT_EQ(statistics.get_num_deadends(), 1);
-    EXPECT_EQ(statistics.get_num_pruned(), 1);
-    EXPECT_EQ(statistics.get_num_generated_candidates(), 2);
-    EXPECT_EQ(statistics.get_num_transferred_candidates(), 1);
-    EXPECT_DOUBLE_EQ(statistics.get_communication_overhead(), 0.5);
+    ASSERT_EQ(progress_statistics.snapshots().size(), 1);
+    EXPECT_EQ(progress_statistics.snapshots().front().num_generated_successors(), 1);
+    EXPECT_EQ(progress_statistics.snapshots().front().num_generated_candidates(), 2);
+    EXPECT_EQ(progress_statistics.snapshots().front().num_transferred_candidates(), 1);
+    EXPECT_EQ(statistics.num_generated_successors(), 1);
+    EXPECT_EQ(statistics.num_expanded(), 1);
+    EXPECT_EQ(statistics.num_deadends(), 1);
+    EXPECT_EQ(statistics.num_pruned(), 1);
+    EXPECT_EQ(statistics.num_generated_candidates(), 2);
+    EXPECT_EQ(statistics.num_transferred_candidates(), 1);
+    EXPECT_DOUBLE_EQ(statistics.communication_overhead(), 0.5);
 
     statistics.clear();
-    EXPECT_EQ(progress_statistics.get_snapshots().front().get_num_generated_candidates(), 2);
-    EXPECT_EQ(progress_statistics.get_snapshots().front().get_num_transferred_candidates(), 1);
+    EXPECT_EQ(progress_statistics.snapshots().front().num_generated_candidates(), 2);
+    EXPECT_EQ(progress_statistics.snapshots().front().num_transferred_candidates(), 1);
     progress_statistics.clear();
 
-    EXPECT_EQ(statistics.get_num_generated_successors(), 0);
-    EXPECT_EQ(statistics.get_num_expanded(), 0);
-    EXPECT_EQ(statistics.get_num_deadends(), 0);
-    EXPECT_EQ(statistics.get_num_pruned(), 0);
-    EXPECT_EQ(statistics.get_num_generated_candidates(), 0);
-    EXPECT_EQ(statistics.get_num_transferred_candidates(), 0);
-    EXPECT_DOUBLE_EQ(statistics.get_communication_overhead(), 0.0);
+    EXPECT_EQ(statistics.num_generated_successors(), 0);
+    EXPECT_EQ(statistics.num_expanded(), 0);
+    EXPECT_EQ(statistics.num_deadends(), 0);
+    EXPECT_EQ(statistics.num_pruned(), 0);
+    EXPECT_EQ(statistics.num_generated_candidates(), 0);
+    EXPECT_EQ(statistics.num_transferred_candidates(), 0);
+    EXPECT_DOUBLE_EQ(statistics.communication_overhead(), 0.0);
     EXPECT_TRUE(progress_statistics.empty());
     EXPECT_EQ(progress_statistics.size(), 0);
-    EXPECT_TRUE(progress_statistics.get_snapshots().empty());
+    EXPECT_TRUE(progress_statistics.snapshots().empty());
 }
 
 TEST(TyrPlanningSerialized, StatisticsAggregatesAndClearsDestinationLockMetrics)
@@ -384,20 +370,20 @@ TEST(TyrPlanningSerialized, StatisticsAggregatesAndClearsDestinationLockMetrics)
     other.increment_num_generated_candidates(true);
     statistics.add(other);
 
-    EXPECT_EQ(statistics.get_num_destination_lock_acquisitions(), 2);
-    EXPECT_EQ(statistics.get_destination_lock_wait_time(), std::chrono::nanoseconds(10));
-    EXPECT_EQ(statistics.get_destination_lock_hold_time(), std::chrono::nanoseconds(16));
-    EXPECT_EQ(statistics.get_num_generated_candidates(), 3);
-    EXPECT_EQ(statistics.get_num_transferred_candidates(), 2);
-    EXPECT_DOUBLE_EQ(statistics.get_communication_overhead(), 2.0 / 3.0);
+    EXPECT_EQ(statistics.num_destination_lock_acquisitions(), 2);
+    EXPECT_EQ(statistics.destination_lock_wait_time(), std::chrono::nanoseconds(10));
+    EXPECT_EQ(statistics.destination_lock_hold_time(), std::chrono::nanoseconds(16));
+    EXPECT_EQ(statistics.num_generated_candidates(), 3);
+    EXPECT_EQ(statistics.num_transferred_candidates(), 2);
+    EXPECT_DOUBLE_EQ(statistics.communication_overhead(), 2.0 / 3.0);
 
     statistics.clear();
-    EXPECT_EQ(statistics.get_num_destination_lock_acquisitions(), 0);
-    EXPECT_EQ(statistics.get_destination_lock_wait_time(), std::chrono::nanoseconds(0));
-    EXPECT_EQ(statistics.get_destination_lock_hold_time(), std::chrono::nanoseconds(0));
-    EXPECT_EQ(statistics.get_num_generated_candidates(), 0);
-    EXPECT_EQ(statistics.get_num_transferred_candidates(), 0);
-    EXPECT_DOUBLE_EQ(statistics.get_communication_overhead(), 0.0);
+    EXPECT_EQ(statistics.num_destination_lock_acquisitions(), 0);
+    EXPECT_EQ(statistics.destination_lock_wait_time(), std::chrono::nanoseconds(0));
+    EXPECT_EQ(statistics.destination_lock_hold_time(), std::chrono::nanoseconds(0));
+    EXPECT_EQ(statistics.num_generated_candidates(), 0);
+    EXPECT_EQ(statistics.num_transferred_candidates(), 0);
+    EXPECT_DOUBLE_EQ(statistics.communication_overhead(), 0.0);
 }
 
 TEST(TyrPlanningSerialized, AStarDefaultWorkerEventsRequireTraceVerbosity)
@@ -421,13 +407,13 @@ TEST(TyrPlanningSerialized, BrfsEventHandlerClearsProgressSnapshotsOnSearchStart
     event_handler.on_start_search(node);
     event_handler.on_finish_layer(0, statistics);
 
-    ASSERT_EQ(event_handler.get_progress_statistics().size(), 1);
-    EXPECT_EQ(event_handler.get_progress_statistics().get_snapshots().front().get_num_generated_successors(), 1);
+    ASSERT_EQ(event_handler.progress_statistics().size(), 1);
+    EXPECT_EQ(event_handler.progress_statistics().snapshots().front().num_generated_successors(), 1);
 
     event_handler.on_start_search(node);
 
-    EXPECT_TRUE(event_handler.get_progress_statistics().empty());
-    EXPECT_EQ(event_handler.get_progress_statistics().size(), 0);
+    EXPECT_TRUE(event_handler.progress_statistics().empty());
+    EXPECT_EQ(event_handler.progress_statistics().size(), 0);
 
     EXPECT_EQ(event_handler.make_worker(urd::index<tyr::planning::Worker>(0)), nullptr);
     EXPECT_NE(tyr::planning::brfs::DefaultEventHandler<GroundTag>(2).make_worker(urd::index<tyr::planning::Worker>(0)), nullptr);
@@ -449,12 +435,12 @@ TEST(TyrPlanningSerialized, MetadataFreeSolverReportsResultStatistics)
     const auto result = tyr::planning::serialized::find_solution(solver, options);
 
     EXPECT_EQ(result.status, tyr::planning::SearchStatus::EXHAUSTED);
-    EXPECT_EQ(result.statistics.get_num_generated_successors(), 1);
-    const auto& statistics = event_handler->get_statistics();
-    ASSERT_EQ(statistics.get_num_subsearches(), 1);
-    ASSERT_EQ(statistics.get_solver_statistics().size(), 1);
-    EXPECT_EQ(statistics.get_search_statistics().front().get_num_generated_successors(), 1);
-    EXPECT_EQ(statistics.get_solver_statistics().front().get_num_generated_successors(), 1);
+    EXPECT_EQ(result.statistics.num_generated_successors(), 1);
+    const auto& statistics = event_handler->statistics();
+    ASSERT_EQ(statistics.num_subsearches(), 1);
+    ASSERT_EQ(statistics.solver_statistics().size(), 1);
+    EXPECT_EQ(statistics.search_statistics().front().num_generated_successors(), 1);
+    EXPECT_EQ(statistics.solver_statistics().front().num_generated_successors(), 1);
 }
 
 TEST(TyrPlanningSerialized, BorrowsNoncopyableReaderAndCopiesEachCustomPayload)
@@ -489,7 +475,7 @@ TEST(TyrPlanningSerialized, BorrowsNoncopyableReaderAndCopiesEachCustomPayload)
         EXPECT_NE(&local_solver, &solver);
         EXPECT_EQ(local_solver.options.goal_strategy, options.subgoal_strategy);
         EXPECT_TRUE(local_solver.options.start_node.has_value());
-        EXPECT_EQ(result.statistics.get_num_generated_successors(), 1);
+        EXPECT_EQ(result.statistics.num_generated_successors(), 1);
         payload->sequence = ++num_reads;
         return payload.get();
     };
@@ -498,9 +484,9 @@ TEST(TyrPlanningSerialized, BorrowsNoncopyableReaderAndCopiesEachCustomPayload)
     const auto result = tyr::planning::serialized::find_solution(solver, options, std::ref(reader));
 
     EXPECT_EQ(result.status, tyr::planning::SearchStatus::EXHAUSTED);
-    EXPECT_EQ(result.statistics.get_num_generated_successors(), 2);
+    EXPECT_EQ(result.statistics.num_generated_successors(), 2);
     EXPECT_EQ(num_reads, 2);
-    const auto& payloads = event_handler->statistics.get_solver_statistics();
+    const auto& payloads = event_handler->statistics.solver_statistics();
     ASSERT_EQ(payloads.size(), 2);
     EXPECT_EQ(payloads[0].sequence, 1);
     EXPECT_EQ(payloads[1].sequence, 2);
@@ -527,9 +513,9 @@ TEST(TyrPlanningSerialized, NullCustomPayloadPreservesTotalsAndEvents)
         [](const ScriptedSolver&, const tyr::planning::SearchResult<GroundTag>&) -> const SubsearchStatistics* { return nullptr; });
 
     EXPECT_EQ(result.status, tyr::planning::SearchStatus::EXHAUSTED);
-    EXPECT_EQ(result.statistics.get_num_generated_successors(), 1);
-    EXPECT_EQ(event_handler->statistics.get_num_subsearches(), 0);
-    EXPECT_TRUE(event_handler->statistics.get_solver_statistics().empty());
+    EXPECT_EQ(result.statistics.num_generated_successors(), 1);
+    EXPECT_EQ(event_handler->statistics.num_subsearches(), 0);
+    EXPECT_TRUE(event_handler->statistics.solver_statistics().empty());
     EXPECT_EQ(event_handler->num_search_starts, 1);
     EXPECT_EQ(event_handler->num_search_ends, 1);
     EXPECT_EQ(event_handler->num_subsearch_starts, 1);
@@ -557,7 +543,10 @@ TEST(TyrPlanningSerialized, ThrowsWhenGoalStrategyIsMissing)
 TEST(TyrPlanningSerialized, ZeroSubsearchesUsesDefaultStartAndReturnsExhaustedPartialPlan)
 {
     auto context = create_gripper_context();
-    auto solver = tyr::planning::brfs::Solver<GroundTag> { context.task, context.state_repository, context.axiom_evaluator, context.successor_generator, {} };
+    auto solver = tyr::planning::brfs::Solver<GroundTag> {
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        {}
+    };
     solver.options.search_budget.max_time = std::chrono::steady_clock::duration::zero();
     auto options = tyr::planning::serialized::Options<GroundTag> {};
     auto event_handler = std::make_shared<RecordingSerializedEventHandler<>>();
@@ -585,7 +574,10 @@ TEST(TyrPlanningSerialized, ZeroSubsearchesUsesDefaultStartAndReturnsExhaustedPa
 TEST(TyrPlanningSerialized, ZeroSubsearchesReturnsSolvedForSatisfiedStart)
 {
     auto context = create_gripper_context();
-    auto solver = tyr::planning::brfs::Solver<GroundTag> { context.task, context.state_repository, context.axiom_evaluator, context.successor_generator, {} };
+    auto solver = tyr::planning::brfs::Solver<GroundTag> {
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        {}
+    };
     auto options = tyr::planning::serialized::Options<GroundTag> {};
     options.subgoal_strategy = std::make_shared<NeverSatisfiedGoalStrategy>();
     options.goal_strategy = std::make_shared<SatisfiedGoalStrategy>();
@@ -602,7 +594,10 @@ TEST(TyrPlanningSerialized, ZeroSubsearchesReturnsSolvedForSatisfiedStart)
 TEST(TyrPlanningSerialized, ZeroSubsearchesReturnsUnsolvableForStaticGoal)
 {
     auto context = create_gripper_context();
-    auto solver = tyr::planning::brfs::Solver<GroundTag> { context.task, context.state_repository, context.axiom_evaluator, context.successor_generator, {} };
+    auto solver = tyr::planning::brfs::Solver<GroundTag> {
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        {}
+    };
     auto options = tyr::planning::serialized::Options<GroundTag> {};
     options.subgoal_strategy = std::make_shared<NeverSatisfiedGoalStrategy>();
     options.goal_strategy = std::make_shared<StaticallyImpossibleGoalStrategy>();
@@ -621,7 +616,10 @@ TEST(TyrPlanningSerialized, ZeroSubsearchesMaterializesCompatibleForeignStart)
     auto context = create_gripper_context();
     auto foreign = make_worker_context(context);
     const auto foreign_start = tyr::tests::packed_initial_node(*foreign.state_repository, *foreign.axiom_evaluator, 7);
-    auto solver = tyr::planning::brfs::Solver<GroundTag> { context.task, context.state_repository, context.axiom_evaluator, context.successor_generator, {} };
+    auto solver = tyr::planning::brfs::Solver<GroundTag> {
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        {}
+    };
     auto options = tyr::planning::serialized::Options<GroundTag> {};
     options.start_node = foreign_start;
     options.subgoal_strategy = std::make_shared<NeverSatisfiedGoalStrategy>();
@@ -640,7 +638,10 @@ TEST(TyrPlanningSerialized, RejectsStartFromDifferentTaskBeforeZeroSubsearchShor
 {
     auto context = create_gripper_context();
     auto other_context = create_gripper_context();
-    auto solver = tyr::planning::brfs::Solver<GroundTag> { context.task, context.state_repository, context.axiom_evaluator, context.successor_generator, {} };
+    auto solver = tyr::planning::brfs::Solver<GroundTag> {
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        {}
+    };
     auto options = tyr::planning::serialized::Options<GroundTag> {};
     options.start_node = tyr::tests::packed<GroundTag>(tyr::tests::owned_initial_node(*other_context.state_repository, *other_context.axiom_evaluator));
     options.subgoal_strategy = std::make_shared<NeverSatisfiedGoalStrategy>();
@@ -653,7 +654,10 @@ TEST(TyrPlanningSerialized, RejectsStartFromDifferentTaskBeforeZeroSubsearchShor
 TEST(TyrPlanningSerialized, RejectsNaNStartMetricBeforeZeroSubsearchShortcut)
 {
     auto context = create_gripper_context();
-    auto solver = tyr::planning::brfs::Solver<GroundTag> { context.task, context.state_repository, context.axiom_evaluator, context.successor_generator, {} };
+    auto solver = tyr::planning::brfs::Solver<GroundTag> {
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        {}
+    };
     auto options = tyr::planning::serialized::Options<GroundTag> {};
     options.start_node = tyr::tests::packed_initial_node(*context.state_repository, *context.axiom_evaluator, std::numeric_limits<ygg::float_t>::quiet_NaN());
     options.subgoal_strategy = std::make_shared<NeverSatisfiedGoalStrategy>();
@@ -690,7 +694,10 @@ TEST(TyrPlanningSerialized, RejectsNonFiniteSubplanMetrics)
 TEST(TyrPlanningSerialized, ExpiredBudgetDoesNotStartSubsearch)
 {
     auto context = create_gripper_context();
-    auto solver = tyr::planning::brfs::Solver<GroundTag> { context.task, context.state_repository, context.axiom_evaluator, context.successor_generator, {} };
+    auto solver = tyr::planning::brfs::Solver<GroundTag> {
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        {}
+    };
     solver.options.search_budget.max_time = std::chrono::steady_clock::duration::zero();
     auto options = tyr::planning::serialized::Options<GroundTag> {};
     auto event_handler = std::make_shared<RecordingSerializedEventHandler<>>();
@@ -710,7 +717,10 @@ TEST(TyrPlanningSerialized, ExpiredBudgetDoesNotStartSubsearch)
 TEST(TyrPlanningSerialized, SlowSubsearchStartDoesNotRegrantNestedBudget)
 {
     auto context = create_gripper_context();
-    auto solver = tyr::planning::brfs::Solver<GroundTag> { context.task, context.state_repository, context.axiom_evaluator, context.successor_generator, {} };
+    auto solver = tyr::planning::brfs::Solver<GroundTag> {
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        {}
+    };
     auto options = tyr::planning::serialized::Options<GroundTag> {};
     auto event_handler = std::make_shared<RecordingSerializedEventHandler<>>();
     event_handler->start_subsearch_delay = std::chrono::milliseconds(110);
@@ -731,8 +741,10 @@ TEST(TyrPlanningSerialized, SlowSubsearchStartDoesNotRegrantNestedBudget)
 TEST(TyrPlanningSerialized, SlowArityStartDoesNotRegrantNestedBudget)
 {
     auto context = create_gripper_context();
-    auto brfs_solver =
-        tyr::planning::brfs::Solver<GroundTag> { context.task, context.state_repository, context.axiom_evaluator, context.successor_generator, {} };
+    auto brfs_solver = tyr::planning::brfs::Solver<GroundTag> {
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        {}
+    };
     auto event_handler = std::make_shared<RecordingIwEventHandler>();
     event_handler->start_arity_delay = std::chrono::milliseconds(110);
     auto options = tyr::planning::iw::Options<GroundTag> {};
@@ -751,8 +763,10 @@ TEST(TyrPlanningSerialized, SlowArityStartDoesNotRegrantNestedBudget)
 TEST(TyrPlanningSerialized, IwDeadlineStopsBeforeStartingAnotherWidth)
 {
     auto context = create_gripper_context();
-    auto brfs_solver =
-        tyr::planning::brfs::Solver<GroundTag> { context.task, context.state_repository, context.axiom_evaluator, context.successor_generator, {} };
+    auto brfs_solver = tyr::planning::brfs::Solver<GroundTag> {
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        {}
+    };
     brfs_solver.options.pruning_strategy = std::make_shared<AlwaysPruningStrategy>();
     auto event_handler = std::make_shared<RecordingIwEventHandler>(std::chrono::milliseconds(10));
     auto options = tyr::planning::iw::Options<GroundTag> {};
@@ -774,8 +788,10 @@ TEST(TyrPlanningSerialized, SiwUsesUnderlyingBrfsBudgetBeforeStartingIw)
     auto context = create_gripper_context();
     auto brfs_options = tyr::planning::brfs::Options<GroundTag> {};
     brfs_options.search_budget.max_time = std::chrono::steady_clock::duration::zero();
-    auto brfs_solver =
-        tyr::planning::brfs::Solver<GroundTag> { context.task, context.state_repository, context.axiom_evaluator, context.successor_generator, brfs_options };
+    auto brfs_solver = tyr::planning::brfs::Solver<GroundTag> {
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        brfs_options
+    };
     auto iw_solver = tyr::planning::iw::Solver<GroundTag> { std::move(brfs_solver), 1, {} };
     auto iw_event_handler = std::make_shared<RecordingIwEventHandler>();
     iw_solver.options.event_handler = iw_event_handler;
@@ -830,17 +846,14 @@ TEST(TyrPlanningSerialized, BrfsWrapperMatchesDirectBrfs)
 
     auto direct_options = tyr::planning::brfs::Options<GroundTag> {};
     direct_options.event_handler = tyr::planning::brfs::DefaultEventHandler<GroundTag>::create();
-    const auto direct_result = tyr::planning::brfs::find_solution(*direct_context.task,
-                                                                  *direct_context.state_repository,
-                                                                  *direct_context.axiom_evaluator,
-                                                                  *direct_context.successor_generator,
-                                                                  direct_options);
+    const auto direct_result = tyr::planning::brfs::find_solution(
+        *tyr::tests::deterministic_environment(direct_context.successor_generator, direct_context.state_repository, direct_context.axiom_evaluator),
+        direct_options);
 
-    auto brfs_solver = tyr::planning::brfs::Solver<GroundTag> { serialized_context.task,
-                                                                serialized_context.state_repository,
-                                                                serialized_context.axiom_evaluator,
-                                                                serialized_context.successor_generator,
-                                                                tyr::planning::brfs::Options<GroundTag> {} };
+    auto brfs_solver = tyr::planning::brfs::Solver<GroundTag> {
+        tyr::tests::deterministic_environment(serialized_context.successor_generator, serialized_context.state_repository, serialized_context.axiom_evaluator),
+        tyr::planning::brfs::Options<GroundTag> {}
+    };
     brfs_solver.options.event_handler = tyr::planning::brfs::DefaultEventHandler<GroundTag>::create();
 
     auto serialized_options = tyr::planning::serialized::Options<GroundTag> {};
@@ -860,9 +873,9 @@ TEST(TyrPlanningSerialized, BrfsWrapperMatchesDirectBrfs)
     EXPECT_FALSE(serialized_result.plan.value().empty());
     EXPECT_EQ(serialized_result.plan.value().length(), direct_result.plan.value().length());
     EXPECT_EQ(serialized_result.plan.value().cost(), direct_result.plan.value().cost());
-    EXPECT_GE(event_handler->get_statistics().get_num_subsearches(), 1);
-    EXPECT_EQ(event_handler->get_statistics().get_search_statistics().size(), event_handler->get_statistics().get_num_subsearches());
-    EXPECT_EQ(event_handler->get_statistics().get_solver_statistics().size(), event_handler->get_statistics().get_num_subsearches());
+    EXPECT_GE(event_handler->statistics().num_subsearches(), 1);
+    EXPECT_EQ(event_handler->statistics().search_statistics().size(), event_handler->statistics().num_subsearches());
+    EXPECT_EQ(event_handler->statistics().solver_statistics().size(), event_handler->statistics().num_subsearches());
 }
 
 TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)
@@ -916,7 +929,7 @@ TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)
     second_subresult.goal_node = tyr::tests::packed<GroundTag>(repeated_start_node);
     second_subresult.plan = tyr::tests::make_plan<GroundTag>(
         second_start_node,
-        { tyr::tests::labeled_record<GroundTag>(*context.state_repository, urd::interned_view(first_labeled_succ_node.label()), repeated_start_node) });
+        { tyr::tests::labeled_record<GroundTag>(*context.state_repository, urd::interned_view(first_labeled_succ_node.label()).index(), repeated_start_node) });
 
     auto solver =
         ScriptedSolver(results_of(std::move(first_subresult), std::move(second_subresult)), context.task, context.state_repository, context.axiom_evaluator);
@@ -936,15 +949,15 @@ TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)
     EXPECT_EQ(result.plan.value().cost(), 2);
     EXPECT_EQ(result.cycle_range.value().first, 0);
     EXPECT_EQ(result.cycle_range.value().second, 2);
-    EXPECT_EQ(result.statistics.get_num_generated_successors(), 2);
-    EXPECT_EQ(result.statistics.get_num_expanded(), 1);
-    EXPECT_EQ(result.statistics.get_num_pruned(), 1);
-    EXPECT_EQ(result.statistics.get_num_registered_states(), 30);
-    EXPECT_EQ(result.statistics.get_state_storage_memory_usage(), 100);
-    EXPECT_EQ(result.statistics.get_action_bindings_memory_usage(), 15);
-    EXPECT_EQ(result.statistics.get_predicate_bindings_memory_usage(), 40);
-    EXPECT_EQ(result.statistics.get_axiom_bindings_memory_usage(), 7);
-    EXPECT_EQ(result.statistics.get_function_bindings_memory_usage(), 80);
+    EXPECT_EQ(result.statistics.num_generated_successors(), 2);
+    EXPECT_EQ(result.statistics.num_expanded(), 1);
+    EXPECT_EQ(result.statistics.num_pruned(), 1);
+    EXPECT_EQ(result.statistics.num_registered_states(), 30);
+    EXPECT_EQ(result.statistics.state_storage_memory_usage(), 100);
+    EXPECT_EQ(result.statistics.action_bindings_memory_usage(), 15);
+    EXPECT_EQ(result.statistics.predicate_bindings_memory_usage(), 40);
+    EXPECT_EQ(result.statistics.axiom_bindings_memory_usage(), 7);
+    EXPECT_EQ(result.statistics.function_bindings_memory_usage(), 80);
 }
 
 TEST(TyrPlanningSerialized, DetectsCycleUsingCanonicalSubplanStateIdentity)
@@ -965,8 +978,7 @@ TEST(TyrPlanningSerialized, DetectsCycleUsingCanonicalSubplanStateIdentity)
     ASSERT_EQ(tyr::tests::built_state(foreign_start).pack().index(), tyr::tests::built_state(initial_node).pack().index());
     ASSERT_NE(&foreign_start.context(), &initial_node.context());
     const auto foreign_successor_state =
-        ::tyr::planning::share(*foreign.state_repository,
-                               tyr::planning::register_extended_state(*foreign.state_repository, tyr::tests::built_state(successor.node())));
+        ::tyr::planning::share(*foreign.state_repository, tyr::planning::intern(*foreign.state_repository, tyr::tests::built_state(successor.node())));
     ASSERT_NE(&foreign_successor_state.context(), &successor.node().context());
 
     const auto first_goal = tyr::tests::node_of_state<GroundTag>(foreign_successor_state, 1);
@@ -975,7 +987,7 @@ TEST(TyrPlanningSerialized, DetectsCycleUsingCanonicalSubplanStateIdentity)
     first_subresult.goal_node = tyr::tests::packed<GroundTag>(first_goal);
     first_subresult.plan = tyr::tests::make_plan<GroundTag>(
         foreign_start,
-        { tyr::tests::labeled_record<GroundTag>(*foreign.state_repository, urd::interned_view(successor.label()), first_goal) });
+        { tyr::tests::labeled_record<GroundTag>(*foreign.state_repository, tyr::tests::label_binding(successor.label()), first_goal) });
 
     const auto second_start = tyr::tests::node_of_state<GroundTag>(tyr::tests::built_state(first_goal), 0);
     const auto second_goal = tyr::tests::node_of_state<GroundTag>(tyr::tests::built_state(foreign_start), 1);
@@ -984,7 +996,7 @@ TEST(TyrPlanningSerialized, DetectsCycleUsingCanonicalSubplanStateIdentity)
     second_subresult.goal_node = tyr::tests::packed<GroundTag>(second_goal);
     second_subresult.plan = tyr::tests::make_plan<GroundTag>(
         second_start,
-        { tyr::tests::labeled_record<GroundTag>(*foreign.state_repository, urd::interned_view(successor.label()), second_goal) });
+        { tyr::tests::labeled_record<GroundTag>(*foreign.state_repository, tyr::tests::label_binding(successor.label()), second_goal) });
 
     auto solver =
         ScriptedSolver(results_of(std::move(first_subresult), std::move(second_subresult)), context.task, context.state_repository, context.axiom_evaluator);

@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/datalog/cost_buckets.hpp"
 #include "tyr/datalog/lifted/rule_instance.hpp"
@@ -132,7 +118,7 @@ TEST(TyrDatalogCostPolicyTest, AnnotationStoresCost)
 {
     const auto annotation = tyr::datalog::Annotation<GroundTag>(tyr::datalog::BaseAnnotation(static_cast<tyr::datalog::Cost>(7.5)));
 
-    EXPECT_DOUBLE_EQ(tyr::datalog::get_cost(annotation), 7.5);
+    EXPECT_DOUBLE_EQ(tyr::datalog::cost(annotation), 7.5);
 }
 
 TEST(TyrDatalogCostPolicyTest, RuleCostPolicyDefaultsToZero)
@@ -144,7 +130,7 @@ TEST(TyrDatalogCostPolicyTest, RuleCostPolicyDefaultsToZero)
     const auto instance = tyr::datalog::RuleInstance<LiftedTag>(fixture.rule, worker.grounder);
     const auto policy = tyr::datalog::RuleCostPolicy();
 
-    EXPECT_EQ(policy.get_cost(instance), 0);
+    EXPECT_EQ(policy.cost(instance), 0);
 }
 
 TEST(TyrDatalogCostPolicyTest, RuleCostOverridePolicyLiftedDefaultsToZero)
@@ -156,7 +142,7 @@ TEST(TyrDatalogCostPolicyTest, RuleCostOverridePolicyLiftedDefaultsToZero)
     const auto instance = tyr::datalog::RuleInstance<LiftedTag>(fixture.rule, worker.grounder);
     const auto policy = tyr::datalog::RuleCostOverridePolicy<LiftedTag>();
 
-    EXPECT_EQ(policy.get_cost(instance), 0);
+    EXPECT_EQ(policy.cost(instance), 0);
 }
 
 TEST(TyrDatalogCostPolicyTest, RuleCostOverridePolicyLiftedUsesExactOverride)
@@ -169,7 +155,7 @@ TEST(TyrDatalogCostPolicyTest, RuleCostOverridePolicyLiftedUsesExactOverride)
     auto policy = tyr::datalog::RuleCostOverridePolicy<LiftedTag>();
     policy.set_cost(fixture.binding.index(), 3);
 
-    EXPECT_EQ(policy.get_cost(instance), 3);
+    EXPECT_EQ(policy.cost(instance), 3);
 }
 
 }

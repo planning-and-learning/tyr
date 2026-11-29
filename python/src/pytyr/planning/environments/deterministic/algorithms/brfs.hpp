@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PYTHON_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_BRFS_HPP_
 #define TYR_PYTHON_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_BRFS_HPP_
@@ -50,7 +36,18 @@ void bind_options(nb::module_& m, const std::string& name)
 
     nb::class_<T>(m, name.c_str())
         .def(nb::init<>())
-        .def_rw("start_node", &T::start_node, nb::for_setter(nb::keep_alive<1, 2>()))
+        .def_prop_rw(
+            "start_node",
+            [](const T& self) { return self.start_node; },
+            [](T& self, const std::optional<NodeForm<Kind>>& node)
+            {
+                // A node of any form, kept packed (its record through its repository).
+                if (node.has_value())
+                    self.start_node.emplace(urd::unpacked(*node).pack(), &node->context());
+                else
+                    self.start_node.reset();
+            },
+            nb::for_setter(nb::keep_alive<1, 2>()))
         .def_rw("event_handler", &T::event_handler)
         .def_rw("pruning_strategy", &T::pruning_strategy)
         .def_rw("goal_strategy", &T::goal_strategy)
@@ -69,10 +66,7 @@ void bind_solver(nb::module_& m, const std::string& name)
 
     nb::class_<T>(m, name.c_str())
         .def(nb::init<>())
-        .def_rw("task", &T::task)
-        .def_rw("state_repository", &T::state_repository)
-        .def_rw("axiom_evaluator", &T::axiom_evaluator)
-        .def_rw("successor_generator", &T::successor_generator)
+        .def_rw("environment", &T::environment)
         .def_rw("options", &T::options)
         .def("solve", &T::solve, nb::call_guard<nb::gil_scoped_release>(), nb::keep_alive<0, 1>());
 }
@@ -83,17 +77,10 @@ void bind_find_solution(nb::module_& m, const std::string& py_name)
     using namespace nb::literals;
     m.def(
         py_name.c_str(),
-        [](Task<Kind>& task,
-           StateRepository<Kind>& state_repository,
-           AxiomEvaluator<Kind>& axiom_evaluator,
-           SuccessorGenerator<Kind>& successor_generator,
-           const Options<Kind>& options) { return find_solution(task, state_repository, axiom_evaluator, successor_generator, options); },
+        [](Environment<DeterministicTag, Kind>& environment, const Options<Kind>& options) { return find_solution(environment, options); },
         nb::call_guard<nb::gil_scoped_release>(),
-        nb::keep_alive<0, 2>(),
-        "task"_a,
-        "state_repository"_a,
-        "axiom_evaluator"_a,
-        "successor_generator"_a,
+        nb::keep_alive<0, 1>(),
+        "environment"_a,
         "options"_a);
 }
 
@@ -122,7 +109,7 @@ void bind_default_event_handler(nb::module_& m, const std::string& name)
 
     nb::class_<T, EventHandler<Kind>>(m, name.c_str())  //
         .def(nb::init<size_t>(), "verbosity"_a = 0)
-        .def("get_progress_statistics", &T::get_progress_statistics, nb::rv_policy::reference_internal);
+        .def("progress_statistics", &T::progress_statistics, nb::rv_policy::reference_internal);
 }
 
 template<TaskKind Kind>

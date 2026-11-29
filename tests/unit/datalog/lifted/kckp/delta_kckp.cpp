@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "planning/parser.hpp"
 #include "tyr/datalog/lifted/contexts/program.hpp"
@@ -65,14 +51,14 @@ TEST(TyrKCKPDelta, DeltaEdgesSupportRoundRobinAnchorReplay)
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
     auto task = make_test_parser(root / "classical/tests/gripper/domain.pddl").parse_task(root / "classical/tests/gripper/test-1.pddl");
     auto action_program = tyr::planning::ApplicableActionProgram(task);
-    auto& program = action_program.get_datalog_program();
-    const auto program_view = program.get_program();
+    auto& program = action_program.datalog_program();
+    const auto program_view = program.program();
 
     const tyr::datalog::ConstRuleWorkspace<LiftedTag>* pick_workspace = nullptr;
-    const auto& rules = program.get_const_program_workspace().engine.rules;
+    const auto& rules = program.const_program_workspace().engine.rules;
     for (ygg::uint_t i = 0; i < program_view.rules().size(); ++i)
     {
-        const auto is_pick = action_program.get_predicate_to_action_mapping().at(program_view.rules()[i].derived_heads().front().predicate()).name() == "pick";
+        const auto is_pick = action_program.predicate_to_action_mapping().at(program_view.rules()[i].derived_heads().front().predicate()).name() == "pick";
 
         if (is_pick)
         {
@@ -85,7 +71,7 @@ TEST(TyrKCKPDelta, DeltaEdgesSupportRoundRobinAnchorReplay)
 
     const auto predicates = program_view.predicates<tyr::formalism::FluentTag>();
     const auto functions = program_view.functions<tyr::formalism::FluentTag>();
-    const auto& domains = program.get_domains();
+    const auto& domains = program.domains();
     const auto num_objects = program_view.objects().size();
     auto empty_assignments = tyr::datalog::TaggedAssignmentSets<tyr::formalism::FluentTag>(predicates,
                                                                                            functions,
@@ -100,10 +86,10 @@ TEST(TyrKCKPDelta, DeltaEdgesSupportRoundRobinAnchorReplay)
     for (const auto atom : program_view.atoms<tyr::formalism::FluentTag>())
         initial_assignments.predicate.insert(atom);
 
-    const auto& static_assignments = program.get_const_program_workspace().engine.assignment_sets;
-    const auto& static_graph = pick_workspace->get_static_consistency_graph();
-    const auto& graph_layout = static_graph.get_graph();
-    const auto& adjacency_layout = static_graph.get_partitioned_adjacency_layout();
+    const auto& static_assignments = program.const_program_workspace().engine.assignment_sets;
+    const auto& static_graph = pick_workspace->static_consistency_graph();
+    const auto& graph_layout = static_graph.graph();
+    const auto& adjacency_layout = static_graph.partitioned_adjacency_layout();
     auto expected_row = size_t { 0 };
     auto saw_runtime = false;
     auto saw_implicit = false;
@@ -126,7 +112,7 @@ TEST(TyrKCKPDelta, DeltaEdgesSupportRoundRobinAnchorReplay)
     EXPECT_TRUE(saw_runtime);
     EXPECT_TRUE(saw_implicit);
 
-    auto kckp = vefr::kckp::DeltaKCKP(static_graph.get_graph(), adjacency_layout);
+    auto kckp = vefr::kckp::DeltaKCKP(static_graph.graph(), adjacency_layout);
     const auto update = [&](const tyr::datalog::AssignmentSets& assignment_sets)
     {
         kckp.update([&](auto& delta_graph, auto& full_graph) { static_graph.initialize_dynamic_consistency_graphs(assignment_sets, delta_graph, full_graph); });
@@ -147,7 +133,7 @@ TEST(TyrKCKPDelta, DeltaEdgesSupportRoundRobinAnchorReplay)
                                     {
                                         const auto pi = layout.part_of(edge.src);
                                         const auto pj = layout.part_of(edge.dst);
-                                        return !static_graph.get_variable_dependeny_graph().binary().has_dependency(pi, pj);
+                                        return !static_graph.variable_dependeny_graph().binary().has_dependency(pi, pj);
                                     }));
 
     using Clique = urd::Store<urd::sequence<ygg::uint_t>>;
@@ -191,15 +177,15 @@ TEST(TyrKCKPDelta, StaticOnlyAdjacencyPreservesFullAndClearsDelta)
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
     auto task = make_test_parser(root / "classical/tests/visitall/domain.pddl").parse_task(root / "classical/tests/visitall/test-1.pddl");
     auto action_program = tyr::planning::ApplicableActionProgram(task);
-    auto& program = action_program.get_datalog_program();
-    const auto program_view = program.get_program();
+    auto& program = action_program.datalog_program();
+    const auto program_view = program.program();
 
     const tyr::datalog::ConstRuleWorkspace<LiftedTag>* move_workspace = nullptr;
-    const auto& rules = program.get_const_program_workspace().engine.rules;
+    const auto& rules = program.const_program_workspace().engine.rules;
     for (ygg::uint_t i = 0; i < program_view.rules().size(); ++i)
     {
         const auto rule = program_view.rules()[i];
-        if (action_program.get_predicate_to_action_mapping().at(rule.derived_heads().front().predicate()).name() != "move")
+        if (action_program.predicate_to_action_mapping().at(rule.derived_heads().front().predicate()).name() != "move")
             continue;
 
         ASSERT_TRUE(rules[i].has_value());
@@ -210,7 +196,7 @@ TEST(TyrKCKPDelta, StaticOnlyAdjacencyPreservesFullAndClearsDelta)
 
     const auto predicates = program_view.predicates<tyr::formalism::FluentTag>();
     const auto functions = program_view.functions<tyr::formalism::FluentTag>();
-    const auto& domains = program.get_domains();
+    const auto& domains = program.domains();
     auto assignments = tyr::datalog::TaggedAssignmentSets<tyr::formalism::FluentTag>(predicates,
                                                                                      functions,
                                                                                      domains.fluent_predicate_domains,
@@ -226,16 +212,16 @@ TEST(TyrKCKPDelta, StaticOnlyAdjacencyPreservesFullAndClearsDelta)
     }
     ASSERT_EQ(num_at_robot_atoms, 1);
 
-    const auto& static_assignments = program.get_const_program_workspace().engine.assignment_sets;
-    const auto& static_graph = move_workspace->get_static_consistency_graph();
-    const auto& binary = static_graph.get_variable_dependeny_graph().binary();
-    ASSERT_EQ(static_graph.get_graph().num_parts(), 2);
+    const auto& static_assignments = program.const_program_workspace().engine.assignment_sets;
+    const auto& static_graph = move_workspace->static_consistency_graph();
+    const auto& binary = static_graph.variable_dependeny_graph().binary();
+    ASSERT_EQ(static_graph.graph().num_parts(), 2);
     ASSERT_TRUE(binary.has_dependency(0, 1));
     EXPECT_FALSE((binary.has_literal_dependency<tyr::formalism::FluentTag, tyr::formalism::PositiveTag>(0, 1)));
     EXPECT_FALSE((binary.has_literal_dependency<tyr::formalism::FluentTag, tyr::formalism::NegativeTag>(0, 1)));
     EXPECT_FALSE(binary.has_numeric_dependency(0, 1));
 
-    const auto& layout = static_graph.get_graph();
+    const auto& layout = static_graph.graph();
     using Binding = std::array<std::string, 2>;
     const auto collect_edges = [&](const auto& graph)
     {
@@ -248,7 +234,7 @@ TEST(TyrKCKPDelta, StaticOnlyAdjacencyPreservesFullAndClearsDelta)
                 {
                     const auto parameter = layout.part_of(vertex);
                     const auto object = urd::index<tyr::formalism::Object>(layout.label(vertex));
-                    binding[parameter] = urd::resolve(object, program.get_program_repository()).name().str();
+                    binding[parameter] = urd::resolve(object, program.program_repository()).name().str();
                 };
                 insert(edge.src);
                 insert(edge.dst);
@@ -262,7 +248,7 @@ TEST(TyrKCKPDelta, StaticOnlyAdjacencyPreservesFullAndClearsDelta)
         { "loc-x0-y1", "loc-x0-y2" },
     };
 
-    auto kckp = vefr::kckp::DeltaKCKP(static_graph.get_graph(), static_graph.get_partitioned_adjacency_layout());
+    auto kckp = vefr::kckp::DeltaKCKP(static_graph.graph(), static_graph.partitioned_adjacency_layout());
     const auto update = [&]
     {
         kckp.update(
@@ -317,15 +303,15 @@ TEST(TyrKCKPDelta, MixedAdjacencyMatchesAcrossIterations)
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
     auto task = make_test_parser(root / "classical/tests/transport/domain.pddl").parse_task(root / "classical/tests/transport/test-1.pddl");
     auto action_program = tyr::planning::ApplicableActionProgram(task);
-    auto& program = action_program.get_datalog_program();
-    const auto program_view = program.get_program();
+    auto& program = action_program.datalog_program();
+    const auto program_view = program.program();
 
     const tyr::datalog::ConstRuleWorkspace<LiftedTag>* drive_workspace = nullptr;
-    const auto& rules = program.get_const_program_workspace().engine.rules;
+    const auto& rules = program.const_program_workspace().engine.rules;
     for (ygg::uint_t i = 0; i < program_view.rules().size(); ++i)
     {
         const auto rule = program_view.rules()[i];
-        if (action_program.get_predicate_to_action_mapping().at(rule.derived_heads().front().predicate()).name() != "drive")
+        if (action_program.predicate_to_action_mapping().at(rule.derived_heads().front().predicate()).name() != "drive")
             continue;
 
         ASSERT_TRUE(rules[i].has_value());
@@ -336,7 +322,7 @@ TEST(TyrKCKPDelta, MixedAdjacencyMatchesAcrossIterations)
 
     const auto predicates = program_view.predicates<tyr::formalism::FluentTag>();
     const auto functions = program_view.functions<tyr::formalism::FluentTag>();
-    const auto& domains = program.get_domains();
+    const auto& domains = program.domains();
     const auto make_assignments = [&]
     {
         return tyr::datalog::TaggedAssignmentSets<tyr::formalism::FluentTag>(predicates,
@@ -370,10 +356,10 @@ TEST(TyrKCKPDelta, MixedAdjacencyMatchesAcrossIterations)
     ASSERT_TRUE(found_truck_1);
     ASSERT_TRUE(found_truck_2);
 
-    const auto& static_assignments = program.get_const_program_workspace().engine.assignment_sets;
-    const auto& static_graph = drive_workspace->get_static_consistency_graph();
-    const auto& layout = static_graph.get_graph();
-    const auto& adjacency_layout = static_graph.get_partitioned_adjacency_layout();
+    const auto& static_assignments = program.const_program_workspace().engine.assignment_sets;
+    const auto& static_graph = drive_workspace->static_consistency_graph();
+    const auto& layout = static_graph.graph();
+    const auto& adjacency_layout = static_graph.partitioned_adjacency_layout();
     ASSERT_EQ(layout.num_parts(), 3);
     EXPECT_TRUE(adjacency_layout.is_runtime(0, 1));
     EXPECT_TRUE(adjacency_layout.is_runtime(1, 0));
@@ -383,7 +369,7 @@ TEST(TyrKCKPDelta, MixedAdjacencyMatchesAcrossIterations)
     EXPECT_TRUE(adjacency_layout.is_implicit(2, 0));
 
     using Binding = std::array<std::string, 3>;
-    auto kckp = vefr::kckp::DeltaKCKP(static_graph.get_graph(), adjacency_layout);
+    auto kckp = vefr::kckp::DeltaKCKP(static_graph.graph(), adjacency_layout);
     const auto collect_cliques = [&](bool delta)
     {
         auto result = urd::Store<urd::sequence<Binding>> {};
@@ -394,7 +380,7 @@ TEST(TyrKCKPDelta, MixedAdjacencyMatchesAcrossIterations)
             for (ygg::uint_t p = 0; p < clique.size(); ++p)
             {
                 const auto object = urd::index<tyr::formalism::Object>(layout.label(clique[p]));
-                binding[p] = urd::resolve(object, program.get_program_repository()).name().str();
+                binding[p] = urd::resolve(object, program.program_repository()).name().str();
             }
             result.push_back(std::move(binding));
         };
@@ -464,32 +450,32 @@ TEST(TyrKCKPDelta, InnerParallelismMatchesSequentialRPG)
 
     auto sequential_context = ygg::ExecutionContext::create(1);
     auto parallel_context = ygg::ExecutionContext::create(ygg::ExecutionContext::get_max_num_threads());
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<LiftedTag>>(task, sequential_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(task, sequential_context);
     auto state_repository = tyr::planning::StateRepository<LiftedTag>::create(task);
-    auto successor_generator = std::make_shared<tyr::planning::SuccessorGenerator<LiftedTag>>(task, sequential_context);
-    const auto initial_state = successor_generator->get_initial_node(*state_repository, *axiom_evaluator).state();
+    auto successor_generator = tyr::planning::SuccessorGenerator<LiftedTag>::create(task, sequential_context);
+    const auto initial_state = successor_generator->initial_node(*state_repository, *axiom_evaluator).state();
 
     auto sequential_heuristic = tyr::planning::FFRPGHeuristic<LiftedTag>::create(task, sequential_context);
     auto parallel_heuristic = tyr::planning::FFRPGHeuristic<LiftedTag>::create(task, parallel_context);
     const auto sequential_value = sequential_heuristic->evaluate(initial_state);
     const auto parallel_value = parallel_heuristic->evaluate(initial_state);
     EXPECT_EQ(parallel_value, sequential_value);
-    EXPECT_EQ(*parallel_heuristic->get_relaxed_plan(), *sequential_heuristic->get_relaxed_plan());
+    EXPECT_EQ(*parallel_heuristic->relaxed_plan(), *sequential_heuristic->relaxed_plan());
 
     using AnnotationPolicy = tyr::datalog::MinCostAnnotationPolicy<tyr::datalog::SumAggregation>;
     using Termination = tyr::datalog::TerminationPolicy<tyr::datalog::SumAggregation>;
     using Workspace = tyr::datalog::ProgramWorkspace<LiftedTag, AnnotationPolicy, Termination>;
 
-    auto program = tyr::planning::RPGProgram<LiftedTag>(task->get_formalism_task());
-    auto sequential = Workspace(program.get_datalog_program(), AnnotationPolicy {}, Termination {});
-    auto parallel = Workspace(program.get_datalog_program(), AnnotationPolicy {}, Termination {});
+    auto program = tyr::planning::RPGProgram<LiftedTag>(task->formalism_task());
+    auto sequential = Workspace(program.datalog_program(), AnnotationPolicy {}, Termination {});
+    auto parallel = Workspace(program.datalog_program(), AnnotationPolicy {}, Termination {});
 
     const auto solve = [&](Workspace& workspace, const ygg::ExecutionContextPtr& execution_context)
     {
-        workspace.tp.set_goals(program.get_goal());
+        workspace.tp.set_goals(program.goal());
         workspace.facts.reset();
-        tyr::planning::insert_unextended_state(tyr::planning::StateContext { initial_state.get_task(), initial_state, ygg::float_t { 0 } },
-                                               *task->get_repository(),
+        tyr::planning::insert_unextended_state(tyr::planning::StateContext { initial_state.task(), initial_state, ygg::float_t { 0 } },
+                                               *task->repository(),
                                                tyr::planning::AllStateInputs {},
                                                workspace);
 
@@ -514,7 +500,7 @@ TEST(TyrKCKPDelta, InnerParallelismMatchesSequentialRPG)
                 const auto* annotation = workspace.annotations.find(binding);
                 result.emplace_back(ygg::uint_t(binding.relation().index()),
                                     std::move(objects),
-                                    annotation ? std::optional<tyr::datalog::Cost>(tyr::datalog::get_cost(*annotation)) : std::nullopt);
+                                    annotation ? std::optional<tyr::datalog::Cost>(tyr::datalog::cost(*annotation)) : std::nullopt);
             }
         }
         std::ranges::sort(result);

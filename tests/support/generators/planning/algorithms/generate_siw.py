@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """Regenerate the siw search-statistics fixture (ground + lifted).
 
@@ -30,6 +30,7 @@ from tests.support.generators.planning.algorithms.fixture_generation import (
     TaskKind,
     algorithm_module,
     counters_of,
+    environment_of,
     generate_main,
     make_context,
     plan_of,
@@ -45,11 +46,11 @@ CONFIGS: list[ConfigSpec] = [(None, None)]
 
 
 class _SiwStatistics(Protocol):
-    def get_maximum_effective_width(self) -> int | None: ...
+    def maximum_effective_width(self) -> int | None: ...
 
 
 class _SiwEventHandler(Protocol):
-    def get_statistics(self) -> _SiwStatistics: ...
+    def statistics(self) -> _SiwStatistics: ...
 
 
 def run_config(run: ConfigRun) -> ConfigResult | str:
@@ -57,10 +58,7 @@ def run_config(run: ConfigRun) -> ConfigResult | str:
     context = make_context(run.kind, run.domain_file, run.task_file)
 
     brfs_solver = algorithm_module(context, "brfs").Solver()
-    brfs_solver.task = context.task
-    brfs_solver.state_repository = context.state_repository
-    brfs_solver.axiom_evaluator = context.axiom_evaluator
-    brfs_solver.successor_generator = context.successor_generator
+    brfs_solver.environment = environment_of(context)
     brfs_solver.options.event_handler = algorithm_module(context, "brfs").DefaultEventHandler()
     if run.apply_limits:
         brfs_solver.options.search_budget = SearchBudget(MAX_NUM_STATES, timedelta(seconds=MAX_TIME))
@@ -79,7 +77,7 @@ def run_config(run: ConfigRun) -> ConfigResult | str:
         return f"status {SEARCH_STATUS_NAMES[result.status]} within {MAX_TIME}s/{MAX_NUM_STATES} states"
 
     config: ConfigResult = {"status": SEARCH_STATUS_NAMES[result.status]}
-    maximum_effective_width = handler.get_statistics().get_maximum_effective_width()
+    maximum_effective_width = handler.statistics().maximum_effective_width()
     if maximum_effective_width is not None:
         config["maximum_effective_width"] = maximum_effective_width
     plan = result.plan

@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_DATALOG_LIFTED_PROGRAM_HPP_
 #define TYR_DATALOG_LIFTED_PROGRAM_HPP_
@@ -34,17 +20,17 @@ class Program<LiftedTag>
 public:
     Program(formalism::ProgramView<LiftedTag> program, formalism::RepositoryPtr program_repository);
 
-    [[nodiscard]] auto get_program() const noexcept { return m_program; }
+    [[nodiscard]] auto program() const noexcept { return m_program; }
 
-    [[nodiscard]] const auto& get_program_repository() const noexcept { return *m_program_repository; }
+    [[nodiscard]] const auto& program_repository() const noexcept { return *m_program_repository; }
 
-    [[nodiscard]] const auto& get_domains() const noexcept { return m_analysis.domains; }
+    [[nodiscard]] const auto& domains() const noexcept { return m_analysis.domains; }
 
-    [[nodiscard]] const auto& get_strata() const noexcept { return m_strata; }
+    [[nodiscard]] const auto& strata() const noexcept { return m_strata; }
 
-    [[nodiscard]] const auto& get_listeners() const noexcept { return m_listeners; }
+    [[nodiscard]] const auto& listeners() const noexcept { return m_listeners; }
 
-    [[nodiscard]] const auto& get_const_program_workspace() const noexcept { return m_const_program_workspace; }
+    [[nodiscard]] const auto& const_program_workspace() const noexcept { return m_const_program_workspace; }
 
 private:
     friend struct ConstProgramWorkspace<LiftedTag>;

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #include "planning/parser.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/choice_effect_view.hpp"
@@ -37,7 +40,7 @@ std::size_t ground_choices(const std::string& family, const std::string& name, b
         return 0;
 
     auto count = std::size_t { 0 };
-    for (const auto action : ground->get_task().ground_actions())
+    for (const auto action : ground->task().ground_actions())
         for (const auto choice : action.choices())
         {
             ++count;
@@ -62,7 +65,7 @@ TEST(TyrTests, TaskGrounderGroundsNestedChoices)
 {
     auto parser = tyr::formalism::Parser(task_fixture(mixed_domain));
     const auto lifted = tyr::planning::Task<tyr::LiftedTag>::create(parser.parse_task(task_fixture(mixed_problem)));
-    const auto action = lifted->get_domain().get_domain().actions()[0];
+    const auto action = lifted->domain().domain().actions()[0];
     ASSERT_EQ(action.choices().size(), 1);
     const auto outcomes = action.choices()[0].outcomes();
     ASSERT_EQ(outcomes.size(), 2);
@@ -72,7 +75,7 @@ TEST(TyrTests, TaskGrounderGroundsNestedChoices)
     const auto execution_context = ygg::ExecutionContext::create(1);
     const auto ground = lifted->instantiate_ground_task(*execution_context).task;
     ASSERT_TRUE(ground);
-    const auto ground_actions = ground->get_task().ground_actions();
+    const auto ground_actions = ground->task().ground_actions();
     ASSERT_EQ(ground_actions.size(), 2);
     for (const auto ground_action : ground_actions)
     {

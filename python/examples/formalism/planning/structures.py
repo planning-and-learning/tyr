@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """Parse and traverse planning formalism structures.
 
@@ -89,15 +89,15 @@ def main() -> None:
 
     # 1. Domain: a domain can be shared among arbitrarily many downstream tasks.
 
-    planning_domain = parser.get_domain()
-    formalism_domain = planning_domain.get_domain()
+    planning_domain = parser.domain()
+    formalism_domain = planning_domain.domain()
 
     print_domain(formalism_domain)
 
     # 2. Task: a task is expected to be defined over the previously parsed domain.
 
     planning_task = parser.parse_task(str(task_filepath), parser_options)
-    formalism_task = planning_task.get_task()
+    formalism_task = planning_task.task()
 
     # Ensure that the task is defined over the given input domain
     if formalism_task.domain() != formalism_domain:

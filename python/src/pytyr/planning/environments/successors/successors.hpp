@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PYTHON_PLANNING_ENVIRONMENTS_SUCCESSORS_SUCCESSORS_HPP_
 #define TYR_PYTHON_PLANNING_ENVIRONMENTS_SUCCESSORS_SUCCESSORS_HPP_
@@ -26,12 +12,14 @@
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/function.h>
 #include <nanobind/stl/optional.h>
+#include <nanobind/stl/shared_ptr.h>
 #include <nanobind/stl/vector.h>
 #include <optional>
 #include <span>
 #include <tyr/planning/axioms/axiom_evaluator.hpp>
 #include <tyr/planning/declarations.hpp>
 #include <tyr/planning/environments/general/successors/successor_view.hpp>
+#include <tyr/planning/environments/successors/environment.hpp>
 #include <tyr/planning/environments/successors/successor_view.hpp>
 #include <tyr/planning/environments/successors/successors.hpp>
 #include <tyr/planning/nodes/node_view.hpp>
@@ -82,7 +70,11 @@ void bind_environment_successors(nb::module_& m)
         urd::python::bind_record<Distribution<Kind>, Repository>(m);
         urd::python::bind_record_views<Distribution<Kind>, Repository>(m);
     }
-    urd::python::bind_record<Successor<E, Kind>, Repository>(m);
+    // The successor record's index, record and views; its builder is the successor's (NatureSuccessorBuilder, bound as
+    // SuccessorBuilder below: it carries its state repository).
+    urd::python::bind_index<Successor<E, Kind>>(m);
+    urd::python::bind_data<Successor<E, Kind>>(m);
+    urd::python::bind_view<urd::index_view<Successor<E, Kind>, Repository>>(m);
     urd::python::bind_record_views<Successor<E, Kind>, Repository>(m);
     urd::python::bind_view<OwnedSuccessorBuilderView<E, Kind>>(m);
     urd::python::bind_view<OwnedSuccessorRecordView<E, Kind>>(m);
@@ -90,164 +82,82 @@ void bind_environment_successors(nb::module_& m)
 }
 
 /// An environment in which nature acts (the submodules `nondeterministic`, `probabilistic` and `general` of a task
-/// kind's module), its functions and records: a successor is its label and its outcomes (in the general one its
-/// distributions of them), their states neither closed under the axioms nor registered (register_outcomes is its axiom
-/// step).
+/// kind's module), its records and the environment: a successor is its label and its outcomes (in the general one its
+/// distributions of them), their states neither closed under the axioms nor registered.
 template<NatureEnvironment E, TaskKind Kind>
 void bind_nature_environment(nb::module_& m)
 {
     using namespace nb::literals;
-    using T = SuccessorGenerator<Kind>;
+    using S = SuccessorBuilder<E, Kind>;
+    using Env = Environment<E, Kind>;
 
     bind_environment_successors<E, Kind>(m);
 
-    // A successor: owned (its outcome states builders of the node's repository), or borrowed during for_each_successor's
-    // callback (valid only there).
-    const auto owned = [](const NodeBuilderView<Kind>& node, SuccessorBuilder<E, Kind> successor)
-    { return OwnedSuccessorBuilderView<E, Kind>(std::move(successor), &node.context()); };
+    nb::class_<S>(m, "SuccessorBuilder")
+        .def(
+            "view",
+            [](const S& self) { return SuccessorBuilderView<E, Kind>(&self.builder, &self.repository()); },
+            nb::keep_alive<0, 1>(),
+            "Its record's builder read through its state repository: its label and its outcomes.");
 
-    m.def(
-        "require",
-        [](const T& generator) { tyr::planning::require_environment<E>(generator); },
-        "generator"_a,
-        "Raises ValueError unless this environment gives the generator's task its exact successors.");
-    m.def(
-        "get_successors",
-        [](T& generator, StateRepository<Kind>& repository, AxiomEvaluator<Kind>& axiom_evaluator, const NodeBuilderView<Kind>& node, bool intern)
-        { return tyr::planning::get_successors<E>(generator, repository, axiom_evaluator, node, intern); },
-        "generator"_a,
-        "repository"_a,
-        "axiom_evaluator"_a,
-        "node"_a,
-        "intern"_a = true);
-    m.def(
-        "for_each_successor",
-        [](T& generator,
-           const NodeBuilderView<Kind>& node,
-           const nb::typed<nb::callable, bool(TransitionLabel<Kind>, SuccessorBuilderView<E, Kind>)>& callback,
-           std::optional<formalism::ActionView<LiftedTag>> action,
-           const std::optional<nb::typed<nb::callable, bool(ActionBindingView<Kind>)>>& accept,
-           const std::optional<nb::typed<nb::callable, std::vector<std::size_t>(std::vector<TransitionLabel<Kind>>)>>& arrange,
-           const std::optional<nb::typed<nb::callable, bool()>>& stop)
-        {
-            return tyr::planning::for_each_successor<E>(
-                generator,
-                node,
-                [&](const TransitionLabel<Kind>& transition, SuccessorBuilder<E, Kind>& successor)
-                { return nb::cast<bool>(callback(transition, urd::resolve(std::as_const(successor), node.context()))); },
-                options_of<Kind>(action, accept, arrange, stop));
-        },
-        "generator"_a,
-        "node"_a,
-        "callback"_a,
-        "action"_a = nb::none(),
-        "accept"_a = nb::none(),
-        "arrange"_a = nb::none(),
-        "stop"_a = nb::none());
-    // One known transition, without enumerating the node. Each gives the successor whether or not the transition can
-    // happen: one that cannot has nothing to pick from.
-    m.def(
-        "generate_successor",
-        [owned](T& generator, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>& transition)
-        {
-            auto successor = SuccessorBuilder<E, Kind>();
-            tyr::planning::generate_successor<E>(generator, node, transition, successor);
-            return owned(node, std::move(successor));
-        },
-        "generator"_a,
-        "node"_a,
-        "transition"_a);
-    m.def(
-        "generate_successor",
-        [owned](T& generator, const NodeBuilderView<Kind>& node, formalism::ActionRowView binding)
-        {
-            auto successor = SuccessorBuilder<E, Kind>();
-            generator.template generate_successor<E>(node, binding, successor);
-            return owned(node, std::move(successor));
-        },
-        "generator"_a,
-        "node"_a,
-        "binding"_a);
-    m.def(
-        "generate_successor",
-        [owned](T& generator, const NodeBuilderView<Kind>& node, formalism::ActionRowBuilderView binding)
-        {
-            auto successor = SuccessorBuilder<E, Kind>();
-            generator.template generate_successor<E>(node, binding, successor);
-            return owned(node, std::move(successor));
-        },
-        "generator"_a,
-        "node"_a,
-        "binding"_a);
-    m.def(
-        "generate_end_successor",
-        [owned](T& generator, const NodeBuilderView<Kind>& node, std::uint32_t open)
-        {
-            auto successor = SuccessorBuilder<E, Kind>();
-            generator.template generate_end_successor<E>(node, open, successor);
-            return owned(node, std::move(successor));
-        },
-        "generator"_a,
-        "node"_a,
-        "open"_a);
-    m.def(
-        "generate_timed_literal_successor",
-        [owned](T& generator, const NodeBuilderView<Kind>& node)
-        {
-            auto successor = SuccessorBuilder<E, Kind>();
-            generator.template generate_timed_literal_successor<E>(node, successor);
-            return owned(node, std::move(successor));
-        },
-        "generator"_a,
-        "node"_a);
-    // The three steps. A successor from Python is read through a view, so each step gives a copy: the lookup's has the index
-    // and the derived atoms of each outcome state that is registered already; the axiom step's has the others closed under
-    // the axioms (None where every outcome failed: the transition is not applicable); registering's has them registered.
-    m.def(
-        "find_outcomes",
-        [](StateRepository<Kind>& repository, const SuccessorBuilderView<E, Kind>& successor)
-        {
-            auto found = urd::clone(successor).release();
-            tyr::planning::find_outcomes(repository, found);
-            return OwnedSuccessorBuilderView<E, Kind>(std::move(found), &repository);
-        },
-        "repository"_a,
-        "successor"_a);
-    m.def(
-        "extend_outcomes",
-        [](T& generator,
-           AxiomEvaluator<Kind>& axiom_evaluator,
-           const SuccessorBuilderView<E, Kind>& successor) -> std::optional<OwnedSuccessorBuilderView<E, Kind>>
-        {
-            auto extended = urd::clone(successor).release();
-            if (!tyr::planning::extend_outcomes(generator, successor.context(), axiom_evaluator, extended))
-                return std::nullopt;
-            return OwnedSuccessorBuilderView<E, Kind>(std::move(extended), &successor.context());
-        },
-        "generator"_a,
-        "axiom_evaluator"_a,
-        "successor"_a);
-    m.def(
-        "register_outcomes",
-        [](StateRepository<Kind>& repository, const SuccessorBuilderView<E, Kind>& successor)
-        {
-            auto registered = urd::clone(successor).release();
-            tyr::planning::register_outcomes(repository, registered);
-            return OwnedSuccessorBuilderView<E, Kind>(std::move(registered), &repository);
-        },
-        "repository"_a,
-        "successor"_a);
-    m.def(
-        "intern_label",
-        [](StateRepository<Kind>& repository, const SuccessorBuilderView<E, Kind>& successor)
-        {
-            auto interned = urd::clone(successor).release();
-            auto builder = formalism::Builder {};
-            tyr::planning::intern_label(repository, builder, interned);
-            return OwnedSuccessorBuilderView<E, Kind>(std::move(interned), &repository);
-        },
-        "repository"_a,
-        "successor"_a);
+    nb::class_<Env>(m, "Environment")
+        .def(nb::init<SuccessorGeneratorPtr<Kind>, StateRepositoryPtr<Kind>, AxiomEvaluatorPtr<Kind>>(),
+             "successor_generator"_a,
+             "state_repository"_a,
+             "axiom_evaluator"_a,
+             "Raises ValueError unless the environment gives the task its exact successors.")
+        .def("successor_generator", &Env::successor_generator)
+        .def("state_repository", &Env::state_repository)
+        .def("axiom_evaluator", &Env::axiom_evaluator)
+        .def(
+            "successors",
+            [](Env& self, const NodeForm<Kind>& node, bool intern) { return self.successors(urd::unpacked(node), intern); },
+            "node"_a,
+            "intern"_a = true,
+            "Every step at once: the successors of the transitions that can happen, their states closed under the axioms; "
+            "registered and their labels interned unless `intern` is False.")
+        .def(
+            "for_each_successor",
+            [](Env& self,
+               const NodeForm<Kind>& node,
+               const nb::typed<nb::callable, std::optional<bool>(S&)>& visit,
+               std::optional<formalism::ActionView<LiftedTag>> action,
+               const std::optional<nb::typed<nb::callable, bool(ActionBindingView<Kind>)>>& accept,
+               const std::optional<nb::typed<nb::callable, std::vector<std::size_t>(std::vector<TransitionLabel<Kind>>)>>& arrange,
+               const std::optional<nb::typed<nb::callable, bool()>>& stop)
+            {
+                return self.for_each_successor(
+                    urd::unpacked(node),
+                    [&](S& successor)
+                    {
+                        // Kept alive with the environment (its services), which a value read from it, kept past the call, needs.
+                        const auto result = visit(nb::cast(&successor, nb::rv_policy::reference_internal, nb::find(&self)));
+                        return result.is_none() || nb::cast<bool>(result);
+                    },
+                    options_of<Kind>(action, accept, arrange, stop));
+            },
+            "node"_a,
+            "visit"_a,
+            "action"_a = nb::none(),
+            "accept"_a = nb::none(),
+            "arrange"_a = nb::none(),
+            "stop"_a = nb::none(),
+            "Calls `visit` with each successor (the enumeration's builder, reused: valid during the call). A `visit` that "
+            "returns None continues; one that returns False stops.")
+        .def(
+            "successor",
+            [](Env& self, const NodeForm<Kind>& node, const TransitionLabel<Kind>& transition) { return self.successor(urd::unpacked(node), transition); },
+            "node"_a,
+            "transition"_a,
+            nb::keep_alive<0, 1>())
+        .def(
+            "successor",
+            [](Env& self, const NodeForm<Kind>& node, const TransitionChildView<Kind>& transition) { return self.successor(urd::unpacked(node), transition); },
+            "node"_a,
+            "transition"_a,
+            nb::keep_alive<0, 1>(),
+            "The successor of one known transition, without enumerating the node: one that cannot happen has nothing to pick "
+            "from.");
 }
 
 }  // namespace tyr::planning

@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "benchmark_successors.hpp"
 #include "common.hpp"
@@ -25,7 +11,6 @@
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_concepts.hpp"
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
-#include "tyr/planning/nodes/nodes.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -86,7 +71,6 @@ void run(benchmark::State& state, const BenchmarkCase& benchmark_case)
 try
 {
     // The scratch rows bindings are interned through, reused across iterations.
-    auto builder = tyr::formalism::Builder {};
     auto execution_context = ygg::ExecutionContext::create(1);
     auto& prepared = *benchmark_case.prepared;
     if (!prepared.task)
@@ -95,7 +79,7 @@ try
 #if defined(__GLIBC__)
         const auto before = allocated_bytes();
 #endif
-        prepared.generator = std::make_shared<tyr::planning::SuccessorGenerator<LiftedTag>>(prepared.task, execution_context);
+        prepared.generator = tyr::planning::SuccessorGenerator<LiftedTag>::create(prepared.task, execution_context);
 #if defined(__GLIBC__)
         prepared.generator_bytes = allocated_bytes() - before;
 #endif
@@ -108,12 +92,12 @@ try
     state.counters["generator_glibc_bytes"] = static_cast<double>(prepared.generator_bytes);
     state.counters["worker_glibc_bytes"] = static_cast<double>(allocated_bytes() - before_worker);
 #endif
-    auto evaluator = std::make_shared<tyr::planning::AxiomEvaluator<LiftedTag>>(prepared.task, execution_context);
+    auto evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(prepared.task, execution_context);
     auto repository = tyr::planning::StateRepository<LiftedTag>::create(prepared.task);
-    const auto node = tyr::planning::get_initial_node(*repository, *evaluator);
+    const auto node = repository->initial_node(*evaluator);
     auto expected_bindings = urd::Store<urd::sequence<tyr::formalism::ActionRowView>> {};
-    tyr::benchmarks::interned_bindings(*generator, builder, node, {}, expected_bindings);
-    const auto schemas = prepared.task->get_task().domain().actions();
+    tyr::benchmarks::interned_bindings(*generator, node, {}, expected_bindings);
+    const auto schemas = prepared.task->task().domain().actions();
     const auto selected =
         std::ranges::find_if(schemas,
                              [&](auto schema) { return std::ranges::any_of(expected_bindings, [&](auto binding) { return binding.relation() == schema; }); });
@@ -136,7 +120,7 @@ try
     {
         if constexpr (operation == Operation::CONSTRUCTION)
         {
-            auto result = std::make_shared<tyr::planning::SuccessorGenerator<LiftedTag>>(prepared.task, execution_context);
+            auto result = tyr::planning::SuccessorGenerator<LiftedTag>::create(prepared.task, execution_context);
             benchmark::DoNotOptimize(result);
         }
         else if constexpr (operation == Operation::WORKER)
@@ -146,19 +130,19 @@ try
         }
         else if constexpr (operation == Operation::SCHEMA_BINDINGS)
         {
-            tyr::benchmarks::interned_bindings(*generator, builder, node, { .action = schema }, bindings);
+            tyr::benchmarks::interned_bindings(*generator, node, { .action = schema, .accept = {}, .stop = {} }, bindings);
         }
         else if constexpr (operation == Operation::SCHEMA_SUCCESSORS)
         {
-            tyr::benchmarks::labeled_successors(*generator, builder, node, { .action = schema }, *repository, *evaluator, successors);
+            tyr::benchmarks::labeled_successors(*generator, node, { .action = schema, .accept = {}, .stop = {} }, *repository, *evaluator, successors);
         }
         else if constexpr (operation == Operation::ALL_SUCCESSORS)
         {
-            tyr::benchmarks::labeled_successors(*generator, builder, node, {}, *repository, *evaluator, successors);
+            tyr::benchmarks::labeled_successors(*generator, node, {}, *repository, *evaluator, successors);
         }
         else
         {
-            tyr::benchmarks::interned_bindings(*generator, builder, node, {}, bindings);
+            tyr::benchmarks::interned_bindings(*generator, node, {}, bindings);
             if constexpr (operation != Operation::ALL_BINDINGS)
                 erase_if(bindings, reject_binding);
             if constexpr (operation == Operation::FILTER_SUCCESSORS)
@@ -167,7 +151,7 @@ try
                 for (const auto binding : bindings)
                 {
                     auto& labeled = successors.emplace_back();
-                    urd::store(labeled.label, binding.index());
+                    urd::store(labeled.label, tyr::benchmarks::transition_of(*repository, binding));
                     urd::builder_of(labeled.node, repository->builders()) =
                         tyr::benchmarks::registered_successor(*generator, node, binding, *repository, *evaluator);
                 }
@@ -190,8 +174,8 @@ try
     if constexpr (operation == Operation::FILTER_SUCCESSORS || operation == Operation::SCHEMA_SUCCESSORS)
     {
         auto expected = tyr::planning::LabeledNodeList<LiftedTag> {};
-        tyr::benchmarks::labeled_successors(*generator, builder, node, {}, *repository, *evaluator, expected);
-        erase_if(expected, [&](const auto& successor) { return reject_binding(urd::resolve(successor, *repository).label()); });
+        tyr::benchmarks::labeled_successors(*generator, node, {}, *repository, *evaluator, expected);
+        erase_if(expected, [&](const auto& successor) { return reject_binding(tyr::benchmarks::label_binding(urd::resolve(successor, *repository).label())); });
         const auto by_label = [](const auto& lhs, const auto& rhs) { return lhs.label < rhs.label; };
         std::ranges::sort(expected, by_label);
         std::ranges::sort(successors, by_label);

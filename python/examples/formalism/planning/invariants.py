@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """Synthesize and inspect invariants from a planning domain.
 
@@ -152,7 +152,7 @@ def main() -> None:
     parser_options = ParserOptions()
     parser = Parser(str(domain_filepath), parser_options)
 
-    planning_domain = parser.get_domain()
+    planning_domain = parser.domain()
 
     # 1. Synthesize invariants from the planning domain. They are interned into the domain's repository, so this comes
     #    before parsing tasks of the domain.
@@ -164,14 +164,14 @@ def main() -> None:
 
     # 2. Parse the task and inspect the variable domains.
     task = parser.parse_task(str(task_filepath), parser_options)
-    task_variable_domains = task.get_variable_domains()
+    task_variable_domains = task.variable_domains()
 
     print("\nTask variable domains:")
     print(task_variable_domains)
 
     # 3. Build invariant match data by substituting all candidate objects
     #    for the rigid variables, constrained by task_variable_domains.
-    all_object_indices = {obj.index() for obj in task.get_task().objects()}
+    all_object_indices = {obj.index() for obj in task.task().objects()}
 
     invariant_match_data = build_invariant_match_data(
         invariants[:1],  # Use only the first invariant for demonstration purposes.
@@ -187,7 +187,7 @@ def main() -> None:
     matcher = InvariantMatcher(invariant_match_data)
 
     # 5. Apply the matcher on all initial fluent atoms.
-    init_atoms = task.get_task().fluent_atoms()
+    init_atoms = task.task().fluent_atoms()
 
     query_workspace = InvariantQueryWorkspace()
     query_result = InvariantQueryResult()

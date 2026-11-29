@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/formalism/planning/invariants/synthesis.hpp"
 
@@ -198,10 +184,10 @@ void check_suite(const std::filesystem::path& fixture)
 
         auto parser =
             make_test_parser(ygg::common::resolve_path(std::filesystem::path(BENCHMARKS_DIR), ygg::common::as_string(case_object, "domain_file", "case")));
-        const auto domain = parser.get_domain();
-        const auto actual = tyr::formalism::invariant::synthesize_invariants(domain.get_domain(), *domain.get_repository());
+        const auto domain = parser.domain();
+        const auto actual = tyr::formalism::invariant::synthesize_invariants(domain.domain(), *domain.repository());
         // Synthesizing again finds the interned invariants.
-        EXPECT_EQ(tyr::formalism::invariant::synthesize_invariants(domain.get_domain(), *domain.get_repository()), actual);
+        EXPECT_EQ(tyr::formalism::invariant::synthesize_invariants(domain.domain(), *domain.repository()), actual);
 
         expect_invariant_sets_equal(actual, parse_invariant_texts(case_object, "invariants"));
     }
@@ -227,9 +213,9 @@ void check_orders(const std::filesystem::path& fixture)
 
         auto parser =
             make_test_parser(ygg::common::resolve_path(std::filesystem::path(BENCHMARKS_DIR), ygg::common::as_string(case_object, "domain_file", "case")));
-        const auto domain = parser.get_domain();
-        auto& repository = *domain.get_repository();
-        const auto invariants = invariant::synthesize_invariants(domain.get_domain(), repository);
+        const auto domain = parser.domain();
+        auto& repository = *domain.repository();
+        const auto invariants = invariant::synthesize_invariants(domain.domain(), repository);
 
         const auto& orders = ygg::common::as_object(case_object, "orders", "case");
         for (const auto& [key, criterion] : criteria)

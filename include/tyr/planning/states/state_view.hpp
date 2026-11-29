@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_STATES_STATE_VIEW_HPP_
 #define TYR_PLANNING_STATES_STATE_VIEW_HPP_
@@ -93,13 +79,13 @@ public:
 
     [[nodiscard]] auto temporal_storage() const noexcept { return self().template member<&urd::record_of<V>::temporal_storage>(); }
 
-    [[nodiscard]] const auto& formalism_repository() const noexcept { return self().context().get_task()->get_repository(); }
+    [[nodiscard]] const auto& formalism_repository() const noexcept { return self().context().task()->repository(); }
 
     [[nodiscard]] bool test(urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>> index) const
-    { return self().context().get_task()->get_static_state().test(index); }
+    { return self().context().task()->static_state().test(index); }
 
     [[nodiscard]] ygg::float_t value(urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::StaticTag>> index) const
-    { return self().context().get_task()->get_static_state().get(index); }
+    { return self().context().task()->static_state().get(index); }
 
     [[nodiscard]] ::tyr::formalism::FDRValue value(urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>> index) const
     { return fact_storage().get(index); }
@@ -114,7 +100,7 @@ public:
 
     [[nodiscard]] bool test(::tyr::formalism::AtomView<::tyr::GroundTag, ::tyr::formalism::FluentTag> view) const
     {
-        const auto fact = std::as_const(*self().context().get_task()->get_fdr_context()).get_fact(view);
+        const auto fact = std::as_const(*self().context().task()->fdr_context()).fact(view);
         return fact && value(fact->variable().index()) == fact->value();
     }
 
@@ -136,7 +122,7 @@ public:
     [[nodiscard]] auto atom_indices() const noexcept
     {
         if constexpr (std::same_as<F, ::tyr::formalism::StaticTag>)
-            return self().context().get_task()->get_static_state().get_atoms();
+            return self().context().task()->static_state().atoms();
         else if constexpr (std::same_as<F, ::tyr::formalism::FluentTag>)
             return fact_storage().atoms();
         else if constexpr (std::same_as<F, ::tyr::formalism::DerivedTag>)
@@ -150,7 +136,7 @@ public:
     [[nodiscard]] auto fterm_index_values() const noexcept
     {
         if constexpr (std::same_as<F, ::tyr::formalism::StaticTag>)
-            return self().context().get_task()->get_static_state().get_fterm_index_values();
+            return self().context().task()->static_state().fterm_index_values();
         else if constexpr (std::same_as<F, ::tyr::formalism::FluentTag>)
             return numeric_storage().fterm_values();
         else

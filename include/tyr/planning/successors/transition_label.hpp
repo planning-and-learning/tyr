@@ -1,30 +1,20 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_SUCCESSORS_TRANSITION_LABEL_HPP_
 #define TYR_PLANNING_SUCCESSORS_TRANSITION_LABEL_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
 
 #include <cstdint>
+#include <fmt/format.h>
 #include <optional>
+#include <stdexcept>
+#include <yggdrasil/formatting/without_format_spec.hpp>
 
 namespace tyr::planning
 {
@@ -40,11 +30,23 @@ struct TransitionLabel
     std::uint32_t open = 0;
 };
 
-/// `binding` interned into the task's repository, after validating its schema, objects and arity (invalid_argument
-/// otherwise): a label a caller keeps (a ground binding is its ground action's row, interned already).
+/// The action binding `transition` applies or starts (std::invalid_argument for a transition of another kind: an end and
+/// timed initial literals have none).
 template<TaskKind Kind>
-formalism::ActionRowView intern_action_binding(SuccessorGenerator<Kind>& generator, formalism::Builder& builder, ActionBindingView<Kind> binding);
+const ActionBindingView<Kind>& binding_of(const TransitionLabel<Kind>& transition)
+{
+    if (!transition.binding.has_value())
+        throw std::invalid_argument("transition: only an application and a start have an action binding (an end and timed initial literals have none).");
+    return *transition.binding;
+}
 
 }
+
+/// A transition written: its kind, and the action binding it applies, starts or ends (none for timed initial literals).
+template<tyr::TaskKind Kind>
+struct fmt::formatter<tyr::planning::TransitionLabel<Kind>, char> : ygg::without_format_spec
+{
+    fmt::format_context::iterator format(const tyr::planning::TransitionLabel<Kind>& value, fmt::format_context& ctx) const;
+};
 
 #endif

@@ -119,11 +119,9 @@ add_library(
     planning/successors/applicability_lifted.cpp
     planning/successors/action_executor.cpp
     planning/tasks/task.cpp
-    planning/successors/transition_label.cpp
     planning/nodes/nodes.cpp
     planning/environments/successors/successors.cpp
     planning/environments/deterministic/successors/successors.cpp
-    planning/environments/deterministic/nodes/nodes.cpp
     planning/environments/deterministic/plans/plans.cpp
     planning/tasks/task_utils.cpp
 )

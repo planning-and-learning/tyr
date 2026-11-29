@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_DATALOG_RULE_EVALUATION_HPP_
 #define TYR_DATALOG_RULE_EVALUATION_HPP_
@@ -162,8 +148,7 @@ void reduce_predicate_head_updates(PredicateHeadUpdateFamily<Kind>& head_update_
                     const auto* delta_annotation = delta_annotations.find(head);
                     if (contains(fact_sets, head))
                     {
-                        assert((!delta_annotation || get_cost(*delta_annotation) >= annotations.fetch_cost(head))
-                               && "A committed predicate label must be final.");
+                        assert((!delta_annotation || cost(*delta_annotation) >= annotations.fetch_cost(head)) && "A committed predicate label must be final.");
                         continue;
                     }
 
@@ -227,12 +212,12 @@ struct EvaluationState
 };
 
 template<TaskKind Kind, typename CP>
-Cost get_rule_credit(const CP& policy, RuleInstance<Kind>& instance)
+Cost rule_credit(const CP& policy, RuleInstance<Kind>& instance)
 {
     if constexpr (std::same_as<std::remove_cvref_t<CP>, RuleCostPolicy>)
         return static_cast<Cost>(0);
     else
-        return policy.get_cost(instance);
+        return policy.cost(instance);
 }
 
 /// The cost of the instance's body atoms, where they all have one and its numeric constraints hold on the facts.
@@ -242,7 +227,7 @@ evaluate_annotated_rule(RuleInstance<Kind>& instance, const AP&, const RuleEvalu
 {
     using Aggregation = typename AP::Aggregation;
     const auto aggregate = Aggregation {};
-    auto state = EvaluationState { Aggregation::identity(), static_cast<Cost>(instance.get_rule().cost()) };
+    auto state = EvaluationState { Aggregation::identity(), static_cast<Cost>(instance.rule().cost()) };
 
     if (!can_continue(state.support_cost, state.raw_edge))
         return std::nullopt;
@@ -251,7 +236,7 @@ evaluate_annotated_rule(RuleInstance<Kind>& instance, const AP&, const RuleEvalu
     boost::mp11::mp_for_each<MutableTags>(
         [&]<typename F>(F)
         {
-            for (const auto literal : instance.get_body().template literals<F>())
+            for (const auto literal : instance.body().template literals<F>())
             {
                 if (!supported)
                     return;
@@ -260,20 +245,20 @@ evaluate_annotated_rule(RuleInstance<Kind>& instance, const AP&, const RuleEvalu
 
                 const auto binding = instance.resolve(literal.atom()).index();
                 const auto* annotation = input.predicate_annotations().find(binding);
-                if (!annotation || get_cost(*annotation) == std::numeric_limits<Cost>::max())
+                if (!annotation || cost(*annotation) == std::numeric_limits<Cost>::max())
                 {
                     supported = false;
                     return;
                 }
 
-                state.support_cost = aggregate(state.support_cost, get_cost(*annotation));
+                state.support_cost = aggregate(state.support_cost, cost(*annotation));
                 supported = can_continue(state.support_cost, state.raw_edge);
             }
         });
     if (!supported)
         return std::nullopt;
 
-    for (const auto constraint : instance.get_body().numeric_constraints())
+    for (const auto constraint : instance.body().numeric_constraints())
         if (!evaluate(instance.resolve(constraint), input.fact_sets()))
             return std::nullopt;
 
@@ -295,7 +280,7 @@ evaluate_rule_priority(RuleInstance<Kind>& instance, const AP& annotation_policy
         const auto state = rule_evaluation_detail::evaluate_annotated_rule(instance, annotation_policy, input, rule_evaluation_detail::AlwaysContinue {});
         if (!state)
             return std::nullopt;
-        return state->support_cost + reduce_cost(state->raw_edge, rule_evaluation_detail::get_rule_credit(cost_policy, instance));
+        return state->support_cost + reduce_cost(state->raw_edge, rule_evaluation_detail::rule_credit(cost_policy, instance));
     }
 }
 
@@ -316,7 +301,7 @@ std::optional<PredicateCandidate> evaluate_predicate_candidate(RuleInstance<Kind
         if (!state)
             return std::nullopt;
 
-        const auto cost = state->support_cost + reduce_cost(state->raw_edge, rule_evaluation_detail::get_rule_credit(cost_policy, instance));
+        const auto cost = state->support_cost + reduce_cost(state->raw_edge, rule_evaluation_detail::rule_credit(cost_policy, instance));
         return PredicateCandidate { cost, cost };
     }
 }
@@ -514,13 +499,13 @@ RuleUpdateResult fire_propositional_update(const Heads& heads,
     }
     else
     {
-        const auto edge = static_cast<Cost>(input.rule_instance.get_rule().cost());
+        const auto edge = static_cast<Cost>(input.rule_instance.rule().cost());
         auto pruned = false;
         if constexpr (!AP::records_propositional_achievers && std::same_as<CP, RuleCostPolicy>)
             pruned = support + edge >= best_head_cost(heads, input.evaluation, delta_annotations);
         if (pruned)
             return apply_propositional_candidate(heads, input, head_updates, delta_annotations, std::nullopt, true, std::nullopt);
-        const auto cost = support + reduce_cost(edge, rule_evaluation_detail::get_rule_credit(*input.cost_policy, input.rule_instance));
+        const auto cost = support + reduce_cost(edge, rule_evaluation_detail::rule_credit(*input.cost_policy, input.rule_instance));
         return apply_propositional_candidate(heads, input, head_updates, delta_annotations, PredicateCandidate { cost, cost }, false, std::nullopt);
     }
 }

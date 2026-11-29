@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """Regenerate the iw search-statistics fixture (ground + lifted).
 
@@ -30,6 +30,7 @@ from tests.support.generators.planning.algorithms.fixture_generation import (
     TaskKind,
     algorithm_module,
     counters_of,
+    environment_of,
     generate_main,
     make_context,
     plan_of,
@@ -45,11 +46,11 @@ CONFIGS: list[ConfigSpec] = [(None, None)]
 
 
 class _IwStatistics(Protocol):
-    def get_solution_arity(self) -> int | None: ...
+    def solution_arity(self) -> int | None: ...
 
 
 class _IwEventHandler(Protocol):
-    def get_statistics(self) -> _IwStatistics: ...
+    def statistics(self) -> _IwStatistics: ...
 
 
 def run_config(run: ConfigRun) -> ConfigResult | str:
@@ -57,10 +58,7 @@ def run_config(run: ConfigRun) -> ConfigResult | str:
     context = make_context(run.kind, run.domain_file, run.task_file)
 
     brfs_solver = algorithm_module(context, "brfs").Solver()
-    brfs_solver.task = context.task
-    brfs_solver.state_repository = context.state_repository
-    brfs_solver.axiom_evaluator = context.axiom_evaluator
-    brfs_solver.successor_generator = context.successor_generator
+    brfs_solver.environment = environment_of(context)
     brfs_solver.options.event_handler = algorithm_module(context, "brfs").DefaultEventHandler()
 
     handler = cast("_IwEventHandler", algorithm_module(context, "iw").DefaultEventHandler())
@@ -78,7 +76,7 @@ def run_config(run: ConfigRun) -> ConfigResult | str:
     plan = result.plan
     if plan is not None:
         config["plan"] = plan_of(plan)
-    solution_arity = handler.get_statistics().get_solution_arity()
+    solution_arity = handler.statistics().solution_arity()
     if solution_arity is not None:
         config["solution_arity"] = solution_arity
     config.update(counters_of(result.statistics))

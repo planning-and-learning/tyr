@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 """Planning: tasks, states and the search algorithms."""
 
 # Import all classes for better IDE support
@@ -20,6 +20,7 @@ from pytyr._pytyr.planning import (
     TemporalRole as TemporalRole,
     TemporalRoleKind as TemporalRoleKind,
     TransitionData as TransitionData,
+    TransitionIndex as TransitionIndex,
     TransitionKind as TransitionKind,
     WorkerIndex as WorkerIndex,
 )

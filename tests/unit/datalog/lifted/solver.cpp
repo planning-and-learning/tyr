@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/datalog/solver.hpp"
 
@@ -70,13 +56,13 @@ TEST(TyrDatalogLiftedBottomUpTest, PreparedContextMatchesOrdinaryContextAfterWor
     const auto expected_atoms = collect_atoms_by_predicate(workspace);
     const auto* expected_annotation = workspace.annotations.find(fixture.goal.index());
     ASSERT_NE(expected_annotation, nullptr);
-    const auto expected_cost = tyr::datalog::get_cost(*expected_annotation);
+    const auto expected_cost = tyr::datalog::cost(*expected_annotation);
 
     const auto insert_inputs = [&]
     {
-        for (const auto atom : fixture.program.get_program().atoms<tyr::formalism::FluentTag>())
+        for (const auto atom : fixture.program.program().atoms<tyr::formalism::FluentTag>())
             tyr::datalog::insert(workspace.facts.fact_sets, atom.row().index());
-        for (const auto fterm_value : fixture.program.get_program().fterm_values<tyr::formalism::FluentTag>())
+        for (const auto fterm_value : fixture.program.program().fterm_values<tyr::formalism::FluentTag>())
             tyr::datalog::insert(workspace.facts.fact_sets.get<tyr::formalism::FluentTag>(),
                                  fterm_value.fterm().row().index(),
                                  ygg::ClosedInterval<ygg::float_t>(fterm_value.value(), fterm_value.value()));
@@ -92,7 +78,7 @@ TEST(TyrDatalogLiftedBottomUpTest, PreparedContextMatchesOrdinaryContextAfterWor
         EXPECT_EQ(collect_atoms_by_predicate(workspace), expected_atoms);
         const auto* annotation = workspace.annotations.find(fixture.goal.index());
         ASSERT_NE(annotation, nullptr);
-        EXPECT_EQ(tyr::datalog::get_cost(*annotation), expected_cost);
+        EXPECT_EQ(tyr::datalog::cost(*annotation), expected_cost);
 
         // LM-cut also rebuilds a context with new facts without resetting its repository.
         workspace.facts.reset();
@@ -102,7 +88,7 @@ TEST(TyrDatalogLiftedBottomUpTest, PreparedContextMatchesOrdinaryContextAfterWor
         EXPECT_EQ(collect_atoms_by_predicate(workspace), expected_atoms);
         annotation = workspace.annotations.find(fixture.goal.index());
         ASSERT_NE(annotation, nullptr);
-        EXPECT_EQ(tyr::datalog::get_cost(*annotation), expected_cost);
+        EXPECT_EQ(tyr::datalog::cost(*annotation), expected_cost);
     }
 }
 
@@ -110,7 +96,7 @@ TEST(TyrDatalogLiftedBottomUpTest, PreparedBindingSurvivesNestedGrounding)
 {
     auto fixture = make_lifted_predicate_program();
     auto builder = tyr::formalism::Builder {};
-    const auto program = fixture.program.get_program();
+    const auto program = fixture.program.program();
     const auto atom = program.rules()[0].body().literals<tyr::formalism::FluentTag>()[0].atom();
     const auto objects = program.objects();
     ASSERT_EQ(objects.size(), 2);
@@ -178,18 +164,18 @@ TEST_P(BottomUpFixtureTest, InitialStateAtomsMatchFixture)
         {
             if (config == "axiom_evaluator")
             {
-                const auto program = tyr::planning::AxiomEvaluatorProgram<tyr::LiftedTag>(task->get_formalism_task());
-                return solve_program(program.get_datalog_program());
+                const auto program = tyr::planning::AxiomEvaluatorProgram<tyr::LiftedTag>(task->formalism_task());
+                return solve_program(program.datalog_program());
             }
 
             if (config == "applicable_action")
             {
-                const auto action_program = tyr::planning::ApplicableActionProgram(task->get_formalism_task());
-                auto action_workspace = tyr::datalog::ProgramWorkspace<LiftedTag>(action_program.get_datalog_program());
+                const auto action_program = tyr::planning::ApplicableActionProgram(task->formalism_task());
+                auto action_workspace = tyr::datalog::ProgramWorkspace<LiftedTag>(action_program.datalog_program());
                 if (task->has_axioms())
                 {
-                    const auto axiom_program = tyr::planning::AxiomEvaluatorProgram<tyr::LiftedTag>(task->get_formalism_task());
-                    auto axiom_workspace = tyr::datalog::ProgramWorkspace<LiftedTag>(axiom_program.get_datalog_program());
+                    const auto axiom_program = tyr::planning::AxiomEvaluatorProgram<tyr::LiftedTag>(task->formalism_task());
+                    auto axiom_workspace = tyr::datalog::ProgramWorkspace<LiftedTag>(axiom_program.datalog_program());
                     solve_workspace(axiom_workspace);
 
                     const auto copy_facts = [&](const auto& axiom_facts)
@@ -204,16 +190,16 @@ TEST_P(BottomUpFixtureTest, InitialStateAtomsMatchFixture)
                 }
 
                 solve_workspace(action_workspace);
-                return without_effect_predicates(collect_atoms_by_predicate(action_workspace), action_program.get_conditional_effect_to_predicate_mapping());
+                return without_effect_predicates(collect_atoms_by_predicate(action_workspace), action_program.conditional_effect_to_predicate_mapping());
             }
 
             if (config == "ground_task")
             {
-                auto program = tyr::planning::GroundTaskProgram(task->get_formalism_task());
-                auto workspace = tyr::datalog::ProgramWorkspace<LiftedTag>(program.get_datalog_program());
+                auto program = tyr::planning::GroundTaskProgram(task->formalism_task());
+                auto workspace = tyr::datalog::ProgramWorkspace<LiftedTag>(program.datalog_program());
                 auto context = tyr::datalog::ProgramExecutionContext(workspace);
                 tyr::datalog::execute_model(context, *execution_context);
-                return without_effect_predicates(collect_atoms_by_predicate(workspace), program.get_conditional_effect_to_predicate_mapping());
+                return without_effect_predicates(collect_atoms_by_predicate(workspace), program.conditional_effect_to_predicate_mapping());
             }
 
             throw std::runtime_error("unknown bottom-up fixture configuration: " + std::string(config));

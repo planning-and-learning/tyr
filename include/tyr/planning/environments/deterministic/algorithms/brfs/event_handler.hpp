@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_BRFS_EVENT_HANDLER_HPP_
 #define TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_BRFS_EVENT_HANDLER_HPP_
@@ -22,6 +8,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
+#include "tyr/planning/successors/transition_label.hpp"
 
 #include <cstddef>
 #include <memory>
@@ -44,7 +31,7 @@ public:
 
     virtual void on_expand_goal_node(const NodeBuilderView<Kind>&) {}
 
-    virtual void on_generate_transition(const NodeBuilderView<Kind>&, ActionBindingView<Kind>, const NodeBuilderView<Kind>&, TransitionOutcome) {}
+    virtual void on_generate_transition(const NodeBuilderView<Kind>&, const TransitionLabel<Kind>&, const NodeBuilderView<Kind>&, TransitionOutcome) {}
 
 protected:
     WorkerEventHandler(const WorkerEventHandler&) = default;
@@ -88,7 +75,7 @@ public:
     void on_solved(const PlanBuilderView<DeterministicTag, Kind>& plan) override;
     WorkerEventHandlerPtr<Kind> make_worker(urd::index<Worker> index) override;
 
-    [[nodiscard]] const tyr::planning::ProgressStatistics& get_progress_statistics() const noexcept { return m_progress_statistics; }
+    [[nodiscard]] const tyr::planning::ProgressStatistics& progress_statistics() const noexcept { return m_progress_statistics; }
 
     static DefaultEventHandlerPtr<Kind> create(size_t verbosity = 0);
 

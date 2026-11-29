@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SERIALIZED_HPP_
 #define TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SERIALIZED_HPP_
@@ -26,7 +12,6 @@
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_concepts.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
-#include "tyr/planning/nodes/nodes.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/strategies/goal.hpp"
 
@@ -41,6 +26,7 @@
 #include <stdexcept>
 #include <urd/elements/child_view.hpp>
 #include <urd/elements/children.hpp>
+#include <urd/elements/clone.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
@@ -84,7 +70,7 @@ template<TaskKind Kind>
 OwnedPlanBuilderView<DeterministicTag, Kind> make_plan(const StateRepository<Kind>& repository, const urd::data<Node<Kind>>& start, LabeledNodeList<Kind> steps)
 {
     auto plan = PlanBuilder<DeterministicTag, Kind>();
-    urd::builder_of(plan.start_node, repository.builders()) = get_node(repository, start);
+    urd::builder_of(plan.start_node, repository.builders()) = urd::clone(urd::record(urd::resolve(start, repository).unpack()));
     plan.labeled_succ_nodes.reserve(steps.size());
     for (auto& step : steps)
         urd::builder_of(plan.labeled_succ_nodes.emplace_back(), repository.builders()) = std::move(step);
@@ -106,8 +92,9 @@ SearchResult<Kind> make_empty_result(const OwnedNodeRecordView<Kind>& start_node
     return result;
 }
 
-/// Appends the steps of `subplan` (its nodes built, as a search makes them) to `labeled_succ_nodes`, each its label and
-/// its node: the node of `current_node`'s repository it reaches, its metric the cumulative one (kept in `current_node`).
+/// Appends the steps of `subplan` (its nodes built, as a search makes them) to `labeled_succ_nodes`, each its label (built)
+/// and its node: the node of `current_node`'s repository it reaches, its metric the cumulative one (kept in
+/// `current_node`).
 template<TaskKind Kind, SolverConcept<Kind> Solver>
 void append_plan(Solver& solver,
                  const PlanBuilderView<DeterministicTag, Kind>& subplan,
@@ -127,8 +114,18 @@ void append_plan(Solver& solver,
         current_node =
             OwnedNodeRecordView<Kind>(urd::data<Node<Kind>>(normalized_succ_node.state().index(), cumulative_metric), &normalized_succ_node.context());
         auto& labeled = labeled_succ_nodes.emplace_back();
-        urd::store(labeled.label, urd::interned_view(labeled_succ_node.label()).index());
-        urd::builder_of(labeled.node, current_node.context().builders()) = get_node(current_node.context(), record_of<Kind>(current_node));
+        // Its label, a transition of the subplan's repository, held as a transition of its own (built): the repositories
+        // need not share their transitions.
+        const auto transition = urd::interned_view(labeled_succ_node.label());
+        auto& label = urd::builder_of(labeled.label, current_node.context().builders());
+        label.kind = transition.kind();
+        label.open = transition.open();
+        label.binding.reset();
+        if (const auto binding = transition.binding())
+            urd::store(label.binding.emplace(), binding->index());
+        const auto current_record = record_of<Kind>(current_node);
+        urd::builder_of(labeled.node, current_node.context().builders()) =
+            urd::clone(urd::record(urd::resolve(current_record, current_node.context()).unpack()));
         previous_metric = normalized_succ_node.metric();
     }
 }
@@ -157,7 +154,7 @@ std::optional<size_t> find_reached_subgoal(const urd::Store<urd::sequence<Reache
 template<TaskKind Kind>
 bool is_dynamic_goal_satisfied(GoalStrategy<Kind>& strategy, const StateBuilderView<Kind>& seed, const OwnedNodeRecordView<Kind>& node)
 {
-    const auto state = ::tyr::planning::get_registered_state(node.context(), node.state().index());
+    const auto state = ::tyr::planning::registered_state(node.context(), node.state().index());
     return strategy.is_dynamic_goal_satisfied(seed, urd::resolve(*state, node.context()));
 }
 
@@ -187,7 +184,7 @@ SearchResult<Kind> find_solution(Solver& solver, const Options<Kind, Stats>& opt
     auto current_start_node = solver.normalize_start_node(options.start_node);
     const auto combined_start_node = current_start_node;
     const auto& state_repository = combined_start_node.context();
-    const auto final_goal_seed_state = ::tyr::planning::get_registered_state(state_repository, combined_start_node.state().index());
+    const auto final_goal_seed_state = ::tyr::planning::registered_state(state_repository, combined_start_node.state().index());
     const auto final_goal_seed = urd::resolve(*final_goal_seed_state, state_repository);
 
     event_handler->on_start_search();
@@ -209,7 +206,7 @@ SearchResult<Kind> find_solution(Solver& solver, const Options<Kind, Stats>& opt
         return result;
     };
 
-    if (!options.goal_strategy->is_static_goal_satisfied(*final_goal_seed.context().get_task()))
+    if (!options.goal_strategy->is_static_goal_satisfied(*final_goal_seed.context().task()))
     {
         auto result = SearchResult<Kind> {};
         result.status = SearchStatus::UNSOLVABLE;

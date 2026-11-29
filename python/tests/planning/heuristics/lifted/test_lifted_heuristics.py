@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 from python.tests.planning.support.lifted import StateBuilderView, lifted_task
 from pyyggdrasil.execution import ExecutionContext
@@ -13,8 +13,8 @@ def test_heuristic_subclasses_dispatch_virtual_methods_through_base_binding() ->
     execution_context = ExecutionContext(1)
     axiom_evaluator = planning.lifted.AxiomEvaluator(task, execution_context)
     state_repository = planning.lifted.StateRepository(task)
-    state = state_repository.get_initial_state(axiom_evaluator)
-    goal = task.get_task().goal()
+    state = state_repository.initial_state(axiom_evaluator)
+    goal = task.task().goal()
 
     class PythonHeuristic(planning.lifted.Heuristic):
         def __init__(self) -> None:

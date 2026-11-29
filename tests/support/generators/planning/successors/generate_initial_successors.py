@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """Regenerate the initial successors fixture.
 
@@ -72,23 +72,19 @@ def serialized_initial_successors(module: ModuleType, task: ground.Task | lifted
     repository = module.StateRepository(task)
     evaluator = module.AxiomEvaluator(task, execution)
     generator = module.SuccessorGenerator(task, execution)
-    node = module.get_initial_node(repository, evaluator)
+    node = repository.initial_node(evaluator)
     dictionaries = Dictionaries()
     register_tables(module, dictionaries)
-    # The generator's successors (builders), their states closed under the axioms and none registered, each kept.
+    # The environment's successors (builders), their states closed under the axioms and none registered, each kept.
     successors: list[ground.general.OwnedSuccessorBuilderView | lifted.general.OwnedSuccessorBuilderView] = []
 
-    def keep(
-        _transition: ground.TransitionLabel | lifted.TransitionLabel,
-        successor: ground.general.SuccessorBuilderView | lifted.general.SuccessorBuilderView,
-    ) -> bool:
+    def keep(successor: ground.general.SuccessorBuilder | lifted.general.SuccessorBuilder) -> None:
         # The axiom step, without interning: a transition whose outcomes all fail there is not applicable.
-        extended = module.general.extend_outcomes(generator, evaluator, successor)
-        if extended is not None:
-            successors.append(extended)
-        return True
+        evaluator.extend(successor)
+        if generator.applicable(successor):
+            successors.append(successor.view().clone())
 
-    module.general.for_each_successor(generator, node, keep)
+    module.general.Environment(generator, repository, evaluator).for_each_successor(node, keep)
     serialized = [dictionaries.serialize(successor) for successor in successors]
     return {"successors": serialized, "tables": dictionaries.tables()}
 

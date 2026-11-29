@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_DATALOG_LIFTED_RULE_INSTANCE_HPP_
 #define TYR_DATALOG_LIFTED_RULE_INSTANCE_HPP_
@@ -45,9 +31,9 @@ public:
     {
     }
 
-    formalism::RuleView<LiftedTag> get_rule() const noexcept { return m_rule; }
+    formalism::RuleView<LiftedTag> rule() const noexcept { return m_rule; }
 
-    auto get_body() const noexcept { return get_rule().body(); }
+    auto body() const noexcept { return rule().body(); }
 
     template<formalism::FactKind F>
     auto resolve(formalism::AtomView<LiftedTag, F> atom) const
@@ -62,7 +48,7 @@ public:
     formalism::RuleRowView cost_key() const
     {
         if (!m_witness_key)
-            m_witness_key = formalism::ground_binding(get_rule(), *m_grounder).first;
+            m_witness_key = formalism::ground_binding(rule(), *m_grounder).first;
         return *m_witness_key;
     }
 

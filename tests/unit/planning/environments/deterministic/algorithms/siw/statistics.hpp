@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_TESTS_UNIT_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SIW_STATISTICS_HPP_
 #define TYR_TESTS_UNIT_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SIW_STATISTICS_HPP_
@@ -89,11 +75,7 @@ template<TaskKind Kind>
 void check_expectation(const SiwExpectation& expectation, const SiwCase& test_case)
 {
     auto context = create_search_context<Kind>(test_case.domain_file, test_case.task_file);
-    auto brfs_solver = tyr::planning::brfs::Solver<Kind> { context.task,
-                                                           context.state_repository,
-                                                           context.axiom_evaluator,
-                                                           context.successor_generator,
-                                                           tyr::planning::brfs::Options<Kind> {} };
+    auto brfs_solver = tyr::planning::brfs::Solver<Kind> { context.environment, tyr::planning::brfs::Options<Kind> {} };
     brfs_solver.options.event_handler = tyr::planning::brfs::DefaultEventHandler<Kind>::create();
 
     auto iw_solver = tyr::planning::iw::Solver<Kind> { std::move(brfs_solver), test_case.max_arity, tyr::planning::iw::Options<Kind> {} };
@@ -104,9 +86,9 @@ void check_expectation(const SiwExpectation& expectation, const SiwCase& test_ca
 
     const auto result = tyr::planning::siw::find_solution(iw_solver, options);
 
-    const auto maximum_effective_width = event_handler->get_statistics().get_maximum_effective_width();
-    const auto average_effective_width = event_handler->get_statistics().get_average_effective_width();
-    const auto num_solved_subsearches = event_handler->get_statistics().get_num_solved_subsearches();
+    const auto maximum_effective_width = event_handler->statistics().maximum_effective_width();
+    const auto average_effective_width = event_handler->statistics().average_effective_width();
+    const auto num_solved_subsearches = event_handler->statistics().num_solved_subsearches();
 
     if (maximum_effective_width)
     {

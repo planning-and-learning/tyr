@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """Regenerate parser_counts_suite.json: how many of each part tyr's planning task of every test case has.
 
@@ -58,7 +58,7 @@ def counts(domain_file: Path, task_file: Path, config: dict[str, bool]) -> dict[
     options = ParserOptions()
     for key, value in config.items():
         setattr(options, key, value)
-    task = Parser(str(domain_file), options).parse_task(str(task_file), options).get_task()
+    task = Parser(str(domain_file), options).parse_task(str(task_file), options).task()
     domain = task.domain()
     return {
         "domain": {

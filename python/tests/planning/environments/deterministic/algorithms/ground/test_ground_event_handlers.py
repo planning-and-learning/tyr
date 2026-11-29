@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 from typing_extensions import override
 
@@ -100,7 +100,7 @@ def test_algorithm_event_handler_subclasses_can_call_super_constructor() -> None
             pass
 
         @override
-        def get_statistics(self) -> planning.ground.deterministic.iw.Statistics:
+        def statistics(self) -> planning.ground.deterministic.iw.Statistics:
             return self.algorithm_statistics
 
     class SIWEventHandler(planning.ground.deterministic.siw.EventHandler):
@@ -135,7 +135,7 @@ def test_algorithm_event_handler_subclasses_can_call_super_constructor() -> None
             pass
 
         @override
-        def get_statistics(self) -> planning.ground.deterministic.siw.Statistics:
+        def statistics(self) -> planning.ground.deterministic.siw.Statistics:
             return self.algorithm_statistics
 
     for event_handler_class, event_handler_base in (

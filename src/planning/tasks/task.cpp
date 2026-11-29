@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/planning/tasks/ground/task.hpp"
 
@@ -79,14 +65,14 @@ namespace
 /// through m_task, which it declares first and so destroys last.
 template<TaskKind Kind>
 formalism::RepositoryPtr layer_over(const formalism::PlanningTask<Kind>& task)
-{ return std::make_shared<formalism::Repository>(task.get_repository().get()); }
+{ return std::make_shared<formalism::Repository>(task.repository().get()); }
 }
 
 Task<LiftedTag>::Task(formalism::PlanningTask<LiftedTag> task) :
     m_task(std::move(task)),
     m_repository(layer_over(m_task)),
-    m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.get_fdr_context().get(), m_repository)),
-    m_static_state(m_task.get_task())
+    m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.fdr_context().get(), m_repository)),
+    m_static_state(m_task.task())
 {
 }
 
@@ -97,16 +83,16 @@ GroundTaskInstantiationResult Task<LiftedTag>::instantiate_ground_task(ygg::Exec
 
 // Defined here, not in the header: reading the task's records instantiates the repository's reads, which every source
 // including the header would compile again.
-bool Task<LiftedTag>::has_axioms() const noexcept { return !get_task().axioms().empty() || !get_domain().get_domain().axioms().empty(); }
+bool Task<LiftedTag>::has_axioms() const noexcept { return !task().axioms().empty() || !domain().domain().axioms().empty(); }
 
 Task<GroundTag>::Task(formalism::PlanningTask<GroundTag> task) :
     m_task(std::move(task)),
     m_repository(layer_over(m_task)),
-    m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.get_fdr_context().get(), m_repository)),
-    m_static_state(m_task.get_task())
+    m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.fdr_context().get(), m_repository)),
+    m_static_state(m_task.task())
 {
 }
 
-bool Task<GroundTag>::has_axioms() const noexcept { return !get_task().ground_axioms().empty(); }
+bool Task<GroundTag>::has_axioms() const noexcept { return !task().ground_axioms().empty(); }
 
 }

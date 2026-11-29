@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_TESTS_PLANNING_HEURISTICS_HEURISTIC_HPP_
 #define TYR_TESTS_PLANNING_HEURISTICS_HEURISTIC_HPP_
@@ -128,9 +114,9 @@ HeuristicContext<Kind> create_heuristic_context(const tyr::planning::TaskPtr<Lif
     else
         task = lifted_task->instantiate_ground_task(*execution_context).task;
 
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto successor_generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
 
     return HeuristicContext<Kind> { std::move(execution_context),
                                     std::move(task),
@@ -160,15 +146,16 @@ void expect_relaxed_plan_reset_after_dead_end()
     const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
 
     EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 1);
-    EXPECT_FALSE(heuristic->get_relaxed_plan()->empty());
+    EXPECT_FALSE(heuristic->relaxed_plan()->empty());
 
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
     const auto dead_end =
-        std::ranges::find_if(successors, [](const auto& successor) { return urd::interned_view(successor.label()).relation().name().str() == "consume"; });
+        std::ranges::find_if(successors,
+                             [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "consume"; });
     ASSERT_NE(dead_end, successors.end());
     EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(dead_end->node())), std::numeric_limits<ygg::float_t>::infinity());
-    EXPECT_TRUE(heuristic->get_relaxed_plan()->empty());
+    EXPECT_TRUE(heuristic->relaxed_plan()->empty());
 }
 
 template<TaskKind Kind>
@@ -183,9 +170,10 @@ void expect_builtin_set_goal_reconfigures_evaluator()
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
     const auto achieve =
-        std::ranges::find_if(successors, [](const auto& successor) { return urd::interned_view(successor.label()).relation().name().str() == "achieve"; });
+        std::ranges::find_if(successors,
+                             [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "achieve"; });
     ASSERT_NE(achieve, successors.end());
-    heuristic->set_goal(context.successor_generator->ground_action(urd::interned_view(achieve->label())).condition());
+    heuristic->set_goal(context.successor_generator->ground_action(tyr::tests::label_binding(achieve->label())).condition());
 
     EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 0);
 }
@@ -199,10 +187,11 @@ void expect_worker_snapshots_configured_goal()
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
     const auto achieve =
-        std::ranges::find_if(successors, [](const auto& successor) { return urd::interned_view(successor.label()).relation().name().str() == "achieve"; });
+        std::ranges::find_if(successors,
+                             [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "achieve"; });
     ASSERT_NE(achieve, successors.end());
 
-    heuristic->set_goal(context.successor_generator->ground_action(urd::interned_view(achieve->label())).condition());
+    heuristic->set_goal(context.successor_generator->ground_action(tyr::tests::label_binding(achieve->label())).condition());
     auto worker = heuristic->make_worker(ygg::ExecutionContext::create(2));
 
     ASSERT_NE(worker.get(), heuristic.get());
@@ -218,19 +207,20 @@ void expect_worker_has_independent_relaxed_plan()
     const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
 
     EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 1);
-    ASSERT_FALSE(heuristic->get_relaxed_plan()->empty());
+    ASSERT_FALSE(heuristic->relaxed_plan()->empty());
 
     auto worker = heuristic->make_worker(ygg::ExecutionContext::create(2));
-    EXPECT_TRUE(worker->get_relaxed_plan()->empty());
+    EXPECT_TRUE(worker->relaxed_plan()->empty());
 
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
     const auto dead_end =
-        std::ranges::find_if(successors, [](const auto& successor) { return urd::interned_view(successor.label()).relation().name().str() == "consume"; });
+        std::ranges::find_if(successors,
+                             [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "consume"; });
     ASSERT_NE(dead_end, successors.end());
     EXPECT_EQ(worker->evaluate(tyr::tests::built_state(dead_end->node())), std::numeric_limits<ygg::float_t>::infinity());
-    EXPECT_TRUE(worker->get_relaxed_plan()->empty());
-    EXPECT_FALSE(heuristic->get_relaxed_plan()->empty());
+    EXPECT_TRUE(worker->relaxed_plan()->empty());
+    EXPECT_FALSE(heuristic->relaxed_plan()->empty());
 }
 
 template<TaskKind Kind, template<TaskKind> class Heuristic>
@@ -258,9 +248,11 @@ void expect_alternating_states_replace_previous_model()
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
     const auto dead_end =
-        std::ranges::find_if(successors, [](const auto& successor) { return urd::interned_view(successor.label()).relation().name().str() == "consume"; });
+        std::ranges::find_if(successors,
+                             [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "consume"; });
     const auto goal =
-        std::ranges::find_if(successors, [](const auto& successor) { return urd::interned_view(successor.label()).relation().name().str() == "achieve"; });
+        std::ranges::find_if(successors,
+                             [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "achieve"; });
     ASSERT_NE(dead_end, successors.end());
     ASSERT_NE(goal, successors.end());
 

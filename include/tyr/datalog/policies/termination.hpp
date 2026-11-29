@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_DATALOG_POLICIES_TERMINATION_HPP_
 #define TYR_DATALOG_POLICIES_TERMINATION_HPP_
@@ -42,7 +28,7 @@ public:
     [[nodiscard]] bool should_terminate(const FactSets&) const noexcept { return false; }
 
     template<TaskKind Kind>
-    [[nodiscard]] Cost get_total_cost(const FactSets&, const PredicateAnnotations<Kind>&) const noexcept
+    [[nodiscard]] Cost total_cost(const FactSets&, const PredicateAnnotations<Kind>&) const noexcept
     { return static_cast<Cost>(0); }
 
     void reset() noexcept {}
@@ -64,9 +50,9 @@ public:
     void set_early_termination(bool value) noexcept { early_termination = value; }
 
     template<TaskKind Kind>
-    [[nodiscard]] Cost get_total_cost(const FactSets& fact_sets, const PredicateAnnotations<Kind>& annotations) const;
+    [[nodiscard]] Cost total_cost(const FactSets& fact_sets, const PredicateAnnotations<Kind>& annotations) const;
 
-    [[nodiscard]] const auto& get_goal() const noexcept { return goals; }
+    [[nodiscard]] const auto& goal() const noexcept { return goals; }
 
     void reset() noexcept;
 

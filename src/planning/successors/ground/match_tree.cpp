@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/planning/successors/ground/match_tree/match_tree.hpp"
 
@@ -429,9 +415,9 @@ template<typename Tag>
 void push_result(GeneratorStackEntry<Tag>&, const Node<Tag>&, const Repository<Tag>&)
 { throw std::logic_error("Unexpected case."); }
 
-inline auto get_condition(formalism::AxiomView<GroundTag> el) { return el.body(); }
+inline auto condition(formalism::AxiomView<GroundTag> el) { return el.body(); }
 
-inline auto get_condition(formalism::ActionView<GroundTag> el) { return el.condition(); }
+inline auto condition(formalism::ActionView<GroundTag> el) { return el.condition(); }
 
 template<typename Tag>
 static std::optional<StackEntry<Tag>> try_create_atom_stack_entry(urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>> atom,
@@ -673,32 +659,32 @@ MatchTree<Tag>::MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalis
 
     for (const auto element : elements_)
     {
-        const auto condition = get_condition(element);
+        const auto element_condition = condition(element);
 
         details.try_emplace(element);  //
 
-        for (const auto fact : condition.template facts<formalism::PositiveTag>())
+        for (const auto fact : element_condition.template facts<formalism::PositiveTag>())
         {
             const auto key = fact.variable();
             occurrences[key].push_back(element);
             details[element][key] = fact.value();
         }
 
-        for (const auto fact : condition.template facts<formalism::NegativeTag>())
+        for (const auto fact : element_condition.template facts<formalism::NegativeTag>())
         {
             const auto key = urd::make<formalism::FDRFact<formalism::FluentTag>>(fact.variable(), fact.value());
             occurrences[key].push_back(element);
             details[element][key] = std::monostate {};
         }
 
-        for (const auto literal : condition.template literals<formalism::DerivedTag>())
+        for (const auto literal : element_condition.template literals<formalism::DerivedTag>())
         {
             const auto key = literal.atom().index();
             occurrences[key].push_back(element);
             details[element][key] = literal.polarity();
         }
 
-        for (const auto constraint : condition.numeric_constraints())
+        for (const auto constraint : element_condition.numeric_constraints())
         {
             const auto key = constraint.index();
             occurrences[key].push_back(element);

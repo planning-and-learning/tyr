@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 import gc
 
@@ -7,13 +7,13 @@ import pytest
 from python.tests.planning.support.components import (
     GroundSuccessors,
     LiftedSuccessors,
-    interned_label,
     make_components_ground,
     make_components_lifted,
     make_gripper_tasks,
+    node_of,
 )
 
-from pytyr import formalism, planning
+from pytyr import planning
 
 
 def _check_packed_nodes_ground(task: planning.ground.Task) -> None:
@@ -21,21 +21,20 @@ def _check_packed_nodes_ground(task: planning.ground.Task) -> None:
     successors = GroundSuccessors(successor_generator, state_repository, axiom_evaluator)
     initial_node = successors.initial_node()
     successor = successors.labeled_successor_nodes(initial_node)[0]
-    node = planning.ground.get_node(
-        state_repository, planning.ground.NodeData(successor.node().state().unpack().pack().index(), 17.5)
-    )
-    labeled = planning.ground.deterministic.LabeledNodeBuilder(label=successor.label(), node=node).view(
+    record = planning.ground.NodeData(successor.node().state().unpack().pack().index(), 17.5)
+    node = record.view(state_repository)
+    labeled = planning.ground.deterministic.LabeledNodeBuilder(label=successor.label(), node=record).view(
         state_repository
     )
     state_text = str(node.state())
     label_text = str(labeled.label())
-    packed = node.pack()
+    packed = record
     packed_labeled = labeled.pack()
 
     assert type(packed) is planning.ground.NodeData
     assert packed.metric == 17.5
     assert packed == planning.ground.NodeData(node.state().unpack().pack().index(), 17.5)
-    assert planning.ground.get_node(state_repository, packed) == node
+    assert packed.view(state_repository) == node
     assert type(packed_labeled) is planning.ground.deterministic.LabeledNodeData
     # A labeled node's record names its node by its key: a built node not interned has none.
     assert packed_labeled.node.is_none()
@@ -45,7 +44,17 @@ def _check_packed_nodes_ground(task: planning.ground.Task) -> None:
         state_repository
     )
 
-    del initial_node, successor, successors, node, labeled, state_repository, axiom_evaluator, successor_generator
+    del (
+        initial_node,
+        successor,
+        successors,
+        node,
+        record,
+        labeled,
+        state_repository,
+        axiom_evaluator,
+        successor_generator,
+    )
     gc.collect()
 
     step = plan.labeled_succ_nodes()[0]
@@ -60,21 +69,20 @@ def _check_packed_nodes_lifted(task: planning.lifted.Task) -> None:
     successors = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator)
     initial_node = successors.initial_node()
     successor = successors.labeled_successor_nodes(initial_node)[0]
-    node = planning.lifted.get_node(
-        state_repository, planning.lifted.NodeData(successor.node().state().unpack().pack().index(), 17.5)
-    )
-    labeled = planning.lifted.deterministic.LabeledNodeBuilder(label=successor.label(), node=node).view(
+    record = planning.lifted.NodeData(successor.node().state().unpack().pack().index(), 17.5)
+    node = record.view(state_repository)
+    labeled = planning.lifted.deterministic.LabeledNodeBuilder(label=successor.label(), node=record).view(
         state_repository
     )
     state_text = str(node.state())
     label_text = str(labeled.label())
-    packed = node.pack()
+    packed = record
     packed_labeled = labeled.pack()
 
     assert type(packed) is planning.lifted.NodeData
     assert packed.metric == 17.5
     assert packed == planning.lifted.NodeData(node.state().unpack().pack().index(), 17.5)
-    assert planning.lifted.get_node(state_repository, packed) == node
+    assert packed.view(state_repository) == node
     assert type(packed_labeled) is planning.lifted.deterministic.LabeledNodeData
     # A labeled node's record names its node by its key: a built node not interned has none.
     assert packed_labeled.node.is_none()
@@ -84,7 +92,17 @@ def _check_packed_nodes_lifted(task: planning.lifted.Task) -> None:
         state_repository
     )
 
-    del initial_node, successor, successors, node, labeled, state_repository, axiom_evaluator, successor_generator
+    del (
+        initial_node,
+        successor,
+        successors,
+        node,
+        record,
+        labeled,
+        state_repository,
+        axiom_evaluator,
+        successor_generator,
+    )
     gc.collect()
 
     step = plan.labeled_succ_nodes()[0]
@@ -120,7 +138,7 @@ def _check_packed_node_keeps_its_state_repository_alive_lifted(task: planning.li
     assert str(plan.start_node().state()) == state_text
 
 
-def _first_successor_label_ground(task: planning.ground.Task, *, packed: bool) -> tuple[formalism.RowActionLifted, str]:
+def _first_successor_label_ground(task: planning.ground.Task, *, packed: bool) -> tuple[object, str]:
     state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
     initial_node = GroundSuccessors(successor_generator, state_repository, axiom_evaluator).initial_node()
     labeled = GroundSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
@@ -129,11 +147,11 @@ def _first_successor_label_ground(task: planning.ground.Task, *, packed: bool) -
     plan = planning.ground.deterministic.PlanBuilder(start_node=initial_node, labeled_succ_nodes=[labeled]).view(
         state_repository
     )
-    label = interned_label(plan.labeled_succ_nodes()[0] if packed else labeled)
+    label = (plan.labeled_succ_nodes()[0] if packed else labeled).label()
     return label, str(label)
 
 
-def _first_successor_label_lifted(task: planning.lifted.Task, *, packed: bool) -> tuple[formalism.RowActionLifted, str]:
+def _first_successor_label_lifted(task: planning.lifted.Task, *, packed: bool) -> tuple[object, str]:
     state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
     initial_node = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).initial_node()
     labeled = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
@@ -142,19 +160,17 @@ def _first_successor_label_lifted(task: planning.lifted.Task, *, packed: bool) -
     plan = planning.lifted.deterministic.PlanBuilder(start_node=initial_node, labeled_succ_nodes=[labeled]).view(
         state_repository
     )
-    label = interned_label(plan.labeled_succ_nodes()[0] if packed else labeled)
+    label = (plan.labeled_succ_nodes()[0] if packed else labeled).label()
     return label, str(label)
 
 
 def _check_node_equality_and_hash_ground(task: planning.ground.Task) -> None:
     state_repository, axiom_evaluator, _ = make_components_ground(task)
-    state = state_repository.get_initial_state(axiom_evaluator)
+    state = state_repository.initial_state(axiom_evaluator)
 
-    first_node = planning.ground.get_node(state_repository, planning.ground.NodeData(state.pack().index(), 1.0))
-    second_node = planning.ground.get_node(state_repository, planning.ground.NodeData(state.pack().index(), 1.0))
-    different_metric_node = planning.ground.get_node(
-        state_repository, planning.ground.NodeData(state.pack().index(), 2.0)
-    )
+    first_node = planning.ground.NodeData(state.pack().index(), 1.0).view(state_repository)
+    second_node = planning.ground.NodeData(state.pack().index(), 1.0).view(state_repository)
+    different_metric_node = planning.ground.NodeData(state.pack().index(), 2.0).view(state_repository)
 
     assert first_node == second_node
     assert hash(first_node) == hash(second_node)
@@ -163,13 +179,11 @@ def _check_node_equality_and_hash_ground(task: planning.ground.Task) -> None:
 
 def _check_node_equality_and_hash_lifted(task: planning.lifted.Task) -> None:
     state_repository, axiom_evaluator, _ = make_components_lifted(task)
-    state = state_repository.get_initial_state(axiom_evaluator)
+    state = state_repository.initial_state(axiom_evaluator)
 
-    first_node = planning.lifted.get_node(state_repository, planning.lifted.NodeData(state.pack().index(), 1.0))
-    second_node = planning.lifted.get_node(state_repository, planning.lifted.NodeData(state.pack().index(), 1.0))
-    different_metric_node = planning.lifted.get_node(
-        state_repository, planning.lifted.NodeData(state.pack().index(), 2.0)
-    )
+    first_node = planning.lifted.NodeData(state.pack().index(), 1.0).view(state_repository)
+    second_node = planning.lifted.NodeData(state.pack().index(), 1.0).view(state_repository)
+    different_metric_node = planning.lifted.NodeData(state.pack().index(), 2.0).view(state_repository)
 
     assert first_node == second_node
     assert hash(first_node) == hash(second_node)
@@ -185,22 +199,15 @@ def _check_labeled_node_plan_construction_ground(task: planning.ground.Task) -> 
 
     assert labeled_successor_nodes
     first_labeled_successor = labeled_successor_nodes[0]
-    assert type(first_labeled_successor.label()) is formalism.RowActionLifted
-    label = interned_label(first_labeled_successor)
-    assert (
-        GroundSuccessors(successor_generator, state_repository, axiom_evaluator).successor_node(start_node, label)
-        == first_labeled_successor.node()
-    )
-    assert (
-        GroundSuccessors(successor_generator, state_repository, axiom_evaluator).successor_node(
-            start_node, successor_generator.ground_action(label)
-        )
-        == first_labeled_successor.node()
-    )
+    assert type(first_labeled_successor.label()) is planning.ground.Transition
+    label = first_labeled_successor.label()
+    assert GroundSuccessors(successor_generator, state_repository, axiom_evaluator).successor_node(
+        start_node, label
+    ) == node_of(first_labeled_successor)
 
     labeled_node = planning.ground.deterministic.LabeledNodeBuilder(
         label=label,
-        node=first_labeled_successor.node(),
+        node=node_of(first_labeled_successor),
     ).view(state_repository)
     plan = planning.ground.deterministic.PlanBuilder(start_node=start_node, labeled_succ_nodes=[labeled_node]).view(
         state_repository
@@ -208,10 +215,12 @@ def _check_labeled_node_plan_construction_ground(task: planning.ground.Task) -> 
 
     assert plan.length() == 1
     assert not plan.empty()
-    assert plan.cost() == labeled_node.node().metric()
+    assert plan.cost() == node_of(labeled_node).metric()
     assert plan.start_node().state().unpack().pack() == start_node.state().unpack().pack()
-    assert interned_label(plan.labeled_succ_nodes()[0]) == interned_label(labeled_node)
-    assert plan.labeled_succ_nodes()[0].node().state().unpack().pack() == labeled_node.node().state().unpack().pack()
+    assert str(plan.labeled_succ_nodes()[0].label()) == str(labeled_node.label())
+    assert (
+        node_of(plan.labeled_succ_nodes()[0]).state().unpack().pack() == node_of(labeled_node).state().unpack().pack()
+    )
 
 
 def _check_labeled_node_plan_construction_lifted(task: planning.lifted.Task) -> None:
@@ -223,22 +232,15 @@ def _check_labeled_node_plan_construction_lifted(task: planning.lifted.Task) -> 
 
     assert labeled_successor_nodes
     first_labeled_successor = labeled_successor_nodes[0]
-    assert type(first_labeled_successor.label()) is formalism.RowActionLifted
-    label = interned_label(first_labeled_successor)
-    assert (
-        LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).successor_node(start_node, label)
-        == first_labeled_successor.node()
-    )
-    assert (
-        LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).successor_node(
-            start_node, successor_generator.ground_action(label)
-        )
-        == first_labeled_successor.node()
-    )
+    assert type(first_labeled_successor.label()) is planning.lifted.Transition
+    label = first_labeled_successor.label()
+    assert LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).successor_node(
+        start_node, label
+    ) == node_of(first_labeled_successor)
 
     labeled_node = planning.lifted.deterministic.LabeledNodeBuilder(
         label=label,
-        node=first_labeled_successor.node(),
+        node=node_of(first_labeled_successor),
     ).view(state_repository)
     plan = planning.lifted.deterministic.PlanBuilder(start_node=start_node, labeled_succ_nodes=[labeled_node]).view(
         state_repository
@@ -246,10 +248,12 @@ def _check_labeled_node_plan_construction_lifted(task: planning.lifted.Task) -> 
 
     assert plan.length() == 1
     assert not plan.empty()
-    assert plan.cost() == labeled_node.node().metric()
+    assert plan.cost() == node_of(labeled_node).metric()
     assert plan.start_node().state().unpack().pack() == start_node.state().unpack().pack()
-    assert interned_label(plan.labeled_succ_nodes()[0]) == interned_label(labeled_node)
-    assert plan.labeled_succ_nodes()[0].node().state().unpack().pack() == labeled_node.node().state().unpack().pack()
+    assert str(plan.labeled_succ_nodes()[0].label()) == str(labeled_node.label())
+    assert (
+        node_of(plan.labeled_succ_nodes()[0]).state().unpack().pack() == node_of(labeled_node).state().unpack().pack()
+    )
 
 
 def test_packed_nodes_preserve_state_metric_and_label() -> None:
@@ -267,7 +271,7 @@ def test_packed_node_keeps_its_state_repository_alive() -> None:
 @pytest.mark.parametrize("family", ["ground", "lifted"])
 @pytest.mark.parametrize("packed", [False, True])
 def test_labeled_node_label_keeps_owning_node_alive(family: str, packed: bool) -> None:
-    def make_label() -> tuple[formalism.RowActionLifted, str]:
+    def make_label() -> tuple[object, str]:
         ground_task, lifted_task = make_gripper_tasks()
         if family == "ground":
             return _first_successor_label_ground(ground_task, packed=packed)

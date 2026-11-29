@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/datalog/lifted/kckp/assignment_sets.hpp"
 
@@ -128,7 +114,7 @@ PerfectAssignmentHash::PerfectAssignmentHash(const formalism::analysis::Variable
         }
 }
 
-size_t PerfectAssignmentHash::get_rank(const VertexAssignment& assignment) const noexcept
+size_t PerfectAssignmentHash::rank(const VertexAssignment& assignment) const noexcept
 {
     assert(assignment.is_valid());
     const auto index = assignment.index.value;
@@ -146,7 +132,7 @@ size_t PerfectAssignmentHash::get_rank(const VertexAssignment& assignment) const
     return result;
 }
 
-size_t PerfectAssignmentHash::get_rank(const EdgeAssignment& assignment) const noexcept
+size_t PerfectAssignmentHash::rank(const EdgeAssignment& assignment) const noexcept
 {
     assert(assignment.is_valid());
     const auto first_index = assignment.first_index.value;
@@ -250,22 +236,22 @@ bool PredicateAssignmentSet<T>::operator[](const EdgeAssignment& assignment) con
 
 template<formalism::FactKind T>
 bool PredicateAssignmentSet<T>::at(const VertexAssignment& assignment) const noexcept
-{ return m_ranks.contains(m_hash.get_rank(assignment)); }
+{ return m_ranks.contains(m_hash.rank(assignment)); }
 
 template<formalism::FactKind T>
 bool PredicateAssignmentSet<T>::at(const EdgeAssignment& assignment) const noexcept
-{ return m_ranks.contains(m_hash.get_rank(assignment)); }
+{ return m_ranks.contains(m_hash.rank(assignment)); }
 
 template<formalism::FactKind T>
 size_t PredicateAssignmentSet<T>::size() const noexcept
 { return m_hash.size(); }
 
 template<formalism::FactKind T>
-const PerfectAssignmentHash& PredicateAssignmentSet<T>::get_hash() const noexcept
+const PerfectAssignmentHash& PredicateAssignmentSet<T>::hash() const noexcept
 { return m_hash; }
 
 template<formalism::FactKind T>
-const urd::Store<urd::set<size_t>, urd::dense, urd::proportional_clear>& PredicateAssignmentSet<T>::get_set() const noexcept
+const urd::Store<urd::set<size_t>, urd::dense, urd::proportional_clear>& PredicateAssignmentSet<T>::set() const noexcept
 { return m_ranks; }
 
 template class PredicateAssignmentSet<formalism::StaticTag>;
@@ -317,7 +303,7 @@ void PredicateAssignmentSets<T>::insert(formalism::PredicateRowsView<T> bindings
 }
 
 template<formalism::FactKind T>
-const PredicateAssignmentSet<T>& PredicateAssignmentSets<T>::get_set(urd::index<formalism::Predicate<T>> index) const noexcept
+const PredicateAssignmentSet<T>& PredicateAssignmentSets<T>::set(urd::index<formalism::Predicate<T>> index) const noexcept
 { return m_sets[static_cast<ygg::uint_t>(index.value)]; }
 
 template<formalism::FactKind T>
@@ -327,7 +313,7 @@ size_t PredicateAssignmentSets<T>::size() const noexcept
 }
 
 template<formalism::FactKind T>
-const urd::Store<urd::sequence<PredicateAssignmentSet<T>>>& PredicateAssignmentSets<T>::get_sets() const noexcept
+const urd::Store<urd::sequence<PredicateAssignmentSet<T>>>& PredicateAssignmentSets<T>::sets() const noexcept
 { return m_sets; }
 
 template class PredicateAssignmentSets<formalism::StaticTag>;
@@ -398,18 +384,18 @@ ygg::ClosedInterval<ygg::float_t> FunctionAssignmentSet<T>::at(const EmptyAssign
 
 template<formalism::FactKind T>
 ygg::ClosedInterval<ygg::float_t> FunctionAssignmentSet<T>::at(const VertexAssignment& assignment) const noexcept
-{ return m_set[m_hash.get_rank(assignment)]; }
+{ return m_set[m_hash.rank(assignment)]; }
 
 template<formalism::FactKind T>
 ygg::ClosedInterval<ygg::float_t> FunctionAssignmentSet<T>::at(const EdgeAssignment& assignment) const noexcept
-{ return m_set[m_hash.get_rank(assignment)]; }
+{ return m_set[m_hash.rank(assignment)]; }
 
 template<formalism::FactKind T>
 size_t FunctionAssignmentSet<T>::size() const noexcept
 { return m_set.size(); }
 
 template<formalism::FactKind T>
-const PerfectAssignmentHash& FunctionAssignmentSet<T>::get_hash() const noexcept
+const PerfectAssignmentHash& FunctionAssignmentSet<T>::hash() const noexcept
 { return m_hash; }
 
 template class FunctionAssignmentSet<formalism::StaticTag>;
@@ -471,15 +457,15 @@ void FunctionAssignmentSets<T>::insert(formalism::FunctionTermValueListView<Grou
 }
 
 template<formalism::FactKind T>
-const FunctionAssignmentSet<T>& FunctionAssignmentSets<T>::get_set(urd::index<formalism::Function<T>> index) const noexcept
+const FunctionAssignmentSet<T>& FunctionAssignmentSets<T>::set(urd::index<formalism::Function<T>> index) const noexcept
 { return m_sets[index.value]; }
 
 template<formalism::FactKind T>
-urd::Store<urd::sequence<FunctionAssignmentSet<T>>>& FunctionAssignmentSets<T>::get_sets() noexcept
+urd::Store<urd::sequence<FunctionAssignmentSet<T>>>& FunctionAssignmentSets<T>::sets() noexcept
 { return m_sets; }
 
 template<formalism::FactKind T>
-const urd::Store<urd::sequence<FunctionAssignmentSet<T>>>& FunctionAssignmentSets<T>::get_sets() const noexcept
+const urd::Store<urd::sequence<FunctionAssignmentSet<T>>>& FunctionAssignmentSets<T>::sets() const noexcept
 { return m_sets; }
 
 template<formalism::FactKind T>
@@ -520,11 +506,11 @@ template<formalism::FactKind T>
 TaggedAssignmentSets<T>::TaggedAssignmentSets(formalism::ProgramView<LiftedTag> program,
                                               const formalism::analysis::ProgramVariableDomains& domains,
                                               const TaggedFactSets<T>& fact_sets) :
-    predicate(program.template predicates<T>(), formalism::analysis::get_predicate_domains<T>(domains), program.objects().size()),
+    predicate(program.template predicates<T>(), formalism::analysis::predicate_domains<T>(domains), program.objects().size()),
     function()
 {
     if constexpr (has_function_facts<T>)
-        function = FunctionAssignmentSets<T>(program.template functions<T>(), formalism::analysis::get_function_domains<T>(domains), program.objects().size());
+        function = FunctionAssignmentSets<T>(program.template functions<T>(), formalism::analysis::function_domains<T>(domains), program.objects().size());
     insert(fact_sets);
 }
 
@@ -538,7 +524,7 @@ void TaggedAssignmentSets<T>::insert(const TaggedFactSets<T>& fact_sets)
     if constexpr (has_function_facts<T>)
         for (ygg::uint_t i = 0; i < fact_sets.function.size(); ++i)
             for (const auto& [id, interval] : fact_sets.function[i])
-                function.get_sets()[i].insert(row(fact_sets, i, id), interval);
+                function.sets()[i].insert(row(fact_sets, i, id), interval);
 }
 
 template<formalism::FactKind T>

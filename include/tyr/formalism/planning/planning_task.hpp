@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_FORMALISM_PLANNING_PLANNING_TASK_HPP_
 #define TYR_FORMALISM_PLANNING_PLANNING_TASK_HPP_
@@ -55,19 +41,19 @@ public:
                  PlanningDomain domain,
                  std::optional<std::filesystem::path> path = std::nullopt);
 
-    [[nodiscard]] const auto& get_repository() const noexcept { return m_repository; }
+    [[nodiscard]] const auto& repository() const noexcept { return m_repository; }
 
-    [[nodiscard]] auto get_task() const noexcept { return m_task; }
+    [[nodiscard]] auto task() const noexcept { return m_task; }
 
-    [[nodiscard]] const auto& get_fdr_context() const noexcept { return m_fdr_context; }
+    [[nodiscard]] const auto& fdr_context() const noexcept { return m_fdr_context; }
 
-    [[nodiscard]] const auto& get_domain() const noexcept { return m_domain; }
+    [[nodiscard]] const auto& domain() const noexcept { return m_domain; }
 
-    [[nodiscard]] const auto& get_path() const noexcept { return m_path; }
+    [[nodiscard]] const auto& path() const noexcept { return m_path; }
 
-    [[nodiscard]] const analysis::TaskVariableDomains& get_variable_domains() const noexcept
+    [[nodiscard]] const analysis::TaskVariableDomains& variable_domains() const noexcept
         requires std::same_as<T, LiftedTag>;
-    [[nodiscard]] const analysis::TaskVariableDomainsView& get_variable_domains_view() const noexcept
+    [[nodiscard]] const analysis::TaskVariableDomainsView& variable_domains_view() const noexcept
         requires std::same_as<T, LiftedTag>;
 
     /// The variable domains of a lifted task, and their views; a ground task has none. Defined in planning_task.cpp, so
@@ -87,9 +73,9 @@ private:
 template<class Archive, TaskKind Kind>
 void describe_fields(Archive& ar, std::type_identity<PlanningTask<Kind>> /*type*/)
 {
-    ar.field("task", [](const auto& value) -> decltype(auto) { return (value.get_task()); });
-    ar.field("domain", [](const auto& value) -> decltype(auto) { return (value.get_domain()); });
-    ar.field("path", [](const auto& value) -> decltype(auto) { return (value.get_path()); });
+    ar.field("task", [](const auto& value) -> decltype(auto) { return (value.task()); });
+    ar.field("domain", [](const auto& value) -> decltype(auto) { return (value.domain()); });
+    ar.field("path", [](const auto& value) -> decltype(auto) { return (value.path()); });
 }
 
 }

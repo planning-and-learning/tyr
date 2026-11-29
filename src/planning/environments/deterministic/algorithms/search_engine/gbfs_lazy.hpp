@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_GBFS_LAZY_HPP_
 #define TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_GBFS_LAZY_HPP_
@@ -76,7 +62,7 @@ public:
         urd::index<State<Kind>> state;
         ygg::uint_t step;
 
-        [[nodiscard]] KeyType get_key() const { return std::make_tuple(h_value, g_value, step); }
+        [[nodiscard]] KeyType key() const { return std::make_tuple(h_value, g_value, step); }
     };
 
     struct PoppedEntry
@@ -89,13 +75,13 @@ public:
     SearchNode& initialize_start(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t h_value)
     {
         m_start_h_value = h_value;
-        auto& search_node = get_search_node(state);
-        search_node.status = h_value == std::numeric_limits<ygg::float_t>::infinity() ? SearchNodeStatus::DEAD_END : SearchNodeStatus::OPEN;
-        search_node.g_value = g_value;
-        return search_node;
+        auto& start = search_node(state);
+        start.status = h_value == std::numeric_limits<ygg::float_t>::infinity() ? SearchNodeStatus::DEAD_END : SearchNodeStatus::OPEN;
+        start.g_value = g_value;
+        return start;
     }
 
-    [[nodiscard]] ygg::float_t get_start_priority() const noexcept { return m_start_h_value; }
+    [[nodiscard]] ygg::float_t start_priority() const noexcept { return m_start_h_value; }
 
     void open_start(urd::index<State<Kind>> state, const SearchNode& search_node)
     { m_openlists[standard_list].push(QueueEntry { search_node.g_value, m_start_h_value, state, m_step++ }); }
@@ -125,10 +111,10 @@ public:
 
     [[nodiscard]] bool should_discard(const PoppedEntry&, ygg::float_t) const noexcept { return false; }
 
-    SearchNode& get_search_node(urd::index<State<Kind>> state)
+    SearchNode& search_node(urd::index<State<Kind>> state)
     {
         static const auto default_node = SearchNode { std::numeric_limits<ygg::float_t>::infinity(), ParentPolicy::no_parent(), SearchNodeStatus::NEW };
-        return get_or_create_search_node(state, m_search_nodes, default_node);
+        return detail::search_node(state, m_search_nodes, default_node);
     }
 
     template<typename EvaluateUnlocked, typename ImproveBestH, typename EmitEvent, typename FinishPriorityLayer>
@@ -161,15 +147,17 @@ public:
             return ExpansionResult::SKIP;
         }
 
-        m_relaxed_plan = m_options->use_preferred_actions ? m_heuristic->get_relaxed_plan() : nullptr;
+        m_relaxed_plan = m_options->use_preferred_actions ? m_heuristic->relaxed_plan() : nullptr;
         search_node.status = SearchNodeStatus::CLOSED;
         return ExpansionResult::EXPAND;
     }
 
-    [[nodiscard]] SuccessorMetadata make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, ActionBindingView<Kind> action) const
+    [[nodiscard]] SuccessorMetadata
+    make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>& transition) const
     {
-        // Successors are applicable in the evaluated state, so the preferred ones are its relaxed plan's applicable actions.
-        const auto preferred = m_relaxed_plan && in_relaxed_plan(node, action);
+        // Successors are applicable in the evaluated state, so the preferred ones are its relaxed plan's applicable actions
+        // (a transition without an action binding, an end or timed initial literals, is in no relaxed plan).
+        const auto preferred = m_relaxed_plan && transition.binding.has_value() && in_relaxed_plan(node, *transition.binding);
         return SuccessorMetadata { WorkerStateIndex<Kind> { worker, node.pack().state }, node.metric(), m_state_h_value, preferred };
     }
 
@@ -226,7 +214,7 @@ public:
         return AcceptanceResult::QUEUED;
     }
 
-    [[nodiscard]] const urd::Store<urd::sequence<SearchNode>, urd::stable_refs>& get_search_nodes() const noexcept { return m_search_nodes; }
+    [[nodiscard]] const urd::Store<urd::sequence<SearchNode>, urd::stable_refs>& search_nodes() const noexcept { return m_search_nodes; }
 
     template<typename Handler>
     static void on_start_search(Handler& handler, const NodeBuilderView<Kind>& node, ygg::float_t priority)
@@ -246,12 +234,12 @@ public:
         const auto num_workers = engine.num_workers();
         for (size_t i = 0; i < num_workers; ++i)
         {
-            engine.get_worker(urd::index<Worker>(static_cast<ygg::uint_t>(i))).search.queue_preferred_boost(engine.m_options->boost_preferred_queue);
+            engine.worker(urd::index<Worker>(static_cast<ygg::uint_t>(i))).search.queue_preferred_boost(engine.m_options->boost_preferred_queue);
         }
     }
 
 private:
-    using Queue = urd::Store<urd::queue<QueueEntry>, urd::by_priority, urd::order_by<urd::by<&QueueEntry::get_key>>>;
+    using Queue = urd::Store<urd::queue<QueueEntry>, urd::by_priority, urd::order_by<urd::by<&QueueEntry::key>>>;
     static constexpr size_t preferred_list = 0;
     static constexpr size_t standard_list = 1;
 
@@ -278,7 +266,7 @@ private:
             m_binding_row.values.clear();
             for (const auto value : action.values())
                 m_binding_row.values.push_back(value);
-            const auto row = node.context().get_task()->get_repository()->find(m_binding_row);
+            const auto row = node.context().task()->repository()->find(m_binding_row);
             return row.has_value() && m_relaxed_plan->contains(*row);
         }
     }

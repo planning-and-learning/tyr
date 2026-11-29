@@ -1,19 +1,6 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #ifndef TYR_TYR_HPP_
 #define TYR_TYR_HPP_
 
@@ -232,15 +219,15 @@
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash_concepts.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
+#include "tyr/planning/environments/deterministic/environment.hpp"
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_builder.hpp"
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_concepts.hpp"
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_data.hpp"
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
-#include "tyr/planning/environments/deterministic/nodes/nodes.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 #include "tyr/planning/environments/deterministic/plans/plans.hpp"
-#include "tyr/planning/environments/deterministic/successors/successor_state.hpp"
-#include "tyr/planning/environments/deterministic/successors/successors.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
+#include "tyr/planning/environments/successors/environment.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/heuristics/blind.hpp"
 #include "tyr/planning/heuristics/goal_count.hpp"
@@ -253,7 +240,6 @@
 #include "tyr/planning/nodes/node_concepts.hpp"
 #include "tyr/planning/nodes/node_data.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
-#include "tyr/planning/nodes/nodes.hpp"
 #include "tyr/planning/programs/axiom.hpp"
 #include "tyr/planning/programs/lifted/action.hpp"
 #include "tyr/planning/programs/lifted/ground.hpp"

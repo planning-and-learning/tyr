@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "refinement.hpp"
 
@@ -51,7 +37,7 @@ namespace
 using PositionMapping = urd::Store<urd::sequence<std::pair<size_t, std::optional<ParameterIndex>>>>;
 
 urd::Store<urd::map<ParameterIndex, Term>, urd::sorted>
-get_parameters_from_part(const urd::data<Atom<LiftedTag, FluentTag>>& part, const urd::data<Atom<LiftedTag, FluentTag>>& literal, size_t num_rigid_variables)
+parameters_from_part(const urd::data<Atom<LiftedTag, FluentTag>>& part, const urd::data<Atom<LiftedTag, FluentTag>>& literal, size_t num_rigid_variables)
 {
     urd::Store<urd::map<ParameterIndex, Term>, urd::sorted> result;
 
@@ -131,7 +117,7 @@ urd::Store<urd::sequence<PositionMapping>> possible_mappings(const urd::data<Ato
     if (allowed_omissions > 1)
         return {};
 
-    const auto own_parameters = get_parameters_from_part(part, own_literal, num_rigid_variables);
+    const auto own_parameters = parameters_from_part(part, own_literal, num_rigid_variables);
 
     urd::Store<urd::map<Term, urd::Store<urd::sequence<ParameterIndex>>>, urd::sorted> ownarg_to_invariant_parameters;
     for (const auto& [inv_param, term] : own_parameters)

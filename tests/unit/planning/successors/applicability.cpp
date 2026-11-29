@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #include "tyr/planning/successors/applicability.hpp"
 
 #include "planning/environments/deterministic/successors/successor_compositions.hpp"
@@ -66,15 +69,15 @@ template<TaskKind Kind>
 void expect_effect_validity_successors(const tyr::planning::TaskPtr<Kind>& task)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto successor_generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     const auto initial_node = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
     const auto count_action_bindings = [&]
     {
         auto result = size_t { 0 };
-        for (const auto action : task->get_domain().get_domain().actions())
-            result += task->get_repository()->template size<ygg::Row<tyr::formalism::Action<tyr::LiftedTag>>>(action.index());
+        for (const auto action : task->domain().domain().actions())
+            result += task->repository()->template size<ygg::Row<tyr::formalism::Action<tyr::LiftedTag>>>(action.index());
         return result;
     };
     const auto num_action_bindings = count_action_bindings();
@@ -90,7 +93,7 @@ void expect_effect_validity_successors(const tyr::planning::TaskPtr<Kind>& task)
 
     auto action_names = urd::Store<urd::sequence<std::string>> {};
     for (const auto& successor : successors)
-        action_names.push_back(urd::interned_view(successor.label()).relation().name().str());
+        action_names.push_back(tyr::tests::label_binding(successor.label()).relation().name().str());
 
     std::ranges::sort(action_names);
     EXPECT_EQ(action_names, (urd::Store<urd::sequence<std::string>> { "quantified", "valid" }));
@@ -112,9 +115,9 @@ template<TaskKind Kind>
 void expect_pairwise_conditional_effect_successor(const tyr::planning::TaskPtr<Kind>& task)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto successor_generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     const auto initial_node = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
     const auto bindings = tyr::tests::get_applicable_action_bindings(*successor_generator, initial_node, {});
 
@@ -142,16 +145,16 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaProgramsPreserveGlobalIndices)
 {
     const auto task =
         tyr::planning::Task<LiftedTag>::create(tyr::formalism::Parser(task_fixture(kEffectValidityDomain)).parse_task(task_fixture(kEffectValidityProblem)));
-    const auto generator = std::make_shared<tyr::planning::SuccessorGenerator<LiftedTag>>(task, ygg::ExecutionContext::create(1));
-    const auto& action_program = generator->get_action_program();
-    const auto global_program = action_program.get_datalog_program().get_program();
+    const auto generator = tyr::planning::SuccessorGenerator<LiftedTag>::create(task, ygg::ExecutionContext::create(1));
+    const auto& action_program = generator->action_program();
+    const auto global_program = action_program.datalog_program().program();
     const auto global_rules = global_program.rules();
-    const auto& schemas = action_program.get_schema_programs();
-    ASSERT_EQ(schemas.size(), task->get_task().domain().actions().size());
+    const auto& schemas = action_program.schema_programs();
+    ASSERT_EQ(schemas.size(), task->task().domain().actions().size());
 
     // Each schema program has its action rule and the rules of its conditional effects.
-    const auto& action_mapping = action_program.get_predicate_to_action_mapping();
-    const auto& effect_mapping = action_program.get_conditional_effect_to_predicate_mapping();
+    const auto& action_mapping = action_program.predicate_to_action_mapping();
+    const auto& effect_mapping = action_program.conditional_effect_to_predicate_mapping();
     const auto rule_of = [&](auto predicate)
     { return *std::ranges::find_if(global_rules, [&](auto rule) { return rule.derived_heads().front().predicate() == predicate; }); };
     auto expected_rules = urd::Store<urd::map<formalism::ActionView<LiftedTag>, urd::Store<urd::sequence<formalism::RuleView<LiftedTag>>>>> {};
@@ -173,7 +176,7 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaProgramsPreserveGlobalIndices)
         const auto& schema = schemas.at(action);
         const auto& program = schema.program;
         // Each schema program is a record of the action program's layer (the global program's may sit in a layer below it).
-        EXPECT_EQ(&program.context(), &action_program.get_datalog_program().get_program_repository());
+        EXPECT_EQ(&program.context(), &action_program.datalog_program().program_repository());
         EXPECT_TRUE(std::ranges::equal(program.template predicates<formalism::StaticTag>(), global_program.template predicates<formalism::StaticTag>()));
         EXPECT_TRUE(std::ranges::equal(program.template predicates<formalism::FluentTag>(), global_program.template predicates<formalism::FluentTag>()));
         EXPECT_TRUE(std::ranges::equal(program.template functions<formalism::StaticTag>(), global_program.template functions<formalism::StaticTag>()));
@@ -196,13 +199,13 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesRefreshDerivedPredicatesAc
         tyr::formalism::Parser(task_fixture("toggle/domain.pddl")).parse_task(task_fixture("toggle/toggle-problem.pddl")));
     ASSERT_TRUE(task->has_axioms());
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<LiftedTag>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(task, execution_context);
     auto state_repository = tyr::planning::StateRepository<LiftedTag>::create(task);
-    auto source = std::make_shared<tyr::planning::SuccessorGenerator<LiftedTag>>(task, execution_context);
+    auto source = tyr::planning::SuccessorGenerator<LiftedTag>::create(task, execution_context);
     auto worker = source->make_worker(ygg::ExecutionContext::create(1));
-    const auto& action_program = source->get_action_program();
-    EXPECT_EQ(action_program.get_datalog_program().get_program().functions<tyr::formalism::FluentTag>().size(), 4);
-    for (const auto& [action, schema] : action_program.get_schema_programs())
+    const auto& action_program = source->action_program();
+    EXPECT_EQ(action_program.datalog_program().program().functions<tyr::formalism::FluentTag>().size(), 4);
+    for (const auto& [action, schema] : action_program.schema_programs())
     {
         const auto enabling = action.name().str() == "enable";
         EXPECT_EQ(schema.inputs.fluent_predicates.size(), enabling ? 1 : 0);
@@ -222,20 +225,23 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesRefreshDerivedPredicatesAc
         {
             const auto& node = generator == source.get() ? source_node : (source_node == initial_node ? enabled_node : initial_node);
             const auto expected_name = node == initial_node ? "enable" : "disable";
-            for (const auto action : task->get_task().domain().actions())
+            for (const auto action : task->task().domain().actions())
             {
                 SCOPED_TRACE(action.name().str());
                 const auto expected_count = action.name().str() == expected_name ? 1 : 0;
-                const auto selected_bindings = tyr::tests::get_applicable_action_bindings(*generator, node, { .action = action });
-                const auto selected_successors =
-                    tyr::tests::get_labeled_successor_nodes(*generator, node, { .action = action }, *state_repository, *axiom_evaluator);
+                const auto selected_bindings = tyr::tests::get_applicable_action_bindings(*generator, node, { .action = action, .accept = {}, .stop = {} });
+                const auto selected_successors = tyr::tests::get_labeled_successor_nodes(*generator,
+                                                                                         node,
+                                                                                         { .action = action, .accept = {}, .stop = {} },
+                                                                                         *state_repository,
+                                                                                         *axiom_evaluator);
                 EXPECT_EQ(selected_bindings.size(), expected_count);
                 EXPECT_EQ(selected_successors.size(), expected_count);
                 for (const auto binding : selected_bindings)
                     EXPECT_EQ(binding.relation(), action);
                 for (const auto& successor : selected_successors)
                 {
-                    EXPECT_EQ(urd::interned_view(successor.label()).relation(), action);
+                    EXPECT_EQ(tyr::tests::label_binding(successor.label()).relation(), action);
                     auto saw_effect_only = false;
                     for (const auto& [term, value] : tyr::tests::built_state(successor.node()).template fterm_values<formalism::FluentTag>())
                         if (term.function().name().str() == "effect-only")
@@ -259,9 +265,9 @@ TEST(TyrPlanningApplicabilityTest, TppUndefinedDriveCostIsFilteredAsAnEffect)
     auto task =
         tyr::planning::Task<LiftedTag>::create(make_test_parser(root / "numeric/tests/tpp/domain.pddl").parse_task(root / "numeric/tests/tpp/test-1.pddl"));
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<LiftedTag>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(task, execution_context);
     auto state_repository = tyr::planning::StateRepository<LiftedTag>::create(task);
-    auto successor_generator = std::make_shared<tyr::planning::SuccessorGenerator<LiftedTag>>(task, execution_context);
+    auto successor_generator = tyr::planning::SuccessorGenerator<LiftedTag>::create(task, execution_context);
     const auto bindings =
         tyr::tests::get_applicable_action_bindings(*successor_generator, tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator), {});
 
@@ -278,12 +284,12 @@ TEST(TyrPlanningApplicabilityTest, StaticApplicabilityUsesCopiedAtomIndices)
 {
     const auto source = tyr::planning::Task<LiftedTag>::create(
         tyr::formalism::Parser(task_fixture("static-copy/domain.pddl")).parse_task(task_fixture("static-copy/static-copy-problem.pddl")));
-    auto destination = std::make_shared<tyr::formalism::Repository>(source->get_domain().get_repository().get());
+    auto destination = std::make_shared<tyr::formalism::Repository>(source->domain().repository().get());
     auto builder = tyr::formalism::Builder {};
-    ASSERT_EQ(source->get_task().atoms<formalism::StaticTag>().size(), 1);
-    ASSERT_EQ(source->get_task().goal().literals<formalism::StaticTag>().size(), 1);
-    const auto source_present = source->get_task().atoms<formalism::StaticTag>()[0];
-    const auto source_absent = source->get_task().goal().literals<formalism::StaticTag>()[0];
+    ASSERT_EQ(source->task().atoms<formalism::StaticTag>().size(), 1);
+    ASSERT_EQ(source->task().goal().literals<formalism::StaticTag>().size(), 1);
+    const auto source_present = source->task().atoms<formalism::StaticTag>()[0];
+    const auto source_absent = source->task().goal().literals<formalism::StaticTag>()[0];
 
     // Reverse insertion order so source and destination atom indices differ.
     const auto absent = destination->view(urd::copy(source_absent, *destination, builder));

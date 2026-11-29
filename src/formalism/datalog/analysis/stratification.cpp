@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/formalism/datalog/analysis/stratification.hpp"
 
@@ -66,13 +52,13 @@ struct RelationVertexMap
     size_t num_derived_predicates;
     size_t num_functions;
 
-    [[nodiscard]] ygg::uint_t get_vertex(urd::index<formalism::Predicate<formalism::FluentTag>> predicate) const
+    [[nodiscard]] ygg::uint_t vertex(urd::index<formalism::Predicate<formalism::FluentTag>> predicate) const
     { return static_cast<ygg::uint_t>(predicate.value); }
 
-    [[nodiscard]] ygg::uint_t get_vertex(urd::index<formalism::Predicate<formalism::DerivedTag>> predicate) const
+    [[nodiscard]] ygg::uint_t vertex(urd::index<formalism::Predicate<formalism::DerivedTag>> predicate) const
     { return static_cast<ygg::uint_t>(num_fluent_predicates + static_cast<ygg::uint_t>(predicate.value)); }
 
-    [[nodiscard]] ygg::uint_t get_vertex(urd::index<formalism::Function<formalism::FluentTag>> function) const
+    [[nodiscard]] ygg::uint_t vertex(urd::index<formalism::Function<formalism::FluentTag>> function) const
     { return static_cast<ygg::uint_t>(num_fluent_predicates + num_derived_predicates + static_cast<ygg::uint_t>(function.value)); }
 
     [[nodiscard]] size_t size() const { return num_fluent_predicates + num_derived_predicates + num_functions; }
@@ -93,7 +79,7 @@ void add_body_dependencies(formalism::RuleView<Kind> rule, ygg::uint_t head_vert
 {
     const auto add_literal_dependency = [&](const auto literal)
     {
-        const auto body_vertex = vertices.get_vertex(literal.atom().predicate().index());
+        const auto body_vertex = vertices.vertex(literal.atom().predicate().index());
 
         stratification::EdgeProps ep;
         ep.kind = literal.polarity() ? stratification::EdgeKind::NonStrict : stratification::EdgeKind::Strict;
@@ -111,19 +97,19 @@ void add_body_dependencies(formalism::RuleView<Kind> rule, ygg::uint_t head_vert
     {
         auto ep = stratification::EdgeProps {};
         ep.kind = stratification::EdgeKind::NonStrict;
-        boost::add_edge(vertices.get_vertex(term.function().index()), head_vertex, ep, graph);
+        boost::add_edge(vertices.vertex(term.function().index()), head_vertex, ep, graph);
     }
 }
 
 template<TaskKind Kind, formalism::FactKind F>
-ygg::uint_t get_head_vertex(formalism::AtomView<Kind, F> head, const RelationVertexMap& vertices)
-{ return vertices.get_vertex(head.predicate().index()); }
+ygg::uint_t head_vertex(formalism::AtomView<Kind, F> head, const RelationVertexMap& vertices)
+{ return vertices.vertex(head.predicate().index()); }
 
 template<TaskKind Kind>
 void add_rule_dependencies(formalism::ProgramView<Kind> program, const RelationVertexMap& vertices, stratification::DepGraph& graph)
 {
     for (const auto rule : program.rules())
-        for_each_head(rule, [&](const auto head) { add_body_dependencies(rule, get_head_vertex(head, vertices), vertices, graph); });
+        for_each_head(rule, [&](const auto head) { add_body_dependencies(rule, head_vertex(head, vertices), vertices, graph); });
 }
 
 template<TaskKind Kind>
@@ -138,7 +124,7 @@ void bucket_rules_by_stratum(formalism::ProgramView<Kind> program,
         for_each_head(rule,
                       [&](const auto head)
                       {
-                          const auto head_stratum = relation_stratum[get_head_vertex(head, vertices)];
+                          const auto head_stratum = relation_stratum[head_vertex(head, vertices)];
                           if (stratum && *stratum != head_stratum)
                               throw std::runtime_error("bucket_rules_by_stratum: the heads of a rule must share a stratum.");
                           stratum = head_stratum;

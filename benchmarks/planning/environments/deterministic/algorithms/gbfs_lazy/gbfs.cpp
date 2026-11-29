@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "benchmark_successors.hpp"
 #include "common.hpp"
@@ -24,7 +10,6 @@
 #include "tyr/planning/heuristics/rpg_add.hpp"
 #include "tyr/planning/heuristics/rpg_ff.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
-#include "tyr/planning/nodes/nodes.hpp"
 #include "tyr/planning/successors/ground/successor_generator.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
@@ -94,12 +79,12 @@ try
 
     for ([[maybe_unused]] auto _ : state)
     {
-        auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+        auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
         auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
-        auto successor_generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+        auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
         auto heuristic = Heuristic::create(task, execution_context);
         auto options = tyr::planning::gbfs_lazy::Options<Kind>();
-        const auto initial_node = tyr::planning::get_initial_node(*state_repository, *axiom_evaluator);
+        const auto initial_node = state_repository->initial_node(*axiom_evaluator);
         options.start_node = tyr::planning::OwnedNodeRecordView<Kind>(initial_node.pack(), state_repository.get());
         const auto initial_state = initial_node.state().unpack();
         initial_h_value = heuristic->evaluate(initial_state);
@@ -107,11 +92,12 @@ try
         auto result = tyr::planning::SearchResult<Kind>();
         {
             const auto silence_cout = ScopedCoutSilencer();
-            result = tyr::planning::gbfs_lazy::find_solution(*task, *state_repository, *axiom_evaluator, *successor_generator, *heuristic, options);
+            auto environment = tyr::planning::Environment<tyr::planning::DeterministicTag, Kind>(successor_generator, state_repository, axiom_evaluator);
+            result = tyr::planning::gbfs_lazy::find_solution(environment, *heuristic, options);
         }
 
-        num_expanded = result.statistics.get_num_expanded();
-        num_generated_successors = result.statistics.get_num_generated_successors();
+        num_expanded = result.statistics.num_expanded();
+        num_generated_successors = result.statistics.num_generated_successors();
         solved = result.status == tyr::planning::SearchStatus::SOLVED;
         cost = result.plan ? result.plan->cost() : static_cast<ygg::float_t>(0);
         length = result.plan ? result.plan->length() : static_cast<std::size_t>(0);

@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_SUCCESSORS_APPLICABILITY_HPP_
 #define TYR_PLANNING_SUCCESSORS_APPLICABILITY_HPP_
@@ -273,7 +259,7 @@ ygg::float_t evaluate(formalism::MultiOperatorView<GroundTag, formalism::Arithme
 
 template<TaskKind Kind>
 ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const StateContext<Kind>& context)
-{ return context.task().get_static_state().get(element); }
+{ return context.task().static_state().get(element); }
 
 template<TaskKind Kind>
 ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const StateContext<Kind>& context)
@@ -331,7 +317,7 @@ bool is_applicable_if_fires(formalism::ConditionalEffectListView<GroundTag> elem
 
 template<TaskKind Kind>
 bool is_applicable(formalism::LiteralView<GroundTag, formalism::StaticTag> element, const StateContext<Kind>& context)
-{ return context.task().get_static_state().test(element.atom()) == element.polarity(); }
+{ return context.task().static_state().test(element.atom()) == element.polarity(); }
 
 template<TaskKind Kind>
 bool is_applicable(formalism::LiteralView<GroundTag, formalism::DerivedTag> element, const StateContext<Kind>& context)

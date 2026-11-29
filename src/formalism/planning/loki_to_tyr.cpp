@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "loki_to_tyr.hpp"
 
@@ -1319,7 +1305,7 @@ LokiToTyrTranslator::translate_grounded(loki::formalism::AtomView element, Build
 {
     auto atom_variant = translate_grounded(element, builder, context);
 
-    return std::visit(Overloaded { [&](AtomView<GroundTag, FluentTag> atom) -> GroundAtomOrFactViewVariant { return fdr_context.get_fact(atom); },
+    return std::visit(Overloaded { [&](AtomView<GroundTag, FluentTag> atom) -> GroundAtomOrFactViewVariant { return fdr_context.fact(atom); },
                                    []<FactKind F>(AtomView<GroundTag, F> atom) -> GroundAtomOrFactViewVariant { return atom; } },
                       atom_variant);
 }
@@ -1345,7 +1331,7 @@ LokiToTyrTranslator::translate_grounded(loki::formalism::LiteralView element, Bu
     auto literal_view_variant = translate_grounded(element, builder, context);
 
     return std::visit(Overloaded { [&](LiteralView<GroundTag, FluentTag> literal) -> GroundLiteralOrFactViewVariant
-                                   { return std::make_pair(fdr_context.get_fact(literal.atom()), literal.polarity()); },
+                                   { return std::make_pair(fdr_context.fact(literal.atom()), literal.polarity()); },
                                    []<FactKind F>(LiteralView<GroundTag, F> literal) -> GroundLiteralOrFactViewVariant { return literal; } },
                       literal_view_variant);
 }
@@ -1656,7 +1642,7 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
 
     auto task = checkout<Task<LiftedTag>>(builder);
 
-    auto task_context = std::make_shared<Repository>(domain.get_repository().get());
+    auto task_context = std::make_shared<Repository>(domain.repository().get());
 
     auto fdr_context = std::make_shared<FDRContext>(task_context);
 
@@ -1664,10 +1650,10 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
     task->name = element.name();
 
     /* Domain */
-    urd::store(task->domain, domain.get_domain());
+    urd::store(task->domain, domain.domain());
 
     auto task_derived_predicates = urd::Store<urd::set<std::string>, urd::stable_refs> {};
-    for (const auto predicate : domain.get_domain().predicates<DerivedTag>())
+    for (const auto predicate : domain.domain().predicates<DerivedTag>())
         task_derived_predicates.insert(std::string(predicate.name()));
 
     auto insert_task_predicate = [&](const auto& predicate_view_variant)

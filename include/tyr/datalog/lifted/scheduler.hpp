@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_DATALOG_LIFTED_SCHEDULER_HPP_
 #define TYR_DATALOG_LIFTED_SCHEDULER_HPP_
@@ -67,14 +53,14 @@ public:
 
     void on_finish_iteration();
 
-    [[nodiscard]] const formalism::Repository& get_context() const noexcept { return *m_context; }
+    [[nodiscard]] const formalism::Repository& context() const noexcept { return *m_context; }
 
-    [[nodiscard]] const urd::flat_vector<urd::index<formalism::Rule<LiftedTag>>>& get_rules() const noexcept { return *m_rules; }
+    [[nodiscard]] const urd::flat_vector<urd::index<formalism::Rule<LiftedTag>>>& rules() const noexcept { return *m_rules; }
 
     /// Active rules in index order (the dense set iterates in it): the rule processing order assigns
     /// program-repository rows (first-derivation order) that delta bitsets are indexed by, so it must
     /// be identical on every platform.
-    [[nodiscard]] const urd::flat_vector<urd::index<formalism::Rule<LiftedTag>>>& get_active_rules() const noexcept { return m_sorted_active_rules; }
+    [[nodiscard]] const urd::flat_vector<urd::index<formalism::Rule<LiftedTag>>>& active_rules() const noexcept { return m_sorted_active_rules; }
 
     [[nodiscard]] bool requires_full_enumeration(urd::index<formalism::Rule<LiftedTag>> rule) const noexcept { return m_full_enumeration_rules.contains(rule); }
 

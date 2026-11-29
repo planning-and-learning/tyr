@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_BRFS_HPP_
 #define TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_BRFS_HPP_
@@ -109,22 +95,22 @@ public:
 
     SearchNode& initialize_start(urd::index<State<Kind>> state, ygg::float_t, ygg::float_t)
     {
-        auto& search_node = get_search_node(state);
-        search_node.g_value = 0;
-        search_node.status = SearchNodeStatus::OPEN;
-        return search_node;
+        auto& start = search_node(state);
+        start.g_value = 0;
+        start.status = SearchNodeStatus::OPEN;
+        return start;
     }
 
-    static constexpr ygg::float_t get_start_priority() noexcept { return 0; }
+    static constexpr ygg::float_t start_priority() noexcept { return 0; }
 
     void open_start(urd::index<State<Kind>> state, const SearchNode& search_node) { m_openlist.push(PoppedEntry { search_node.g_value, state }); }
 
     [[nodiscard]] bool empty() const noexcept { return m_openlist.empty(); }
 
-    [[nodiscard]] ygg::float_t get_min_priority() const noexcept
+    [[nodiscard]] ygg::float_t min_priority() const noexcept
     { return m_openlist.empty() ? std::numeric_limits<ygg::float_t>::infinity() : static_cast<ygg::float_t>(m_openlist.front().depth); }
 
-    [[nodiscard]] size_t get_num_open_entries() const noexcept { return m_openlist.size(); }
+    [[nodiscard]] size_t num_open_entries() const noexcept { return m_openlist.size(); }
 
     PoppedEntry pop()
     {
@@ -135,10 +121,10 @@ public:
 
     static constexpr bool should_discard(const PoppedEntry&, ygg::float_t) noexcept { return false; }
 
-    SearchNode& get_search_node(urd::index<State<Kind>> state)
+    SearchNode& search_node(urd::index<State<Kind>> state)
     {
         static const auto default_node = SearchNode { std::numeric_limits<ygg::uint_t>::max(), ParentPolicy::no_parent(), SearchNodeStatus::NEW };
-        return get_or_create_search_node(state, m_search_nodes, default_node);
+        return detail::search_node(state, m_search_nodes, default_node);
     }
 
     template<typename EvaluateUnlocked, typename ImproveBestH, typename EmitEvent, typename FinishPriorityLayer>
@@ -158,7 +144,7 @@ public:
         return ExpansionResult::EXPAND;
     }
 
-    static SuccessorMetadata make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, ActionBindingView<Kind>)
+    static SuccessorMetadata make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>&)
     { return SuccessorMetadata { WorkerStateIndex<Kind> { worker, node.pack().state }, node.metric() }; }
 
     void open_successor(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t, SearchNodeStatus, bool)
@@ -221,7 +207,7 @@ public:
     static void on_finish_priority_layer(Handler& handler, ygg::float_t priority, const Statistics& statistics)
     { handler.on_finish_layer(static_cast<ygg::uint_t>(priority), statistics); }
 
-    [[nodiscard]] const urd::Store<urd::sequence<SearchNode>, urd::stable_refs>& get_search_nodes() const noexcept { return m_search_nodes; }
+    [[nodiscard]] const urd::Store<urd::sequence<SearchNode>, urd::stable_refs>& search_nodes() const noexcept { return m_search_nodes; }
 
 private:
     ygg::uint_t m_current_layer { 0 };

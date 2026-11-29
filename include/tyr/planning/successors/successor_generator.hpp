@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_PLANNING_SUCCESSORS_SUCCESSOR_GENERATOR_HPP_
 #define TYR_PLANNING_SUCCESSORS_SUCCESSOR_GENERATOR_HPP_
@@ -48,7 +34,7 @@ struct ActionBindingResult
 /// kept by the caller: the context borrows it), the node's metric its auxiliary value.
 template<TaskKind Kind>
 StateContext<Kind> state_context_of(const NodeBuilderView<Kind>& node, const std::type_identity_t<StateBuilderView<Kind>>& state)
-{ return StateContext<Kind>(*node.context().get_task(), state, node.metric()); }
+{ return StateContext<Kind>(*node.context().task(), state, node.metric()); }
 
 /// Not of an unpacked state that goes with the call.
 template<TaskKind Kind>

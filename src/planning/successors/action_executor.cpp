@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
@@ -138,7 +124,7 @@ void apply_lifted_effect(formalism::ConditionalEffectView<LiftedTag> cond_effect
 
     for (const auto literal : effect.literals())
     {
-        const auto fact = fdr_context.get_fact(ground(literal.atom(), grounder_context).first);
+        const auto fact = fdr_context.fact(ground(literal.atom(), grounder_context).first);
         (literal.polarity() ? tmp_add_effects : tmp_del_effects).push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(fact.variable(), fact.value()));
     }
 

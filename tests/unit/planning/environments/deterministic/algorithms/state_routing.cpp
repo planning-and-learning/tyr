@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "planning/environments/deterministic/successors/successor_compositions.hpp"
 #include "planning/metric.hpp"
@@ -26,7 +12,7 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash_concepts.hpp"
-#include "tyr/planning/environments/deterministic/successors/successors.hpp"
+#include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/heuristics/lmcut.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
@@ -59,9 +45,9 @@ template<TaskKind Kind>
 void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
 
     auto worker_context = ygg::ExecutionContext::create(1);
     auto worker_axiom_evaluator = axiom_evaluator->make_worker(worker_context);
@@ -75,7 +61,7 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     const auto expected_source_index = tyr::tests::built_state(initial).pack().index();
     const auto expected_source_hash = dist_hash.hash(tyr::tests::built_state(initial));
     auto source = std::optional<tyr::planning::SharedStateBuilderView<Kind>>(
-        ::tyr::planning::share(*repository, ::tyr::planning::get_registered_state(*repository, expected_source_index)));
+        ::tyr::planning::share(*repository, ::tyr::planning::registered_state(*repository, expected_source_index)));
     auto transferred_source = source;
     source.reset();
     auto source_reader = std::jthread(
@@ -92,7 +78,7 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     auto thread_release_repository = repository->make_worker();
     auto thread_release_worker = generator->make_worker(thread_release_context);
     auto thread_released_state =
-        ::tyr::planning::share(*thread_release_repository, ::tyr::planning::get_initial_state(*thread_release_repository, *thread_release_evaluator));
+        ::tyr::planning::share(*thread_release_repository, ::tyr::planning::initial_state(*thread_release_repository, *thread_release_evaluator));
     {
         auto releaser = std::jthread([state = std::move(thread_released_state)] { EXPECT_FALSE(state.pack().index().is_none()); });
     }
@@ -102,8 +88,8 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     auto copy_assignment_repository = repository->make_worker();
     auto copy_assignment_worker = generator->make_worker(copy_assignment_context);
     auto copy_assigned_source =
-        ::tyr::planning::share(*copy_assignment_repository, ::tyr::planning::get_initial_state(*copy_assignment_repository, *copy_assignment_evaluator));
-    const auto registered_source = ::tyr::planning::share(*repository, ::tyr::planning::get_registered_state(*repository, expected_source_index));
+        ::tyr::planning::share(*copy_assignment_repository, ::tyr::planning::initial_state(*copy_assignment_repository, *copy_assignment_evaluator));
+    const auto registered_source = ::tyr::planning::share(*repository, ::tyr::planning::registered_state(*repository, expected_source_index));
     copy_assigned_source = registered_source;
     EXPECT_EQ(&copy_assigned_source.context(), repository.get());
 
@@ -112,21 +98,21 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     auto move_assignment_repository = repository->make_worker();
     auto move_assignment_worker = generator->make_worker(move_assignment_context);
     auto move_assigned_source =
-        ::tyr::planning::share(*move_assignment_repository, ::tyr::planning::get_initial_state(*move_assignment_repository, *move_assignment_evaluator));
-    move_assigned_source = ::tyr::planning::share(*repository, ::tyr::planning::get_registered_state(*repository, expected_source_index));
+        ::tyr::planning::share(*move_assignment_repository, ::tyr::planning::initial_state(*move_assignment_repository, *move_assignment_evaluator));
+    move_assigned_source = ::tyr::planning::share(*repository, ::tyr::planning::registered_state(*repository, expected_source_index));
     EXPECT_EQ(&move_assigned_source.context(), repository.get());
 
     EXPECT_EQ(dist_hash.hash(tyr::tests::built_state(initial)), dist_hash.hash(tyr::tests::built_state(worker_initial)));
     EXPECT_EQ(dist_hash.owner(tyr::tests::built_state(initial), 19), dist_hash.owner(tyr::tests::built_state(worker_initial), 19));
     EXPECT_EQ(dist_hash.owner(tyr::tests::built_state(initial), 1), urd::index<tyr::planning::Worker>(0));
 
-    auto derived_only_difference = ::tyr::planning::get_state_builder(*repository);
+    auto derived_only_difference = ::tyr::planning::state_builder(*repository);
     derived_only_difference->assign_unextended_part(tyr::tests::built_state(initial));
     derived_only_difference->set(urd::index<tyr::formalism::Atom<GroundTag, tyr::formalism::DerivedTag>>(0));
     EXPECT_EQ(dist_hash.hash(urd::resolve(*derived_only_difference, *repository)), dist_hash.hash(tyr::tests::built_state(initial)));
 
-    auto first_numeric = ::tyr::planning::get_state_builder(*repository);
-    auto second_numeric = ::tyr::planning::get_state_builder(*repository);
+    auto first_numeric = ::tyr::planning::state_builder(*repository);
+    auto second_numeric = ::tyr::planning::state_builder(*repository);
     first_numeric->assign_unextended_part(tyr::tests::built_state(initial));
     second_numeric->assign_unextended_part(tyr::tests::built_state(initial));
     const auto numeric_index = urd::index<tyr::formalism::FunctionTerm<GroundTag, tyr::formalism::FluentTag>>(0);
@@ -142,8 +128,8 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
 
     if constexpr (std::same_as<Kind, LiftedTag>)
     {
-        auto canonical_facts = ::tyr::planning::get_state_builder(*repository);
-        auto trailing_zero_facts = ::tyr::planning::get_state_builder(*repository);
+        auto canonical_facts = ::tyr::planning::state_builder(*repository);
+        auto trailing_zero_facts = ::tyr::planning::state_builder(*repository);
         const auto low_variable = urd::index<tyr::formalism::FDRVariable<tyr::formalism::FluentTag>>(0);
         const auto high_variable = urd::index<tyr::formalism::FDRVariable<tyr::formalism::FluentTag>>(1000);
         canonical_facts->set(urd::data<tyr::formalism::FDRFact<tyr::formalism::FluentTag>>(low_variable, tyr::formalism::FDRValue { 1 }));
@@ -156,7 +142,7 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
         auto owners = urd::Store<urd::set<ygg::uint_t>> {};
         for (ygg::uint_t mask = 0; mask < 256; ++mask)
         {
-            auto state = ::tyr::planning::get_state_builder(*repository);
+            auto state = ::tyr::planning::state_builder(*repository);
             state->set(urd::data<tyr::formalism::FDRFact<tyr::formalism::FluentTag>>(urd::index<tyr::formalism::FDRVariable<tyr::formalism::FluentTag>>(44),
                                                                                      tyr::formalism::FDRValue { 1 }));
             for (ygg::uint_t bit = 0; bit < 8; ++bit)
@@ -174,49 +160,55 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     const auto action = bindings.front();
     const auto source_states_before_generation = ::tyr::planning::num_states(*repository);
 
-    auto remote_state = ::tyr::planning::get_state_builder(*repository);
+    auto remote_state = ::tyr::planning::state_builder(*repository);
     auto delta = tyr::planning::StateDelta {};
-    const auto remote_auxiliary_value = generator->generate_successor_state(initial, action, *remote_state, delta);
-    axiom_evaluator->compute_extended_state(*remote_state, *repository);
+    auto remote_state_successor = tyr::tests::successor_into<Kind>(std::move(remote_state));
+    EXPECT_TRUE(generator->generate_successor(initial, action, remote_state_successor));
+    remote_state = std::move(remote_state_successor.state);
+    delta = std::move(remote_state_successor.delta);
+    const auto remote_auxiliary_value = remote_state_successor.auxiliary_value;
+    axiom_evaluator->extend(*remote_state, *repository);
     const auto remote_metric = tyr::planning::evaluate_successor_metric(*repository, *remote_state, remote_auxiliary_value);
     const auto remote_hash = dist_hash.hash(urd::resolve(*remote_state, *repository));
     EXPECT_EQ(::tyr::planning::num_states(*repository), source_states_before_generation);
 
-    auto local = tyr::planning::SuccessorState<Kind> {};
-    local.state = ::tyr::planning::get_state_builder(*repository);
-    local.auxiliary_value = generator->generate_successor_state(initial, action, *local.state, local.delta);
-    tyr::planning::find_successor(*repository, initial, local);
-    tyr::planning::extend_successor(*axiom_evaluator, initial, local);
-    const auto local_node = tyr::planning::OwnedNodeBuilderView<Kind>(tyr::planning::register_successor(*repository, initial, local), repository.get());
+    auto local = tyr::planning::DeterministicSuccessorBuilder<Kind> {};
+    local.state = ::tyr::planning::state_builder(*repository);
+    local.parent = initial.state().unpack();
+    local.label = tyr::tests::transition_of(*repository, action);
+    EXPECT_TRUE(generator->generate_successor(initial, action, local));
+    repository->find(local);
+    axiom_evaluator->extend(local);
+    auto local_labeled = repository->intern(local);
+    const auto local_node = tyr::planning::OwnedNodeBuilderView<Kind>(std::move(urd::built(local_labeled.node)), repository.get());
 
     const auto compatibility_node = tyr::tests::get_successor_node(*generator, initial, action, *repository, *axiom_evaluator);
     EXPECT_EQ(local_node, compatibility_node);
     const auto source_states_after_local_registration = ::tyr::planning::num_states(*repository);
 
-    auto owner_state = ::tyr::planning::get_state_builder(*worker_repository);
+    auto owner_state = ::tyr::planning::state_builder(*worker_repository);
     using std::swap;
     swap(*owner_state, *remote_state);
     EXPECT_EQ(dist_hash.hash(urd::resolve(*owner_state, *worker_repository)), remote_hash);
-    ::tyr::planning::register_extended_state(*worker_repository, *owner_state);
+    ::tyr::planning::intern(*worker_repository, *owner_state);
     const auto owner_node =
-        tyr::planning::OwnedNodeBuilderView<Kind>(tyr::planning::NodeBuilder<Kind> { .state = std::move(owner_state), .metric = remote_metric },
+        tyr::planning::OwnedNodeBuilderView<Kind>(tyr::planning::NodeBuilder<Kind> { .index = {}, .state = std::move(owner_state), .metric = remote_metric },
                                                   worker_repository.get());
     EXPECT_EQ(owner_node.metric(), compatibility_node.metric());
     EXPECT_EQ(::tyr::planning::num_states(*repository), source_states_after_local_registration);
     EXPECT_EQ(::tyr::planning::num_states(*worker_repository), 2);
-    EXPECT_EQ(
-        dist_hash.hash(::tyr::planning::share(*worker_repository,
-                                              ::tyr::planning::get_registered_state(*worker_repository, tyr::tests::built_state(owner_node).pack().index()))),
-        remote_hash);
+    EXPECT_EQ(dist_hash.hash(::tyr::planning::share(*worker_repository,
+                                                    ::tyr::planning::registered_state(*worker_repository, tyr::tests::built_state(owner_node).pack().index()))),
+              remote_hash);
 }
 
 template<TaskKind Kind>
 void expect_lmcut_state_routing(const tyr::planning::TaskPtr<Kind>& task)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = std::make_shared<tyr::planning::AxiomEvaluator<Kind>>(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = std::make_shared<tyr::planning::SuccessorGenerator<Kind>>(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     const auto initial_node = tyr::tests::owned_initial_node(*repository, *axiom_evaluator);
     const auto initial = tyr::tests::built_state(initial_node);
 
@@ -248,14 +240,14 @@ void expect_lmcut_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_EQ(first_hash.hash(initial), second_hash.hash(initial));
     EXPECT_EQ(first_hash.owner(initial, 1), urd::index<tyr::planning::Worker>(0));
 
-    auto side_state = ::tyr::planning::get_state_builder(*repository);
+    auto side_state = ::tyr::planning::state_builder(*repository);
     side_state->assign_unextended_part(initial);
-    side_state->set(task->get_fdr_context()->get_fact(side.value()));
+    side_state->set(task->fdr_context()->fact(side.value()));
     EXPECT_EQ(first_hash.hash(urd::resolve(*side_state, *repository)), first_hash.hash(initial));
 
-    auto landmark_state = ::tyr::planning::get_state_builder(*repository);
+    auto landmark_state = ::tyr::planning::state_builder(*repository);
     landmark_state->assign_unextended_part(initial);
-    landmark_state->set(task->get_fdr_context()->get_fact(*landmark_it));
+    landmark_state->set(task->fdr_context()->fact(*landmark_it));
     EXPECT_NE(first_hash.hash(urd::resolve(*landmark_state, *repository)), first_hash.hash(initial));
 }
 

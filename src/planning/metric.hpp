@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #ifndef TYR_SRC_PLANNING_METRIC_HPP_
 #define TYR_SRC_PLANNING_METRIC_HPP_
@@ -51,9 +37,9 @@ template<TaskKind Kind>
 ygg::float_t
 evaluate_successor_metric(const StateRepository<Kind>& repository, const urd::builder<State<Kind>, StateRepository<Kind>>& state, ygg::float_t auxiliary_value)
 {
-    const auto& task = *repository.get_task();
+    const auto& task = *repository.task();
     auto context = StateContext<Kind> { repository, state, auxiliary_value };
-    if (const auto metric = task.get_task().metric())
+    if (const auto metric = task.task().metric())
         context.auxiliary_value() = evaluate(metric.value().fexpr(), context);
     else
         ++context.auxiliary_value();  // Assume unit cost if no metric is given.

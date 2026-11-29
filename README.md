@@ -6,7 +6,7 @@ Tyr is designed to address several challenges in modern planning systems:
 
 2. **Rapid prototyping** through Python bindings with type hints, backed by a high-performance C++ core.
 
-3. **Support for expressive planning formalisms** including classical, numeric, non-determinstic, probabilistic, and temporal planning, across both grounded and lifted reasoning paradigms (see [Supported PDDL Features](https://planning-and-learning.github.io/tyr/pddl-support.html)).
+3. **Support for expressive planning formalisms** including classical, numeric, nondeterministic, probabilistic, and temporal planning, across both grounded and lifted reasoning paradigms (see [Supported PDDL Features](https://planning-and-learning.github.io/tyr/pddl-support.html)).
 
 4. **Integration of learning and planning** by supporting collections of planning tasks over a shared planning domain.
 
@@ -41,57 +41,55 @@ Detailed examples are available in the `python/examples` directory:
 The Python interface for implementing search algorithms is:
 
 ```py
-# Recommended namespace aliases
 from pypddl.formalism import ParserOptions
 from pyyggdrasil.execution import ExecutionContext
 import pytyr.formalism as formalism
-import pytyr.planning as planning
 import pytyr.planning.lifted as lifted  # pytyr.planning.ground also exists
 
-# Parse and translate a task over a domain.
 parser_options = ParserOptions()
 parser = formalism.Parser("domain.pddl", parser_options)
-# Instantiate a lifted task.
 task = lifted.Task(parser.parse_task("problem.pddl", parser_options))
-
-# Instantiate a single-threaded execution environment.
 execution_context = ExecutionContext(1)
 
-# Instantiate the planning objects. Each state repository has its own number, so
-# state views from different state repositories hash and compare correctly.
 axiom_evaluator = lifted.AxiomEvaluator(task, execution_context)
 state_repository = lifted.StateRepository(task)
 successor_generator = lifted.SuccessorGenerator(task, execution_context)
 
-# The initial node: its state, registered, and its metric value.
-initial_node = lifted.get_initial_node(state_repository, axiom_evaluator)
+initial_node = state_repository.initial_node(axiom_evaluator)
 ```
 
 ### Simple
 
-One call gives a node's successors with their states closed under the axioms. With interning (the default) the states
-are registered in the state repository and the labels' action bindings are interned; without, nothing is stored.
+An environment says what nature does once a transition is chosen. Each is a class built from the successor generator,
+the state repository and the axiom evaluator; building one checks that the task fits it (`ValueError` otherwise). It
+generates (`successors`, `for_each_successor`, `successor`) and has its successor types; everything else is done by the
+objects it was built from.
+
+- `deterministic`: nothing; a task without `oneof` and probabilistic effects, temporal ones included. Each successor is
+  a labeled node, its label a transition (an action applied or started, a durative action ended, the next timed initial
+  literals).
+- `nondeterministic`: an adversary picks one of a transition's outcomes (`oneof`).
+- `probabilistic`: chance draws one (probabilistic effects).
+- `general`: an adversary picks a distribution, chance draws from it (both, in any nesting).
+
+One call gives a node's successors, their states closed under the axioms. With interning (the default) the states are
+registered in the state repository and the labels interned; with `intern=False` nothing is stored.
 
 ```py
-deterministic = lifted.deterministic  # a task without oneof and probabilistic effects: each successor is a labeled node
+# A task without oneof and probabilistic effects fits all four.
+deterministic = lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator)
+nondeterministic = lifted.nondeterministic.Environment(successor_generator, state_repository, axiom_evaluator)
+probabilistic = lifted.probabilistic.Environment(successor_generator, state_repository, axiom_evaluator)
+general = lifted.general.Environment(successor_generator, state_repository, axiom_evaluator)
 
-# With interning.
-for labeled_node in deterministic.get_successors(successor_generator, state_repository, axiom_evaluator, initial_node):
+for labeled_node in deterministic.successors(initial_node):
     label, node = labeled_node.label(), labeled_node.node()
-    state_index, metric = node.state().pack().index(), node.metric()
 
-# Without interning: the states are builders of their own, not registered.
-for labeled_node in deterministic.get_successors(
-    successor_generator, state_repository, axiom_evaluator, initial_node, intern=False
-):
+# Without interning: the states are builders of their own.
+for labeled_node in deterministic.successors(initial_node, intern=False):
     label, node = labeled_node.label(), labeled_node.node()
-    state, metric = node.state(), node.metric()
 
-# Any task: in the general environment each successor is a transition (its label) with distributions of outcomes, each
-# outcome a node with its probability. An adversary picks a distribution, chance draws an outcome from it. `intern`
-# works the same way.
-for successor in lifted.general.get_successors(successor_generator, state_repository, axiom_evaluator, initial_node):
-    label = successor.label()
+for successor in general.successors(initial_node):
     for distribution in successor.distributions():
         for outcome in distribution.outcomes():
             node, probability = outcome.node(), outcome.probability()
@@ -99,90 +97,54 @@ for successor in lifted.general.get_successors(successor_generator, state_reposi
 
 ### Expert
 
-The steps apart, for implementing an algorithm: generating a successor, the axiom step, and interning.
+The steps apart, for implementing an algorithm. `for_each_successor` generates: it calls back with each successor, its
+states not yet closed under the axioms, its label its transition (borrowed during the call); a deterministic
+successor knows its parent and its changes to it. The steps are the same in every environment and belong to the objects
+that do them: the state repository looks a successor's states up (`find`: a state found registered gets its index and
+derived atoms) and stores the successor (`intern`: its states and its label), the axiom evaluator closes its states
+under the axioms (`extend`, those not found), the successor generator says whether it can happen (`applicable`: in a
+temporal task an over-all condition can fail on a closed state, and where nature acts the failed outcomes are dropped;
+otherwise it always can). `intern` raises on a successor not closed under the axioms. A callback that returns nothing
+continues; one that returns `False` stops.
 
 ```py
-# A successor function belongs to an environment: what nature does once a transition is chosen. Each environment is a
-# submodule with its functions and its records.
-#   deterministic      nothing: one successor state per transition (what the search algorithms use)
-#   nondeterministic   an adversary picks one of a transition's outcomes (oneof)
-#   probabilistic      chance draws one of a transition's outcomes (probabilistic effects)
-#   general            an adversary picks a distribution, chance draws from it (both, in any nesting)
-# The task's requirements say which fit; require raises ValueError for one that does not.
-deterministic.require(successor_generator)
-
-# Three steps, each its own function. for_each_successor generates: it calls back with each transition's label (its
-# binding borrowed during the callback) and its successor state, not yet closed under the axioms. The axiom step closes a
-# state. Interning stores it.
-
-# With interning: look the state up first. A state is identified by its fluent facts and numeric values; its derived
-# atoms are the axioms' result. If a state with the same identity is interned already, find_successor gives the
-# successor state that state's index and its derived atoms. extend_successor evaluates the axioms only for a state that
-# has no index yet, so a known state is not evaluated again. Registering takes no evaluator.
-labeled_successor_nodes = []
+labeled_nodes = []
 
 
-def visit_interned(transition: lifted.TransitionLabel, successor_state: deterministic.SuccessorState) -> bool:
-    deterministic.find_successor(state_repository, initial_node, successor_state)  # the lookup
-    deterministic.extend_successor(axiom_evaluator, initial_node, successor_state)  # the axiom step, unless found
-    node = deterministic.register_successor(state_repository, initial_node, successor_state)  # interning
-    label = lifted.intern_action_binding(successor_generator, transition.binding)
-    labeled_successor_nodes.append(deterministic.LabeledNodeBuilder(label=label, node=node).view(state_repository))
-    return True  # False stops
+def visit_interned(successor: lifted.deterministic.SuccessorBuilder) -> None:
+    state_repository.find(successor)  # the lookup
+    axiom_evaluator.extend(successor)  # the axiom step, unless found
+    if successor_generator.applicable(successor):
+        labeled_nodes.append(state_repository.intern(successor))  # a labeled node: its node and its label
 
 
-deterministic.for_each_successor(successor_generator, initial_node, visit_interned)
+deterministic.for_each_successor(initial_node, visit_interned)
 
-# Without interning: the axiom step alone. The node's state is a builder of its own, registered nowhere.
-metrics = []
-
-
-def visit(transition: lifted.TransitionLabel, successor_state: deterministic.SuccessorState) -> bool:
-    deterministic.extend_successor(axiom_evaluator, initial_node, successor_state)
-    node = deterministic.successor_node(initial_node, successor_state)
-    metrics.append(node.metric())
-    return True
+own_labeled_nodes = []
 
 
-deterministic.for_each_successor(successor_generator, initial_node, visit)
-
-# One known transition, without enumerating the node (a plan replayed, a chosen action applied): by its label, or by an
-# action binding, interned or borrowed.
-binding = labeled_successor_nodes[0].label()
-successor_state = deterministic.generate_successor(successor_generator, initial_node, binding)
-
-# Where nature acts, a successor is its label and its outcomes, and the same three steps run over its outcomes:
-# find_outcomes gives each outcome whose state is interned already that state's index and derived atoms, and
-# extend_outcomes evaluates the axioms of the outcomes whose state has no index yet. The axiom step also says whether
-# the transition is applicable: None if every outcome fails, which only a temporal task's can. In the nondeterministic
-# environment an outcome has no probability; in the probabilistic one they sum to 1; the general one has distributions
-# of outcomes. From Python each step gives a copy.
-nondeterministic = lifted.nondeterministic
-interned_successors = []
+def visit(successor: lifted.deterministic.SuccessorBuilder) -> None:
+    axiom_evaluator.extend(successor)
+    if successor_generator.applicable(successor):
+        own_labeled_nodes.append(successor.labeled_node())  # without interning: its state and label its own
 
 
-def visit_outcomes_interned(transition: lifted.TransitionLabel, successor: nondeterministic.SuccessorBuilderView) -> bool:
-    found = nondeterministic.find_outcomes(state_repository, successor)  # the lookup
-    extended = nondeterministic.extend_outcomes(successor_generator, axiom_evaluator, found)  # the axiom step
-    if extended is not None:
-        registered = nondeterministic.register_outcomes(state_repository, extended)  # interning
-        interned_successors.append(nondeterministic.intern_label(state_repository, registered))
-    return True
+deterministic.for_each_successor(initial_node, visit)
+
+# One known transition (a plan replayed, a chosen action applied).
+successor = deterministic.successor(initial_node, labeled_nodes[0].label())
+
+interned = []
 
 
-nondeterministic.for_each_successor(successor_generator, initial_node, visit_outcomes_interned)
-
-successors = []
-
-
-def visit_outcomes(transition: lifted.TransitionLabel, successor: nondeterministic.SuccessorBuilderView) -> bool:
-    extended = nondeterministic.extend_outcomes(successor_generator, axiom_evaluator, successor)
-    if extended is not None:
-        successors.append(extended)
-    return True
+def visit_outcomes(successor: lifted.nondeterministic.SuccessorBuilder) -> None:
+    state_repository.find(successor)
+    axiom_evaluator.extend(successor)
+    if successor_generator.applicable(successor):
+        interned.append(state_repository.intern(successor))  # its outcomes and its label
 
 
-nondeterministic.for_each_successor(successor_generator, initial_node, visit_outcomes)
+nondeterministic.for_each_successor(initial_node, visit_outcomes)
 ```
 
 ## C++ Interface
@@ -192,145 +154,89 @@ The C++ interface for implementing search algorithms is:
 ```cpp
 #include <tyr/tyr.hpp>
 
-// The kind of task: lifted (tyr::GroundTag for a ground one).
 using Kind = tyr::LiftedTag;
+using namespace tyr::planning;
 
-// Parse and translate a task over a domain.
 auto parser = tyr::formalism::Parser("domain.pddl");
-// Instantiate a lifted task.
-auto task = tyr::planning::Task<Kind>::create(parser.parse_task("problem.pddl"));
-
-// Instantiate a single-threaded execution environment.
+auto task = Task<Kind>::create(parser.parse_task("problem.pddl"));
 auto execution_context = ygg::ExecutionContext::create(1);
 
-// Instantiate the planning objects. A state repository is created shared (create): the states it hands out keep it
-// alive. Each has its own number, so state views from different state repositories hash and compare correctly.
-auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>(task, execution_context);
-auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
-auto successor_generator = tyr::planning::SuccessorGenerator<Kind>(task, execution_context);
+auto axiom_evaluator = AxiomEvaluator<Kind>::create(task, execution_context);
+auto state_repository = StateRepository<Kind>::create(task);
+auto successor_generator = SuccessorGenerator<Kind>::create(task, execution_context);
 
-// The initial node: its state, registered, and its metric value, read through the state repository.
-const auto initial_node = tyr::planning::get_initial_node(*state_repository, axiom_evaluator);
+const auto root = state_repository->initial_node(*axiom_evaluator);
 ```
 
 ### Simple
 
-One call gives a node's successors with their states closed under the axioms. With interning (the default) the states
-are registered in the state repository and the labels' action bindings are interned; without, nothing is stored.
+The environments are `Environment<E, Kind>` with `E` one of `DeterministicTag`, `NondeterministicTag`,
+`ProbabilisticTag` and `GeneralTag`, as in Python; constructing one that does not fit the task throws
+`std::invalid_argument`.
 
 ```cpp
-using namespace tyr::planning;
+// A task without oneof and probabilistic effects fits all four.
+auto deterministic = Environment<DeterministicTag, Kind>(successor_generator, state_repository, axiom_evaluator);
+auto nondeterministic = Environment<NondeterministicTag, Kind>(successor_generator, state_repository, axiom_evaluator);
+auto probabilistic = Environment<ProbabilisticTag, Kind>(successor_generator, state_repository, axiom_evaluator);
+auto general = Environment<GeneralTag, Kind>(successor_generator, state_repository, axiom_evaluator);
 
-// A task without oneof and probabilistic effects: each successor is a labeled node. With interning.
-for (const auto& labeled_node : get_successors<DeterministicTag>(successor_generator, *state_repository, axiom_evaluator, initial_node))
+for (const auto& labeled_node : deterministic.successors(root))
 {
     const auto label = labeled_node.label();
     const auto node = labeled_node.node();
 }
 
-// Without interning: the states are builders of their own, not registered.
-for (const auto& labeled_node : get_successors<DeterministicTag>(successor_generator, *state_repository, axiom_evaluator, initial_node, false))
+// Without interning: the states are builders of their own.
+for (const auto& labeled_node : deterministic.successors(root, /* intern = */ false))
 {
     const auto label = labeled_node.label();
     const auto node = labeled_node.node();
 }
 
-// Any task: in the general environment each successor is a transition (its label) with distributions of outcomes, each
-// outcome a node with its probability. An adversary picks a distribution, chance draws an outcome from it. `intern`
-// works the same way.
-for (const auto& successor : get_successors<GeneralTag>(successor_generator, *state_repository, axiom_evaluator, initial_node))
-{
-    const auto label = successor.label();
+for (const auto& successor : general.successors(root))
     for (const auto distribution : successor.distributions())
         for (const auto outcome : distribution.outcomes())
         {
             const auto node = outcome.node();
             const auto probability = outcome.probability();
         }
-}
 ```
 
 ### Expert
 
-The steps apart, for implementing an algorithm: generating a successor, the axiom step, and interning.
-
 ```cpp
-// A successor function names its environment as its first template argument: what nature does once a transition is
-// chosen.
-//   DeterministicTag      nothing: one successor state per transition (what the search algorithms use)
-//   NondeterministicTag   an adversary picks one of a transition's outcomes (oneof)
-//   ProbabilisticTag      chance draws one of a transition's outcomes (probabilistic effects)
-//   GeneralTag            an adversary picks a distribution, chance draws from it (both, in any nesting)
-// The task's requirements say which fit; require_environment throws for one that does not.
-require_environment<DeterministicTag>(successor_generator);
+auto labeled_nodes = std::vector<LabeledNodeBuilder<Kind>> {};
+deterministic.for_each_successor(root,
+                                 [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
+                                 {
+                                     state_repository->find(successor);   // the lookup
+                                     axiom_evaluator->extend(successor);  // the axiom step, unless found
+                                     if (successor_generator->applicable(successor))
+                                         labeled_nodes.push_back(state_repository->intern(successor));  // a labeled node: its node and its label
+                                 });
 
-// Three steps, each its own function. for_each_successor generates: it calls back with each transition's label (its
-// binding borrowed during the callback) and its successor state, a builder of the state repository not yet closed
-// under the axioms. The axiom step closes a state. Interning stores it.
+auto own_labeled_nodes = std::vector<LabeledNodeBuilder<Kind>> {};
+deterministic.for_each_successor(root,
+                                 [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
+                                 {
+                                     axiom_evaluator->extend(successor);
+                                     if (successor_generator->applicable(successor))
+                                         own_labeled_nodes.push_back(successor.labeled_node());  // without interning: its state and label its own
+                                 });
 
-// With interning: look the state up first. A state is identified by its fluent facts and numeric values; its derived
-// atoms are the axioms' result. If a state with the same identity is interned already, find_successor gives the
-// successor state that state's index and its derived atoms. extend_successor evaluates the axioms only for a state that
-// has no index yet, so a known state is not evaluated again. Registering takes no evaluator.
-auto builder = tyr::formalism::Builder {};
-auto labeled_successor_nodes = LabeledNodeList<Kind> {};
-const auto visit_interned = [&](const TransitionLabel<Kind>& transition, SuccessorState<Kind>& successor_state)
-{
-    find_successor(*state_repository, initial_node, successor_state);                  // the lookup
-    extend_successor(axiom_evaluator, initial_node, successor_state);                  // the axiom step, unless it was found
-    auto node = register_successor(*state_repository, initial_node, successor_state);  // interning: takes its state
-    const auto label = intern_action_binding(successor_generator, builder, transition.binding.value());
-    labeled_successor_nodes.push_back(LabeledNodeBuilder<Kind> { label.index(), std::move(node) });
-    return true;  // false stops
-};
-for_each_successor<DeterministicTag>(successor_generator, initial_node, visit_interned);
+// One known transition (a plan replayed, a chosen action applied).
+auto successor = deterministic.successor(root, labeled_nodes[0].label());
 
-// Without interning: the axiom step alone. The node's state is a builder of its own, registered nowhere.
-auto successor_nodes = std::vector<NodeBuilder<Kind>> {};
-const auto visit = [&](const TransitionLabel<Kind>& transition, SuccessorState<Kind>& successor_state)
-{
-    extend_successor(axiom_evaluator, initial_node, successor_state);
-    successor_nodes.push_back(successor_node(initial_node, successor_state));  // takes its state
-    return true;
-};
-for_each_successor<DeterministicTag>(successor_generator, initial_node, visit);
-
-// One known transition, without enumerating the node (a plan replayed, a chosen action applied).
-const auto apply = [&](const TransitionLabel<Kind>& transition)
-{
-    auto successor_state = SuccessorState<Kind> { get_state_builder(*state_repository), 0, {} };
-    generate_successor<DeterministicTag>(successor_generator, initial_node, transition, successor_state);
-    return successor_state;
-};
-
-// Where nature acts, a successor is its label and its outcomes, written into a builder the callback may take
-// (urd::take), and the same three steps run over its outcomes: find_outcomes gives each outcome whose state is
-// interned already that state's index and derived atoms, and extend_outcomes evaluates the axioms of the outcomes
-// whose state has no index yet. The axiom step also says whether the transition is applicable: false if every
-// outcome fails, which only a temporal task's can. In the nondeterministic environment an outcome has no
-// probability; in the probabilistic one they sum to 1; the general one has distributions of outcomes.
-auto interned_successors = std::vector<SuccessorBuilder<NondeterministicTag, Kind>> {};
-const auto visit_outcomes_interned = [&](const TransitionLabel<Kind>& transition, SuccessorBuilder<NondeterministicTag, Kind>& successor)
-{
-    find_outcomes(*state_repository, successor);                                               // the lookup
-    if (extend_outcomes(successor_generator, *state_repository, axiom_evaluator, successor))   // the axiom step
-    {
-        register_outcomes(*state_repository, successor);                                       // interning
-        intern_label(*state_repository, builder, successor);
-        interned_successors.push_back(urd::take(successor));
-    }
-    return true;
-};
-for_each_successor<NondeterministicTag>(successor_generator, initial_node, visit_outcomes_interned);
-
-auto successors = std::vector<SuccessorBuilder<NondeterministicTag, Kind>> {};
-const auto visit_outcomes = [&](const TransitionLabel<Kind>& transition, SuccessorBuilder<NondeterministicTag, Kind>& successor)
-{
-    if (extend_outcomes(successor_generator, *state_repository, axiom_evaluator, successor))
-        successors.push_back(urd::take(successor));
-    return true;
-};
-for_each_successor<NondeterministicTag>(successor_generator, initial_node, visit_outcomes);
+auto interned = std::vector<SuccessorBuilder<NondeterministicTag, Kind>> {};
+nondeterministic.for_each_successor(root,
+                                    [&](SuccessorBuilder<NondeterministicTag, Kind>& successor)
+                                    {
+                                        state_repository->find(successor);
+                                        axiom_evaluator->extend(successor);
+                                        if (successor_generator->applicable(successor))
+                                            interned.push_back(state_repository->intern(successor));  // its outcomes and its label
+                                    });
 ```
 
 ## Dependencies

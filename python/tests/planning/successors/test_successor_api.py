@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """The README's successor API, alike on one task.
 
@@ -26,132 +26,123 @@ def test_the_three_levels_agree() -> None:
     axiom_evaluator = lifted.AxiomEvaluator(task, execution_context)
     state_repository = lifted.StateRepository(task)
     successor_generator = lifted.SuccessorGenerator(task, execution_context)
-    initial_node = lifted.get_initial_node(state_repository, axiom_evaluator)
+    initial_node = state_repository.initial_node(axiom_evaluator)
 
     # Every step at once: kept, in the general environment each a classical action's one distribution of one outcome.
-    general = lifted.general
-    simple = general.get_successors(successor_generator, state_repository, axiom_evaluator, initial_node)
+    general = lifted.general.Environment(successor_generator, state_repository, axiom_evaluator)
+    simple = general.successors(initial_node)
     simple_metrics = sorted(successor.distributions()[0].outcomes()[0].node().metric() for successor in simple)
     assert simple
     assert all(len(successor.distributions()) == 1 for successor in simple)
 
-    # The steps apart: generated (borrowed, their states not closed under the axioms), then the lookup, the axiom step,
-    # registering and the label interned, each a copy.
-    kept: list[lifted.general.OwnedSuccessorBuilderView] = []
+    # The steps apart, in place on the successor: the lookup, the axiom step, whether it can happen, interning.
+    kept: list[lifted.general.SuccessorBuilder] = []
 
-    def visit(transition: lifted.TransitionLabel, successor: lifted.general.SuccessorBuilderView) -> bool:
-        found = general.find_outcomes(state_repository, successor)
-        extended = general.extend_outcomes(successor_generator, axiom_evaluator, found)
-        assert extended is not None
-        registered = general.register_outcomes(state_repository, extended)
-        kept.append(general.intern_label(state_repository, registered))
-        assert successor.clone().label().kind() == successor.label().kind() == transition.kind
-        return True
+    def visit(successor: lifted.general.SuccessorBuilder) -> None:
+        state_repository.find(successor)
+        axiom_evaluator.extend(successor)
+        assert successor_generator.applicable(successor)
+        kept.append(state_repository.intern(successor))
 
-    assert general.for_each_successor(successor_generator, initial_node, visit)
+    assert general.for_each_successor(initial_node, visit)
     assert len(kept) == len(simple)
+    assert (
+        sorted(successor.view().distributions()[0].outcomes()[0].node().metric() for successor in kept)
+        == simple_metrics
+    )
 
-    # What a search uses: the deterministic environment, one successor state per transition, registered into a node.
-    deterministic = lifted.deterministic
-    deterministic.require(successor_generator)
+    # What a search uses: the deterministic environment, one successor state per transition, interned into a
+    # labeled node.
+    deterministic = lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator)
     metrics: list[float] = []
 
-    found_states: list[bool] = []
+    def visit_state(successor: lifted.deterministic.SuccessorBuilder) -> None:
+        state_repository.find(successor)
+        axiom_evaluator.extend(successor)
+        assert successor_generator.applicable(successor)
+        metrics.append(state_repository.intern(successor).node().metric())
 
-    def visit_state(_transition: lifted.TransitionLabel, successor_state: lifted.deterministic.SuccessorState) -> bool:
-        found_states.append(lifted.deterministic.find_successor(state_repository, initial_node, successor_state))
-        lifted.deterministic.extend_successor(axiom_evaluator, initial_node, successor_state)
-        node = lifted.deterministic.register_successor(state_repository, initial_node, successor_state)
-        metrics.append(node.metric())
-        return True
-
-    assert deterministic.for_each_successor(successor_generator, initial_node, visit_state)
+    assert deterministic.for_each_successor(initial_node, visit_state)
     assert sorted(metrics) == simple_metrics
-    # The lookup finds every state: the simple call above registered them.
-    assert all(found_states)
+
+    # A callback that returns False stops.
+    seen: list[float] = []
+    assert not deterministic.for_each_successor(
+        initial_node, lambda successor: seen.append(successor.auxiliary_value) or False
+    )
+    assert len(seen) == 1
 
     # Its options. accept prunes by label, before a successor is generated.
     metrics = []
-    assert deterministic.for_each_successor(
-        successor_generator, initial_node, visit_state, accept=lambda _binding: False
-    )
+    assert deterministic.for_each_successor(initial_node, visit_state, accept=lambda _binding: False)
     assert metrics == []
 
     # arrange sees every label and returns the positions to generate, in order: here the last transition only, whose
-    # label it keeps (interned) to apply it again below.
-    picked: list[formalism.RowActionLifted] = []
+    # label it keeps (stored) to apply it again below.
+    picked: list[lifted.Transition] = []
 
     def last_only(labels: Sequence[lifted.TransitionLabel]) -> list[int]:
-        binding = labels[-1].binding
-        assert binding is not None
-        picked.append(lifted.intern_action_binding(successor_generator, binding))
+        picked.append(state_repository.intern(labels[-1]))
         return [len(labels) - 1]
 
-    assert deterministic.for_each_successor(successor_generator, initial_node, visit_state, arrange=last_only)
+    assert deterministic.for_each_successor(initial_node, visit_state, arrange=last_only)
     assert len(metrics) == 1
     assert metrics[0] in simple_metrics
 
     # stop ends the enumeration before the first transition.
-    assert not deterministic.for_each_successor(successor_generator, initial_node, visit_state, stop=lambda: True)
+    assert not deterministic.for_each_successor(initial_node, visit_state, stop=lambda: True)
     assert len(metrics) == 1
 
-    # One known transition, by its binding, without enumerating the node.
-    successor_state = deterministic.generate_successor(successor_generator, initial_node, picked[0])
-    assert lifted.deterministic.find_successor(state_repository, initial_node, successor_state)
-    lifted.deterministic.extend_successor(axiom_evaluator, initial_node, successor_state)
-    applied = lifted.deterministic.register_successor(state_repository, initial_node, successor_state)
-    assert applied.metric() == metrics[0]
-    # Making the node consumed the successor state.
+    # One known transition, without enumerating the node.
+    successor = deterministic.successor(initial_node, picked[0])
+    assert successor is not None
+    state_repository.find(successor)
+    axiom_evaluator.extend(successor)
+    applied = state_repository.intern(successor)
+    assert applied.node().metric() == metrics[0]
+    assert applied.pack().label == picked[0].index()
+    # Interning consumed the successor.
     with pytest.raises(ValueError, match="consumed"):
-        lifted.deterministic.register_successor(state_repository, initial_node, successor_state)
+        state_repository.intern(successor)
 
-    # A node's record, kept apart from it: what a search takes as its start node.
-    packed = lifted.packed_node(initial_node)
-    assert packed.state().index() == initial_node.state().unpack().pack().index()
-    assert packed.metric() == initial_node.metric()
+    # A successor not closed under the axioms is neither applicable nor interned.
+    def visit_unclosed(successor: lifted.deterministic.SuccessorBuilder) -> bool:
+        with pytest.raises(RuntimeError, match="not closed under the axioms"):
+            successor_generator.applicable(successor)
+        with pytest.raises(RuntimeError, match="not closed under the axioms"):
+            state_repository.intern(successor)
+        return False
+
+    deterministic.for_each_successor(initial_node, visit_unclosed)
 
     # Every step at once in the deterministic environment: labeled nodes, registered and their labels interned, or
     # (intern=False) their states closed under the axioms and nothing stored.
-    interned = deterministic.get_successors(successor_generator, state_repository, axiom_evaluator, initial_node)
+    interned = deterministic.successors(initial_node)
     assert sorted(labeled.node().metric() for labeled in interned) == simple_metrics
-    built = deterministic.get_successors(
-        successor_generator, state_repository, axiom_evaluator, initial_node, intern=False
-    )
+    built = deterministic.successors(initial_node, intern=False)
     assert sorted(labeled.node().metric() for labeled in built) == simple_metrics
     assert [str(labeled.node().state()) for labeled in built] == [str(labeled.node().state()) for labeled in interned]
 
-    # The deterministic axiom step without interning.
-    metrics = []
+    # The deterministic axiom step without interning: a labeled node of its own, valid after the callback.
+    own: list[lifted.deterministic.OwnedLabeledNodeBuilderView] = []
 
-    def visit_extended(
-        _transition: lifted.TransitionLabel, successor_state: lifted.deterministic.SuccessorState
-    ) -> bool:
-        lifted.deterministic.extend_successor(axiom_evaluator, initial_node, successor_state)
-        metrics.append(lifted.deterministic.successor_node(initial_node, successor_state).metric())
-        return True
+    def visit_extended(successor: lifted.deterministic.SuccessorBuilder) -> None:
+        axiom_evaluator.extend(successor)
+        own.append(successor.labeled_node())
 
-    assert deterministic.for_each_successor(successor_generator, initial_node, visit_extended)
-    assert sorted(metrics) == simple_metrics
+    assert deterministic.for_each_successor(initial_node, visit_extended)
+    assert sorted(labeled.node().metric() for labeled in own) == simple_metrics
+    assert [str(labeled.label()) for labeled in own] == [str(labeled.label()) for labeled in built]
 
-    # Where nature acts, the axiom step without interning gives the same outcomes.
-    def visit_both(_transition: lifted.TransitionLabel, successor: lifted.general.SuccessorBuilderView) -> bool:
-        extended = general.extend_outcomes(successor_generator, axiom_evaluator, successor)
-        assert extended is not None
-        registered = general.register_outcomes(state_repository, extended)
-        assert str(extended.distributions()[0].outcomes()[0].node().state()) == str(
-            registered.distributions()[0].outcomes()[0].node().state()
-        )
-        return True
-
-    assert general.for_each_successor(successor_generator, initial_node, visit_both)
-    unstored = general.get_successors(
-        successor_generator, state_repository, axiom_evaluator, initial_node, intern=False
-    )
+    # Where nature acts, without interning: the same outcomes.
+    unstored = general.successors(initial_node, intern=False)
     assert len(unstored) == len(simple)
 
     # A classical task fits every environment: under an adversary or chance alone, one outcome per transition.
-    for environment in (lifted.nondeterministic, lifted.probabilistic):
-        environment.require(successor_generator)
-        successors = environment.get_successors(successor_generator, state_repository, axiom_evaluator, initial_node)
+    for environment in (
+        lifted.nondeterministic.Environment(successor_generator, state_repository, axiom_evaluator),
+        lifted.probabilistic.Environment(successor_generator, state_repository, axiom_evaluator),
+    ):
+        successors = environment.successors(initial_node)
         assert sorted(successor.outcomes()[0].node().metric() for successor in successors) == simple_metrics
         assert all(len(successor.outcomes()) == 1 for successor in successors)

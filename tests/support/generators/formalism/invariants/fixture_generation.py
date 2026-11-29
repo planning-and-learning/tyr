@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """Expected invariants for the synthesis tests: tyr's own, each proven by Fast Downward's balance check.
 
@@ -88,7 +88,7 @@ FD_VERIFY = HERE / "fd_verify.py"
 def tyr_worker(domain: str) -> list[Parts]:
     parser = Parser(domain, ParserOptions())
     result: list[Parts] = []
-    for invariant in synthesize_invariants(parser.get_domain()):
+    for invariant in synthesize_invariants(parser.domain()):
         parts: Parts = []
         for atom in invariant.atoms():
             args: list[Any] = []

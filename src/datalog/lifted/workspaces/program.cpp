@@ -1,19 +1,5 @@
-/*
- * Copyright (C) 2025-2026 Dominik Drexler
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/datalog/lifted/workspaces/program.hpp"
 
@@ -29,23 +15,23 @@ namespace tyr::datalog
 {
 template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
 ProgramWorkspace<LiftedTag, AP, TP, CP>::ProgramWorkspace(const Program<LiftedTag>& program, AP annotation_policy_, TP tp_, CP cost_policy_) :
-    const_workspace(&program.get_const_program_workspace()),
-    program_repository(&program.get_program_repository()),
+    const_workspace(&program.const_program_workspace()),
+    program_repository(&program.program_repository()),
     workspace_repository(std::make_shared<formalism::Repository>(program_repository)),
-    facts(program.get_program(), *workspace_repository),
+    facts(program.program(), *workspace_repository),
     annotation_policy(std::move(annotation_policy_)),
-    annotations(program.get_program()),
-    delta_annotations(program.get_program()),
+    annotations(program.program()),
+    delta_annotations(program.program()),
     tp(std::move(tp_)),
     cost_policy(std::move(cost_policy_)),
-    engine(const_workspace->engine, program.get_program(), program.get_domains(), facts.fact_sets),
+    engine(const_workspace->engine, program.program(), program.domains(), facts.fact_sets),
     planning_builder(),
     datalog_builder(),
-    schedulers(create_schedulers(program.get_strata(), program.get_listeners(), *program_repository, program.get_program())),
+    schedulers(create_schedulers(program.strata(), program.listeners(), *program_repository, program.program())),
     statistics()
 {
     if constexpr (AP::records_propositional_achievers)
-        this->annotation_policy.initialize(program.get_program());
+        this->annotation_policy.initialize(program.program());
 }
 
 template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
@@ -78,12 +64,12 @@ template struct ProgramWorkspace<LiftedTag,
                                  RuleCostOverridePolicy<LiftedTag>>;
 
 ConstProgramWorkspace<LiftedTag>::ConstProgramWorkspace(Program<LiftedTag>& program) :
-    facts(program.get_program().predicates<formalism::StaticTag>(),
-          program.get_program().functions<formalism::StaticTag>(),
-          program.get_program().atoms<formalism::StaticTag>(),
-          program.get_program().fterm_values<formalism::StaticTag>(),
+    facts(program.program().predicates<formalism::StaticTag>(),
+          program.program().functions<formalism::StaticTag>(),
+          program.program().atoms<formalism::StaticTag>(),
+          program.program().fterm_values<formalism::StaticTag>(),
           *program.m_program_repository),
-    engine(program.get_program(), *program.m_program_repository, program.m_analysis, facts.fact_sets)
+    engine(program.program(), *program.m_program_repository, program.m_analysis, facts.fact_sets)
 {
 }
 

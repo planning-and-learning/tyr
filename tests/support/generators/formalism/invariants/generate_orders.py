@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """Expected greedy invariant orders: tyr's own, recorded so that changes to the orders show up in review.
 
@@ -67,7 +67,7 @@ def main() -> None:
     for source in SOURCES:
         for case in json.loads(source.read_text())["cases"]:
             parser = Parser(str(pypddl_datasets.data_root() / case["domain_file"]), ParserOptions())
-            invariants = synthesize_invariants(parser.get_domain())
+            invariants = synthesize_invariants(parser.domain())
             orders = {
                 key: [as_fixture(invariant) for invariant in compute_invariant_order_greedy(invariants, options)]
                 for key, options in CRITERIA.items()
