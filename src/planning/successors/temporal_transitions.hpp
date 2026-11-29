@@ -104,17 +104,22 @@ void add_reads(formalism::ConjunctiveConditionView<GroundTag> condition, Vars& v
     }
 }
 
-/// The bounds of a duration: the greatest lower bound (0 at least) and the least upper bound, evaluated in `state` (a state context, or an applicability
-/// context of a lifted binding).
+/// The bounds of a duration: the tightest lower bound (0 at least) and the tightest upper bound (TemporalBound::
+/// tighter_lower, tighter_upper), each strict where a strict duration constraint gives it (< or >), evaluated in `state`
+/// (a state context, or an applicability context of a lifted binding).
 template<typename Bounds, typename Context>
-std::pair<ygg::float_t, ygg::float_t> duration_bounds(Bounds lower, Bounds upper, const Context& state)
+std::pair<TemporalBound, TemporalBound> duration_bounds(Bounds lower, Bounds strict_lower, Bounds upper, Bounds strict_upper, const Context& state)
 {
-    auto min_duration = ygg::float_t { 0 };
-    auto max_duration = TemporalNetwork::infinity;
+    auto min_duration = TemporalBound { 0, false };
+    auto max_duration = TemporalNetwork::unbounded;
     for (const auto bound : lower)
-        min_duration = std::max(min_duration, evaluate(bound, state));
+        min_duration = TemporalBound::tighter_lower(min_duration, TemporalBound { evaluate(bound, state), false });
+    for (const auto bound : strict_lower)
+        min_duration = TemporalBound::tighter_lower(min_duration, TemporalBound { evaluate(bound, state), true });
     for (const auto bound : upper)
-        max_duration = std::min(max_duration, evaluate(bound, state));
+        max_duration = TemporalBound::tighter_upper(max_duration, TemporalBound { evaluate(bound, state), false });
+    for (const auto bound : strict_upper)
+        max_duration = TemporalBound::tighter_upper(max_duration, TemporalBound { evaluate(bound, state), true });
     return { min_duration, max_duration };
 }
 
@@ -171,18 +176,19 @@ public:
         std::uint32_t open = 0;
         /// START: the action binding and its duration bounds.
         ActionRowKey action;
-        ygg::float_t min_duration = 0;
-        ygg::float_t max_duration = TemporalNetwork::infinity;
+        TemporalBound min_duration = TemporalBound { 0, false };
+        TemporalBound max_duration = TemporalNetwork::unbounded;
         /// TIMED_LITERAL: its time, and how many timed initial literals happen at it.
         ygg::float_t time = 0;
         std::uint32_t timed_literals = 0;
         /// END: the bounds its duration constraints timed at the end give (evaluated now).
-        ygg::float_t end_min_duration = 0;
-        ygg::float_t end_max_duration = TemporalNetwork::infinity;
+        TemporalBound end_min_duration = TemporalBound { 0, false };
+        TemporalBound end_max_duration = TemporalNetwork::unbounded;
     };
 
     /// Adds `happening` to `parts`: false if the network becomes inconsistent (the happening cannot be scheduled).
-    /// `makespan` becomes the latest earliest time of a happening so far (it is the parent's on entry).
+    /// `makespan` becomes the latest earliest time of a happening so far (it is the parent's on entry), a strict
+    /// one epsilon inside its bound (TemporalNetwork::earliest_time).
     [[nodiscard]] bool add(TemporalParts& parts, const Happening& happening, const Kind& kind, ygg::float_t& makespan)
     {
         auto& network = parts.network;
@@ -211,7 +217,7 @@ public:
                     interferes = contains(happening.numeric_writes, role.variable);
                     break;
             }
-            if (interferes && !network.constrain(now, role.timepoint, -TemporalNetwork::epsilon))
+            if (interferes && !network.constrain(now, role.timepoint, TemporalBound { -TemporalNetwork::epsilon, false }))
                 return false;
             // An over-all condition holds from its start on (an open interval): it may start as its supporter writes.
             auto supports = false;
@@ -219,7 +225,7 @@ public:
                 supports = contains(happening.over_all, every_variable) || contains(happening.over_all, role.variable);
             else if (role.kind == TemporalRoleKind::NUMERIC_WRITER)
                 supports = contains(happening.numeric_over_all, role.variable);
-            if (supports && !network.constrain(now, role.timepoint, 0))
+            if (supports && !network.constrain(now, role.timepoint, TemporalBound { 0, false }))
                 return false;
         }
         if (kind.kind == TransitionKind::END)
@@ -227,15 +233,16 @@ public:
             const auto& open = parts.open[kind.open];
             if (!network.constrain_between(open.start,
                                            now,
-                                           std::max(open.min_duration, kind.end_min_duration),
-                                           std::min(open.max_duration, kind.end_max_duration)))
+                                           TemporalBound::tighter_lower(open.min_duration, kind.end_min_duration),
+                                           TemporalBound::tighter_upper(open.max_duration, kind.end_max_duration)))
                 return false;
         }
-        if (kind.kind == TransitionKind::TIMED_LITERAL && !network.constrain_between(0, now, kind.time, kind.time))
+        if (kind.kind == TransitionKind::TIMED_LITERAL
+            && !network.constrain_between(0, now, TemporalBound { kind.time, false }, TemporalBound { kind.time, false }))
             return false;
 
         for (std::size_t t = 0; t < network.size(); ++t)
-            makespan = std::max(makespan, network.earliest(t));
+            makespan = std::max(makespan, network.earliest_time(t));
 
         update_roles(parts, happening, kind, now);
         project(parts);

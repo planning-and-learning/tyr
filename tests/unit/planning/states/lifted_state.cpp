@@ -85,7 +85,7 @@ TEST(TyrPlanningLiftedStateTest, BuilderRegistrationRetainsClosureAndReusesOwned
     ASSERT_TRUE(task);
     auto axioms = tyr::planning::AxiomEvaluator<tyr::LiftedTag>::create(task, execution_context);
     auto source_repository = tyr::planning::StateRepository<tyr::LiftedTag>::create(task);
-    const auto initial = ::tyr::planning::share(*source_repository, ::tyr::planning::initial_state(*source_repository, *axioms));
+    const auto initial = source_repository->share(source_repository->initial_state(*axioms));
     const auto derived = initial.template atom_indices<::tyr::formalism::DerivedTag>();
     ASSERT_FALSE(derived.begin() == derived.end());
     auto source = urd::builder<tyr::planning::State<tyr::LiftedTag>, tyr::planning::StateRepository<tyr::LiftedTag>>();
@@ -93,14 +93,14 @@ TEST(TyrPlanningLiftedStateTest, BuilderRegistrationRetainsClosureAndReusesOwned
     source.set(Index {});
     const auto borrowed = urd::resolve(source, *source_repository);
     auto target = tyr::planning::StateRepository<tyr::LiftedTag>::create(task);
-    auto warm = ::tyr::planning::state_builder(*target);
+    auto warm = target->state_builder();
     warm->numeric_storage.values.reserve(64);
     const auto slot = warm.get();
     const auto buffer = std::ranges::data(warm->numeric_storage.values);
     const auto capacity = warm->numeric_storage.values.capacity();
     warm = {};
 
-    const auto retained = ::tyr::planning::share(*target, ::tyr::planning::intern(*target, borrowed));
+    const auto retained = target->share(target->insert(borrowed));
     EXPECT_EQ(&retained.numeric_storage().values(), &slot->numeric_storage.values);
     EXPECT_EQ(std::ranges::data(retained.numeric_storage().values()), buffer);
     EXPECT_EQ(retained.numeric_storage().values().capacity(), capacity);
@@ -108,11 +108,11 @@ TEST(TyrPlanningLiftedStateTest, BuilderRegistrationRetainsClosureAndReusesOwned
     EXPECT_TRUE(std::ranges::equal(borrowed.fluent_fact_index_values(), initial.fluent_fact_index_values()));
     EXPECT_TRUE(std::ranges::equal(borrowed.atom_storage().atoms(), initial.template atom_indices<tyr::formalism::DerivedTag>()));
     EXPECT_TRUE(std::ranges::equal(borrowed.numeric_storage().fterm_values(), initial.template fterm_index_values<tyr::formalism::FluentTag>()));
-    EXPECT_EQ(::tyr::planning::share(*target, ::tyr::planning::intern(*target, borrowed)), retained);
-    EXPECT_EQ(::tyr::planning::num_states(*target), 1);
+    EXPECT_EQ(target->share(target->insert(borrowed)), retained);
+    EXPECT_EQ(target->size<::tyr::planning::State<::tyr::LiftedTag>>(), 1);
     auto foreign = tyr::planning::StateRepository<tyr::LiftedTag>::create(make_task());
-    EXPECT_THROW(::tyr::planning::share(*foreign, ::tyr::planning::intern(*foreign, borrowed)), std::invalid_argument);
-    EXPECT_EQ(::tyr::planning::num_states(*foreign), 0);
+    EXPECT_THROW(foreign->share(foreign->insert(borrowed)), std::invalid_argument);
+    EXPECT_EQ(foreign->size<::tyr::planning::State<::tyr::LiftedTag>>(), 0);
 
     source.clear();
     EXPECT_TRUE(std::ranges::equal(retained.fluent_fact_index_values(), initial.fluent_fact_index_values()));

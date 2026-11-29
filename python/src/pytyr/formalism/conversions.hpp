@@ -22,7 +22,8 @@ using FormalismKinds = tyr::formalism::Repository::SymbolTypes;
 
 /// Binds repository.insert(data) and repository.insert(builder) -> (view, created), and repository.view(key) -> the
 /// view of the record of T under key. Data is canonicalized in place and interned (no copy); a builder is interned with
-/// its children, built ones first, through scratch records of a builder storage of its own.
+/// its children, built ones first, through scratch records of a builder storage of its own, and given its record's key
+/// (and, where the record was stored already, what does not identify it).
 template<typename T>
 void bind_insert(nanobind::class_<tyr::formalism::Repository>& repository)
 {
@@ -30,7 +31,7 @@ void bind_insert(nanobind::class_<tyr::formalism::Repository>& repository)
     repository.def("insert", [](Repository& self, urd::data<T>& data) { return self.insert(data); }, nanobind::arg("data"));
     repository.def(
         "insert",
-        [](Repository& self, const urd::builder<T, Repository>& built)
+        [](Repository& self, urd::builder<T, Repository>& built)
         {
             auto storage = tyr::formalism::Builder {};
             return self.insert(built, storage);

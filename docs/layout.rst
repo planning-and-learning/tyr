@@ -266,15 +266,16 @@ It is the first template argument of everything under ``environments/`` (``Succe
      - ``nodes/``: the labeled node. ``plans/``: the plan, a sequence of labeled nodes. ``successors/``: the
        successor state and its three steps (lookup, axioms, registration). ``algorithms/``: the searches.
    * - ``nondeterministic/`` (``NondeterministicTag``)
-     - An adversary picks an outcome (``oneof`` effects).
+     - A transition has several outcomes, all listed, without probabilities (``oneof`` effects).
      - Outcomes.
      - ``successors/``: the outcome node without a probability.
    * - ``probabilistic/`` (``ProbabilisticTag``)
-     - Chance draws an outcome (``probabilistic`` effects).
+     - All of a transition's outcomes listed, each with its probability (``probabilistic`` effects).
      - Outcomes whose probabilities sum to 1.
      - Nothing yet: what it has, it shares.
    * - ``general/`` (``GeneralTag``)
-     - An adversary picks a distribution, chance draws an outcome from it (both effects, in any nesting).
+     - All of a transition's distributions over outcomes listed, each with all its outcomes and their probabilities
+       (both effects, in any nesting).
      - Distributions of outcomes.
      - ``successors/``: the distribution, the successor as its distributions.
 

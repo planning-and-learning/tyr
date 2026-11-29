@@ -878,9 +878,13 @@ void lifted_action_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node
             label.binding = impl.definition->task->repository()->insert(*row).first.index();
         }
         label.kind = TransitionKind::START;
-        const auto [min_duration, max_duration] =
-            duration_bounds(temporal_part->min_durations(), temporal_part->max_durations(), ApplicabilityContext { state_context, grounder, *tools.fdr });
-        applicable = min_duration <= max_duration && can_end(impl, *temporal_part, ApplicabilityContext { state_context, grounder, *tools.fdr });
+        const auto [min_duration, max_duration] = duration_bounds(temporal_part->min_durations(),
+                                                                  temporal_part->strict_min_durations(),
+                                                                  temporal_part->max_durations(),
+                                                                  temporal_part->strict_max_durations(),
+                                                                  ApplicabilityContext { state_context, grounder, *tools.fdr });
+        applicable =
+            TemporalBound::admits(min_duration, max_duration) && can_end(impl, *temporal_part, ApplicabilityContext { state_context, grounder, *tools.fdr });
         temporal = TemporalStepper::Kind { TransitionKind::START, 0, *label.binding, min_duration, max_duration, 0 };
         add_lifted_reads(temporal_part->over_all(), grounder, *tools.fdr, happening.over_all, happening.numeric_over_all);
     }
@@ -953,13 +957,21 @@ void lifted_end_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node, s
     const auto set =
         evaluator.outcome_builder.build(evaluator.outcome_distributions, action, temporal_part.end_choices(), grounder.binding(), for_each_own_effect_binding);
     const auto effects = std::array { LiftedEffects { action, temporal_part.end_effects(), objects } };
-    const auto [end_min, end_max] = duration_bounds(temporal_part.end_min_durations(), temporal_part.end_max_durations(), applicability_context);
-    if (!(end_min <= end_max))
+    const auto [end_min, end_max] = duration_bounds(temporal_part.end_min_durations(),
+                                                    temporal_part.end_strict_min_durations(),
+                                                    temporal_part.end_max_durations(),
+                                                    temporal_part.end_strict_max_durations(),
+                                                    applicability_context);
+    if (!TemporalBound::admits(end_min, end_max))
     {
         start_successor(out, node.context(), label);
         return;
     }
-    const auto temporal = TemporalStepper::Kind { TransitionKind::END, open, {}, 0, 0, 0, 0, end_min, end_max };
+    auto temporal = TemporalStepper::Kind {};
+    temporal.kind = TransitionKind::END;
+    temporal.open = open;
+    temporal.end_min_duration = end_min;
+    temporal.end_max_duration = end_max;
     lifted_transition(impl, node, state_context, label, std::span<const LiftedEffects>(effects), set, for_each_effect_binding, temporal, make, out);
 }
 

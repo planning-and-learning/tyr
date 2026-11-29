@@ -33,7 +33,7 @@ ygg::float_t state_metric(const StateRepository<Kind>& repository, const urd::bu
 template<TaskKind Kind>
 OwnedNodeBuilderView<Kind> StateRepository<Kind>::initial_node(AxiomEvaluator<Kind>& axiom_evaluator)
 {
-    auto state = ::tyr::planning::initial_state(*this, axiom_evaluator);
+    auto state = this->initial_state(axiom_evaluator);
     const auto metric = state_metric(*this, *state);
     return OwnedNodeBuilderView<Kind>(NodeBuilder<Kind> { .index = {}, .state = std::move(state), .metric = metric }, this);
 }

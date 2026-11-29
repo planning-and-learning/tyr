@@ -18,7 +18,8 @@ namespace tyr::planning
 
 /// The plan from `initial` (a packed node of the environment's state repository) through a known applicable action
 /// sequence (each action applied, or started where it is durative), each step's transition stored and its successor
-/// registered.
+/// registered. std::invalid_argument where an action cannot happen, violates an open durative action's over-all
+/// condition, or the last node does not reach the goal (as a search checks it: ConjunctiveGoalStrategy).
 template<TaskKind Kind>
 PlanBuilder<DeterministicTag, Kind>
 replay_plan(Environment<DeterministicTag, Kind>& environment, const urd::data<Node<Kind>>& initial, std::span<const formalism::ActionRowView> actions);

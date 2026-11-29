@@ -99,7 +99,7 @@ struct PlanReconstructionPolicy<ParallelSearch>
             const auto& source_worker = worker(trajectory[i - 1], workers);
             const auto& source_search_node = search_node(trajectory[i - 1], workers);
             const auto& target_search_node = search_node(trajectory[i], workers);
-            const auto target_state = ::tyr::planning::registered_state(worker(trajectory[i], workers).state_repository(), trajectory[i].state);
+            const auto target_state = worker(trajectory[i], workers).state_repository().registered_state(trajectory[i].state);
             const auto target_view = urd::resolve(*target_state, worker(trajectory[i], workers).state_repository());
 
             // The successor in the source worker's environment that reproduces the transition.
@@ -118,7 +118,7 @@ struct PlanReconstructionPolicy<ParallelSearch>
                                                axiom_evaluator.extend(successor);
                                                if (!generator.applicable(successor))
                                                    return true;
-                                               const auto labeled = repository.intern(successor);
+                                               const auto labeled = repository.insert(successor);
                                                const auto& node = urd::built(labeled.node);
                                                const auto g_value = compute_successor_g_value(source_search_node.g_value, node.metric, action_cost_mode);
                                                if (g_value != target_search_node.g_value
@@ -171,8 +171,8 @@ private:
     materialize(WorkerStateIndex<Kind> state, std::span<const WorkerSearchSpaceView<Kind, SearchNode>> workers, StateRepository<Kind>& caller_repository)
     {
         const auto& owner = worker(state, workers);
-        const auto source_state = ::tyr::planning::registered_state(owner.state_repository(), state.state);
-        const auto target_state = intern(caller_repository, urd::resolve(*source_state, owner.state_repository()));
+        const auto source_state = owner.state_repository().registered_state(state.state);
+        const auto target_state = caller_repository.insert(urd::resolve(*source_state, owner.state_repository()));
         return urd::data<Node<Kind>>(target_state->index, search_node(state, workers).g_value);
     }
 };

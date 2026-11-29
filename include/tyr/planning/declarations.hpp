@@ -138,7 +138,7 @@ constexpr std::string_view to_string(TransitionKind kind)
     throw std::logic_error("to_string(TransitionKind): unknown kind");
 }
 
-/// The environments a successor function works in: what nature does once a transition is chosen. A function names its
+/// The environments a successor function works in: what a transition leads to, as tyr lists it. A function names its
 /// environment as its first template argument (successor<DeterministicTag>(...)); the generator is the same in
 /// all of them.
 /// Nothing: a transition has one successor state.
@@ -146,18 +146,18 @@ struct DeterministicTag
 {
 };
 
-/// An adversary picks one of a transition's outcomes (oneof).
+/// A transition has several outcomes, all listed, without probabilities (oneof).
 struct NondeterministicTag
 {
 };
 
-/// Chance draws one of a transition's outcomes (probabilistic).
+/// All of a transition's outcomes listed, each with its probability (probabilistic).
 struct ProbabilisticTag
 {
 };
 
-/// The general case, which the others specialize: an adversary picks a distribution, chance draws an outcome from it
-/// (oneof and probabilistic effects, in any nesting).
+/// The general case, which the others specialize: all of a transition's distributions over outcomes listed, each with all
+/// its outcomes and their probabilities (oneof and probabilistic effects, in any nesting).
 struct GeneralTag
 {
 };
@@ -166,7 +166,7 @@ template<typename E>
 concept EnvironmentTag =
     std::same_as<E, DeterministicTag> || std::same_as<E, NondeterministicTag> || std::same_as<E, ProbabilisticTag> || std::same_as<E, GeneralTag>;
 
-/// An environment: what nature does once a transition is chosen, and the generation of a node's successors there over the
+/// An environment: what a transition leads to, as tyr lists it, and the generation of a node's successors there over the
 /// three services (successor generator, state repository, axiom evaluator): tyr/planning/environments/deterministic/
 /// environment.hpp, and for the environments where nature acts tyr/planning/environments/successors/environment.hpp.
 template<typename E, TaskKind Kind>
@@ -176,12 +176,12 @@ class Environment;
 template<typename E>
 concept NatureEnvironment = std::same_as<E, NondeterministicTag> || std::same_as<E, ProbabilisticTag> || std::same_as<E, GeneralTag>;
 
-/// The environments in which chance draws: an outcome carries its probability.
+/// The environments whose outcomes carry their probabilities.
 template<typename E>
 concept ChanceEnvironment = std::same_as<E, ProbabilisticTag> || std::same_as<E, GeneralTag>;
 
-/// The environments in which nature picks among a transition's outcomes directly, an adversary or chance alone: a
-/// successor is its label and its outcomes (the general one has distributions of them in between).
+/// The environments that list a transition's outcomes directly: a successor is its label and its outcomes (the general
+/// one has distributions of them in between).
 template<typename E>
 concept OutcomeEnvironment = std::same_as<E, NondeterministicTag> || std::same_as<E, ProbabilisticTag>;
 
@@ -195,8 +195,9 @@ struct TaskFeatures
     bool temporal = false;
 };
 
-/// Whether environment E gives a task of these features its exact successors: the deterministic one where nature chooses
-/// nothing, the nondeterministic one where chance draws nothing, the probabilistic one where no adversary picks.
+/// Whether environment E gives a task of these features its exact successors: the deterministic one where a transition
+/// has one outcome, the nondeterministic one where no outcome has a probability, the probabilistic one where outcomes
+/// lie in one distribution.
 template<EnvironmentTag E>
 constexpr bool supports(TaskFeatures features) noexcept
 {
@@ -221,10 +222,10 @@ struct Plan
 };
 
 /// The tags of a successor and its parts, records read through the state repository of their task: a transition's
-/// label; an outcome in environment E (a successor state and its metric, whether it fails, and where chance draws its
-/// probability: outcome_node_data.hpp); a distribution over outcomes, which only the general environment has; and a
-/// successor in environment E (a label and its outcomes, or in the general environment the distributions an adversary
-/// picks from: successor_data.hpp). The deterministic environment has no records: its successor is a successor state.
+/// label; an outcome in environment E (a successor state and its metric, whether it fails, and where outcomes have
+/// probabilities its probability: outcome_node_data.hpp); a distribution over outcomes, which only the general
+/// environment has; and a successor in environment E (a label and its outcomes, or in the general environment its
+/// distributions: successor_data.hpp). The deterministic environment has no records: its successor is a successor state.
 struct Transition
 {
     static constexpr std::string_view name = "Transition";
@@ -247,12 +248,6 @@ struct Successor
 {
     static constexpr std::string_view name = "Successor";
 };
-
-/// A deterministic transition's successor as the generator writes it: its state, its parent and its changes to it, and
-/// its label (tyr/planning/environments/deterministic/successors/successor_builder.hpp). It has no record: interning it
-/// gives a labeled node.
-template<TaskKind Kind>
-struct DeterministicSuccessorBuilder;
 
 template<TaskKind Kind>
 class StateContext;
@@ -293,28 +288,17 @@ using NumericStorageBuilderView = urd::borrowed_view<NumericStorage<Kind>, State
 template<TaskKind Kind>
 using TemporalStorageBuilderView = urd::borrowed_view<TemporalStorage<Kind>, StateRepository<Kind>, urd::builder<TemporalStorage<Kind>, StateRepository<Kind>>>;
 /// The successor of a transition in environment E as the environment writes it, its states neither closed under the
-/// axioms nor registered, carrying its state repository: a deterministic one its state, parent and label
-/// (DeterministicSuccessorBuilder: one state); one where nature acts its record's builder (its outcomes, or in the general
-/// environment its distributions of them, built) and its repository (NatureSuccessorBuilder).
-template<NatureEnvironment E, TaskKind Kind>
-struct NatureSuccessorBuilder;
-
+/// axioms nor registered, carrying its state repository: where nature acts its record's builder (its outcomes, or in the
+/// general environment its distributions of them, built) and its repository
+/// (tyr/planning/environments/successors/successors.hpp); a deterministic one its state, parent and label, one state
+/// and no record: interning it gives a labeled node (tyr/planning/environments/deterministic/successors/successor_builder.hpp).
 template<EnvironmentTag E, TaskKind Kind>
-struct successor_builder
-{
-    using type = NatureSuccessorBuilder<E, Kind>;
-};
+struct SuccessorBuilder;
 
 template<TaskKind Kind>
-struct successor_builder<DeterministicTag, Kind>
-{
-    using type = DeterministicSuccessorBuilder<Kind>;
-};
+struct SuccessorBuilder<DeterministicTag, Kind>;
 
-template<EnvironmentTag E, TaskKind Kind>
-using SuccessorBuilder = typename successor_builder<E, Kind>::type;
-
-/// A successor of any environment, as its services' steps take it (StateRepository::find and intern,
+/// A successor of any environment, as its services' steps take it (StateRepository::find and insert,
 /// AxiomEvaluator::extend, SuccessorGenerator::applicable): its states are those of its outcomes (a deterministic one
 /// has one).
 template<typename S, typename Kind>
@@ -406,33 +390,10 @@ class AxiomEvaluator;
 template<TaskKind Kind>
 using AxiomEvaluatorPtr = std::shared_ptr<AxiomEvaluator<Kind>>;
 
-/// A state builder held by its handle, from its repository's builder storage (state_builder), to which it goes back
+/// A state builder held by its handle, from its repository's builder storage (StateRepository::state_builder), to which it goes back
 /// with the handle: what a successor is written into, and what a node holds its state as.
 template<TaskKind Kind>
 using StateBuilderHandle = urd::handle<urd::builder<State<Kind>, StateRepository<Kind>>>;
-
-// The free functions over a state repository that its views read: declared here, defined with the repository
-// (state_repository.hpp, src/planning/states/state_repository.cpp).
-
-/// A state builder of `repository`'s storage, its storages' builders checked out with it, emptied for its task: what a
-/// state is written into. It goes back with its handle, which the repository must outlive.
-template<TaskKind Kind>
-StateBuilderHandle<Kind> state_builder(const StateRepository<Kind>& repository);
-
-/// A state record unpacked into a state builder, its storages read through `repository`'s generic unpack_built: a
-/// registered one's (its index not set here) or one held outside, packed in its storage but not registered.
-template<TaskKind Kind>
-StateBuilderHandle<Kind> unpack(const StateRepository<Kind>& repository, const urd::data<State<Kind>>& packed);
-
-/// A registered state unpacked into a state builder (its index set).
-template<TaskKind Kind>
-StateBuilderHandle<Kind> registered_state(const StateRepository<Kind>& repository, urd::index<State<Kind>> state_index);
-
-/// A state held by its handle, shared: released with its last copy, keeping `repository` alive meanwhile (a state held
-/// where nothing else keeps its repository, as in Python). Its slot and its control block are the repository's, pooled:
-/// sharing allocates nothing once as many states have been shared at once.
-template<TaskKind Kind>
-[[nodiscard]] SharedStateBuilderView<Kind> share(const StateRepository<Kind>& repository, StateBuilderHandle<Kind> state);
 
 template<TaskKind Kind, typename V = StateBuilderView<Kind>>
 class Heuristic;

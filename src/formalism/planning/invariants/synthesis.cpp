@@ -36,7 +36,7 @@ constexpr size_t max_candidates = 100'000;
 
 /// The candidate interned (its held atoms first): its atoms' parameters its rigid, then its counted variables, named ?v0,
 /// ?v1, ... in that order.
-InvariantView intern(urd::builder<Invariant, Repository>& invariant, Builder& builder, Repository& repository)
+InvariantView insert(urd::builder<Invariant, Repository>& invariant, Builder& builder, Repository& repository)
 {
     auto parameters = checkout<Parameters>(builder);
     for (std::size_t position = 0; position < invariant.num_rigid_variables + invariant.num_counted_variables; ++position)
@@ -107,7 +107,7 @@ InvariantViewList synthesize_invariants(DomainView domain, Repository& repositor
     auto builder = Builder();
     auto result = InvariantViewList {};
     for (auto& invariant : synthesize_candidates(domain, storage))
-        result.push_back(intern(invariant, builder, repository));
+        result.push_back(insert(invariant, builder, repository));
     return result;
 }
 }

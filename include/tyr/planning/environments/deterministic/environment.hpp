@@ -27,7 +27,7 @@ concept SuccessorVisitor =
 
 /// The deterministic environment: nature does nothing, a transition has one successor state (a task without oneof and
 /// probabilistic effects, temporal ones included). It generates; the steps on a successor are its services'
-/// (StateRepository::find and intern, AxiomEvaluator::extend, SuccessorGenerator::applicable).
+/// (StateRepository::find and insert, AxiomEvaluator::extend, SuccessorGenerator::applicable).
 template<TaskKind Kind>
 class Environment<DeterministicTag, Kind>
 {
@@ -37,13 +37,13 @@ public:
     Environment(SuccessorGeneratorPtr<Kind> successor_generator, StateRepositoryPtr<Kind> state_repository, AxiomEvaluatorPtr<Kind> axiom_evaluator);
 
     /// Every step at once: the successors of `node` (of the repository) that can happen, as labeled nodes, their states
-    /// closed under the axioms. With `intern` (the default) the states are registered and the labels interned; without,
+    /// closed under the axioms. With `insert` (the default) the states are registered and the labels interned; without,
     /// nothing is: the states stay builders and a borrowed label a transition of the labeled node's own.
-    std::vector<OwnedLabeledNodeBuilderView<Kind>> successors(const NodeBuilderView<Kind>& node, bool intern = true);
+    std::vector<OwnedLabeledNodeBuilderView<Kind>> successors(const NodeBuilderView<Kind>& node, bool insert = true);
 
     /// Calls `visit` with each successor of `node` that `options` let through: its applicable action bindings, then, in a
     /// temporal task, the end of each open action and the next timed initial literals, where they can happen. Nothing is
-    /// closed under the axioms, registered or interned; its label is borrowed, valid during the call (intern keeps it). The
+    /// closed under the axioms, registered or interned; its label is borrowed, valid during the call (insert keeps it). The
     /// successor is one reused across the transitions, which `visit` may take (its state by moving its handle), its parent
     /// the node's state. A `visit` that returns nothing continues; one that returns false stops. Whether every transition
     /// was visited. Not reentrant for the same generator.

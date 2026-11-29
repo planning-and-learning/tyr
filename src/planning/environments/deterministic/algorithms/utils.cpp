@@ -37,9 +37,9 @@ NodeBuilder<Kind> normalize_start_node(Task<Kind>& task,
     if (!std::isfinite(metric))
         throw std::runtime_error("normalize_start_node(...): start node metric value is not finite.");
 
-    const auto source_state = ::tyr::planning::registered_state(source, start_node->state().index());
+    const auto source_state = source.registered_state(start_node->state().index());
     auto node = NodeBuilder<Kind>();
-    node.state = intern(state_repository, urd::resolve(*source_state, source));
+    node.state = state_repository.insert(urd::resolve(*source_state, source));
     node.metric = metric;
     return node;
 }

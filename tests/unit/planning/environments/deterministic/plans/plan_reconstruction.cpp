@@ -550,10 +550,10 @@ tyr::planning::SharedStateBuilderView<Kind> copy_state(const std::type_identity_
                                                        tyr::planning::StateRepository<Kind>& destination,
                                                        tyr::planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
-    auto builder = ::tyr::planning::state_builder(destination);
+    auto builder = destination.state_builder();
     builder->assign_unextended_part(source);
     tyr::tests::register_state(destination, axiom_evaluator, *builder);
-    return ::tyr::planning::share(destination, std::move(builder));
+    return destination.share(std::move(builder));
 }
 
 template<TaskKind Kind>
@@ -583,13 +583,9 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
         retained_repository = repository;
         const auto initial = tyr::tests::owned_initial_node(*repository, *axioms).pack();
         const auto start = urd::data<tyr::planning::Node<Kind>>(initial.state, 11);
-        const auto empty = tyr::planning::OwnedPlanBuilderView<tyr::planning::DeterministicTag, Kind>(
-            tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start, {}),
-            repository.get());
-        EXPECT_TRUE(empty.empty());
-        EXPECT_TRUE(urd::EqualTo<> {}(urd::pack(empty.start_node()), start));
-        EXPECT_EQ(empty.length(), 0);
-        EXPECT_EQ(empty.cost(), 0);
+        // The initial node is no goal node: the empty plan does not reach the goal.
+        EXPECT_THROW(static_cast<void>(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start, {})),
+                     std::invalid_argument);
 
         auto node = tyr::tests::owned_node(*repository, start);
         auto actions = urd::Store<urd::sequence<formalism::ActionRowView>> {};
@@ -601,9 +597,14 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
             actions.push_back(applicable.front());
             node = tyr::tests::get_successor_node(*generator, node, actions.back(), *repository, *axioms);
         }
-        const auto states_before_replay = ::tyr::planning::num_states(*repository);
+        // Its first action alone does not reach the goal either.
+        auto first = urd::Store<urd::sequence<formalism::ActionRowView>> {};
+        first.push_back(actions.front());
+        EXPECT_THROW(static_cast<void>(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start, first)),
+                     std::invalid_argument);
+        const auto states_before_replay = repository->template size<::tyr::planning::State<Kind>>();
         plan.emplace(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start, actions), repository.get());
-        EXPECT_EQ(::tyr::planning::num_states(*repository), states_before_replay);
+        EXPECT_EQ(repository->template size<::tyr::planning::State<Kind>>(), states_before_replay);
     }
     ASSERT_TRUE(plan);
     ASSERT_EQ(plan->length(), 2);
@@ -641,7 +642,7 @@ void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
     auto& final_search_node = search_node(static_cast<ygg::uint_t>(tyr::tests::built_state(final_node).pack().index().value), search_nodes, default_node);
     final_search_node = SequentialSearchNode<Kind> { g_value, tyr::tests::built_state(start).pack().index() };
 
-    const auto num_states = ::tyr::planning::num_states(*repository);
+    const auto num_states = repository->template size<::tyr::planning::State<Kind>>();
     const auto plan = tyr::planning::OwnedPlanBuilderView<tyr::planning::DeterministicTag, Kind>(
         tyr::planning::PlanReconstructionPolicy<tyr::planning::SequentialSearch>::extract_total_ordered_plan(
             *tyr::tests::deterministic_environment(generator, repository, axiom_evaluator),
@@ -652,7 +653,7 @@ void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
         repository.get());
 
     ASSERT_EQ(plan.length(), 1);
-    EXPECT_EQ(::tyr::planning::num_states(*repository), num_states);
+    EXPECT_EQ(repository->template size<::tyr::planning::State<Kind>>(), num_states);
     EXPECT_EQ(&plan.start_node().context(), repository.get());
     EXPECT_EQ(tyr::tests::built_state(plan.start_node()).pack().index(), tyr::tests::built_state(start).pack().index());
     EXPECT_EQ(&plan.labeled_succ_nodes().front().node().context(), repository.get());
@@ -716,14 +717,14 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
             { first_environment, first_search_nodes },
             { second_environment, second_search_nodes },
         };
-        EXPECT_EQ(::tyr::planning::num_states(*caller_repository), 0);
+        EXPECT_EQ(caller_repository->template size<::tyr::planning::State<Kind>>(), 0);
         plan.emplace(tyr::planning::PlanReconstructionPolicy<tyr::planning::ParallelSearch>::extract_total_ordered_plan(
                          final,
                          std::span<const tyr::planning::WorkerSearchSpaceView<Kind, ParallelSearchNode<Kind>>>(workers),
                          *caller_repository,
                          CostMode::GENERAL),
                      caller_repository.get());
-        EXPECT_EQ(::tyr::planning::num_states(*caller_repository), 3);
+        EXPECT_EQ(caller_repository->template size<::tyr::planning::State<Kind>>(), 3);
     }
 
     ASSERT_TRUE(plan.has_value());
@@ -768,7 +769,7 @@ void expect_parallel_lazy_gbfs(const tyr::planning::TaskPtr<Kind>& task, Reposit
     {
         const auto state = tyr::tests::built_state(node);
         EXPECT_EQ(&state.context(), repository.get());
-        EXPECT_EQ(::tyr::planning::share(*repository, ::tyr::planning::registered_state(*repository, state.pack().index())).pack(), state.pack());
+        EXPECT_EQ(repository->share(repository->registered_state(state.pack().index())).pack(), state.pack());
     };
     expect_caller_state(result.plan.value().start_node());
     for (const auto& successor : result.plan.value().labeled_succ_nodes())
@@ -1105,13 +1106,13 @@ std::optional<uint64_t> find_weighted_astar_seed(tyr::planning::SuccessorGenerat
                                                  tyr::planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
     const auto start = tyr::tests::owned_initial_node(state_repository, axiom_evaluator);
-    auto direct = std::optional<decltype(::tyr::planning::state_builder(state_repository))> {};
-    auto via = std::optional<decltype(::tyr::planning::state_builder(state_repository))> {};
+    auto direct = std::optional<decltype(state_repository.state_builder())> {};
+    auto via = std::optional<decltype(state_repository.state_builder())> {};
     for (const auto action : tyr::tests::get_applicable_action_bindings(generator, start, {}))
     {
-        auto state = ::tyr::planning::state_builder(state_repository);
+        auto state = state_repository.state_builder();
         auto delta = tyr::planning::StateDelta {};
-        auto state_successor = tyr::tests::successor_into<Kind>(std::move(state));
+        auto state_successor = tyr::tests::successor_into<Kind>(state_repository, std::move(state));
         EXPECT_TRUE(generator.generate_successor(start, action, state_successor));
         state = std::move(state_successor.state);
         delta = std::move(state_successor.delta);

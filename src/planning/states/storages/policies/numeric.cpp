@@ -28,19 +28,13 @@ auto StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::insert_bui
 }
 
 template<TaskKind Kind, typename Tag, bool ThreadSafe>
-auto StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::insert_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint)
-    -> std::pair<Key, bool>
+bool StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::writes_to_parent(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const
 {
-    const auto parent = hint.template parent_key<NumericStorage<Kind>>().value;
-
     // Value vectors grow with the highest function term set, so a successor may be longer than its parent,
     // and a write delta cannot grow a stored vector.
     const auto& values = unpacked.values;
-    if (values.size() != m_float_vectors->row_size(parent))
-    {
-        const auto [handle, inserted] = m_float_vectors->insert(values);
-        return { Key(handle), inserted };
-    }
+    if (values.size() != m_float_vectors->row_size(hint.template parent_key<NumericStorage<Kind>>().value))
+        return false;
 
     m_writes.clear();
     for (const auto& change : hint.delta->numerics)
@@ -48,9 +42,30 @@ auto StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::insert_bui
         const auto position = static_cast<ygg::uint_t>(change.fterm.value);
         m_writes.push_back(urd::Write<ygg::float_t> { position, values[position] });
     }
+    return true;
+}
 
-    const auto [handle, inserted] = m_float_vectors->insert(parent, m_writes);
+template<TaskKind Kind, typename Tag, bool ThreadSafe>
+auto StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::insert_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint)
+    -> std::pair<Key, bool>
+{
+    if (!writes_to_parent(unpacked, hint))
+        return insert_built(unpacked);
+    const auto [handle, inserted] = m_float_vectors->insert(hint.template parent_key<NumericStorage<Kind>>().value, m_writes);
     return { Key(handle), inserted };
+}
+
+template<TaskKind Kind, typename Tag, bool ThreadSafe>
+auto StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::find_built(const Unpacked& unpacked) const -> std::optional<Key>
+{ return found_key<NumericStorage<Kind>>(m_float_vectors->find(unpacked.values)); }
+
+template<TaskKind Kind, typename Tag, bool ThreadSafe>
+auto StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::find_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const
+    -> std::optional<Key>
+{
+    if (!writes_to_parent(unpacked, hint))
+        return find_built(unpacked);
+    return found_key<NumericStorage<Kind>>(m_float_vectors->find(hint.template parent_key<NumericStorage<Kind>>().value, m_writes));
 }
 
 template<TaskKind Kind, typename Tag, bool ThreadSafe>

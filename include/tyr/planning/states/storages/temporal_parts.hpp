@@ -10,6 +10,7 @@
 
 #include <bit>
 #include <compare>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>
@@ -29,13 +30,13 @@ namespace tyr::planning
 using ActionRowKey = urd::key<formalism::Action<LiftedTag>, ygg::Row<formalism::Action<LiftedTag>>>;
 
 /// A durative action started and not ended: its binding, the timepoint of its start, and the bounds of its duration
-/// (evaluated at its start: ?duration's).
+/// (evaluated at its start: ?duration's; each strict where a duration constraint with < or > gave it).
 struct OpenAction
 {
     ActionRowKey action;
     std::uint32_t start = 0;
-    ygg::float_t min_duration = 0;
-    ygg::float_t max_duration = TemporalNetwork::infinity;
+    TemporalBound min_duration = TemporalBound { 0, false };
+    TemporalBound max_duration = TemporalNetwork::unbounded;
 
     friend bool operator==(const OpenAction&, const OpenAction&) = default;
 
@@ -126,7 +127,8 @@ struct TemporalParts
     friend bool operator==(const TemporalParts& lhs, const TemporalParts& rhs)
     {
         return lhs.til_progress == rhs.til_progress && lhs.open == rhs.open && lhs.roles == rhs.roles && lhs.network.size() == rhs.network.size()
-               && std::ranges::equal(lhs.network.distances(), rhs.network.distances());
+               && std::ranges::equal(lhs.network.distances(), rhs.network.distances())
+               && std::ranges::equal(lhs.network.strictness(), rhs.network.strictness());
     }
 
     static constexpr std::string_view name = "TemporalParts";
@@ -143,7 +145,8 @@ struct TemporalParts
 };
 
 /// A state's temporal part as its record holds it: one canonical sequence of words (the counts, the open actions, the
-/// roles, the distances), field by field, so that equal parts pack to equal words.
+/// roles, the distances, then the distances' strictness as bits, 64 per word), field by field, so that equal parts pack to
+/// equal words.
 struct TemporalWords
 {
     urd::flat_vector<std::uint64_t> words;
@@ -160,6 +163,9 @@ struct TemporalWords
     static constexpr auto cista_members() noexcept { return urd::Members<&TemporalWords::words> {}; }
 };
 
+/// The strictness flags of a packed temporal network, one bit each, in words of this many bits.
+inline constexpr std::size_t strictness_bits_per_word = 64;
+
 /// Writes the packed words of `parts` into `words` (appended).
 template<typename Words>
 void pack_temporal(const TemporalParts& parts, Words& words)
@@ -174,8 +180,10 @@ void pack_temporal(const TemporalParts& parts, Words& words)
         words.push_back(open.action.get<formalism::Action<LiftedTag>>().value);
         words.push_back(open.action.get<ygg::Row<formalism::Action<LiftedTag>>>().value);
         words.push_back(open.start);
-        words.push_back(bits(open.min_duration));
-        words.push_back(bits(open.max_duration));
+        words.push_back(bits(open.min_duration.value));
+        words.push_back(open.min_duration.strict ? 1 : 0);
+        words.push_back(bits(open.max_duration.value));
+        words.push_back(open.max_duration.strict ? 1 : 0);
     }
     for (const auto& role : parts.roles)
     {
@@ -185,6 +193,15 @@ void pack_temporal(const TemporalParts& parts, Words& words)
     }
     for (const auto distance : parts.network.distances())
         words.push_back(bits(distance));
+    const auto strictness = parts.network.strictness();
+    for (std::size_t first = 0; first < strictness.size(); first += strictness_bits_per_word)
+    {
+        auto word = std::uint64_t { 0 };
+        for (std::size_t bit = 0; bit < strictness_bits_per_word && first + bit < strictness.size(); ++bit)
+            if (strictness[first + bit] != 0)
+                word |= std::uint64_t { 1 } << bit;
+        words.push_back(word);
+    }
 }
 
 /// Reads packed words back into `parts`.

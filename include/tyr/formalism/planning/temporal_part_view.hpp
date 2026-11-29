@@ -21,11 +21,19 @@ private:
 public:
     auto min_durations() const noexcept { return self().template member<&urd::record_of<V>::min_durations>(); }
 
+    auto strict_min_durations() const noexcept { return self().template member<&urd::record_of<V>::strict_min_durations>(); }
+
     auto max_durations() const noexcept { return self().template member<&urd::record_of<V>::max_durations>(); }
+
+    auto strict_max_durations() const noexcept { return self().template member<&urd::record_of<V>::strict_max_durations>(); }
 
     auto end_min_durations() const noexcept { return self().template member<&urd::record_of<V>::end_min_durations>(); }
 
+    auto end_strict_min_durations() const noexcept { return self().template member<&urd::record_of<V>::end_strict_min_durations>(); }
+
     auto end_max_durations() const noexcept { return self().template member<&urd::record_of<V>::end_max_durations>(); }
+
+    auto end_strict_max_durations() const noexcept { return self().template member<&urd::record_of<V>::end_strict_max_durations>(); }
 
     auto over_all() const noexcept { return self().template member<&urd::record_of<V>::over_all>(); }
 

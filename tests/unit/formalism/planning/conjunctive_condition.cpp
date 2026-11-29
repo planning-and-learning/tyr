@@ -112,20 +112,20 @@ template<tyr::TaskKind Kind>
 void expect_condition_atom_projection()
 {
     auto repository = tyr::formalism::Repository();
-    const auto intern = [&](auto data) { return repository.insert(data).first; };
+    const auto insert = [&](auto data) { return repository.insert(data).first; };
     const auto atoms = [&]<tyr::formalism::FactKind F>()
     {
         const auto atom = [&](const char* name)
         {
-            const auto predicate = intern(urd::data<tyr::formalism::Predicate<F>>(std::string(name), 0));
+            const auto predicate = insert(urd::data<tyr::formalism::Predicate<F>>(std::string(name), 0));
             if constexpr (std::same_as<Kind, tyr::GroundTag>)
             {
                 auto binding = urd::data<ygg::Row<tyr::formalism::Predicate<F>>> {};
                 binding.relation = predicate.index();
-                return intern(urd::data<tyr::formalism::Atom<Kind, F>>(intern(std::move(binding)).index()));
+                return insert(urd::data<tyr::formalism::Atom<Kind, F>>(insert(std::move(binding)).index()));
             }
             else
-                return intern(urd::data<tyr::formalism::Atom<Kind, F>>(intern(urd::data<tyr::formalism::Parameters> {}).index(), predicate.index(), {}));
+                return insert(urd::data<tyr::formalism::Atom<Kind, F>>(insert(urd::data<tyr::formalism::Parameters> {}).index(), predicate.index(), {}));
         };
         const auto positive = atom("positive");
         return std::pair(positive, atom("negative"));
@@ -136,8 +136,8 @@ void expect_condition_atom_projection()
     const auto literals = [&]<tyr::formalism::FactKind F>(const auto& pair)
     {
         auto result = urd::flat_vector<urd::index<tyr::formalism::Literal<Kind, F>>> {};
-        result.push_back(intern(urd::data<tyr::formalism::Literal<Kind, F>>(pair.first.index(), true)).index());
-        result.push_back(intern(urd::data<tyr::formalism::Literal<Kind, F>>(pair.second.index(), false)).index());
+        result.push_back(insert(urd::data<tyr::formalism::Literal<Kind, F>>(pair.first.index(), true)).index());
+        result.push_back(insert(urd::data<tyr::formalism::Literal<Kind, F>>(pair.second.index(), false)).index());
         return result;
     };
     auto data = urd::data<tyr::formalism::ConjunctiveCondition<Kind>> {};
@@ -148,7 +148,7 @@ void expect_condition_atom_projection()
         auto variable_data = urd::data<tyr::formalism::FDRVariable<tyr::formalism::FluentTag>> {};
         variable_data.atoms.push_back(fluent_atoms.first.index());
         variable_data.atoms.push_back(fluent_atoms.second.index());
-        const auto variable = intern(std::move(variable_data));
+        const auto variable = insert(std::move(variable_data));
         data.positive_facts.emplace_back(variable.index(), tyr::formalism::FDRValue(1));
         data.positive_facts.emplace_back(variable.index(), tyr::formalism::FDRValue::none());
         data.negative_facts.emplace_back(variable.index(), tyr::formalism::FDRValue(2));
@@ -156,7 +156,7 @@ void expect_condition_atom_projection()
     }
     else
         data.fluent_literals = literals.template operator()<tyr::formalism::FluentTag>(fluent_atoms);
-    const auto condition = intern(std::move(data));
+    const auto condition = insert(std::move(data));
     const auto check = [&]<tyr::formalism::FactKind F>(const auto& pair)
     {
         // Both the condition argument and its container-view wrappers have expired

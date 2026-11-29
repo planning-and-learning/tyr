@@ -3,18 +3,25 @@
 
 #include "tyr/formalism/planning/parser.hpp"
 
+#include "tyr/formalism/function_term_value_view.hpp"
+#include "tyr/formalism/function_term_view.hpp"
+#include "tyr/formalism/function_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/choice_effect_view.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
 #include "tyr/formalism/planning/planning_domain.hpp"
+#include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/planning/temporal_part_view.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
 #include <filesystem>
 #include <gtest/gtest.h>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace tyr::tests::planning_parser
@@ -60,12 +67,47 @@ TEST(TyrTests, ParserTranslatesDurativeActions)
 TEST(TyrTests, ParserRejectsDurationInEffects)
 { EXPECT_THROW(tyr::formalism::Parser(benchmark("temporal", "ipc2006-rovers-metric-time") / "domain.pddl"), std::invalid_argument); }
 
-/// A strict duration bound (< or >) is rejected: PDDL compares ?duration with <=, >= and =.
-TEST(TyrTests, ParserRejectsStrictDurationBounds)
+/// A strict duration bound (< or >) becomes a strict bound of the temporal part; a != is split by loki into its < and >
+/// variants, two actions of one name.
+TEST(TyrTests, ParserTranslatesStrictDurationBounds)
 {
     const auto fixture = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/tasks/strict_duration";
-    EXPECT_THROW(tyr::formalism::Parser(fixture / "domain_less.pddl"), std::invalid_argument);
-    EXPECT_THROW(tyr::formalism::Parser(fixture / "domain_greater.pddl"), std::invalid_argument);
+    const auto bounds = [](const tyr::formalism::Parser& parser)
+    {
+        auto result = std::array<std::size_t, 4> {};
+        for (const auto action : parser.domain().domain().actions())
+        {
+            const auto temporal_part = action.temporal_part();
+            if (!temporal_part.has_value())
+                continue;
+            result[0] += temporal_part->min_durations().size();
+            result[1] += temporal_part->strict_min_durations().size();
+            result[2] += temporal_part->max_durations().size();
+            result[3] += temporal_part->strict_max_durations().size();
+        }
+        return result;
+    };
+    EXPECT_EQ(bounds(tyr::formalism::Parser(fixture / "domain_greater.pddl")), (std::array<std::size_t, 4> { 0, 1, 0, 0 }));
+    EXPECT_EQ(bounds(tyr::formalism::Parser(fixture / "domain_less.pddl")), (std::array<std::size_t, 4> { 1, 0, 0, 1 }));
+    const auto not_equal = tyr::formalism::Parser(fixture / "domain_not_equal.pddl");
+    EXPECT_EQ(not_equal.domain().domain().actions().size(), 2);
+    EXPECT_EQ(bounds(not_equal), (std::array<std::size_t, 4> { 2, 1, 2, 1 }));
+}
+
+/// An initial value given by an expression reaches tyr as a number: loki evaluates it, reading the other initial values
+/// (here the static capacity: 2 * (4 + 1)).
+TEST(TyrTests, ParserReadsInitialValuesGivenByExpressions)
+{
+    const auto fixture = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/tasks/initial-values";
+    auto parser = tyr::formalism::Parser(fixture / "domain.pddl");
+    const auto task = parser.parse_task(fixture / "initial-values-1.pddl");
+    auto values = std::vector<std::pair<std::string, double>>();
+    for (const auto value : task.task().template fterm_values<tyr::formalism::FluentTag>())
+        values.emplace_back(value.fterm().function().name().str(), value.value());
+    for (const auto value : task.task().template fterm_values<tyr::formalism::StaticTag>())
+        values.emplace_back(value.fterm().function().name().str(), value.value());
+    std::ranges::sort(values);
+    EXPECT_EQ(values, (std::vector<std::pair<std::string, double>> { { "capacity", 4 }, { "fuel", 10 } }));
 }
 
 /// The choices of a domain's actions: their number, and the sum of the probabilities of each (0 for a oneof).

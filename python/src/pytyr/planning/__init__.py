@@ -15,6 +15,7 @@ from pytyr._pytyr.planning import (
     StateDelta as StateDelta,
     Statistics as Statistics,
     TaskFeatures as TaskFeatures,
+    TemporalBound as TemporalBound,
     TemporalNetwork as TemporalNetwork,
     TemporalParts as TemporalParts,
     TemporalRole as TemporalRole,

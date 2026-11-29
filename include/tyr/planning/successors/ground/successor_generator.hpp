@@ -53,11 +53,11 @@ public:
     ActionBindingStatus check_action_binding(const Source& node, Binding binding);
 
     /// Validates a borrowed binding's schema, object ownership and arity (invalid_argument otherwise), without checking
-    /// applicability: what interning it takes (intern of a transition, tyr/planning/successors/transition_label.hpp).
+    /// applicability: what interning it takes (insert of a transition, tyr/planning/successors/transition_label.hpp).
     void validate_action_binding(ActionBindingView<GroundTag> binding);
 
     // The generator never interns: it enumerates applicable bindings borrowed, and writes successors into builders,
-    // neither closed under the axioms nor registered (the environments generate; StateRepository::intern stores).
+    // neither closed under the axioms nor registered (the environments generate; StateRepository::insert stores).
 
     [[nodiscard]] formalism::ActionView<GroundTag> ground_action(formalism::ActionRowView binding) const;
 
@@ -77,21 +77,21 @@ public:
     /// happening within the state's temporal network (generate_successor of an environment where nature acts gives the
     /// same). Nodes from it, into builders or registered: tyr/planning/environments/successors/successors.hpp.
     template<formalism::ActionRowViewConcept Binding>
-    bool generate_successor(const Source& node, Binding binding, DeterministicSuccessorBuilder<GroundTag>& out);
+    bool generate_successor(const Source& node, Binding binding, SuccessorBuilder<DeterministicTag, GroundTag>& out);
 
     /// The deterministic successor of ending the open durative action at position `open` among the node's (false if its
     /// end condition does not hold, or it cannot be scheduled).
-    bool generate_end_successor(const Source& node, std::uint32_t open, DeterministicSuccessorBuilder<GroundTag>& out);
+    bool generate_end_successor(const Source& node, std::uint32_t open, SuccessorBuilder<DeterministicTag, GroundTag>& out);
 
     /// The deterministic successor of the next timed initial literals (false once all happened, or if they cannot be
     /// scheduled).
-    bool generate_timed_literal_successor(const Source& node, DeterministicSuccessorBuilder<GroundTag>& out);
+    bool generate_timed_literal_successor(const Source& node, SuccessorBuilder<DeterministicTag, GroundTag>& out);
 
     // Successors with outcomes, over happenings: applying an instantaneous action, starting a durative one, ending an open
     // one, or the next timed initial literals; their times stay flexible within the state's temporal network. An action with
     // oneof or probabilistic effects has several outcomes, a deterministic one a distribution of one. Each is written into
     // `out` (its earlier contents go): its outcome states into state builders of `node`'s repository, neither closed under
-    // the axioms nor registered (extend, applicable, intern: tyr/planning/environments/successors/successors.hpp). A transition whose effects conflict
+    // the axioms nor registered (extend, applicable, insert: tyr/planning/environments/successors/successors.hpp). A transition whose effects conflict
     // in some joint outcome, or whose outcomes all fail, has no distributions (it is not applicable).
 
     template<NatureEnvironment E, formalism::ActionRowViewConcept Binding>

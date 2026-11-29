@@ -38,7 +38,7 @@ namespace
 {
 /// The parent the environment set in the successor (logic_error where it was not written).
 template<TaskKind Kind>
-const SharedStateBuilderView<Kind>& parent_of(const DeterministicSuccessorBuilder<Kind>& successor)
+const SharedStateBuilderView<Kind>& parent_of(const SuccessorBuilder<DeterministicTag, Kind>& successor)
 {
     if (!successor.parent.has_value())
         throw std::logic_error("successors: the successor has no parent: the environment writes it (for_each_successor, successor).");
@@ -47,16 +47,16 @@ const SharedStateBuilderView<Kind>& parent_of(const DeterministicSuccessorBuilde
 
 /// `successor`, unless making a node consumed it already.
 template<TaskKind Kind>
-DeterministicSuccessorBuilder<Kind>& unconsumed(DeterministicSuccessorBuilder<Kind>& successor)
+SuccessorBuilder<DeterministicTag, Kind>& unconsumed(SuccessorBuilder<DeterministicTag, Kind>& successor)
 {
     if (successor.state == nullptr)
-        throw std::invalid_argument("successors: the successor was consumed: intern or node made its node.");
+        throw std::invalid_argument("successors: the successor was consumed: insert or node made its node.");
     return successor;
 }
 
 /// `successor`, closed under the axioms (logic_error otherwise: AxiomEvaluator::extend, or found registered).
 template<TaskKind Kind>
-DeterministicSuccessorBuilder<Kind>& closed(DeterministicSuccessorBuilder<Kind>& successor, std::string_view step)
+SuccessorBuilder<DeterministicTag, Kind>& closed(SuccessorBuilder<DeterministicTag, Kind>& successor, std::string_view step)
 {
     auto& written = unconsumed(successor);
     if (!written.closed)
@@ -66,22 +66,33 @@ DeterministicSuccessorBuilder<Kind>& closed(DeterministicSuccessorBuilder<Kind>&
 }
 
 template<TaskKind Kind>
-const StateRepository<Kind>& DeterministicSuccessorBuilder<Kind>::repository() const
-{ return parent_of(*this).context(); }
+const StateRepository<Kind>& SuccessorBuilder<DeterministicTag, Kind>::repository() const
+{
+    if (state_repository == nullptr)
+        throw std::logic_error("successors: the successor has no state repository: the environment writes it (for_each_successor, successor).");
+    return *state_repository;
+}
 
 template<TaskKind Kind>
-LabeledNodeBuilder<Kind> StateRepository<Kind>::intern(SuccessorBuilder<DeterministicTag, Kind>& successor)
+LabeledNodeBuilder<Kind> StateRepository<Kind>::insert(SuccessorBuilder<DeterministicTag, Kind>& successor)
 {
-    auto& written = closed(successor, "StateRepository::intern");
+    auto& written = closed(successor, "StateRepository::insert");
     auto& state = *written.state;
     const auto metric = evaluate_successor_metric(*this, state, written.auxiliary_value);
     if (state.index.is_none())
-        ::tyr::planning::intern(*this, state, parent_of(written), written.delta);
+    {
+        // Stored as its changes to its parent where the parent's storage is this one.
+        const auto hint = SuccessorHint<Kind>::of(parent_of(written), written.delta, *this);
+        if (hint.has_value())
+            this->insert(state, builders(), *hint);
+        else
+            this->insert(state, builders());
+    }
     auto labeled = LabeledNodeBuilder<Kind> {};
     if (std::holds_alternative<urd::index<Transition>>(written.label))
         urd::store(labeled.label, std::get<urd::index<Transition>>(written.label));
     else
-        urd::store(labeled.label, intern(std::get<TransitionLabel<Kind>>(written.label)));
+        urd::store(labeled.label, insert(std::get<TransitionLabel<Kind>>(written.label)));
     urd::builder_of(labeled.node, builders()) = NodeBuilder<Kind> { .index = {}, .state = std::move(written.state), .metric = metric };
     return labeled;
 }
@@ -91,7 +102,7 @@ namespace
 /// The label of a successor kept without interning: its transition as a builder of the labeled node's own, a borrowed
 /// binding copied (a ground binding is its ground action's row, interned already); a stored transition by its key.
 template<TaskKind Kind>
-void keep_label(const DeterministicSuccessorBuilder<Kind>& successor, LabeledNodeBuilder<Kind>& labeled, const StateRepository<Kind>& repository)
+void keep_label(const SuccessorBuilder<DeterministicTag, Kind>& successor, LabeledNodeBuilder<Kind>& labeled, const StateRepository<Kind>& repository)
 {
     if (std::holds_alternative<urd::index<Transition>>(successor.label))
     {
@@ -122,7 +133,7 @@ void keep_label(const DeterministicSuccessorBuilder<Kind>& successor, LabeledNod
 }
 
 template<TaskKind Kind>
-LabeledNodeBuilder<Kind> DeterministicSuccessorBuilder<Kind>::labeled_node()
+LabeledNodeBuilder<Kind> SuccessorBuilder<DeterministicTag, Kind>::labeled_node()
 {
     auto& written = unconsumed(*this);
     const auto& repository = written.repository();
@@ -134,7 +145,7 @@ LabeledNodeBuilder<Kind> DeterministicSuccessorBuilder<Kind>::labeled_node()
 }
 
 template<TaskKind Kind>
-std::vector<OwnedLabeledNodeBuilderView<Kind>> Environment<DeterministicTag, Kind>::successors(const NodeBuilderView<Kind>& node, bool intern)
+std::vector<OwnedLabeledNodeBuilderView<Kind>> Environment<DeterministicTag, Kind>::successors(const NodeBuilderView<Kind>& node, bool insert)
 {
     auto& generator = *m_successor_generator;
     auto& repository = *m_state_repository;
@@ -143,13 +154,13 @@ std::vector<OwnedLabeledNodeBuilderView<Kind>> Environment<DeterministicTag, Kin
     for_each_successor(node,
                        [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
                        {
-                           if (intern)
+                           if (insert)
                                repository.find(successor);
                            axiom_evaluator.extend(successor);
                            if (!generator.applicable(successor))
                                return;
-                           if (intern)
-                               result.emplace_back(repository.intern(successor), &repository);
+                           if (insert)
+                               result.emplace_back(repository.insert(successor), &repository);
                            else
                                result.emplace_back(successor.labeled_node(), &repository);
                        });
@@ -158,9 +169,9 @@ std::vector<OwnedLabeledNodeBuilderView<Kind>> Environment<DeterministicTag, Kin
 
 template std::vector<OwnedLabeledNodeBuilderView<GroundTag>> Environment<DeterministicTag, GroundTag>::successors(const NodeBuilderView<GroundTag>&, bool);
 template std::vector<OwnedLabeledNodeBuilderView<LiftedTag>> Environment<DeterministicTag, LiftedTag>::successors(const NodeBuilderView<LiftedTag>&, bool);
-template struct DeterministicSuccessorBuilder<GroundTag>;
-template struct DeterministicSuccessorBuilder<LiftedTag>;
-template LabeledNodeBuilder<GroundTag> StateRepository<GroundTag>::intern(SuccessorBuilder<DeterministicTag, GroundTag>&);
-template LabeledNodeBuilder<LiftedTag> StateRepository<LiftedTag>::intern(SuccessorBuilder<DeterministicTag, LiftedTag>&);
+template struct SuccessorBuilder<DeterministicTag, GroundTag>;
+template struct SuccessorBuilder<DeterministicTag, LiftedTag>;
+template LabeledNodeBuilder<GroundTag> StateRepository<GroundTag>::insert(SuccessorBuilder<DeterministicTag, GroundTag>&);
+template LabeledNodeBuilder<LiftedTag> StateRepository<LiftedTag>::insert(SuccessorBuilder<DeterministicTag, LiftedTag>&);
 
 }

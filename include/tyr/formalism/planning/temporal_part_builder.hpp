@@ -24,9 +24,13 @@ struct builder<::tyr::formalism::TemporalPart<T>, C>
 {
     urd::key<::tyr::formalism::TemporalPart<T>> index;
     urd::built_t<urd::flat_vector<::tyr::formalism::FunctionExpression<T>>, C> min_durations;
+    urd::built_t<urd::flat_vector<::tyr::formalism::FunctionExpression<T>>, C> strict_min_durations;
     urd::built_t<urd::flat_vector<::tyr::formalism::FunctionExpression<T>>, C> max_durations;
+    urd::built_t<urd::flat_vector<::tyr::formalism::FunctionExpression<T>>, C> strict_max_durations;
     urd::built_t<urd::flat_vector<::tyr::formalism::FunctionExpression<T>>, C> end_min_durations;
+    urd::built_t<urd::flat_vector<::tyr::formalism::FunctionExpression<T>>, C> end_strict_min_durations;
     urd::built_t<urd::flat_vector<::tyr::formalism::FunctionExpression<T>>, C> end_max_durations;
+    urd::built_t<urd::flat_vector<::tyr::formalism::FunctionExpression<T>>, C> end_strict_max_durations;
     urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<T>>, C> over_all;
     urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<T>>, C> end_condition;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>>, C> end_effects;
@@ -35,9 +39,13 @@ struct builder<::tyr::formalism::TemporalPart<T>, C>
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"min_durations", &builder::min_durations>,
+                           urd::field<"strict_min_durations", &builder::strict_min_durations>,
                            urd::field<"max_durations", &builder::max_durations>,
+                           urd::field<"strict_max_durations", &builder::strict_max_durations>,
                            urd::field<"end_min_durations", &builder::end_min_durations>,
+                           urd::field<"end_strict_min_durations", &builder::end_strict_min_durations>,
                            urd::field<"end_max_durations", &builder::end_max_durations>,
+                           urd::field<"end_strict_max_durations", &builder::end_strict_max_durations>,
                            urd::field<"over_all", &builder::over_all>,
                            urd::field<"end_condition", &builder::end_condition>,
                            urd::field<"end_effects", &builder::end_effects>,

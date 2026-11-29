@@ -38,7 +38,7 @@ def _replays(environment: lifted.deterministic.Environment, plan: lifted.determi
         environment.axiom_evaluator().extend(successor)
         if not environment.successor_generator().applicable(successor):
             return False
-        reached = environment.state_repository().intern(successor).node()
+        reached = environment.state_repository().insert(successor).node()
         if reached.state().unpack().pack() != step.node().state().unpack().pack():
             return False
         node = reached

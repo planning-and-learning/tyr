@@ -339,9 +339,13 @@ std::optional<TemporalPartView<GroundTag>> ground_temporal_part(TemporalPartView
             urd::store(ground_bounds_out.emplace_back(), ground(bound, context));
     };
     ground_bounds(element.min_durations(), part->min_durations);
+    ground_bounds(element.strict_min_durations(), part->strict_min_durations);
     ground_bounds(element.max_durations(), part->max_durations);
+    ground_bounds(element.strict_max_durations(), part->strict_max_durations);
     ground_bounds(element.end_min_durations(), part->end_min_durations);
+    ground_bounds(element.end_strict_min_durations(), part->end_strict_min_durations);
     ground_bounds(element.end_max_durations(), part->end_max_durations);
+    ground_bounds(element.end_strict_max_durations(), part->end_strict_max_durations);
     urd::store(part->over_all, *over_all);
     urd::store(part->end_condition, *end_condition);
     for (const auto effect : element.end_effects())

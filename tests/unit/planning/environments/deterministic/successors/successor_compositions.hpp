@@ -51,7 +51,7 @@ template<TaskKind Kind, typename... Vs>
 planning::StateBuilderView<Kind> built_state(const urd::child_view<planning::Node<Kind>, Vs...>& node)
 { return built_state(urd::built_view(node)); }
 
-/// A node of a builder interned into `repository` (urd's generic intern: its state first, then its record): its key.
+/// A node of a builder interned into `repository` (urd's generic insert: its state first, then its record): its key.
 template<TaskKind Kind>
 urd::index<planning::Node<Kind>> interned_node(planning::StateRepository<Kind>& repository, const std::type_identity_t<planning::NodeBuilderView<Kind>>& node)
 { return repository.insert(node, repository.builders()).first.index(); }
@@ -70,7 +70,7 @@ urd::index<planning::Transition> transition_of(planning::StateRepository<Kind>& 
     }
     else
     {
-        return repository.intern(planning::TransitionLabel<Kind> { planning::TransitionKind::APPLY, binding, 0 });
+        return repository.insert(planning::TransitionLabel<Kind> { planning::TransitionKind::APPLY, binding, 0 });
     }
 }
 
@@ -93,12 +93,15 @@ urd::data<planning::LabeledNode<Kind>> labeled_record(planning::StateRepository<
                                                       const std::type_identity_t<planning::LabeledNodeBuilderView<Kind>>& labeled)
 { return labeled_record<Kind>(repository, urd::interned_view(labeled.label()).index(), urd::built_view(labeled.node())); }
 
-/// A deterministic successor to write into: its state `state` (a builder of its repository's pool), the rest empty.
+/// A deterministic successor to write into: its state `state` (a builder of the pool of `repository`, its state
+/// repository), the rest empty.
 template<TaskKind Kind>
-planning::DeterministicSuccessorBuilder<Kind> successor_into(planning::StateBuilderHandle<Kind> state)
+planning::SuccessorBuilder<planning::DeterministicTag, Kind> successor_into(const planning::StateRepository<Kind>& repository,
+                                                                            planning::StateBuilderHandle<Kind> state)
 {
-    auto successor = planning::DeterministicSuccessorBuilder<Kind> {};
+    auto successor = planning::SuccessorBuilder<planning::DeterministicTag, Kind> {};
     successor.state = std::move(state);
+    successor.state_repository = &repository;
     return successor;
 }
 
@@ -180,10 +183,10 @@ void register_state(planning::StateRepository<Kind>& repository,
                     planning::AxiomEvaluator<Kind>& axiom_evaluator,
                     urd::builder<planning::State<Kind>, planning::StateRepository<Kind>>& state)
 {
-    if (!planning::find_state(repository, state))
+    if (!repository.find(state, repository.builders()).has_value())
     {
         axiom_evaluator.extend(state, repository);
-        planning::intern(repository, state);
+        repository.insert(state, repository.builders());
     }
 }
 
@@ -194,10 +197,19 @@ void register_state(planning::StateRepository<Kind>& repository,
                     const std::type_identity_t<planning::StateBuilderView<Kind>>& parent,
                     const planning::StateDelta& delta)
 {
-    if (!planning::find_state(repository, state, parent, delta))
+    const auto hint = planning::SuccessorHint<Kind>::of(parent, delta, repository);
+    if (hint.has_value())
+    {
+        if (!repository.find(state, repository.builders(), *hint).has_value())
+        {
+            axiom_evaluator.extend(state, repository);
+            repository.insert(state, repository.builders(), *hint);
+        }
+    }
+    else if (!repository.find(state, repository.builders()).has_value())
     {
         axiom_evaluator.extend(state, repository);
-        planning::intern(repository, state, parent, delta);
+        repository.insert(state, repository.builders());
     }
 }
 
@@ -211,8 +223,9 @@ planning::NodeBuilder<Kind> successor_builder(planning::SuccessorGenerator<Kind>
                                               planning::AxiomEvaluator<Kind>& axiom_evaluator,
                                               planning::StateDelta& delta)
 {
-    auto successor = planning::DeterministicSuccessorBuilder<Kind> {};
-    successor.state = ::tyr::planning::state_builder(repository);
+    auto successor = planning::SuccessorBuilder<planning::DeterministicTag, Kind> {};
+    successor.state = repository.state_builder();
+    successor.state_repository = &repository;
     successor.parent = node.state().unpack();
     if (!generator.generate_successor(node, binding, successor))
         throw std::invalid_argument("successor: the transition cannot happen.");
@@ -220,7 +233,13 @@ planning::NodeBuilder<Kind> successor_builder(planning::SuccessorGenerator<Kind>
     repository.find(successor);
     axiom_evaluator.extend(successor);
     if (successor.state->index.is_none())
-        planning::intern(repository, *successor.state, *successor.parent, successor.delta);
+    {
+        const auto hint = planning::SuccessorHint<Kind>::of(*successor.parent, successor.delta, repository);
+        if (hint.has_value())
+            repository.insert(*successor.state, repository.builders(), *hint);
+        else
+            repository.insert(*successor.state, repository.builders());
+    }
     auto labeled = successor.labeled_node();
     auto result = urd::take(urd::built(labeled.node));
     std::swap(delta, successor.delta);
@@ -235,8 +254,9 @@ planning::NodeBuilder<Kind> successor_builder(planning::SuccessorGenerator<Kind>
                                               planning::AxiomEvaluator<Kind>& axiom_evaluator,
                                               planning::StateDelta& delta)
 {
-    auto successor = planning::DeterministicSuccessorBuilder<Kind> {};
-    successor.state = ::tyr::planning::state_builder(*storage.repository);
+    auto successor = planning::SuccessorBuilder<planning::DeterministicTag, Kind> {};
+    successor.state = storage.repository->state_builder();
+    successor.state_repository = storage.repository;
     successor.parent = node.state().unpack();
     if (!generator.generate_successor(node, binding, successor))
         throw std::invalid_argument("successor: the transition cannot happen.");
@@ -544,7 +564,7 @@ packed_initial_node(planning::StateRepository<Kind>& repository, planning::Axiom
 template<TaskKind Kind>
 planning::OwnedNodeBuilderView<Kind> node_of_state(const std::type_identity_t<planning::StateBuilderView<Kind>>& state, ygg::float_t metric)
 {
-    auto builder = ::tyr::planning::state_builder(state.context());
+    auto builder = state.context().state_builder();
     builder->assign(state);
     return planning::OwnedNodeBuilderView<Kind>(planning::NodeBuilder<Kind> { .index = {}, .state = std::move(builder), .metric = metric }, &state.context());
 }

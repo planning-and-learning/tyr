@@ -8,10 +8,12 @@
 #include "tyr/planning/states/state_data.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/storages/ground/state_layout.hpp"
+#include "tyr/planning/states/storages/policies/ground/context.hpp"
 #include "tyr/planning/states/storages/policies/tags.hpp"
 #include "tyr/planning/states/storages/policies/tree_bitset/block.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
 
+#include <optional>
 #include <span>
 #include <type_traits>
 #include <urd/memory.hpp>
@@ -25,31 +27,6 @@
 
 namespace tyr::planning
 {
-
-/// Fluent facts and derived atoms packed bitwise into blocks, each interned whole; numeric values in a pool with `Tags`.
-template<typename... Tags, bool ThreadSafe>
-struct StateStorageContext<GroundTag, Vectors<Tags...>, ThreadSafe>
-{
-    using ArraySet =
-        urd::Store<urd::pool<urd::Store<urd::sequence<ygg::uint_t>, urd::frozen>>, std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
-    using FloatVectorSet = urd::
-        Store<urd::pool<urd::Store<urd::sequence<ygg::float_t>, urd::frozen>>, Tags..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
-
-    /// Temporal parts, packed into words, stored whole (temporal.hpp).
-    using TemporalSet =
-        urd::Store<urd::pool<urd::Store<urd::sequence<std::uint64_t>, urd::frozen>>, std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
-
-    explicit StateStorageContext(const Task<GroundTag>& task) : layout(task) {}
-
-    StateLayout<GroundTag> layout;
-    ArraySet fluent_array_set;
-    ArraySet derived_array_set;
-    FloatVectorSet float_vectors;
-    TemporalSet temporals;
-
-    [[nodiscard]] size_t memory_usage() const noexcept
-    { return urd::memory_usage(fluent_array_set) + urd::memory_usage(derived_array_set) + urd::memory_usage(float_vectors) + urd::memory_usage(temporals); }
-};
 
 template<typename... Tags, bool ThreadSafe>
 class StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>
@@ -66,11 +43,7 @@ public:
     /// HandsOutRecordsOf, ContainsKeysOf): a record packed bitwise, stored once under its handle.
     template<typename Make>
     std::pair<Key, bool> insert(const urd::data<FactStorage<GroundTag>>& record, Make&& /*make*/)
-    {
-        pack(std::span<const ygg::uint_t>(record.values.data(), record.values.size()), m_buffer);
-        const auto [handle, inserted] = m_array_set->insert(m_buffer);
-        return { Key(handle), inserted };
-    }
+    { return store(record); }
 
     [[nodiscard]] Key find(const urd::data<FactStorage<GroundTag>>& record) const;
 
@@ -97,23 +70,36 @@ public:
     /// Interns a successor's builder as the exact changes to its parent's (the hint), as writes to the changed blocks.
     std::pair<Key, bool> insert_built(const Unpacked& unpacked, const SuccessorHint<GroundTag>& hint);
 
+    /// The key of a builder's facts, where they are stored; else none: nothing is stored (urd's find_built).
+    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked) const;
+
+    /// Likewise, the facts looked up as the writes to its parent's changed blocks (the hint), as insert_built would
+    /// store them.
+    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked, const SuccessorHint<GroundTag>& hint) const;
+
     void unpack(const Handle& packed, Unpacked& unpacked) const;
 
     /// Reads its stored storage of a key into a builder (urd's unpack_built).
     void unpack_built(Key key, Unpacked& unpacked) const { unpack(key.value, unpacked); }
 
 private:
+    /// A record stored: its values packed bitwise (insert's step, beside the record's definition).
+    std::pair<Key, bool> store(const urd::data<FactStorage<GroundTag>>& record);
     /// The values, packed bitwise into `blocks` (the task's layout).
     void pack(std::span<const ygg::uint_t> values, urd::Store<urd::sequence<ygg::uint_t>>& blocks) const;
     /// A stored storage's values, read into `values`.
     void read(const Handle& packed, std::vector<ygg::uint_t>& values) const;
+    /// The writes of a successor's changes to its parent's blocks (the hint), into m_writes: what insert_built and
+    /// find_built with a hint share.
+    void writes_to_parent(const SuccessorHint<GroundTag>& hint) const;
 
     typename Context::ArraySet* m_array_set;
     const StateLayout<GroundTag>* m_layout;
 
-    urd::Store<urd::sequence<ygg::uint_t>> m_buffer;
-    urd::Store<urd::sequence<tree_bitset::Flip>> m_flips;
-    urd::Store<urd::sequence<urd::Write<ygg::uint_t>>> m_writes;
+    /// Its buffers, reused by inserts and lookups alike.
+    mutable urd::Store<urd::sequence<ygg::uint_t>> m_buffer;
+    mutable urd::Store<urd::sequence<tree_bitset::Flip>> m_flips;
+    mutable urd::Store<urd::sequence<urd::Write<ygg::uint_t>>> m_writes;
 };
 
 template<typename... Tags, bool ThreadSafe>
@@ -131,11 +117,7 @@ public:
     /// stored once under its handle.
     template<typename Make>
     std::pair<Key, bool> insert(const urd::data<AtomStorage<GroundTag>>& record, Make&& /*make*/)
-    {
-        pack(std::span<const urd::word_t>(record.indices.words.data(), record.indices.words.size()), m_buffer);
-        const auto [handle, inserted] = m_array_set->insert(m_buffer);
-        return { Key(handle), inserted };
-    }
+    { return store(record); }
 
     [[nodiscard]] Key find(const urd::data<AtomStorage<GroundTag>>& record) const;
 
@@ -162,21 +144,34 @@ public:
     /// hint).
     std::pair<Key, bool> insert_built(const Unpacked& unpacked, const SuccessorHint<GroundTag>& hint);
 
+    /// The key of a builder's derived atoms, where they are stored; else none: nothing is stored (urd's find_built).
+    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked) const;
+
+    /// Likewise, the atoms looked up as the writes to the blocks in which they differ from its parent's (the hint), as
+    /// insert_built would store them.
+    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked, const SuccessorHint<GroundTag>& hint) const;
+
     void unpack(const Handle& packed, Unpacked& unpacked) const;
 
     /// Reads its stored storage of a key into a builder (urd's unpack_built).
     void unpack_built(Key key, Unpacked& unpacked) const { unpack(key.value, unpacked); }
 
 private:
+    /// A record stored: its words as blocks (insert's step, beside the record's definition).
+    std::pair<Key, bool> store(const urd::data<AtomStorage<GroundTag>>& record);
     /// The bits' words, as blocks.
     static void pack(std::span<const urd::word_t> words, urd::Store<urd::sequence<ygg::uint_t>>& blocks);
     /// A stored storage's bits, read into `bits`.
     void read(const Handle& packed, StateBits& bits) const;
+    /// The writes to the blocks in which the builder's atoms differ from its parent's (the hint), into m_writes: what
+    /// insert_built and find_built with a hint share.
+    void writes_to_parent(const Unpacked& unpacked, const SuccessorHint<GroundTag>& hint) const;
 
     typename Context::ArraySet* m_array_set;
 
-    urd::Store<urd::sequence<ygg::uint_t>> m_buffer;
-    urd::Store<urd::sequence<urd::Write<ygg::uint_t>>> m_writes;
+    /// Its buffers, reused by inserts and lookups alike.
+    mutable urd::Store<urd::sequence<ygg::uint_t>> m_buffer;
+    mutable urd::Store<urd::sequence<urd::Write<ygg::uint_t>>> m_writes;
 };
 
 }

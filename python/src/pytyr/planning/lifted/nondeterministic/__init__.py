@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The nondeterministic environment on lifted tasks.
 
-An adversary picks one of a transition's outcomes (oneof): an outcome has no probability.
+A transition has several outcomes, all listed, without probabilities (oneof).
 """
 
 # Import all classes for better IDE support

@@ -59,10 +59,9 @@ struct Overloaded : Fs...
     using Fs::operator()...;
 };
 
-/// Calls `f(at_end, lower, upper, e)` for each duration constraint of a durative action: (op ?duration e) or
+/// Calls `f(at_end, lower, upper, strict, e)` for each duration constraint of a durative action: (op ?duration e) or
 /// (op e ?duration), conjoined, possibly timed (at end: evaluated when the action ends; otherwise when it starts); = bounds
-/// both ways. PDDL's duration comparisons are <=, >= and = (PDDL 2.1): a strict one is rejected, since it excludes the
-/// bound itself, which a plan may choose as an action's duration.
+/// both ways, < and > strictly (the bound itself excluded). loki splits a != into its < and > variants, so none is left.
 template<typename F>
 void for_each_duration_bound(loki::formalism::DurativeActionView action, const F& f)
 {
@@ -92,24 +91,35 @@ void for_each_duration_bound(loki::formalism::DurativeActionView action, const F
                     // The comparison as ?duration op bound.
                     auto comparator = part.comparator();
                     if (!left)
-                        comparator = comparator == Comparator::Le ? Comparator::Ge : comparator == Comparator::Ge ? Comparator::Le : comparator;
+                    {
+                        if (comparator == Comparator::Le)
+                            comparator = Comparator::Ge;
+                        else if (comparator == Comparator::Ge)
+                            comparator = Comparator::Le;
+                        else if (comparator == Comparator::Lt)
+                            comparator = Comparator::Gt;
+                        else if (comparator == Comparator::Gt)
+                            comparator = Comparator::Lt;
+                    }
                     switch (comparator)
                     {
                         case Comparator::Eq:
-                            f(at_end, true, true, bound);
+                            f(at_end, true, true, false, bound);
                             break;
                         case Comparator::Ge:
-                            f(at_end, true, false, bound);
+                            f(at_end, true, false, false, bound);
                             break;
                         case Comparator::Le:
-                            f(at_end, false, true, bound);
+                            f(at_end, false, true, false, bound);
+                            break;
+                        case Comparator::Gt:
+                            f(at_end, true, false, true, bound);
                             break;
                         case Comparator::Lt:
-                        case Comparator::Gt:
-                            throw std::invalid_argument("A duration constraint (< or >) with a strict bound is no PDDL duration constraint: PDDL "
-                                                        "compares ?duration with <=, >= and =.");
+                            f(at_end, false, true, true, bound);
+                            break;
                         case Comparator::Ne:
-                            throw std::invalid_argument("A duration constraint (!= ?duration e) is no PDDL duration constraint.");
+                            throw std::logic_error("A duration constraint (!= ?duration e): loki splits it into its < and > variants.");
                     }
                 }
                 else
@@ -402,7 +412,7 @@ void LokiToTyrTranslator::prepare(loki::formalism::ActionView action)
 void LokiToTyrTranslator::prepare(loki::formalism::DurativeActionView action)
 {
     prepare(action.parameters());
-    for_each_duration_bound(action, [&](bool, bool, bool, loki::formalism::FunctionExpressionView bound) { prepare(bound); });
+    for_each_duration_bound(action, [&](bool, bool, bool, bool, loki::formalism::FunctionExpressionView bound) { prepare(bound); });
     if (action.condition().has_value())
         prepare(action.condition().value());
     if (action.effect().has_value())
@@ -834,7 +844,7 @@ NumericEffectViewVariant LokiToTyrTranslator::translate_lifted(loki::formalism::
     };
 
     return std::visit(Overloaded { [](FunctionTermView<LiftedTag, StaticTag>) -> NumericEffectViewVariant
-                                   { throw std::runtime_error("Cannot create NumericEffect over static function term."); },
+                                   { throw std::logic_error("A numeric effect on a static function term: a function term an effect changes is fluent."); },
                                    [&](FunctionTermView<LiftedTag, FluentTag> fterm) { return build(fterm, operation()); },
                                    [&](FunctionTermView<LiftedTag, AuxiliaryTag> fterm)
                                    {
@@ -1222,16 +1232,23 @@ urd::index<Action<LiftedTag>> LokiToTyrTranslator::translate_lifted(loki::formal
 
         // Its duration, over-all condition and end.
         auto temporal_part = checkout<TemporalPart<LiftedTag>>(builder);
-        for_each_duration_bound(
-            element,
-            [&](bool at_end, bool lower, bool upper, loki::formalism::FunctionExpressionView bound)
-            {
-                const auto expression = translate_lifted(bound, builder, context);
-                if (lower)
-                    urd::build_member((at_end ? temporal_part->end_min_durations : temporal_part->min_durations).emplace_back(), expression, context);
-                if (upper)
-                    urd::build_member((at_end ? temporal_part->end_max_durations : temporal_part->max_durations).emplace_back(), expression, context);
-            });
+        for_each_duration_bound(element,
+                                [&](bool at_end, bool lower, bool upper, bool strict, loki::formalism::FunctionExpressionView bound)
+                                {
+                                    const auto expression = translate_lifted(bound, builder, context);
+                                    if (lower)
+                                    {
+                                        auto& bounds = strict ? (at_end ? temporal_part->end_strict_min_durations : temporal_part->strict_min_durations) :
+                                                                (at_end ? temporal_part->end_min_durations : temporal_part->min_durations);
+                                        urd::build_member(bounds.emplace_back(), expression, context);
+                                    }
+                                    if (upper)
+                                    {
+                                        auto& bounds = strict ? (at_end ? temporal_part->end_strict_max_durations : temporal_part->strict_max_durations) :
+                                                                (at_end ? temporal_part->end_max_durations : temporal_part->max_durations);
+                                        urd::build_member(bounds.emplace_back(), expression, context);
+                                    }
+                                });
         urd::build_member(temporal_part->over_all, condition_at(loki::formalism::TimeSpecifier::OverAll), context);
         urd::build_member(temporal_part->end_condition, condition_at(loki::formalism::TimeSpecifier::End), context);
         auto end_effects = urd::flat_vector<urd::index<ConditionalEffect<LiftedTag>>>();
@@ -1457,7 +1474,7 @@ LokiToTyrTranslator::translate_grounded(loki::formalism::InitialFunctionValueVie
                     if constexpr (std::is_same_v<T, loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::NumberTag>>>)
                         return expression.value();
                     else
-                        throw std::runtime_error("Expected numeric initial function value.");
+                        throw std::logic_error("Expected numeric initial function value: loki evaluates every initial value to a number.");
                 },
                 element.value());
             return context.insert(*fterm_value, builder).first;
@@ -1703,7 +1720,7 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
         auto timed_literals = std::vector<std::pair<double, urd::index<Literal<GroundTag, FluentTag>>>>();
         for (const auto timed_literal : element.timed_initial_literals())
             std::visit(Overloaded { [&](LiteralView<GroundTag, FluentTag> literal) { timed_literals.emplace_back(timed_literal.time(), literal.index()); },
-                                    [](auto) { throw std::invalid_argument("A timed initial literal of a static or derived predicate."); } },
+                                    [](auto) { throw std::invalid_argument("A timed initial literal of a derived predicate."); } },
                        translate_grounded(timed_literal.literal(), builder, *task_context));
         std::ranges::stable_sort(timed_literals, {}, [](const auto& timed_literal) { return timed_literal.first; });
         for (const auto& [time, literal] : timed_literals)

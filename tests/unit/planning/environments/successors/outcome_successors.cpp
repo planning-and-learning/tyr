@@ -105,7 +105,7 @@ std::vector<Summary> initial_successors(const planning::TaskPtr<Kind>& task)
                                        state_repository->find(successor);
                                        axiom_evaluator->extend(successor);
                                        EXPECT_TRUE(generator->applicable(successor));
-                                       const auto interned = state_repository->intern(successor);
+                                       const auto interned = state_repository->insert(successor);
                                        summarize(urd::resolve(interned.builder, std::as_const(*state_repository)));
                                        EXPECT_EQ(result[result.size() - 2], result.back());
                                        result.pop_back();
@@ -313,7 +313,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
         c.state_repository->find(successor);
         c.axiom_evaluator->extend(successor);
         EXPECT_TRUE(c.generator->applicable(successor));
-        const auto labeled = c.state_repository->intern(successor);
+        const auto labeled = c.state_repository->insert(successor);
         deterministic.push_back(urd::built(urd::built(labeled.node).state).index);
     };
     EXPECT_TRUE(deterministic_environment.for_each_successor(c.initial_node, keep_state));
@@ -372,12 +372,12 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
                                                               }));
     EXPECT_EQ(visited, 1);
 
-    // A successor's steps in order: applicable and intern need its state closed under the axioms.
+    // A successor's steps in order: applicable and insert need its state closed under the axioms.
     EXPECT_FALSE(deterministic_environment.for_each_successor(c.initial_node,
                                                               [&](planning::SuccessorBuilder<planning::DeterministicTag, Kind>& successor)
                                                               {
                                                                   EXPECT_THROW(static_cast<void>(c.generator->applicable(successor)), std::logic_error);
-                                                                  EXPECT_THROW(static_cast<void>(c.state_repository->intern(successor)), std::logic_error);
+                                                                  EXPECT_THROW(static_cast<void>(c.state_repository->insert(successor)), std::logic_error);
                                                                   return false;
                                                               }));
 
@@ -390,7 +390,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
             c.state_repository->find(successor);
             c.axiom_evaluator->extend(successor);
             EXPECT_TRUE(c.generator->applicable(successor));
-            const auto interned = c.state_repository->intern(successor);
+            const auto interned = c.state_repository->insert(successor);
             EXPECT_EQ(interned.builder.distributions.size(), 1);
             const auto& outcomes = urd::built(interned.builder.distributions.front()).outcomes;
             EXPECT_EQ(outcomes.size(), 1);
@@ -439,7 +439,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
             {
                 d.state_repository->find(successor);
                 d.axiom_evaluator->extend(successor);
-                registered.push_back(urd::built(urd::built(d.state_repository->intern(successor).node).state).index);
+                registered.push_back(urd::built(urd::built(d.state_repository->insert(successor).node).state).index);
             }));
         EXPECT_EQ(registered, all);
 

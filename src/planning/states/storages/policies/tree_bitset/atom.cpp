@@ -38,18 +38,35 @@ auto StateComponentRepository<AtomStorage<Kind>, TreeBitset, ThreadSafe>::insert
 }
 
 template<TaskKind Kind, bool ThreadSafe>
-auto StateComponentRepository<AtomStorage<Kind>, TreeBitset, ThreadSafe>::insert_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint)
-    -> std::pair<Key, bool>
+void StateComponentRepository<AtomStorage<Kind>, TreeBitset, ThreadSafe>::flips_to_parent(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const
 {
-    // One flip per block in which the two rows differ, by increasing position.
-    const auto from = hint.parent_state->atom_storage().indices().significant_words();
+    const auto from = hint.parent_state->atom_storage.indices.significant_words();
     const auto to = unpacked.indices.significant_words();
     m_flips.clear();
     for (std::size_t i = 0; i < 2 * std::max(from.size(), to.size()); ++i)
         if (const auto mask = tree_bitset::Block(block_of(from, i) ^ block_of(to, i)); mask != tree_bitset::Block { 0 })
             m_flips.push_back(tree_bitset::Flip { static_cast<std::uint32_t>(i), mask });
+}
+
+template<TaskKind Kind, bool ThreadSafe>
+auto StateComponentRepository<AtomStorage<Kind>, TreeBitset, ThreadSafe>::insert_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint)
+    -> std::pair<Key, bool>
+{
+    flips_to_parent(unpacked, hint);
     const auto [handle, inserted] = m_context->bitsets.insert_flips(hint.template parent_key<AtomStorage<Kind>>().value, m_flips);
     return { Key(handle), inserted };
+}
+
+template<TaskKind Kind, bool ThreadSafe>
+auto StateComponentRepository<AtomStorage<Kind>, TreeBitset, ThreadSafe>::find_built(const Unpacked& unpacked) const -> std::optional<Key>
+{ return found_key<AtomStorage<Kind>>(m_context->bitsets.find(unpacked.indices)); }
+
+template<TaskKind Kind, bool ThreadSafe>
+auto StateComponentRepository<AtomStorage<Kind>, TreeBitset, ThreadSafe>::find_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const
+    -> std::optional<Key>
+{
+    flips_to_parent(unpacked, hint);
+    return found_key<AtomStorage<Kind>>(m_context->bitsets.find_flips(hint.template parent_key<AtomStorage<Kind>>().value, m_flips));
 }
 
 template<TaskKind Kind, bool ThreadSafe>

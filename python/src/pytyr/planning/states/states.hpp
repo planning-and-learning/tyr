@@ -96,50 +96,49 @@ void bind_state_repository(nb::module_& m, const std::string& name)
             [](T& self, SuccessorBuilder<GeneralTag, Kind>& successor) { self.find(successor); },
             "successor"_a)
         .def(
-            "intern",
-            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor) { return OwnedLabeledNodeBuilderView<Kind>(self.intern(successor), &self); },
+            "insert",
+            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor) { return OwnedLabeledNodeBuilderView<Kind>(self.insert(successor), &self); },
             "successor"_a,
             "A deterministic successor interned: its labeled node (the successor's state becomes the node's).")
         .def(
-            "intern",
-            [](T& self, SuccessorBuilder<NondeterministicTag, Kind>& successor) { return self.intern(successor); },
+            "insert",
+            [](T& self, SuccessorBuilder<NondeterministicTag, Kind>& successor) { return self.insert(successor); },
             "successor"_a,
             nb::keep_alive<0, 1>(),
             "A successor interned: the successor kept (the one given is left empty).")
         .def(
-            "intern",
-            [](T& self, SuccessorBuilder<ProbabilisticTag, Kind>& successor) { return self.intern(successor); },
+            "insert",
+            [](T& self, SuccessorBuilder<ProbabilisticTag, Kind>& successor) { return self.insert(successor); },
             "successor"_a,
             nb::keep_alive<0, 1>(),
             "A successor interned: the successor kept (the one given is left empty).")
         .def(
-            "intern",
-            [](T& self, SuccessorBuilder<GeneralTag, Kind>& successor) { return self.intern(successor); },
+            "insert",
+            [](T& self, SuccessorBuilder<GeneralTag, Kind>& successor) { return self.insert(successor); },
             "successor"_a,
             nb::keep_alive<0, 1>(),
             "A successor interned: the successor kept (the one given is left empty).")
         .def(
-            "intern",
-            [](T& self, const TransitionLabel<Kind>& transition) { return TransitionView<Kind>(self.intern(transition), &self); },
+            "insert",
+            [](T& self, const TransitionLabel<Kind>& transition) { return TransitionView<Kind>(self.insert(transition), &self); },
             "transition"_a,
             "A transition stored: its action binding interned into the task's repository (a borrowed one copied).")
         .def("worker_index", &T::worker_index)
         .def("layer", &T::layer)
         .def(
             "initial_state",
-            [](T& self, AxiomEvaluator<Kind>& axiom_evaluator) { return ::tyr::planning::share(self, ::tyr::planning::initial_state(self, axiom_evaluator)); },
+            [](T& self, AxiomEvaluator<Kind>& axiom_evaluator) { return self.share(self.initial_state(axiom_evaluator)); },
             "axiom_evaluator"_a)
         .def(
             "state_builder",
-            [](const T& self) { return urd::clone(*::tyr::planning::state_builder(self)); },
+            [](const T& self) { return urd::clone(*self.state_builder()); },
             "A builder of a state of this repository, emptied: what a successor is written into.")
         .def(
             "registered_state",
-            [](const T& self, urd::index<State<Kind>> state_index)
-            { return ::tyr::planning::share(self, ::tyr::planning::registered_state(self, state_index)); },
+            [](const T& self, urd::index<State<Kind>> state_index) { return self.share(self.registered_state(state_index)); },
             "state_index"_a)
         .def("is_concurrent", &T::is_concurrent)
-        .def("num_states", [](const T& self) { return ::tyr::planning::num_states(self); })
+        .def("num_states", [](const T& self) { return self.template size<State<Kind>>(); })
         .def("memory_usage", &T::memory_usage)
         .def(
             "create_state",
@@ -147,7 +146,7 @@ void bind_state_repository(nb::module_& m, const std::string& name)
                AxiomEvaluator<Kind>& axiom_evaluator,
                const urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>>& fluent_facts,
                const urd::Store<urd::sequence<std::pair<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>, ygg::float_t>>>& fterm_values)
-            { return ::tyr::planning::share(self, ::tyr::planning::create_state(self, axiom_evaluator, fluent_facts, fterm_values)); },
+            { return self.share(self.create_state(axiom_evaluator, fluent_facts, fterm_values)); },
             "axiom_evaluator"_a,
             "fluent_facts"_a,
             "fterm_values"_a)
@@ -157,7 +156,7 @@ void bind_state_repository(nb::module_& m, const std::string& name)
                AxiomEvaluator<Kind>& axiom_evaluator,
                const urd::Store<urd::sequence<formalism::FDRFactView<formalism::FluentTag>>>& fluent_facts,
                const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>& fterm_values)
-            { return ::tyr::planning::share(self, ::tyr::planning::create_state(self, axiom_evaluator, fluent_facts, fterm_values)); },
+            { return self.share(self.create_state(axiom_evaluator, fluent_facts, fterm_values)); },
             "axiom_evaluator"_a,
             "fluent_facts"_a,
             "fterm_values"_a)
@@ -167,7 +166,7 @@ void bind_state_repository(nb::module_& m, const std::string& name)
                AxiomEvaluator<Kind>& axiom_evaluator,
                const urd::Store<urd::sequence<urd::owning_view<formalism::FDRFact<formalism::FluentTag>, formalism::Repository>>>& fluent_facts,
                const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>& fterm_values)
-            { return ::tyr::planning::share(self, ::tyr::planning::create_state(self, axiom_evaluator, fluent_facts, fterm_values)); },
+            { return self.share(self.create_state(axiom_evaluator, fluent_facts, fterm_values)); },
             "axiom_evaluator"_a,
             "fluent_facts"_a,
             "fterm_values"_a);

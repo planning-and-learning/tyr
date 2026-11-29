@@ -250,22 +250,22 @@ struct LiftedPredicateProgram
 LiftedPredicateProgram make_lifted_predicate_program(bool include_numeric_constraint = false)
 {
     auto repository = std::make_shared<tyr::formalism::Repository>();
-    const auto intern = [&]<typename T>(urd::data<T> data) { return repository->insert(data).first; };
-    const auto source_predicate = intern(urd::data<tyr::formalism::Predicate<tyr::formalism::FluentTag>>(std::string("source"), 1));
-    const auto goal_predicate = intern(urd::data<tyr::formalism::Predicate<tyr::formalism::FluentTag>>(std::string("goal"), 0));
-    const auto value_function = intern(urd::data<tyr::formalism::Function<tyr::formalism::FluentTag>>(std::string("value"), 1));
-    const auto first_object = intern(urd::data<tyr::formalism::Object>(std::string("a")));
-    const auto second_object = intern(urd::data<tyr::formalism::Object>(std::string("b")));
-    const auto variable = intern(urd::data<tyr::formalism::Variable>(std::string("x")));
+    const auto insert = [&]<typename T>(urd::data<T> data) { return repository->insert(data).first; };
+    const auto source_predicate = insert(urd::data<tyr::formalism::Predicate<tyr::formalism::FluentTag>>(std::string("source"), 1));
+    const auto goal_predicate = insert(urd::data<tyr::formalism::Predicate<tyr::formalism::FluentTag>>(std::string("goal"), 0));
+    const auto value_function = insert(urd::data<tyr::formalism::Function<tyr::formalism::FluentTag>>(std::string("value"), 1));
+    const auto first_object = insert(urd::data<tyr::formalism::Object>(std::string("a")));
+    const auto second_object = insert(urd::data<tyr::formalism::Object>(std::string("b")));
+    const auto variable = insert(urd::data<tyr::formalism::Variable>(std::string("x")));
 
     auto source_atom_data = urd::data<tyr::formalism::Atom<LiftedTag, tyr::formalism::FluentTag>>();
     source_atom_data.predicate = source_predicate.index();
     source_atom_data.terms.emplace_back(tyr::formalism::ParameterIndex(0));
-    const auto source_atom = intern(std::move(source_atom_data));
-    const auto source_literal = intern(urd::data<tyr::formalism::Literal<LiftedTag, tyr::formalism::FluentTag>>(source_atom.index(), true));
+    const auto source_atom = insert(std::move(source_atom_data));
+    const auto source_literal = insert(urd::data<tyr::formalism::Literal<LiftedTag, tyr::formalism::FluentTag>>(source_atom.index(), true));
     auto goal_atom_data = urd::data<tyr::formalism::Atom<LiftedTag, tyr::formalism::FluentTag>>();
     goal_atom_data.predicate = goal_predicate.index();
-    const auto goal_atom = intern(std::move(goal_atom_data));
+    const auto goal_atom = insert(std::move(goal_atom_data));
 
     auto body_data = urd::data<tyr::formalism::ConjunctiveCondition<LiftedTag>>();
     body_data.variables.push_back(variable.index());
@@ -275,27 +275,27 @@ LiftedPredicateProgram make_lifted_predicate_program(bool include_numeric_constr
         auto value_term_data = urd::data<tyr::formalism::FunctionTerm<LiftedTag, tyr::formalism::FluentTag>>();
         value_term_data.function = value_function.index();
         value_term_data.terms.emplace_back(tyr::formalism::ParameterIndex(0));
-        const auto value_term = intern(std::move(value_term_data));
-        const auto comparison = intern(urd::data<tyr::formalism::BinaryOperator<LiftedTag, tyr::formalism::BooleanOperatorKind>>(
+        const auto value_term = insert(std::move(value_term_data));
+        const auto comparison = insert(urd::data<tyr::formalism::BinaryOperator<LiftedTag, tyr::formalism::BooleanOperatorKind>>(
             tyr::formalism::BooleanOperatorKind::Ge,
             tyr::formalism::FunctionExpression<LiftedTag>(value_term.index()),
             tyr::formalism::FunctionExpression<LiftedTag>(static_cast<ygg::float_t>(0))));
         body_data.numeric_constraints.emplace_back(comparison.index());
     }
-    const auto body = intern(std::move(body_data));
+    const auto body = insert(std::move(body_data));
     auto rule_data = urd::data<tyr::formalism::Rule<LiftedTag>>();
     rule_data.variables.push_back(variable.index());
     rule_data.body = body.index();
     rule_data.fluent_heads.push_back(goal_atom.index());
     rule_data.cost = 2;
-    const auto rule = intern(std::move(rule_data));
+    const auto rule = insert(std::move(rule_data));
 
     const auto bind_rule = [&](auto object)
     {
         auto data = urd::data<ygg::Row<tyr::formalism::Rule<LiftedTag>>>();
         data.relation = rule.index();
         data.values.push_back(object.index().value);
-        return intern(std::move(data));
+        return insert(std::move(data));
     };
     const auto first_binding = bind_rule(first_object);
     const auto second_binding = bind_rule(second_object);
@@ -305,18 +305,18 @@ LiftedPredicateProgram make_lifted_predicate_program(bool include_numeric_constr
         auto data = urd::data<ygg::Row<tyr::formalism::Predicate<tyr::formalism::FluentTag>>>();
         data.relation = source_predicate.index();
         data.values.push_back(object.index().value);
-        return intern(std::move(data));
+        return insert(std::move(data));
     };
-    const auto ground_first_source = intern(urd::data<tyr::formalism::Atom<GroundTag, tyr::formalism::FluentTag>>(bind_source(first_object).index()));
-    const auto ground_second_source = intern(urd::data<tyr::formalism::Atom<GroundTag, tyr::formalism::FluentTag>>(bind_source(second_object).index()));
+    const auto ground_first_source = insert(urd::data<tyr::formalism::Atom<GroundTag, tyr::formalism::FluentTag>>(bind_source(first_object).index()));
+    const auto ground_second_source = insert(urd::data<tyr::formalism::Atom<GroundTag, tyr::formalism::FluentTag>>(bind_source(second_object).index()));
     auto goal_binding_data = urd::data<ygg::Row<tyr::formalism::Predicate<tyr::formalism::FluentTag>>>();
     goal_binding_data.relation = goal_predicate.index();
-    const auto goal = intern(std::move(goal_binding_data));
-    const auto ground_goal = intern(urd::data<tyr::formalism::Atom<GroundTag, tyr::formalism::FluentTag>>(goal.index()));
-    const auto goal_literal = intern(urd::data<tyr::formalism::Literal<GroundTag, tyr::formalism::FluentTag>>(ground_goal.index(), true));
+    const auto goal = insert(std::move(goal_binding_data));
+    const auto ground_goal = insert(urd::data<tyr::formalism::Atom<GroundTag, tyr::formalism::FluentTag>>(goal.index()));
+    const auto goal_literal = insert(urd::data<tyr::formalism::Literal<GroundTag, tyr::formalism::FluentTag>>(ground_goal.index(), true));
     auto goals_data = urd::data<tyr::formalism::RuleBody<GroundTag>>();
     goals_data.fluent_literals.push_back(goal_literal.index());
-    const auto goals = intern(std::move(goals_data));
+    const auto goals = insert(std::move(goals_data));
 
     auto program_data = urd::data<tyr::formalism::Program<LiftedTag>>();
     program_data.objects = { first_object.index(), second_object.index() };
@@ -328,21 +328,21 @@ LiftedPredicateProgram make_lifted_predicate_program(bool include_numeric_constr
             auto data = urd::data<ygg::Row<tyr::formalism::Function<tyr::formalism::FluentTag>>>();
             data.relation = value_function.index();
             data.values.push_back(object.index().value);
-            return intern(urd::data<tyr::formalism::FunctionTerm<GroundTag, tyr::formalism::FluentTag>>(intern(std::move(data)).index()));
+            return insert(urd::data<tyr::formalism::FunctionTerm<GroundTag, tyr::formalism::FluentTag>>(insert(std::move(data)).index()));
         };
         program_data.fluent_functions = { value_function.index() };
         program_data.fluent_fterm_values = {
-            intern(urd::data<tyr::formalism::FunctionTermValue<GroundTag, tyr::formalism::FluentTag>>(bind_value(first_object).index(),
+            insert(urd::data<tyr::formalism::FunctionTermValue<GroundTag, tyr::formalism::FluentTag>>(bind_value(first_object).index(),
                                                                                                       static_cast<ygg::float_t>(5)))
                 .index(),
-            intern(urd::data<tyr::formalism::FunctionTermValue<GroundTag, tyr::formalism::FluentTag>>(bind_value(second_object).index(),
+            insert(urd::data<tyr::formalism::FunctionTermValue<GroundTag, tyr::formalism::FluentTag>>(bind_value(second_object).index(),
                                                                                                       static_cast<ygg::float_t>(7)))
                 .index()
         };
     }
     program_data.fluent_atoms = { ground_first_source.index(), ground_second_source.index() };
     program_data.rules = { rule.index() };
-    const auto program = intern(std::move(program_data));
+    const auto program = insert(std::move(program_data));
 
     return LiftedPredicateProgram(repository, program, goal, goals, first_binding, second_binding);
 }

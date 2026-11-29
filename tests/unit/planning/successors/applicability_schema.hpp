@@ -227,7 +227,7 @@ void expect_schema_queries_match_filtered_successors()
                && std::ranges::equal(left.template fterm_index_values<formalism::FluentTag>(), right.template fterm_index_values<formalism::FluentTag>());
     };
     const auto num_action_bindings = count_action_bindings(task);
-    const auto states_before_streaming = ::tyr::planning::num_states(*state_repository);
+    const auto states_before_streaming = state_repository->template size<::tyr::planning::State<Kind>>();
     auto packed_nodes = tyr::tests::OwnedNodeRecordViewList<Kind> {};
     auto streamed_states =
         urd::Store<urd::sequence<std::pair<urd::builder<tyr::planning::State<Kind>, tyr::planning::StateRepository<Kind>>, ygg::float_t>>> {};
@@ -263,7 +263,7 @@ void expect_schema_queries_match_filtered_successors()
     EXPECT_EQ(count_action_bindings(task), num_action_bindings);
     if constexpr (Building)
     {
-        EXPECT_EQ(::tyr::planning::num_states(*state_repository), states_before_streaming);
+        EXPECT_EQ(state_repository->template size<::tyr::planning::State<Kind>>(), states_before_streaming);
     }
     const auto expected_packed = tyr::tests::get_packed_successor_nodes(*source, initial_node, {}, *state_repository, *axiom_evaluator);
     if constexpr (Building)
@@ -278,18 +278,18 @@ void expect_schema_queries_match_filtered_successors()
     EXPECT_EQ(count_action_bindings(task), num_action_bindings);
     if constexpr (!Building)
     {
-        const auto recycled_builder = ::tyr::planning::state_builder(*state_repository);
+        const auto recycled_builder = state_repository->state_builder();
         EXPECT_EQ(&recycled_builder->numeric_storage.values, successor_storage);
     }
     const auto all_successors = tyr::tests::get_labeled_successor_nodes(*source, registered_initial, {}, *state_repository, *axiom_evaluator);
-    const auto num_states = ::tyr::planning::num_states(*state_repository);
+    const auto num_states = state_repository->template size<::tyr::planning::State<Kind>>();
     const auto all_bindings = tyr::tests::get_applicable_action_bindings(*source, initial_node, {});
     EXPECT_EQ(all_bindings, tyr::tests::get_applicable_action_bindings(*source, registered_initial, {}));
-    EXPECT_EQ(::tyr::planning::num_states(*state_repository), num_states);
+    EXPECT_EQ(state_repository->template size<::tyr::planning::State<Kind>>(), num_states);
     for (const auto binding : all_bindings)
     {
-        auto expected = tyr::tests::successor_into<Kind>(::tyr::planning::state_builder(*state_repository));
-        auto actual = tyr::tests::successor_into<Kind>(::tyr::planning::state_builder(*state_repository));
+        auto expected = tyr::tests::successor_into<Kind>(*state_repository, state_repository->state_builder());
+        auto actual = tyr::tests::successor_into<Kind>(*state_repository, state_repository->state_builder());
         EXPECT_TRUE(source->generate_successor(initial_node, binding, actual));
         EXPECT_TRUE(source->generate_successor(registered_initial, binding, expected));
         EXPECT_EQ(actual.auxiliary_value, expected.auxiliary_value);
@@ -298,7 +298,7 @@ void expect_schema_queries_match_filtered_successors()
         const auto expected_view = urd::resolve(*expected.state, *state_repository);
         EXPECT_TRUE(std::ranges::equal(actual_view.fluent_fact_index_values(), expected_view.fluent_fact_index_values()));
         EXPECT_TRUE(std::ranges::equal(actual_view.numeric_storage().fterm_values(), expected_view.numeric_storage().fterm_values()));
-        EXPECT_EQ(::tyr::planning::num_states(*state_repository), num_states);
+        EXPECT_EQ(state_repository->template size<::tyr::planning::State<Kind>>(), num_states);
         EXPECT_TRUE(owned->index.is_none());
     }
     const auto same_successor = [&](const auto& lhs, const auto& rhs)
@@ -580,7 +580,7 @@ void expect_schema_queries_match_filtered_successors()
                 EXPECT_EQ(offered.status, tyr::planning::ActionBindingStatus::APPLICABLE);
                 // All single-binding paths must leave the outer enumeration's borrowed tuple intact.
                 static_cast<void>(tyr::tests::get_successor_node(*generator, initial_node, other, next_storage(), *axiom_evaluator));
-                auto unregistered_successor = tyr::tests::successor_into<Kind>(::tyr::planning::state_builder(*state_repository));
+                auto unregistered_successor = tyr::tests::successor_into<Kind>(*state_repository, state_repository->state_builder());
                 static_cast<void>(generator->generate_successor(initial_node, other, unregistered_successor));
                 static_cast<void>(tyr::tests::get_packed_successor_node(*generator, initial_node, other, *state_repository, *axiom_evaluator));
                 EXPECT_EQ(tyr::planning::action_of(binding), action);
@@ -760,7 +760,7 @@ void expect_schema_queries_match_filtered_successors()
     EXPECT_EQ(count_action_bindings(task), bindings_before_foreign);
     EXPECT_THROW(tyr::tests::get_successor_nodes(*source, foreign_node, {}, unregistered_storage, *axiom_evaluator), std::invalid_argument);
     ASSERT_FALSE(all_bindings.empty());
-    auto out = tyr::tests::successor_into<Kind>(::tyr::planning::state_builder(*state_repository));
+    auto out = tyr::tests::successor_into<Kind>(*state_repository, state_repository->state_builder());
     EXPECT_THROW(source->generate_successor(foreign_node, all_bindings.front(), out), std::invalid_argument);
 }
 

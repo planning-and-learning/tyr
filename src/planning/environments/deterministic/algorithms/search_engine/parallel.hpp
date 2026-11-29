@@ -67,7 +67,7 @@ public:
         m_dist_hash.initialize(start_state);
         const auto owner = m_dist_hash.owner(start_state, engine.num_workers());
         auto& worker = engine.worker(owner);
-        return { owner, intern(*worker.state_repository, start_state) };
+        return { owner, worker.state_repository->insert(start_state) };
     }
 
     template<typename Engine, typename WorkerData>
@@ -85,7 +85,7 @@ public:
         auto& repository = *sender.registration_repositories[owner_index];
         if (owner != sender.index)
         {
-            auto receiver_target = ::tyr::planning::state_builder(repository);
+            auto receiver_target = repository.state_builder();
             std::swap(*receiver_target, *target);
             target = std::move(receiver_target);
         }
@@ -134,7 +134,7 @@ public:
     static std::pair<urd::index<Worker>, StateBuilderHandle<Kind>> prepare_start_state(Engine& engine, const StateBuilderView<Kind>& start_state)
     {
         const auto start_owner = SharedStatePolicy::owner(start_state.pack().index(), engine.num_workers());
-        return { start_owner, ::tyr::planning::registered_state(start_state.context(), start_state.pack().index()) };
+        return { start_owner, start_state.context().registered_state(start_state.pack().index()) };
     }
 
     static urd::index<Worker> owner(urd::index<State<Kind>> state, size_t num_workers) noexcept
@@ -177,7 +177,7 @@ public:
     static void snapshot_worker_state_statistics(Engine& engine)
     {
         const auto& repository = *engine.worker(urd::index<Worker>(0)).state_repository;
-        const auto num_states = ::tyr::planning::num_states(repository);
+        const auto num_states = repository.template size<State<Kind>>();
         const auto memory_usage = repository.memory_usage();
         for (size_t i = 0; i < engine.num_workers(); ++i)
         {

@@ -29,7 +29,7 @@ namespace tyr::planning
 {
 
 /// The successor generator and a transition's label, alike in every environment. A lifted binding (a row being built) is
-/// borrowed, valid only during the callback that receives it (StateRepository.intern of a successor keeps its label).
+/// borrowed, valid only during the callback that receives it (StateRepository.insert of a successor keeps its label).
 template<TaskKind Kind>
 void bind_successor_generator(nb::module_& m, const std::string& name)
 {

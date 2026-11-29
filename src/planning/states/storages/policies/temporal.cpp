@@ -37,8 +37,10 @@ void unpack_temporal(std::span<const std::uint64_t> words, TemporalParts& parts)
             urd::detail::key_part<formalism::Action<LiftedTag>> { static_cast<urd::key_value_t<formalism::Action<LiftedTag>>>(relation) },
             urd::detail::key_part<ygg::Row<formalism::Action<LiftedTag>>> { static_cast<urd::key_value_t<ygg::Row<formalism::Action<LiftedTag>>>>(row) });
         open.start = static_cast<std::uint32_t>(next());
-        open.min_duration = number();
-        open.max_duration = number();
+        open.min_duration.value = number();
+        open.min_duration.strict = next() != 0;
+        open.max_duration.value = number();
+        open.max_duration.strict = next() != 0;
         parts.open.push_back(open);
     }
     for (std::uint64_t i = 0; i < role_count; ++i)
@@ -49,7 +51,13 @@ void unpack_temporal(std::span<const std::uint64_t> words, TemporalParts& parts)
         role.timepoint = static_cast<std::uint32_t>(next());
         parts.roles.push_back(role);
     }
-    parts.network.assign(size, words.subspan(at, size * size), [](std::uint64_t word) { return std::bit_cast<ygg::float_t>(word); });
+    // The distances, then their strictness, strictness_bits_per_word bits per word.
+    const auto strictness = words.subspan(at + (size * size));
+    parts.network.assign(
+        size,
+        words.subspan(at, size * size),
+        [](std::uint64_t word) { return std::bit_cast<ygg::float_t>(word); },
+        [strictness](std::size_t position) { return ((strictness[position / strictness_bits_per_word] >> (position % strictness_bits_per_word)) & 1U) != 0; });
 }
 
 template<TaskKind Kind, typename Tag, bool ThreadSafe>
@@ -58,13 +66,23 @@ StateComponentRepository<TemporalStorage<Kind>, Tag, ThreadSafe>::StateComponent
 }
 
 template<TaskKind Kind, typename Tag, bool ThreadSafe>
-auto StateComponentRepository<TemporalStorage<Kind>, Tag, ThreadSafe>::insert_built(const Unpacked& unpacked) -> std::pair<Key, bool>
+auto StateComponentRepository<TemporalStorage<Kind>, Tag, ThreadSafe>::packed(const Unpacked& unpacked) const -> const urd::Store<urd::sequence<std::uint64_t>>&
 {
     m_words.clear();
     pack_temporal(unpacked.parts, m_words);
-    const auto [handle, inserted] = m_temporals->insert(m_words);
+    return m_words;
+}
+
+template<TaskKind Kind, typename Tag, bool ThreadSafe>
+auto StateComponentRepository<TemporalStorage<Kind>, Tag, ThreadSafe>::insert_built(const Unpacked& unpacked) -> std::pair<Key, bool>
+{
+    const auto [handle, inserted] = m_temporals->insert(packed(unpacked));
     return { Key(handle), inserted };
 }
+
+template<TaskKind Kind, typename Tag, bool ThreadSafe>
+auto StateComponentRepository<TemporalStorage<Kind>, Tag, ThreadSafe>::find_built(const Unpacked& unpacked) const -> std::optional<Key>
+{ return found_key<TemporalStorage<Kind>>(m_temporals->find(packed(unpacked))); }
 
 template<TaskKind Kind, typename Tag, bool ThreadSafe>
 void StateComponentRepository<TemporalStorage<Kind>, Tag, ThreadSafe>::unpack(const Handle& packed, Unpacked& unpacked) const

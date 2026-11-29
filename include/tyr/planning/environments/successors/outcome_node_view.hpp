@@ -12,7 +12,7 @@
 
 #include <urd/elements/view.hpp>
 
-/// An outcome chance draws: its node, its probability and whether it fails.
+/// One outcome of a transition, listed with its probability: its node, its probability and whether it fails.
 template<::tyr::planning::ChanceEnvironment E, ::tyr::TaskKind Kind, typename V>
 struct urd::view_mixin<::tyr::planning::OutcomeNode<E, Kind>, V>
 {

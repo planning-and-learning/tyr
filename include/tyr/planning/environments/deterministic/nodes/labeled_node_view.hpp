@@ -29,7 +29,7 @@ public:
 
     /// Its record (urd::pack): its label's key and its node's key (a built node's own index: none where it is not
     /// interned). A labeled node's builder's only, its label stored (std::invalid_argument otherwise: a label of its own
-    /// is stored first, StateRepository::intern).
+    /// is stored first, StateRepository::insert).
     [[nodiscard]] urd::data<::tyr::planning::LabeledNode<Kind>> pack() const
         requires urd::Builder<urd::record_of<V>>
     { return urd::pack(self()); }

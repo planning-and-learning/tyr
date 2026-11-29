@@ -45,6 +45,19 @@ struct StateStorageContext<Kind, TreeBitset, ThreadSafe>
     [[nodiscard]] size_t memory_usage() const noexcept { return urd::memory_usage(float_vectors) + urd::memory_usage(bitsets) + urd::memory_usage(temporals); }
 };
 
+/// Fluent facts and derived atoms are stored in the bitset trees.
+template<TaskKind Kind, bool ThreadSafe>
+struct StorageSet<FactStorage<Kind>, StateStorageContext<Kind, TreeBitset, ThreadSafe>>
+{
+    using type = typename StateStorageContext<Kind, TreeBitset, ThreadSafe>::BitsetSet;
+};
+
+template<TaskKind Kind, bool ThreadSafe>
+struct StorageSet<AtomStorage<Kind>, StateStorageContext<Kind, TreeBitset, ThreadSafe>>
+{
+    using type = typename StateStorageContext<Kind, TreeBitset, ThreadSafe>::BitsetSet;
+};
+
 }
 
 #endif

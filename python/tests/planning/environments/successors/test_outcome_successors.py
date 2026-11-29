@@ -46,7 +46,7 @@ def _summaries(module: ModuleType, task: ground.Task | lifted.Task) -> list[Summ
         repository.find(successor)
         evaluator.extend(successor)
         assert generator.applicable(successor)
-        summary = _summary(repository.intern(successor).view())  # its label stored: written alike ground and lifted
+        summary = _summary(repository.insert(successor).view())  # its label stored: written alike ground and lifted
         assert len(summary[1]) == distributions
         result.append(summary)
 

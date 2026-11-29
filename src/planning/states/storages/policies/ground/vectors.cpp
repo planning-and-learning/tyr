@@ -6,7 +6,9 @@
 #include "../tree_bitset.hpp"
 #include "tyr/planning/states/state_data.hpp"
 #include "tyr/planning/states/state_repository.hpp"
+#include "tyr/planning/states/storages/atom_storage_data.hpp"
 #include "tyr/planning/states/storages/atom_storage_view.hpp"
+#include "tyr/planning/states/storages/fact_storage_data.hpp"
 #include "tyr/planning/states/storages/fact_storage_view.hpp"
 #include "tyr/planning/states/storages/numeric_storage_view.hpp"
 #include "tyr/planning/states/storages/temporal_storage_view.hpp"
@@ -65,6 +67,15 @@ auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSa
 }
 
 template<typename... Tags, bool ThreadSafe>
+auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::store(const urd::data<FactStorage<GroundTag>>& record)
+    -> std::pair<Key, bool>
+{
+    pack(std::span<const ygg::uint_t>(record.values.data(), record.values.size()), m_buffer);
+    const auto [handle, inserted] = m_array_set->insert(m_buffer);
+    return { Key(handle), inserted };
+}
+
+template<typename... Tags, bool ThreadSafe>
 auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::find(const urd::data<FactStorage<GroundTag>>& record) const -> Key
 {
     auto blocks = urd::Store<urd::sequence<ygg::uint_t>>(m_layout->fluent_num_blocks);
@@ -73,11 +84,9 @@ auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSa
 }
 
 template<typename... Tags, bool ThreadSafe>
-auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::insert_built(const Unpacked& /*unpacked*/,
-                                                                                                  const SuccessorHint<GroundTag>& hint) -> std::pair<Key, bool>
+void StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::writes_to_parent(const SuccessorHint<GroundTag>& hint) const
 {
     // XOR-ing old and new value into a variable's bits turns its old encoding into the new one.
-    const auto parent = hint.template parent_key<FactStorage<GroundTag>>().value;
     m_flips.clear();
     for (const auto& change : hint.delta->fluents)
     {
@@ -85,10 +94,32 @@ auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSa
         append_int_flips(info.begin, info.offset, info.length, static_cast<ygg::uint_t>(change.from.value ^ change.to.value), m_flips);
     }
     normalize_flips(m_flips);
-    flips_to_writes(*m_array_set, parent, m_flips, m_writes);
+    flips_to_writes(*m_array_set, hint.template parent_key<FactStorage<GroundTag>>().value, m_flips, m_writes);
+}
 
-    const auto [handle, inserted] = m_array_set->insert(parent, m_writes);
+template<typename... Tags, bool ThreadSafe>
+auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::insert_built(const Unpacked& /*unpacked*/,
+                                                                                                  const SuccessorHint<GroundTag>& hint) -> std::pair<Key, bool>
+{
+    writes_to_parent(hint);
+    const auto [handle, inserted] = m_array_set->insert(hint.template parent_key<FactStorage<GroundTag>>().value, m_writes);
     return { Key(handle), inserted };
+}
+
+template<typename... Tags, bool ThreadSafe>
+auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::find_built(const Unpacked& unpacked) const -> std::optional<Key>
+{
+    pack(std::span<const ygg::uint_t>(unpacked.values), m_buffer);
+    return found_key<FactStorage<GroundTag>>(m_array_set->find(m_buffer));
+}
+
+template<typename... Tags, bool ThreadSafe>
+auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::find_built(const Unpacked& /*unpacked*/,
+                                                                                                const SuccessorHint<GroundTag>& hint) const
+    -> std::optional<Key>
+{
+    writes_to_parent(hint);
+    return found_key<FactStorage<GroundTag>>(m_array_set->find(hint.template parent_key<FactStorage<GroundTag>>().value, m_writes));
 }
 
 template<typename... Tags, bool ThreadSafe>
@@ -139,6 +170,15 @@ auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSa
 }
 
 template<typename... Tags, bool ThreadSafe>
+auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::store(const urd::data<AtomStorage<GroundTag>>& record)
+    -> std::pair<Key, bool>
+{
+    pack(std::span<const urd::word_t>(record.indices.words.data(), record.indices.words.size()), m_buffer);
+    const auto [handle, inserted] = m_array_set->insert(m_buffer);
+    return { Key(handle), inserted };
+}
+
+template<typename... Tags, bool ThreadSafe>
 auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::find(const urd::data<AtomStorage<GroundTag>>& record) const -> Key
 {
     auto blocks = urd::Store<urd::sequence<ygg::uint_t>>(m_buffer.size());
@@ -147,20 +187,41 @@ auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSa
 }
 
 template<typename... Tags, bool ThreadSafe>
-auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::insert_built(const Unpacked& unpacked,
-                                                                                                  const SuccessorHint<GroundTag>& hint) -> std::pair<Key, bool>
+void StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::writes_to_parent(const Unpacked& unpacked,
+                                                                                                      const SuccessorHint<GroundTag>& hint) const
 {
     // Derived atoms lie within the stored row, so the blocks that differ are written there.
-    const auto parent = hint.template parent_key<AtomStorage<GroundTag>>().value;
-    const auto from = hint.parent_state->atom_storage().indices().significant_words();
+    const auto from = hint.parent_state->atom_storage.indices.significant_words();
     const auto to = unpacked.indices.significant_words();
     m_writes.clear();
     for (std::size_t i = 0; i < m_buffer.size(); ++i)
         if (const auto block = block_of(to, i); block != block_of(from, i))
             m_writes.push_back(urd::Write<ygg::uint_t> { i, block });
+}
 
-    const auto [handle, inserted] = m_array_set->insert(parent, m_writes);
+template<typename... Tags, bool ThreadSafe>
+auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::insert_built(const Unpacked& unpacked,
+                                                                                                  const SuccessorHint<GroundTag>& hint) -> std::pair<Key, bool>
+{
+    writes_to_parent(unpacked, hint);
+    const auto [handle, inserted] = m_array_set->insert(hint.template parent_key<AtomStorage<GroundTag>>().value, m_writes);
     return { Key(handle), inserted };
+}
+
+template<typename... Tags, bool ThreadSafe>
+auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::find_built(const Unpacked& unpacked) const -> std::optional<Key>
+{
+    pack(unpacked.indices.significant_words(), m_buffer);
+    return found_key<AtomStorage<GroundTag>>(m_array_set->find(m_buffer));
+}
+
+template<typename... Tags, bool ThreadSafe>
+auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::find_built(const Unpacked& unpacked,
+                                                                                                const SuccessorHint<GroundTag>& hint) const
+    -> std::optional<Key>
+{
+    writes_to_parent(unpacked, hint);
+    return found_key<AtomStorage<GroundTag>>(m_array_set->find(hint.template parent_key<AtomStorage<GroundTag>>().value, m_writes));
 }
 
 template<typename... Tags, bool ThreadSafe>

@@ -12,6 +12,7 @@
 #include "tyr/planning/states/storages/state_storage.hpp"
 
 #include <concepts>
+#include <optional>
 #include <span>
 #include <type_traits>
 #include <urd/repr/sequences/sequence.hpp>
@@ -74,6 +75,14 @@ public:
     /// blocks are rebuilt.
     std::pair<Key, bool> insert_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint);
 
+    /// The key of a builder's facts, where they are stored; else none: nothing is stored (urd's find_built). Its tree
+    /// looked up bottom-up.
+    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked) const;
+
+    /// Likewise, the facts looked up as the changes to its parent's (the hint), as insert_built would store them: the
+    /// parent's unchanged subtrees kept, only the paths to changed blocks looked up.
+    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const;
+
     void unpack(const Handle& packed, Unpacked& unpacked) const;
 
     /// Reads its stored storage of a key into a builder (urd's unpack_built).
@@ -83,13 +92,17 @@ private:
     /// A record stored: its values packed bitwise as blocks (ground), or its bits (lifted).
     std::pair<Handle, bool> store(const urd::data<FactStorage<Kind>>& record);
 
+    /// The block flips of a successor's changes to its parent's facts (the hint), normalized, into m_flips: what
+    /// insert_built and find_built with a hint share.
+    void flips_to_parent(const SuccessorHint<Kind>& hint) const;
+
     Context* m_context;
 
     /// A lifted record's bits, as the dense set its pool takes (its buffer kept: the generic insert's only copy).
     StateBits m_bits;
 
     mutable urd::Store<urd::sequence<tree_bitset::Block>> m_blocks;
-    urd::Store<urd::sequence<tree_bitset::Flip>> m_flips;
+    mutable urd::Store<urd::sequence<tree_bitset::Flip>> m_flips;
 };
 
 }

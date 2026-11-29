@@ -138,7 +138,7 @@ struct StateRepository<Kind>::Impl
         /// The builders of states, successors, plans and their parts (StateRepositoryBuilderTypes), and the scratch records
         /// they are interned through.
         StateRepositoryBuilderStorage<Kind> builders;
-        /// The scratch through which a borrowed action binding is interned into the task's repository (intern of a
+        /// The scratch through which a borrowed action binding is interned into the task's repository (insert of a
         /// transition).
         formalism::Builder formalism_builder;
         /// The slots of its shared states' handles (urd::share), their control blocks pooled with them. After
@@ -252,18 +252,18 @@ std::size_t StateRepository<Kind>::layer() const noexcept
 
 template<TaskKind Kind>
 std::shared_ptr<const urd::builder<State<Kind>, StateRepository<Kind>>> StateRepository<Kind>::unpack(urd::index<State<Kind>> state) const
-{ return shared(registered_state(*this, state)); }
+{ return shared(registered_state(state)); }
 
 template<TaskKind Kind>
 std::shared_ptr<const urd::builder<State<Kind>, StateRepository<Kind>>> StateRepository<Kind>::unpack(const urd::data<State<Kind>>& record) const
-{ return shared(::tyr::planning::unpack(*this, record)); }
+{ return shared(unpacked(record)); }
 
 template<TaskKind Kind>
 std::shared_ptr<const urd::builder<Node<Kind>, StateRepository<Kind>>> StateRepository<Kind>::unpack(urd::index<Node<Kind>> node) const
 {
     const auto& record = *(*this)[node];
     return std::make_shared<const urd::builder<Node<Kind>, StateRepository<Kind>>>(
-        urd::builder<Node<Kind>, StateRepository<Kind>> { .index = node, .state = registered_state(*this, record.state), .metric = record.metric });
+        urd::builder<Node<Kind>, StateRepository<Kind>> { .index = node, .state = registered_state(record.state), .metric = record.metric });
 }
 
 template<TaskKind Kind>
@@ -271,7 +271,7 @@ std::shared_ptr<const urd::builder<Node<Kind>, StateRepository<Kind>>> StateRepo
 {
     // ponytail: one allocation per unpacked node; pool them as states are (shared()) if unpacking nodes becomes hot.
     return std::make_shared<const urd::builder<Node<Kind>, StateRepository<Kind>>>(
-        urd::builder<Node<Kind>, StateRepository<Kind>> { .index = record.index, .state = registered_state(*this, record.state), .metric = record.metric });
+        urd::builder<Node<Kind>, StateRepository<Kind>> { .index = record.index, .state = registered_state(record.state), .metric = record.metric });
 }
 
 template<TaskKind Kind>
@@ -282,92 +282,28 @@ std::shared_ptr<const urd::builder<State<Kind>, StateRepository<Kind>>> StateRep
     return urd::share(m_impl->evaluator.shared_states, std::move(state), this->shared_from_this());
 }
 
-template class StateRepository<GroundTag>;
-template class StateRepository<LiftedTag>;
-
-namespace
-{
-/// A storage of a state (its builder, held in place by the state's) interned through `repository`'s generic
-/// insert_built, as a difference to the parent's where `hint` gives one (its part gives its store the hint where the
-/// store takes one).
-template<typename S, TaskKind Kind>
-urd::key<S> intern_storage(StateRepository<Kind>& repository, const urd::builder<S, StateRepository<Kind>>& storage, const SuccessorHint<Kind>* hint)
-{
-    if (hint != nullptr)
-        return repository.insert_built(storage, *hint).first.index();
-    else
-        return repository.insert_built(storage).first.index();
-}
-
-/// The record of `state`'s identity: its identifying storages interned (as differences to the parent's where `hint`
-/// gives one), its derived atoms not yet.
 template<TaskKind Kind>
-urd::data<State<Kind>>
-intern_identity(StateRepository<Kind>& repository, const urd::builder<State<Kind>, StateRepository<Kind>>& state, const SuccessorHint<Kind>* hint)
-{
-    auto record = urd::data<State<Kind>>();
-    record.fact_storage = intern_storage(repository, state.fact_storage, hint);
-    record.numeric_storage = intern_storage(repository, state.numeric_storage, hint);
-    record.temporal_storage = intern_storage(repository, state.temporal_storage, hint);
-    return record;
-}
-
-/// `state` as the registered state `stored`: its derived atoms built from its record's (urd::build_member: read into the
-/// builder in place, urd::UnpacksBuilt), its index set.
-template<TaskKind Kind, typename Stored>
-void take_registered(const StateRepository<Kind>& repository, urd::builder<State<Kind>, StateRepository<Kind>>& state, const Stored& stored)
-{
-    urd::build_member(state.atom_storage, repository[stored.index()]->atom_storage, repository);
-    state.set(stored.index());
-}
-
-/// The lookup by identity: whether a state of `state`'s identifying storages is registered; if so, `state` takes it.
-template<TaskKind Kind>
-bool find_by_identity(StateRepository<Kind>& repository, urd::builder<State<Kind>, StateRepository<Kind>>& state, const SuccessorHint<Kind>* hint)
-{
-    auto record = intern_identity(repository, state, hint);
-    const auto stored = repository.find(record);
-    if (!stored)
-        return false;
-    take_registered(repository, state, *stored);
-    return true;
-}
-
-/// Registers `state`, which holds its axiom closure: its storages interned, its record inserted, its index set (a
-/// state registered meanwhile is taken instead).
-// ponytail: after a lookup the identifying storages are interned a second time (found at once, along the changed path
-// with a parent). Measured within noise (A* blind, 26 strips cases); carry the lookup's keys if a profile says otherwise.
-template<TaskKind Kind>
-void insert_by_identity(StateRepository<Kind>& repository, urd::builder<State<Kind>, StateRepository<Kind>>& state, const SuccessorHint<Kind>* hint)
-{
-    auto record = intern_identity(repository, state, hint);
-    record.atom_storage = intern_storage(repository, state.atom_storage, hint);
-    const auto [inserted_view, inserted] = repository.insert(record);
-    if (inserted)
-        state.set(inserted_view.index());
-    else
-        take_registered(repository, state, inserted_view);
-}
-
-/// The hint of a successor `state` of `parent` by `delta`, where a delta insert applies: it reuses the parent's unchanged
-/// subtrees by their node indices, so the parent's trees must live in this storage and the parent be registered. A
-/// parent from separate storage would need its subtrees inserted here first, which is a full insert.
-template<TaskKind Kind>
-std::optional<SuccessorHint<Kind>> hint_of(const StateRepository<Kind>& repository, const StateBuilderView<Kind>& parent, const StateDelta& delta)
+std::optional<SuccessorHint<Kind>>
+SuccessorHint<Kind>::of(const StateBuilderView<Kind>& parent, const StateDelta& delta, const StateRepository<Kind>& repository)
 {
     if (parent.pack().index().is_none() || !parent.context().shares_storage_with(repository))
         return std::nullopt;
-    return SuccessorHint<Kind> { &*repository[parent.pack().index()], &parent, &delta };
+    return SuccessorHint<Kind> { &*repository[parent.pack().index()], &urd::record(parent), &delta };
 }
 
+template struct SuccessorHint<GroundTag>;
+template struct SuccessorHint<LiftedTag>;
+
+namespace
+{
 /// A state registered with every step: looked up, closed under the axioms where it is new, and registered.
 template<TaskKind Kind>
 void register_closed(StateRepository<Kind>& repository, AxiomEvaluator<Kind>& axiom_evaluator, urd::builder<State<Kind>, StateRepository<Kind>>& state)
 {
-    if (!find_by_identity(repository, state, static_cast<const SuccessorHint<Kind>*>(nullptr)))
+    if (!repository.find(state, repository.builders()).has_value())
     {
         axiom_evaluator.extend(state, repository);
-        insert_by_identity(repository, state, static_cast<const SuccessorHint<Kind>*>(nullptr));
+        repository.insert(state, repository.builders());
     }
 }
 
@@ -380,173 +316,113 @@ void check_task(const StateRepository<Kind>& repository, const AxiomEvaluator<Ki
 }  // namespace
 
 template<TaskKind Kind>
-StateBuilderHandle<Kind> state_builder(const StateRepository<Kind>& repository)
+StateBuilderHandle<Kind> StateRepository<Kind>::state_builder() const
 {
-    auto& builders = repository.builders();
-    auto state = ygg::formalism::checkout<State<Kind>>(builders);
-    prepare_builder(*repository.task(), *state);
+    auto state = ygg::formalism::checkout<State<Kind>>(builders());
+    prepare_builder(*task(), *state);
     return state;
 }
 
 template<TaskKind Kind>
-bool find_state(StateRepository<Kind>& repository, urd::builder<State<Kind>, StateRepository<Kind>>& state)
-{ return find_by_identity(repository, state, static_cast<const SuccessorHint<Kind>*>(nullptr)); }
-
-template<TaskKind Kind>
-bool find_state(StateRepository<Kind>& repository,
-                urd::builder<State<Kind>, StateRepository<Kind>>& state,
-                const StateBuilderView<Kind>& parent,
-                const StateDelta& delta)
+StateBuilderHandle<Kind> StateRepository<Kind>::insert(const StateBuilderView<Kind>& source)
 {
-    const auto hint = hint_of(repository, parent, delta);
-    return find_by_identity(repository, state, hint.has_value() ? &*hint : nullptr);
-}
-
-template<TaskKind Kind>
-void intern(StateRepository<Kind>& repository, urd::builder<State<Kind>, StateRepository<Kind>>& state)
-{ insert_by_identity(repository, state, static_cast<const SuccessorHint<Kind>*>(nullptr)); }
-
-template<TaskKind Kind>
-void intern(StateRepository<Kind>& repository,
-            urd::builder<State<Kind>, StateRepository<Kind>>& state,
-            const StateBuilderView<Kind>& parent,
-            const StateDelta& delta)
-{
-    const auto hint = hint_of(repository, parent, delta);
-    insert_by_identity(repository, state, hint.has_value() ? &*hint : nullptr);
-}
-
-template<TaskKind Kind>
-StateBuilderHandle<Kind> intern(StateRepository<Kind>& repository, const StateBuilderView<Kind>& source)
-{
-    if (source.context().task().get() != repository.task().get())
-        throw std::invalid_argument("intern(...): source state belongs to a different task.");
-    auto state = state_builder(repository);
+    if (source.context().task().get() != task().get())
+        throw std::invalid_argument("insert(...): source state belongs to a different task.");
+    auto state = state_builder();
     state->assign(source);
     state->index = {};
-    intern(repository, *state);
+    this->insert(*state, builders());
     return state;
 }
 
 template<TaskKind Kind>
-StateBuilderHandle<Kind> initial_state(StateRepository<Kind>& repository, AxiomEvaluator<Kind>& axiom_evaluator)
+StateBuilderHandle<Kind> StateRepository<Kind>::initial_state(AxiomEvaluator<Kind>& axiom_evaluator)
 {
-    const auto& task = *repository.task();
-    auto state = state_builder(repository);
-    insert_initial_fluent_facts(task, *state);
-    for (const auto fterm_value : task.task().template fterm_values<formalism::FluentTag>())
+    const auto& planning_task = *task();
+    auto state = state_builder();
+    insert_initial_fluent_facts(planning_task, *state);
+    for (const auto fterm_value : planning_task.task().template fterm_values<formalism::FluentTag>())
         state->set(fterm_value.fterm().index(), fterm_value.value());
-    check_task(repository, axiom_evaluator);
-    register_closed(repository, axiom_evaluator, *state);
+    check_task(*this, axiom_evaluator);
+    register_closed(*this, axiom_evaluator, *state);
     return state;
 }
 
 template<TaskKind Kind>
-StateBuilderHandle<Kind>
-create_state(StateRepository<Kind>& repository,
-             AxiomEvaluator<Kind>& axiom_evaluator,
-             const urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>>& fluent_facts,
-             const urd::Store<urd::sequence<std::pair<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>, ygg::float_t>>>& fterm_values)
+StateBuilderHandle<Kind> StateRepository<Kind>::create_state(
+    AxiomEvaluator<Kind>& axiom_evaluator,
+    const urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>>& fluent_facts,
+    const urd::Store<urd::sequence<std::pair<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>, ygg::float_t>>>& fterm_values)
 {
-    auto state = state_builder(repository);
+    auto state = state_builder();
     for (const auto& fact : fluent_facts)
         state->set(fact);
     for (const auto& [fterm, value] : fterm_values)
         state->set(fterm, value);
-    check_task(repository, axiom_evaluator);
-    register_closed(repository, axiom_evaluator, *state);
+    check_task(*this, axiom_evaluator);
+    register_closed(*this, axiom_evaluator, *state);
     return state;
 }
 
-template<TaskKind Kind, urd::ViewOf<formalism::FDRFact<formalism::FluentTag>> FactView>
-StateBuilderHandle<Kind> create_state(StateRepository<Kind>& repository,
-                                      AxiomEvaluator<Kind>& axiom_evaluator,
-                                      const urd::Store<urd::sequence<FactView>>& fluent_facts,
-                                      const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>& fterm_values)
+template<TaskKind Kind>
+template<urd::ViewOf<formalism::FDRFact<formalism::FluentTag>> FactView>
+StateBuilderHandle<Kind>
+StateRepository<Kind>::create_state(AxiomEvaluator<Kind>& axiom_evaluator,
+                                    const urd::Store<urd::sequence<FactView>>& fluent_facts,
+                                    const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>& fterm_values)
 {
-    auto state = state_builder(repository);
+    auto state = state_builder();
     for (const auto& fact : fluent_facts)
         state->set(fact);
     for (const auto& [fterm, value] : fterm_values)
         state->set(fterm.index(), value);
-    check_task(repository, axiom_evaluator);
-    register_closed(repository, axiom_evaluator, *state);
+    check_task(*this, axiom_evaluator);
+    register_closed(*this, axiom_evaluator, *state);
     return state;
 }
 
 template<TaskKind Kind>
-StateBuilderHandle<Kind> unpack(const StateRepository<Kind>& repository, const urd::data<State<Kind>>& packed)
+StateBuilderHandle<Kind> StateRepository<Kind>::unpacked(const urd::data<State<Kind>>& record) const
 {
-    auto state = state_builder(repository);
-    urd::build_from(urd::borrowed_view<State<Kind>, StateRepository<Kind>>(&packed, &repository), *state);
+    auto state = state_builder();
+    urd::build_from(urd::borrowed_view<State<Kind>, StateRepository<Kind>>(&record, this), *state);
     return state;
 }
 
 template<TaskKind Kind>
-StateBuilderHandle<Kind> registered_state(const StateRepository<Kind>& repository, urd::index<State<Kind>> state_index)
+StateBuilderHandle<Kind> StateRepository<Kind>::registered_state(urd::index<State<Kind>> state) const
 {
-    auto state = unpack(repository, *repository[state_index]);
-    state->set(state_index);
-    return state;
+    auto builder = unpacked(*(*this)[state]);
+    builder->set(state);
+    return builder;
 }
 
 template<TaskKind Kind>
-SharedStateBuilderView<Kind> share(const StateRepository<Kind>& repository, StateBuilderHandle<Kind> state)
-{ return SharedStateBuilderView<Kind>(repository.shared(std::move(state)), &repository); }
+SharedStateBuilderView<Kind> StateRepository<Kind>::share(StateBuilderHandle<Kind> state) const
+{ return SharedStateBuilderView<Kind>(shared(std::move(state)), this); }
 
-template StateBuilderHandle<GroundTag> state_builder(const StateRepository<GroundTag>&);
-template bool find_state(StateRepository<GroundTag>&, urd::builder<State<GroundTag>, StateRepository<GroundTag>>&);
-template bool
-find_state(StateRepository<GroundTag>&, urd::builder<State<GroundTag>, StateRepository<GroundTag>>&, const StateBuilderView<GroundTag>&, const StateDelta&);
-template void
-intern(StateRepository<GroundTag>&, urd::builder<State<GroundTag>, StateRepository<GroundTag>>&, const StateBuilderView<GroundTag>&, const StateDelta&);
-template void intern(StateRepository<GroundTag>&, urd::builder<State<GroundTag>, StateRepository<GroundTag>>&);
-template StateBuilderHandle<GroundTag> intern(StateRepository<GroundTag>&, const StateBuilderView<GroundTag>&);
-template StateBuilderHandle<GroundTag> initial_state(StateRepository<GroundTag>&, AxiomEvaluator<GroundTag>&);
 template StateBuilderHandle<GroundTag>
-create_state(StateRepository<GroundTag>&,
-             AxiomEvaluator<GroundTag>&,
-             const urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>>&,
-             const urd::Store<urd::sequence<std::pair<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>, ygg::float_t>>>&);
-template StateBuilderHandle<GroundTag> create_state(StateRepository<GroundTag>&,
-                                                    AxiomEvaluator<GroundTag>&,
-                                                    const urd::Store<urd::sequence<formalism::FDRFactView<formalism::FluentTag>>>&,
-                                                    const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>&);
-template StateBuilderHandle<GroundTag>
-create_state(StateRepository<GroundTag>&,
-             AxiomEvaluator<GroundTag>&,
-             const urd::Store<urd::sequence<urd::owning_view<formalism::FDRFact<formalism::FluentTag>, formalism::Repository>>>&,
-             const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>&);
-template StateBuilderHandle<GroundTag> unpack(const StateRepository<GroundTag>&, const urd::data<State<GroundTag>>&);
-template StateBuilderHandle<GroundTag> registered_state(const StateRepository<GroundTag>&, urd::index<State<GroundTag>>);
-template SharedStateBuilderView<GroundTag> share(const StateRepository<GroundTag>&, StateBuilderHandle<GroundTag>);
+StateRepository<GroundTag>::create_state(AxiomEvaluator<GroundTag>&,
+                                         const urd::Store<urd::sequence<formalism::FDRFactView<formalism::FluentTag>>>&,
+                                         const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>&);
 
-template StateBuilderHandle<LiftedTag> state_builder(const StateRepository<LiftedTag>&);
-template bool find_state(StateRepository<LiftedTag>&, urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>&);
-template bool
-find_state(StateRepository<LiftedTag>&, urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>&, const StateBuilderView<LiftedTag>&, const StateDelta&);
-template void
-intern(StateRepository<LiftedTag>&, urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>&, const StateBuilderView<LiftedTag>&, const StateDelta&);
-template void intern(StateRepository<LiftedTag>&, urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>&);
-template StateBuilderHandle<LiftedTag> intern(StateRepository<LiftedTag>&, const StateBuilderView<LiftedTag>&);
-template StateBuilderHandle<LiftedTag> initial_state(StateRepository<LiftedTag>&, AxiomEvaluator<LiftedTag>&);
+template StateBuilderHandle<GroundTag>
+StateRepository<GroundTag>::create_state(AxiomEvaluator<GroundTag>&,
+                                         const urd::Store<urd::sequence<urd::owning_view<formalism::FDRFact<formalism::FluentTag>, formalism::Repository>>>&,
+                                         const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>&);
+
 template StateBuilderHandle<LiftedTag>
-create_state(StateRepository<LiftedTag>&,
-             AxiomEvaluator<LiftedTag>&,
-             const urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>>&,
-             const urd::Store<urd::sequence<std::pair<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>, ygg::float_t>>>&);
-template StateBuilderHandle<LiftedTag> create_state(StateRepository<LiftedTag>&,
-                                                    AxiomEvaluator<LiftedTag>&,
-                                                    const urd::Store<urd::sequence<formalism::FDRFactView<formalism::FluentTag>>>&,
-                                                    const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>&);
+StateRepository<LiftedTag>::create_state(AxiomEvaluator<LiftedTag>&,
+                                         const urd::Store<urd::sequence<formalism::FDRFactView<formalism::FluentTag>>>&,
+                                         const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>&);
+
 template StateBuilderHandle<LiftedTag>
-create_state(StateRepository<LiftedTag>&,
-             AxiomEvaluator<LiftedTag>&,
-             const urd::Store<urd::sequence<urd::owning_view<formalism::FDRFact<formalism::FluentTag>, formalism::Repository>>>&,
-             const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>&);
-template StateBuilderHandle<LiftedTag> unpack(const StateRepository<LiftedTag>&, const urd::data<State<LiftedTag>>&);
-template StateBuilderHandle<LiftedTag> registered_state(const StateRepository<LiftedTag>&, urd::index<State<LiftedTag>>);
-template SharedStateBuilderView<LiftedTag> share(const StateRepository<LiftedTag>&, StateBuilderHandle<LiftedTag>);
+StateRepository<LiftedTag>::create_state(AxiomEvaluator<LiftedTag>&,
+                                         const urd::Store<urd::sequence<urd::owning_view<formalism::FDRFact<formalism::FluentTag>, formalism::Repository>>>&,
+                                         const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>&);
+
+template class StateRepository<GroundTag>;
+template class StateRepository<LiftedTag>;
 
 /// The keyed members of the repositories' parts: their states, and their storages' pools.
 using GroundStateRepository = StateRepository<GroundTag>;

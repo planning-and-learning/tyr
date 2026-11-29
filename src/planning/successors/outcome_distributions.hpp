@@ -364,12 +364,12 @@ void write_successor(urd::builder<Successor<E, Kind>, StateRepository<Kind>>& ou
 }
 
 /// The deterministic successor a transition's single outcome is written into (the shape of the deterministic environment:
-/// DeterministicSuccessorBuilder, pointed to), and whether the transition happens: what the outcome environments' code writes where nature picks
+/// SuccessorBuilder<DeterministicTag, Kind>, pointed to), and whether the transition happens: what the outcome environments' code writes where nature picks
 /// nothing (write_successor below).
 template<TaskKind Kind>
 struct DeterministicOutcome
 {
-    DeterministicSuccessorBuilder<Kind>* successor;
+    SuccessorBuilder<DeterministicTag, Kind>* successor;
     bool written;
 };
 
@@ -441,13 +441,13 @@ bool minimizes_total_time(const Task<Kind>& task)
 /// Fills `outcome` (an outcome's builder, of any environment) with the node of `apply(builder) -> auxiliary value`, written
 /// into a state builder of `node`'s repository: its node a builder of the repository's pool (a built child), its state
 /// that state builder (a built child), neither closed under the axioms nor registered (extend, applicable,
-/// intern). Returns `scheduled()`: whether the happening fits the
+/// insert). Returns `scheduled()`: whether the happening fits the
 /// state's temporal network (true where the task is not temporal).
 template<TaskKind Kind, typename Outcome, typename Apply, typename Scheduled>
 bool build_outcome(const NodeBuilderView<Kind>& node, Outcome& outcome, Apply apply, Scheduled scheduled)
 {
     const auto& repository = node.context();
-    auto state = ::tyr::planning::state_builder(repository);
+    auto state = repository.state_builder();
     const auto auxiliary_value = apply(*state);
     const auto metric = evaluate_successor_metric(repository, *state, auxiliary_value);
     auto& built_node = urd::builder_of(outcome.node, repository.builders());

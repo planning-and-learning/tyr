@@ -19,7 +19,7 @@ namespace tyr::planning::detail
 template<TaskKind Kind>
 void snapshot_state_repository_statistics(const StateRepository<Kind>& repository, Statistics& statistics)
 {
-    statistics.set_num_registered_states(::tyr::planning::num_states(repository));
+    statistics.set_num_registered_states(repository.template size<State<Kind>>());
     statistics.set_state_storage_memory_usage(repository.memory_usage());
 }
 

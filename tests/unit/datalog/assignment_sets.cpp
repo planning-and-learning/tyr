@@ -72,7 +72,7 @@ ygg::ClosedInterval<ygg::float_t> interval_of(const Set& set, Binding binding)
 }
 
 template<typename T>
-auto intern(tyr::formalism::Repository& repository, urd::data<T> data)
+auto insert(tyr::formalism::Repository& repository, urd::data<T> data)
 { return repository.insert(data).first; }
 
 struct Fixture
@@ -83,7 +83,7 @@ struct Fixture
     Fixture()
     {
         for (ygg::uint_t i = 0; i < 5; ++i)
-            objects.push_back(intern(repository, urd::data<tyr::formalism::Object>("o" + std::to_string(i))));
+            objects.push_back(insert(repository, urd::data<tyr::formalism::Object>("o" + std::to_string(i))));
     }
 
     [[nodiscard]] tyr::formalism::analysis::VariableDomainList domains() const
@@ -136,7 +136,7 @@ TEST(TyrDatalogLiftedAssignmentSets, CompactRanksAreDenseAndReportMissingAssignm
 TEST(TyrDatalogLiftedAssignmentSets, PredicateInsertionUsesOnlyCompleteAssignmentsAndResets)
 {
     auto fixture = Fixture {};
-    const auto predicate = intern(fixture.repository, urd::data<tyr::formalism::Predicate<tyr::formalism::FluentTag>>(std::string("p"), 3));
+    const auto predicate = insert(fixture.repository, urd::data<tyr::formalism::Predicate<tyr::formalism::FluentTag>>(std::string("p"), 3));
     const auto binding = make_binding<tyr::formalism::Predicate<tyr::formalism::FluentTag>>(
         fixture.repository,
         predicate,
@@ -181,7 +181,7 @@ TEST(TyrDatalogLiftedAssignmentSets, PredicateInsertionUsesOnlyCompleteAssignmen
 TEST(TyrDatalogLiftedAssignmentSets, FunctionInsertionTracksHullsAndEmptyAssignments)
 {
     auto fixture = Fixture {};
-    const auto function = intern(fixture.repository, urd::data<tyr::formalism::Function<tyr::formalism::FluentTag>>(std::string("f"), 3));
+    const auto function = insert(fixture.repository, urd::data<tyr::formalism::Function<tyr::formalism::FluentTag>>(std::string("f"), 3));
     const auto first = make_binding<tyr::formalism::Function<tyr::formalism::FluentTag>>(
         fixture.repository,
         function,
@@ -238,7 +238,7 @@ TEST(TyrDatalogLiftedAssignmentSets, FunctionInsertionTracksHullsAndEmptyAssignm
     set.reset();
     EXPECT_TRUE(empty(set[tyr::datalog::EmptyAssignment {}]));
 
-    const auto nullary = intern(fixture.repository, urd::data<tyr::formalism::Function<tyr::formalism::FluentTag>>(std::string("constant"), 0));
+    const auto nullary = insert(fixture.repository, urd::data<tyr::formalism::Function<tyr::formalism::FluentTag>>(std::string("constant"), 0));
     const auto nullary_binding = make_binding<tyr::formalism::Function<tyr::formalism::FluentTag>>(fixture.repository, nullary, {});
     auto nullary_set = tyr::datalog::FunctionAssignmentSet<tyr::formalism::FluentTag>(nullary, {}, fixture.objects.size());
     EXPECT_EQ(nullary_set.size(), 1);
@@ -251,8 +251,8 @@ TEST(TyrDatalogLiftedAssignmentSets, TouchedBlocksAndPreparedRanksMatchScalarRan
 {
     auto fixture = Fixture {};
     constexpr ygg::uint_t arity = 6;
-    const auto predicate = intern(fixture.repository, urd::data<tyr::formalism::Predicate<tyr::formalism::FluentTag>>(std::string("wide"), arity));
-    const auto function = intern(fixture.repository, urd::data<tyr::formalism::Function<tyr::formalism::FluentTag>>(std::string("wide-value"), arity));
+    const auto predicate = insert(fixture.repository, urd::data<tyr::formalism::Predicate<tyr::formalism::FluentTag>>(std::string("wide"), arity));
+    const auto function = insert(fixture.repository, urd::data<tyr::formalism::Function<tyr::formalism::FluentTag>>(std::string("wide-value"), arity));
     const auto domains = tyr::formalism::analysis::VariableDomainList(arity, domain({ 0, 2, 4 }));
     auto predicates = tyr::datalog::PredicateAssignmentSet<tyr::formalism::FluentTag>(predicate, domains, fixture.objects.size());
     auto functions = tyr::datalog::FunctionAssignmentSet<tyr::formalism::FluentTag>(function, domains, fixture.objects.size());

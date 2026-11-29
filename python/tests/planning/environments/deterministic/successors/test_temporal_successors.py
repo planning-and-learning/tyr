@@ -46,7 +46,7 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
         if not generator.applicable(successor):
             not_applicable += 1
             return
-        labeled = repository.intern(successor)
+        labeled = repository.insert(successor)
         label, node = labeled.label(), labeled.node()
         deterministic.append(
             (str(label.kind()), label.open(), node.state().unpack().pack().index().value, node.metric())
@@ -60,7 +60,7 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
         evaluator.extend(successor)
         if not generator.applicable(successor):
             return
-        kept = repository.intern(successor).view()
+        kept = repository.insert(successor).view()
         outcomes = kept.outcomes()
         assert len(outcomes) == 1
         label, node = kept.label(), outcomes[0].node()

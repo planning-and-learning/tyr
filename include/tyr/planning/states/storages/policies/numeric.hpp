@@ -7,6 +7,7 @@
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
 
+#include <optional>
 #include <span>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -25,6 +26,13 @@ void canonicalize(urd::data<NumericStorage<Kind>>& record)
     for (auto& value : record.values)
         value = ygg::FloatTolerance<ygg::float_t>::canonicalize(value);
 }
+
+/// Numeric values, in every storage policy, are stored in the context's FloatVectorSet.
+template<TaskKind Kind, typename Context>
+struct StorageSet<NumericStorage<Kind>, Context>
+{
+    using type = typename Context::FloatVectorSet;
+};
 
 /// Numeric values, in every storage policy, as vectors in the context's FloatVectorSet.
 template<TaskKind Kind, typename Tag, bool ThreadSafe>
@@ -73,15 +81,28 @@ public:
     /// rebuilds only the tree paths to changed values.
     std::pair<Key, bool> insert_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint);
 
+    /// The key of a builder's values, where they are stored; else none: nothing is stored (urd's find_built).
+    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked) const;
+
+    /// Likewise, the values looked up as the changes to its parent's (the hint), as insert_built would store them: only
+    /// the tree paths to changed values are looked up.
+    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const;
+
     void unpack(const Handle& packed, Unpacked& unpacked) const;
 
     /// Reads its stored storage of a key into a builder (urd's unpack_built).
     void unpack_built(Key key, Unpacked& unpacked) const { unpack(key.value, unpacked); }
 
 private:
+    /// The writes that turn the parent's values (the hint) into the builder's, into m_writes, where the parent has as
+    /// many values (a write cannot grow a stored vector): whether it has. What insert_built and find_built with a hint
+    /// share.
+    bool writes_to_parent(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const;
+
     typename Context::FloatVectorSet* m_float_vectors;
 
-    urd::Store<urd::sequence<urd::Write<ygg::float_t>>> m_writes;
+    /// Its buffer of writes, reused by inserts and lookups alike.
+    mutable urd::Store<urd::sequence<urd::Write<ygg::float_t>>> m_writes;
 };
 
 }

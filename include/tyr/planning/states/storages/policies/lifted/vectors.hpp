@@ -7,9 +7,11 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/state_data.hpp"
 #include "tyr/planning/states/state_delta.hpp"
+#include "tyr/planning/states/storages/policies/lifted/context.hpp"
 #include "tyr/planning/states/storages/policies/tags.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
 
+#include <optional>
 #include <span>
 #include <type_traits>
 #include <urd/memory.hpp>
@@ -22,29 +24,6 @@
 
 namespace tyr::planning
 {
-
-/// Fluent facts and derived atoms as the vectors of their true positions, numeric values as vectors; both in pools with `Tags`.
-template<typename... Tags, bool ThreadSafe>
-struct StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>
-{
-    using UintVectorSet = urd::
-        Store<urd::pool<urd::Store<urd::sequence<ygg::uint_t>, urd::frozen>>, Tags..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
-    using FloatVectorSet = urd::
-        Store<urd::pool<urd::Store<urd::sequence<ygg::float_t>, urd::frozen>>, Tags..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
-
-    /// Temporal parts, packed into words, stored whole (temporal.hpp).
-    using TemporalSet =
-        urd::Store<urd::pool<urd::Store<urd::sequence<std::uint64_t>, urd::frozen>>, std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
-
-    explicit StateStorageContext(const Task<LiftedTag>&) noexcept {}
-
-    UintVectorSet uint_vectors;
-    FloatVectorSet float_vectors;
-    TemporalSet temporals;
-
-    [[nodiscard]] size_t memory_usage() const noexcept
-    { return urd::memory_usage(uint_vectors) + urd::memory_usage(float_vectors) + urd::memory_usage(temporals); }
-};
 
 /// A bitset of a lifted state (S: its fluent facts or derived atoms) as the vector of its true positions.
 template<typename S, typename Context>
@@ -91,6 +70,13 @@ public:
     /// full. The positions to write are found by comparing with the parent's, so the changes are not needed.
     std::pair<Key, bool> insert_built(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint);
 
+    /// The key of a builder's bits, where they are stored; else none: nothing is stored (urd's find_built).
+    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked) const;
+
+    /// Likewise, the bits looked up as writes to its parent's (the hint) where it has as many true positions, as
+    /// insert_built would store them; else in full.
+    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) const;
+
     void unpack(const Handle& packed, Unpacked& unpacked) const;
 
     /// Reads its stored storage of a key into a builder (urd's unpack_built).
@@ -101,12 +87,17 @@ private:
     static void positions(std::span<const urd::word_t> words, urd::Store<urd::sequence<ygg::uint_t>>& result);
     /// A stored storage's bits, read into `bits`.
     void read(const Handle& packed, StateBits& bits) const;
+    /// The writes that turn the parent's true positions (the hint) into the builder's, into m_writes, where it has as
+    /// many (a write cannot grow or shrink a stored row): whether it has. What insert_built and find_built with a hint
+    /// share; the positions to write are found by comparing with the parent's, so the changes are not needed.
+    bool writes_to_parent(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) const;
 
     typename Context::UintVectorSet* m_uint_vectors;
 
-    urd::Store<urd::sequence<ygg::uint_t>> m_buffer;
-    urd::Store<urd::sequence<ygg::uint_t>> m_parent;
-    urd::Store<urd::sequence<urd::Write<ygg::uint_t>>> m_writes;
+    /// Its buffers, reused by inserts and lookups alike.
+    mutable urd::Store<urd::sequence<ygg::uint_t>> m_buffer;
+    mutable urd::Store<urd::sequence<ygg::uint_t>> m_parent;
+    mutable urd::Store<urd::sequence<urd::Write<ygg::uint_t>>> m_writes;
 };
 
 template<typename... Tags, bool ThreadSafe>

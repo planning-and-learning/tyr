@@ -14,9 +14,9 @@
 
 namespace urd
 {
-/// One outcome of a transition in the nondeterministic environment, where an adversary picks it: its node (its successor
+/// One outcome of a transition in the nondeterministic environment, which lists all of them: its node (its successor
 /// state and metric) and whether it fails (a running durative action's over-all condition does not hold in it: a plan
-/// reaching it is invalid). No probability: an adversary's pick has none. Stored in the state repository, each once; its
+/// reaching it is invalid). No probability: the environment lists outcomes without one. Stored in the state repository, each once; its
 /// node there too (its index).
 template<::tyr::TaskKind Kind>
 struct data<::tyr::planning::OutcomeNode<::tyr::planning::NondeterministicTag, Kind>>

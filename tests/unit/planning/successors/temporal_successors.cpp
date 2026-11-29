@@ -129,7 +129,7 @@ void for_each_registered_successor(Services<Kind>& services, const planning::Nod
                                             services.axiom_evaluator->extend(successor);
                                             if (!services.generator->applicable(successor))
                                                 return true;
-                                            auto interned = services.repository->intern(successor);
+                                            auto interned = services.repository->insert(successor);
                                             return callback(interned);
                                         });
 }
@@ -378,7 +378,7 @@ TEST(TyrTests, TemporalTransitionsAllowRequiredConcurrencyAndSelfOverlap)
 /// state's index and metric.
 using Reached = std::tuple<planning::TransitionKind, std::string, std::uint32_t, std::uint32_t, ygg::float_t>;
 
-/// The deterministic successors of `node` that can happen (the four steps: find, extend, applicable, intern), and the
+/// The deterministic successors of `node` that can happen (the four steps: find, extend, applicable, insert), and the
 /// labels of those that cannot (an open over-all condition fails).
 template<TaskKind Kind>
 std::pair<std::vector<Reached>, std::vector<Label>> deterministic_successors(Services<Kind>& services, const planning::NodeBuilder<Kind>& node)
@@ -401,7 +401,7 @@ std::pair<std::vector<Reached>, std::vector<Label>> deterministic_successors(Ser
                 failed.push_back(label);
                 return;
             }
-            const auto labeled = services.repository->intern(successor);
+            const auto labeled = services.repository->insert(successor);
             const auto& reached_node = urd::built(labeled.node);
             reached.emplace_back(transition.kind, name, transition.open, urd::built(reached_node.state).index.value, reached_node.metric);
         });

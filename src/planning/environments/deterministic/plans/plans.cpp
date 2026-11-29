@@ -14,6 +14,7 @@
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
+#include "tyr/planning/strategies/goal.hpp"
 #include "tyr/planning/successors/ground/successor_generator.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
 #include "tyr/planning/tasks/task.hpp"
@@ -53,8 +54,14 @@ replay_plan(Environment<DeterministicTag, Kind>& environment, const urd::data<No
         axioms.extend(successor);
         if (!generator.applicable(successor))
             throw std::invalid_argument("replay_plan: an action of the plan violates an open durative action's over-all condition.");
-        urd::builder_of(plan.labeled_succ_nodes.emplace_back(), states.builders()) = states.intern(successor);
+        urd::builder_of(plan.labeled_succ_nodes.emplace_back(), states.builders()) = states.insert(successor);
     }
+    // The plan reaches the goal, as a search checks it (ConjunctiveGoalStrategy).
+    const auto& start = urd::built(urd::built(plan.start_node).state);
+    const auto& last = urd::built(urd::built(plan.labeled_succ_nodes.empty() ? plan.start_node : urd::built(plan.labeled_succ_nodes.back()).node).state);
+    auto goal = ConjunctiveGoalStrategy<Kind>(*states.task());
+    if (!goal.is_dynamic_goal_satisfied(StateBuilderView<Kind>(&start, &states), StateBuilderView<Kind>(&last, &states)))
+        throw std::invalid_argument("replay_plan: the plan does not reach the goal.");
     return plan;
 }
 

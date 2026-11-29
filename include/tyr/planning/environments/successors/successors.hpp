@@ -50,8 +50,8 @@ struct SuccessorOptions : ActionBindingFilter<Kind>
 /// the node's state repository, neither closed under the axioms nor registered) and that state repository, which the
 /// environment sets and through which its states are read (the builder holds no context: rule S2); and whether its states
 /// are closed under the axioms (AxiomEvaluator::extend).
-template<NatureEnvironment E, TaskKind Kind>
-struct NatureSuccessorBuilder
+template<EnvironmentTag E, TaskKind Kind>
+struct SuccessorBuilder
 {
     urd::builder<Successor<E, Kind>, StateRepository<Kind>> builder;
     const StateRepository<Kind>* state_repository = nullptr;

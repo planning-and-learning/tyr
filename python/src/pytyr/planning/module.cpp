@@ -49,15 +49,19 @@ void bind_transition(nb::module_& m)
         .value("OVER_ALL", TemporalRoleKind::OVER_ALL)
         .value("NUMERIC_WRITER", TemporalRoleKind::NUMERIC_WRITER)
         .value("NUMERIC_READER", TemporalRoleKind::NUMERIC_READER);
+    // A bound on a difference of time points: value, and whether it excludes the value (< or > in a duration constraint).
+    auto bound = nb::class_<TemporalBound>(m, "TemporalBound");
+    urd::python::bind_fields(bound);
     auto open_action = nb::class_<OpenAction>(m, "OpenAction");
     urd::python::bind_fields(open_action);
     auto role = nb::class_<TemporalRole>(m, "TemporalRole");
     urd::python::bind_fields(role);
     nb::class_<TemporalNetwork>(m, "TemporalNetwork")
         .def("size", &TemporalNetwork::size)
-        .def("distance", &TemporalNetwork::distance, nb::arg("i"), nb::arg("j"))
-        .def("earliest", &TemporalNetwork::earliest, nb::arg("i"), "The earliest time of time point i.")
-        .def("latest", &TemporalNetwork::latest, nb::arg("i"), "The latest time of time point i (inf: unbounded).");
+        .def("distance", &TemporalNetwork::distance, nb::arg("i"), nb::arg("j"), "The tightest bound on t_j - t_i.")
+        .def("earliest", &TemporalNetwork::earliest, nb::arg("i"), "The earliest time of time point i (a lower bound, strict or not).")
+        .def("latest", &TemporalNetwork::latest, nb::arg("i"), "The latest time of time point i (value inf: unbounded).")
+        .def("earliest_time", &TemporalNetwork::earliest_time, nb::arg("i"), "The time a schedule gives time point i at its earliest.");
     auto parts = nb::class_<TemporalParts>(m, "TemporalParts");
     urd::python::bind_fields(parts);
     urd::python::bind_index<Transition>(m);

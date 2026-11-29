@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The probabilistic environment on ground tasks.
 
-Chance draws one of a transition's outcomes (probabilistic effects): their probabilities sum to 1.
+All of a transition's outcomes listed, each with its probability (probabilistic effects): their probabilities sum to 1.
 """
 
 # Import all classes for better IDE support

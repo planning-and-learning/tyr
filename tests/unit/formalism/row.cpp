@@ -91,23 +91,23 @@ TEST(TyrFormalismPlanningCopy, CopiesBindingRelationsAndKeepsTheirValues)
 {
     auto source = tyr::formalism::Repository();
     auto destination = tyr::formalism::Repository();
-    const auto intern = []<typename T>(auto& repository, urd::data<T> data) { return repository.insert(data).first; };
+    const auto insert = []<typename T>(auto& repository, urd::data<T> data) { return repository.insert(data).first; };
 
-    const auto source_a = intern(source, urd::data<tyr::formalism::Object>(std::string("a")));
-    const auto destination_a = intern(destination, urd::data<tyr::formalism::Object>(std::string("a")));
+    const auto source_a = insert(source, urd::data<tyr::formalism::Object>(std::string("a")));
+    const auto destination_a = insert(destination, urd::data<tyr::formalism::Object>(std::string("a")));
     ASSERT_EQ(source_a.index(), destination_a.index());
 
     using Predicate = tyr::formalism::Predicate<tyr::formalism::FluentTag>;
-    const auto source_predicate = intern(source, urd::data<Predicate>(std::string("p"), 1));
-    (void) intern(source, urd::data<Predicate>(std::string("q"), 1));
-    (void) intern(destination, urd::data<Predicate>(std::string("q"), 1));
-    const auto destination_predicate = intern(destination, urd::data<Predicate>(std::string("p"), 1));
+    const auto source_predicate = insert(source, urd::data<Predicate>(std::string("p"), 1));
+    (void) insert(source, urd::data<Predicate>(std::string("q"), 1));
+    (void) insert(destination, urd::data<Predicate>(std::string("q"), 1));
+    const auto destination_predicate = insert(destination, urd::data<Predicate>(std::string("p"), 1));
     ASSERT_NE(source_predicate.index(), destination_predicate.index());
 
     auto binding_data = urd::data<ygg::Row<Predicate>> {};
     binding_data.relation = source_predicate.index();
     binding_data.values.push_back(source_a.index().value);
-    const auto source_binding = intern(source, std::move(binding_data));
+    const auto source_binding = insert(source, std::move(binding_data));
 
     auto builder = tyr::formalism::Builder {};
     const auto copied = destination.view(urd::copy(source_binding, destination, builder));

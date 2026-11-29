@@ -74,16 +74,23 @@ planning::NodeBuilder<Kind> registered_successor(planning::SuccessorGenerator<Ki
                                                  planning::StateDelta& delta)
 {
     // The caller's delta lends its buffers to the successor for the steps.
-    auto successor = planning::DeterministicSuccessorBuilder<Kind> {};
+    auto successor = planning::SuccessorBuilder<planning::DeterministicTag, Kind> {};
     std::swap(successor.delta, delta);
-    successor.state = ::tyr::planning::state_builder(repository);
+    successor.state = repository.state_builder();
+    successor.state_repository = &repository;
     successor.parent = node.state().unpack();
     if (!generator.generate_successor(node, binding, successor))
         throw std::invalid_argument("successor: the transition cannot happen.");
     repository.find(successor);
     axiom_evaluator.extend(successor);
     if (successor.state->index.is_none())
-        planning::intern(repository, *successor.state, *successor.parent, successor.delta);
+    {
+        const auto hint = planning::SuccessorHint<Kind>::of(*successor.parent, successor.delta, repository);
+        if (hint.has_value())
+            repository.insert(*successor.state, repository.builders(), *hint);
+        else
+            repository.insert(*successor.state, repository.builders());
+    }
     auto labeled = successor.labeled_node();
     auto result = urd::take(urd::built(labeled.node));
     std::swap(successor.delta, delta);

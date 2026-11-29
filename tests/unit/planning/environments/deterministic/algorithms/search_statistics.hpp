@@ -232,7 +232,7 @@ void expect_repository_statistics(const SearchContext<Kind>& context, const plan
     const auto& state_repository = *context.state_repository;
     const auto& task_repository = *context.task->repository();
 
-    EXPECT_EQ(statistics.num_registered_states(), ::tyr::planning::num_states(state_repository));
+    EXPECT_EQ(statistics.num_registered_states(), state_repository.template size<::tyr::planning::State<Kind>>());
     EXPECT_EQ(statistics.state_storage_memory_usage(), state_repository.memory_usage());
     EXPECT_EQ(statistics.action_bindings_memory_usage(), task_repository.template memory_usage<ygg::Row<formalism::Action<LiftedTag>>>());
     EXPECT_EQ(statistics.predicate_bindings_memory_usage(),

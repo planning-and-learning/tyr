@@ -14,8 +14,8 @@
 
 namespace urd
 {
-/// The builder of an outcome an adversary picks: its node, a child (interned, or built: generating a successor makes it a
-/// builder of the repository's pool, its state built, registered or not) and whether it fails.
+/// The builder of one outcome of a transition in the nondeterministic environment (listed without a probability): its node, a child (interned, or built:
+/// generating a successor makes it a builder of the repository's pool, its state built, registered or not) and whether it fails.
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::OutcomeNode<::tyr::planning::NondeterministicTag, Kind>, C>
 {

@@ -30,11 +30,11 @@ void bind_lifted_module_definitions(nb::module_& m)
     // An environment each: what nature does once a transition is chosen.
     auto deterministic = m.def_submodule("deterministic", "One successor state per transition.");
     bind_lifted_deterministic_module_definitions(deterministic);
-    auto nondeterministic = m.def_submodule("nondeterministic", "An adversary picks one of a transition's outcomes (oneof).");
+    auto nondeterministic = m.def_submodule("nondeterministic", "A transition has several outcomes, all listed, without probabilities (oneof).");
     bind_lifted_nondeterministic_module_definitions(nondeterministic);
-    auto probabilistic = m.def_submodule("probabilistic", "Chance draws one of a transition's outcomes (probabilistic).");
+    auto probabilistic = m.def_submodule("probabilistic", "All of a transition's outcomes listed, each with its probability (probabilistic effects).");
     bind_lifted_probabilistic_module_definitions(probabilistic);
-    auto general = m.def_submodule("general", "An adversary picks a distribution, chance draws an outcome from it.");
+    auto general = m.def_submodule("general", "All of a transition's distributions over outcomes listed, each with all its outcomes and their probabilities.");
     bind_lifted_general_module_definitions(general);
 }
 

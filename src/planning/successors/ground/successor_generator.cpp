@@ -468,8 +468,12 @@ void action_transition(Impl& impl, const NodeBuilderView<GroundTag>& node, forma
     if (const auto temporal_part = action.temporal_part(); temporal_part.has_value())
     {
         label.kind = TransitionKind::START;
-        const auto [min_duration, max_duration] = duration_bounds(temporal_part->min_durations(), temporal_part->max_durations(), state_context);
-        if (!(min_duration <= max_duration))
+        const auto [min_duration, max_duration] = duration_bounds(temporal_part->min_durations(),
+                                                                  temporal_part->strict_min_durations(),
+                                                                  temporal_part->max_durations(),
+                                                                  temporal_part->strict_max_durations(),
+                                                                  state_context);
+        if (!TemporalBound::admits(min_duration, max_duration))
         {
             start_successor(out, node.context(), label);
             return;
@@ -508,13 +512,21 @@ void end_transition(Generator& generator, Impl& impl, const NodeBuilderView<Grou
     add_choice_reads(temporal_part.end_choices(), happening);
     const auto effects = std::array { temporal_part.end_effects() };
     const auto set = build_ground_choices(distributions, temporal_part.end_choices(), state_context);
-    const auto [end_min, end_max] = duration_bounds(temporal_part.end_min_durations(), temporal_part.end_max_durations(), state_context);
-    if (!(end_min <= end_max))
+    const auto [end_min, end_max] = duration_bounds(temporal_part.end_min_durations(),
+                                                    temporal_part.end_strict_min_durations(),
+                                                    temporal_part.end_max_durations(),
+                                                    temporal_part.end_strict_max_durations(),
+                                                    state_context);
+    if (!TemporalBound::admits(end_min, end_max))
     {
         start_successor(out, node.context(), label);
         return;
     }
-    const auto temporal = TemporalStepper::Kind { TransitionKind::END, open, {}, 0, 0, 0, 0, end_min, end_max };
+    auto temporal = TemporalStepper::Kind {};
+    temporal.kind = TransitionKind::END;
+    temporal.open = open;
+    temporal.end_min_duration = end_min;
+    temporal.end_max_duration = end_max;
     ground_transition(impl, node, state_context, label, effects, set, temporal, make, out);
 }
 

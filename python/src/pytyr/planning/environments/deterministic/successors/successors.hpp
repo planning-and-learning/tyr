@@ -34,7 +34,7 @@ namespace tyr::planning
 {
 
 /// The deterministic environment (the submodule `deterministic` of a task kind's module): its successor, one state per
-/// transition, neither closed under the axioms nor registered (StateRepository.find and intern, AxiomEvaluator.extend and
+/// transition, neither closed under the axioms nor registered (StateRepository.find and insert, AxiomEvaluator.extend and
 /// SuccessorGenerator.applicable do that, each its own step), and the environment, which generates.
 template<TaskKind Kind>
 void bind_deterministic_environment(nb::module_& m)
@@ -62,11 +62,11 @@ void bind_deterministic_environment(nb::module_& m)
         .def("axiom_evaluator", &E::axiom_evaluator)
         .def(
             "successors",
-            [](E& self, const NodeForm<Kind>& node, bool intern) { return self.successors(urd::unpacked(node), intern); },
+            [](E& self, const NodeForm<Kind>& node, bool insert) { return self.successors(urd::unpacked(node), insert); },
             "node"_a,
-            "intern"_a = true,
+            "insert"_a = true,
             "Every step at once: the labeled nodes of the transitions that can happen, their states closed under the axioms; "
-            "registered and their labels interned unless `intern` is False.")
+            "registered and their labels interned unless `insert` is False.")
         .def(
             "for_each_successor",
             [](E& self,

@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The general environment on ground tasks.
 
-An adversary picks a distribution, chance draws an outcome from it (oneof and probabilistic effects, in any nesting).
+All of a transition's distributions over outcomes listed, each with all its outcomes and their probabilities (oneof
+and probabilistic effects, in any nesting).
 """
 
 # Import all classes for better IDE support

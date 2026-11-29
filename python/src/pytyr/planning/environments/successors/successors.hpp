@@ -70,7 +70,7 @@ void bind_environment_successors(nb::module_& m)
         urd::python::bind_record<Distribution<Kind>, Repository>(m);
         urd::python::bind_record_views<Distribution<Kind>, Repository>(m);
     }
-    // The successor record's index, record and views; its builder is the successor's (NatureSuccessorBuilder, bound as
+    // The successor record's index, record and views; its builder is the successor's (SuccessorBuilder<E, Kind>, bound as
     // SuccessorBuilder below: it carries its state repository).
     urd::python::bind_index<Successor<E, Kind>>(m);
     urd::python::bind_data<Successor<E, Kind>>(m);
@@ -111,11 +111,11 @@ void bind_nature_environment(nb::module_& m)
         .def("axiom_evaluator", &Env::axiom_evaluator)
         .def(
             "successors",
-            [](Env& self, const NodeForm<Kind>& node, bool intern) { return self.successors(urd::unpacked(node), intern); },
+            [](Env& self, const NodeForm<Kind>& node, bool insert) { return self.successors(urd::unpacked(node), insert); },
             "node"_a,
-            "intern"_a = true,
+            "insert"_a = true,
             "Every step at once: the successors of the transitions that can happen, their states closed under the axioms; "
-            "registered and their labels interned unless `intern` is False.")
+            "registered and their labels interned unless `insert` is False.")
         .def(
             "for_each_successor",
             [](Env& self,

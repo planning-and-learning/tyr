@@ -26,7 +26,8 @@ Requirements
      - Supported: axioms in the domain and the task.
    * - ``:numeric-fluents``, ``:fluents``
      - Supported: numeric conditions (``=``, ``!=``, ``<``, ``<=``, ``>``, ``>=``) and effects (``assign``,
-       ``increase``, ``decrease``, ``scale-up``, ``scale-down``) on fluent functions. Initial values are numbers.
+       ``increase``, ``decrease``, ``scale-up``, ``scale-down``) on fluent functions. An initial value may be an expression
+       over numbers and other functions' initial values, which loki evaluates to a number.
    * - ``:action-costs``
      - Supported: ``total-cost``, which only ``increase`` may change. loki adds unit costs where a domain has none.
    * - ``:non-deterministic``
@@ -37,7 +38,8 @@ Requirements
      - Supported: conditions ``at start``, ``at end`` and ``over all``, effects ``at start`` and ``at end``, and the
        ``total-time`` metric (the makespan).
    * - ``:duration-inequalities``
-     - Supported: duration constraints comparing ``?duration`` with ``=``, ``<=`` or ``>=``, as PDDL 2.1 defines them.
+     - Supported: duration constraints comparing ``?duration`` with ``=``, ``<=``, ``>=``, ``<``, ``>`` or ``!=`` (a
+       ``!=`` splits the action into one variant with ``<`` and one with ``>``).
    * - ``:timed-initial-literals``
      - Supported: a predicate that only timed initial literals change is fluent.
    * - ``:preferences``, ``:constraints``, ``:trajectory-formulas``
@@ -50,18 +52,18 @@ Requirements
 Not supported yet
 -----------------
 
-These constructs are parsed by loki and rejected by tyr with an error:
+These constructs are parsed by loki and rejected by tyr with an error (each is PDDL 2.1, 3.0 or PPDDL, except where
+noted):
 
-- ``?duration`` outside a duration constraint (in a condition, an effect or a bound), and a duration constraint with
-  ``<``, ``>`` or ``!=``, or one that does not compare ``?duration``;
-- a timed condition or effect outside a durative action, and a ``when`` whose condition is timed differently from its
-  effect;
+- ``?duration`` in an effect (an effect that depends on the action's duration);
+- ``?duration`` in a condition, e.g. ``(at start (>= (fuel) (* ?duration (burn-rate))))`` (a condition on the chosen
+  duration; not in the PDDL 2.1 grammar, but not expressible as a duration constraint in general);
+- a ``when`` in a durative action whose condition is at its start and whose effect is at its end;
 - ``total-cost`` together with ``total-time`` in a temporal domain;
-- a timed initial literal of a static or derived predicate, and a derived atom in the initial state;
-- a numeric effect on a static function, and an initial function value that is not a number;
-- preferences and ``is-violated``, domain and task constraints, probabilistic initial states, a goal reward.
+- preferences and ``is-violated``, domain and task constraints (PDDL 3.0);
+- probabilistic initial states and a goal reward (PPDDL).
 
-The metric's direction is read but not used: tyr minimizes.
+The metric's direction is read but not used: tyr minimizes, so a ``maximize`` metric is not supported yet either.
 
 Environments
 ------------

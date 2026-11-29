@@ -194,12 +194,20 @@ fmt::formatter<urd::index_view<tf::Action<T>, tf::Repository>>::format(const urd
         out = fmt::format_to(out, " :duration (and");
         for (const auto bound : temporal_part->min_durations())
             out = fmt::format_to(out, " (>= ?duration {})", bound);
+        for (const auto bound : temporal_part->strict_min_durations())
+            out = fmt::format_to(out, " (> ?duration {})", bound);
         for (const auto bound : temporal_part->max_durations())
             out = fmt::format_to(out, " (<= ?duration {})", bound);
+        for (const auto bound : temporal_part->strict_max_durations())
+            out = fmt::format_to(out, " (< ?duration {})", bound);
         for (const auto bound : temporal_part->end_min_durations())
             out = fmt::format_to(out, " (at end (>= ?duration {}))", bound);
+        for (const auto bound : temporal_part->end_strict_min_durations())
+            out = fmt::format_to(out, " (at end (> ?duration {}))", bound);
         for (const auto bound : temporal_part->end_max_durations())
             out = fmt::format_to(out, " (at end (<= ?duration {}))", bound);
+        for (const auto bound : temporal_part->end_strict_max_durations())
+            out = fmt::format_to(out, " (at end (< ?duration {}))", bound);
         out = fmt::format_to(out, ") :over-all {} :end-condition {} :end-effect (and", temporal_part->over_all(), temporal_part->end_condition());
         for (const auto effect : temporal_part->end_effects())
             out = fmt::format_to(out, " {}", effect);

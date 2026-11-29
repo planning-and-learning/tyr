@@ -42,7 +42,7 @@ def test_the_three_levels_agree() -> None:
         state_repository.find(successor)
         axiom_evaluator.extend(successor)
         assert successor_generator.applicable(successor)
-        kept.append(state_repository.intern(successor))
+        kept.append(state_repository.insert(successor))
 
     assert general.for_each_successor(initial_node, visit)
     assert len(kept) == len(simple)
@@ -60,7 +60,7 @@ def test_the_three_levels_agree() -> None:
         state_repository.find(successor)
         axiom_evaluator.extend(successor)
         assert successor_generator.applicable(successor)
-        metrics.append(state_repository.intern(successor).node().metric())
+        metrics.append(state_repository.insert(successor).node().metric())
 
     assert deterministic.for_each_successor(initial_node, visit_state)
     assert sorted(metrics) == simple_metrics
@@ -82,7 +82,7 @@ def test_the_three_levels_agree() -> None:
     picked: list[lifted.Transition] = []
 
     def last_only(labels: Sequence[lifted.TransitionLabel]) -> list[int]:
-        picked.append(state_repository.intern(labels[-1]))
+        picked.append(state_repository.insert(labels[-1]))
         return [len(labels) - 1]
 
     assert deterministic.for_each_successor(initial_node, visit_state, arrange=last_only)
@@ -98,28 +98,28 @@ def test_the_three_levels_agree() -> None:
     assert successor is not None
     state_repository.find(successor)
     axiom_evaluator.extend(successor)
-    applied = state_repository.intern(successor)
+    applied = state_repository.insert(successor)
     assert applied.node().metric() == metrics[0]
     assert applied.pack().label == picked[0].index()
     # Interning consumed the successor.
     with pytest.raises(ValueError, match="consumed"):
-        state_repository.intern(successor)
+        state_repository.insert(successor)
 
     # A successor not closed under the axioms is neither applicable nor interned.
     def visit_unclosed(successor: lifted.deterministic.SuccessorBuilder) -> bool:
         with pytest.raises(RuntimeError, match="not closed under the axioms"):
             successor_generator.applicable(successor)
         with pytest.raises(RuntimeError, match="not closed under the axioms"):
-            state_repository.intern(successor)
+            state_repository.insert(successor)
         return False
 
     deterministic.for_each_successor(initial_node, visit_unclosed)
 
     # Every step at once in the deterministic environment: labeled nodes, registered and their labels interned, or
-    # (intern=False) their states closed under the axioms and nothing stored.
+    # (insert=False) their states closed under the axioms and nothing stored.
     interned = deterministic.successors(initial_node)
     assert sorted(labeled.node().metric() for labeled in interned) == simple_metrics
-    built = deterministic.successors(initial_node, intern=False)
+    built = deterministic.successors(initial_node, insert=False)
     assert sorted(labeled.node().metric() for labeled in built) == simple_metrics
     assert [str(labeled.node().state()) for labeled in built] == [str(labeled.node().state()) for labeled in interned]
 
@@ -135,7 +135,7 @@ def test_the_three_levels_agree() -> None:
     assert [str(labeled.label()) for labeled in own] == [str(labeled.label()) for labeled in built]
 
     # Where nature acts, without interning: the same outcomes.
-    unstored = general.successors(initial_node, intern=False)
+    unstored = general.successors(initial_node, insert=False)
     assert len(unstored) == len(simple)
 
     # A classical task fits every environment: under an adversary or chance alone, one outcome per transition.

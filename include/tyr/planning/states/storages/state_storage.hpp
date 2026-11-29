@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <fmt/format.h>
 #include <limits>
+#include <optional>
 #include <ranges>
 #include <span>
 #include <string_view>
@@ -110,6 +111,37 @@ concept StateStorageKind = S::state_storage;
 template<typename S>
 using StoragePool = StateComponentRepository<S, StateStoragePolicyTag, true>;
 
+/// The set of a storage context Context that holds the storages S and names each by its handle (type): declared beside
+/// each policy's context and by the policy-wide pools (numeric values, temporal parts). The handle is read from it, not
+/// from the pool, whose own declarations name the key of S while the pool is being defined.
+template<typename S, typename Context>
+struct StorageSet;
+
+/// The task kind of a state's storage S<Kind>.
+template<typename S>
+struct storage_kind_of;
+
+template<template<TaskKind> class S, TaskKind Kind>
+struct storage_kind_of<S<Kind>>
+{
+    using type = Kind;
+};
+
+/// The handle that names a state's storage S in the build's policy: its set's (StorageSet), which its pool names it by.
+template<typename S>
+using StorageHandle = typename StorageSet<S, StateStorageContext<typename storage_kind_of<S>::type, StateStoragePolicyTag, true>>::type::handle_type;
+
+/// A pool's lookup of a builder as find_built gives it: the key of the handle its set found, none where the set found
+/// none (the key of the none handle is none).
+template<typename S, typename Handle>
+[[nodiscard]] std::optional<urd::key<S>> found_key(Handle handle)
+{
+    const auto key = urd::key<S>(handle);
+    if (key.is_none())
+        return std::nullopt;
+    return key;
+}
+
 /// What a lookup of a stored storage hands out (urd::compressed_form): its pool and its key there, by value; its fields
 /// read unpacked, in their built form, as a builder holds them.
 template<typename S, typename Pool>
@@ -138,7 +170,7 @@ template<::tyr::planning::StateStorageKind S>
 struct compressed_form<S>
 {
     using ref = ::tyr::planning::StoredStorage<S, ::tyr::planning::StoragePool<S>>;
-    using key_value = typename ::tyr::planning::StoragePool<S>::Handle;
+    using key_value = ::tyr::planning::StorageHandle<S>;
     static constexpr key_value none = key_value {};
 
     template<auto Member>

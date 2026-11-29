@@ -73,7 +73,7 @@ def label_of(labeled: GroundLabeledNode | LiftedLabeledNode) -> planning.Transit
 class GroundSuccessors:
     """Ground successors composed as a caller does, in the deterministic environment over the services.
 
-    Each successor is looked up, closed under the axioms, checked and interned (find, extend, applicable, intern), its
+    Each successor is looked up, closed under the axioms, checked and interned (find, extend, applicable, insert), its
     label a stored transition.
     """
 
@@ -102,7 +102,7 @@ class GroundSuccessors:
         self.axiom_evaluator.extend(successor)
         if not self.generator.applicable(successor):
             return None
-        return self.repository.intern(successor)
+        return self.repository.insert(successor)
 
     def successor_node(
         self, node: GroundNode, transition: GroundLabel | planning.ground.TransitionLabel
@@ -163,7 +163,7 @@ class GroundSuccessors:
 
         # Labels only: arrange sees every transition's label and has none generated.
         def collect(labels: Sequence[planning.ground.TransitionLabel]) -> list[int]:
-            result.extend(self.repository.intern(label) for label in labels)
+            result.extend(self.repository.insert(label) for label in labels)
             return []
 
         self.environment.for_each_successor(node, lambda _successor: None, action=action, arrange=collect)
@@ -173,7 +173,7 @@ class GroundSuccessors:
 class LiftedSuccessors:
     """Lifted successors composed as a caller does, in the deterministic environment over the services.
 
-    Each successor is looked up, closed under the axioms, checked and interned (find, extend, applicable, intern), its
+    Each successor is looked up, closed under the axioms, checked and interned (find, extend, applicable, insert), its
     label a stored transition.
     """
 
@@ -202,7 +202,7 @@ class LiftedSuccessors:
         self.axiom_evaluator.extend(successor)
         if not self.generator.applicable(successor):
             return None
-        return self.repository.intern(successor)
+        return self.repository.insert(successor)
 
     def successor_node(
         self, node: LiftedNode, transition: LiftedLabel | planning.lifted.TransitionLabel
@@ -263,7 +263,7 @@ class LiftedSuccessors:
 
         # Labels only: arrange sees every transition's label and has none generated.
         def collect(labels: Sequence[planning.lifted.TransitionLabel]) -> list[int]:
-            result.extend(self.repository.intern(label) for label in labels)
+            result.extend(self.repository.insert(label) for label in labels)
             return []
 
         self.environment.for_each_successor(node, lambda _successor: None, action=action, arrange=collect)

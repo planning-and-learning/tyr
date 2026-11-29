@@ -9,12 +9,20 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
 
 namespace tyr::planning
 {
+
+/// Temporal parts, in every storage policy, are stored in the context's TemporalSet.
+template<TaskKind Kind, typename Context>
+struct StorageSet<TemporalStorage<Kind>, Context>
+{
+    using type = typename Context::TemporalSet;
+};
 
 /// Temporal parts, in every storage policy, packed into word sequences in the context's TemporalSet, each stored whole:
 /// a successor's projected network shares nothing to speak of with its parent's.
@@ -59,12 +67,19 @@ public:
     /// Interns a builder (urd's insert_built): its key, and whether it was stored now.
     std::pair<Key, bool> insert_built(const Unpacked& unpacked);
 
+    /// The key of a builder's temporal part, where it is stored; else none: nothing is stored (urd's find_built). Stored
+    /// whole, it is looked up whole: a parent's part is no hint.
+    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked) const;
+
     void unpack(const Handle& packed, Unpacked& unpacked) const;
 
     /// Reads its stored storage of a key into a builder (urd's unpack_built).
     void unpack_built(Key key, Unpacked& unpacked) const { unpack(key.value, unpacked); }
 
 private:
+    /// A builder's temporal part packed into m_words: what insert_built stores and find_built looks up.
+    const urd::Store<urd::sequence<std::uint64_t>>& packed(const Unpacked& unpacked) const;
+
     typename Context::TemporalSet* m_temporals;
     mutable urd::Store<urd::sequence<std::uint64_t>> m_words;
 };

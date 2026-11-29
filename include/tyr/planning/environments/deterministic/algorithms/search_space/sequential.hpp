@@ -78,7 +78,7 @@ extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeRecordL
                                            axiom_evaluator.extend(successor);
                                            if (!successor_generator.applicable(successor))
                                                return true;
-                                           auto labeled = state_repository.intern(successor);
+                                           auto labeled = state_repository.insert(successor);
                                            auto& node = urd::built(labeled.node);
                                            node.metric = compute_successor_g_value(cur_view.metric(), node.metric, action_cost_mode);
                                            if (!urd::EqualTo<> {}(urd::resolve(node, std::as_const(state_repository)).pack(), node_trajectory[i]))

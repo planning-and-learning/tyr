@@ -1,4 +1,4 @@
 (define (domain strict_duration_greater) (:requirements :strips :durative-actions :duration-inequalities)
-  (:predicates (done))
+  (:predicates (idle) (done))
   (:durative-action go :parameters () :duration (> ?duration 5)
-    :condition () :effect (at end (done))))
+    :condition (at start (idle)) :effect (and (at start (not (idle))) (at end (done)))))

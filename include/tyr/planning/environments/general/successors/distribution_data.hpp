@@ -15,8 +15,8 @@
 
 namespace urd
 {
-/// The outcomes chance draws from, their probabilities summing to 1: one distribution an adversary may pick, which only
-/// the general environment has. Stored in the state repository, each once; its outcomes there too (their indices).
+/// One distribution over a transition's outcomes, each with its probability, summing to 1: the general environment
+/// lists all of a transition's distributions (only it has them). Stored in the state repository, each once; its outcomes there too (their indices).
 template<::tyr::TaskKind Kind>
 struct data<::tyr::planning::Distribution<Kind>>
 {

@@ -4,6 +4,10 @@
 #include "tyr/planning/states/storages/policies/lifted/vectors.hpp"
 
 #include "tyr/planning/states/state_data.hpp"
+#include "tyr/planning/states/storages/atom_storage_builder.hpp"
+#include "tyr/planning/states/storages/atom_storage_data.hpp"
+#include "tyr/planning/states/storages/fact_storage_data.hpp"
+#include "tyr/planning/states/storages/lifted/fact_storage_builder.hpp"
 #include "tyr/planning/states/successor_hint.hpp"
 
 #include <bit>
@@ -45,13 +49,13 @@ auto BitPositionsRepository<U, Context>::find(const urd::data<U>& record) const 
 }
 
 template<typename U, typename Context>
-auto BitPositionsRepository<U, Context>::insert_built(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) -> std::pair<Key, bool>
+bool BitPositionsRepository<U, Context>::writes_to_parent(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) const
 {
     // A write cannot grow or shrink a stored row, so only rows with as many true positions as the parent go in as writes.
     const auto parent = hint.template parent_key<U>().value;
     const auto& bits = unpacked.indices;
     if (bits.size() != m_uint_vectors->row_size(parent))
-        return insert_built(unpacked);
+        return false;
 
     m_parent.resize(m_uint_vectors->row_size(parent));
     m_uint_vectors->copy(parent, m_parent);
@@ -64,9 +68,31 @@ auto BitPositionsRepository<U, Context>::insert_built(const Unpacked& unpacked, 
             m_writes.push_back(urd::Write<ygg::uint_t> { position, i });
         ++position;
     }
+    return true;
+}
 
-    const auto [handle, inserted] = m_uint_vectors->insert(parent, m_writes);
+template<typename U, typename Context>
+auto BitPositionsRepository<U, Context>::insert_built(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) -> std::pair<Key, bool>
+{
+    if (!writes_to_parent(unpacked, hint))
+        return insert_built(unpacked);
+    const auto [handle, inserted] = m_uint_vectors->insert(hint.template parent_key<U>().value, m_writes);
     return { Key(handle), inserted };
+}
+
+template<typename U, typename Context>
+auto BitPositionsRepository<U, Context>::find_built(const Unpacked& unpacked) const -> std::optional<Key>
+{
+    positions(unpacked.indices.significant_words(), m_buffer);
+    return found_key<U>(m_uint_vectors->find(m_buffer));
+}
+
+template<typename U, typename Context>
+auto BitPositionsRepository<U, Context>::find_built(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) const -> std::optional<Key>
+{
+    if (!writes_to_parent(unpacked, hint))
+        return find_built(unpacked);
+    return found_key<U>(m_uint_vectors->find(hint.template parent_key<U>().value, m_writes));
 }
 
 template<typename U, typename Context>

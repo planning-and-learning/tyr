@@ -80,12 +80,22 @@ bool register_successor_state(SuccessorGenerator<Kind>& successor_generator,
                               const StateBuilderView<Kind>& parent,
                               const StateDelta& delta)
 {
-    if (::tyr::planning::find_state(repository, state, parent, delta))
+    // Looked up and registered as its changes to its parent where the parent's storage is the repository's.
+    const auto hint = SuccessorHint<Kind>::of(parent, delta, repository);
+    if (hint.has_value())
+    {
+        if (repository.find(state, repository.builders(), *hint).has_value())
+            return true;
+    }
+    else if (repository.find(state, repository.builders()).has_value())
         return true;
     axiom_evaluator.extend(state, repository);
     if (successor_generator.features().temporal && !successor_generator.applicable(StateBuilderView<Kind>(&state, &repository)))
         return false;
-    ::tyr::planning::intern(repository, state, parent, delta);
+    if (hint.has_value())
+        repository.insert(state, repository.builders(), *hint);
+    else
+        repository.insert(state, repository.builders());
     return true;
 }
 
@@ -402,7 +412,7 @@ private:
                 if (is_stale(worker.search_node(entry.state).status))
                     return;
 
-                auto state = evaluate_unlocked([&] { return ::tyr::planning::registered_state(*worker.state_repository, entry.state); });
+                auto state = evaluate_unlocked([&] { return worker.state_repository->registered_state(entry.state); });
                 // Incoming successors can relax this node while its immutable state is being decoded.
                 auto& search_node = worker.search_node(entry.state);
                 if (!m_execution.running() || is_stale(search_node.status))

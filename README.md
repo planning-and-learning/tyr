@@ -68,12 +68,13 @@ objects it was built from.
 - `deterministic`: nothing; a task without `oneof` and probabilistic effects, temporal ones included. Each successor is
   a labeled node, its label a transition (an action applied or started, a durative action ended, the next timed initial
   literals).
-- `nondeterministic`: an adversary picks one of a transition's outcomes (`oneof`).
-- `probabilistic`: chance draws one (probabilistic effects).
-- `general`: an adversary picks a distribution, chance draws from it (both, in any nesting).
+- `nondeterministic`: a transition has several outcomes, all listed, without probabilities (`oneof`).
+- `probabilistic`: all of a transition's outcomes listed, each with its probability (probabilistic effects).
+- `general`: all of a transition's distributions over outcomes listed, each with all its outcomes and their
+  probabilities (both, in any nesting).
 
 One call gives a node's successors, their states closed under the axioms. With interning (the default) the states are
-registered in the state repository and the labels interned; with `intern=False` nothing is stored.
+registered in the state repository and the labels interned; with `insert=False` nothing is stored.
 
 ```py
 # A task without oneof and probabilistic effects fits all four.
@@ -86,7 +87,7 @@ for labeled_node in deterministic.successors(initial_node):
     label, node = labeled_node.label(), labeled_node.node()
 
 # Without interning: the states are builders of their own.
-for labeled_node in deterministic.successors(initial_node, intern=False):
+for labeled_node in deterministic.successors(initial_node, insert=False):
     label, node = labeled_node.label(), labeled_node.node()
 
 for successor in general.successors(initial_node):
@@ -101,10 +102,10 @@ The steps apart, for implementing an algorithm. `for_each_successor` generates: 
 states not yet closed under the axioms, its label its transition (borrowed during the call); a deterministic
 successor knows its parent and its changes to it. The steps are the same in every environment and belong to the objects
 that do them: the state repository looks a successor's states up (`find`: a state found registered gets its index and
-derived atoms) and stores the successor (`intern`: its states and its label), the axiom evaluator closes its states
+derived atoms) and stores the successor (`insert`: its states and its label), the axiom evaluator closes its states
 under the axioms (`extend`, those not found), the successor generator says whether it can happen (`applicable`: in a
 temporal task an over-all condition can fail on a closed state, and where nature acts the failed outcomes are dropped;
-otherwise it always can). `intern` raises on a successor not closed under the axioms. A callback that returns nothing
+otherwise it always can). `insert` raises on a successor not closed under the axioms. A callback that returns nothing
 continues; one that returns `False` stops.
 
 ```py
@@ -115,7 +116,7 @@ def visit_interned(successor: lifted.deterministic.SuccessorBuilder) -> None:
     state_repository.find(successor)  # the lookup
     axiom_evaluator.extend(successor)  # the axiom step, unless found
     if successor_generator.applicable(successor):
-        labeled_nodes.append(state_repository.intern(successor))  # a labeled node: its node and its label
+        labeled_nodes.append(state_repository.insert(successor))  # a labeled node: its node and its label
 
 
 deterministic.for_each_successor(initial_node, visit_interned)
@@ -141,7 +142,7 @@ def visit_outcomes(successor: lifted.nondeterministic.SuccessorBuilder) -> None:
     state_repository.find(successor)
     axiom_evaluator.extend(successor)
     if successor_generator.applicable(successor):
-        interned.append(state_repository.intern(successor))  # its outcomes and its label
+        interned.append(state_repository.insert(successor))  # its outcomes and its label
 
 
 nondeterministic.for_each_successor(initial_node, visit_outcomes)
@@ -188,7 +189,7 @@ for (const auto& labeled_node : deterministic.successors(root))
 }
 
 // Without interning: the states are builders of their own.
-for (const auto& labeled_node : deterministic.successors(root, /* intern = */ false))
+for (const auto& labeled_node : deterministic.successors(root, /* insert = */ false))
 {
     const auto label = labeled_node.label();
     const auto node = labeled_node.node();
@@ -213,7 +214,7 @@ deterministic.for_each_successor(root,
                                      state_repository->find(successor);   // the lookup
                                      axiom_evaluator->extend(successor);  // the axiom step, unless found
                                      if (successor_generator->applicable(successor))
-                                         labeled_nodes.push_back(state_repository->intern(successor));  // a labeled node: its node and its label
+                                         labeled_nodes.push_back(state_repository->insert(successor));  // a labeled node: its node and its label
                                  });
 
 auto own_labeled_nodes = std::vector<LabeledNodeBuilder<Kind>> {};
@@ -235,7 +236,7 @@ nondeterministic.for_each_successor(root,
                                         state_repository->find(successor);
                                         axiom_evaluator->extend(successor);
                                         if (successor_generator->applicable(successor))
-                                            interned.push_back(state_repository->intern(successor));  // its outcomes and its label
+                                            interned.push_back(state_repository->insert(successor));  // its outcomes and its label
                                     });
 ```
 

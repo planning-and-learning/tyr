@@ -31,6 +31,7 @@
 #include "tyr/planning/heuristics/rpg_ff.hpp"
 #include "tyr/planning/heuristics/rpg_max.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/states/storages/temporal_network.hpp"
 #include "tyr/planning/strategies/goal.hpp"
 #include "tyr/planning/strategies/pruning.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
@@ -49,6 +50,7 @@
 #include <optional>
 #include <semaphore>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <thread>
 #include <urd/repr/sequences/sequence.hpp>
@@ -728,8 +730,7 @@ void expect_parallel_goal_workers_receive_caller_seed(const tyr::planning::TaskP
         auto caller = make_search_context(task, concurrent);
         auto foreign = make_search_context(task);
         const auto foreign_start = tyr::tests::owned_initial_node(*foreign.repository, *foreign.axiom_evaluator);
-        const auto normalized_start =
-            ::tyr::planning::share(*caller.repository, tyr::planning::intern(*caller.repository, tyr::tests::built_state(foreign_start)));
+        const auto normalized_start = caller.repository->share(caller.repository->insert(tyr::tests::built_state(foreign_start)));
         ASSERT_NE(normalized_start.pack(), tyr::tests::built_state(foreign_start).pack());
 
         auto goal_strategy = std::make_shared<SeedRecordingGoalStrategy<Kind>>(*task, normalized_start.pack());
@@ -810,7 +811,7 @@ void expect_foreign_start_handling(const tyr::planning::TaskPtr<Kind>& task, con
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
     auto options = tyr::planning::astar_eager::Options<Kind> {};
     const auto foreign_start = tyr::tests::owned_initial_node(*foreign.repository, *foreign.axiom_evaluator);
-    EXPECT_THROW(tyr::planning::intern(*caller.repository, tyr::tests::built_state(foreign_start)), std::invalid_argument);
+    EXPECT_THROW(caller.repository->insert(tyr::tests::built_state(foreign_start)), std::invalid_argument);
     EXPECT_THROW(tyr::tests::owned_initial_node(*foreign.repository, *caller.axiom_evaluator), std::invalid_argument);
     EXPECT_THROW(tyr::tests::get_applicable_action_bindings(*caller.successor_generator, foreign_start, {}), std::invalid_argument);
     options.start_node = tyr::tests::packed<Kind>(foreign_start);
@@ -1534,7 +1535,7 @@ void expect_plan_replays(const SearchContext<Kind>& context, const tyr::planning
         repository.find(successor);
         context.axiom_evaluator->extend(successor);
         ASSERT_TRUE(context.successor_generator->applicable(successor));
-        const auto reached = repository.intern(successor);
+        const auto reached = repository.insert(successor);
         EXPECT_EQ(urd::built(urd::built(reached.node).state).index, tyr::tests::built_state(labeled_node.node()).pack().index());
         node = tyr::tests::packed<Kind>(labeled_node.node());
     }
@@ -1618,6 +1619,39 @@ TEST(TyrPlanningSearchEngineTest, SearchesTemporalTasks)
     const auto tasks = parse_temporal_tasks();
     expect_temporal_search(tasks.ground);
     expect_temporal_search(tasks.lifted);
+}
+
+/// A* with the blind heuristic solves `task`, its plan replays, and its cost (its makespan under (minimize (total-time)))
+/// is `makespan`.
+template<TaskKind Kind>
+void expect_solved_with_makespan(const tyr::planning::TaskPtr<Kind>& task, double makespan)
+{
+    auto context = make_search_context(task);
+    auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
+    auto options = tyr::planning::astar_eager::Options<Kind> {};
+    options.search_budget.max_num_states = 1000;  // a few states each: a regression fails instead of searching on
+    const auto result = tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, options);
+    ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
+    ASSERT_TRUE(result.plan.has_value());
+    EXPECT_NEAR(result.plan.value().cost(), makespan, 1e-9);
+    expect_plan_replays(context, result.plan.value());
+}
+
+/// Strict duration bounds (< and >, and != split into both by loki): each task is solved, its plan replays, and its
+/// makespan lies strictly inside the open bounds (a strict lower bound passed by epsilon).
+TEST(TyrPlanningSearchEngineTest, SolvesTasksWithStrictDurationBounds)
+{
+    const auto fixture_root = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/tasks/strict_duration";
+    for (const auto& [name, makespan] : { std::pair<std::string, double> { "greater", 5 + tyr::planning::TemporalNetwork::epsilon },
+                                          std::pair<std::string, double> { "less", 2 },
+                                          std::pair<std::string, double> { "not_equal", 3 + tyr::planning::TemporalNetwork::epsilon } })
+    {
+        SCOPED_TRACE(name);
+        const auto tasks = make_task_pair(tyr::planning::Task<LiftedTag>::create(
+            make_test_parser(fixture_root / ("domain_" + name + ".pddl")).parse_task(fixture_root / (name + "-1.pddl"))));
+        expect_solved_with_makespan(tasks.ground, makespan);
+        expect_solved_with_makespan(tasks.lifted, makespan);
+    }
 }
 
 /// The deterministic environment is not made for a task with oneof effects.

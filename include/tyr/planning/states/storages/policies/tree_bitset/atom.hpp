@@ -10,6 +10,7 @@
 #include "tyr/planning/states/storages/policies/tree_bitset/context.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
 
+#include <optional>
 #include <span>
 #include <urd/elements/flat.hpp>
 #include <urd/repr/pools/tree_bitset.hpp>
@@ -75,18 +76,30 @@ public:
     /// changed blocks are found by comparing both rows' words.
     std::pair<Key, bool> insert_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint);
 
+    /// The key of a builder's derived atoms, where they are stored; else none: nothing is stored (urd's find_built).
+    /// Its tree looked up bottom-up.
+    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked) const;
+
+    /// Likewise, the atoms looked up as the blocks in which they differ from its parent's (the hint), as insert_built
+    /// would store them: the parent's unchanged subtrees kept, only the paths to changed blocks looked up.
+    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const;
+
     void unpack(const Handle& packed, Unpacked& unpacked) const;
 
     /// Reads its stored storage of a key into a builder (urd's unpack_built).
     void unpack_built(Key key, Unpacked& unpacked) const { unpack(key.value, unpacked); }
 
 private:
+    /// One flip per block in which the builder's atoms differ from its parent's (the hint), by increasing position,
+    /// into m_flips: what insert_built and find_built with a hint share.
+    void flips_to_parent(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const;
+
     Context* m_context;
 
     /// A record's bits, as the dense set its pool takes (its buffer kept: the generic insert's only copy).
     StateBits m_bits;
 
-    urd::Store<urd::sequence<tree_bitset::Flip>> m_flips;
+    mutable urd::Store<urd::sequence<tree_bitset::Flip>> m_flips;
 };
 
 }

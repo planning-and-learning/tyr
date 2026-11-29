@@ -126,29 +126,29 @@ TEST(TyrFormalismDatalogGroundProgram, RemovesStaticallyInapplicableRules)
     auto filtered = std::optional<tyr::formalism::ProgramView<::tyr::GroundTag>> {};
     auto retained_predicate_source_index = static_cast<ygg::uint_t>(0);
     {
-        const auto intern = [&](auto data) { return source.insert(data).first; };
+        const auto insert = [&](auto data) { return source.insert(data).first; };
         const auto predicate = [&]<tyr::formalism::FactKind T>(const char* name)
-        { return intern(urd::data<tyr::formalism::Predicate<T>> { std::string(name), 0 }); };
+        { return insert(urd::data<tyr::formalism::Predicate<T>> { std::string(name), 0 }); };
         const auto function = [&]<tyr::formalism::FactKind T>(const char* name)
-        { return intern(urd::data<tyr::formalism::Function<T>> { std::string(name), 0 }); };
+        { return insert(urd::data<tyr::formalism::Function<T>> { std::string(name), 0 }); };
         const auto ground_atom = [&]<tyr::formalism::FactKind T>(tyr::formalism::PredicateView<T> predicate_)
         {
             auto binding = urd::data<ygg::Row<tyr::formalism::Predicate<T>>> {};
             binding.relation = predicate_.index();
-            const auto binding_view = intern(std::move(binding));
-            return intern(urd::data<tyr::formalism::Atom<::tyr::GroundTag, T>> { binding_view.index() });
+            const auto binding_view = insert(std::move(binding));
+            return insert(urd::data<tyr::formalism::Atom<::tyr::GroundTag, T>> { binding_view.index() });
         };
         const auto ground_fterm = [&]<tyr::formalism::FactKind T>(tyr::formalism::FunctionView<T> function_)
         {
             auto binding = urd::data<ygg::Row<tyr::formalism::Function<T>>> {};
             binding.relation = function_.index();
-            const auto binding_view = intern(std::move(binding));
-            return intern(urd::data<tyr::formalism::FunctionTerm<::tyr::GroundTag, T>> { binding_view.index() });
+            const auto binding_view = insert(std::move(binding));
+            return insert(urd::data<tyr::formalism::FunctionTerm<::tyr::GroundTag, T>> { binding_view.index() });
         };
         const auto static_literal = [&](tyr::formalism::AtomView<::tyr::GroundTag, tyr::formalism::StaticTag> atom, bool polarity)
-        { return intern(urd::data<tyr::formalism::Literal<::tyr::GroundTag, tyr::formalism::StaticTag>> { atom.index(), polarity }); };
+        { return insert(urd::data<tyr::formalism::Literal<::tyr::GroundTag, tyr::formalism::StaticTag>> { atom.index(), polarity }); };
         const auto fluent_literal = [&](tyr::formalism::AtomView<::tyr::GroundTag, tyr::formalism::FluentTag> atom, bool polarity)
-        { return intern(urd::data<tyr::formalism::Literal<::tyr::GroundTag, tyr::formalism::FluentTag>> { atom.index(), polarity }); };
+        { return insert(urd::data<tyr::formalism::Literal<::tyr::GroundTag, tyr::formalism::FluentTag>> { atom.index(), polarity }); };
         const auto condition = [&](std::initializer_list<tyr::formalism::LiteralView<::tyr::GroundTag, tyr::formalism::StaticTag>> static_literals,
                                    std::initializer_list<tyr::formalism::LiteralView<::tyr::GroundTag, tyr::formalism::FluentTag>> fluent_literals = {})
         {
@@ -157,7 +157,7 @@ TEST(TyrFormalismDatalogGroundProgram, RemovesStaticallyInapplicableRules)
                 data.static_literals.push_back(value.index());
             for (const auto value : fluent_literals)
                 data.fluent_literals.push_back(value.index());
-            return intern(std::move(data));
+            return insert(std::move(data));
         };
         const auto predicate_rule =
             [&](tyr::formalism::RuleBodyView<::tyr::GroundTag> body, tyr::formalism::AtomView<::tyr::GroundTag, tyr::formalism::FluentTag> head)
@@ -165,9 +165,9 @@ TEST(TyrFormalismDatalogGroundProgram, RemovesStaticallyInapplicableRules)
             auto rule_data = urd::data<tyr::formalism::Rule<::tyr::GroundTag>> {};
             rule_data.body = body.index();
             rule_data.fluent_heads.push_back(head.index());
-            return intern(std::move(rule_data));
+            return insert(std::move(rule_data));
         };
-        const auto object = intern(urd::data<tyr::formalism::Object> { std::string("source-object") });
+        const auto object = insert(urd::data<tyr::formalism::Object> { std::string("source-object") });
         const auto present = ground_atom(predicate.template operator()<tyr::formalism::StaticTag>("present"));
         const auto absent = ground_atom(predicate.template operator()<tyr::formalism::StaticTag>("absent"));
         const auto retained_atom = ground_atom(predicate.template operator()<tyr::formalism::FluentTag>("retained-predicate"));
@@ -182,9 +182,9 @@ TEST(TyrFormalismDatalogGroundProgram, RemovesStaticallyInapplicableRules)
         retained_predicate_source_index = static_cast<ygg::uint_t>(retained_predicate_rule.index().value);
         const auto goal = condition({}, { fluent_literal(retained_atom, true) });
         const auto static_value =
-            intern(urd::data<tyr::formalism::FunctionTermValue<::tyr::GroundTag, tyr::formalism::StaticTag>> { static_term.index(), 2.0 });
+            insert(urd::data<tyr::formalism::FunctionTermValue<::tyr::GroundTag, tyr::formalism::StaticTag>> { static_term.index(), 2.0 });
         const auto fluent_value =
-            intern(urd::data<tyr::formalism::FunctionTermValue<::tyr::GroundTag, tyr::formalism::FluentTag>> { retained_term.index(), 3.0 });
+            insert(urd::data<tyr::formalism::FunctionTermValue<::tyr::GroundTag, tyr::formalism::FluentTag>> { retained_term.index(), 3.0 });
 
         auto program_data = urd::data<tyr::formalism::Program<::tyr::GroundTag>> {};
         program_data.static_predicates = { present.predicate().index(), absent.predicate().index() };
@@ -198,7 +198,7 @@ TEST(TyrFormalismDatalogGroundProgram, RemovesStaticallyInapplicableRules)
         program_data.fluent_fterm_values = { fluent_value.index() };
         program_data.goal = goal.index();
         program_data.rules = { removed_predicate_rule.index(), retained_predicate_rule.index() };
-        const auto source_program = intern(std::move(program_data));
+        const auto source_program = insert(std::move(program_data));
         destination.emplace(&source);
         filtered = tyr::datalog::remove_statically_inapplicable_rules(source_program, *destination);
     }

@@ -123,16 +123,41 @@ auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::find(c
 }
 
 template<TaskKind Kind, bool ThreadSafe>
-auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::insert_built(const Unpacked& /*unpacked*/, const SuccessorHint<Kind>& hint)
-    -> std::pair<Key, bool>
+void StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::flips_to_parent(const SuccessorHint<Kind>& hint) const
 {
     m_flips.clear();
     for (const auto& change : hint.delta->fluents)
         append_flips(m_context->layout, change, m_flips);
     normalize_flips(m_flips);
+}
 
+template<TaskKind Kind, bool ThreadSafe>
+auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::insert_built(const Unpacked& /*unpacked*/, const SuccessorHint<Kind>& hint)
+    -> std::pair<Key, bool>
+{
+    flips_to_parent(hint);
     const auto [handle, inserted] = m_context->bitsets.insert_flips(hint.template parent_key<FactStorage<Kind>>().value, m_flips);
     return { Key(handle), inserted };
+}
+
+template<TaskKind Kind, bool ThreadSafe>
+auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::find_built(const Unpacked& unpacked) const -> std::optional<Key>
+{
+    if constexpr (std::same_as<Kind, GroundTag>)
+    {
+        pack_facts(m_context->layout, std::span<const ygg::uint_t>(unpacked.values), m_blocks);
+        return found_key<FactStorage<Kind>>(m_context->bitsets.find_blocks(m_blocks));
+    }
+    else
+        return found_key<FactStorage<Kind>>(m_context->bitsets.find(unpacked.indices));
+}
+
+template<TaskKind Kind, bool ThreadSafe>
+auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::find_built(const Unpacked& /*unpacked*/, const SuccessorHint<Kind>& hint) const
+    -> std::optional<Key>
+{
+    flips_to_parent(hint);
+    return found_key<FactStorage<Kind>>(m_context->bitsets.find_flips(hint.template parent_key<FactStorage<Kind>>().value, m_flips));
 }
 
 template<TaskKind Kind, bool ThreadSafe>

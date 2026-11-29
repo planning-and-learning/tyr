@@ -977,8 +977,7 @@ TEST(TyrPlanningSerialized, DetectsCycleUsingCanonicalSubplanStateIdentity)
     const auto foreign_start = tyr::tests::owned_initial_node(*foreign.state_repository, *foreign.axiom_evaluator);
     ASSERT_EQ(tyr::tests::built_state(foreign_start).pack().index(), tyr::tests::built_state(initial_node).pack().index());
     ASSERT_NE(&foreign_start.context(), &initial_node.context());
-    const auto foreign_successor_state =
-        ::tyr::planning::share(*foreign.state_repository, tyr::planning::intern(*foreign.state_repository, tyr::tests::built_state(successor.node())));
+    const auto foreign_successor_state = foreign.state_repository->share(foreign.state_repository->insert(tyr::tests::built_state(successor.node())));
     ASSERT_NE(&foreign_successor_state.context(), &successor.node().context());
 
     const auto first_goal = tyr::tests::node_of_state<GroundTag>(foreign_successor_state, 1);
