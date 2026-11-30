@@ -56,7 +56,7 @@ struct Clock
                 return Place::ABOVE;
             return Place::INSIDE;
         }
-        const auto anchor = anchors->at(window.anchor);
+        const auto anchor = anchors->at(window.anchor.value);
         // t_now - t_anchor ≥ lower ⇔ t_anchor - t_now ≤ -lower.
         if (!holds(now, anchor, TemporalBound { -window.lower, window.lower_strict }))
             return Place::BELOW;
@@ -72,7 +72,7 @@ struct Clock
             return false;
         if (!temporal)
             return window.upper < 0 || (window.upper == 0 && window.upper_strict);
-        const auto anchor = anchors->at(window.anchor);
+        const auto anchor = anchors->at(window.anchor.value);
         return anchor != now && !TemporalBound::tighter(TemporalBound { -window.upper, !window.upper_strict }, network->distance(now, anchor));
     }
 
@@ -81,13 +81,15 @@ struct Clock
     /// otherwise.
     [[nodiscard]] Window anchored(Window window) const
     {
-        window.anchor = 1;
+        window.anchor = instance_anchor;
         if (!temporal || window.untimed())
             return window;
-        while (window.anchor < anchors->size() && (*anchors)[window.anchor] != now)
-            ++window.anchor;
-        if (window.anchor == anchors->size())
+        auto number = window.anchor.value;
+        while (number < anchors->size() && (*anchors)[number] != now)
+            ++number;
+        if (number == anchors->size())
             anchors->push_back(now);
+        window.anchor = Anchor(number);
         return window;
     }
 

@@ -36,7 +36,7 @@ struct Rule;
 class Step
 {
 public:
-    Step(const Shared& shared, MonitorProgram::Impl& impl, Clock& clock, List& anchors, std::uint32_t width, LeafValue leaf) :
+    Step(const Shared& shared, MonitorProgram::Impl& impl, Clock& clock, Anchors& anchors, std::uint32_t width, LeafValue leaf) :
         m_shared(&shared),
         m_impl(&impl),
         m_clock(&clock),
@@ -49,7 +49,7 @@ public:
     [[nodiscard]] Term top() const noexcept { return Term { m_shared->top, 0, 0 }; }
     [[nodiscard]] Term bottom() const noexcept { return Term { m_shared->bottom, 0, 0 }; }
     [[nodiscard]] bool final() const noexcept { return m_final; }
-    [[nodiscard]] std::span<const std::uint32_t> anchors(const Term& term) const { return std::span<const std::uint32_t>(*m_anchors).subspan(term.first, term.count); }
+    [[nodiscard]] std::span<const Anchor> anchors(const Term& term) const { return std::span<const Anchor>(*m_anchors).subspan(term.first, term.count); }
 
     /// Whether two terms are the same formula with the same anchors.
     [[nodiscard]] bool same(const Term& lhs, const Term& rhs) const
@@ -62,7 +62,7 @@ public:
     { return std::visit([](const auto& record) { return Formula(record.index()); }, view); }
 
     /// A formula with `anchors` (copied into the step's).
-    Term term(const Formula& formula, std::span<const std::uint32_t> anchors)
+    Term term(const Formula& formula, std::span<const Anchor> anchors)
     {
         const auto first = static_cast<std::uint32_t>(m_anchors->size());
         m_anchors->insert(m_anchors->end(), anchors.begin(), anchors.end());
@@ -155,7 +155,7 @@ public:
         const auto anchor = own_anchor<f::UnaryConstraint<O>>(cursor);
         const auto operand = advance(view.operand(), cursor);
         if constexpr (std::same_as<O, f::AlwaysTag> || std::same_as<O, f::SometimeTag>)
-            return timed<eventually_v<O>>(Window {}, constant(eventually_v<O>), operand, [&](const Window&) { return node<f::UnaryConstraint<O>>(0, { operand.kept }, operand.kept.formula); });
+            return timed<eventually_v<O>>(Window {}, constant(eventually_v<O>), operand, [&](const Window&) { return node<f::UnaryConstraint<O>>(written_anchor, { operand.kept }, operand.kept.formula); });
         else
             return Rule<O>::advance(*this, anchor, operand);
     }
@@ -179,7 +179,7 @@ public:
                                       [&](const Window& over)
                                       {
                                           if (!eventually_v<O> && over.untimed())
-                                              return node<f::UnaryConstraint<f::AlwaysTag>>(0, { operand.kept }, operand.kept.formula);
+                                              return node<f::UnaryConstraint<f::AlwaysTag>>(written_anchor, { operand.kept }, operand.kept.formula);
                                           return node<f::BoundedConstraint<O>>(over.anchor, { operand.kept }, eventually_v<O> ? over.upper : over.lower, operand.kept.formula);
                                       });
     }
@@ -241,7 +241,7 @@ public:
                 return right.kept;
             return make(over);
         };
-        const auto live = window.anchor == 0 && m_clock->temporal && !window.untimed() ? m_clock->anchored(window) : window;
+        const auto live = window.anchor == written_anchor && m_clock->temporal && !window.untimed() ? m_clock->anchored(window) : window;
         const auto place = m_clock->place(live);
         const auto continued = m_clock->next(live);
         const auto rest = place == Place::ABOVE || m_clock->past(continued) || m_final ? identity : instance(continued);
@@ -257,7 +257,7 @@ public:
     Advanced past(const Window& window, const Advanced& left, const Advanced& right, Make make)
     {
         const auto identity = Exists ? bottom() : top();
-        if (window.anchor == 0)
+        if (window.anchor == written_anchor)
         {
             const auto entry = m_clock->anchored(window);
             const auto here = m_clock->place(entry) == Place::INSIDE ? right.now : identity;
@@ -285,7 +285,7 @@ public:
 
     /// A term of the record of R made of `args`: its own anchor `anchor` where it has one, then its operands' anchors.
     template<typename R, typename... Args>
-    Term node(std::uint32_t anchor, std::initializer_list<Term> operands, const Args&... args)
+    Term node(Anchor anchor, std::initializer_list<Term> operands, const Args&... args)
     {
         const auto formula = make<R>(args...);
         const auto first = static_cast<std::uint32_t>(m_anchors->size());
@@ -441,20 +441,20 @@ public:
     }
 
 private:
-    /// The anchor of a record of R (one it has: AnchoredRecord), read at `cursor`; 0 otherwise.
+    /// The anchor of a record of R (one it has: AnchoredRecord), read at `cursor`; written_anchor otherwise.
     template<typename R>
-    std::uint32_t own_anchor(std::uint32_t& cursor) const
+    Anchor own_anchor(std::uint32_t& cursor) const
     {
         if constexpr (AnchoredRecord<R>)
             return (*m_anchors)[cursor++];
         else
-            return 0;
+            return written_anchor;
     }
 
     const Shared* m_shared;
     MonitorProgram::Impl* m_impl;
     Clock* m_clock;
-    List* m_anchors;
+    Anchors* m_anchors;
     std::uint32_t m_width;
     LeafValue m_leaf;
     bool m_final = false;
@@ -468,7 +468,7 @@ private:
 template<>
 struct Rule<f::NotTag>
 {
-    static Advanced advance(Step& step, std::uint32_t /*anchor*/, const Advanced& operand)
+    static Advanced advance(Step& step, Anchor /*anchor*/, const Advanced& operand)
     { return { step.negation(operand.now), step.negation(operand.kept) }; }
 };
 
@@ -476,10 +476,10 @@ struct Rule<f::NotTag>
 template<>
 struct Rule<f::AtEndTag>
 {
-    static Advanced advance(Step& step, std::uint32_t /*anchor*/, const Advanced& operand)
+    static Advanced advance(Step& step, Anchor /*anchor*/, const Advanced& operand)
     {
         const auto decided = operand.kept.formula == step.top().formula || operand.kept.formula == step.bottom().formula;
-        const auto kept = decided ? operand.kept : step.node<f::UnaryConstraint<f::AtEndTag>>(0, { operand.kept }, operand.kept.formula);
+        const auto kept = decided ? operand.kept : step.node<f::UnaryConstraint<f::AtEndTag>>(written_anchor, { operand.kept }, operand.kept.formula);
         return { step.final() ? operand.now : kept, kept };
     }
 };
@@ -489,16 +489,16 @@ struct Rule<f::AtEndTag>
 template<>
 struct Rule<f::AtMostOnceTag>
 {
-    static Advanced advance(Step& step, std::uint32_t anchor, const Advanced& operand)
+    static Advanced advance(Step& step, Anchor anchor, const Advanced& operand)
     {
         using AtMostOnce = f::UnaryConstraint<f::AtMostOnceTag>;
         const auto kept = step.node<AtMostOnce>(anchor, { operand.kept }, operand.kept.formula);
         if (step.final())
             return { step.top(), kept };
-        const auto during = step.node<AtMostOnce>(1, { operand.kept }, operand.kept.formula);
+        const auto during = step.node<AtMostOnce>(instance_anchor, { operand.kept }, operand.kept.formula);
         const auto never = step.negation(operand.kept);
-        const auto other = anchor == 0 ? step.node<AtMostOnce>(0, { operand.kept }, operand.kept.formula) :
-                                         step.node<f::UnaryConstraint<f::AlwaysTag>>(0, { never }, never.formula);
+        const auto other = anchor == written_anchor ? step.node<AtMostOnce>(written_anchor, { operand.kept }, operand.kept.formula) :
+                                         step.node<f::UnaryConstraint<f::AlwaysTag>>(written_anchor, { never }, never.formula);
         return { step.junction<true>({ step.junction<false>({ operand.now, during }), step.junction<false>({ step.negation(operand.now), other }) }), kept };
     }
 };
@@ -507,10 +507,10 @@ struct Rule<f::AtMostOnceTag>
 template<typename O, bool Weak>
 struct NextRule
 {
-    static Advanced advance(Step& step, std::uint32_t /*anchor*/, const Advanced& operand)
+    static Advanced advance(Step& step, Anchor /*anchor*/, const Advanced& operand)
     {
         const auto decided = Weak ? step.top() : step.bottom();
-        const auto kept = operand.kept.formula == decided.formula ? decided : step.node<f::UnaryConstraint<O>>(0, { operand.kept }, operand.kept.formula);
+        const auto kept = operand.kept.formula == decided.formula ? decided : step.node<f::UnaryConstraint<O>>(written_anchor, { operand.kept }, operand.kept.formula);
         return { step.final() ? decided : operand.kept, kept };
     }
 };
@@ -530,13 +530,13 @@ struct Rule<f::WeakNextTag> : NextRule<f::WeakNextTag, true>
 template<typename O, bool Weak>
 struct YesterdayRule
 {
-    static Advanced advance(Step& step, std::uint32_t anchor, const Advanced& operand)
+    static Advanced advance(Step& step, Anchor anchor, const Advanced& operand)
     {
         const auto identity = Weak ? step.top() : step.bottom();
-        if (anchor != 0)
+        if (anchor != written_anchor)
             return { operand.now, identity };
-        const auto entry = operand.now.formula == identity.formula ? identity : step.node<f::UnaryConstraint<O>>(1, { operand.now }, operand.now.formula);
-        return { identity, step.junction<!Weak>({ step.node<f::UnaryConstraint<O>>(0, { operand.kept }, operand.kept.formula), entry }) };
+        const auto entry = operand.now.formula == identity.formula ? identity : step.node<f::UnaryConstraint<O>>(instance_anchor, { operand.now }, operand.now.formula);
+        return { identity, step.junction<!Weak>({ step.node<f::UnaryConstraint<O>>(written_anchor, { operand.kept }, operand.kept.formula), entry }) };
     }
 };
 
@@ -556,13 +556,13 @@ struct Rule<f::SometimeAfterTag>
 {
     static Advanced advance(Step& step, const Advanced& left, const Advanced& right)
     {
-        const auto kept = step.node<f::BinaryConstraint<f::SometimeAfterTag>>(0, { left.kept, right.kept }, left.kept.formula, right.kept.formula);
+        const auto kept = step.node<f::BinaryConstraint<f::SometimeAfterTag>>(written_anchor, { left.kept, right.kept }, left.kept.formula, right.kept.formula);
         const auto later = step.rest<true>(
             [&]
             {
                 if (right.kept.formula == step.top().formula)
                     return right.kept;
-                return step.node<f::UnaryConstraint<f::SometimeTag>>(0, { right.kept }, right.kept.formula);
+                return step.node<f::UnaryConstraint<f::SometimeTag>>(written_anchor, { right.kept }, right.kept.formula);
             });
         return { step.junction<false>({ step.junction<true>({ step.negation(left.now), right.now, later }), step.rest<false>([&] { return kept; }) }),
                  kept };
@@ -575,7 +575,7 @@ struct Rule<f::SometimeBeforeTag>
 {
     static Advanced advance(Step& step, const Advanced& left, const Advanced& right)
     {
-        const auto kept = step.node<f::BinaryConstraint<f::SometimeBeforeTag>>(0, { left.kept, right.kept }, left.kept.formula, right.kept.formula);
+        const auto kept = step.node<f::BinaryConstraint<f::SometimeBeforeTag>>(written_anchor, { left.kept, right.kept }, left.kept.formula, right.kept.formula);
         return { step.junction<false>({ step.negation(left.now), step.junction<true>({ right.now, step.rest<false>([&] { return kept; }) }) }), kept };
     }
 };
@@ -587,8 +587,8 @@ struct Rule<f::AlwaysWithinTag>
     static Advanced advance(Step& step, const auto& view, const Advanced& left, const Advanced& right)
     {
         const auto kept =
-            step.node<f::BoundedBinaryConstraint<f::AlwaysWithinTag>>(0, { left.kept, right.kept }, view.bound(), left.kept.formula, right.kept.formula);
-        const auto deadline = step.timed<true>(Window { 0, view.bound(), false, false, 0 },
+            step.node<f::BoundedBinaryConstraint<f::AlwaysWithinTag>>(written_anchor, { left.kept, right.kept }, view.bound(), left.kept.formula, right.kept.formula);
+        const auto deadline = step.timed<true>(Window { 0, view.bound(), false, false, written_anchor },
                                                step.constant(true),
                                                right,
                                                [&](const Window& over)

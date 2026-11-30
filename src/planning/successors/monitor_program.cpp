@@ -38,7 +38,7 @@ MonitorProgram::MonitorProgram(const Task<Kind>& task) : m_impl(std::make_unique
         shared->preference_positions.emplace(std::string(preference.name()), position++);
     // The constants: the empty conjunction and disjunction.
     auto clock = Clock {};
-    auto anchors = List();
+    auto anchors = Anchors();
     auto step = Step(*shared, *m_impl, clock, anchors, 0, LeafValue {});
     shared->top = step.junction<false>({}).formula;
     shared->bottom = step.junction<true>({}).formula;
@@ -79,14 +79,14 @@ bool step_monitors(const StateContext<Kind>& parent, MonitorsBuilder& successor,
         return true;
     const auto lock = std::lock_guard(impl.lock);
     auto timepoints = impl.buffers.draw<Timepoints>();
-    auto anchors = impl.buffers.draw<List>();
+    auto anchors = impl.buffers.draw<Anchors>();
     auto clock = clock_of(shared, *timepoints, time.parts, time.parts != nullptr ? &time.parts->network : nullptr, time.cases);
     successor.entries.clear();
     successor.objects.clear();
     successor.anchors.clear();
     auto dead = false;
     auto truths = impl.buffers.draw<std::vector<Valued<Truth>>>();
-    const auto of = [&](const Term& term) { return std::span<const std::uint32_t>(*anchors).subspan(term.first, term.count); };
+    const auto of = [&](const Term& term) { return std::span<const Anchor>(*anchors).subspan(term.first, term.count); };
     const auto same = [&](const Term& lhs, const Term& rhs) { return lhs.formula == rhs.formula && std::ranges::equal(of(lhs), of(rhs)); };
     const auto write = [&](std::uint32_t index, std::uint32_t tracked, const Term& term, std::span<const std::uint32_t> binding)
     {
@@ -142,7 +142,7 @@ void count_preference_violations(const StateContext<Kind>& state,
     const auto lock = std::lock_guard(impl.lock);
     const auto leaves = Leaves<Kind>(state, shared, impl);
     auto timepoints = impl.buffers.draw<Timepoints>();
-    auto anchors = impl.buffers.draw<List>();
+    auto anchors = impl.buffers.draw<Anchors>();
     auto clock = clock_of(shared, *timepoints, nullptr, nullptr, nullptr);
     auto none = impl.buffers.draw<MonitorsBuilder>();
     auto monitors = impl.buffers.draw<std::vector<Monitor>>();
@@ -184,7 +184,7 @@ bool monitors_viable(const StateContext<Kind>& state, const MonitorProgram& prog
     if (shared.monitors.empty() || shared.temporal)
         return true;
     const auto lock = std::lock_guard(impl.lock);
-    auto anchors = impl.buffers.draw<List>();
+    auto anchors = impl.buffers.draw<Anchors>();
     return for_each_time_case(shared,
                               impl,
                               urd::record(state.timeline()),
@@ -211,7 +211,7 @@ bool monitors_accept(const StateContext<Kind>& state, const MonitorProgram& prog
     if (shared.monitors.empty())
         return true;
     const auto lock = std::lock_guard(impl.lock);
-    auto anchors = impl.buffers.draw<List>();
+    auto anchors = impl.buffers.draw<Anchors>();
     return for_each_time_case(shared,
                               impl,
                               urd::record(state.timeline()),
@@ -241,7 +241,7 @@ std::vector<ygg::float_t> preference_violations(const StateContext<Kind>& state,
         return result;
     // The fewest violations over the schedules (each case of the time conditions read): the plan's schedule is chosen.
     const auto lock = std::lock_guard(impl.lock);
-    auto anchors = impl.buffers.draw<List>();
+    auto anchors = impl.buffers.draw<Anchors>();
     auto best = std::optional<std::vector<ygg::float_t>>();
     auto current = std::vector<ygg::float_t>();
     const auto sum = [](const std::vector<ygg::float_t>& values) { return std::accumulate(values.begin(), values.end(), ygg::float_t { 0 }); };

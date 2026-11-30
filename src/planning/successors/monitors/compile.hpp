@@ -24,15 +24,15 @@ Truth ends_holding(Step& step, const Term& term) { return step.ends(term) ? Trut
 
 /// Appends the anchors of a formula as written to `out` (in the order Step reads them): with durative actions a window
 /// of a future operator not below another operator over time is read from the origin (1), each other is a template (0).
-void initial_anchors(const f::ConstraintView& view, bool temporal, bool nested, List& out)
+void initial_anchors(const f::ConstraintView& view, bool temporal, bool nested, Anchors& out)
 {
     std::visit(
         [&]<typename R>(const urd::index_view<R, f::Repository>& record)
         {
             if constexpr (FutureTimedRecord<R>)
-                out.push_back(temporal && !nested && !window_of(record, 0).untimed() ? 1 : 0);
+                out.push_back(temporal && !nested && !window_of(record, written_anchor).untimed() ? instance_anchor : written_anchor);
             else if constexpr (AnchoredRecord<R>)
-                out.push_back(0);
+                out.push_back(written_anchor);
             urd::for_each_child<f::ConstraintTypes, R>(record,
                                                        [&](const auto& child) { initial_anchors(child, temporal, nested || !ConnectiveRecord<R>, out); });
         },

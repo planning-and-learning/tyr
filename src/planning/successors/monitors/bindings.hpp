@@ -171,7 +171,7 @@ Value evaluate_monitor(const Leaves<Kind>& leaves,
                        const Shared& shared,
                        MonitorProgram::Impl& impl,
                        Clock& clock,
-                       List& anchors,
+                       Anchors& anchors,
                        Evaluate evaluate,
                        std::vector<Valued<Value>>& values)
 {
@@ -181,7 +181,7 @@ Value evaluate_monitor(const Leaves<Kind>& leaves,
     auto reader = Step(shared, impl, clock, anchors, 0, LeafValue {});
     auto fallback = reader.term(monitor.initial, monitor.anchors);
     const auto stored = [&](const MonitorEntry& entry)
-    { return reader.term(entry.formula, std::span<const std::uint32_t>(parts.anchors).subspan(entry.anchors_first, entry.anchors_count)); };
+    { return reader.term(entry.formula, std::span(parts.anchors).subspan(entry.anchors_first, entry.anchors_count)); };
     for (const auto& entry : parts.entries)
     {
         if (entry.monitor != MonitorPosition(index))
@@ -233,7 +233,7 @@ Value evaluate_monitor(const Leaves<Kind>& leaves,
 /// Calls `visit(index, monitor, values, fallback) -> bool` for each monitor of `state` (evaluate_monitor; the terms'
 /// anchors `anchors'`, valid until the next monitor): whether none returned false.
 template<typename Value, TaskKind Kind, typename Evaluate, typename Visit>
-bool for_each_monitor(const StateContext<Kind>& state, const Shared& shared, MonitorProgram::Impl& impl, Clock& clock, List& anchors, Evaluate evaluate, Visit visit)
+bool for_each_monitor(const StateContext<Kind>& state, const Shared& shared, MonitorProgram::Impl& impl, Clock& clock, Anchors& anchors, Evaluate evaluate, Visit visit)
 {
     const auto leaves = Leaves<Kind>(state, shared, impl);
     auto values = impl.buffers.draw<std::vector<Valued<Value>>>();

@@ -24,7 +24,7 @@ struct builder<::tyr::planning::Monitors, C>
     urd::key<::tyr::planning::Monitors> index;
     urd::built_t<urd::flat_vector<::tyr::planning::MonitorEntry>, C> entries;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Object>>, C> objects;
-    urd::built_t<urd::flat_vector<std::uint32_t>, C> anchors;
+    urd::built_t<urd::flat_vector<::tyr::planning::Anchor>, C> anchors;
     urd::built_t<urd::flat_vector<::tyr::planning::PreferenceCount>, C> counts;
 
     static constexpr auto fields() noexcept

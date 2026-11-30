@@ -23,12 +23,12 @@ void settle_anchors(MonitorProgram::Impl& impl, const Timepoints& timepoints, Mo
     order->assign({ 0, 1 });
     for (auto& anchor : parts.anchors)
     {
-        if (anchor < 2)
+        if (anchor.value < 2)
             continue;
-        auto position = std::ranges::find(*order, anchor);
+        auto position = std::ranges::find(*order, anchor.value);
         if (position == order->end())
-            position = order->insert(order->end(), anchor);
-        anchor = static_cast<std::uint32_t>(position - order->begin());
+            position = order->insert(order->end(), anchor.value);
+        anchor = Anchor(static_cast<Anchor::value_type>(position - order->begin()));
     }
     temporal.frontier.anchors.clear();
     for (std::uint32_t position = 2; position < order->size(); ++position)

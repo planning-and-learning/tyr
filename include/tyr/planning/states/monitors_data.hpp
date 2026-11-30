@@ -27,14 +27,14 @@ struct data<::tyr::planning::Monitors>
     urd::key<::tyr::planning::Monitors> index;
     urd::flat_vector<::tyr::planning::MonitorEntry> entries;
     urd::flat_vector<urd::index<::tyr::formalism::Object>> objects;
-    urd::flat_vector<std::uint32_t> anchors;
+    urd::flat_vector<::tyr::planning::Anchor> anchors;
     urd::flat_vector<::tyr::planning::PreferenceCount> counts;
 
     data() = default;
 
     explicit data(urd::flat_vector<::tyr::planning::MonitorEntry> entries_,
                   urd::flat_vector<urd::index<::tyr::formalism::Object>> objects_,
-                  urd::flat_vector<std::uint32_t> anchors_,
+                  urd::flat_vector<::tyr::planning::Anchor> anchors_,
                   urd::flat_vector<::tyr::planning::PreferenceCount> counts_) :
         index(),
         entries(std::move(entries_)),

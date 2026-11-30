@@ -72,6 +72,12 @@ using Formula = f::Constraint;
 using List = std::vector<std::uint32_t>;
 /// Timepoints by position (the clock's anchors: anchor k's timepoint).
 using Timepoints = std::vector<Timepoint>;
+/// The anchors of terms (each term's slice of them, in the order its operators occur).
+using Anchors = std::vector<Anchor>;
+/// The anchor of an operator as written (a template's: no window open yet), and of an instance of it (its window
+/// relative to the state); from 2 on, a window anchored at the timeline's anchor of that number.
+inline constexpr Anchor written_anchor = Anchor(0);
+inline constexpr Anchor instance_anchor = Anchor(1);
 
 constexpr std::uint32_t no_slot = std::numeric_limits<std::uint32_t>::max();
 constexpr ygg::float_t infinity = std::numeric_limits<ygg::float_t>::infinity();
@@ -124,7 +130,7 @@ struct Window
     ygg::float_t upper = infinity;
     bool lower_strict = false;
     bool upper_strict = false;
-    std::uint32_t anchor = 0;
+    Anchor anchor;
 
     [[nodiscard]] bool untimed() const noexcept { return lower == 0 && !lower_strict && upper == infinity; }
 };
@@ -132,7 +138,7 @@ struct Window
 /// The window of a timed operator's record with anchor `anchor`: [0, bound] (within), (bound, infinity] (hold-after),
 /// [lower, upper) (hold-during), [lower, upper] (the others).
 template<typename R>
-Window window_of(const urd::index_view<R, f::Repository>& view, std::uint32_t anchor)
+Window window_of(const urd::index_view<R, f::Repository>& view, Anchor anchor)
 {
     if constexpr (std::same_as<R, f::BoundedConstraint<f::WithinTag>>)
         return Window { 0, view.bound(), false, false, anchor };
@@ -188,7 +194,7 @@ struct Monitor
     Formula initial;
     /// The anchors of its initial formula (a window of a future operator not below another is read from the origin, 1, in
     /// a task with durative actions).
-    List anchors;
+    Anchors anchors;
     std::vector<Candidate> candidates;
 };
 
@@ -243,6 +249,7 @@ struct Valued
 /// the case lists a check works on.
 using MonitorBuffers = ygg::Buffers<List,
                                     Timepoints,
+                                    Anchors,
                                     std::vector<std::uint8_t>,
                                     std::vector<urd::handle<std::vector<std::uint8_t>>>,
                                     std::vector<Term>,
