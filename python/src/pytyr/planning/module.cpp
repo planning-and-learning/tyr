@@ -16,7 +16,8 @@
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/successors/symbolic_scope.hpp"
-#include "tyr/planning/successors/symbolic_solver.hpp"
+#include "tyr/planning/successors/schedule_program.hpp"
+#include "tyr/planning/successors/z3_solver.hpp"
 #include "tyr/planning/successors/transition_data.hpp"
 
 #include <cstdint>
@@ -111,11 +112,21 @@ void bind_transition(nb::module_& m)
     urd::python::bind_index<Transition>(m);
     urd::python::bind_data<Transition>(m);
     // The solver of a successor generator (SuccessorGenerator.solver): checks whether a new state's constraints over
-    // durations have a schedule; a check with no answer within its timeout raises SolverUnknown (a RuntimeError).
-    nb::class_<SymbolicSolver>(m, "SymbolicSolver")
-        .def_prop_rw("timeout", &SymbolicSolver::timeout, &SymbolicSolver::set_timeout, "How long a check may take.")
-        .def("checks", &SymbolicSolver::checks, "How many checks it ran.")
-        .def("check_time", &SymbolicSolver::check_time, "How long its checks took together.");
+    // durations have a schedule; a check with no answer (its timeout, where its options set one) raises SolverUnknown (a
+    // RuntimeError).
+    nb::class_<Z3SolverOptions>(m, "Z3SolverOptions")
+        .def(nb::init<>())
+        .def_rw("timeout", &Z3SolverOptions::timeout, "How long a check may take; None: no limit.");
+    nb::class_<Z3SolverStatistics>(m, "Z3SolverStatistics")
+        .def_ro("checks", &Z3SolverStatistics::checks, "How many checks it ran.")
+        .def_ro("time", &Z3SolverStatistics::time, "How long its checks took together.");
+    nb::class_<Z3Solver>(m, "Z3Solver")
+        .def_prop_rw(
+            "options",
+            [](const Z3Solver& solver) { return solver.options(); },
+            [](Z3Solver& solver, Z3SolverOptions options) { solver.set_options(options); },
+            "How it checks (Z3SolverOptions).")
+        .def("statistics", &Z3Solver::statistics, nb::rv_policy::copy, "What it did (Z3SolverStatistics).");
     // The exception's Python type lives in the module (nanobind keeps it registered); the binding object is kept.
     static const auto solver_unknown = nb::exception<SolverUnknown>(m, "SolverUnknown", PyExc_RuntimeError);
     static_cast<void>(solver_unknown);

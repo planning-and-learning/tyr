@@ -10,7 +10,8 @@
 #include "tyr/planning/states/temporal_network_builder.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
 #include "symbolic_nodes.hpp"
-#include "tyr/planning/successors/symbolic_solver.hpp"
+#include "tyr/planning/successors/schedule_program.hpp"
+#include "tyr/planning/successors/z3_solver.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -115,7 +116,7 @@ SymbolicNodePosition ScheduleRecorder::constant(ygg::float_t value)
 
 ygg::float_t ScheduleRecorder::value_at(const Schedule& schedule, SymbolicNodePosition node) const { return value_in(m_parts.nodes, node, schedule.variables); }
 
-ScheduleRecorder::Schedule ScheduleRecorder::solve(SymbolicSolver& solver, std::optional<Objective> objective) const
+ScheduleRecorder::Schedule ScheduleRecorder::solve(Z3Solver& solver, std::optional<Objective> objective) const
 {
     if (!m_consistent)
         throw std::invalid_argument("schedule: no schedule meets the plan's temporal constraints.");
@@ -147,9 +148,11 @@ ScheduleRecorder::Schedule ScheduleRecorder::earliest_schedule() const
     return schedule;
 }
 
-ScheduleRecorder::Schedule ScheduleRecorder::solved_schedule(SymbolicSolver& solver, std::optional<Objective> objective) const
+ScheduleRecorder::Schedule ScheduleRecorder::solved_schedule(Z3Solver& solver, std::optional<Objective> objective) const
 {
-    auto model = objective.has_value() ? solver.optimize(m_parts, objective->node, objective->minimize) : solver.schedule(m_parts);
+    auto program = ScheduleProgram();
+    program.assign(m_parts);
+    auto model = objective.has_value() ? solver.optimize(program, objective->node, objective->minimize) : solver.schedule(program);
     if (!model.has_value())
         throw std::invalid_argument("schedule: no schedule meets the plan's constraints over durations.");
     auto schedule = Schedule {};

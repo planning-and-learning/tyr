@@ -38,7 +38,8 @@
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/ground/match_tree/match_tree.hpp"
 #include "tyr/planning/successors/duration_constraints.hpp"
-#include "tyr/planning/successors/symbolic_solver.hpp"
+#include "tyr/planning/successors/schedule_program.hpp"
+#include "tyr/planning/successors/z3_solver.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/task_utils.hpp"
 #include "yggdrasil/formalism/row_view.hpp"
@@ -83,8 +84,10 @@ struct AxiomWorkspace<GroundTag>
 
     ygg::ExecutionContextPtr execution_context;
     std::unique_ptr<datalog::ProgramWorkspace<GroundTag>> workspace;
-    /// The solver of the schedules of states with values that depend on durations not fixed yet (symbolic_witness).
-    SymbolicSolver solver;
+    /// The solver of the schedules of states with values that depend on durations not fixed yet (symbolic_witness), and
+    /// the program it decides.
+    Z3Solver solver;
+    ScheduleProgram program;
 };
 }
 
@@ -103,7 +106,7 @@ void AxiomEvaluator<GroundTag>::extend(urd::builder<State<GroundTag>, StateRepos
     const auto& parts = state_builder.timeline;
     auto witness = std::optional<std::vector<ygg::float_t>> {};
     if (!parts.values.empty())
-        witness = symbolic_witness(parts, evaluator.solver);
+        witness = symbolic_witness(parts, evaluator.solver, evaluator.program);
     insert_unextended_state(StateContext<GroundTag> { repository, state_builder },
                             task_repository,
                             workspace,

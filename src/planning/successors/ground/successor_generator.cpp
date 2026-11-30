@@ -133,7 +133,9 @@ struct SuccessorGenerator<GroundTag>::Impl
         SymbolicScope monitor_scope;
         /// The scope a successor's axiom conditions are decided through (split_axiom_conditions).
         SymbolicScope axiom_scope;
-        SymbolicSolver solver;
+        Z3Solver solver;
+        /// The program the solver decides (a successor's timeline's).
+        ScheduleProgram program;
         /// The case of the transition being generated (its scopes split through it), and the one the next takes (its
         /// sides).
         SymbolicCases cases;
@@ -505,7 +507,10 @@ bool over_all_conditions_hold(Impl& impl, const StateBuilderView<GroundTag>& sta
             return false;
     }
     if (scoped && !parts.constraints.empty() && state.pack().index().is_none())
-        return evaluator.solver.satisfiable(parts);
+    {
+        evaluator.program.assign(parts);
+        return evaluator.solver.satisfiable(evaluator.program);
+    }
     return true;
 }
 
@@ -842,7 +847,7 @@ bool SuccessorGenerator<GroundTag>::applicable(const StateBuilderView<GroundTag>
     return over_all_conditions_hold(*m_impl, state) && monitors_viable(StateContext<GroundTag>(*state.context().task(), state), *m_impl->evaluator.monitors);
 }
 
-SymbolicSolver& SuccessorGenerator<GroundTag>::solver() noexcept { return m_impl->evaluator.solver; }
+Z3Solver& SuccessorGenerator<GroundTag>::solver() noexcept { return m_impl->evaluator.solver; }
 
 void SuccessorGenerator<GroundTag>::set_schedule_recorder(ScheduleRecorder* recorder) noexcept { m_impl->evaluator.stepper.set_recorder(recorder); }
 

@@ -154,7 +154,9 @@ struct SuccessorGenerator<LiftedTag>::Impl
         /// The scope a successor's axiom conditions are decided through, and the binding they are grounded in.
         SymbolicScope axiom_scope;
         urd::flat_vector<urd::index<formalism::Object>> axiom_binding;
-        SymbolicSolver solver;
+        Z3Solver solver;
+        /// The program the solver decides (a successor's timeline's).
+        ScheduleProgram program;
         /// The case of the transition being generated (its scopes split through it), and the one the next takes (its
         /// sides).
         SymbolicCases cases;
@@ -846,7 +848,10 @@ bool lifted_over_all_holds(Impl& impl, const StateBuilderView<LiftedTag>& state)
             return false;
     }
     if (scoped && !parts.constraints.empty() && state.pack().index().is_none())
-        return evaluator.solver.satisfiable(parts);
+    {
+        evaluator.program.assign(parts);
+        return evaluator.solver.satisfiable(evaluator.program);
+    }
     return true;
 }
 
@@ -1475,7 +1480,7 @@ bool SuccessorGenerator<LiftedTag>::applicable(const StateBuilderView<LiftedTag>
     return lifted_over_all_holds(*m_impl, state) && monitors_viable(StateContext<LiftedTag>(*state.context().task(), state), *m_impl->evaluator.monitors);
 }
 
-SymbolicSolver& SuccessorGenerator<LiftedTag>::solver() noexcept { return m_impl->evaluator.solver; }
+Z3Solver& SuccessorGenerator<LiftedTag>::solver() noexcept { return m_impl->evaluator.solver; }
 
 void SuccessorGenerator<LiftedTag>::set_schedule_recorder(ScheduleRecorder* recorder) noexcept { m_impl->evaluator.stepper.set_recorder(recorder); }
 

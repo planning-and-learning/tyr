@@ -16,7 +16,7 @@
 namespace tyr::planning
 {
 
-class SymbolicSolver;
+class Z3Solver;
 
 /// What the happenings of a temporal plan require of their times, recorded while it is replayed (each step's
 /// temporal part before the stepper projects it: its network, durations, open actions' bounds and constraints), as one
@@ -56,7 +56,7 @@ public:
         bool minimize = true;
     };
 
-    [[nodiscard]] Schedule solve(SymbolicSolver& solver, std::optional<Objective> objective = std::nullopt) const;
+    [[nodiscard]] Schedule solve(Z3Solver& solver, std::optional<Objective> objective = std::nullopt) const;
 
     /// The expression at `node` of `parts` (a recorded step's or the final state's temporal part, its durations named by
     /// their frontier's timepoints as recorded last), as a node of the recording.
@@ -76,7 +76,7 @@ private:
     [[nodiscard]] Schedule earliest_schedule() const;
 
     /// The solver's schedule, one minimizing `objective` where it has one.
-    [[nodiscard]] Schedule solved_schedule(SymbolicSolver& solver, std::optional<Objective> objective) const;
+    [[nodiscard]] Schedule solved_schedule(Z3Solver& solver, std::optional<Objective> objective) const;
 
     /// Each happening's duration by its start's timepoint (NaN where none starts there or its action did not end).
     [[nodiscard]] std::vector<ygg::float_t> durations_by_start(std::span<const ygg::float_t> times) const;

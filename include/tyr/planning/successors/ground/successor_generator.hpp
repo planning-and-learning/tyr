@@ -13,7 +13,8 @@
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/symbolic_cases.hpp"
 #include "tyr/planning/successors/schedule_recorder.hpp"
-#include "tyr/planning/successors/symbolic_solver.hpp"
+#include "tyr/planning/successors/schedule_program.hpp"
+#include "tyr/planning/successors/z3_solver.hpp"
 #include "tyr/planning/successors/transition_label.hpp"
 
 #include <cstdint>
@@ -130,7 +131,7 @@ public:
 
     /// The solver that checks whether a new state's constraints over durations have a schedule (applicable): its timeout,
     /// and how many checks it ran in how long.
-    [[nodiscard]] SymbolicSolver& solver() noexcept;
+    [[nodiscard]] Z3Solver& solver() noexcept;
 
     /// Records each happening it generates into `recorder` from now on (none: nothing recorded): a plan's replay, to
     /// schedule it (schedule_plan).

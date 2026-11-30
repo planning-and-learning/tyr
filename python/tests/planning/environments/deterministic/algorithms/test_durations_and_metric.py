@@ -73,21 +73,21 @@ def test_a_duration_in_a_condition_and_an_effect_is_a_variable() -> None:
     parts = result.plan.goal_node().state().unpack().timeline()
     assert len(parts.values()) == 1
     assert len(parts.constraints()) == 0
-    assert environment.successor_generator().solver().checks() == 0
+    assert environment.successor_generator().solver().statistics().checks == 0
 
 
 def test_a_nonlinear_constraint_over_a_duration_is_the_solvers() -> None:
     """A condition over the square of a duration is checked by the solver, whose timeout is configurable."""
     environment = _environment(TASKS / "durations/domain_nonlinear.pddl", TASKS / "durations/nonlinear-1.pddl")
     solver = environment.successor_generator().solver()
-    solver.timeout = solver.timeout
+    solver.options = solver.options
     result = lifted.deterministic.astar_eager.find_solution(
         environment, lifted.BlindHeuristic(), lifted.deterministic.astar_eager.Options()
     )
     assert result.status == planning.SearchStatus.SOLVED
     assert result.plan is not None
     assert _replays(environment, result.plan)
-    assert solver.checks() > 0
+    assert solver.statistics().checks > 0
     # The plan's schedule: a time per step, the charge's duration 3 at least (what using it needs).
     assert len(result.plan.times()) == result.plan.length()
     assert max(duration for duration in result.plan.durations() if not math.isnan(duration)) >= 3 - 1e-9
@@ -152,7 +152,7 @@ def test_a_when_over_a_duration_splits_its_transition_into_both_cases() -> None:
         for end in ends
     }
     assert big == {(): False, (1,): True}
-    assert environment.successor_generator().solver().checks() == 0
+    assert environment.successor_generator().solver().statistics().checks == 0
     (with_big,) = [end for end in ends if list(end.label().branch()) == [1]]
     plan = environment.replay_transitions(initial, [started.label(), with_big.label()])
     assert plan.durations()[0] > 5

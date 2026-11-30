@@ -75,7 +75,7 @@ the state records. A state's temporal part holds the duration variables it still
 the constraints (``Timeline``); a constraint over one duration that is linear in it is folded into the network
 (exact), the others are checked, with the network, by Z3 over the reals (nonlinear real arithmetic) when a new state has
 them (``SuccessorGenerator.applicable``; a state with only numbers is never checked). A check without an answer within
-the solver's timeout (``SuccessorGenerator.solver()``, 10 s by default) raises ``SolverUnknown`` (a ``RuntimeError``);
+the solver's timeout (``SuccessorGenerator.solver().options``, none by default) raises ``SolverUnknown`` (a ``RuntimeError``);
 it is never taken as either answer. The goal is checked likewise where a state has such values. The solver compares as
 tyr does (``ygg::FloatTolerance``: an equality and a non-strict bound within its tolerance, a strict bound beyond it),
 so the two never disagree at a bound's edge.

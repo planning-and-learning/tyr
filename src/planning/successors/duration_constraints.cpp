@@ -10,7 +10,8 @@
 #include "tyr/planning/states/temporal_network_builder.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
 #include "symbolic_nodes.hpp"
-#include "tyr/planning/successors/symbolic_solver.hpp"
+#include "tyr/planning/successors/schedule_program.hpp"
+#include "tyr/planning/successors/z3_solver.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -200,7 +201,7 @@ ygg::float_t within(TemporalBound lower, TemporalBound upper)
 }
 }
 
-std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder& parts, SymbolicSolver& solver)
+std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder& parts, Z3Solver& solver, ScheduleProgram& program)
 {
     auto durations = std::vector<ygg::float_t>(parts.durations.size(), 0);
     if (parts.constraints.empty())
@@ -223,7 +224,8 @@ std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder&
     }
     else
     {
-        auto model = solver.schedule(parts);
+        program.assign(parts);
+        auto model = solver.schedule(program);
         if (!model.has_value())
             return std::nullopt;
         durations = std::move(model->durations);

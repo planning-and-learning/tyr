@@ -1686,7 +1686,7 @@ TEST(TyrPlanningSearchEngineTest, SolvesTasksWithDurationsInConditionsEffectsAnd
         const auto& parts = urd::record(goal_state.timeline());
         EXPECT_EQ(parts.values.size(), values);
         EXPECT_TRUE(parts.constraints.empty());
-        EXPECT_EQ(context.successor_generator->solver().checks(), 0);
+        EXPECT_EQ(context.successor_generator->solver().statistics().checks, 0);
         EXPECT_EQ(result.plan->times().size(), result.plan->length());
         EXPECT_NEAR(result.plan->times().back() - result.plan->times().front(), makespan - result.plan->times().front(), 1e-9);
     };
@@ -1724,8 +1724,8 @@ TEST(TyrPlanningSearchEngineTest, SolvesTasksWithNonlinearConstraintsOverDuratio
         const auto& solver = context.successor_generator->solver();
         if (!solver_checks)
             return;
-        ASSERT_GT(solver.checks(), 0);
-        std::cout << "[solver] " << solver.checks() << " checks, " << (solver.check_time().count() / static_cast<double>(solver.checks())) / 1000.0
+        ASSERT_GT(solver.statistics().checks, 0);
+        std::cout << "[solver] " << solver.statistics().checks << " checks, " << (solver.statistics().time.count() / static_cast<double>(solver.statistics().checks)) / 1000.0
                   << " us per check\n";
     };
     for (const auto* name : { "nonlinear", "edge" })
@@ -1778,7 +1778,7 @@ TEST(TyrPlanningSearchEngineTest, ExploresRoversMetricTime)
         const auto result = tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, options);
         EXPECT_TRUE(result.status == tyr::planning::SearchStatus::OUT_OF_STATES || result.status == tyr::planning::SearchStatus::SOLVED);
         EXPECT_GT(result.statistics.num_expanded(), 0);
-        EXPECT_EQ(context.successor_generator->solver().checks(), 0);
+        EXPECT_EQ(context.successor_generator->solver().statistics().checks, 0);
     };
     explore(tasks.ground);
     explore(tasks.lifted);

@@ -14,7 +14,8 @@
 #include "tyr/planning/successors/monitor_program.hpp"
 #include "tyr/planning/successors/symbolic_scope.hpp"
 #include "tyr/planning/successors/duration_constraints.hpp"
-#include "tyr/planning/successors/symbolic_solver.hpp"
+#include "tyr/planning/successors/schedule_program.hpp"
+#include "tyr/planning/successors/z3_solver.hpp"
 
 #include <memory>
 #include <urd/elements/index.hpp>
@@ -95,8 +96,9 @@ private:
         if (m_parts.constraints.empty())
             return true;
         if (!m_solver)
-            m_solver = std::make_shared<SymbolicSolver>();
-        return m_solver->satisfiable(m_parts);
+            m_solver = std::make_shared<Z3Solver>();
+        m_program.assign(m_parts);
+        return m_solver->satisfiable(m_program);
     }
 
     formalism::ConjunctiveConditionView<GroundTag> m_goal;
@@ -104,7 +106,8 @@ private:
     mutable std::unique_ptr<MonitorProgram> m_monitors;
     mutable SymbolicScope m_scope;
     mutable TimelineBuilder m_parts;
-    mutable std::shared_ptr<SymbolicSolver> m_solver;
+    mutable std::shared_ptr<Z3Solver> m_solver;
+    mutable ScheduleProgram m_program;
 };
 
 template<TaskKind Kind, typename V = StateBuilderView<Kind>>

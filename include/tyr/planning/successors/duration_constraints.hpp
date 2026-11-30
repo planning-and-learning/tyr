@@ -14,7 +14,8 @@
 namespace tyr::planning
 {
 
-class SymbolicSolver;
+class Z3Solver;
+struct ScheduleProgram;
 
 /// Folds the constraints of `parts` that read at most one duration linearly into its temporal network (a duration's
 /// bounds, an open action's or the network's between its start and end: exact) and drops those decided; false if that
@@ -32,7 +33,7 @@ void settle_total_cost_values(TimelineBuilder& parts, ygg::float_t& total_cost);
 /// within its bounds where its constraints folded into them, the solver's model where constraints are left. A state
 /// whose constraints decide every comparison over its values (an axiom's: SymbolicMode::SPLIT) gives every comparison
 /// its side at it. None where no schedule meets it.
-[[nodiscard]] std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder& parts, SymbolicSolver& solver);
+[[nodiscard]] std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder& parts, Z3Solver& solver, ScheduleProgram& program);
 
 }
 
