@@ -123,9 +123,9 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     auto recorder = ScheduleRecorder();
     {
         const auto start = urd::resolve(node_of(0), std::as_const(states)).state().unpack();
-        recorder.begin(start.temporal_storage().parts());
+        recorder.begin(urd::record(start.timeline()));
     }
-    const auto base = static_cast<std::size_t>(urd::resolve(node_of(0), std::as_const(states)).state().unpack().temporal_storage().parts().network.size());
+    const auto base = static_cast<std::size_t>(urd::record(urd::resolve(node_of(0), std::as_const(states)).state().unpack().timeline()).network.size());
 
     // Recording while each step's transition happens again; none once done, whatever ends the replay.
     struct Recording
@@ -161,13 +161,13 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     // The goal's constraints over durations in the last state (as the goal strategy commits them).
     const auto last = urd::resolve(node_of(plan.labeled_succ_nodes.size()), std::as_const(states)).state().unpack();
     auto context = StateContext<Kind>(*states.task(), last);
-    const auto& parts = context.temporal_storage().parts();
+    const auto& parts = urd::record(context.timeline());
     auto scope = SymbolicScope();
     scope.begin(parts, SymbolicMode::COMMIT);
     context.set_symbolic(&scope);
     if (!is_dynamically_applicable(states.task()->task().goal(), context))
         throw std::invalid_argument("schedule_plan: the plan does not reach the goal.");
-    auto with_goal = parts;
+    auto with_goal = urd::clone(parts);
     scope.write_into(with_goal);
     recorder.record(with_goal);
 
@@ -178,11 +178,11 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     auto expressions = SymbolicScope();
     expressions.begin(parts, SymbolicMode::ASSUME);
     const auto metric =
-        goal.metric_fixed() ? SymbolicTerm { true, goal.metric(), 0 } : symbolic_metric(StateContext<Kind>(*states.task(), last, accumulators), expressions);
+        goal.metric_fixed() ? SymbolicTerm { true, goal.metric(), SymbolicNodePosition() } : symbolic_metric(StateContext<Kind>(*states.task(), last, accumulators), expressions);
     auto total_context = StateContext<Kind>(*states.task(), last, accumulators);
     total_context.set_symbolic(&expressions);
     const auto total = symbolic_total_cost(total_context, expressions);
-    auto with_expressions = parts;
+    auto with_expressions = urd::clone(parts);
     expressions.write_into(with_expressions);
     const auto node_of_term = [&](SymbolicTerm term)
     { return term.constant ? recorder.constant(term.value) : recorder.copy_expression(with_expressions, term.node); };

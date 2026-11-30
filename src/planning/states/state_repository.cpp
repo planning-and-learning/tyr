@@ -14,7 +14,7 @@
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
@@ -109,11 +109,19 @@ struct StateRepository<Kind>::Impl
     /// is a cohort of one; ponytail: it pays the pools' locks, single-threaded pools if that ever shows in a profile).
     struct Storage
     {
-        explicit Storage(const Task<Kind>& task) : identity(next_state_storage_identity<Kind>()), context(task), records() {}
+        explicit Storage(const Task<Kind>& task) :
+            identity(next_state_storage_identity<Kind>()),
+            context(task),
+            records(),
+            symbols(std::make_shared<StateSymbolRepository>(task.repository()))
+        {
+        }
 
         ygg::uint_t identity;
         StateStorageContext<Kind, StateStoragePolicyTag, true> context;
         typename StateRepository<Kind>::Symbols records;
+        /// Its states' timelines and monitors.
+        std::shared_ptr<StateSymbolRepository> symbols;
     };
 
     /// A worker's own: the stores of its storages over the shared pools (their scratch buffers its own), and its builder
@@ -125,8 +133,6 @@ struct StateRepository<Kind>::Impl
             fact_repository(storage->context),
             atom_repository(storage->context),
             numeric_repository(storage->context),
-            temporal_repository(storage->context),
-            monitor_repository(storage->context),
             builders(),
             formalism_builder()
         {
@@ -136,8 +142,6 @@ struct StateRepository<Kind>::Impl
         StoragePool<FactStorage<Kind>> fact_repository;
         StoragePool<AtomStorage<Kind>> atom_repository;
         StoragePool<NumericStorage<Kind>> numeric_repository;
-        StoragePool<TemporalStorage<Kind>> temporal_repository;
-        StoragePool<MonitorStorage<Kind>> monitor_repository;
         /// The builders of states, successors, plans and their parts (StateRepositoryBuilderTypes), and the scratch records
         /// they are interned through.
         StateRepositoryBuilderStorage<Kind> builders;
@@ -175,7 +179,7 @@ StateRepository<Kind>::StateRepository(const TaskPtr<Kind>& task, bool concurren
 
 template<TaskKind Kind>
 StateRepository<Kind>::StateRepository(std::unique_ptr<Impl> impl) :
-    ygg::formalism::Nests<StateRepository<Kind>, ygg::formalism::Nested<const formalism::Repository>>(impl->task->repository()),
+    ygg::formalism::Nests<StateRepository<Kind>, ygg::formalism::Nested<StateSymbolRepository>>(impl->evaluator.storage->symbols),
     m_impl(std::move(impl))
 {
 }
@@ -184,16 +188,20 @@ template<TaskKind Kind>
 auto StateRepository<Kind>::own_parts() const -> OwnParts<false>
 {
     const auto& evaluator = m_impl->evaluator;
-    return { { *this, evaluator.storage->records },   { *this, evaluator.fact_repository },     { *this, evaluator.atom_repository },
-             { *this, evaluator.numeric_repository }, { *this, evaluator.temporal_repository }, { *this, evaluator.monitor_repository } };
+    return { { *this, evaluator.storage->records },
+             { *this, evaluator.fact_repository },
+             { *this, evaluator.atom_repository },
+             { *this, evaluator.numeric_repository } };
 }
 
 template<TaskKind Kind>
 auto StateRepository<Kind>::own_parts() -> OwnParts<true>
 {
     auto& evaluator = m_impl->evaluator;
-    return { { *this, evaluator.storage->records },   { *this, evaluator.fact_repository },     { *this, evaluator.atom_repository },
-             { *this, evaluator.numeric_repository }, { *this, evaluator.temporal_repository }, { *this, evaluator.monitor_repository } };
+    return { { *this, evaluator.storage->records },
+             { *this, evaluator.fact_repository },
+             { *this, evaluator.atom_repository },
+             { *this, evaluator.numeric_repository } };
 }
 
 template<TaskKind Kind>
@@ -437,17 +445,13 @@ using LiftedStateRepository = StateRepository<LiftedTag>;
 
 }
 
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 13)
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 13)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 15)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 15)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 0, 12)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 2, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 3, 1)
-YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 4, 1)
-YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 5, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 0, 12)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 2, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 3, 1)
-YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 4, 1)
-YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 5, 1)

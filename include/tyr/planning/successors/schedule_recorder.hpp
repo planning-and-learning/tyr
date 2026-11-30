@@ -4,7 +4,7 @@
 #ifndef TYR_PLANNING_SUCCESSORS_SCHEDULE_RECORDER_HPP_
 #define TYR_PLANNING_SUCCESSORS_SCHEDULE_RECORDER_HPP_
 
-#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -26,14 +26,14 @@ class ScheduleRecorder
 {
 public:
     /// Starts at a state whose temporal part is `parts`.
-    void begin(const TemporalParts& parts);
+    void begin(const TimelineBuilder& parts);
 
     /// What `parts` requires (a step's, its new happening's timepoint the network's last; or the final state's with the
     /// goal's constraints): its network's bounds, its durations and their bounds, its constraints.
-    void record(const TemporalParts& parts);
+    void record(const TimelineBuilder& parts);
 
     /// The frontier after the stepper projected it: `kept` its timepoints kept, in their new order.
-    void project(std::span<const std::size_t> kept);
+    void project(std::span<const Timepoint> kept);
 
     /// The plan's schedule: each happening's time (index: its timepoint, the start's frontier first), each duration's
     /// value by its start's timepoint (NaN where its action did not end), and each duration variable's value (by its
@@ -52,7 +52,7 @@ public:
     /// What a schedule minimizes: the expression at `node` (copy_expression's), negated where `minimize` is false.
     struct Objective
     {
-        std::uint32_t node = 0;
+        SymbolicNodePosition node;
         bool minimize = true;
     };
 
@@ -60,16 +60,16 @@ public:
 
     /// The expression at `node` of `parts` (a recorded step's or the final state's temporal part, its durations named by
     /// their frontier's timepoints as recorded last), as a node of the recording.
-    std::uint32_t copy_expression(const TemporalParts& parts, std::uint32_t node);
+    SymbolicNodePosition copy_expression(const TimelineBuilder& parts, SymbolicNodePosition node);
 
     /// A number, as a node of the recording.
-    std::uint32_t constant(ygg::float_t value);
+    SymbolicNodePosition constant(ygg::float_t value);
 
     /// The value of a node of the recording at `schedule`.
-    [[nodiscard]] ygg::float_t value_at(const Schedule& schedule, std::uint32_t node) const;
+    [[nodiscard]] ygg::float_t value_at(const Schedule& schedule, SymbolicNodePosition node) const;
 
     /// The global timepoint of the frontier's timepoint `local` (its happening).
-    [[nodiscard]] std::uint32_t global(std::size_t local) const { return m_global.at(local); }
+    [[nodiscard]] Timepoint global(Timepoint local) const { return m_global.at(local.value); }
 
 private:
     /// The network's earliest times, an open duration its lower bound (where nothing needs the solver).
@@ -81,13 +81,13 @@ private:
     /// Each happening's duration by its start's timepoint (NaN where none starts there or its action did not end).
     [[nodiscard]] std::vector<ygg::float_t> durations_by_start(std::span<const ygg::float_t> times) const;
 
-    std::uint32_t duration_of(std::uint32_t start);
+    DurationPosition duration_of(Timepoint start);
 
     /// The expression at `node` of `parts` copied into the recording (`copied`: what is copied already, by node).
-    std::uint32_t copy_into(const TemporalParts& parts, std::uint32_t node, std::vector<std::uint32_t>& copied);
+    SymbolicNodePosition copy_into(const TimelineBuilder& parts, SymbolicNodePosition node, std::vector<SymbolicNodePosition>& copied);
 
-    TemporalParts m_parts;
-    std::vector<std::uint32_t> m_global;
+    TimelineBuilder m_parts;
+    std::vector<Timepoint> m_global;
     bool m_consistent = true;
 };
 

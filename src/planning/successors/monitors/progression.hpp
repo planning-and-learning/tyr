@@ -417,14 +417,14 @@ public:
                                             std::visit(
                                                 [&]<typename T>(const T& value)
                                                 {
-                                                    if constexpr (!std::same_as<T, f::ParameterIndex>)
+                                                    if constexpr (!std::same_as<T, f::ParameterPosition>)
                                                         terms->emplace_back(value.index());
                                                     else if (value.value < first)
                                                         terms->emplace_back(value);
                                                     else if (value.value < first + count)
                                                         terms->emplace_back(urd::index<f::Object>(objects[value.value - first]));
                                                     else
-                                                        terms->emplace_back(f::ParameterIndex(value.value - count));
+                                                        terms->emplace_back(f::ParameterPosition(value.value - count));
                                                 },
                                                 term);
                                         auto atom = f::checkout<f::Atom<LiftedTag, f::DerivedTag>>(m_impl->builders);

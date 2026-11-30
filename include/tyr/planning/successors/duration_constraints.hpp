@@ -4,7 +4,7 @@
 #ifndef TYR_PLANNING_SUCCESSORS_DURATION_CONSTRAINTS_HPP_
 #define TYR_PLANNING_SUCCESSORS_DURATION_CONSTRAINTS_HPP_
 
-#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -19,20 +19,20 @@ class SymbolicSolver;
 /// Folds the constraints of `parts` that read at most one duration linearly into its temporal network (a duration's
 /// bounds, an open action's or the network's between its start and end: exact) and drops those decided; false if that
 /// makes `parts` inconsistent. What remains (nonlinear, or over several durations) is the solver's.
-[[nodiscard]] bool fold_symbolic_constraints(TemporalParts& parts);
+[[nodiscard]] bool fold_symbolic_constraints(TimelineBuilder& parts);
 
 /// Moves the auxiliary values of `parts` that durations fixed since make numbers (their bounds, or the network's) into
 /// `total_cost`, the accumulator of the successor whose temporal part it is.
-void settle_total_cost_values(TemporalParts& parts, ygg::float_t& total_cost);
+void settle_total_cost_values(TimelineBuilder& parts, ygg::float_t& total_cost);
 
 /// The value of the node `node` of `parts` (a state's temporal part) where the durations it reads are fixed.
-[[nodiscard]] std::optional<ygg::float_t> number_of(const TemporalParts& parts, std::uint32_t node);
+[[nodiscard]] std::optional<ygg::float_t> number_of(const TimelineBuilder& parts, SymbolicNodePosition node);
 
 /// Values of the symbolic values of `parts` (by position in parts.values) at one schedule meeting it: each duration
 /// within its bounds where its constraints folded into them, the solver's model where constraints are left. A state
 /// whose constraints decide every comparison over its values (an axiom's: SymbolicMode::SPLIT) gives every comparison
 /// its side at it. None where no schedule meets it.
-[[nodiscard]] std::optional<std::vector<ygg::float_t>> symbolic_witness(const TemporalParts& parts, SymbolicSolver& solver);
+[[nodiscard]] std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder& parts, SymbolicSolver& solver);
 
 }
 

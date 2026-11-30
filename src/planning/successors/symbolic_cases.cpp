@@ -7,8 +7,8 @@
 #include "tyr/formalism/boolean_operator_utils.hpp"
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/numeric_effect_operator_utils.hpp"
-#include "tyr/planning/states/storages/temporal_network.hpp"
-#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/states/temporal_network_builder.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -31,11 +31,11 @@ void SymbolicCases::begin(std::span<const std::uint8_t> sides)
     m_time_decisions.clear();
 }
 
-void SymbolicCases::copy_side(const SymbolicNodes& nodes, std::uint32_t node, SymbolicNodes& side)
+void SymbolicCases::copy_side(const SymbolicNodes& nodes, SymbolicNodePosition node, SymbolicNodes& side)
 {
     side.clear();
     m_copied.assign(nodes.size(), unassigned_node);
-    static_cast<void>(copy_expression(nodes, node, side, 0, m_copied, [](std::uint32_t position) { return position; }));
+    static_cast<void>(copy_expression(nodes, node, side, 0, m_copied, [](DurationPosition position) { return position; }));
 }
 
 SymbolicCases::Range SymbolicCases::keep(const SymbolicNodes& side)
@@ -47,9 +47,13 @@ SymbolicCases::Range SymbolicCases::keep(const SymbolicNodes& side)
 }
 
 bool SymbolicCases::equal(Range range, const SymbolicNodes& side) const
-{ return std::ranges::equal(std::span<const SymbolicNode>(m_decision_nodes).subspan(range.first, range.last - range.first), side); }
+{
+    return std::ranges::equal(std::span(m_decision_nodes).subspan(range.first, range.last - range.first),
+                              side,
+                              [](const SymbolicNode& lhs, const SymbolicNode& rhs) { return lhs == rhs; });
+}
 
-bool SymbolicCases::decide(std::uint32_t i, std::uint32_t j, ygg::float_t bound, bool strict)
+bool SymbolicCases::decide(Timepoint i, Timepoint j, ygg::float_t bound, bool strict)
 {
     for (const auto& decision : m_time_decisions)
         if (decision.i == i && decision.j == j && decision.bound == bound && decision.strict == strict)
@@ -60,7 +64,7 @@ bool SymbolicCases::decide(std::uint32_t i, std::uint32_t j, ygg::float_t bound,
     return holds;
 }
 
-bool SymbolicCases::decide(formalism::BooleanOperatorKind comparator, const SymbolicNodes& nodes, std::uint32_t left, std::uint32_t right)
+bool SymbolicCases::decide(formalism::BooleanOperatorKind comparator, const SymbolicNodes& nodes, SymbolicNodePosition left, SymbolicNodePosition right)
 {
     copy_side(nodes, left, m_left);
     copy_side(nodes, right, m_right);

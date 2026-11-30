@@ -6,7 +6,7 @@
 #include "matching.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/invariant_builder.hpp"
 #include "utils.hpp"
 
@@ -27,12 +27,12 @@ namespace tyr::formalism::invariant
 {
 namespace
 {
-bool uses_parameter(const Term& term, ParameterIndex parameter)
+bool uses_parameter(const Term& term, ParameterPosition parameter)
 {
     return std::visit(
         [&]<typename T>(const T& arg) -> bool
         {
-            if constexpr (std::is_same_v<T, ParameterIndex>)
+            if constexpr (std::is_same_v<T, ParameterPosition>)
                 return arg == parameter;
             else if constexpr (std::is_same_v<T, urd::index<Object>>)
                 return false;
@@ -42,7 +42,7 @@ bool uses_parameter(const Term& term, ParameterIndex parameter)
         term);
 }
 
-bool uses_parameter(const urd::builder<Invariant, Repository>& inv, ParameterIndex parameter)
+bool uses_parameter(const urd::builder<Invariant, Repository>& inv, ParameterPosition parameter)
 {
     return std::ranges::any_of(inv.atoms,
                                [&](const auto& part)
@@ -77,16 +77,16 @@ void remove_covered_atoms(urd::builder<Invariant, Repository>& inv)
 void remove_unused_parameters(urd::builder<Invariant, Repository>& inv)
 {
     const std::size_t total = inv.num_rigid_variables + inv.num_counted_variables;
-    urd::Store<urd::sequence<std::optional<ParameterIndex>>> remap(total, std::nullopt);
+    urd::Store<urd::sequence<std::optional<ParameterPosition>>> remap(total, std::nullopt);
     std::size_t next = 0;
     std::size_t new_num_rigid = 0;
 
     for (std::size_t p = 0; p < total; ++p)
     {
-        if (!uses_parameter(inv, ParameterIndex(p)))
+        if (!uses_parameter(inv, ParameterPosition(p)))
             continue;
 
-        remap[p] = ParameterIndex(next);
+        remap[p] = ParameterPosition(next);
         if (p < inv.num_rigid_variables)
             ++new_num_rigid;
         ++next;
@@ -99,7 +99,7 @@ void remove_unused_parameters(urd::builder<Invariant, Repository>& inv)
             term = std::visit(
                 [&]<typename T>(const T& arg) -> Term
                 {
-                    if constexpr (std::is_same_v<T, ParameterIndex>)
+                    if constexpr (std::is_same_v<T, ParameterPosition>)
                         return Term(*remap[arg.value]);
                     else if constexpr (std::is_same_v<T, urd::index<Object>>)
                         return Term(arg);

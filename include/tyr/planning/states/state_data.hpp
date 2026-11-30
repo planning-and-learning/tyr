@@ -9,7 +9,7 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/storages/atom_storage_data.hpp"
 #include "tyr/planning/states/storages/fact_storage_data.hpp"
-#include "tyr/planning/states/storages/monitor_storage_data.hpp"
+#include "tyr/planning/states/monitors_data.hpp"
 #include "tyr/planning/states/storages/numeric_storage_data.hpp"
 #include "tyr/planning/states/storages/policies/config.hpp"
 #include "tyr/planning/states/storages/policies/policy.hpp"
@@ -39,22 +39,22 @@ struct data<::tyr::planning::State<Kind>>
     urd::key<::tyr::planning::FactStorage<Kind>> fact_storage;
     urd::key<::tyr::planning::AtomStorage<Kind>> atom_storage;
     urd::key<::tyr::planning::NumericStorage<Kind>> numeric_storage;
-    urd::key<::tyr::planning::TemporalStorage<Kind>> temporal_storage;
-    urd::key<::tyr::planning::MonitorStorage<Kind>> monitor_storage;
+    urd::key<::tyr::planning::Timeline> timeline;
+    urd::key<::tyr::planning::Monitors> monitors;
 
     data() = default;
 
     data(urd::key<::tyr::planning::FactStorage<Kind>> fact_storage_,
          urd::key<::tyr::planning::AtomStorage<Kind>> atom_storage_,
          urd::key<::tyr::planning::NumericStorage<Kind>> numeric_storage_,
-         urd::key<::tyr::planning::TemporalStorage<Kind>> temporal_storage_,
-         urd::key<::tyr::planning::MonitorStorage<Kind>> monitor_storage_) :
+         urd::key<::tyr::planning::Timeline> timeline_,
+         urd::key<::tyr::planning::Monitors> monitors_) :
         index(),
         fact_storage(fact_storage_),
         atom_storage(atom_storage_),
         numeric_storage(numeric_storage_),
-        temporal_storage(temporal_storage_),
-        monitor_storage(monitor_storage_)
+        timeline(timeline_),
+        monitors(monitors_)
     {
     }
 
@@ -69,12 +69,12 @@ struct data<::tyr::planning::State<Kind>>
         return urd::Fields<urd::field<"fact_storage", &data::fact_storage>,
                            urd::field<"atom_storage", &data::atom_storage>,
                            urd::field<"numeric_storage", &data::numeric_storage>,
-                           urd::field<"temporal_storage", &data::temporal_storage>,
-                           urd::field<"monitor_storage", &data::monitor_storage>> {};
+                           urd::field<"timeline", &data::timeline>,
+                           urd::field<"monitors", &data::monitors>> {};
     }
 
     static constexpr auto identifying_members() noexcept
-    { return urd::Members<&data::fact_storage, &data::numeric_storage, &data::temporal_storage, &data::monitor_storage> {}; }
+    { return urd::Members<&data::fact_storage, &data::numeric_storage, &data::timeline, &data::monitors> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 

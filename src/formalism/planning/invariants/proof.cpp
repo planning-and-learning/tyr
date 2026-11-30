@@ -77,12 +77,12 @@ unification::SubstitutionFunction<Term>
 make_effect_alpha_renaming(ConditionalEffectView<LiftedTag> effect, std::size_t num_parent_variables, std::size_t fresh_base)
 {
     const std::size_t num_variables = effect.arity();
-    auto sigma = unification::SubstitutionFunction<Term>::from_range(ParameterIndex { static_cast<ygg::uint_t>(num_parent_variables) }, num_variables);
+    auto sigma = unification::SubstitutionFunction<Term>::from_range(ParameterPosition { static_cast<ygg::uint_t>(num_parent_variables) }, num_variables);
 
     for (std::size_t i = 0; i < num_variables; ++i)
     {
-        [[maybe_unused]] const auto inserted = sigma.assign(ParameterIndex { static_cast<ygg::uint_t>(num_parent_variables + i) },
-                                                            Term(ParameterIndex { static_cast<ygg::uint_t>(fresh_base + i) }));
+        [[maybe_unused]] const auto inserted = sigma.assign(ParameterPosition { static_cast<ygg::uint_t>(num_parent_variables + i) },
+                                                            Term(ParameterPosition { static_cast<ygg::uint_t>(fresh_base + i) }));
         assert(inserted);
     }
 
@@ -201,7 +201,7 @@ ConstraintSystem make_param_system(ActionVariantView<LiftedTag> op, ConditionalE
         return (it != representative.end()) ? it->second : term;
     };
 
-    urd::Store<urd::sequence<ParameterIndex>> params;
+    urd::Store<urd::sequence<ParameterPosition>> params;
     const std::size_t num_op_variables = op.arity();
     params.reserve(num_op_variables + add_effect.arity());
 

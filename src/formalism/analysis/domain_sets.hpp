@@ -9,7 +9,7 @@
 #include "tyr/formalism/analysis/variable_domain.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/repository.hpp"
 
 #include <algorithm>
@@ -218,7 +218,7 @@ struct InsertConstantPolicy
     }
 
     template<typename Symbol>
-    void on_parameter(size_t, formalism::ParameterIndex, Symbol)
+    void on_parameter(size_t, formalism::ParameterPosition, Symbol)
     {
     }
 };
@@ -258,7 +258,7 @@ struct RestrictPolicy
     }
 
     template<typename Symbol>
-    void on_parameter(size_t pos, formalism::ParameterIndex param, Symbol symbol)
+    void on_parameter(size_t pos, formalism::ParameterPosition param, Symbol symbol)
     {
         auto& parameter_domain = (*parameter_domains)[param.value];
         const auto& symbol_domain = domains(symbol).at(symbol.index())[pos];
@@ -299,7 +299,7 @@ struct LiftPolicy
     }
 
     template<typename Symbol>
-    void on_parameter(size_t pos, formalism::ParameterIndex param, Symbol symbol)
+    void on_parameter(size_t pos, formalism::ParameterPosition param, Symbol symbol)
     {
         auto& domain = domains(symbol).at(symbol.index())[pos];
         {
@@ -359,7 +359,7 @@ void apply_policy(formalism::AtomView<LiftedTag, T> element, Policy& policy)
             {
                 policy.on_object(pos, arg, predicate);
             }
-            else if constexpr (std::is_same_v<Alternative, formalism::ParameterIndex>)
+            else if constexpr (std::is_same_v<Alternative, formalism::ParameterPosition>)
             {
                 policy.on_parameter(pos, arg, predicate);
             }
@@ -395,7 +395,7 @@ void apply_policy(formalism::FunctionTermView<LiftedTag, T> element, Policy& pol
             {
                 policy.on_object(pos, arg, function);
             }
-            else if constexpr (std::is_same_v<Alternative, formalism::ParameterIndex>)
+            else if constexpr (std::is_same_v<Alternative, formalism::ParameterPosition>)
             {
                 policy.on_parameter(pos, arg, function);
             }

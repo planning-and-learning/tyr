@@ -49,7 +49,7 @@ def literal(
 ) -> Literal:
     """The literal of a predicate over terms, each a variable of the scope (an action's variables)."""
     parameters = tyr.ParametersBuilder(variables=list(scope))
-    indices = [tyr.ParameterIndex(list(scope).index(term)) for term in terms]
+    indices = [tyr.ParameterPosition(list(scope).index(term)) for term in terms]
     if isinstance(predicate, tyr.PredicateStaticBuilder):
         atom = tyr.AtomLiftedStaticBuilder(parameters=parameters, predicate=predicate, terms=indices)
         return tyr.LiteralLiftedStaticBuilder(atom=atom, polarity=positive)

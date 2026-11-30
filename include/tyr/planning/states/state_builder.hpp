@@ -16,7 +16,7 @@
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
@@ -38,10 +38,10 @@
 #include "tyr/planning/states/storages/atom_storage_builder.hpp"
 #include "tyr/planning/states/storages/ground/fact_storage_builder.hpp"
 #include "tyr/planning/states/storages/lifted/fact_storage_builder.hpp"
-#include "tyr/planning/states/storages/monitor_storage_builder.hpp"
+#include "tyr/planning/states/monitors_builder.hpp"
 #include "tyr/planning/states/storages/numeric_storage_builder.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
-#include "tyr/planning/states/storages/temporal_storage_builder.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 
 #include <concepts>
 #include <cstddef>
@@ -79,8 +79,8 @@ struct builder<::tyr::planning::State<Kind>, C>
     urd::built_t<urd::key<::tyr::planning::FactStorage<Kind>>, C> fact_storage;
     urd::built_t<urd::key<::tyr::planning::AtomStorage<Kind>>, C> atom_storage;
     urd::built_t<urd::key<::tyr::planning::NumericStorage<Kind>>, C> numeric_storage;
-    urd::built_t<urd::key<::tyr::planning::TemporalStorage<Kind>>, C> temporal_storage;
-    urd::built_t<urd::key<::tyr::planning::MonitorStorage<Kind>>, C> monitor_storage;
+    urd::built_t<urd::key<::tyr::planning::Timeline>, C> timeline;
+    urd::built_t<urd::key<::tyr::planning::Monitors>, C> monitors;
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
@@ -122,8 +122,8 @@ struct builder<::tyr::planning::State<Kind>, C>
     {
         urd::clear_fields(fact_storage);
         urd::clear_fields(numeric_storage);
-        urd::clear_fields(temporal_storage);
-        urd::clear_fields(monitor_storage);
+        urd::clear_fields(timeline);
+        urd::clear_fields(monitors);
     }
 
     void clear_extended_part() { urd::clear_fields(atom_storage); }
@@ -134,8 +134,8 @@ struct builder<::tyr::planning::State<Kind>, C>
     {
         urd::build_from(state.fact_storage(), fact_storage);
         urd::build_from(state.numeric_storage(), numeric_storage);
-        urd::build_from(state.temporal_storage(), temporal_storage);
-        urd::build_from(state.monitor_storage(), monitor_storage);
+        urd::build_from(state.timeline(), timeline);
+        urd::build_from(state.monitors(), monitors);
     }
 
     /// Takes a state whole: its storages and its index (none for a state being built).
@@ -154,15 +154,15 @@ struct builder<::tyr::planning::State<Kind>, C>
         return urd::Fields<urd::field<"fact_storage", &builder::fact_storage>,
                            urd::field<"atom_storage", &builder::atom_storage>,
                            urd::field<"numeric_storage", &builder::numeric_storage>,
-                           urd::field<"temporal_storage", &builder::temporal_storage>,
-                           urd::field<"monitor_storage", &builder::monitor_storage>> {};
+                           urd::field<"timeline", &builder::timeline>,
+                           urd::field<"monitors", &builder::monitors>> {};
     }
 
     /// A state is identified by its unextended content: its facts, numeric values, agenda and monitors, not its derived
     /// atoms (the axioms' closure of the others). urd::hash_content / urd::equal_content compare states by it whichever
     /// repository they are read through (a parallel search's workers').
     static constexpr auto identifying_members() noexcept
-    { return urd::Members<&builder::fact_storage, &builder::numeric_storage, &builder::temporal_storage, &builder::monitor_storage> {}; }
+    { return urd::Members<&builder::fact_storage, &builder::numeric_storage, &builder::timeline, &builder::monitors> {}; }
 
     static constexpr auto functions() noexcept
     {

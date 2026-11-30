@@ -81,14 +81,14 @@ private:
             m_monitors = state_context.task().monitors().make_worker();
         if (!monitors_accept(state_context, *m_monitors))
             return false;
-        const auto& parts = state_context.temporal_storage().parts();
+        const auto& parts = urd::record(state_context.timeline());
         if (parts.values.empty())
             return is_dynamically_applicable(m_goal, state_context);
         m_scope.begin(parts, SymbolicMode::COMMIT);
         state_context.set_symbolic(&m_scope);
         if (!is_dynamically_applicable(m_goal, state_context))
             return false;
-        m_parts = parts;
+        m_parts = urd::clone(parts);
         m_scope.write_into(m_parts);
         if (!fold_symbolic_constraints(m_parts))
             return false;
@@ -103,7 +103,7 @@ private:
     /// The task's monitor program for this worker, made when it first checks a goal.
     mutable std::unique_ptr<MonitorProgram> m_monitors;
     mutable SymbolicScope m_scope;
-    mutable TemporalParts m_parts;
+    mutable TimelineBuilder m_parts;
     mutable std::shared_ptr<SymbolicSolver> m_solver;
 };
 

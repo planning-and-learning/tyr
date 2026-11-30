@@ -75,8 +75,6 @@ add_library(
     datalog/lifted/scheduler.cpp
 
     planning/formatter.cpp
-    planning/states/storages/policies/temporal.cpp
-    planning/states/storages/policies/monitor.cpp
     planning/states/storages/policies/numeric.cpp
     planning/states/storages/ground/state_storage.cpp
 
@@ -89,6 +87,7 @@ add_library(
     planning/states/state.cpp
     planning/states/state_delta.cpp
     planning/states/state_repository.cpp
+    planning/states/state_symbol_repository.cpp
 
     planning/axioms/ground/axiom_evaluator.cpp
     planning/successors/ground/match_tree.cpp

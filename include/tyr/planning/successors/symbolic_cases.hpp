@@ -5,7 +5,7 @@
 #define TYR_PLANNING_SUCCESSORS_SYMBOLIC_CASES_HPP_
 
 #include "tyr/formalism/enums.hpp"
-#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -37,12 +37,12 @@ public:
 
     /// The side of `left comparator right` (nodes of `nodes`, neither a number): the side an equal comparison took, or
     /// the case's next side.
-    bool decide(formalism::BooleanOperatorKind comparator, const SymbolicNodes& nodes, std::uint32_t left, std::uint32_t right);
+    bool decide(formalism::BooleanOperatorKind comparator, const SymbolicNodes& nodes, SymbolicNodePosition left, SymbolicNodePosition right);
 
     /// The side of a condition on time (a monitor's: t_j - t_i ≤ bound, or which other condition `key` names): the side
     /// an equal one took in the transition, or the case's next side. The outcomes of one transition share its sides: the
     /// schedule is one, whatever nature picks.
-    bool decide(std::uint32_t i, std::uint32_t j, ygg::float_t bound, bool strict);
+    bool decide(Timepoint i, Timepoint j, ygg::float_t bound, bool strict);
 
 private:
     /// A range of m_decision_nodes: [first, last).
@@ -63,7 +63,7 @@ private:
 
     /// Copies the expression at `node` of `nodes` alone into `side` (its nodes from 0, equal ones once): two equal
     /// expressions copy to equal sides wherever they are.
-    void copy_side(const SymbolicNodes& nodes, std::uint32_t node, SymbolicNodes& side);
+    void copy_side(const SymbolicNodes& nodes, SymbolicNodePosition node, SymbolicNodes& side);
 
     /// Appends `side` to m_decision_nodes: its range there.
     Range keep(const SymbolicNodes& side);
@@ -74,8 +74,8 @@ private:
     /// A decided condition on time and its side.
     struct TimeDecision
     {
-        std::uint32_t i;
-        std::uint32_t j;
+        Timepoint i;
+        Timepoint j;
         ygg::float_t bound;
         bool strict;
         bool holds;
@@ -88,7 +88,7 @@ private:
     SymbolicNodes m_decision_nodes;
     SymbolicNodes m_left;
     SymbolicNodes m_right;
-    std::vector<std::uint32_t> m_copied;
+    std::vector<SymbolicNodePosition> m_copied;
 };
 
 }

@@ -18,6 +18,7 @@
 #include <urd/elements/flat.hpp>
 #include <urd/elements/handle.hpp>
 #include <urd/elements/index.hpp>
+#include <yggdrasil/core/unsigned_integer.hpp>
 #include <yggdrasil/execution/declarations.hpp>
 
 namespace tyr::planning
@@ -73,24 +74,97 @@ struct NumericStorage
     static constexpr bool state_storage = true;
 };
 
-/// A state's agenda: the ends of its running durative actions (temporal planning; empty otherwise).
-template<TaskKind Kind>
-struct TemporalStorage
+/// Positions within a state's timeline and monitors, and within what they refer to, each a number of its own type
+/// (ygg::UnsignedInteger: no index, nothing resolves it), so that what a number counts is in its type.
+/// A timepoint of a timeline's temporal network (0: the origin).
+struct Timepoint : ygg::UnsignedInteger<Timepoint>
 {
-    static constexpr std::string_view name = "TemporalStorage";
-    /// A state's storage: stored in a pool of its state repository (StateStorageKind).
-    static constexpr bool state_storage = true;
+    using UnsignedInteger::UnsignedInteger;
+};
+
+/// A duration variable, by its position in a timeline's durations.
+struct DurationPosition : ygg::UnsignedInteger<DurationPosition>
+{
+    using UnsignedInteger::UnsignedInteger;
+};
+
+/// An expression node, by its position in a timeline's nodes (each after its operands).
+struct SymbolicNodePosition : ygg::UnsignedInteger<SymbolicNodePosition>
+{
+    using UnsignedInteger::UnsignedInteger;
+};
+
+/// A monitor window's anchor, by its number (0: an operator as written, 1: an instance of it, k >= 2: a window
+/// anchored at the timeline's anchor k).
+struct Anchor : ygg::UnsignedInteger<Anchor>
+{
+    using UnsignedInteger::UnsignedInteger;
+};
+
+/// A monitor of a task's monitor program, by its position.
+struct MonitorPosition : ygg::UnsignedInteger<MonitorPosition>
+{
+    using UnsignedInteger::UnsignedInteger;
+};
+
+/// A precondition preference of a task, by its position among its preferences.
+struct PreferencePosition : ygg::UnsignedInteger<PreferencePosition>
+{
+    using UnsignedInteger::UnsignedInteger;
+};
+
+/// A timed conditional effect of a durative action, by its position among its timed effects.
+struct TimedEffectPosition : ygg::UnsignedInteger<TimedEffectPosition>
+{
+    using UnsignedInteger::UnsignedInteger;
+};
+
+/// A timed initial literal of a task, by its position among its timed literals (listed by time).
+struct TimedLiteralPosition : ygg::UnsignedInteger<TimedLiteralPosition>
+{
+    using UnsignedInteger::UnsignedInteger;
+};
+
+/// A state's timeline (temporal planning; empty otherwise): its open durative actions, the frontier a new happening is
+/// ordered after, the minimal temporal network over them, and the values and constraints over durations not fixed yet. A
+/// record of its state symbol repository, shared by the states whose timelines are equal: a state holds its key.
+struct Timeline
+{
+    static constexpr std::string_view name = "Timeline";
+};
+
+/// The minimal temporal network of a timeline, held in place in it (timeline_data.hpp).
+struct TemporalNetwork
+{
+    static constexpr std::string_view name = "TemporalNetwork";
+};
+
+/// The frontier of a timeline, held in place in it: the timepoints a new happening is ordered after.
+struct Frontier
+{
+    static constexpr std::string_view name = "Frontier";
 };
 
 /// A state's monitors: the formulas over the state trajectory its plan has left to meet, and its precondition
-/// preferences' violations (PDDL 3; empty otherwise).
-template<TaskKind Kind>
-struct MonitorStorage
+/// preferences' violations (PDDL 3; empty otherwise). A record of its state symbol repository, as a timeline is.
+struct Monitors
 {
-    static constexpr std::string_view name = "MonitorStorage";
-    /// A state's storage: stored in a pool of its state repository (StateStorageKind).
-    static constexpr bool state_storage = true;
+    static constexpr std::string_view name = "Monitors";
 };
+
+/// The repository of what a state holds that does not depend on its task's kind (its timeline, its monitors), nested in
+/// its state repository, over the task's formalism repository (state_symbol_repository.hpp).
+class StateSymbolRepository;
+
+/// The builders of a timeline, its network and frontier, and monitors: read through the state symbol repository.
+using TimelineBuilder = urd::builder<Timeline, StateSymbolRepository>;
+using TemporalNetworkBuilder = urd::builder<TemporalNetwork, StateSymbolRepository>;
+using FrontierBuilder = urd::builder<Frontier, StateSymbolRepository>;
+using MonitorsBuilder = urd::builder<Monitors, StateSymbolRepository>;
+/// A state's timeline and monitors being built (a state builder holds them), borrowed, read through the state symbol
+/// repository.
+using TimelineBuilderView = urd::borrowed_view<Timeline, StateSymbolRepository, TimelineBuilder>;
+using MonitorsBuilderView = urd::borrowed_view<Monitors, StateSymbolRepository, MonitorsBuilder>;
 
 /// A state's storage S packed: a key, its handle in the pool of its component repository (state_storage.hpp).
 template<TaskKind Kind>
@@ -239,10 +313,6 @@ template<TaskKind Kind>
 using AtomStorageBuilderView = urd::borrowed_view<AtomStorage<Kind>, StateRepository<Kind>, urd::builder<AtomStorage<Kind>, StateRepository<Kind>>>;
 template<TaskKind Kind>
 using NumericStorageBuilderView = urd::borrowed_view<NumericStorage<Kind>, StateRepository<Kind>, urd::builder<NumericStorage<Kind>, StateRepository<Kind>>>;
-template<TaskKind Kind>
-using TemporalStorageBuilderView = urd::borrowed_view<TemporalStorage<Kind>, StateRepository<Kind>, urd::builder<TemporalStorage<Kind>, StateRepository<Kind>>>;
-template<TaskKind Kind>
-using MonitorStorageBuilderView = urd::borrowed_view<MonitorStorage<Kind>, StateRepository<Kind>, urd::builder<MonitorStorage<Kind>, StateRepository<Kind>>>;
 /// The successor of a transition in environment E as the environment writes it, its states neither closed under the
 /// axioms nor registered, carrying its state repository: where nature acts its record's builder (its outcomes, or in the
 /// general environment its distributions of them, built) and its repository

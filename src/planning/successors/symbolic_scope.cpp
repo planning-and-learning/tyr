@@ -7,8 +7,8 @@
 #include "tyr/formalism/boolean_operator_utils.hpp"
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/numeric_effect_operator_utils.hpp"
-#include "tyr/planning/states/storages/temporal_network.hpp"
-#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/states/temporal_network_builder.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 #include "symbolic_nodes.hpp"
 
 #include <algorithm>
@@ -36,7 +36,7 @@ struct TextAlgebra
 
     Value number(ygg::float_t value) const { return fmt::format("{}", value); }
 
-    Value duration(std::uint32_t position) const { return fmt::format("?d{}", position); }
+    Value duration(DurationPosition position) const { return fmt::format("?d{}", position); }
 
     Value operation(formalism::ArithmeticOperatorKind operation, const Value& left, const Value& right) const
     {
@@ -46,11 +46,11 @@ struct TextAlgebra
 };
 }
 
-SymbolicExpression SymbolicExpression::of(const SymbolicNodes& pool, std::uint32_t node)
+SymbolicExpression SymbolicExpression::of(const SymbolicNodes& pool, SymbolicNodePosition node)
 {
     auto expression = SymbolicExpression {};
-    auto copied = std::vector<std::uint32_t>(pool.size(), unassigned_node);
-    expression.root = copy_expression(pool, node, expression.nodes, 0, copied, [](std::uint32_t position) { return position; });
+    auto copied = std::vector<SymbolicNodePosition>(pool.size(), unassigned_node);
+    expression.root = copy_expression(pool, node, expression.nodes, 0, copied, [](DurationPosition position) { return position; });
     return expression;
 }
 
@@ -63,12 +63,12 @@ SymbolicExpression SymbolicExpression::constant(ygg::float_t value)
 
 std::optional<ygg::float_t> SymbolicExpression::number() const
 {
-    return number_in(nodes, root, [](std::uint32_t /*variable*/) { return std::optional<ygg::float_t> {}; });
+    return number_in(nodes, root, [](DurationPosition /*variable*/) { return std::optional<ygg::float_t> {}; });
 }
 
 std::string SymbolicExpression::str() const { return fold(nodes, root, TextAlgebra {}); }
 
-void SymbolicScope::begin(const TemporalParts& parts, SymbolicMode mode)
+void SymbolicScope::begin(const TimelineBuilder& parts, SymbolicMode mode)
 {
     m_parts = &parts;
     m_mode = mode;
@@ -82,31 +82,31 @@ void SymbolicScope::begin(const TemporalParts& parts, SymbolicMode mode)
     m_total_cost.clear();
 }
 
-void SymbolicScope::set_duration(std::uint32_t variable, std::optional<ygg::float_t> fixed)
+void SymbolicScope::set_duration(DurationPosition variable, std::optional<ygg::float_t> fixed)
 {
     m_duration = variable;
     m_fixed = fixed;
 }
 
-std::optional<ygg::float_t> SymbolicScope::fixed_duration(std::uint32_t variable) const
+std::optional<ygg::float_t> SymbolicScope::fixed_duration(DurationPosition variable) const
 {
     if (m_duration.has_value() && *m_duration == variable && m_fixed.has_value())
         return m_fixed;
     return planning::fixed_duration(*m_parts, variable);
 }
 
-std::optional<ygg::float_t> SymbolicScope::number_of(std::uint32_t node) const
+std::optional<ygg::float_t> SymbolicScope::number_of(SymbolicNodePosition node) const
 {
-    return number_in(m_nodes, node, [&](std::uint32_t variable) { return fixed_duration(variable); });
+    return number_in(m_nodes, node, [&](DurationPosition variable) { return fixed_duration(variable); });
 }
 
-std::uint32_t SymbolicScope::push(SymbolicNode node)
+SymbolicNodePosition SymbolicScope::push(SymbolicNode node)
 {
     m_nodes.push_back(node);
-    return static_cast<std::uint32_t>(m_nodes.size() - 1);
+    return SymbolicNodePosition(static_cast<SymbolicNodePosition::value_type>(m_nodes.size() - 1));
 }
 
-std::uint32_t SymbolicScope::node_of(SymbolicTerm term)
+SymbolicNodePosition SymbolicScope::node_of(SymbolicTerm term)
 {
     if (!term.constant)
         return term.node;
@@ -118,7 +118,7 @@ SymbolicTerm SymbolicScope::duration()
     if (!m_duration.has_value())
         throw std::logic_error("?duration outside a durative action.");
     if (const auto value = fixed_duration(*m_duration); value.has_value())
-        return SymbolicTerm { true, *value, 0 };
+        return SymbolicTerm { true, *value, SymbolicNodePosition() };
     return SymbolicTerm { false, 0, push(SymbolicDuration { *m_duration }) };
 }
 
@@ -126,9 +126,9 @@ SymbolicTerm SymbolicScope::fluent(std::uint32_t fterm, ygg::float_t number)
 {
     const auto value = std::ranges::find_if(m_parts->values, [&](const SymbolicValue& each) { return each.fterm == fterm; });
     if (value == m_parts->values.end())
-        return SymbolicTerm { true, number, 0 };
+        return SymbolicTerm { true, number, SymbolicNodePosition() };
     if (const auto fixed = number_of(value->node); fixed.has_value())
-        return SymbolicTerm { true, *fixed, 0 };
+        return SymbolicTerm { true, *fixed, SymbolicNodePosition() };
     return SymbolicTerm { false, 0, value->node };
 }
 
@@ -136,7 +136,7 @@ SymbolicTerm SymbolicScope::arithmetic(formalism::ArithmeticOperatorKind operati
 {
     using enum formalism::ArithmeticOperatorKind;
     if (left.constant && right.constant)
-        return SymbolicTerm { true, formalism::apply(operation, left.value, right.value), 0 };
+        return SymbolicTerm { true, formalism::apply(operation, left.value, right.value), SymbolicNodePosition() };
     // x + 0, 0 + x, x - 0: x.
     if (operation == Add && left.constant && left.value == 0)
         return right;
@@ -210,7 +210,7 @@ SymbolicTerm SymbolicScope::current(std::uint32_t fterm, ygg::float_t number)
     if (written == m_written.end())
         return fluent(fterm, number);
     if (written->node == written_number)
-        return SymbolicTerm { true, number, 0 };
+        return SymbolicTerm { true, number, SymbolicNodePosition() };
     return SymbolicTerm { false, 0, written->node };
 }
 
@@ -229,7 +229,7 @@ std::optional<ygg::float_t> SymbolicScope::write(std::uint32_t fterm, SymbolicTe
 
 SymbolicTerm SymbolicScope::total_cost(std::uint32_t fterm, ygg::float_t number)
 {
-    auto rest = std::optional<std::uint32_t> {};
+    auto rest = std::optional<SymbolicNodePosition> {};
     const auto written = std::ranges::find(m_total_cost, fterm, &SymbolicValue::fterm);
     if (written != m_total_cost.end())
     {
@@ -243,15 +243,15 @@ SymbolicTerm SymbolicScope::total_cost(std::uint32_t fterm, ygg::float_t number)
             rest = parent->node;
     }
     if (!rest.has_value())
-        return SymbolicTerm { true, number, 0 };
+        return SymbolicTerm { true, number, SymbolicNodePosition() };
     if (const auto fixed = number_of(*rest); fixed.has_value())
-        return SymbolicTerm { true, number + *fixed, 0 };
-    return arithmetic(formalism::ArithmeticOperatorKind::Add, SymbolicTerm { true, number, 0 }, SymbolicTerm { false, 0, *rest });
+        return SymbolicTerm { true, number + *fixed, SymbolicNodePosition() };
+    return arithmetic(formalism::ArithmeticOperatorKind::Add, SymbolicTerm { true, number, SymbolicNodePosition() }, SymbolicTerm { false, 0, *rest });
 }
 
 void SymbolicScope::accumulate(std::uint32_t fterm, formalism::NumericEffectOperatorKind operation, ygg::float_t& number, SymbolicTerm operand)
 {
-    const auto write_rest = [&](std::uint32_t node)
+    const auto write_rest = [&](SymbolicNodePosition node)
     {
         const auto removed = std::ranges::remove_if(m_total_cost, [&](const SymbolicValue& each) { return each.fterm == fterm; });
         m_total_cost.erase(removed.begin(), removed.end());
@@ -273,7 +273,7 @@ void SymbolicScope::accumulate(std::uint32_t fterm, formalism::NumericEffectOper
             number += rest.value;
         return;
     }
-    const auto result = apply(operation, arithmetic(formalism::ArithmeticOperatorKind::Add, SymbolicTerm { true, number, 0 }, whole), operand);
+    const auto result = apply(operation, arithmetic(formalism::ArithmeticOperatorKind::Add, SymbolicTerm { true, number, SymbolicNodePosition() }, whole), operand);
     if (result.constant)
     {
         number = result.value;
@@ -292,7 +292,7 @@ void SymbolicScope::rewind(const Mark& mark)
     m_total_cost.resize(mark.total_cost);
 }
 
-void SymbolicScope::write_into(TemporalParts& parts) const
+void SymbolicScope::write_into(TimelineBuilder& parts) const
 {
     parts.nodes.clear();
     for (const auto& node : m_nodes)

@@ -7,7 +7,7 @@
 #include "tyr/formalism/function_term_data.hpp"
 #include "tyr/formalism/function_term_view.hpp"
 #include "tyr/formalism/object_data.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/parameters_data.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -139,7 +139,7 @@ TEST(TyrFormalismPlanningCopy, RemapsLiftedFunctionTerms)
     auto term_data = urd::data<tyr::formalism::FunctionTerm<tyr::LiftedTag, tyr::formalism::FluentTag>> {};
     term_data.parameters = source.insert(parameters_data).first.index();
     term_data.function = function.index();
-    term_data.terms.push_back(tyr::formalism::Term(tyr::formalism::ParameterIndex(0)));
+    term_data.terms.push_back(tyr::formalism::Term(tyr::formalism::ParameterPosition(0)));
     const auto term = source.insert(term_data).first;
     auto builder = tyr::formalism::Builder {};
     const auto copied = destination.view(urd::copy(term, destination, builder));

@@ -4,7 +4,7 @@
 #ifndef TYR_FORMALISM_UNIFICATION_SUBSTITUTION_HPP_
 #define TYR_FORMALISM_UNIFICATION_SUBSTITUTION_HPP_
 
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -38,7 +38,7 @@ public:
 
     SubstitutionFunction() = default;
 
-    explicit SubstitutionFunction(const urd::Store<urd::sequence<ParameterIndex>>& parameters)
+    explicit SubstitutionFunction(const urd::Store<urd::sequence<ParameterPosition>>& parameters)
     {
         m_bindings.reserve(parameters.size());
         for (const auto parameter : parameters)
@@ -48,9 +48,9 @@ public:
         }
     }
 
-    static SubstitutionFunction from_range(ParameterIndex offset, size_t size)
+    static SubstitutionFunction from_range(ParameterPosition offset, size_t size)
     {
-        auto parameters = urd::Store<urd::sequence<ParameterIndex>> {};
+        auto parameters = urd::Store<urd::sequence<ParameterPosition>> {};
         parameters.reserve(size);
 
         for (size_t i = 0; i < size; ++i)
@@ -62,23 +62,23 @@ public:
     [[nodiscard]] size_t size() const noexcept { return m_bindings.size(); }
 
     /// The parameters of the domain, in the order they were given.
-    [[nodiscard]] std::span<const ParameterIndex> parameters() const noexcept { return m_bindings.keys(); }
+    [[nodiscard]] std::span<const ParameterPosition> parameters() const noexcept { return m_bindings.keys(); }
 
-    [[nodiscard]] bool contains_parameter(ParameterIndex p) const noexcept { return m_bindings.contains(p); }
+    [[nodiscard]] bool contains_parameter(ParameterPosition p) const noexcept { return m_bindings.contains(p); }
 
-    [[nodiscard]] bool is_bound(ParameterIndex p) const noexcept
+    [[nodiscard]] bool is_bound(ParameterPosition p) const noexcept
     {
         const auto* slot = try_get(p);
         return slot != nullptr && slot->has_value();
     }
 
-    [[nodiscard]] bool is_unbound(ParameterIndex p) const noexcept
+    [[nodiscard]] bool is_unbound(ParameterPosition p) const noexcept
     {
         const auto* slot = try_get(p);
         return slot != nullptr && !slot->has_value();
     }
 
-    [[nodiscard]] const std::optional<T>* try_get(ParameterIndex p) const noexcept
+    [[nodiscard]] const std::optional<T>* try_get(ParameterPosition p) const noexcept
     {
         const auto it = m_bindings.find(p);
         if (it == m_bindings.end())
@@ -87,13 +87,13 @@ public:
         return &m_bindings.values()[m_bindings.position(it)];
     }
 
-    [[nodiscard]] std::optional<T>* try_get(ParameterIndex p) noexcept { return const_cast<std::optional<T>*>(std::as_const(*this).try_get(p)); }
+    [[nodiscard]] std::optional<T>* try_get(ParameterPosition p) noexcept { return const_cast<std::optional<T>*>(std::as_const(*this).try_get(p)); }
 
-    const std::optional<T>& operator[](ParameterIndex p) const { return m_bindings.at(p); }
+    const std::optional<T>& operator[](ParameterPosition p) const { return m_bindings.at(p); }
 
-    std::optional<T>& operator[](ParameterIndex p) { return m_bindings.at(p); }
+    std::optional<T>& operator[](ParameterPosition p) { return m_bindings.at(p); }
 
-    [[nodiscard]] bool assign(ParameterIndex p, const T& value)
+    [[nodiscard]] bool assign(ParameterPosition p, const T& value)
     {
         auto& slot = m_bindings.at(p);
         if (slot.has_value())
@@ -102,7 +102,7 @@ public:
         return true;
     }
 
-    [[nodiscard]] bool assign_or_check(ParameterIndex p, const T& value)
+    [[nodiscard]] bool assign_or_check(ParameterPosition p, const T& value)
     {
         auto& slot = m_bindings.at(p);
         if (!slot.has_value())
@@ -142,7 +142,7 @@ private:
     [[nodiscard]] std::span<const std::optional<T>> slots() const noexcept { return m_bindings.values(); }
 
     /// Each parameter of the domain with its value, unbound where it has none, in the order the parameters were given.
-    urd::Store<urd::map<ParameterIndex, std::optional<T>>, urd::insertion_ordered> m_bindings;
+    urd::Store<urd::map<ParameterPosition, std::optional<T>>, urd::insertion_ordered> m_bindings;
 };
 
 }

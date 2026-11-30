@@ -5,7 +5,7 @@
 #define TYR_FORMALISM_UNIFICATION_MATCH_TERM_HPP_
 
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/unification/match_policy.hpp"
 #include "tyr/formalism/unification/match_state.hpp"
 
@@ -23,9 +23,9 @@ bool match_term(const Term& pattern, const Term& element, TermMatchState& state,
             return std::visit(
                 [&]<typename Rhs>(const Rhs& rhs) -> bool
                 {
-                    if constexpr (std::is_same_v<Lhs, ParameterIndex>)
+                    if constexpr (std::is_same_v<Lhs, ParameterPosition>)
                     {
-                        if constexpr (std::is_same_v<Rhs, ParameterIndex>)
+                        if constexpr (std::is_same_v<Rhs, ParameterPosition>)
                         {
                             return policy.match_parameter_parameter(lhs, rhs, state);
                         }
@@ -40,7 +40,7 @@ bool match_term(const Term& pattern, const Term& element, TermMatchState& state,
                     }
                     else if constexpr (std::is_same_v<Lhs, urd::index<Object>>)
                     {
-                        if constexpr (std::is_same_v<Rhs, ParameterIndex>)
+                        if constexpr (std::is_same_v<Rhs, ParameterPosition>)
                         {
                             return policy.match_object_parameter(Term(lhs), rhs, state);
                         }

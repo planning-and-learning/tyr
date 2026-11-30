@@ -19,7 +19,7 @@
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
@@ -112,7 +112,7 @@ void AxiomEvaluator<LiftedTag>::extend(urd::builder<State<LiftedTag>, StateRepos
 
     // A value that depends on a duration not fixed yet is its value at a schedule of the state: its axiom conditions
     // over such values the successor generator decided (their sides its constraints), each the same at every schedule.
-    const auto& parts = state_builder.temporal_storage.parts;
+    const auto& parts = state_builder.timeline;
     auto witness = std::optional<std::vector<ygg::float_t>> {};
     if (!parts.values.empty())
         witness = symbolic_witness(parts, evaluator.solver);

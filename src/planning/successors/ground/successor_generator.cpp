@@ -18,7 +18,7 @@
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
@@ -182,9 +182,9 @@ struct SuccessorGenerator<GroundTag>::Impl
         // Where values may depend on durations, a constraint over them may hold (the transition commits it): assumed.
         if (definition->temporal)
         {
-            const auto& parts = state_context.temporal_storage().parts();
+            const auto& parts = urd::record(state_context.timeline());
             evaluator.monitor_scope.begin(parts, SymbolicMode::ASSUME);
-            evaluator.monitor_scope.set_duration(static_cast<std::uint32_t>(parts.durations.size()), std::nullopt);
+            evaluator.monitor_scope.set_duration(DurationPosition(static_cast<DurationPosition::value_type>(parts.durations.size())), std::nullopt);
             state_context.set_symbolic(&evaluator.monitor_scope);
         }
         tree.generate(state_context, evaluator.applicable_actions);
@@ -489,7 +489,7 @@ bool over_all_conditions_hold(Impl& impl, const StateBuilderView<GroundTag>& sta
     auto& evaluator = impl.evaluator;
     const auto& task = *state.context().task();
     auto context = StateContext<GroundTag>(task, state);
-    const auto& parts = context.temporal_storage().parts();
+    const auto& parts = urd::record(context.timeline());
     const auto scoped = impl.definition->temporal;
     if (scoped)
     {
@@ -513,7 +513,7 @@ bool over_all_conditions_hold(Impl& impl, const StateBuilderView<GroundTag>& sta
 /// stepper's monitor): the parts of them over values that depend on durations committed (false where one is decided
 /// false); and the timed effects whose over-all part fails in it disabled.
 template<typename Impl>
-bool monitor_open_actions(Impl& impl, const StateRepository<GroundTag>& repository, const GroundStateBuilder& state, TemporalParts& parts)
+bool monitor_open_actions(Impl& impl, const StateRepository<GroundTag>& repository, const GroundStateBuilder& state, TimelineBuilder& parts)
 {
     const auto scoped = impl.definition->temporal;
     if (!scoped && parts.enabled.empty())
@@ -544,7 +544,7 @@ bool monitor_open_actions(Impl& impl, const StateRepository<GroundTag>& reposito
                                                         scope.set_duration(open->duration, std::nullopt);
                                                     return !with_running_durative_action(
                                                         impl.ground_action(urd::resolve(open->action, *task.repository())),
-                                                        [&](auto part) { return is_applicable(part.timed_effect_over_all_conditions()[enabled.effect], context); });
+                                                        [&](auto part) { return is_applicable(part.timed_effect_over_all_conditions()[enabled.effect.value], context); });
                                                 });
     parts.enabled.erase(removed.begin(), removed.end());
     if (scoped)
@@ -558,7 +558,7 @@ bool monitor_open_actions(Impl& impl, const StateRepository<GroundTag>& reposito
 template<typename Impl>
 void split_axiom_conditions(Impl& impl, const StateRepository<GroundTag>& repository, GroundStateBuilder& state)
 {
-    auto& parts = state.temporal_storage.parts;
+    auto& parts = state.timeline;
     if (impl.definition->axiom_constraints.empty() || parts.values.empty())
         return;
     auto& scope = impl.evaluator.axiom_scope;
@@ -609,7 +609,7 @@ void ground_transition(Impl& impl,
                     auto accumulators = evaluator.executor.apply_effects_unregistered(state_context, effects, enabled, picks, state, evaluator.successor_delta);
                     if (scope != nullptr)
                     {
-                        scope->write_into(state.temporal_storage.parts);
+                        scope->write_into(state.timeline);
                         // A successor's values that its parent had are decided in it already (its constraints).
                         if (scope->wrote())
                             split_axiom_conditions(impl, node.context(), state);
@@ -629,11 +629,11 @@ void ground_transition(Impl& impl,
                             evaluator.buffers,
                             impl.definition->temporal ? &evaluator.stepper : nullptr)
                         && (!impl.definition->temporal
-                            || evaluator.stepper.add(state.temporal_storage.parts,
+                            || evaluator.stepper.add(state.timeline,
                                                      happening,
                                                      temporal,
                                                      accumulators,
-                                                     [&](TemporalParts& parts) { return monitor_open_actions(impl, node.context(), state, parts); }));
+                                                     [&](TimelineBuilder& parts) { return monitor_open_actions(impl, node.context(), state, parts); }));
                     return accumulators;
                 },
                 outcome,
@@ -648,7 +648,7 @@ void concrete_action_transition(Impl& impl, const NodeBuilderView<GroundTag>& no
     auto& evaluator = impl.evaluator;
     const auto source_state = node.state().unpack();
     auto state_context = state_context_of(node, source_state);
-    const auto& parent_parts = state_context.temporal_storage().parts();
+    const auto& parent_parts = urd::record(state_context.timeline());
     const auto scoped = impl.definition->temporal;
     auto& scope = evaluator.scope;
     evaluator.cases.begin(evaluator.case_sides);
@@ -676,7 +676,7 @@ void concrete_action_transition(Impl& impl, const NodeBuilderView<GroundTag>& no
     {
         const auto& temporal_part = concrete;
         label.kind = TransitionKind::START;
-        const auto variable = static_cast<std::uint32_t>(parent_parts.durations.size());
+        const auto variable = DurationPosition(static_cast<DurationPosition::value_type>(parent_parts.durations.size()));
         if (scoped)
             scope.set_duration(variable, std::nullopt);
         const auto [min_duration, max_duration] = duration_bounds(
@@ -705,7 +705,7 @@ void concrete_action_transition(Impl& impl, const NodeBuilderView<GroundTag>& no
             add_reads(starts[i], happening.reads, happening.numeric_reads);
             add_reads(temporal_part.timed_effect_over_all_conditions()[i], happening.over_all, happening.numeric_over_all);
             if (is_applicable(starts[i], state_context))
-                evaluator.start_enabled.push_back(EnabledEffect { 0, static_cast<std::uint32_t>(i), 0, 0 });
+                evaluator.start_enabled.push_back(EnabledEffect { Timepoint(0), TimedEffectPosition(static_cast<TimedEffectPosition::value_type>(i)), 0, 0 });
         }
         temporal.enabled = std::span<const EnabledEffect>(evaluator.start_enabled);
     }
@@ -742,7 +742,7 @@ void end_transition(Generator& generator, Impl& impl, const NodeBuilderView<Grou
     const auto source_state = node.state().unpack();
     auto state_context = state_context_of(node, source_state);
     const auto& task = *node.context().task();
-    const auto& parent_parts = state_context.temporal_storage().parts();
+    const auto& parent_parts = urd::record(state_context.timeline());
     const auto& open_action = parent_parts.open[open];
     const auto row = urd::resolve(open_action.action, *task.repository());
     const auto label =
@@ -793,10 +793,10 @@ void end_transition(Generator& generator, Impl& impl, const NodeBuilderView<Grou
         for (const auto& enabled : parent_parts.enabled)
             if (enabled.start == open_action.start)
             {
-                const auto effect = temporal_part.timed_effects()[enabled.effect];
+                const auto effect = temporal_part.timed_effects()[enabled.effect.value];
                 evaluator.end_enabled.push_back(effect);
                 add_reads(effect.condition(), happening.reads, happening.numeric_reads);
-                add_reads(temporal_part.timed_effect_over_all_conditions()[enabled.effect], happening.reads, happening.numeric_reads);
+                add_reads(temporal_part.timed_effect_over_all_conditions()[enabled.effect.value], happening.reads, happening.numeric_reads);
             }
         if (scoped)
             scope.set_mode(SymbolicMode::SPLIT);
@@ -885,7 +885,7 @@ bool SuccessorGenerator<GroundTag>::generate_timed_literal_successor(const Sourc
     timed_literal_transition(
         m_impl->evaluator,
         node,
-        [&](const GroundStateBuilder& state, TemporalParts& parts) { return monitor_open_actions(*m_impl, node.context(), state, parts); },
+        [&](const GroundStateBuilder& state, TimelineBuilder& parts) { return monitor_open_actions(*m_impl, node.context(), state, parts); },
         writing(m_impl->evaluator.successor_delta),
         written);
     return written.written;
@@ -917,7 +917,7 @@ void SuccessorGenerator<GroundTag>::generate_timed_literal_successor(const Sourc
     timed_literal_transition(
         m_impl->evaluator,
         node,
-        [&](const GroundStateBuilder& state, TemporalParts& parts) { return monitor_open_actions(*m_impl, node.context(), state, parts); },
+        [&](const GroundStateBuilder& state, TimelineBuilder& parts) { return monitor_open_actions(*m_impl, node.context(), state, parts); },
         building(node),
         out);
 }

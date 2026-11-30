@@ -49,7 +49,7 @@ template<TermUnifiableStructure T>
 [[nodiscard]] inline Term apply_substitution_fixpoint(const Term& term, const SubstitutionFunction<Term>& rho)
 {
     auto current = term;
-    auto seen = urd::Store<urd::sequence<ParameterIndex>> {};
+    auto seen = urd::Store<urd::sequence<ParameterPosition>> {};
 
     while (is_parameter(current))
     {
@@ -80,7 +80,7 @@ template<TermUnifiableStructure T>
 
 [[nodiscard]] inline SubstitutionFunction<Term> compose_substitutions(const SubstitutionFunction<Term>& outer, const SubstitutionFunction<Term>& inner)
 {
-    auto parameters = urd::Store<urd::sequence<ParameterIndex>> {};
+    auto parameters = urd::Store<urd::sequence<ParameterPosition>> {};
     parameters.reserve(inner.parameters().size() + outer.parameters().size());
 
     const auto append_unique = [&](const auto& source)

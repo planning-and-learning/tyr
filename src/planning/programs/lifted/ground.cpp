@@ -19,7 +19,7 @@
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/action_effects.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
@@ -170,7 +170,7 @@ auto create_ground_cond_effect_rule(formalism::ActionVariantView<LiftedTag> acti
         effect_atom->parameters = context.destination().insert(*effect_parameters, context.builder()).first;
         effect_atom->predicate = *effect_predicate;
         for (ygg::uint_t i = 0; i < effect_predicate->arity(); ++i)
-            effect_atom->terms.emplace_back() = formalism::Term(formalism::ParameterIndex(i));
+            effect_atom->terms.emplace_back() = formalism::Term(formalism::ParameterPosition(i));
         rule->derived_heads.push_back(context.destination().insert(*effect_atom, context.builder()).first);
     }
 

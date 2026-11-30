@@ -7,8 +7,8 @@
 #include "tyr/formalism/boolean_operator_utils.hpp"
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/numeric_effect_operator_utils.hpp"
-#include "tyr/planning/states/storages/temporal_network.hpp"
-#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/states/temporal_network_builder.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 #include "symbolic_nodes.hpp"
 #include "tyr/planning/successors/symbolic_solver.hpp"
 
@@ -29,13 +29,13 @@ namespace
 /// An expression a·d + b in at most one duration d not fixed yet (none read: `variable` none, a 0).
 struct Linear
 {
-    std::optional<std::uint32_t> variable;
+    std::optional<DurationPosition> variable;
     ygg::float_t a = 0;
     ygg::float_t b = 0;
 
     static Linear constant(ygg::float_t value) { return Linear { std::nullopt, 0, value }; }
 
-    static Linear of(std::uint32_t variable) { return Linear { variable, 1, 0 }; }
+    static Linear of(DurationPosition variable) { return Linear { variable, 1, 0 }; }
 
     [[nodiscard]] bool is_constant() const noexcept { return !variable.has_value(); }
 };
@@ -74,11 +74,11 @@ struct LinearAlgebra
 {
     using Value = std::optional<Linear>;
 
-    const TemporalParts* parts;
+    const TimelineBuilder* parts;
 
     Value number(ygg::float_t value) const { return Linear::constant(value); }
 
-    Value duration(std::uint32_t position) const
+    Value duration(DurationPosition position) const
     {
         const auto value = fixed_duration(*parts, position);
         if (value.has_value())
@@ -106,14 +106,14 @@ struct LinearAlgebra
 };
 
 /// The linear form of the node `node` of `parts` (LinearAlgebra).
-std::optional<Linear> linear_of(const TemporalParts& parts, std::uint32_t node) { return fold(parts.nodes, node, LinearAlgebra { &parts }); }
+std::optional<Linear> linear_of(const TimelineBuilder& parts, SymbolicNodePosition node) { return fold(parts.nodes, node, LinearAlgebra { &parts }); }
 
 /// Bounds the duration `variable` by `comparator value` (formalism::bounds_of; not !=): its open action's bounds while it runs,
 /// the network between its start and end once it ended. False if inconsistent.
-bool bound_duration(TemporalParts& parts, std::uint32_t variable, formalism::BooleanOperatorKind comparator, ygg::float_t value)
+bool bound_duration(TimelineBuilder& parts, DurationPosition variable, formalism::BooleanOperatorKind comparator, ygg::float_t value)
 {
     const auto [lower, upper, strict] = formalism::bounds_of(comparator);
-    const auto& duration = parts.durations[variable];
+    const auto& duration = parts.durations[variable.value];
     if (duration.end == open_end)
     {
         const auto open = std::ranges::find_if(parts.open, [&](const OpenAction& action) { return action.duration == variable; });
@@ -131,12 +131,12 @@ bool bound_duration(TemporalParts& parts, std::uint32_t variable, formalism::Boo
 }
 }
 
-std::optional<ygg::float_t> number_of(const TemporalParts& parts, std::uint32_t node)
+std::optional<ygg::float_t> number_of(const TimelineBuilder& parts, SymbolicNodePosition node)
 {
-    return number_in(parts.nodes, node, [&](std::uint32_t variable) { return fixed_duration(parts, variable); });
+    return number_in(parts.nodes, node, [&](DurationPosition variable) { return fixed_duration(parts, variable); });
 }
 
-bool fold_symbolic_constraints(TemporalParts& parts)
+bool fold_symbolic_constraints(TimelineBuilder& parts)
 {
     auto kept = std::size_t { 0 };
     for (std::size_t i = 0; i < parts.constraints.size(); ++i)
@@ -172,7 +172,7 @@ bool fold_symbolic_constraints(TemporalParts& parts)
     return true;
 }
 
-void settle_total_cost_values(TemporalParts& parts, ygg::float_t& total_cost)
+void settle_total_cost_values(TimelineBuilder& parts, ygg::float_t& total_cost)
 {
     auto kept = std::size_t { 0 };
     for (std::size_t i = 0; i < parts.total_cost_values.size(); ++i)
@@ -192,7 +192,7 @@ namespace
 /// it is bounded, one past its lower end otherwise.
 ygg::float_t within(TemporalBound lower, TemporalBound upper)
 {
-    if (upper.value == TemporalNetwork::infinity)
+    if (upper.value == temporal_infinity)
         return lower.value + 1;
     if (!lower.strict && !upper.strict && lower.value == upper.value)
         return lower.value;
@@ -200,7 +200,7 @@ ygg::float_t within(TemporalBound lower, TemporalBound upper)
 }
 }
 
-std::optional<std::vector<ygg::float_t>> symbolic_witness(const TemporalParts& parts, SymbolicSolver& solver)
+std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder& parts, SymbolicSolver& solver)
 {
     auto durations = std::vector<ygg::float_t>(parts.durations.size(), 0);
     if (parts.constraints.empty())
@@ -211,7 +211,7 @@ std::optional<std::vector<ygg::float_t>> symbolic_witness(const TemporalParts& p
             const auto& duration = parts.durations[k];
             if (duration.end == open_end)
             {
-                const auto open = std::ranges::find(parts.open, static_cast<std::uint32_t>(k), &OpenAction::duration);
+                const auto open = std::ranges::find(parts.open, DurationPosition(static_cast<DurationPosition::value_type>(k)), &OpenAction::duration);
                 durations[k] = open == parts.open.end() ? 0 : within(open->min_duration, open->max_duration);
             }
             else

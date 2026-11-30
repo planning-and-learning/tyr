@@ -19,7 +19,7 @@
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
@@ -112,7 +112,7 @@ inline void ground(TermListView terms, const GroundingContext<Builder, Repositor
         visit(
             [&]<typename Alternative>(Alternative arg)
             {
-                if constexpr (std::same_as<Alternative, ParameterIndex>)
+                if constexpr (std::same_as<Alternative, ParameterPosition>)
                     values.push_back(context.binding()[arg.value].value);
                 else if constexpr (std::same_as<Alternative, ObjectView>)
                     values.push_back(arg.index().value);

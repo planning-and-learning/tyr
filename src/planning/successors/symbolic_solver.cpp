@@ -7,8 +7,8 @@
 #include "tyr/formalism/boolean_operator_utils.hpp"
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/numeric_effect_operator_utils.hpp"
-#include "tyr/planning/states/storages/temporal_network.hpp"
-#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/states/temporal_network_builder.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -150,18 +150,18 @@ struct SymbolicSolver::Impl
 
     /// Adds what `parts` requires (satisfiable) to `sink` (a solver, or an optimize), as tyr decides it where `tolerant`.
     template<typename Sink>
-    Variables assert_parts(const TemporalParts& parts, Sink& sink, bool tolerant)
+    Variables assert_parts(const TimelineBuilder& parts, Sink& sink, bool tolerant)
     {
         auto variables = Variables {};
         const auto& network = parts.network;
         for (std::size_t i = 0; i < network.size(); ++i)
             variables.timepoints.push_back(context.real_const(fmt::format("t{}", i).c_str()));
         sink.add(variables.timepoints.front() == context.real_val(0));
-        for (std::size_t i = 0; i < network.size(); ++i)
-            for (std::size_t j = 0; j < network.size(); ++j)
+        for (std::uint32_t i = 0; i < network.size(); ++i)
+            for (std::uint32_t j = 0; j < network.size(); ++j)
             {
-                const auto value = network.distance(i, j);
-                if (i == j || value.value == TemporalNetwork::infinity)
+                const auto value = network.distance(Timepoint(i), Timepoint(j));
+                if (i == j || value.value == temporal_infinity)
                     continue;
                 sink.add(bound(variables.timepoints[j] - variables.timepoints[i], value, tolerant));
             }
@@ -171,16 +171,16 @@ struct SymbolicSolver::Impl
             const auto& duration = parts.durations[k];
             if (duration.end != open_end)
             {
-                variables.durations.push_back(variables.timepoints[duration.end] - variables.timepoints[duration.start]);
+                variables.durations.push_back(variables.timepoints[duration.end.value] - variables.timepoints[duration.start.value]);
                 continue;
             }
             auto variable = context.real_const(fmt::format("d{}", k).c_str());
             sink.add(variable >= context.real_val(0));
             for (const auto& open : parts.open)
-                if (open.duration == k)
+                if (open.duration.value == k)
                 {
                     sink.add(bound(-variable, TemporalBound { -open.min_duration.value, open.min_duration.strict }, tolerant));
-                    if (open.max_duration.value != TemporalNetwork::infinity)
+                    if (open.max_duration.value != temporal_infinity)
                         sink.add(bound(variable, open.max_duration, tolerant));
                 }
             variables.durations.push_back(variable);
@@ -195,13 +195,13 @@ struct SymbolicSolver::Impl
                     if constexpr (std::same_as<Node, SymbolicNumber>)
                         return number(part.value);
                     else if constexpr (std::same_as<Node, SymbolicDuration>)
-                        return variables.durations[part.position];
+                        return variables.durations[part.position.value];
                     else
-                        return operation(sink, part.operation, nodes[part.left], nodes[part.right]);
+                        return operation(sink, part.operation, nodes[part.left.value], nodes[part.right.value]);
                 },
                 node));
         for (const auto& constraint : parts.constraints)
-            sink.add(compare(constraint.comparator, nodes[constraint.left], nodes[constraint.right], tolerant));
+            sink.add(compare(constraint.comparator, nodes[constraint.left.value], nodes[constraint.right.value], tolerant));
         return variables;
     }
 
@@ -253,7 +253,7 @@ struct SymbolicSolver::Impl
         return result;
     }
 
-    bool satisfiable(const TemporalParts& parts)
+    bool satisfiable(const TimelineBuilder& parts)
     {
         const auto begin = std::chrono::steady_clock::now();
         auto& sink = fresh_solver();
@@ -262,7 +262,7 @@ struct SymbolicSolver::Impl
         return answer(result, begin, result == z3::unknown ? sink.reason_unknown() : std::string());
     }
 
-    std::optional<SymbolicSolver::Model> schedule(const TemporalParts& parts)
+    std::optional<SymbolicSolver::Model> schedule(const TimelineBuilder& parts)
     {
         const auto begin = std::chrono::steady_clock::now();
         auto& sink = fresh_solver();
@@ -275,7 +275,7 @@ struct SymbolicSolver::Impl
 
     /// Whether every constraint of `parts` and its node `objective` are linear in the durations: no product of two
     /// expressions that read durations, no division by one.
-    static bool linear(const TemporalParts& parts, std::uint32_t objective)
+    static bool linear(const TimelineBuilder& parts, SymbolicNodePosition objective)
     {
         // The pool bottom-up: whether each node reads a duration, and whether it is linear in them.
         auto reads = std::vector<bool>();
@@ -291,17 +291,17 @@ struct SymbolicSolver::Impl
             }
             const auto left = operation->left;
             const auto right = operation->right;
-            const auto product_of_durations = operation->operation == formalism::ArithmeticOperatorKind::Mul && reads[left] && reads[right];
-            const auto division_by_duration = operation->operation == formalism::ArithmeticOperatorKind::Div && reads[right];
-            reads.push_back(reads[left] || reads[right]);
-            linear_nodes.push_back(linear_nodes[left] && linear_nodes[right] && !product_of_durations && !division_by_duration);
+            const auto product_of_durations = operation->operation == formalism::ArithmeticOperatorKind::Mul && reads[left.value] && reads[right.value];
+            const auto division_by_duration = operation->operation == formalism::ArithmeticOperatorKind::Div && reads[right.value];
+            reads.push_back(reads[left.value] || reads[right.value]);
+            linear_nodes.push_back(linear_nodes[left.value] && linear_nodes[right.value] && !product_of_durations && !division_by_duration);
         }
-        return linear_nodes.at(objective)
+        return linear_nodes.at(objective.value)
                && std::ranges::all_of(parts.constraints,
-                                      [&](const SymbolicConstraint& constraint) { return linear_nodes[constraint.left] && linear_nodes[constraint.right]; });
+                                      [&](const SymbolicConstraint& constraint) { return linear_nodes[constraint.left.value] && linear_nodes[constraint.right.value]; });
     }
 
-    std::optional<SymbolicSolver::Model> optimize(const TemporalParts& parts, std::uint32_t objective, bool minimize)
+    std::optional<SymbolicSolver::Model> optimize(const TimelineBuilder& parts, SymbolicNodePosition objective, bool minimize)
     {
         if (!linear(parts, objective))
         {
@@ -318,7 +318,7 @@ struct SymbolicSolver::Impl
         parameters.set("timeout", static_cast<unsigned>(timeout.count()));
         optimizer.set(parameters);
         const auto variables = assert_parts(parts, optimizer, false);
-        const auto goal = minimize ? optimizer.minimize(variables.nodes.at(objective)) : optimizer.maximize(variables.nodes.at(objective));
+        const auto goal = minimize ? optimizer.minimize(variables.nodes.at(objective.value)) : optimizer.maximize(variables.nodes.at(objective.value));
         const auto result = optimizer.check();
         if (result == z3::unsat)
         {
@@ -356,21 +356,21 @@ std::chrono::milliseconds SymbolicSolver::timeout() const noexcept { return m_ti
 
 void SymbolicSolver::set_timeout(std::chrono::milliseconds timeout) noexcept { m_timeout = timeout; }
 
-bool SymbolicSolver::satisfiable(const TemporalParts& parts)
+bool SymbolicSolver::satisfiable(const TimelineBuilder& parts)
 {
     auto& solver = impl();
     solver.timeout = m_timeout;
     return solver.satisfiable(parts);
 }
 
-std::optional<SymbolicSolver::Model> SymbolicSolver::schedule(const TemporalParts& parts)
+std::optional<SymbolicSolver::Model> SymbolicSolver::schedule(const TimelineBuilder& parts)
 {
     auto& solver = impl();
     solver.timeout = m_timeout;
     return solver.schedule(parts);
 }
 
-std::optional<SymbolicSolver::Model> SymbolicSolver::optimize(const TemporalParts& parts, std::uint32_t objective, bool minimize)
+std::optional<SymbolicSolver::Model> SymbolicSolver::optimize(const TimelineBuilder& parts, SymbolicNodePosition objective, bool minimize)
 {
     auto& solver = impl();
     solver.timeout = m_timeout;

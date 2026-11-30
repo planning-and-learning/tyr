@@ -77,7 +77,7 @@ TEST(TyrFormalismPlanningBuilders, ReadsBuiltAndInternedChildrenAlike)
     atom->parameters.emplace<1>(std::move(parameters));
     atom->predicate = predicate;
     atom->terms.emplace_back(std::in_place_index<0>, urd::child<f::Object, Repository>(object.index()));
-    atom->terms.emplace_back(std::in_place_index<1>, f::ParameterIndex(0));
+    atom->terms.emplace_back(std::in_place_index<1>, f::ParameterPosition(0));
     auto literal = LiteralBuilder {};
     literal.atom.emplace<1>(std::move(atom));
     literal.polarity = true;
@@ -92,7 +92,7 @@ TEST(TyrFormalismPlanningBuilders, ReadsBuiltAndInternedChildrenAlike)
     const auto terms = atom_view.terms();
     ASSERT_EQ(terms.size(), 2U);
     EXPECT_EQ(name_of(std::get<0>(terms[0])), "truck");
-    EXPECT_EQ(std::get<1>(terms[1]), f::ParameterIndex(0));
+    EXPECT_EQ(std::get<1>(terms[1]), f::ParameterPosition(0));
 }
 
 }  // namespace tyr::tests::planning_builders

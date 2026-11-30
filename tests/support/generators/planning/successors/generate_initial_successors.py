@@ -27,7 +27,7 @@ from pypddl.formalism import ParserOptions
 from pyyggdrasil.execution import ExecutionContext
 from pyyggdrasil.serialization import Dictionaries
 
-from pytyr import formalism
+from pytyr import formalism, planning
 from pytyr.planning import ground, lifted
 
 ROOT = Path(__file__).resolve().parents[5]
@@ -53,7 +53,7 @@ def register_tables(module: ModuleType, dictionaries: Dictionaries) -> None:
     dictionaries.register_table(module.general.SuccessorBuilderView, "successors", "S")
     dictionaries.register_table(module.TransitionBuilderView, "labels", "L")
     dictionaries.register_table(formalism.RowActionVariantLifted, "bindings", "B")
-    dictionaries.register_table(module.RowActionVariantLiftedBuilderView, "built_bindings", "b")
+    dictionaries.register_table(formalism.RowActionVariantLiftedBuilderView, "built_bindings", "b")
     dictionaries.register_table(formalism.ActionVariantLifted, "actions", "A", fields=["name"])
     dictionaries.register_table(formalism.Object, "objects", "o", fields=["name"])
     dictionaries.register_table(module.general.DistributionBuilderView, "distributions", "D")
@@ -64,8 +64,10 @@ def register_tables(module: ModuleType, dictionaries: Dictionaries) -> None:
     dictionaries.register_table(module.FactStorageBuilderView, "fact_storages", "F")
     dictionaries.register_table(module.AtomStorageBuilderView, "atom_storages", "a")
     dictionaries.register_table(module.NumericStorageBuilderView, "numeric_storages", "n")
-    dictionaries.register_table(module.TemporalStorageBuilderView, "temporal_storages", "T")
-    dictionaries.register_table(module.MonitorStorageBuilderView, "monitor_storages", "M")
+    dictionaries.register_table(planning.TimelineBuilderView, "timelines", "T")
+    dictionaries.register_table(planning.MonitorsBuilderView, "monitors", "M")
+    dictionaries.register_table(planning.FrontierBuilderView, "frontiers", "R")
+    dictionaries.register_table(planning.TemporalNetworkBuilderView, "networks", "W")
 
 
 def serialized_initial_successors(module: ModuleType, task: ground.Task | lifted.Task) -> dict[str, Any]:

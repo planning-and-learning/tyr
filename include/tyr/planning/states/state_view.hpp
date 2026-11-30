@@ -16,7 +16,7 @@
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
@@ -39,9 +39,9 @@
 #include "tyr/planning/states/state_view_concepts.hpp"
 #include "tyr/planning/states/storages/atom_storage_view.hpp"
 #include "tyr/planning/states/storages/fact_storage_view.hpp"
-#include "tyr/planning/states/storages/monitor_storage_view.hpp"
+#include "tyr/planning/states/monitors_view.hpp"
 #include "tyr/planning/states/storages/numeric_storage_view.hpp"
-#include "tyr/planning/states/storages/temporal_storage_view.hpp"
+#include "tyr/planning/states/timeline_view.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -79,10 +79,10 @@ public:
 
     [[nodiscard]] auto numeric_storage() const noexcept { return self().template member<&urd::record_of<V>::numeric_storage>(); }
 
-    [[nodiscard]] auto temporal_storage() const noexcept { return self().template member<&urd::record_of<V>::temporal_storage>(); }
+    [[nodiscard]] auto timeline() const noexcept { return self().template member<&urd::record_of<V>::timeline>(); }
 
     /// Its monitors: the formulas over the state trajectory left to meet, its precondition preferences' violations.
-    [[nodiscard]] auto monitor_storage() const noexcept { return self().template member<&urd::record_of<V>::monitor_storage>(); }
+    [[nodiscard]] auto monitors() const noexcept { return self().template member<&urd::record_of<V>::monitors>(); }
 
     [[nodiscard]] const auto& formalism_repository() const noexcept { return self().context().task()->repository(); }
 
@@ -291,10 +291,10 @@ public:
 
     [[nodiscard]] auto numeric_storage() const noexcept { return self().template member<&urd::record_of<V>::numeric_storage>(); }
 
-    [[nodiscard]] auto temporal_storage() const noexcept { return self().template member<&urd::record_of<V>::temporal_storage>(); }
+    [[nodiscard]] auto timeline() const noexcept { return self().template member<&urd::record_of<V>::timeline>(); }
 
     /// Its monitors: the formulas over the state trajectory left to meet, its precondition preferences' violations.
-    [[nodiscard]] auto monitor_storage() const noexcept { return self().template member<&urd::record_of<V>::monitor_storage>(); }
+    [[nodiscard]] auto monitors() const noexcept { return self().template member<&urd::record_of<V>::monitors>(); }
 
     /// The state unpacked (urd::unpacked): a child by the form it holds; a registered state by its key (its index kept)
     /// and a record held outside its repository, each as its repository unpacks it.
@@ -311,7 +311,7 @@ template<typename V>
 concept StateReadable = requires(const V& state) {
     state.fact_storage();
     state.numeric_storage();
-    state.temporal_storage();
+    state.timeline();
 };
 
 }

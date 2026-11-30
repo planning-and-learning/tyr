@@ -9,7 +9,7 @@
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/formatter.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/parameters_data.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/invariant_data.hpp"
@@ -67,7 +67,7 @@ auto atom(tyr::formalism::Repository& repo, std::string_view predicate_name, con
     auto result = urd::data<tyr::formalism::Atom<tyr::LiftedTag, tyr::formalism::FluentTag>>();
     result.predicate = predicate.index();
     for (const auto i : parameters)
-        result.terms.push_back(tyr::formalism::Term(tyr::formalism::ParameterIndex(i)));
+        result.terms.push_back(tyr::formalism::Term(tyr::formalism::ParameterPosition(i)));
     return result;
 }
 
@@ -117,7 +117,7 @@ std::string invariant_text(const boost::json::object& invariant_object)
         const auto& atom_object = ygg::common::as_object(atom_value, "atom");
         auto terms = urd::Store<urd::sequence<tyr::formalism::Term>> {};
         for (const auto i : parse_parameters(atom_object))
-            terms.emplace_back(tyr::formalism::ParameterIndex(i));
+            terms.emplace_back(tyr::formalism::ParameterPosition(i));
         atoms.push_back(atom_text(ygg::common::as_string(atom_object, "predicate", "atom"), terms));
     }
     return invariant_text(ygg::common::as_size(invariant_object, "num_rigid_variables", "invariant"),

@@ -21,7 +21,7 @@
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
@@ -133,7 +133,7 @@ public:
     }
 
 private:
-    using Parameters = urd::Store<urd::set<formalism::ParameterIndex>>;
+    using Parameters = urd::Store<urd::set<formalism::ParameterPosition>>;
     using Substitution = formalism::unification::SubstitutionFunction<formalism::Term>;
 
     struct Body
@@ -152,7 +152,7 @@ private:
     {
         Body projected;
         Body rest;
-        urd::Store<urd::sequence<formalism::ParameterIndex>> kept;
+        urd::Store<urd::sequence<formalism::ParameterPosition>> kept;
     };
 
     /// At most this many variables are kept by a projection: wider projections can derive far more atoms than they save.
@@ -182,7 +182,7 @@ private:
         auto best = std::optional<Projection> {};
         for (ygg::uint_t position = 0; position < num_variables; ++position)
         {
-            const auto variable = formalism::ParameterIndex(position);
+            const auto variable = formalism::ParameterPosition(position);
             if (head_parameters.contains(variable))
                 continue;
 
@@ -232,7 +232,7 @@ private:
     /// Restricts each kept variable of a projection by the static literals of the rest of the rule: the objects that such a
     /// literal admits at the variable form a static unary predicate, which the projection rule gets in addition. The rest keeps
     /// its literals, so this only adds constraints that every binding of the rule satisfies.
-    void restrict_kept_variables(const Body& rest, const urd::Store<urd::sequence<formalism::ParameterIndex>>& kept, Body& projected)
+    void restrict_kept_variables(const Body& rest, const urd::Store<urd::sequence<formalism::ParameterPosition>>& kept, Body& projected)
     {
         for (const auto variable : kept)
             for (const auto literal : rest.static_literals)
@@ -243,7 +243,7 @@ private:
 
     /// A literal over the variable alone that admits the objects that the static literal admits at the variable, created on
     /// demand (its predicate and literal the first time it is asked for, then the same one).
-    StaticLiteral domain_literal(StaticLiteral literal, formalism::ParameterIndex variable)
+    StaticLiteral domain_literal(StaticLiteral literal, formalism::ParameterPosition variable)
     {
         const auto atom = urd::resolve(literal, m_context->destination()).atom();
         const auto key = std::pair(atom.index(), variable);
@@ -260,7 +260,7 @@ private:
         for (const auto term : atom.terms())
             urd::append(pattern, term);
         const auto atom_parameters = formalism::collect_parameters(atom);
-        const auto sigma = Substitution(urd::Store<urd::sequence<formalism::ParameterIndex>>(atom_parameters.begin(), atom_parameters.end()));
+        const auto sigma = Substitution(urd::Store<urd::sequence<formalism::ParameterPosition>>(atom_parameters.begin(), atom_parameters.end()));
 
         auto objects = urd::Store<urd::set<urd::index<formalism::Object>>> {};
         for (const auto binding : rows(*m_static_facts, atom.predicate().index().value))
@@ -291,7 +291,7 @@ private:
     }
 
     /// A literal over a new derived predicate, the projection's, of the kept variables.
-    DerivedLiteral create_projection_atom(const urd::Store<urd::sequence<formalism::ParameterIndex>>& kept)
+    DerivedLiteral create_projection_atom(const urd::Store<urd::sequence<formalism::ParameterPosition>>& kept)
     {
         auto predicate = formalism::checkout<formalism::Predicate<formalism::DerivedTag>>(m_context->builder());
         predicate->name = "__tyr_projection_" + std::to_string(m_num_projections++);
@@ -303,7 +303,7 @@ private:
 
     template<formalism::FactKind F>
     urd::index<formalism::Literal<LiftedTag, F>> create_literal(urd::index<formalism::Predicate<F>> predicate,
-                                                                const urd::Store<urd::sequence<formalism::ParameterIndex>>& parameters)
+                                                                const urd::Store<urd::sequence<formalism::ParameterPosition>>& parameters)
     {
         auto atom = formalism::checkout<formalism::Atom<LiftedTag, F>>(m_context->builder());
         const auto& destination = m_context->destination();
@@ -320,7 +320,7 @@ private:
     /// The atom with each parameter renumbered to its position among the emitted rule's variables, its `parameters`.
     template<formalism::FactKind F>
     urd::index<formalism::Atom<LiftedTag, F>> renumber(formalism::AtomView<LiftedTag, F> atom,
-                                                       const urd::Store<urd::map<formalism::ParameterIndex, formalism::ParameterIndex>>& local,
+                                                       const urd::Store<urd::map<formalism::ParameterPosition, formalism::ParameterPosition>>& local,
                                                        urd::index<formalism::Parameters> parameters)
     {
         auto data = formalism::checkout<formalism::Atom<LiftedTag, F>>(m_context->builder());
@@ -337,7 +337,7 @@ private:
 
     template<formalism::FactKind F>
     urd::index<formalism::Literal<LiftedTag, F>> renumber(urd::index<formalism::Literal<LiftedTag, F>> literal,
-                                                          const urd::Store<urd::map<formalism::ParameterIndex, formalism::ParameterIndex>>& local,
+                                                          const urd::Store<urd::map<formalism::ParameterPosition, formalism::ParameterPosition>>& local,
                                                           urd::index<formalism::Parameters> parameters)
     {
         const auto view = urd::resolve(literal, m_context->destination());
@@ -355,9 +355,9 @@ private:
         for (const auto parameter : parameters_of(body))
             positions.push_back(parameter.value);
         std::ranges::sort(positions);
-        auto local = urd::Store<urd::map<formalism::ParameterIndex, formalism::ParameterIndex>> {};
+        auto local = urd::Store<urd::map<formalism::ParameterPosition, formalism::ParameterPosition>> {};
         for (size_t i = 0; i < positions.size(); ++i)
-            local.emplace(formalism::ParameterIndex(positions[i]), formalism::ParameterIndex(static_cast<ygg::uint_t>(i)));
+            local.emplace(formalism::ParameterPosition(positions[i]), formalism::ParameterPosition(static_cast<ygg::uint_t>(i)));
 
         auto condition = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(m_context->builder());
         for (const auto position : positions)
@@ -392,7 +392,7 @@ private:
     size_t m_num_projections = 0;
     /// The variables of the rule being split: the parameters of the atoms built for it before they are renumbered.
     urd::index<formalism::Parameters> m_parameters;
-    urd::Store<urd::map<std::pair<urd::index<formalism::Atom<LiftedTag, formalism::StaticTag>>, formalism::ParameterIndex>, StaticLiteral>> m_domain_literals;
+    urd::Store<urd::map<std::pair<urd::index<formalism::Atom<LiftedTag, formalism::StaticTag>>, formalism::ParameterPosition>, StaticLiteral>> m_domain_literals;
 };
 
 }

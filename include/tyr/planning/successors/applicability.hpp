@@ -21,7 +21,7 @@
 #include "tyr/formalism/numeric_effect_operator_utils.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
@@ -298,7 +298,7 @@ struct SymbolicEvaluation
 
     const StateContext<Kind>* context;
 
-    Value number(ygg::float_t value) const { return SymbolicTerm { true, value, 0 }; }
+    Value number(ygg::float_t value) const { return SymbolicTerm { true, value, SymbolicNodePosition() }; }
 
     Value operation(formalism::ArithmeticOperatorKind operation, const Value& left, const Value& right) const
     { return context->symbolic()->arithmetic(operation, left, right); }

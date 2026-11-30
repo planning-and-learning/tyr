@@ -13,7 +13,7 @@
 #include "tyr/formalism/numeric_effect_operator_utils.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
@@ -243,7 +243,7 @@ Accumulators apply_action_unregistered_impl(const StateContext<Kind>& state_cont
     // The successor's unextended part is its parent's with the effects; its derived atoms are its axioms' to compute.
     urd::build_from(state_context.fact_storage(), successor_state_builder.fact_storage);
     urd::build_from(state_context.numeric_storage(), successor_state_builder.numeric_storage);
-    urd::build_from(state_context.temporal_storage(), successor_state_builder.temporal_storage);
+    urd::build_from(state_context.timeline(), successor_state_builder.timeline);
     successor_state_builder.clear_extended_part();
 
     process_effects(successor_state_builder, tmp_state_context, del_effects, add_effects, numeric_writes);

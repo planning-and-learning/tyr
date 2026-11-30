@@ -28,7 +28,7 @@
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_data.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/predicate_data.hpp"
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -124,7 +124,7 @@ Out write_lifted_arguments(Out out, const View& value, std::string_view name)
     for (auto term : value.terms())
     {
         out = fmt::format_to(out, "{}", separator);
-        if (const auto* parameter = std::get_if<tf::ParameterIndex>(&term))
+        if (const auto* parameter = std::get_if<tf::ParameterPosition>(&term))
             out = write(out, variables[parameter->value]);
         else
             out = write(out, std::get<0>(term));

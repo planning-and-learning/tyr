@@ -9,7 +9,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/atom_data.hpp"
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/action_effects.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/invariant_builder.hpp"
@@ -34,19 +34,19 @@ namespace tyr::formalism::invariant
 namespace
 {
 
-using PositionMapping = urd::Store<urd::sequence<std::pair<size_t, std::optional<ParameterIndex>>>>;
+using PositionMapping = urd::Store<urd::sequence<std::pair<size_t, std::optional<ParameterPosition>>>>;
 
-urd::Store<urd::map<ParameterIndex, Term>, urd::sorted>
+urd::Store<urd::map<ParameterPosition, Term>, urd::sorted>
 parameters_from_part(const urd::data<Atom<LiftedTag, FluentTag>>& part, const urd::data<Atom<LiftedTag, FluentTag>>& literal, size_t num_rigid_variables)
 {
-    urd::Store<urd::map<ParameterIndex, Term>, urd::sorted> result;
+    urd::Store<urd::map<ParameterPosition, Term>, urd::sorted> result;
 
     for (size_t pos = 0; pos < part.terms.size(); ++pos)
     {
         std::visit(
             [&]<typename T>(const T& arg)
             {
-                if constexpr (std::is_same_v<T, ParameterIndex>)
+                if constexpr (std::is_same_v<T, ParameterPosition>)
                 {
                     if (arg.value < num_rigid_variables)
                         result.emplace(arg, literal.terms[pos]);
@@ -58,7 +58,7 @@ parameters_from_part(const urd::data<Atom<LiftedTag, FluentTag>>& part, const ur
     return result;
 }
 
-bool optional_parameter_less(const std::optional<ParameterIndex>& a, const std::optional<ParameterIndex>& b)
+bool optional_parameter_less(const std::optional<ParameterPosition>& a, const std::optional<ParameterPosition>& b)
 {
     if (!a.has_value() && !b.has_value())
         return false;
@@ -70,7 +70,7 @@ bool optional_parameter_less(const std::optional<ParameterIndex>& a, const std::
 }
 
 void instantiate_factored_mapping_rec(
-    const urd::Store<urd::sequence<std::pair<urd::Store<urd::sequence<size_t>>, urd::Store<urd::sequence<std::optional<ParameterIndex>>>>>>& groups,
+    const urd::Store<urd::sequence<std::pair<urd::Store<urd::sequence<size_t>>, urd::Store<urd::sequence<std::optional<ParameterPosition>>>>>>& groups,
     size_t group_index,
     PositionMapping& current,
     urd::Store<urd::sequence<PositionMapping>>& out)
@@ -100,7 +100,7 @@ void instantiate_factored_mapping_rec(
 }
 
 urd::Store<urd::sequence<PositionMapping>> instantiate_factored_mapping(
-    const urd::Store<urd::sequence<std::pair<urd::Store<urd::sequence<size_t>>, urd::Store<urd::sequence<std::optional<ParameterIndex>>>>>>& groups)
+    const urd::Store<urd::sequence<std::pair<urd::Store<urd::sequence<size_t>>, urd::Store<urd::sequence<std::optional<ParameterPosition>>>>>>& groups)
 {
     urd::Store<urd::sequence<PositionMapping>> result;
     PositionMapping current;
@@ -119,7 +119,7 @@ urd::Store<urd::sequence<PositionMapping>> possible_mappings(const urd::data<Ato
 
     const auto own_parameters = parameters_from_part(part, own_literal, num_rigid_variables);
 
-    urd::Store<urd::map<Term, urd::Store<urd::sequence<ParameterIndex>>>, urd::sorted> ownarg_to_invariant_parameters;
+    urd::Store<urd::map<Term, urd::Store<urd::sequence<ParameterPosition>>>, urd::sorted> ownarg_to_invariant_parameters;
     for (const auto& [inv_param, term] : own_parameters)
         ownarg_to_invariant_parameters[term].push_back(inv_param);
 
@@ -127,7 +127,7 @@ urd::Store<urd::sequence<PositionMapping>> possible_mappings(const urd::data<Ato
     for (size_t pos = 0; pos < other_literal.terms.size(); ++pos)
         other_arg_to_positions[other_literal.terms[pos]].push_back(pos);
 
-    urd::Store<urd::sequence<std::pair<urd::Store<urd::sequence<size_t>>, urd::Store<urd::sequence<std::optional<ParameterIndex>>>>>> factored_mapping;
+    urd::Store<urd::sequence<std::pair<urd::Store<urd::sequence<size_t>>, urd::Store<urd::sequence<std::optional<ParameterPosition>>>>>> factored_mapping;
 
     for (const auto& [term, other_positions] : other_arg_to_positions)
     {
@@ -137,7 +137,7 @@ urd::Store<urd::sequence<PositionMapping>> possible_mappings(const urd::data<Ato
         if (len_diff >= 1 || len_diff <= -2 || (len_diff == -1 && !allowed_omissions))
             return {};
 
-        urd::Store<urd::sequence<std::optional<ParameterIndex>>> images;
+        urd::Store<urd::sequence<std::optional<ParameterPosition>>> images;
         images.reserve(inv_params.size() + (len_diff != 0 ? 1 : 0));
 
         for (const auto& p : inv_params)
@@ -166,10 +166,10 @@ std::vector<urd::data<Atom<LiftedTag, FluentTag>>> possible_matches(const urd::d
     {
         auto match = urd::data<Atom<LiftedTag, FluentTag>>();
         match.predicate = other_literal.predicate;
-        match.terms.resize(other_literal.terms.size(), Term(ParameterIndex(num_rigid_variables)));
+        match.terms.resize(other_literal.terms.size(), Term(ParameterPosition(num_rigid_variables)));
 
         for (const auto& [other_pos, inv_var] : mapping)
-            match.terms[other_pos] = Term(inv_var.value_or(ParameterIndex(num_rigid_variables)));
+            match.terms[other_pos] = Term(inv_var.value_or(ParameterPosition(num_rigid_variables)));
 
         result.push_back(std::move(match));
     }

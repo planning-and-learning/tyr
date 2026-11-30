@@ -57,7 +57,7 @@ void InvariantMatchData::build_postings()
 
         for (size_t p = 0; p < num_rigid; ++p)
         {
-            const auto parameter = ParameterIndex(static_cast<ygg::uint_t>(p));
+            const auto parameter = ParameterPosition(static_cast<ygg::uint_t>(p));
 
             // Optional but recommended: validate domain consistency.
             assert(binding.contains_parameter(parameter));
@@ -84,7 +84,7 @@ bool intersect_matching_bindings(const InvariantMatchData& data, const Invariant
     auto first = true;
     for (size_t p = 0; p < data.invariant().num_rigid_variables(); ++p)
     {
-        const auto parameter = ParameterIndex(static_cast<ygg::uint_t>(p));
+        const auto parameter = ParameterPosition(static_cast<ygg::uint_t>(p));
 
         if (!sigma.is_bound(parameter))
             continue;

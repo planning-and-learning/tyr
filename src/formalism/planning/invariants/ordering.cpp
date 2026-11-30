@@ -4,7 +4,7 @@
 #include "tyr/formalism/planning/invariants/ordering.hpp"
 
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -60,7 +60,7 @@ Residual compute_residual(InvariantView invariant, const Predicates& taken)
             std::visit(
                 [&]<typename T>(const T& arg)
                 {
-                    if constexpr (std::is_same_v<T, ParameterIndex>)
+                    if constexpr (std::is_same_v<T, ParameterPosition>)
                         counted = counted || arg.value >= r;
                 },
                 urd::as_member<Term>(term));

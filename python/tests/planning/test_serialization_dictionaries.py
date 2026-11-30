@@ -18,6 +18,7 @@ from pyyggdrasil.serialization.table import JSONValue, Row
 from typing_extensions import TypeIs
 
 from pytyr import formalism
+from pytyr import planning
 from pytyr.planning import SearchStatus, ground, lifted
 
 TASKS = Path(__file__).resolve().parents[3] / "tests/support/data/planning/tasks"
@@ -132,8 +133,10 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     dictionaries.register_table(module.FactStorageBuilderView, "fact_storages", "F")
     dictionaries.register_table(module.AtomStorageBuilderView, "atom_storages", "p")
     dictionaries.register_table(module.NumericStorageBuilderView, "numeric_storages", "n")
-    dictionaries.register_table(module.TemporalStorageBuilderView, "temporal_storages", "T")
-    dictionaries.register_table(module.MonitorStorageBuilderView, "monitor_storages", "M")
+    dictionaries.register_table(planning.TimelineBuilderView, "timelines", "T")
+    dictionaries.register_table(planning.MonitorsBuilderView, "monitors", "M")
+    dictionaries.register_table(planning.FrontierBuilderView, "frontiers", "R")
+    dictionaries.register_table(planning.TemporalNetworkBuilderView, "networks", "W")
     assert dictionaries.table(state_type) == []
     start = plan.start_node()
     references = sys.getrefcount(start)
@@ -156,7 +159,7 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     assert dictionaries.serialize(start) == "v0"
     states = _rows(dictionaries.table(state_type))
     assert len(states) == 2
-    assert list(states[0]) == ["fact_storage", "atom_storage", "numeric_storage", "temporal_storage", "monitor_storage"]
+    assert list(states[0]) == ["fact_storage", "atom_storage", "numeric_storage", "timeline", "monitors"]
     assert states[0]["fact_storage"] != states[1]["fact_storage"]
     assert states[0]["numeric_storage"] != states[1]["numeric_storage"]
     # The start state's derived atom and numeric value 3, the goal state's none and 2.

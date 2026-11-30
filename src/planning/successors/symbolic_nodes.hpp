@@ -6,7 +6,7 @@
 
 #include "tyr/formalism/arithmetic_operator_utils.hpp"
 #include "tyr/formalism/enums.hpp"
-#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -24,11 +24,11 @@ namespace tyr::planning
 
 /// A duration's value where its bounds fix it: its open action's (equal, not strict), or, once its action ended, the
 /// network's between its start and end.
-inline std::optional<ygg::float_t> fixed_duration(const TemporalParts& parts, std::uint32_t variable)
+inline std::optional<ygg::float_t> fixed_duration(const TimelineBuilder& parts, DurationPosition variable)
 {
-    if (variable >= parts.durations.size())
+    if (variable.value >= parts.durations.size())
         return std::nullopt;
-    const auto& duration = parts.durations[variable];
+    const auto& duration = parts.durations[variable.value];
     if (duration.end == open_end)
     {
         const auto open = std::ranges::find_if(parts.open, [&](const OpenAction& action) { return action.duration == variable; });
@@ -54,7 +54,7 @@ struct NumberAlgebra
 
     Value number(ygg::float_t value) const { return value; }
 
-    Value duration(std::uint32_t position) const { return (*fixed)(position); }
+    Value duration(DurationPosition position) const { return (*fixed)(position); }
 
     Value operation(formalism::ArithmeticOperatorKind operation, const Value& left, const Value& right) const
     {
@@ -73,18 +73,18 @@ struct ValueAlgebra
 
     Value number(ygg::float_t value) const { return value; }
 
-    Value duration(std::uint32_t position) const { return durations[position]; }
+    Value duration(DurationPosition position) const { return durations[position.value]; }
 
     Value operation(formalism::ArithmeticOperatorKind operation, Value left, Value right) const { return formalism::apply(operation, left, right); }
 };
 
 /// The number the node `node` of `nodes` is where every duration it reads is fixed (`fixed(position)`).
 template<typename Fixed>
-std::optional<ygg::float_t> number_in(const SymbolicNodes& nodes, std::uint32_t node, const Fixed& fixed)
+std::optional<ygg::float_t> number_in(const SymbolicNodes& nodes, SymbolicNodePosition node, const Fixed& fixed)
 { return fold(nodes, node, NumberAlgebra<Fixed> { &fixed }); }
 
 /// The value of the node `node` of `nodes` where each duration has the value `durations` gives it.
-inline ygg::float_t value_in(const SymbolicNodes& nodes, std::uint32_t node, std::span<const ygg::float_t> durations)
+inline ygg::float_t value_in(const SymbolicNodes& nodes, SymbolicNodePosition node, std::span<const ygg::float_t> durations)
 { return fold(nodes, node, ValueAlgebra { durations }); }
 
 }

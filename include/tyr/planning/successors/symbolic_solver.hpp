@@ -4,7 +4,7 @@
 #ifndef TYR_PLANNING_SUCCESSORS_SYMBOLIC_SOLVER_HPP_
 #define TYR_PLANNING_SUCCESSORS_SYMBOLIC_SOLVER_HPP_
 
-#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 
 #include <chrono>
 #include <cstddef>
@@ -49,7 +49,7 @@ public:
     /// Whether some schedule meets `parts` (a state's temporal part whose constraints the stepper folded): its network's
     /// bounds, its open actions' duration bounds, a duration t_end - t_start once its action ended, a divisor nonzero, and
     /// its constraints. SolverUnknown where the solver gives no answer within the timeout.
-    [[nodiscard]] bool satisfiable(const TemporalParts& parts);
+    [[nodiscard]] bool satisfiable(const TimelineBuilder& parts);
 
     /// A schedule: each timepoint's time (the origin's 0), each duration variable's value (by its position in
     /// parts.durations), and whether it minimizes the objective it was asked for (true without one).
@@ -62,12 +62,12 @@ public:
 
     /// A schedule meeting `parts` as satisfiable() checks it, from the solver's model; none where no schedule meets it
     /// (SolverUnknown as satisfiable()).
-    [[nodiscard]] std::optional<Model> schedule(const TemporalParts& parts);
+    [[nodiscard]] std::optional<Model> schedule(const TimelineBuilder& parts);
 
     /// A schedule meeting `parts` that minimizes the node `objective` of parts.nodes (its negation where `minimize` is
     /// false): where the constraints and the objective are linear, Z3's Optimize over them exactly (optimal where it
     /// attains a finite optimum); schedule()'s otherwise, not optimal.
-    [[nodiscard]] std::optional<Model> optimize(const TemporalParts& parts, std::uint32_t objective, bool minimize);
+    [[nodiscard]] std::optional<Model> optimize(const TimelineBuilder& parts, SymbolicNodePosition objective, bool minimize);
 
     /// How many checks it ran and how long they took together (a check's cost: their quotient).
     [[nodiscard]] std::size_t checks() const noexcept;

@@ -7,7 +7,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/duration.hpp"
 #include "tyr/formalism/enums.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 
 #include <boost/mp11.hpp>
 #include <boost/mp11/bind.hpp>
@@ -130,9 +130,9 @@ struct Parameters
 using Object = ::ygg::formalism::Object;
 
 /// A term: an object, or a parameter of the enclosing rule or action. Stored as it is, not interned; read through a
-/// repository (urd::resolve) as std::variant<ObjectView, ParameterIndex>; printed as the alternative it
+/// repository (urd::resolve) as std::variant<ObjectView, ParameterPosition>; printed as the alternative it
 /// holds (yggdrasil/formatting/cista_formatters.hpp).
-using Term = urd::flat_variant<urd::index<Object>, ParameterIndex>;
+using Term = urd::flat_variant<urd::index<Object>, ParameterPosition>;
 using TermList = urd::flat_vector<Term>;
 
 template<FactKind T>
@@ -976,7 +976,7 @@ template<FactKind T>
 using PredicateViewList = urd::Store<urd::sequence<PredicateView<T>>>;
 
 /// A term read through the repository: its object's view, or the parameter (formalism/declarations.hpp).
-using TermView = std::variant<ObjectView, ParameterIndex>;
+using TermView = std::variant<ObjectView, ParameterPosition>;
 using TermListView = urd::resolved_range<TermList, Repository>;
 using TermViewList = urd::Store<urd::sequence<TermView>>;
 

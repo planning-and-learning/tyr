@@ -70,9 +70,9 @@ def test_a_duration_in_a_condition_and_an_effect_is_a_variable() -> None:
     assert result.plan is not None
     assert _replays(environment, result.plan)
     assert result.plan.cost() == 1
-    parts = result.plan.goal_node().state().unpack().temporal_storage().parts()
-    assert len(parts.values) == 1
-    assert len(parts.constraints) == 0
+    parts = result.plan.goal_node().state().unpack().timeline()
+    assert len(parts.values()) == 1
+    assert len(parts.constraints()) == 0
     assert environment.successor_generator().solver().checks() == 0
 
 

@@ -5,7 +5,7 @@
 #define TYR_PLANNING_SUCCESSORS_SYMBOLIC_SCOPE_HPP_
 
 #include "tyr/formalism/enums.hpp"
-#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/successors/symbolic_cases.hpp"
 
 #include <cstddef>
@@ -27,7 +27,7 @@ struct SymbolicTerm
 {
     bool constant = true;
     ygg::float_t value = 0;
-    std::uint32_t node = 0;
+    SymbolicNodePosition node;
 };
 
 /// What evaluating a numeric constraint over a value that depends on a duration not fixed yet does.
@@ -50,10 +50,10 @@ enum class SymbolicMode : std::uint8_t
 struct SymbolicExpression
 {
     SymbolicNodes nodes;
-    std::uint32_t root = 0;
+    SymbolicNodePosition root;
 
     /// The expression at `node` of a pool of nodes.
-    static SymbolicExpression of(const SymbolicNodes& pool, std::uint32_t node);
+    static SymbolicExpression of(const SymbolicNodes& pool, SymbolicNodePosition node);
 
     /// A number.
     static SymbolicExpression constant(ygg::float_t value);
@@ -80,15 +80,15 @@ struct SymbolicExpression
 class SymbolicScope
 {
 public:
-    /// Starts evaluating in a state whose temporal part is `parts`: nothing written or committed yet, no ?duration.
-    void begin(const TemporalParts& parts, SymbolicMode mode);
+    /// Starts evaluating in a state whose timeline is `parts`: nothing written or committed yet, no ?duration.
+    void begin(const TimelineBuilder& parts, SymbolicMode mode);
 
     [[nodiscard]] SymbolicMode mode() const noexcept { return m_mode; }
 
     void set_mode(SymbolicMode mode) noexcept { m_mode = mode; }
 
     /// What ?duration reads from now on: the duration variable `variable`, its value `fixed` where its bounds fix it.
-    void set_duration(std::uint32_t variable, std::optional<ygg::float_t> fixed);
+    void set_duration(DurationPosition variable, std::optional<ygg::float_t> fixed);
 
     /// Whether ?duration has a variable (the transition starts or ends a durative action, or monitors one).
     [[nodiscard]] bool has_duration() const noexcept { return m_duration.has_value(); }
@@ -142,7 +142,7 @@ public:
 
     /// Writes the expression pool, the values written and the constraints committed into a successor's temporal part (a
     /// copy of the parent's).
-    void write_into(TemporalParts& parts) const;
+    void write_into(TimelineBuilder& parts) const;
 
     /// How far the scope is (its pool, the values written, the constraints committed), to go back to: a transition
     /// with several outcomes applies each from the same mark.
@@ -159,18 +159,18 @@ public:
     void rewind(const Mark& mark);
 
 private:
-    [[nodiscard]] std::optional<ygg::float_t> number_of(std::uint32_t node) const;
+    [[nodiscard]] std::optional<ygg::float_t> number_of(SymbolicNodePosition node) const;
 
-    std::uint32_t push(SymbolicNode node);
+    SymbolicNodePosition push(SymbolicNode node);
 
-    std::uint32_t node_of(SymbolicTerm term);
+    SymbolicNodePosition node_of(SymbolicTerm term);
 
     /// A duration's value where its bounds (an open action's, or the network's between its start and end) fix it.
-    [[nodiscard]] std::optional<ygg::float_t> fixed_duration(std::uint32_t variable) const;
+    [[nodiscard]] std::optional<ygg::float_t> fixed_duration(DurationPosition variable) const;
 
-    const TemporalParts* m_parts = nullptr;
+    const TimelineBuilder* m_parts = nullptr;
     SymbolicMode m_mode = SymbolicMode::COMMIT;
-    std::optional<std::uint32_t> m_duration;
+    std::optional<DurationPosition> m_duration;
     std::optional<ygg::float_t> m_fixed;
     SymbolicNodes m_nodes;
     /// The values the happening wrote: a node, or none (`written_number`: a number now).
@@ -182,7 +182,7 @@ private:
 };
 
 /// A value the scope's write() made a number again.
-inline constexpr std::uint32_t written_number = std::numeric_limits<std::uint32_t>::max();
+inline constexpr SymbolicNodePosition written_number = SymbolicNodePosition(std::numeric_limits<SymbolicNodePosition::value_type>::max());
 
 }
 

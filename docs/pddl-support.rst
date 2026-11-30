@@ -70,9 +70,9 @@ A durative action's duration is not chosen when it starts: it is a variable with
 give, ``t_end - t_start`` in the state's temporal network once the action ends. Where a condition, a duration constraint
 or an effect reads ``?duration``, its value is a number once the bounds fix the duration (``(= ?duration e)``), and an
 expression over the duration variables otherwise: a fluent that such an effect changes holds that expression (its
-numeric storage has no number for it: ``TemporalParts.values`` holds its value), and a condition over it is a constraint
+numeric storage has no number for it: ``Timeline.values`` holds its value), and a condition over it is a constraint
 the state records. A state's temporal part holds the duration variables it still reads, the expressions, the values and
-the constraints (``TemporalParts``); a constraint over one duration that is linear in it is folded into the network
+the constraints (``Timeline``); a constraint over one duration that is linear in it is folded into the network
 (exact), the others are checked, with the network, by Z3 over the reals (nonlinear real arithmetic) when a new state has
 them (``SuccessorGenerator.applicable``; a state with only numbers is never checked). A check without an answer within
 the solver's timeout (``SuccessorGenerator.solver()``, 10 s by default) raises ``SolverUnknown`` (a ``RuntimeError``);
@@ -91,7 +91,7 @@ derived atoms are those at one schedule of the state: its axiom conditions over 
 same at every schedule.
 
 A ``when`` whose condition is at the start or over all and whose effect is at the end is enabled at the start where the
-start part holds (``TemporalParts.enabled``, part of the state), disabled when the over-all part fails while the action
+start part holds (``Timeline.enabled``, part of the state), disabled when the over-all part fails while the action
 runs, and applied at the end where the end part holds.
 
 A state carries constraints, not fixed durations; a plan gets a schedule (``Plan.times()``: each step's time;
@@ -110,7 +110,7 @@ plans expose the metric's value (``metric()``), its direction (``direction()``: 
 a cost to minimize (``cost()``: the metric, negated under ``maximize``).
 
 An action cost may depend on a duration not fixed yet: the part of ``total-cost`` it adds is an expression its state
-holds (``TemporalParts.total_cost_values``; a number in the accumulator once the durations it reads are fixed). A node
+holds (``Timeline.total_cost_values``; a number in the accumulator once the durations it reads are fixed). A node
 exposes its total-cost and its metric as expressions over its state's durations (``total_cost_expression()``,
 ``metric_expression()``; ``metric_fixed()`` whether the metric is a number). A plan's metric and total-cost are then
 their values at its schedule, which minimizes the metric (direction-normalized) where Z3's Optimize decides that exactly
@@ -139,7 +139,7 @@ only once its formula left the one every other binding has (sparse), the binding
 atom of the formula holds of, and whether the formula holds counts the others from the number of objects. Quantifiers
 inside a formula's temporal operators are expanded as progression reaches them.
 
-A state's monitors are part of its identity (``monitor_storage().parts()``: ``MonitorParts``, empty in every state of a
+A state's monitors are part of its identity (``monitors()``: ``Monitors``, empty in every state of a
 task without constraints and precondition preferences). A successor's monitors are its parent's stepped through the
 parent's state. A node is a goal node where the goal holds and every hard formula holds if the plan ends there; a
 successor whose hard formula can no longer hold is a dead end: it is not generated (where nature acts: its outcome

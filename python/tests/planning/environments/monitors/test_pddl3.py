@@ -76,7 +76,7 @@ def test_pddl3_constraints_and_preferences_are_monitored(module: ModuleType) -> 
     (held_a,) = [successor.node() for successor in successors if re.search(r"\ba\b", _picked(successor))]
     assert _violations(task, held_a) == {"all-held": 2, "careful": 0, "hold-b": 1, "tidy": 0}
     assert held_a.metric() == 2 * 1 + 2
-    assert len(held_a.state().unpack().monitor_storage().parts().entries) > 0
+    assert len(held_a.state().unpack().monitors().entries()) > 0
     goal = module.ConjunctiveGoalStrategy(task)
     assert goal.is_dynamic_goal_satisfied(initial.state().unpack(), held_a.state().unpack())
     with pytest.raises(ValueError, match="is-violated"):
@@ -96,7 +96,7 @@ def test_trajectory_formulas_are_monitored(module: ModuleType) -> None:
     for _ in range(3):
         frontier = [successor.node() for node in frontier for successor in environment.successors(node)]
     for node in frontier:
-        for entry in node.state().unpack().monitor_storage().parts().entries:
+        for entry in node.state().unpack().monitors().entries():
             assert task.monitor_formula(entry.formula)
 
 
@@ -113,15 +113,15 @@ def test_a_quantified_constraint_is_monitored_sparsely(module: ModuleType) -> No
     assert all("inspect" in _picked(successor) for successor in successors)
     assert len(successors) == 20
     for successor in successors:
-        assert len(successor.node().state().unpack().monitor_storage().parts().entries) <= 1
+        assert len(successor.node().state().unpack().monitors().entries()) <= 1
     result = module.deterministic.astar_eager.find_solution(
         environment, module.BlindHeuristic(), module.deterministic.astar_eager.Options()
     )
     assert result.status == planning.SearchStatus.SOLVED
     assert result.plan is not None
     assert result.plan.cost() == 2
-    goal_parts = result.plan.goal_node().state().unpack().monitor_storage().parts()
-    assert len(goal_parts.entries) <= 2
+    goal_parts = result.plan.goal_node().state().unpack().monitors()
+    assert len(goal_parts.entries()) <= 2
 
 
 def test_timed_constraints_read_the_temporal_network() -> None:

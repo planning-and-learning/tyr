@@ -40,7 +40,7 @@ SymbolicExpression metric_expression(const StateBuilderView<Kind>& state, const 
 {
     const auto context = StateContext<Kind>(*state.context().task(), state, accumulators);
     auto scope = SymbolicScope();
-    scope.begin(context.temporal_storage().parts(), SymbolicMode::ASSUME);
+    scope.begin(urd::record(context.timeline()), SymbolicMode::ASSUME);
     const auto term = symbolic_metric(context, scope);
     if (term.constant)
         return SymbolicExpression::constant(term.value);
@@ -52,7 +52,7 @@ SymbolicExpression total_cost_expression(const StateBuilderView<Kind>& state, co
 {
     auto context = StateContext<Kind>(*state.context().task(), state, accumulators);
     auto scope = SymbolicScope();
-    scope.begin(context.temporal_storage().parts(), SymbolicMode::ASSUME);
+    scope.begin(urd::record(context.timeline()), SymbolicMode::ASSUME);
     context.set_symbolic(&scope);
     const auto term = symbolic_total_cost(context, scope);
     if (term.constant)

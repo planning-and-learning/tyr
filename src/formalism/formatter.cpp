@@ -4,7 +4,7 @@
 #include "tyr/formalism/formatter.hpp"
 
 #include "tyr/formalism/enums.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/unification/substitution.hpp"
@@ -20,7 +20,7 @@
 #include <yggdrasil/formalism/formatter.hpp>
 #include <yggdrasil/formatting/cista_formatters.hpp>
 
-fmt::format_context::iterator fmt::formatter<tyr::formalism::ParameterIndex>::format(const tyr::formalism::ParameterIndex& value,
+fmt::format_context::iterator fmt::formatter<tyr::formalism::ParameterPosition>::format(const tyr::formalism::ParameterPosition& value,
                                                                                      fmt::format_context& context) const
 { return fmt::format_to(context.out(), "?x{}", value.value); }
 
@@ -84,7 +84,7 @@ fmt::formatter<urd::index_view<tf::Atom<T, F>, tf::Repository>>::format(const ur
         auto out = fmt::format_to(context.out(), "({}", value.predicate().name());
         for (auto term : value.terms())
         {
-            if (const auto* parameter = std::get_if<tf::ParameterIndex>(&term))
+            if (const auto* parameter = std::get_if<tf::ParameterPosition>(&term))
                 out = fmt::format_to(out, " {}", variables[parameter->value]);
             else
                 out = fmt::format_to(out, " {}", term);
@@ -117,7 +117,7 @@ fmt::formatter<urd::index_view<tf::FunctionTerm<T, F>, tf::Repository>>::format(
         auto out = fmt::format_to(context.out(), "({}", value.function().name());
         for (auto term : value.terms())
         {
-            if (const auto* parameter = std::get_if<tf::ParameterIndex>(&term))
+            if (const auto* parameter = std::get_if<tf::ParameterPosition>(&term))
                 out = fmt::format_to(out, " {}", variables[parameter->value]);
             else
                 out = fmt::format_to(out, " {}", term);
@@ -228,7 +228,7 @@ fmt::format_context::iterator fmt::formatter<ygg::RowView<R, tf::Repository>>::f
 fmt::format_context::iterator fmt::formatter<tf::VariableDependencyGraph>::format(const tf::VariableDependencyGraph& value, fmt::format_context& context) const
 {
     const auto& binary = value.binary();
-    const auto parameter = [](const auto& /*graph*/, tf::ParameterIndex v) { return v; };
+    const auto parameter = [](const auto& /*graph*/, tf::ParameterPosition v) { return v; };
     return fmt::format_to(context.out(),
                           "{}{}{}{}{}{}{}",
                           urd::to_dot(binary.static_positive_literal, parameter, urd::unlabeled, "static_positive_literal"),

@@ -101,8 +101,10 @@ void check_runtime_serialization()
     dictionaries.template register_table<tyr::planning::FactStorageBuilderView<Kind>>("fact_storages", "F");
     dictionaries.template register_table<tyr::planning::AtomStorageBuilderView<Kind>>("atom_storages", "a");
     dictionaries.template register_table<tyr::planning::NumericStorageBuilderView<Kind>>("numeric_storages", "v");
-    dictionaries.template register_table<tyr::planning::TemporalStorageBuilderView<Kind>>("temporal_storages", "T");
-    dictionaries.template register_table<tyr::planning::MonitorStorageBuilderView<Kind>>("monitor_storages", "M");
+    dictionaries.template register_table<tyr::planning::TimelineBuilderView>("timelines", "T");
+    dictionaries.template register_table<tyr::planning::MonitorsBuilderView>("monitors", "M");
+    dictionaries.template register_table<urd::borrowed_view<tyr::planning::Frontier, tyr::planning::StateSymbolRepository, tyr::planning::FrontierBuilder>>("frontiers", "R");
+    dictionaries.template register_table<urd::borrowed_view<tyr::planning::TemporalNetwork, tyr::planning::StateSymbolRepository, tyr::planning::TemporalNetworkBuilder>>("networks", "W");
     EXPECT_TRUE(dictionaries.template table<tyr::planning::StateBuilderView<Kind>>().empty());
     EXPECT_EQ(dictionaries.serialize(plan.start_node()).as_string(), "n0");
     EXPECT_EQ(dictionaries.serialize(plan.labeled_succ_nodes()[0].node()).as_string(), "n1");
@@ -121,8 +123,8 @@ void check_runtime_serialization()
         EXPECT_TRUE(row.at("fact_storage").is_string());
         EXPECT_TRUE(row.at("atom_storage").is_string());
         EXPECT_TRUE(row.at("numeric_storage").is_string());
-        EXPECT_TRUE(row.at("temporal_storage").is_string());
-        EXPECT_TRUE(row.at("monitor_storage").is_string());
+        EXPECT_TRUE(row.at("timeline").is_string());
+        EXPECT_TRUE(row.at("monitors").is_string());
     }
     EXPECT_FALSE(dictionaries.template table<tyr::planning::FactStorageBuilderView<Kind>>().empty());
     EXPECT_FALSE(dictionaries.template table<tyr::planning::NumericStorageBuilderView<Kind>>().empty());

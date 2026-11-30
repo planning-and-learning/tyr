@@ -31,8 +31,8 @@
 #include "tyr/planning/heuristics/rpg_ff.hpp"
 #include "tyr/planning/heuristics/rpg_max.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
-#include "tyr/planning/states/storages/temporal_network.hpp"
-#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/states/temporal_network_builder.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/strategies/goal.hpp"
 #include "tyr/planning/strategies/pruning.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
@@ -1646,9 +1646,9 @@ void expect_solved_with_makespan(const tyr::planning::TaskPtr<Kind>& task, doubl
 TEST(TyrPlanningSearchEngineTest, SolvesTasksWithStrictDurationBounds)
 {
     const auto fixture_root = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/tasks/strict_duration";
-    for (const auto& [name, makespan] : { std::pair<std::string, double> { "greater", 5 + tyr::planning::TemporalNetwork::epsilon },
+    for (const auto& [name, makespan] : { std::pair<std::string, double> { "greater", 5 + tyr::planning::temporal_epsilon },
                                           std::pair<std::string, double> { "less", 2 },
-                                          std::pair<std::string, double> { "not_equal", 3 + tyr::planning::TemporalNetwork::epsilon } })
+                                          std::pair<std::string, double> { "not_equal", 3 + tyr::planning::temporal_epsilon } })
     {
         SCOPED_TRACE(name);
         const auto tasks = make_task_pair(tyr::planning::Task<LiftedTag>::create(
@@ -1683,7 +1683,7 @@ TEST(TyrPlanningSearchEngineTest, SolvesTasksWithDurationsInConditionsEffectsAnd
         EXPECT_NEAR(result.plan->cost(), makespan, 1e-9);
         expect_plan_replays(context, *result.plan);
         const auto goal_state = result.plan->goal_node().state().unpack();
-        const auto& parts = goal_state.temporal_storage().parts();
+        const auto& parts = urd::record(goal_state.timeline());
         EXPECT_EQ(parts.values.size(), values);
         EXPECT_TRUE(parts.constraints.empty());
         EXPECT_EQ(context.successor_generator->solver().checks(), 0);
@@ -1694,8 +1694,8 @@ TEST(TyrPlanningSearchEngineTest, SolvesTasksWithDurationsInConditionsEffectsAnd
     solve(condition.ground, 1.0, 1);
     solve(condition.lifted, 1.0, 1);
     const auto timed_when = parse_fixture_tasks("durations", "timed_when");
-    solve(timed_when.ground, 3 + tyr::planning::TemporalNetwork::epsilon, 0);
-    solve(timed_when.lifted, 3 + tyr::planning::TemporalNetwork::epsilon, 0);
+    solve(timed_when.ground, 3 + tyr::planning::temporal_epsilon, 0);
+    solve(timed_when.lifted, 3 + tyr::planning::temporal_epsilon, 0);
 }
 
 /// A condition over the square of a duration (in [1, 4], needing 3 at least) is a nonlinear constraint: Z3 checks the

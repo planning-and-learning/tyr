@@ -7,7 +7,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/atom_data.hpp"
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/invariant_builder.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/unification/structure_traits_impl.hpp"
@@ -93,7 +93,7 @@ inline bool uses_counted(const Term& term, std::size_t num_rigid_variables)
     return std::visit(
         [&]<typename T>(const T& arg) -> bool
         {
-            if constexpr (std::is_same_v<T, ParameterIndex>)
+            if constexpr (std::is_same_v<T, ParameterPosition>)
                 return arg.value >= num_rigid_variables;
             else
                 return false;
@@ -122,17 +122,17 @@ inline urd::data<Atom<LiftedTag, FluentTag>> make_initial_atom(PredicateView<Flu
     if (counted_position == arity)
     {
         for (std::size_t i = 0; i < arity; ++i)
-            result.terms.push_back(Term(ParameterIndex(i)));
+            result.terms.push_back(Term(ParameterPosition(i)));
     }
     else
     {
-        const auto counted_index = ParameterIndex(arity - 1);
+        const auto counted_index = ParameterPosition(arity - 1);
         for (std::size_t i = 0; i < arity; ++i)
         {
             if (i == counted_position)
                 result.terms.push_back(Term(counted_index));
             else
-                result.terms.push_back(Term((i < counted_position) ? ParameterIndex(i) : ParameterIndex(i - 1)));
+                result.terms.push_back(Term((i < counted_position) ? ParameterPosition(i) : ParameterPosition(i - 1)));
         }
     }
 

@@ -55,10 +55,10 @@
 namespace tyr::planning
 {
 
-/// The storages of a state, each once: its fluent facts, derived atoms, numeric values, temporal part and monitors. The
-/// state repository's keys and pools of them follow this list.
+/// The storages of a state, each once: its fluent facts, derived atoms and numeric values. The state repository's keys and
+/// pools of them follow this list; its timeline and monitors are records of the state symbol repository it nests.
 template<TaskKind Kind>
-using StateStorageTypes = boost::mp11::mp_list<FactStorage<Kind>, AtomStorage<Kind>, NumericStorage<Kind>, TemporalStorage<Kind>, MonitorStorage<Kind>>;
+using StateStorageTypes = boost::mp11::mp_list<FactStorage<Kind>, AtomStorage<Kind>, NumericStorage<Kind>>;
 
 /// The builder types read through a state repository (yggdrasil's NamesList): a successor and its parts (a distribution,
 /// an outcome, a transition's label, an action binding's row), a plan and its parts (a labeled node, a node) and a state
@@ -79,7 +79,9 @@ struct StateRepositoryBuilderTypes :
                              Node<Kind>,
                              Transition,
                              ygg::Row<formalism::ActionVariant<LiftedTag>>,
-                             State<Kind>>
+                             State<Kind>,
+                             Timeline,
+                             Monitors>
 {
 };
 
@@ -105,7 +107,7 @@ using ConcurrentSymbolStores = ygg::formalism::SymbolStores<true, Ts...>;
 template<TaskKind Kind>
 class StateRepository :
     public ygg::formalism::KeyedRepository<StateRepository<Kind>>,
-    public ygg::formalism::Nests<StateRepository<Kind>, ygg::formalism::Nested<const formalism::Repository>>,
+    public ygg::formalism::Nests<StateRepository<Kind>, ygg::formalism::Nested<StateSymbolRepository>>,
     public std::enable_shared_from_this<StateRepository<Kind>>
 {
 private:
@@ -308,13 +310,9 @@ YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 0, 12
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 1, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 2, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 3, 1)
-YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 4, 1)
-YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 5, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 0, 12)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 1, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 2, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 3, 1)
-YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 4, 1)
-YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 5, 1)
 
 #endif

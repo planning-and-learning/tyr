@@ -71,14 +71,14 @@ std::string MonitorProgram::formula(const formalism::Constraint& formula) const
 { return visit([&](const auto& index) { return fmt::format("{}", m_impl->shared->formulas->view(index)); }, formula); }
 
 template<TaskKind Kind>
-bool step_monitors(const StateContext<Kind>& parent, MonitorParts& successor, const MonitorProgram& program, MonitorTime time)
+bool step_monitors(const StateContext<Kind>& parent, MonitorsBuilder& successor, const MonitorProgram& program, MonitorTime time)
 {
     auto& impl = program.impl();
     const auto& shared = *impl.shared;
     if (shared.monitors.empty())
         return true;
     const auto lock = std::lock_guard(impl.lock);
-    auto timepoints = impl.buffers.draw<List>();
+    auto timepoints = impl.buffers.draw<Timepoints>();
     auto anchors = impl.buffers.draw<List>();
     auto clock = clock_of(shared, *timepoints, time.parts, time.parts != nullptr ? &time.parts->network : nullptr, time.cases);
     successor.entries.clear();
@@ -90,7 +90,7 @@ bool step_monitors(const StateContext<Kind>& parent, MonitorParts& successor, co
     const auto same = [&](const Term& lhs, const Term& rhs) { return lhs.formula == rhs.formula && std::ranges::equal(of(lhs), of(rhs)); };
     const auto write = [&](std::uint32_t index, std::uint32_t tracked, const Term& term, std::span<const std::uint32_t> binding)
     {
-        successor.entries.push_back(MonitorEntry { index,
+        successor.entries.push_back(MonitorEntry { MonitorPosition(index),
                                                    tracked,
                                                    term.formula,
                                                    static_cast<std::uint32_t>(successor.anchors.size()),
@@ -98,7 +98,8 @@ bool step_monitors(const StateContext<Kind>& parent, MonitorParts& successor, co
                                                    static_cast<std::uint32_t>(successor.objects.size()),
                                                    static_cast<std::uint32_t>(binding.size()) });
         successor.anchors.insert(successor.anchors.end(), of(term).begin(), of(term).end());
-        successor.objects.insert(successor.objects.end(), binding.begin(), binding.end());
+        for (const auto object : binding)
+            successor.objects.push_back(urd::index<formalism::Object>(object));
     };
     for_each_monitor<Term>(
         parent,
@@ -131,7 +132,7 @@ template<TaskKind Kind>
 void count_preference_violations(const StateContext<Kind>& state,
                                  formalism::ConstraintListView preferences,
                                  std::span<const std::uint32_t> objects,
-                                 MonitorParts& successor,
+                                 MonitorsBuilder& successor,
                                  const MonitorProgram& program)
 {
     if (preferences.empty())
@@ -140,11 +141,10 @@ void count_preference_violations(const StateContext<Kind>& state,
     const auto& shared = *impl.shared;
     const auto lock = std::lock_guard(impl.lock);
     const auto leaves = Leaves<Kind>(state, shared, impl);
-    auto timepoints = impl.buffers.draw<List>();
+    auto timepoints = impl.buffers.draw<Timepoints>();
     auto anchors = impl.buffers.draw<List>();
     auto clock = clock_of(shared, *timepoints, nullptr, nullptr, nullptr);
-    auto none = impl.buffers.draw<MonitorParts>();
-    none->clear();
+    auto none = impl.buffers.draw<MonitorsBuilder>();
     auto monitors = impl.buffers.draw<std::vector<Monitor>>();
     auto values = impl.buffers.draw<std::vector<Valued<Truth>>>();
     // A precondition preference ((forall (vars) (preference name formula))) over the action's parameters (bound to its
@@ -162,12 +162,12 @@ void count_preference_violations(const StateContext<Kind>& state,
             if (violations == 0 || !monitor.preference.has_value())
                 continue;
             auto& counts = successor.counts;
-            const auto found = std::ranges::find(counts, *monitor.preference, &PreferenceCount::preference);
+            const auto found = std::ranges::find(counts, PreferencePosition(*monitor.preference), &PreferenceCount::preference);
             if (found != counts.end())
                 found->count += static_cast<std::uint32_t>(violations);
             else
             {
-                counts.push_back(PreferenceCount { *monitor.preference, static_cast<std::uint32_t>(violations) });
+                counts.push_back(PreferenceCount { PreferencePosition(*monitor.preference), static_cast<std::uint32_t>(violations) });
                 std::ranges::sort(counts, {}, &PreferenceCount::preference);
             }
         }
@@ -187,7 +187,7 @@ bool monitors_viable(const StateContext<Kind>& state, const MonitorProgram& prog
     auto anchors = impl.buffers.draw<List>();
     return for_each_time_case(shared,
                               impl,
-                              state.temporal_storage().parts(),
+                              urd::record(state.timeline()),
                               [&](Clock& clock)
                               {
                                   return for_each_monitor<Truth>(
@@ -214,7 +214,7 @@ bool monitors_accept(const StateContext<Kind>& state, const MonitorProgram& prog
     auto anchors = impl.buffers.draw<List>();
     return for_each_time_case(shared,
                               impl,
-                              state.temporal_storage().parts(),
+                              urd::record(state.timeline()),
                               [&](Clock& clock)
                               {
                                   return for_each_monitor<Truth>(
@@ -235,8 +235,8 @@ std::vector<ygg::float_t> preference_violations(const StateContext<Kind>& state,
     auto& impl = program.impl();
     const auto& shared = *impl.shared;
     auto result = std::vector<ygg::float_t>(state.task().task().preferences().size(), 0);
-    for (const auto& count : state.monitor_storage().parts().counts)
-        result.at(count.preference) += static_cast<ygg::float_t>(count.count);
+    for (const auto& count : urd::record(state.monitors()).counts)
+        result.at(count.preference.value) += static_cast<ygg::float_t>(count.count);
     if (shared.monitors.empty())
         return result;
     // The fewest violations over the schedules (each case of the time conditions read): the plan's schedule is chosen.
@@ -247,7 +247,7 @@ std::vector<ygg::float_t> preference_violations(const StateContext<Kind>& state,
     const auto sum = [](const std::vector<ygg::float_t>& values) { return std::accumulate(values.begin(), values.end(), ygg::float_t { 0 }); };
     for_each_time_case(shared,
                        impl,
-                       state.temporal_storage().parts(),
+                       urd::record(state.timeline()),
                        [&](Clock& clock)
                        {
                            current = result;
@@ -274,12 +274,12 @@ std::vector<ygg::float_t> preference_violations(const StateContext<Kind>& state,
 
 template MonitorProgram::MonitorProgram(const Task<GroundTag>& task);
 template MonitorProgram::MonitorProgram(const Task<LiftedTag>& task);
-template bool step_monitors(const StateContext<GroundTag>&, MonitorParts&, const MonitorProgram&, MonitorTime);
-template bool step_monitors(const StateContext<LiftedTag>&, MonitorParts&, const MonitorProgram&, MonitorTime);
+template bool step_monitors(const StateContext<GroundTag>&, MonitorsBuilder&, const MonitorProgram&, MonitorTime);
+template bool step_monitors(const StateContext<LiftedTag>&, MonitorsBuilder&, const MonitorProgram&, MonitorTime);
 template void
-count_preference_violations(const StateContext<GroundTag>&, formalism::ConstraintListView, std::span<const std::uint32_t>, MonitorParts&, const MonitorProgram&);
+count_preference_violations(const StateContext<GroundTag>&, formalism::ConstraintListView, std::span<const std::uint32_t>, MonitorsBuilder&, const MonitorProgram&);
 template void
-count_preference_violations(const StateContext<LiftedTag>&, formalism::ConstraintListView, std::span<const std::uint32_t>, MonitorParts&, const MonitorProgram&);
+count_preference_violations(const StateContext<LiftedTag>&, formalism::ConstraintListView, std::span<const std::uint32_t>, MonitorsBuilder&, const MonitorProgram&);
 template bool monitors_viable(const StateContext<GroundTag>&, const MonitorProgram&);
 template bool monitors_viable(const StateContext<LiftedTag>&, const MonitorProgram&);
 template bool monitors_accept(const StateContext<GroundTag>&, const MonitorProgram&);

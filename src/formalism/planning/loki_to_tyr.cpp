@@ -15,7 +15,7 @@
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
@@ -542,7 +542,7 @@ void LokiToTyrTranslator::prepare(loki::formalism::TaskView problem)
  * Common translations.
  */
 
-void LokiToTyrTranslator::ParameterIndexMapping::push_parameters(const urd::flat_vector<urd::index<Variable>>& parameters)
+void LokiToTyrTranslator::ParameterPositionMapping::push_parameters(const urd::flat_vector<urd::index<Variable>>& parameters)
 {
     for (const auto parameter : parameters)
     {
@@ -551,14 +551,14 @@ void LokiToTyrTranslator::ParameterIndexMapping::push_parameters(const urd::flat
     }
 }
 
-void LokiToTyrTranslator::ParameterIndexMapping::pop_parameters(const urd::flat_vector<urd::index<Variable>>& parameters)
+void LokiToTyrTranslator::ParameterPositionMapping::pop_parameters(const urd::flat_vector<urd::index<Variable>>& parameters)
 {
     for (const auto parameter : parameters)
         map.erase(parameter);
     variables.resize(variables.size() - parameters.size());
 }
 
-ParameterIndex LokiToTyrTranslator::ParameterIndexMapping::lookup_parameter_index(urd::index<Variable> variable) { return map.at(variable); }
+ParameterPosition LokiToTyrTranslator::ParameterPositionMapping::lookup_parameter_position(urd::index<Variable> variable) { return map.at(variable); }
 
 FunctionViewVariant LokiToTyrTranslator::translate_common(loki::formalism::FunctionSkeletonView element, Builder& builder, Repository& context)
 {
@@ -643,7 +643,7 @@ Term LokiToTyrTranslator::translate_lifted(loki::formalism::TermView element, Bu
 {
     return std::visit(Overloaded { [&](loki::formalism::ObjectView object) { return Term(translate_common(object, builder, context)); },
                                    [&](loki::formalism::VariableView variable)
-                                   { return Term(m_param_map.lookup_parameter_index(translate_common(variable, builder, context))); } },
+                                   { return Term(m_param_map.lookup_parameter_position(translate_common(variable, builder, context))); } },
                       element);
 }
 
@@ -2289,7 +2289,7 @@ LokiToTyrTranslator::derived_atom(PredicateView<DerivedTag> predicate, const std
     atom->parameters = context.insert(*parameters, builder).first;
     atom->predicate = predicate;
     for (const auto position : positions)
-        atom->terms.emplace_back() = Term(ParameterIndex(position));
+        atom->terms.emplace_back() = Term(ParameterPosition(position));
     return context.insert(*atom, builder).first.index();
 }
 
@@ -2318,7 +2318,7 @@ LokiToTyrTranslator::state_atom(loki::formalism::ConditionView condition, bool n
     const auto in_scope = derived_atom(predicate_view, positions, builder, context);
 
     // Its axioms, over the variables it reads; translated outside any durative action's time point.
-    auto scope = std::exchange(m_param_map, ParameterIndexMapping());
+    auto scope = std::exchange(m_param_map, ParameterPositionMapping());
     auto time = std::exchange(m_time, std::nullopt);
     auto duration_constraints = std::exchange(m_duration_constraints, {});
     m_param_map.push_parameters(used);

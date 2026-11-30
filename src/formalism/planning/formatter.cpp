@@ -296,7 +296,7 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Axiom<T>, tf::R
         auto in_head = std::vector<bool>(value.variables().size(), false);
         for (auto term : value.head().terms())
         {
-            if (const auto* parameter = std::get_if<tf::ParameterIndex>(&term))
+            if (const auto* parameter = std::get_if<tf::ParameterPosition>(&term))
                 in_head[parameter->value] = true;
         }
         auto out = fmt::format_to(context.out(), "(:derived {} ", value.head());

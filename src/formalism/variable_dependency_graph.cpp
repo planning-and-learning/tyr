@@ -7,7 +7,7 @@
 #include "tyr/formalism/expression_arity.hpp"
 #include "tyr/formalism/function_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/variable_view.hpp"
@@ -22,7 +22,7 @@ namespace tyr::formalism
 {
 template<FactKind F, PolarityKind P>
 static void
-insert_literal_dependencies(const urd::Store<urd::sequence<ParameterIndex>>& parameters, details::UnaryDependencies& unary, details::BinaryDependencies& binary)
+insert_literal_dependencies(const urd::Store<urd::sequence<ParameterPosition>>& parameters, details::UnaryDependencies& unary, details::BinaryDependencies& binary)
 {
     auto& unary_dep = details::select_literal_dependency<F, P>(unary);
     auto& binary_dep = details::select_literal_dependency<F, P>(binary);
@@ -39,7 +39,7 @@ template<FactKind F>
 static void insert_literal(LiteralView<LiftedTag, F> literal, details::UnaryDependencies& unary, details::BinaryDependencies& binary)
 {
     const auto parameters_set = collect_parameters(literal);
-    auto parameters = urd::Store<urd::sequence<ParameterIndex>>(parameters_set.begin(), parameters_set.end());
+    auto parameters = urd::Store<urd::sequence<ParameterPosition>>(parameters_set.begin(), parameters_set.end());
     std::sort(parameters.begin(), parameters.end());
 
     if (literal.polarity())
@@ -51,7 +51,7 @@ static void insert_literal(LiteralView<LiftedTag, F> literal, details::UnaryDepe
 static void insert_numeric_constraint(BooleanOperatorView<LiftedTag> numeric_constraint, details::UnaryDependencies& unary, details::BinaryDependencies& binary)
 {
     const auto parameters_set = collect_parameters(numeric_constraint);
-    auto parameters = urd::Store<urd::sequence<ParameterIndex>>(parameters_set.begin(), parameters_set.end());
+    auto parameters = urd::Store<urd::sequence<ParameterPosition>>(parameters_set.begin(), parameters_set.end());
     std::sort(parameters.begin(), parameters.end());
 
     auto& unary_dep = unary.numeric_constraint;

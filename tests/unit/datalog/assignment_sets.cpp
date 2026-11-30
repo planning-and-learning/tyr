@@ -8,7 +8,7 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/function_data.hpp"
 #include "tyr/formalism/object_data.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/predicate_data.hpp"
 #include "tyr/formalism/repository.hpp"
 
@@ -63,10 +63,10 @@ ygg::ClosedInterval<ygg::float_t> interval_of(const Set& set, Binding binding)
     auto result = set[tyr::datalog::EmptyAssignment {}];
     for (ygg::uint_t i = 0; i < objects.size(); ++i)
     {
-        result = intersect(result, set[tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(i), objects[i])]);
+        result = intersect(result, set[tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(i), objects[i])]);
         for (ygg::uint_t j = i + 1; j < objects.size(); ++j)
             result = intersect(result,
-                               set[tyr::datalog::EdgeAssignment(tyr::formalism::ParameterIndex(i), objects[i], tyr::formalism::ParameterIndex(j), objects[j])]);
+                               set[tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(i), objects[i], tyr::formalism::ParameterPosition(j), objects[j])]);
     }
     return result;
 }
@@ -110,14 +110,14 @@ TEST(TyrDatalogLiftedAssignmentSets, CompactRanksAreDenseAndReportMissingAssignm
 
     for (ygg::uint_t i = 0; i < coordinates.size(); ++i)
         for (const auto object : coordinates[i])
-            ranks.push_back(hash.rank(tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(i), object)));
+            ranks.push_back(hash.rank(tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(i), object)));
 
     for (ygg::uint_t i = 0; i < coordinates.size(); ++i)
         for (ygg::uint_t j = i + 1; j < coordinates.size(); ++j)
             for (const auto first_object : coordinates[i])
                 for (const auto second_object : coordinates[j])
                     ranks.push_back(hash.rank(
-                        tyr::datalog::EdgeAssignment(tyr::formalism::ParameterIndex(i), first_object, tyr::formalism::ParameterIndex(j), second_object)));
+                        tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(i), first_object, tyr::formalism::ParameterPosition(j), second_object)));
 
     std::ranges::sort(ranks);
     ASSERT_EQ(hash.size(), 18);
@@ -125,9 +125,9 @@ TEST(TyrDatalogLiftedAssignmentSets, CompactRanksAreDenseAndReportMissingAssignm
     for (size_t rank = 0; rank < ranks.size(); ++rank)
         EXPECT_EQ(ranks[rank], rank);
 
-    EXPECT_FALSE(hash.find_rank(tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(0), ObjectIndex(1))));
+    EXPECT_FALSE(hash.find_rank(tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(0), ObjectIndex(1))));
     EXPECT_FALSE(
-        hash.find_rank(tyr::datalog::EdgeAssignment(tyr::formalism::ParameterIndex(0), ObjectIndex(1), tyr::formalism::ParameterIndex(1), ObjectIndex(1))));
+        hash.find_rank(tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(0), ObjectIndex(1), tyr::formalism::ParameterPosition(1), ObjectIndex(1))));
     EXPECT_EQ(tyr::datalog::PerfectAssignmentHash({}, 5).size(), 1);
     EXPECT_EQ(tyr::datalog::PerfectAssignmentHash({ domain({ 0, 4 }) }, 5).size(), 3);
     EXPECT_EQ(tyr::datalog::PerfectAssignmentHash({ domain({}) }, 5).size(), 1);
@@ -147,16 +147,16 @@ TEST(TyrDatalogLiftedAssignmentSets, PredicateInsertionUsesOnlyCompleteAssignmen
 
     EXPECT_EQ(set.size(), 18);
     EXPECT_EQ(set.set().size(), 6);
-    EXPECT_TRUE(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(0), fixture.objects[0].index())));
-    EXPECT_TRUE(set.at(tyr::datalog::EdgeAssignment(tyr::formalism::ParameterIndex(0),
+    EXPECT_TRUE(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(0), fixture.objects[0].index())));
+    EXPECT_TRUE(set.at(tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(0),
                                                     fixture.objects[0].index(),
-                                                    tyr::formalism::ParameterIndex(2),
+                                                    tyr::formalism::ParameterPosition(2),
                                                     fixture.objects[3].index())));
-    EXPECT_FALSE(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(0), fixture.objects[2].index())));
-    EXPECT_FALSE(set[tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(0), fixture.objects[1].index())]);
-    EXPECT_FALSE(set[tyr::datalog::EdgeAssignment(tyr::formalism::ParameterIndex(0),
+    EXPECT_FALSE(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(0), fixture.objects[2].index())));
+    EXPECT_FALSE(set[tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(0), fixture.objects[1].index())]);
+    EXPECT_FALSE(set[tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(0),
                                                   fixture.objects[1].index(),
-                                                  tyr::formalism::ParameterIndex(1),
+                                                  tyr::formalism::ParameterPosition(1),
                                                   fixture.objects[1].index())]);
 
     set.reset();
@@ -166,12 +166,12 @@ TEST(TyrDatalogLiftedAssignmentSets, PredicateInsertionUsesOnlyCompleteAssignmen
         { fixture.objects[1].index(), fixture.objects[1].index(), fixture.objects[3].index() });
     set.insert(out_of_domain);
     EXPECT_EQ(set.set().size(), 3);
-    EXPECT_FALSE(set[tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(0), fixture.objects[1].index())]);
-    EXPECT_TRUE(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(1), fixture.objects[1].index())));
-    EXPECT_TRUE(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(2), fixture.objects[3].index())));
-    EXPECT_TRUE(set.at(tyr::datalog::EdgeAssignment(tyr::formalism::ParameterIndex(1),
+    EXPECT_FALSE(set[tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(0), fixture.objects[1].index())]);
+    EXPECT_TRUE(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(1), fixture.objects[1].index())));
+    EXPECT_TRUE(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(2), fixture.objects[3].index())));
+    EXPECT_TRUE(set.at(tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(1),
                                                     fixture.objects[1].index(),
-                                                    tyr::formalism::ParameterIndex(2),
+                                                    tyr::formalism::ParameterPosition(2),
                                                     fixture.objects[3].index())));
 
     set.reset();
@@ -201,23 +201,23 @@ TEST(TyrDatalogLiftedAssignmentSets, FunctionInsertionTracksHullsAndEmptyAssignm
 
     EXPECT_EQ(set.size(), 18);
     EXPECT_TRUE(empty(set[tyr::datalog::EmptyAssignment {}]));
-    EXPECT_TRUE(empty(set[tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(0), fixture.objects[1].index())]));
+    EXPECT_TRUE(empty(set[tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(0), fixture.objects[1].index())]));
     EXPECT_TRUE(set.insert(first, first_interval));
     EXPECT_EQ(interval_of(set, first), first_interval);
     EXPECT_TRUE(set.insert(second, second_interval));
     EXPECT_FALSE(set.insert(second, second_interval));
     EXPECT_EQ(set[tyr::datalog::EmptyAssignment {}], second_interval);
-    EXPECT_EQ(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(0), fixture.objects[0].index())), second_interval);
-    EXPECT_EQ(set.at(tyr::datalog::EdgeAssignment(tyr::formalism::ParameterIndex(0),
+    EXPECT_EQ(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(0), fixture.objects[0].index())), second_interval);
+    EXPECT_EQ(set.at(tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(0),
                                                   fixture.objects[0].index(),
-                                                  tyr::formalism::ParameterIndex(1),
+                                                  tyr::formalism::ParameterPosition(1),
                                                   fixture.objects[1].index())),
               second_interval);
     EXPECT_EQ(interval_of(set, first), first_interval);
     EXPECT_EQ(interval_of(set, second), second_interval);
-    EXPECT_TRUE(empty(set[tyr::datalog::EdgeAssignment(tyr::formalism::ParameterIndex(0),
+    EXPECT_TRUE(empty(set[tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(0),
                                                        fixture.objects[1].index(),
-                                                       tyr::formalism::ParameterIndex(1),
+                                                       tyr::formalism::ParameterPosition(1),
                                                        fixture.objects[1].index())]));
 
     set.reset();
@@ -226,12 +226,12 @@ TEST(TyrDatalogLiftedAssignmentSets, FunctionInsertionTracksHullsAndEmptyAssignm
     EXPECT_TRUE(set.insert(out_of_domain, projected_interval));
     EXPECT_EQ(set[tyr::datalog::EmptyAssignment {}], projected_interval);
     EXPECT_TRUE(empty(interval_of(set, out_of_domain)));
-    EXPECT_TRUE(empty(set[tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(0), fixture.objects[1].index())]));
-    EXPECT_EQ(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(1), fixture.objects[1].index())), projected_interval);
-    EXPECT_EQ(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(2), fixture.objects[3].index())), projected_interval);
-    EXPECT_EQ(set.at(tyr::datalog::EdgeAssignment(tyr::formalism::ParameterIndex(1),
+    EXPECT_TRUE(empty(set[tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(0), fixture.objects[1].index())]));
+    EXPECT_EQ(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(1), fixture.objects[1].index())), projected_interval);
+    EXPECT_EQ(set.at(tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(2), fixture.objects[3].index())), projected_interval);
+    EXPECT_EQ(set.at(tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(1),
                                                   fixture.objects[1].index(),
-                                                  tyr::formalism::ParameterIndex(2),
+                                                  tyr::formalism::ParameterPosition(2),
                                                   fixture.objects[3].index())),
               projected_interval);
 
@@ -273,7 +273,7 @@ TEST(TyrDatalogLiftedAssignmentSets, TouchedBlocksAndPreparedRanksMatchScalarRan
         const auto indices = urd::Store<urd::sequence<ObjectIndex>>(objects);
         for (ygg::uint_t i = 0; i < arity; ++i)
         {
-            const auto vertex = tyr::datalog::VertexAssignment(tyr::formalism::ParameterIndex(i), indices[i]);
+            const auto vertex = tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(i), indices[i]);
             if (const auto rank = predicates.hash().find_rank(vertex))
             {
                 expected[*rank] = true;
@@ -281,7 +281,7 @@ TEST(TyrDatalogLiftedAssignmentSets, TouchedBlocksAndPreparedRanksMatchScalarRan
             }
             for (ygg::uint_t j = i + 1; j < arity; ++j)
             {
-                const auto edge = tyr::datalog::EdgeAssignment(tyr::formalism::ParameterIndex(i), indices[i], tyr::formalism::ParameterIndex(j), indices[j]);
+                const auto edge = tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(i), indices[i], tyr::formalism::ParameterPosition(j), indices[j]);
                 if (const auto rank = predicates.hash().find_rank(edge))
                 {
                     expected[*rank] = true;

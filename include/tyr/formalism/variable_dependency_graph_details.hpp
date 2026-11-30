@@ -60,13 +60,13 @@ struct UnaryDependencies
     [[nodiscard]] bool has_literal_dependency(ygg::uint_t p) const noexcept
     {
         assert(p < k);
-        return literal_dependency<F, P>().contains(ParameterIndex { p });
+        return literal_dependency<F, P>().contains(ParameterPosition { p });
     }
 
     [[nodiscard]] bool has_numeric_dependency(ygg::uint_t p) const noexcept
     {
         assert(p < k);
-        return numeric_constraint.contains(ParameterIndex { p });
+        return numeric_constraint.contains(ParameterPosition { p });
     }
 
     [[nodiscard]] bool has_dependency(ygg::uint_t p) const noexcept
@@ -78,24 +78,24 @@ struct UnaryDependencies
 
     ygg::uint_t k;
 
-    urd::Store<urd::set<ParameterIndex>, urd::dense> static_positive_literal;
-    urd::Store<urd::set<ParameterIndex>, urd::dense> static_negative_literal;
-    urd::Store<urd::set<ParameterIndex>, urd::dense> fluent_positive_literal;
-    urd::Store<urd::set<ParameterIndex>, urd::dense> fluent_negative_literal;
-    urd::Store<urd::set<ParameterIndex>, urd::dense> derived_positive_literal;
-    urd::Store<urd::set<ParameterIndex>, urd::dense> derived_negative_literal;
-    urd::Store<urd::set<ParameterIndex>, urd::dense> numeric_constraint;
+    urd::Store<urd::set<ParameterPosition>, urd::dense> static_positive_literal;
+    urd::Store<urd::set<ParameterPosition>, urd::dense> static_negative_literal;
+    urd::Store<urd::set<ParameterPosition>, urd::dense> fluent_positive_literal;
+    urd::Store<urd::set<ParameterPosition>, urd::dense> fluent_negative_literal;
+    urd::Store<urd::set<ParameterPosition>, urd::dense> derived_positive_literal;
+    urd::Store<urd::set<ParameterPosition>, urd::dense> derived_negative_literal;
+    urd::Store<urd::set<ParameterPosition>, urd::dense> numeric_constraint;
 };
 
 struct BinaryDependencies
 {
     /// The k parameters of a condition, adjacent where they occur together in a literal (or constraint) of one kind.
-    using Pairs = urd::Store<urd::graph<ParameterIndex>, urd::monotone, urd::undirected, urd::constant_adjacency>;
+    using Pairs = urd::Store<urd::graph<ParameterPosition>, urd::monotone, urd::undirected, urd::constant_adjacency>;
 
     /// Every member starts as the k parameters without edges: the first is built so, the others are copies of it.
     explicit BinaryDependencies(ygg::uint_t k_) :
         k(k_),
-        static_positive_literal(urd::graph_data<std::pair<ParameterIndex, ParameterIndex>> { k_, {}, {} }),
+        static_positive_literal(urd::graph_data<std::pair<ParameterPosition, ParameterPosition>> { k_, {}, {} }),
         static_negative_literal(static_positive_literal),
         fluent_positive_literal(static_positive_literal),
         fluent_negative_literal(static_positive_literal),
@@ -121,10 +121,10 @@ struct BinaryDependencies
 
     template<FactKind F, PolarityKind P>
     [[nodiscard]] bool has_literal_dependency(ygg::uint_t pi, ygg::uint_t pj) const
-    { return literal_dependency<F, P>().adjacent(ParameterIndex { pi }, ParameterIndex { pj }); }
+    { return literal_dependency<F, P>().adjacent(ParameterPosition { pi }, ParameterPosition { pj }); }
 
     [[nodiscard]] bool has_numeric_dependency(ygg::uint_t pi, ygg::uint_t pj) const
-    { return numeric_constraint.adjacent(ParameterIndex { pi }, ParameterIndex { pj }); }
+    { return numeric_constraint.adjacent(ParameterPosition { pi }, ParameterPosition { pj }); }
 
     [[nodiscard]] bool has_dependency(ygg::uint_t pi, ygg::uint_t pj) const
     {

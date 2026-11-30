@@ -6,7 +6,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/atom_data.hpp"
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/invariant_builder.hpp"
 #include "tyr/formalism/repository.hpp"
 
@@ -258,7 +258,7 @@ bool ConstraintSystem::is_solvable() const
     return false;
 }
 
-ConstraintTerm make_constraint_term(ParameterIndex parameter) { return VariableTerm { parameter }; }
+ConstraintTerm make_constraint_term(ParameterPosition parameter) { return VariableTerm { parameter }; }
 
 ConstraintTerm make_constraint_term(urd::index<Object> object) { return ObjectTerm { object }; }
 
@@ -267,7 +267,7 @@ ConstraintTerm make_constraint_term(const Term& term)
     return std::visit(
         []<typename T>(const T& arg) -> ConstraintTerm
         {
-            if constexpr (std::is_same_v<T, ParameterIndex>)
+            if constexpr (std::is_same_v<T, ParameterPosition>)
                 return VariableTerm { arg };
             else if constexpr (std::is_same_v<T, urd::index<Object>>)
                 return ObjectTerm { arg };
@@ -294,7 +294,7 @@ EqualityConjunction make_cover_equality_conjunction(const urd::data<Atom<LiftedT
         std::visit(
             [&]<typename T>(const T& x)
             {
-                if constexpr (std::is_same_v<T, ParameterIndex>)
+                if constexpr (std::is_same_v<T, ParameterPosition>)
                 {
                     if (x.value < inv.num_rigid_variables)
                     {

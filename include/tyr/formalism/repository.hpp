@@ -45,7 +45,7 @@
 #include "tyr/formalism/object_builder.hpp"
 #include "tyr/formalism/object_data.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/parameters_builder.hpp"
 #include "tyr/formalism/planning/action_builder.hpp"
 #include "tyr/formalism/planning/action_variant_builder.hpp"

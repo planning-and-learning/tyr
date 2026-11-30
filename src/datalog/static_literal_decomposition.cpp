@@ -21,7 +21,7 @@
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
@@ -86,7 +86,7 @@ private:
         if (!literal.polarity())
             return std::nullopt;
         const auto parameter_set = formalism::collect_parameters(literal);
-        auto parameters = urd::Store<urd::sequence<formalism::ParameterIndex>>(parameter_set.begin(), parameter_set.end());
+        auto parameters = urd::Store<urd::sequence<formalism::ParameterPosition>>(parameter_set.begin(), parameter_set.end());
         std::ranges::sort(parameters);
         const auto arity = parameters.size();
         // Over at most two variables, a literal is exact in the consistency graph unless its atom has constants or repeated
@@ -185,7 +185,7 @@ private:
 
     /// A literal over the parameters (in order) whose atoms are the tuples.
     StaticLiteralIndex create_projection_literal(const urd::Store<urd::set<Tuple>>& tuples,
-                                                 const urd::Store<urd::sequence<formalism::ParameterIndex>>& parameters)
+                                                 const urd::Store<urd::sequence<formalism::ParameterPosition>>& parameters)
     {
         auto predicate = formalism::checkout<formalism::Predicate<formalism::StaticTag>>(m_context->builder());
         predicate->name = "__tyr_projection_" + std::to_string(m_num_predicates++);
@@ -217,7 +217,7 @@ private:
         return m_context->destination().insert(*literal, m_context->builder()).first.index();
     }
 
-    StaticLiteralIndex create_pair_literal(const urd::Store<urd::set<std::uint64_t>>& pairs, formalism::ParameterIndex first, formalism::ParameterIndex second)
+    StaticLiteralIndex create_pair_literal(const urd::Store<urd::set<std::uint64_t>>& pairs, formalism::ParameterPosition first, formalism::ParameterPosition second)
     {
         auto predicate = formalism::checkout<formalism::Predicate<formalism::StaticTag>>(m_context->builder());
         predicate->name = "__tyr_pair_projection_" + std::to_string(m_num_predicates++);

@@ -186,12 +186,12 @@ template<TaskKind Kind>
 void expect_packed_state_identity()
 {
     using Data = urd::data<tyr::planning::State<Kind>>;
-    // A state's storages are keys: their pools' handles (urd::compressed_form).
+    // A state's storages are keys: their pools' handles (urd::compressed_form); its timeline and monitors their records'.
     using FactKey = urd::key<tyr::planning::FactStorage<Kind>>;
     using AtomKey = urd::key<tyr::planning::AtomStorage<Kind>>;
     using NumericKey = urd::key<tyr::planning::NumericStorage<Kind>>;
-    using AgendaKey = urd::key<tyr::planning::TemporalStorage<Kind>>;
-    using MonitorKey = urd::key<tyr::planning::MonitorStorage<Kind>>;
+    using AgendaKey = urd::key<tyr::planning::Timeline>;
+    using MonitorKey = urd::key<tyr::planning::Monitors>;
     using FactHandle = typename FactKey::value_type;
     using AtomHandle = typename AtomKey::value_type;
     using NumericHandle = typename NumericKey::value_type;
@@ -541,8 +541,6 @@ void expect_pool_lookups(planning::StateRepository<Kind>& repository,
     expect_lookup_as_insert<planning::AtomStorage<Kind>>(repository, state.atom_storage);
     expect_lookup_as_insert<planning::NumericStorage<Kind>>(repository, state.numeric_storage, hint);
     expect_lookup_as_insert<planning::NumericStorage<Kind>>(repository, state.numeric_storage);
-    expect_lookup_as_insert<planning::TemporalStorage<Kind>>(repository, state.temporal_storage, hint);
-    expect_lookup_as_insert<planning::TemporalStorage<Kind>>(repository, state.temporal_storage);
 }
 
 /// Every applicable action's successor must come with its exact changes, and registering it with them must not change the result.

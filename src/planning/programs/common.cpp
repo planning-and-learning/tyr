@@ -18,7 +18,7 @@
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
@@ -77,7 +77,7 @@ create_applicability_atom(formalism::ActionVariantView<LiftedTag> action, formal
     atom->parameters = context.destination().insert(*parameters, context.builder()).first;
     atom->predicate = applicability_predicate;
     for (ygg::uint_t i = 0; i < applicability_predicate.arity(); ++i)
-        atom->terms.emplace_back() = formalism::Term(formalism::ParameterIndex(i));
+        atom->terms.emplace_back() = formalism::Term(formalism::ParameterPosition(i));
 
     return context.destination().insert(*atom, context.builder());
 }
@@ -107,7 +107,7 @@ create_applicability_atom(formalism::AxiomView<LiftedTag> axiom, formalism::Grou
     atom->parameters = context.destination().insert(*parameters, context.builder()).first;
     atom->predicate = applicability_predicate;
     for (ygg::uint_t i = 0; i < applicability_predicate.arity(); ++i)
-        atom->terms.emplace_back() = formalism::Term(formalism::ParameterIndex(i));
+        atom->terms.emplace_back() = formalism::Term(formalism::ParameterPosition(i));
 
     return context.destination().insert(*atom, context.builder());
 }

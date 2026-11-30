@@ -7,8 +7,8 @@
 #include "tyr/formalism/boolean_operator_utils.hpp"
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/numeric_effect_operator_utils.hpp"
-#include "tyr/planning/states/storages/temporal_network.hpp"
-#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/states/temporal_network_builder.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 #include "symbolic_nodes.hpp"
 #include "tyr/planning/successors/symbolic_solver.hpp"
 
@@ -25,25 +25,25 @@
 namespace tyr::planning
 {
 
-void ScheduleRecorder::begin(const TemporalParts& parts)
+void ScheduleRecorder::begin(const TimelineBuilder& parts)
 {
     m_parts.clear();
     m_global.clear();
     m_consistent = true;
-    m_global.push_back(0);
+    m_global.push_back(Timepoint(0));
     record(parts);
 }
 
-std::uint32_t ScheduleRecorder::duration_of(std::uint32_t start)
+DurationPosition ScheduleRecorder::duration_of(Timepoint start)
 {
     const auto it = std::ranges::find(m_parts.durations, start, &DurationVariable::start);
     if (it != m_parts.durations.end())
-        return static_cast<std::uint32_t>(it - m_parts.durations.begin());
+        return DurationPosition(static_cast<DurationPosition::value_type>(it - m_parts.durations.begin()));
     m_parts.durations.push_back(DurationVariable { start, open_end });
-    return static_cast<std::uint32_t>(m_parts.durations.size() - 1);
+    return DurationPosition(static_cast<DurationPosition::value_type>(m_parts.durations.size() - 1));
 }
 
-std::uint32_t ScheduleRecorder::copy_into(const TemporalParts& parts, std::uint32_t node, std::vector<std::uint32_t>& copied)
+SymbolicNodePosition ScheduleRecorder::copy_into(const TimelineBuilder& parts, SymbolicNodePosition node, std::vector<SymbolicNodePosition>& copied)
 {
     // Its durations become the recording's: the duration starting at the same happening.
     return planning::copy_expression(parts.nodes,
@@ -51,40 +51,40 @@ std::uint32_t ScheduleRecorder::copy_into(const TemporalParts& parts, std::uint3
                                      m_parts.nodes,
                                      0,
                                      copied,
-                                     [&](std::uint32_t position) { return duration_of(m_global.at(parts.durations[position].start)); });
+                                     [&](DurationPosition position) { return duration_of(m_global.at(parts.durations[position.value].start.value)); });
 }
 
-void ScheduleRecorder::record(const TemporalParts& parts)
+void ScheduleRecorder::record(const TimelineBuilder& parts)
 {
     const auto& network = parts.network;
     while (m_global.size() < network.size())
-        m_global.push_back(static_cast<std::uint32_t>(m_parts.network.add_timepoint()));
-    for (std::size_t i = 0; i < network.size(); ++i)
-        for (std::size_t j = 0; j < network.size(); ++j)
+        m_global.push_back(m_parts.network.add_timepoint());
+    for (std::uint32_t i = 0; i < network.size(); ++i)
+        for (std::uint32_t j = 0; j < network.size(); ++j)
         {
-            const auto bound = network.distance(i, j);
-            if (i != j && bound.value != TemporalNetwork::infinity && !m_parts.network.constrain(m_global[i], m_global[j], bound))
+            const auto bound = network.distance(Timepoint(i), Timepoint(j));
+            if (i != j && bound.value != temporal_infinity && !m_parts.network.constrain(m_global[i], m_global[j], bound))
                 m_consistent = false;
         }
     for (const auto& duration : parts.durations)
     {
-        const auto index = duration_of(m_global.at(duration.start));
+        const auto index = duration_of(m_global.at(duration.start.value));
         if (duration.end != open_end)
-            m_parts.durations[index].end = m_global.at(duration.end);
+            m_parts.durations[index.value].end = m_global.at(duration.end.value);
     }
     for (const auto& open : parts.open)
     {
-        const auto index = duration_of(m_global.at(open.start));
+        const auto index = duration_of(m_global.at(open.start.value));
         const auto existing = std::ranges::find(m_parts.open, index, &OpenAction::duration);
         if (existing == m_parts.open.end())
-            m_parts.open.push_back(OpenAction { open.action, m_global.at(open.start), open.min_duration, open.max_duration, index });
+            m_parts.open.push_back(OpenAction { open.action, m_global.at(open.start.value), open.min_duration, open.max_duration, index });
         else
         {
             existing->min_duration = TemporalBound::tighter_lower(existing->min_duration, open.min_duration);
             existing->max_duration = TemporalBound::tighter_upper(existing->max_duration, open.max_duration);
         }
     }
-    auto copied = std::vector<std::uint32_t>(parts.nodes.size(), unassigned_node);
+    auto copied = std::vector<SymbolicNodePosition>(parts.nodes.size(), unassigned_node);
     for (const auto& constraint : parts.constraints)
     {
         const auto left = copy_into(parts, constraint.left, copied);
@@ -93,27 +93,27 @@ void ScheduleRecorder::record(const TemporalParts& parts)
     }
 }
 
-void ScheduleRecorder::project(std::span<const std::size_t> kept)
+void ScheduleRecorder::project(std::span<const Timepoint> kept)
 {
-    auto global = std::vector<std::uint32_t>();
+    auto global = std::vector<Timepoint>();
     for (const auto old : kept)
-        global.push_back(m_global.at(old));
+        global.push_back(m_global.at(old.value));
     m_global = std::move(global);
 }
 
-std::uint32_t ScheduleRecorder::copy_expression(const TemporalParts& parts, std::uint32_t node)
+SymbolicNodePosition ScheduleRecorder::copy_expression(const TimelineBuilder& parts, SymbolicNodePosition node)
 {
-    auto copied = std::vector<std::uint32_t>(parts.nodes.size(), unassigned_node);
+    auto copied = std::vector<SymbolicNodePosition>(parts.nodes.size(), unassigned_node);
     return copy_into(parts, node, copied);
 }
 
-std::uint32_t ScheduleRecorder::constant(ygg::float_t value)
+SymbolicNodePosition ScheduleRecorder::constant(ygg::float_t value)
 {
     m_parts.nodes.push_back(SymbolicNumber { value });
-    return static_cast<std::uint32_t>(m_parts.nodes.size() - 1);
+    return SymbolicNodePosition(static_cast<SymbolicNodePosition::value_type>(m_parts.nodes.size() - 1));
 }
 
-ygg::float_t ScheduleRecorder::value_at(const Schedule& schedule, std::uint32_t node) const { return value_in(m_parts.nodes, node, schedule.variables); }
+ygg::float_t ScheduleRecorder::value_at(const Schedule& schedule, SymbolicNodePosition node) const { return value_in(m_parts.nodes, node, schedule.variables); }
 
 ScheduleRecorder::Schedule ScheduleRecorder::solve(SymbolicSolver& solver, std::optional<Objective> objective) const
 {
@@ -131,16 +131,16 @@ ScheduleRecorder::Schedule ScheduleRecorder::earliest_schedule() const
     // The network's earliest times are a schedule (the open durations' bounds are their own: their ends are none of its
     // timepoints); an open duration takes its lower bound.
     auto schedule = Schedule {};
-    for (std::size_t t = 0; t < m_parts.network.size(); ++t)
-        schedule.times.push_back(m_parts.network.earliest_time(t));
+    for (std::uint32_t t = 0; t < m_parts.network.size(); ++t)
+        schedule.times.push_back(m_parts.network.earliest_time(Timepoint(t)));
     for (std::size_t k = 0; k < m_parts.durations.size(); ++k)
     {
         const auto& duration = m_parts.durations[k];
         if (duration.end != open_end)
-            schedule.variables.push_back(schedule.times[duration.end] - schedule.times[duration.start]);
+            schedule.variables.push_back(schedule.times[duration.end.value] - schedule.times[duration.start.value]);
         else
         {
-            const auto open = std::ranges::find(m_parts.open, static_cast<std::uint32_t>(k), &OpenAction::duration);
+            const auto open = std::ranges::find(m_parts.open, DurationPosition(static_cast<DurationPosition::value_type>(k)), &OpenAction::duration);
             schedule.variables.push_back(open == m_parts.open.end() ? 0 : open->min_duration.value);
         }
     }
@@ -164,7 +164,7 @@ std::vector<ygg::float_t> ScheduleRecorder::durations_by_start(std::span<const y
     auto durations = std::vector<ygg::float_t>(times.size(), std::numeric_limits<ygg::float_t>::quiet_NaN());
     for (const auto& duration : m_parts.durations)
         if (duration.end != open_end)
-            durations[duration.start] = times[duration.end] - times[duration.start];
+            durations[duration.start.value] = times[duration.end.value] - times[duration.start.value];
     return durations;
 }
 

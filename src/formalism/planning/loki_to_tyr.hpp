@@ -7,7 +7,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 
 #include <algorithm>
@@ -133,11 +133,11 @@ private:
      * Common translations.
      */
 
-    struct ParameterIndexMapping
+    struct ParameterPositionMapping
     {
-        ParameterIndexMapping() = default;
+        ParameterPositionMapping() = default;
 
-        urd::Store<urd::map<urd::index<Variable>, ParameterIndex>> map;
+        urd::Store<urd::map<urd::index<Variable>, ParameterPosition>> map;
         /// The variables in scope, by parameter index: the parameters of the lifted atoms and function terms built now.
         urd::flat_vector<urd::index<Variable>> variables;
 
@@ -145,10 +145,10 @@ private:
 
         void pop_parameters(const urd::flat_vector<urd::index<Variable>>& parameters);
 
-        ParameterIndex lookup_parameter_index(urd::index<Variable> variable);
+        ParameterPosition lookup_parameter_position(urd::index<Variable> variable);
     };
 
-    ParameterIndexMapping m_param_map;
+    ParameterPositionMapping m_param_map;
     /// The time point of a durative action being translated (its start, over all, its end): conditions and effects
     /// timed at it are translated, others skipped; none outside a durative action, where a timed part is rejected.
     std::optional<loki::formalism::TimeSpecifier> m_time;

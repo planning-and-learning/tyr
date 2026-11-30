@@ -22,7 +22,7 @@
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/action_effects.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
@@ -126,7 +126,7 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
             effect_atom->parameters = repository.insert(*effect_parameters, builder).first;
             effect_atom->predicate = new_effect_predicate;
             for (ygg::uint_t i = 0; i < new_effect_predicate.arity(); ++i)
-                effect_atom->terms.emplace_back() = formalism::Term(formalism::ParameterIndex(i));
+                effect_atom->terms.emplace_back() = formalism::Term(formalism::ParameterPosition(i));
             effect_rule->derived_heads.push_back(repository.insert(*effect_atom, builder).first);
 
             program->rules.push_back(repository.insert(*effect_rule, builder).first);

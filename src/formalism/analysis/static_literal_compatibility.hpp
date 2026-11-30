@@ -29,7 +29,7 @@
 
 namespace tyr::formalism::analysis::detail
 {
-/// A parameter term as its number: a ParameterIndex, or a plain integer.
+/// A parameter term as its number: a ParameterPosition, or a plain integer.
 template<typename T>
 ygg::uint_t parameter_number(const T& term) noexcept
 {

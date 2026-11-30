@@ -46,7 +46,7 @@ std::optional<InvariantSubstitution> match_cover_against_atom(std::size_t num_ri
                                                               const urd::data<Atom<LiftedTag, FluentTag>>& element)
 {
     auto state = TermMatchState {
-        .sigma = InvariantSubstitution::from_range(ParameterIndex { static_cast<ygg::uint_t>(num_rigid_variables) }, num_counted_variables),
+        .sigma = InvariantSubstitution::from_range(ParameterPosition { static_cast<ygg::uint_t>(num_rigid_variables) }, num_counted_variables),
         .counted = InvariantSubstitution {},
     };
 
@@ -81,7 +81,7 @@ std::optional<InvariantSubstitution> match_invariant_against_ground_atom(std::si
                                                                          const urd::data<Atom<LiftedTag, FluentTag>>& ground_atom)
 {
     auto state = TermMatchState {
-        .sigma = InvariantSubstitution::from_range(ParameterIndex { 0 }, num_rigid_variables + num_counted_variables),
+        .sigma = InvariantSubstitution::from_range(ParameterPosition { 0 }, num_rigid_variables + num_counted_variables),
         .counted = InvariantSubstitution {},
     };
 

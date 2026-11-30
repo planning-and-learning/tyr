@@ -14,8 +14,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
-#include "tyr/planning/states/storages/monitor_parts.hpp"
-#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/successors/symbolic_scope.hpp"
 #include "tyr/planning/successors/symbolic_solver.hpp"
 #include "tyr/planning/successors/transition_data.hpp"
@@ -32,6 +31,7 @@
 #include <urd/python/bindings.hpp>
 #include <urd/python/sequences/sequence.hpp>
 #include <yggdrasil/python/bindings.hpp>
+#include <yggdrasil/python/serialization.hpp>
 
 namespace tyr::planning
 {
@@ -56,14 +56,6 @@ void bind_transition(nb::module_& m)
     urd::python::bind_fields(open_action);
     auto frontier_entry = nb::class_<FrontierEntry>(m, "FrontierEntry");
     urd::python::bind_fields(frontier_entry);
-    auto frontier = nb::class_<Frontier>(m, "Frontier");
-    urd::python::bind_fields(frontier);
-    nb::class_<TemporalNetwork>(m, "TemporalNetwork")
-        .def("size", &TemporalNetwork::size)
-        .def("distance", &TemporalNetwork::distance, nb::arg("i"), nb::arg("j"), "The tightest bound on t_j - t_i.")
-        .def("earliest", &TemporalNetwork::earliest, nb::arg("i"), "The earliest time of time point i (a lower bound, strict or not).")
-        .def("latest", &TemporalNetwork::latest, nb::arg("i"), "The latest time of time point i (value inf: unbounded).")
-        .def("earliest_time", &TemporalNetwork::earliest_time, nb::arg("i"), "The time a schedule gives time point i at its earliest.");
     // The durations a state still reads, and the values and constraints over them: expressions in a pool of nodes (a
     // number, a duration variable, or an operation on two earlier nodes); a solver checks a state whose constraints are
     // not all decided (SuccessorGenerator.applicable). The timed effects an open action enabled at its start.
@@ -89,8 +81,6 @@ void bind_transition(nb::module_& m)
     expression.def("number", &SymbolicExpression::number, "Its value where it reads no duration, else None.")
         .def("__str__", &SymbolicExpression::str)
         .def("__repr__", &SymbolicExpression::str);
-    auto parts = nb::class_<TemporalParts>(m, "TemporalParts");
-    urd::python::bind_fields(parts);
     // A state's monitors (a state's monitor storage's parts, PDDL 3): each monitor's entry that left its initial formula
     // (a formula of the task's MonitorProgram: Task.monitor_formula writes it; a tracked binding's objects in `objects`),
     // and the precondition preferences' violations so far.
@@ -98,8 +88,26 @@ void bind_transition(nb::module_& m)
     urd::python::bind_fields(monitor_entry);
     auto preference_count = nb::class_<PreferenceCount>(m, "PreferenceCount");
     urd::python::bind_fields(preference_count);
-    auto monitor_parts = nb::class_<MonitorParts>(m, "MonitorParts");
-    urd::python::bind_fields(monitor_parts);
+    // A state's timeline and monitors (records of its state symbol repository, kind-free: bound once), and the temporal
+    // network and frontier a timeline holds in place: records, builders and the views of a state builder's.
+    urd::python::bind_index<Timeline>(m);
+    urd::python::bind_index<Monitors>(m);
+    urd::python::bind_data<TemporalNetwork>(m);
+    urd::python::bind_data<Frontier>(m);
+    urd::python::bind_data<Timeline>(m);
+    urd::python::bind_data<Monitors>(m);
+    urd::python::bind_builder<TemporalNetwork, StateSymbolRepository>(m);
+    urd::python::bind_builder<Frontier, StateSymbolRepository>(m);
+    urd::python::bind_builder<Timeline, StateSymbolRepository>(m);
+    urd::python::bind_builder<Monitors, StateSymbolRepository>(m);
+    urd::python::bind_view<urd::borrowed_view<TemporalNetwork, StateSymbolRepository, TemporalNetworkBuilder>>(m);
+    urd::python::bind_view<urd::borrowed_view<Frontier, StateSymbolRepository, FrontierBuilder>>(m);
+    urd::python::bind_view<TimelineBuilderView>(m);
+    urd::python::bind_view<MonitorsBuilderView>(m);
+    ygg::python::bind_serialization(boost::mp11::mp_list<TimelineBuilderView,
+                                                         MonitorsBuilderView,
+                                                         urd::borrowed_view<TemporalNetwork, StateSymbolRepository, TemporalNetworkBuilder>,
+                                                         urd::borrowed_view<Frontier, StateSymbolRepository, FrontierBuilder>> {});
     urd::python::bind_index<Transition>(m);
     urd::python::bind_data<Transition>(m);
     // The solver of a successor generator (SuccessorGenerator.solver): checks whether a new state's constraints over

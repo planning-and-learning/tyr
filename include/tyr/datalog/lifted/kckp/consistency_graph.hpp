@@ -22,7 +22,7 @@
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
@@ -121,28 +121,28 @@ struct ConstraintTerms
  * Vertex
  */
 
-/// @brief A vertex [parameter_index/object_index] in the consistency graph.
+/// @brief A vertex [parameter_position/object_index] in the consistency graph.
 class Vertex
 {
 private:
-    formalism::ParameterIndex m_parameter_index;
+    formalism::ParameterPosition m_parameter_position;
     urd::index<formalism::Object> m_object_index;
 
 public:
-    Vertex(formalism::ParameterIndex parameter_index, urd::index<formalism::Object> object_index) noexcept :
-        m_parameter_index(parameter_index),
+    Vertex(formalism::ParameterPosition parameter_position, urd::index<formalism::Object> object_index) noexcept :
+        m_parameter_position(parameter_position),
         m_object_index(object_index)
     {
     }
 
-    [[nodiscard]] auto parameter_index() const noexcept { return m_parameter_index; }
+    [[nodiscard]] auto parameter_position() const noexcept { return m_parameter_position; }
 
     [[nodiscard]] auto object_index() const noexcept { return m_object_index; }
 
     static constexpr std::string_view name = "Vertex";
 
     static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"parameter_index", &Vertex::m_parameter_index>, urd::field<"object_index", &Vertex::m_object_index>> {}; }
+    { return urd::Fields<urd::field<"parameter_position", &Vertex::m_parameter_position>, urd::field<"object_index", &Vertex::m_object_index>> {}; }
 };
 
 /**

@@ -17,7 +17,7 @@ namespace
 
 /// The anchors of `parts` (the network's: from 2) renumbered in the order they occur, and the temporal part's anchor roles
 /// made the same.
-void settle_anchors(MonitorProgram::Impl& impl, const List& timepoints, MonitorParts& parts, TemporalParts& temporal)
+void settle_anchors(MonitorProgram::Impl& impl, const Timepoints& timepoints, MonitorsBuilder& parts, TimelineBuilder& temporal)
 {
     auto order = impl.buffers.draw<List>();
     order->assign({ 0, 1 });
@@ -39,15 +39,15 @@ void settle_anchors(MonitorProgram::Impl& impl, const List& timepoints, MonitorP
 /// not decide (each case on a copy of the network, its sides constraining it; a case the network rules out skipped),
 /// until it returns true: whether it did. Once, without a network, in a task without durative actions.
 template<typename Evaluate>
-bool for_each_time_case(const Shared& shared, MonitorProgram::Impl& impl, const TemporalParts& parts, Evaluate evaluate)
+bool for_each_time_case(const Shared& shared, MonitorProgram::Impl& impl, const TimelineBuilder& parts, Evaluate evaluate)
 {
-    auto timepoints = impl.buffers.draw<List>();
+    auto timepoints = impl.buffers.draw<Timepoints>();
     if (!shared.temporal)
     {
         auto clock = clock_of(shared, *timepoints, nullptr, nullptr, nullptr);
         return evaluate(clock);
     }
-    auto network = impl.buffers.draw<TemporalNetwork>();
+    auto network = impl.buffers.draw<TemporalNetworkBuilder>();
     auto cases = impl.buffers.draw<SymbolicCases>();
     auto sides = impl.buffers.draw<std::vector<std::uint8_t>>();
     auto pending = impl.buffers.draw<std::vector<urd::handle<std::vector<std::uint8_t>>>>();

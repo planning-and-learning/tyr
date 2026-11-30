@@ -10,7 +10,7 @@
 #include "tyr/formalism/datalog/rule_view.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/literal_data.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/parameters_data.hpp"
 #include "tyr/formalism/predicate_data.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -111,10 +111,10 @@ TEST(TyrFormalismDatalogLiftedRule, PrintsAsDatalog)
     const auto parameters = insert(std::move(scope));
 
     auto xy = tf::TermList {};
-    xy.push_back(tf::ParameterIndex(0));
-    xy.push_back(tf::ParameterIndex(1));
+    xy.push_back(tf::ParameterPosition(0));
+    xy.push_back(tf::ParameterPosition(1));
     auto only_y = tf::TermList {};
-    only_y.push_back(tf::ParameterIndex(1));
+    only_y.push_back(tf::ParameterPosition(1));
     const auto edge_xy = insert(urd::data<tf::Atom<::tyr::LiftedTag, tf::StaticTag>>(parameters.index(), edge.index(), xy));
     const auto visited_y = insert(urd::data<tf::Atom<::tyr::LiftedTag, tf::FluentTag>>(parameters.index(), visited.index(), only_y));
     const auto reached_y = insert(urd::data<tf::Atom<::tyr::LiftedTag, tf::FluentTag>>(parameters.index(), reached.index(), only_y));

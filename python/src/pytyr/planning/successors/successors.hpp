@@ -25,9 +25,6 @@ template<TaskKind Kind>
 void bind_successors(nb::module_& m)
 {
     using Repository = StateRepository<Kind>;
-    // A label's binding being built (a borrowed binding copied), read through the repository of its label.
-    urd::python::bind_view<
-        urd::borrowed_view<ygg::Row<formalism::ActionVariant<LiftedTag>>, Repository, urd::builder<ygg::Row<formalism::ActionVariant<LiftedTag>>, Repository>>>(m);
     urd::python::bind_builder<Transition, Repository>(m);
     urd::python::bind_view<urd::index_view<Transition, Repository>>(m);
     urd::python::bind_record_views<Transition, Repository>(m);

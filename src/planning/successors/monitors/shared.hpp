@@ -28,8 +28,8 @@
 #include "tyr/formalism/preference_view.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/states/state_builder.hpp"
-#include "tyr/planning/states/storages/monitor_parts.hpp"
-#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/states/monitors_builder.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
 #include "tyr/planning/successors/symbolic_cases.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
@@ -70,6 +70,8 @@ namespace f = formalism;
 /// A formula over the state trajectory: a constraint record (the task's, or the program's for one it progressed).
 using Formula = f::Constraint;
 using List = std::vector<std::uint32_t>;
+/// Timepoints by position (the clock's anchors: anchor k's timepoint).
+using Timepoints = std::vector<Timepoint>;
 
 constexpr std::uint32_t no_slot = std::numeric_limits<std::uint32_t>::max();
 constexpr ygg::float_t infinity = std::numeric_limits<ygg::float_t>::infinity();
@@ -240,6 +242,7 @@ struct Valued
 /// The buffers a monitor program draws (ygg::Buffers): its own types next to the lists, copies of a temporal network and
 /// the case lists a check works on.
 using MonitorBuffers = ygg::Buffers<List,
+                                    Timepoints,
                                     std::vector<std::uint8_t>,
                                     std::vector<urd::handle<std::vector<std::uint8_t>>>,
                                     std::vector<Term>,
@@ -248,9 +251,9 @@ using MonitorBuffers = ygg::Buffers<List,
                                     std::vector<Valued<Truth>>,
                                     std::vector<Valued<Term>>,
                                     urd::flat_vector<urd::index<f::Object>>,
-                                    MonitorParts,
+                                    MonitorsBuilder,
                                     SymbolicCases,
-                                    TemporalNetwork>;
+                                    TemporalNetworkBuilder>;
 
 /// A program's own state (the task's, or a worker's): the monitors it shares, its builder storage (what it draws its
 /// records from), its buffers and the lock its callers take.

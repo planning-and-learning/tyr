@@ -21,7 +21,7 @@
 #include "tyr/formalism/function_term_value_data.hpp"
 #include "tyr/formalism/literal_data.hpp"
 #include "tyr/formalism/object_data.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/predicate_data.hpp"
 #include "tyr/formalism/variable_data.hpp"
 
@@ -260,7 +260,7 @@ LiftedPredicateProgram make_lifted_predicate_program(bool include_numeric_constr
 
     auto source_atom_data = urd::data<tyr::formalism::Atom<LiftedTag, tyr::formalism::FluentTag>>();
     source_atom_data.predicate = source_predicate.index();
-    source_atom_data.terms.emplace_back(tyr::formalism::ParameterIndex(0));
+    source_atom_data.terms.emplace_back(tyr::formalism::ParameterPosition(0));
     const auto source_atom = insert(std::move(source_atom_data));
     const auto source_literal = insert(urd::data<tyr::formalism::Literal<LiftedTag, tyr::formalism::FluentTag>>(source_atom.index(), true));
     auto goal_atom_data = urd::data<tyr::formalism::Atom<LiftedTag, tyr::formalism::FluentTag>>();
@@ -274,7 +274,7 @@ LiftedPredicateProgram make_lifted_predicate_program(bool include_numeric_constr
     {
         auto value_term_data = urd::data<tyr::formalism::FunctionTerm<LiftedTag, tyr::formalism::FluentTag>>();
         value_term_data.function = value_function.index();
-        value_term_data.terms.emplace_back(tyr::formalism::ParameterIndex(0));
+        value_term_data.terms.emplace_back(tyr::formalism::ParameterPosition(0));
         const auto value_term = insert(std::move(value_term_data));
         const auto comparison = insert(urd::data<tyr::formalism::BinaryOperator<LiftedTag, tyr::formalism::BooleanOperatorKind>>(
             tyr::formalism::BooleanOperatorKind::Ge,

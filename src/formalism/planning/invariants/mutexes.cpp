@@ -44,7 +44,7 @@ extract_rigid_values(InvariantView inv, AtomView<LiftedTag, FluentTag> part, Ato
         const bool matches = std::visit(
             [&]<typename T>(const T& arg) -> bool
             {
-                if constexpr (std::is_same_v<T, ParameterIndex>)
+                if constexpr (std::is_same_v<T, ParameterPosition>)
                 {
                     auto& bound = binding[arg.value];
                     if (bound.has_value() && *bound != object)

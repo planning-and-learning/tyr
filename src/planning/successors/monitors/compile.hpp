@@ -120,7 +120,7 @@ void add_monitors(const Shared& shared,
                     auto candidate = Candidate { static_cast<std::uint32_t>(record.atom().predicate().index().value), {} };
                     for (const auto term : record.atom().terms())
                     {
-                        const auto* parameter = std::get_if<f::ParameterIndex>(&term);
+                        const auto* parameter = std::get_if<f::ParameterPosition>(&term);
                         candidate.slots.push_back(parameter != nullptr && parameter->value < monitor.forall.size() ? parameter->value : no_slot);
                     }
                     if (std::ranges::find(monitor.candidates, candidate) == monitor.candidates.end())

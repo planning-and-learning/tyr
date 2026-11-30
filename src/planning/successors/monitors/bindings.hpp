@@ -165,7 +165,7 @@ private:
 /// holding; its one binding's for a monitor without quantifiers). The terms' anchors are `anchors`'.
 template<typename Value, TaskKind Kind, typename Evaluate>
 Value evaluate_monitor(const Leaves<Kind>& leaves,
-                       const MonitorParts& parts,
+                       const MonitorsBuilder& parts,
                        std::uint32_t index,
                        const Monitor& monitor,
                        const Shared& shared,
@@ -184,14 +184,15 @@ Value evaluate_monitor(const Leaves<Kind>& leaves,
     { return reader.term(entry.formula, std::span<const std::uint32_t>(parts.anchors).subspan(entry.anchors_first, entry.anchors_count)); };
     for (const auto& entry : parts.entries)
     {
-        if (entry.monitor != index)
+        if (entry.monitor != MonitorPosition(index))
             continue;
         if (entry.tracked == 0)
         {
             fallback = stored(entry);
             continue;
         }
-        bindings->insert(bindings->end(), parts.objects.begin() + entry.first, parts.objects.begin() + entry.first + entry.count);
+        for (const auto& object : std::span(parts.objects).subspan(entry.first, entry.count))
+            bindings->push_back(std::get<urd::index<formalism::Object>>(object).value);
         terms->push_back(stored(entry));
     }
     values.clear();
@@ -240,7 +241,7 @@ bool for_each_monitor(const StateContext<Kind>& state, const Shared& shared, Mon
     {
         anchors.clear();
         const auto& monitor = shared.monitors[index];
-        const auto fallback = evaluate_monitor<Value>(leaves, state.monitor_storage().parts(), index, monitor, shared, impl, clock, anchors, evaluate, *values);
+        const auto fallback = evaluate_monitor<Value>(leaves, urd::record(state.monitors()), index, monitor, shared, impl, clock, anchors, evaluate, *values);
         if (!visit(index, monitor, std::span<const Valued<Value>>(*values), fallback))
             return false;
     }

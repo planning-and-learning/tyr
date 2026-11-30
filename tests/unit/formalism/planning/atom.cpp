@@ -6,7 +6,7 @@
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/object_data.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/parameters_data.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/formalism/predicate_data.hpp"
@@ -63,7 +63,7 @@ TEST(TyrFormalismPlanningAtom, PreservesConstructorArguments)
 {
     const auto predicate = urd::index<tyr::formalism::Predicate<tyr::formalism::FluentTag>>(3);
     auto terms = tyr::formalism::TermList {};
-    terms.emplace_back(tyr::formalism::ParameterIndex(2));
+    terms.emplace_back(tyr::formalism::ParameterPosition(2));
 
     const auto parameters = urd::index<tyr::formalism::Parameters>(1);
     const auto data = urd::data<tyr::formalism::Atom<::tyr::LiftedTag, tyr::formalism::FluentTag>>(parameters, predicate, std::move(terms));
@@ -71,7 +71,7 @@ TEST(TyrFormalismPlanningAtom, PreservesConstructorArguments)
     EXPECT_EQ(data.parameters, parameters);
     EXPECT_EQ(data.predicate, predicate);
     ASSERT_EQ(data.terms.size(), 1);
-    EXPECT_EQ(data.terms.front(), tyr::formalism::Term(tyr::formalism::ParameterIndex(2)));
+    EXPECT_EQ(data.terms.front(), tyr::formalism::Term(tyr::formalism::ParameterPosition(2)));
 }
 
 TEST(TyrFormalismPlanningAtom, ExposesRepositoryView)
@@ -94,7 +94,7 @@ TEST(TyrFormalismPlanningAtom, ExposesRepositoryView)
 
     auto terms = tyr::formalism::TermList {};
     terms.emplace_back(object.index());
-    terms.emplace_back(tyr::formalism::ParameterIndex(0));
+    terms.emplace_back(tyr::formalism::ParameterPosition(0));
     auto atom_data = urd::data<tyr::formalism::Atom<::tyr::LiftedTag, tyr::formalism::FluentTag>>(parameters.index(), predicate.index(), std::move(terms));
     const auto [atom, atom_created] = repository.insert(atom_data);
     ASSERT_TRUE(atom_created);
@@ -118,10 +118,10 @@ TEST(TyrFormalismPlanningAtom, ExposesRepositoryView)
         [&](const auto& value)
         {
             using Value = std::decay_t<decltype(value)>;
-            if constexpr (std::same_as<Value, tyr::formalism::ParameterIndex>)
-                EXPECT_EQ(value, tyr::formalism::ParameterIndex(0));
+            if constexpr (std::same_as<Value, tyr::formalism::ParameterPosition>)
+                EXPECT_EQ(value, tyr::formalism::ParameterPosition(0));
             else
-                FAIL() << "Expected ParameterIndex";
+                FAIL() << "Expected ParameterPosition";
         },
         atom_terms[1]);
 }

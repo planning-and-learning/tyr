@@ -5,7 +5,7 @@
 #define TYR_DATALOG_ASSIGNMENT_HPP_
 
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 
 #include <string_view>
 #include <urd/elements/concepts.hpp>
@@ -30,12 +30,12 @@ struct EmptyAssignment
 
 struct VertexAssignment
 {
-    formalism::ParameterIndex index;
+    formalism::ParameterPosition index;
     urd::index<formalism::Object> object;
 
     VertexAssignment() : index(), object() {}
 
-    VertexAssignment(formalism::ParameterIndex index_, urd::index<formalism::Object> object_) : index(index_), object(object_) {}
+    VertexAssignment(formalism::ParameterPosition index_, urd::index<formalism::Object> object_) : index(index_), object(object_) {}
 
     /// Assigned: an object is set (a default assignment has none).
     [[nodiscard]] inline bool is_valid() const noexcept { return object != urd::index<formalism::Object>(); }
@@ -53,16 +53,16 @@ struct VertexAssignment
 /// @brief Encapsulate assignment of objects to variables of atoms.
 struct EdgeAssignment
 {
-    formalism::ParameterIndex first_index;
+    formalism::ParameterPosition first_index;
     urd::index<formalism::Object> first_object;
-    formalism::ParameterIndex second_index;
+    formalism::ParameterPosition second_index;
     urd::index<formalism::Object> second_object;
 
     EdgeAssignment() : first_index(), first_object(), second_index(), second_object() {}
 
-    EdgeAssignment(formalism::ParameterIndex first_index_,
+    EdgeAssignment(formalism::ParameterPosition first_index_,
                    urd::index<formalism::Object> first_object_,
-                   formalism::ParameterIndex second_index_,
+                   formalism::ParameterPosition second_index_,
                    urd::index<formalism::Object> second_object_) :
         first_index(first_index_),
         first_object(first_object_),

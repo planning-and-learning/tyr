@@ -25,7 +25,7 @@ from pytyr.formalism import (
     InvariantQueryResult,
     InvariantQueryWorkspace,
     ObjectSubstitution,
-    ParameterIndex,
+    ParameterPosition,
     Parser,
     TaskVariableDomains,
     synthesize_invariants,
@@ -51,7 +51,7 @@ def rigid_parameter_domains_from_task_variable_domains(
         for position, term in enumerate(atom.terms()):
             value = term
 
-            if not isinstance(value, ParameterIndex):
+            if not isinstance(value, ParameterPosition):
                 continue
 
             parameter = int(value)
@@ -92,11 +92,11 @@ def enumerate_rigid_bindings(
     result: list[ObjectSubstitution] = []
 
     for assignment in product(*rigid_domains):
-        rho = ObjectSubstitution.from_range(ParameterIndex(0), inv.num_rigid_variables())
+        rho = ObjectSubstitution.from_range(ParameterPosition(0), inv.num_rigid_variables())
 
         ok = True
         for parameter, object_index in enumerate(assignment):
-            if not rho.assign(ParameterIndex(parameter), object_index):
+            if not rho.assign(ParameterPosition(parameter), object_index):
                 ok = False
                 break
 

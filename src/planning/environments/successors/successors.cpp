@@ -114,7 +114,7 @@ bool for_each_label(SuccessorGenerator<Kind>& generator, const NodeBuilderView<K
         return true;
 
     const auto state = node.state().unpack();
-    const auto open_count = static_cast<std::uint32_t>(state.temporal_storage().parts().open.size());
+    const auto open_count = static_cast<std::uint32_t>(state.timeline().open().size());
     for (std::uint32_t open = 0; open < open_count; ++open)
         if (!visit(TransitionLabel<Kind> { TransitionKind::END, std::nullopt, open, {} }))
             return false;

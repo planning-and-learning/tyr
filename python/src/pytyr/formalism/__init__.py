@@ -419,7 +419,7 @@ from pytyr._pytyr.formalism import (
     ObjectSubstitution as ObjectSubstitution,
     OptimizationDirection as OptimizationDirection,
     OwnedFDRFactFluentRecordView as OwnedFDRFactFluentRecordView,
-    ParameterIndex as ParameterIndex,
+    ParameterPosition as ParameterPosition,
     Parameters as Parameters,
     ParametersBuilder as ParametersBuilder,
     ParametersData as ParametersData,

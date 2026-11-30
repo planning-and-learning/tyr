@@ -165,7 +165,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
         SuccessorBuffers buffers;
         /// A start's enabled timed effects and their objects.
         urd::Store<urd::sequence<EnabledEffect>> start_enabled;
-        urd::Store<urd::sequence<std::uint32_t>> start_enabled_objects;
+        urd::Store<urd::sequence<urd::index<formalism::Object>>> start_enabled_objects;
         /// The objects of the action binding a transition applies.
         urd::Store<urd::sequence<urd::index<formalism::Object>>> transition_objects;
         urd::Store<urd::sequence<urd::index<formalism::Object>>> static_objects;
@@ -430,9 +430,9 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(con
     // Where values may depend on durations, a constraint over them may hold (the transition commits it): assumed.
     if (definition->temporal)
     {
-        const auto& parts = state_context.temporal_storage().parts();
+        const auto& parts = urd::record(state_context.timeline());
         evaluator.monitor_scope.begin(parts, SymbolicMode::ASSUME);
-        evaluator.monitor_scope.set_duration(static_cast<std::uint32_t>(parts.durations.size()), std::nullopt);
+        evaluator.monitor_scope.set_duration(DurationPosition(static_cast<DurationPosition::value_type>(parts.durations.size())), std::nullopt);
         state_context.set_symbolic(&evaluator.monitor_scope);
     }
     compute_action_facts(node, action, state_context);
@@ -827,7 +827,7 @@ bool lifted_over_all_holds(Impl& impl, const StateBuilderView<LiftedTag>& state)
     auto& evaluator = impl.evaluator;
     const auto& task = *state.context().task();
     auto context = StateContext<LiftedTag>(task, state);
-    const auto& parts = context.temporal_storage().parts();
+    const auto& parts = urd::record(context.timeline());
     const auto scoped = impl.definition->temporal;
     if (scoped)
     {
@@ -852,18 +852,18 @@ bool lifted_over_all_holds(Impl& impl, const StateBuilderView<LiftedTag>& state)
 
 /// Puts the action binding `row` and the objects of an enabled timed effect into the grounder's binding.
 template<typename Grounder, typename Row>
-void set_enabled_binding(Grounder& grounder, Row row, const TemporalParts& parts, const EnabledEffect& enabled)
+void set_enabled_binding(Grounder& grounder, Row row, const TimelineBuilder& parts, const EnabledEffect& enabled)
 {
     set_binding(grounder.binding(), row);
     for (std::uint32_t i = 0; i < enabled.count; ++i)
-        grounder.binding().push_back(urd::index<formalism::Object>(parts.enabled_objects[enabled.first + i]));
+        grounder.binding().push_back(std::get<urd::index<formalism::Object>>(parts.enabled_objects[enabled.first + i]));
 }
 
 /// What the open actions' over-all conditions require of the successor `state` whose temporal part is `parts` (the
 /// stepper's monitor): the parts of them over values that depend on durations committed (false where one is decided
 /// false); and the timed effects whose over-all part fails in it disabled.
 template<typename Impl>
-bool lifted_monitor_open_actions(Impl& impl, const StateRepository<LiftedTag>& repository, const LiftedStateBuilder& state, TemporalParts& parts)
+bool lifted_monitor_open_actions(Impl& impl, const StateRepository<LiftedTag>& repository, const LiftedStateBuilder& state, TimelineBuilder& parts)
 {
     const auto scoped = impl.definition->temporal;
     if (!scoped && parts.enabled.empty())
@@ -901,7 +901,7 @@ bool lifted_monitor_open_actions(Impl& impl, const StateRepository<LiftedTag>& r
                                                     return !with_running_durative_action(
                                                         row.relation(),
                                                         [&](auto part)
-                                                        { return is_applicable(part.timed_effect_over_all_conditions()[enabled.effect], applicability_context); });
+                                                        { return is_applicable(part.timed_effect_over_all_conditions()[enabled.effect.value], applicability_context); });
                                                 });
     parts.enabled.erase(removed.begin(), removed.end());
     if (scoped)
@@ -933,7 +933,7 @@ void for_each_lifted_function_term(formalism::FunctionExpressionView<LiftedTag> 
 template<typename Impl>
 void lifted_split_axiom_conditions(Impl& impl, const StateRepository<LiftedTag>& repository, LiftedStateBuilder& state)
 {
-    auto& parts = state.temporal_storage.parts;
+    auto& parts = state.timeline;
     const auto& definition = *impl.definition;
     if (definition.axiom_constraints.empty() || parts.values.empty())
         return;
@@ -958,7 +958,7 @@ void lifted_split_axiom_conditions(Impl& impl, const StateRepository<LiftedTag>&
                 visit(
                     [&]<typename Alternative>(Alternative argument)
                     {
-                        if constexpr (std::same_as<Alternative, formalism::ParameterIndex>)
+                        if constexpr (std::same_as<Alternative, formalism::ParameterPosition>)
                             variables.at(argument.value) = true;
                     },
                     term);
@@ -1005,7 +1005,7 @@ void lifted_split_axiom_conditions(Impl& impl, const StateRepository<LiftedTag>&
                         visit(
                             [&]<typename Alternative>(Alternative argument)
                             {
-                                if constexpr (std::same_as<Alternative, formalism::ParameterIndex>)
+                                if constexpr (std::same_as<Alternative, formalism::ParameterPosition>)
                                 {
                                     if (bound[argument.value].has_value() && *bound[argument.value] != object)
                                         unifies = false;
@@ -1087,7 +1087,7 @@ void lifted_transition(Impl& impl,
                                                                                       evaluator.successor_delta);
                     if (scope != nullptr)
                     {
-                        scope->write_into(state.temporal_storage.parts);
+                        scope->write_into(state.timeline);
                         // A successor's values that its parent had are decided in it already (its constraints).
                         if (scope->wrote())
                             lifted_split_axiom_conditions(impl, node.context(), state);
@@ -1113,11 +1113,11 @@ void lifted_transition(Impl& impl,
                             evaluator.buffers,
                             impl.definition->temporal ? &evaluator.stepper : nullptr)
                         && (!impl.definition->temporal
-                            || evaluator.stepper.add(state.temporal_storage.parts,
+                            || evaluator.stepper.add(state.timeline,
                                                      happening,
                                                      temporal,
                                                      accumulators,
-                                                     [&](TemporalParts& parts) { return lifted_monitor_open_actions(impl, node.context(), state, parts); }));
+                                                     [&](TimelineBuilder& parts) { return lifted_monitor_open_actions(impl, node.context(), state, parts); }));
                     return accumulators;
                 },
                 outcome,
@@ -1179,7 +1179,7 @@ void lifted_action_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node
     set_binding(grounder.binding(), binding);
     const auto source_state = node.state().unpack();
     auto state_context = state_context_of(node, source_state);
-    const auto& parent_parts = state_context.temporal_storage().parts();
+    const auto& parent_parts = urd::record(state_context.timeline());
     const auto scoped = impl.definition->temporal;
     auto& scope = evaluator.scope;
     evaluator.cases.begin(evaluator.case_sides);
@@ -1187,7 +1187,7 @@ void lifted_action_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node
     {
         scope.begin(parent_parts, SymbolicMode::ASSUME);
         state_context.set_symbolic(&scope);
-        scope.set_duration(static_cast<std::uint32_t>(parent_parts.durations.size()), std::nullopt);
+        scope.set_duration(DurationPosition(static_cast<DurationPosition::value_type>(parent_parts.durations.size())), std::nullopt);
     }
     impl.require_action_facts(node, action, state_context);
 
@@ -1245,7 +1245,7 @@ void lifted_action_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node
                     label.binding = impl.definition->task->repository()->insert(*row).first.index();
                 }
                 label.kind = TransitionKind::START;
-                const auto variable = static_cast<std::uint32_t>(parent_parts.durations.size());
+                const auto variable = DurationPosition(static_cast<DurationPosition::value_type>(parent_parts.durations.size()));
                 if (scoped)
                     scope.set_mode(SymbolicMode::COMMIT);
                 const auto [min_duration, max_duration] = duration_bounds(
@@ -1286,12 +1286,12 @@ void lifted_action_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node
                             const auto& extended = grounder.binding();
                             const auto first = static_cast<std::uint32_t>(evaluator.start_enabled_objects.size());
                             for (auto k = action.arity(); k < extended.size(); ++k)
-                                evaluator.start_enabled_objects.push_back(static_cast<std::uint32_t>(extended[k].value));
+                                evaluator.start_enabled_objects.push_back(extended[k]);
                             evaluator.start_enabled.push_back(
-                                EnabledEffect { 0, static_cast<std::uint32_t>(i), first, static_cast<std::uint32_t>(evaluator.start_enabled_objects.size()) - first });
+                                EnabledEffect { Timepoint(0), TimedEffectPosition(static_cast<TimedEffectPosition::value_type>(i)), first, static_cast<std::uint32_t>(evaluator.start_enabled_objects.size()) - first });
                         });
                 temporal.enabled = std::span<const EnabledEffect>(evaluator.start_enabled);
-                temporal.enabled_objects = std::span<const std::uint32_t>(evaluator.start_enabled_objects);
+                temporal.enabled_objects = std::span<const urd::index<formalism::Object>>(evaluator.start_enabled_objects);
             }
         },
         action.variant());
@@ -1339,7 +1339,7 @@ void lifted_end_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node, s
     auto& grounder = tools.grounder;
     const auto source_state = node.state().unpack();
     auto state_context = state_context_of(node, source_state);
-    const auto& parent_parts = state_context.temporal_storage().parts();
+    const auto& parent_parts = urd::record(state_context.timeline());
     const auto& open_action = parent_parts.open[open];
     const auto row = urd::resolve(open_action.action, *impl.definition->task->repository());
     const auto action = row.relation();
@@ -1399,7 +1399,7 @@ void lifted_end_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node, s
             {
                 const auto position = static_cast<std::uint32_t>(timed - timed_effects.begin());
                 for (const auto& enabled : parent_parts.enabled)
-                    if (enabled.start == open_action.start && enabled.effect == position)
+                    if (enabled.start == open_action.start && enabled.effect.value == position)
                     {
                         set_enabled_binding(grounder, row, parent_parts, enabled);
                         if (is_applicable(effect.condition(), applicability_context))
@@ -1429,8 +1429,8 @@ void lifted_end_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node, s
             if (enabled.start == open_action.start)
             {
                 set_enabled_binding(grounder, row, parent_parts, enabled);
-                add_lifted_reads(timed_effects[enabled.effect].condition(), grounder, *tools.fdr, happening.reads, happening.numeric_reads);
-                add_lifted_reads(temporal_part.timed_effect_over_all_conditions()[enabled.effect], grounder, *tools.fdr, happening.reads, happening.numeric_reads);
+                add_lifted_reads(timed_effects[enabled.effect.value].condition(), grounder, *tools.fdr, happening.reads, happening.numeric_reads);
+                add_lifted_reads(temporal_part.timed_effect_over_all_conditions()[enabled.effect.value], grounder, *tools.fdr, happening.reads, happening.numeric_reads);
             }
         set_binding(grounder.binding(), row);
 
@@ -1517,7 +1517,7 @@ bool SuccessorGenerator<LiftedTag>::generate_timed_literal_successor(const Sourc
     timed_literal_transition(
         m_impl->evaluator,
         node,
-        [&](const LiftedStateBuilder& state, TemporalParts& parts) { return lifted_monitor_open_actions(*m_impl, node.context(), state, parts); },
+        [&](const LiftedStateBuilder& state, TimelineBuilder& parts) { return lifted_monitor_open_actions(*m_impl, node.context(), state, parts); },
         writing(m_impl->evaluator.successor_delta),
         written);
     return written.written;
@@ -1549,7 +1549,7 @@ void SuccessorGenerator<LiftedTag>::generate_timed_literal_successor(const Sourc
     timed_literal_transition(
         m_impl->evaluator,
         node,
-        [&](const LiftedStateBuilder& state, TemporalParts& parts) { return lifted_monitor_open_actions(*m_impl, node.context(), state, parts); },
+        [&](const LiftedStateBuilder& state, TimelineBuilder& parts) { return lifted_monitor_open_actions(*m_impl, node.context(), state, parts); },
         building(node),
         out);
 }

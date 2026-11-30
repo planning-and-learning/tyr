@@ -49,7 +49,7 @@ def as_fixture(invariant: Invariant) -> dict[str, Any]:
     for atom in invariant.atoms():
         parameters: list[int] = []
         for term in atom.terms():
-            match = re.fullmatch(r"ParameterIndex\((\d+)\)", str(term))
+            match = re.fullmatch(r"ParameterPosition\((\d+)\)", str(term))
             if match is None:
                 msg = f"invariant with a constant is not expressible in the fixture: {term}"
                 raise ValueError(msg)

@@ -25,7 +25,7 @@
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
@@ -106,7 +106,7 @@ inline Source source_of(const Term& term, const Vertex& vertex) noexcept
 {
     if (term.constant)
         return Source::constant;
-    return term.value == vertex.parameter_index().value ? Source::p : Source::unbound;
+    return term.value == vertex.parameter_position().value ? Source::p : Source::unbound;
 }
 
 /// At an edge: the parameter of its first vertex (p), of its second (q), or a constant.
@@ -114,9 +114,9 @@ inline Source source_of(const Term& term, const Edge& edge) noexcept
 {
     if (term.constant)
         return Source::constant;
-    if (term.value == edge.vi().parameter_index().value)
+    if (term.value == edge.vi().parameter_position().value)
         return Source::p;
-    return term.value == edge.vj().parameter_index().value ? Source::q : Source::unbound;
+    return term.value == edge.vj().parameter_position().value ? Source::q : Source::unbound;
 }
 
 inline urd::index<formalism::Object> object_of(const Term& term, Source from, const Vertex& vertex) noexcept
@@ -144,7 +144,7 @@ inline bool for_each_assignment(const Terms& terms, const GraphStructure& struct
         if (first_source == Source::unbound)
             continue;
         const auto first_object = object(first, first_source);
-        if ((wanted & single(first_source)) != 0 && !f(VertexAssignment(formalism::ParameterIndex(first.position), first_object)))
+        if ((wanted & single(first_source)) != 0 && !f(VertexAssignment(formalism::ParameterPosition(first.position), first_object)))
             return false;
         for (size_t j = i + 1; j < terms.size(); ++j)
         {
@@ -152,9 +152,9 @@ inline bool for_each_assignment(const Terms& terms, const GraphStructure& struct
             const auto second_source = source(second);
             if (second_source == Source::unbound || (wanted & pair(first_source, second_source)) == 0)
                 continue;
-            if (!f(EdgeAssignment(formalism::ParameterIndex(first.position),
+            if (!f(EdgeAssignment(formalism::ParameterPosition(first.position),
                                   first_object,
-                                  formalism::ParameterIndex(second.position),
+                                  formalism::ParameterPosition(second.position),
                                   object(second, second_source))))
                 return false;
         }
@@ -182,13 +182,13 @@ inline bool consistent_literals(const Literals<T>& literals,
 
 template<formalism::FactKind T>
 inline bool consistent_literals(const Vertex& vertex, const Literals<T>& literals, const PredicateAssignmentSets<T>& predicate_assignment_sets) noexcept
-{ return consistent_literals(literals, literals.by_parameter[vertex.parameter_index().value], vertex, at_vertex, predicate_assignment_sets); }
+{ return consistent_literals(literals, literals.by_parameter[vertex.parameter_position().value], vertex, at_vertex, predicate_assignment_sets); }
 
 template<formalism::FactKind T>
 inline bool consistent_literals(const Edge& edge, const Literals<T>& literals, const PredicateAssignmentSets<T>& predicate_assignment_sets) noexcept
 {
-    const auto i = edge.vi().parameter_index().value;
-    const auto j = edge.vj().parameter_index().value;
+    const auto i = edge.vi().parameter_position().value;
+    const auto j = edge.vj().parameter_position().value;
     return consistent_literals(literals, literals.by_pair[(std::min(i, j) * literals.arity) + std::max(i, j)], edge, at_edge, predicate_assignment_sets);
 }
 
@@ -359,7 +359,7 @@ static std::vector<details::Term> terms_of(const Terms& terms)
         visit(
             [&]<typename Alternative>(const Alternative& arg)
             {
-                if constexpr (std::is_same_v<Alternative, formalism::ParameterIndex>)
+                if constexpr (std::is_same_v<Alternative, formalism::ParameterPosition>)
                     result.push_back({ position, arg.value, false });
                 else  // formalism::ObjectView
                     result.push_back({ position, static_cast<ygg::uint_t>(arg.index().value), true });
@@ -496,7 +496,7 @@ void StaticConsistencyGraph::initialize_dynamic_consistency_graphs(const Assignm
     const auto& graph = m_compatibility_graph;
     const auto num_partitions = graph.num_parts();
     const auto vertex_of = [&](ygg::uint_t p, urd::data<vefr::kckp::Vertex> v)
-    { return details::Vertex(formalism::ParameterIndex(p), urd::index<formalism::Object>(graph.label(v))); };
+    { return details::Vertex(formalism::ParameterPosition(p), urd::index<formalism::Object>(graph.label(v))); };
 
     /// 1. Copy old full into delta, then add new vertices and edges into delta, before finally subtracting full from delta.
 

@@ -31,21 +31,13 @@ struct StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>
     using FloatVectorSet = urd::
         Store<urd::pool<urd::Store<urd::sequence<ygg::float_t>, urd::frozen>>, Tags..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
 
-    /// Temporal parts, packed into words, stored whole (temporal.hpp).
-    using TemporalSet =
-        urd::Store<urd::pool<urd::Store<urd::sequence<std::uint64_t>, urd::frozen>>, std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
-
     explicit StateStorageContext(const Task<LiftedTag>&) noexcept {}
 
     UintVectorSet uint_vectors;
     FloatVectorSet float_vectors;
-    TemporalSet temporals;
-    /// Monitors (PDDL 3), packed into words likewise (monitor.hpp).
-    using MonitorSet = TemporalSet;
-    MonitorSet monitors;
 
     [[nodiscard]] size_t memory_usage() const noexcept
-    { return urd::memory_usage(uint_vectors) + urd::memory_usage(float_vectors) + urd::memory_usage(temporals) + urd::memory_usage(monitors); }
+    { return urd::memory_usage(uint_vectors) + urd::memory_usage(float_vectors); }
 };
 
 /// Fluent facts and derived atoms are stored as their true positions in the UintVectorSet.

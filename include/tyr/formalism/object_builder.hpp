@@ -7,7 +7,7 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/object_data.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 
 #include <urd/elements/builder.hpp>
 #include <urd/elements/children.hpp>
@@ -36,7 +36,7 @@ namespace tyr::formalism
 
 /// A term as a builder holds it (Term built): an object, as a child (built, or interned), or a parameter.
 template<typename C>
-using BuiltTerm = std::variant<urd::child<Object, C>, ParameterIndex>;
+using BuiltTerm = std::variant<urd::child<Object, C>, ParameterPosition>;
 
 }  // namespace tyr::formalism
 

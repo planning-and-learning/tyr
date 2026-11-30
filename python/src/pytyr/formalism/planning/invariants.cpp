@@ -33,14 +33,14 @@ void bind_substitution_function(nb::module_& m, const std::string& name)
 
     auto cls = nb::class_<V>(m, name.c_str())
                    .def(nb::init<>())
-                   .def(nb::init<urd::Store<urd::sequence<ParameterIndex>>>(), "parameters"_a)
+                   .def(nb::init<urd::Store<urd::sequence<ParameterPosition>>>(), "parameters"_a)
                    .def_static("from_range", &V::from_range, "offset"_a, "size"_a)
                    .def("size", &V::size)
                    .def_prop_ro("parameters",
                                 [](const V& self)
                                 {
                                     const auto parameters = self.parameters();
-                                    return urd::Store<urd::sequence<ParameterIndex>>(parameters.begin(), parameters.end());
+                                    return urd::Store<urd::sequence<ParameterPosition>>(parameters.begin(), parameters.end());
                                 })
                    .def("contains_parameter", &V::contains_parameter, "parameter"_a)
                    .def("is_bound", &V::is_bound, "parameter"_a)
@@ -48,7 +48,7 @@ void bind_substitution_function(nb::module_& m, const std::string& name)
                    .def("has_binding", &V::is_bound, "parameter"_a)
                    .def(
                        "get",
-                       [](const V& self, ParameterIndex p) -> std::optional<T>
+                       [](const V& self, ParameterPosition p) -> std::optional<T>
                        {
                            const auto* slot = self.try_get(p);
                            if (slot == nullptr)
@@ -58,7 +58,7 @@ void bind_substitution_function(nb::module_& m, const std::string& name)
                        "parameter"_a)
                    .def(
                        "set",
-                       [](V& self, ParameterIndex p, std::optional<T> value)
+                       [](V& self, ParameterPosition p, std::optional<T> value)
                        {
                            auto* slot = self.try_get(p);
                            if (slot == nullptr)
@@ -69,7 +69,7 @@ void bind_substitution_function(nb::module_& m, const std::string& name)
                        "value"_a)
                    .def(
                        "assign",
-                       [](V& self, ParameterIndex p, const T& value)
+                       [](V& self, ParameterPosition p, const T& value)
                        {
                            if (!self.contains_parameter(p))
                                throw nb::key_error("parameter not in substitution domain");
@@ -79,7 +79,7 @@ void bind_substitution_function(nb::module_& m, const std::string& name)
                        "value"_a)
                    .def(
                        "assign_or_check",
-                       [](V& self, ParameterIndex p, const T& value)
+                       [](V& self, ParameterPosition p, const T& value)
                        {
                            if (!self.contains_parameter(p))
                                throw nb::key_error("parameter not in substitution domain");
@@ -89,7 +89,7 @@ void bind_substitution_function(nb::module_& m, const std::string& name)
                        "value"_a)
                    .def(
                        "clear",
-                       [](V& self, ParameterIndex p)
+                       [](V& self, ParameterPosition p)
                        {
                            auto* slot = self.try_get(p);
                            if (slot == nullptr)
@@ -101,11 +101,11 @@ void bind_substitution_function(nb::module_& m, const std::string& name)
                    .def("items",
                         [](const V& self)
                         {
-                            urd::Store<urd::sequence<std::pair<ParameterIndex, T>>> result;
-                            self.for_each_binding([&](ParameterIndex p, const T& value) { result.emplace_back(p, value); });
+                            urd::Store<urd::sequence<std::pair<ParameterPosition, T>>> result;
+                            self.for_each_binding([&](ParameterPosition p, const T& value) { result.emplace_back(p, value); });
                             return result;
                         })
-                   .def("__contains__", [](const V& self, ParameterIndex p) { return self.contains_parameter(p); }, "parameter"_a);
+                   .def("__contains__", [](const V& self, ParameterPosition p) { return self.contains_parameter(p); }, "parameter"_a);
     ygg::add_print(cls);
     urd::python::add_comparison(cls);
     urd::python::add_hash(cls);

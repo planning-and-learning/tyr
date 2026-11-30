@@ -48,8 +48,8 @@ struct MetricValue
 template<TaskKind Kind>
 SymbolicTerm symbolic_total_cost(const StateContext<Kind>& context, SymbolicScope& scope)
 {
-    auto total = SymbolicTerm { true, context.accumulators().total_cost, 0 };
-    for (const auto& value : context.temporal_storage().parts().total_cost_values)
+    auto total = SymbolicTerm { true, context.accumulators().total_cost, SymbolicNodePosition() };
+    for (const auto& value : context.timeline().total_cost_values())
         total = scope.arithmetic(formalism::ArithmeticOperatorKind::Add, total, scope.total_cost(value.fterm, 0));
     return total;
 }
@@ -70,13 +70,13 @@ SymbolicTerm symbolic_metric(StateContext<Kind> context, SymbolicScope& scope)
 template<TaskKind Kind>
 MetricValue evaluate_metric(const StateContext<Kind>& context)
 {
-    const auto& parts = context.temporal_storage().parts();
+    const auto& timeline = context.timeline();
     auto result = MetricValue {};
-    if (!parts.values.empty() || !parts.total_cost_values.empty())
+    if (!timeline.values().empty() || !timeline.total_cost_values().empty())
     {
         // ponytail: a scope per evaluation (its pools allocate) in states with values that depend on durations only.
         auto scope = SymbolicScope();
-        scope.begin(parts, SymbolicMode::ASSUME);
+        scope.begin(urd::record(timeline), SymbolicMode::ASSUME);
         const auto term = symbolic_metric(context, scope);
         if (!term.constant)
             return MetricValue { 0, false };

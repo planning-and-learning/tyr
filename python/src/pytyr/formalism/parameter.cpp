@@ -7,12 +7,12 @@
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
-#include <tyr/formalism/parameter_index.hpp>
+#include <tyr/formalism/parameter_position.hpp>
 #include <yggdrasil/python/bindings.hpp>
 
 namespace tyr::formalism
 {
 
-void bind_parameter(nb::module_& m) { ygg::bind_unsigned_integer<ParameterIndex>(m, "ParameterIndex"); }
+void bind_parameter(nb::module_& m) { ygg::bind_unsigned_integer<ParameterPosition>(m, "ParameterPosition"); }
 
 }  // namespace tyr::formalism

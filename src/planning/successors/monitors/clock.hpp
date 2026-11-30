@@ -21,15 +21,15 @@ namespace
 struct Clock
 {
     bool temporal = false;
-    TemporalNetwork* network = nullptr;
-    std::uint32_t now = 0;
+    TemporalNetworkBuilder* network = nullptr;
+    Timepoint now;
     /// The anchors' timepoints (anchor 0: none, a template's; anchor 1: the origin).
-    List* anchors = nullptr;
+    Timepoints* anchors = nullptr;
     SymbolicCases* cases = nullptr;
     bool failed = false;
 
     /// Whether t_j - t_i ≤ bound.
-    bool holds(std::uint32_t i, std::uint32_t j, TemporalBound bound)
+    bool holds(Timepoint i, Timepoint j, TemporalBound bound)
     {
         if (i == j)
             return bound.value > 0 || (bound.value == 0 && !bound.strict);
@@ -110,16 +110,16 @@ struct Clock
 
 /// The clock of a state's monitors over `network` (its temporal part's, or a check's copy of it): the part's latest
 /// happening and anchors (a task without durative actions counts states).
-Clock clock_of(const Shared& shared, List& anchors, const TemporalParts* parts, TemporalNetwork* network, SymbolicCases* cases)
+Clock clock_of(const Shared& shared, Timepoints& anchors, const TimelineBuilder* parts, TemporalNetworkBuilder* network, SymbolicCases* cases)
 {
-    anchors.assign(2, 0);
-    auto clock = Clock { shared.temporal && parts != nullptr, network, 0, &anchors, cases, false };
+    anchors.assign(2, Timepoint(0));
+    auto clock = Clock { shared.temporal && parts != nullptr, network, Timepoint(0), &anchors, cases, false };
     if (!clock.temporal)
         return clock;
     clock.now = parts->frontier.latest;
     for (const auto& anchor : parts->frontier.anchors)
     {
-        anchors.resize(std::max<std::size_t>(anchors.size(), anchor.variable + 1), 0);
+        anchors.resize(std::max<std::size_t>(anchors.size(), anchor.variable + 1), Timepoint(0));
         anchors[anchor.variable] = anchor.timepoint;
     }
     return clock;

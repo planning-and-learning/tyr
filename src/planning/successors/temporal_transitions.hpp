@@ -22,8 +22,8 @@
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
-#include "tyr/planning/states/storages/temporal_network.hpp"
-#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/states/temporal_network_builder.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/successors/monitor_program.hpp"
 #include "tyr/planning/successors/symbolic_cases.hpp"
 #include "tyr/planning/successors/symbolic_scope.hpp"
@@ -86,7 +86,7 @@ template<typename Bounds, typename EvaluateBound>
 std::pair<TemporalBound, TemporalBound>
 duration_bounds(Bounds lower, Bounds strict_lower, Bounds upper, Bounds strict_upper, EvaluateBound evaluate_bound, SymbolicScope* scope)
 {
-    auto bounds = std::pair { TemporalBound { 0, false }, TemporalNetwork::unbounded };
+    auto bounds = std::pair { TemporalBound { 0, false }, temporal_unbounded };
     const auto add = [&](auto expressions, bool is_upper, bool strict)
     {
         using enum formalism::BooleanOperatorKind;
@@ -116,15 +116,15 @@ inline std::optional<ygg::float_t> fixed_by(TemporalBound min_duration, Temporal
     return std::nullopt;
 }
 
-/// The next timed initial literals of a task after `progress` of them happened: those of the earliest time not yet
-/// reached (the task lists them by time), as [progress, end).
+/// The next timed initial literals of a task from `next` on (those before it happened): those of the earliest time not
+/// yet reached (the task lists them by time), as [next, end).
 template<typename TimedLiterals>
-std::pair<std::uint32_t, std::uint32_t> next_timed_literals(TimedLiterals timed_literals, std::uint32_t progress)
+std::pair<std::uint32_t, std::uint32_t> next_timed_literals(TimedLiterals timed_literals, TimedLiteralPosition next)
 {
-    auto end = progress;
-    while (end < timed_literals.size() && timed_literals[end].time() == timed_literals[progress].time())
+    auto end = next.value;
+    while (end < timed_literals.size() && timed_literals[end].time() == timed_literals[next.value].time())
         ++end;
-    return { progress, end };
+    return { next.value, end };
 }
 
 /// Applies timed initial literals [begin, end) to `state` (a copy of `parent`'s facts): their deletes, then their adds (an
@@ -170,17 +170,17 @@ public:
         /// START: the action binding and its duration bounds.
         ActionRowKey action;
         TemporalBound min_duration = TemporalBound { 0, false };
-        TemporalBound max_duration = TemporalNetwork::unbounded;
+        TemporalBound max_duration = temporal_unbounded;
         /// TIMED_LITERAL: its time, and how many timed initial literals happen at it.
         ygg::float_t time = 0;
         std::uint32_t timed_literals = 0;
         /// END: the bounds its duration constraints timed at the end give (evaluated now).
         TemporalBound end_min_duration = TemporalBound { 0, false };
-        TemporalBound end_max_duration = TemporalNetwork::unbounded;
+        TemporalBound end_max_duration = temporal_unbounded;
         /// START: the timed effects its start part enabled (each its effect and the range of `enabled_objects` its objects
         /// are; its start is the new timepoint).
         std::span<const EnabledEffect> enabled {};
-        std::span<const std::uint32_t> enabled_objects {};
+        std::span<const urd::index<formalism::Object>> enabled_objects {};
     };
 
     /// Adds `happening` to `parts`: false if the network becomes inconsistent (the happening cannot be scheduled).
@@ -191,10 +191,10 @@ public:
     /// over at most one duration fold into the network, the part of total-cost the durations fixed since make a number
     /// moves into its accumulator, and what the state no longer reads goes.
     template<typename Monitor>
-    [[nodiscard]] bool add(TemporalParts& parts, const Happening& happening, const Kind& kind, Accumulators& accumulators, Monitor monitor)
+    [[nodiscard]] bool add(TimelineBuilder& parts, const Happening& happening, const Kind& kind, Accumulators& accumulators, Monitor monitor)
     {
         auto& network = parts.network;
-        const auto now = static_cast<std::uint32_t>(network.add_timepoint());
+        const auto now = network.add_timepoint();
         if (!parts.frontier.order(network, happening, now))
             return false;  // after what it interferes with
         if (m_ordered && !parts.frontier.follow(network, now, m_simultaneous))
@@ -228,7 +228,7 @@ public:
 private:
     /// The bounds `kind` puts on the new timepoint `now`: an end's duration (its open action's bounds, tightened by its
     /// duration constraints timed at the end), a timed literal's time. False if inconsistent.
-    [[nodiscard]] static bool bound(TemporalParts& parts, const Kind& kind, std::uint32_t now)
+    [[nodiscard]] static bool bound(TimelineBuilder& parts, const Kind& kind, Timepoint now)
     {
         if (kind.kind == TransitionKind::END)
         {
@@ -239,13 +239,13 @@ private:
                                                    TemporalBound::tighter_upper(open.max_duration, kind.end_max_duration));
         }
         if (kind.kind == TransitionKind::TIMED_LITERAL)
-            return parts.network.constrain_between(0, now, TemporalBound { kind.time, false }, TemporalBound { kind.time, false });
+            return parts.network.constrain_between(Timepoint(0), now, TemporalBound { kind.time, false }, TemporalBound { kind.time, false });
         return true;
     }
 
     /// Records the happening at `now`: the frontier follows it, a start opens its action (protecting its over-all
-    /// variables), an end closes its action (releasing them), timed literals advance the progress.
-    void record(TemporalParts& parts, const Happening& happening, const Kind& kind, std::uint32_t now) const
+    /// variables), an end closes its action (releasing them), timed literals advance the next one.
+    void record(TimelineBuilder& parts, const Happening& happening, const Kind& kind, Timepoint now) const
     {
         if (kind.kind == TransitionKind::END)
             parts.frontier.release(parts.open[kind.open].start);
@@ -260,13 +260,13 @@ private:
         else if (kind.kind == TransitionKind::END)
             close_action(parts, kind.open, now);
         else if (kind.kind == TransitionKind::TIMED_LITERAL)
-            parts.til_progress += kind.timed_literals;
+            parts.next_timed_literal = TimedLiteralPosition(parts.next_timed_literal.value + kind.timed_literals);
     }
 
     /// Opens the action a start at `now` starts: its duration, its bounds, the timed effects its start part enabled.
-    static void open_action(TemporalParts& parts, const Kind& kind, std::uint32_t now)
+    static void open_action(TimelineBuilder& parts, const Kind& kind, Timepoint now)
     {
-        const auto duration = static_cast<std::uint32_t>(parts.durations.size());
+        const auto duration = DurationPosition(static_cast<DurationPosition::value_type>(parts.durations.size()));
         parts.durations.push_back(DurationVariable { now, open_end });
         parts.open.push_back(OpenAction { kind.action, now, kind.min_duration, kind.max_duration, duration });
         for (const auto& enabled : kind.enabled)
@@ -279,10 +279,10 @@ private:
     }
 
     /// Closes the open action at position `open`, ended at `now`: its duration ends, its enabled timed effects go.
-    static void close_action(TemporalParts& parts, std::uint32_t open, std::uint32_t now)
+    static void close_action(TimelineBuilder& parts, std::uint32_t open, Timepoint now)
     {
         const auto& action = parts.open[open];
-        parts.durations[action.duration].end = now;
+        parts.durations[action.duration.value].end = now;
         const auto start = action.start;
         const auto ended = std::ranges::remove_if(parts.enabled, [&](const EnabledEffect& enabled) { return enabled.start == start; });
         parts.enabled.erase(ended.begin(), ended.end());
@@ -291,10 +291,10 @@ private:
 
     /// Keeps the origin, the open actions' starts and the frontier's timepoints, numbered in a canonical order: the open
     /// actions by (action, bounds, start's window), then the frontier's lists (Frontier::sort).
-    void project(TemporalParts& parts)
+    void project(TimelineBuilder& parts)
     {
         const auto& network = parts.network;
-        const auto window = [&](std::uint32_t t) { return std::pair(network.earliest(t), network.latest(t)); };
+        const auto window = [&](Timepoint t) { return std::pair(network.earliest(t), network.latest(t)); };
         std::ranges::sort(parts.open,
                           [&](const OpenAction& a, const OpenAction& b)
                           {
@@ -303,20 +303,21 @@ private:
                           });
         parts.frontier.sort(window);
 
-        auto renumbered = m_buffers.draw<Positions>();
-        auto kept = m_buffers.draw<urd::Store<urd::sequence<std::size_t>>>();
-        renumbered->assign(network.size(), unassigned);
-        const auto keep = [&](std::uint32_t t)
+        auto renumbered = m_buffers.draw<Renumbering<Timepoint>>();
+        auto kept = m_buffers.draw<Renumbering<Timepoint>>();
+        renumbered->assign(network.size(), unassigned<Timepoint>);
+        const auto keep = [&](Timepoint t)
         {
-            if ((*renumbered)[t] == unassigned)
+            auto& renumber = (*renumbered)[t.value];
+            if (renumber == unassigned<Timepoint>)
             {
-                (*renumbered)[t] = static_cast<std::uint32_t>(kept->size());
+                renumber = Timepoint(static_cast<Timepoint::value_type>(kept->size()));
                 kept->push_back(t);
             }
-            return (*renumbered)[t];
+            return renumber;
         };
         compact_symbolic(parts);
-        static_cast<void>(keep(0));
+        static_cast<void>(keep(Timepoint(0)));
         for (auto& open : parts.open)
             open.start = keep(open.start);
         parts.frontier.renumber(keep);
@@ -328,11 +329,10 @@ private:
         }
         for (auto& enabled : parts.enabled)
             enabled.start = keep(enabled.start);
-        auto distances = m_buffers.draw<TemporalNetwork::Distances>();
-        auto strictness = m_buffers.draw<TemporalNetwork::Strictness>();
-        parts.network.project(*kept, *distances, *strictness);
+        auto bounds = m_buffers.draw<TemporalNetworkBuilder::Bounds>();
+        parts.network.project(*kept, *bounds);
         if (m_recorder != nullptr)
-            m_recorder->project(std::span<const std::size_t>(*kept));
+            m_recorder->project(std::span<const Timepoint>(*kept));
 
         sort_enabled(parts);
     }
@@ -340,30 +340,31 @@ private:
     /// Keeps the durations the open actions and the symbolic values and constraints read, and the expression nodes these
     /// read (each distinct node once), numbered in the order they are first read: the open actions' durations, then the
     /// values (by function term), the auxiliary values, then the constraints (each distinct one once).
-    void compact_symbolic(TemporalParts& parts)
+    void compact_symbolic(TimelineBuilder& parts)
     {
-        auto duration_map = m_buffers.draw<Positions>();
+        auto duration_map = m_buffers.draw<Renumbering<DurationPosition>>();
         auto durations = m_buffers.draw<urd::Store<urd::sequence<DurationVariable>>>();
-        duration_map->assign(parts.durations.size(), unassigned);
+        duration_map->assign(parts.durations.size(), unassigned<DurationPosition>);
         // The new position of a duration the state keeps.
-        const auto keep_duration = [&](std::uint32_t duration)
+        const auto keep_duration = [&](DurationPosition duration)
         {
-            if ((*duration_map)[duration] == unassigned)
+            auto& renumber = (*duration_map)[duration.value];
+            if (renumber == unassigned<DurationPosition>)
             {
-                (*duration_map)[duration] = static_cast<std::uint32_t>(durations->size());
-                durations->push_back(parts.durations[duration]);
+                renumber = DurationPosition(static_cast<DurationPosition::value_type>(durations->size()));
+                durations->push_back(parts.durations[duration.value]);
             }
-            return (*duration_map)[duration];
+            return renumber;
         };
         for (auto& open : parts.open)
             open.duration = keep_duration(open.duration);
 
-        auto node_map = m_buffers.draw<Positions>();
+        auto node_map = m_buffers.draw<Renumbering<SymbolicNodePosition>>();
         auto nodes = m_buffers.draw<SymbolicNodes>();
-        node_map->assign(parts.nodes.size(), unassigned);
+        node_map->assign(parts.nodes.size(), unassigned_node);
         // The new position of a node the state keeps, its operands first: an equal node kept already.
-        const auto copy_node = [&](std::uint32_t node)
-        { return copy_expression(parts.nodes, node, *nodes, 0, std::span<std::uint32_t>(*node_map), keep_duration); };
+        const auto copy_node = [&](SymbolicNodePosition node)
+        { return copy_expression(parts.nodes, node, *nodes, 0, std::span<SymbolicNodePosition>(*node_map), keep_duration); };
         for (auto& value : parts.values)
             value.node = copy_node(value.node);
         for (auto& value : parts.total_cost_values)
@@ -380,42 +381,48 @@ private:
         }
         parts.constraints.resize(kept);
         parts.nodes.swap(*nodes);
-        parts.durations.swap(*durations);
+        parts.durations.assign(durations->begin(), durations->end());
     }
 
-    static constexpr std::uint32_t unassigned = std::numeric_limits<std::uint32_t>::max();
+    /// A position not renumbered yet: its type's greatest.
+    template<typename P>
+    static constexpr P unassigned = P(std::numeric_limits<typename P::value_type>::max());
 
     /// Orders the enabled effects by (start, effect, objects), their objects laid out in that order.
-    void sort_enabled(TemporalParts& parts)
+    void sort_enabled(TimelineBuilder& parts)
     {
-        const auto objects_of = [&](const EnabledEffect& enabled)
-        { return std::span<const std::uint32_t>(parts.enabled_objects).subspan(enabled.first, enabled.count); };
+        const auto objects_of = [&](const EnabledEffect& enabled) { return std::span(parts.enabled_objects).subspan(enabled.first, enabled.count); };
+        // An object as its child holds it: its key (a timeline's objects are interned, never built).
+        const auto key = [](const auto& object) { return std::get<urd::index<formalism::Object>>(object); };
         std::ranges::sort(parts.enabled,
                           [&](const EnabledEffect& a, const EnabledEffect& b)
                           {
                               if (a.start != b.start || a.effect != b.effect)
                                   return std::pair(a.start, a.effect) < std::pair(b.start, b.effect);
-                              return std::ranges::lexicographical_compare(objects_of(a), objects_of(b));
+                              return std::ranges::lexicographical_compare(objects_of(a), objects_of(b), {}, key, key);
                           });
-        auto objects = m_buffers.draw<Positions>();
+        auto objects = m_buffers.draw<urd::Store<urd::sequence<urd::index<formalism::Object>>>>();
         for (auto& enabled : parts.enabled)
         {
             const auto first = static_cast<std::uint32_t>(objects->size());
-            for (const auto object : objects_of(enabled))
-                objects->push_back(object);
+            for (const auto& object : objects_of(enabled))
+                objects->push_back(key(object));
             enabled.first = first;
         }
-        parts.enabled_objects.swap(*objects);
+        parts.enabled_objects.assign(objects->begin(), objects->end());
     }
 
-    /// Positions renumbered (a map from old to new) or kept, and the other lists a projection works on.
-    using Positions = urd::Store<urd::sequence<std::uint32_t>>;
-    using ProjectionBuffers = ygg::Buffers<Positions,
-                                           urd::Store<urd::sequence<std::size_t>>,
+    /// Positions of type P renumbered (a map from old to new) or kept.
+    template<typename P>
+    using Renumbering = urd::Store<urd::sequence<P>>;
+    /// Those, and the other lists a projection works on.
+    using ProjectionBuffers = ygg::Buffers<Renumbering<Timepoint>,
+                                           Renumbering<DurationPosition>,
+                                           Renumbering<SymbolicNodePosition>,
+                                           urd::Store<urd::sequence<urd::index<formalism::Object>>>,
                                            urd::Store<urd::sequence<DurationVariable>>,
                                            SymbolicNodes,
-                                           TemporalNetwork::Distances,
-                                           TemporalNetwork::Strictness>;
+                                           TemporalNetworkBuilder::Bounds>;
 
     ProjectionBuffers m_buffers;
     ScheduleRecorder* m_recorder = nullptr;
@@ -449,15 +456,15 @@ bool monitor_successor(const StateContext<Kind>& parent,
         auto simultaneous = false;
         if (stepper != nullptr)
         {
-            constexpr auto none = std::numeric_limits<std::uint32_t>::max();
+            constexpr auto none = Timepoint(std::numeric_limits<Timepoint::value_type>::max());
             simultaneous = cases.decide(none, none, 0, false);
             stepper->set_simultaneous(simultaneous);
         }
         if (!simultaneous
             && !step_monitors(parent,
-                              state.monitor_storage.parts,
+                              state.monitors,
                               program,
-                              MonitorTime { stepper != nullptr ? &state.temporal_storage.parts : nullptr, &cases }))
+                              MonitorTime { stepper != nullptr ? &state.timeline : nullptr, &cases }))
             return false;
     }
     if (kind == TransitionKind::TIMED_LITERAL)
@@ -474,11 +481,11 @@ bool monitor_successor(const StateContext<Kind>& parent,
             {
                 if (kind == TransitionKind::END)
                 {
-                    count_preference_violations(parent, concrete.end_preferences(), *objects, state.monitor_storage.parts, program);
+                    count_preference_violations(parent, concrete.end_preferences(), *objects, state.monitors, program);
                     return;
                 }
             }
-            count_preference_violations(parent, formalism::instantaneous_of(concrete).preferences(), *objects, state.monitor_storage.parts, program);
+            count_preference_violations(parent, formalism::instantaneous_of(concrete).preferences(), *objects, state.monitors, program);
         },
         action->variant());
     return true;
@@ -526,13 +533,13 @@ void timed_literal_transition(Evaluator& evaluator, const NodeBuilderView<Kind>&
     const auto state_context = state_context_of(node, source_state);
     const auto timed_literals = task.task().timed_literals();
     const auto label = urd::data<Transition>(TransitionKind::TIMED_LITERAL, {}, 0, std::span<const std::uint8_t>(evaluator.case_sides));
-    const auto progress = state_context.temporal_storage().parts().til_progress;
-    if (progress >= timed_literals.size())
+    const auto next = state_context.timeline().next_timed_literal();
+    if (next.value >= timed_literals.size())
     {
         start_successor(out, node.context(), label);
         return;
     }
-    const auto [begin, end] = next_timed_literals(timed_literals, progress);
+    const auto [begin, end] = next_timed_literals(timed_literals, next);
     auto temporal = TemporalStepper::Kind {};
     temporal.kind = TransitionKind::TIMED_LITERAL;
     temporal.time = timed_literals[begin].time();
@@ -575,11 +582,11 @@ void timed_literal_transition(Evaluator& evaluator, const NodeBuilderView<Kind>&
                                               evaluator.cases,
                                               evaluator.buffers,
                                               &evaluator.stepper)
-                                          && evaluator.stepper.add(state.temporal_storage.parts,
+                                          && evaluator.stepper.add(state.timeline,
                                                                    happening,
                                                                    temporal,
                                                                    accumulators,
-                                                                   [&](TemporalParts& parts) { return monitor(state, parts); });
+                                                                   [&](TimelineBuilder& parts) { return monitor(state, parts); });
                     return accumulators;
                 },
                 outcome,

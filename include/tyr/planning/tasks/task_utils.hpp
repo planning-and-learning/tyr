@@ -74,7 +74,7 @@ void insert_unextended_state(const StateContext<GroundTag>& state,
     for (const auto& [fterm, value] : state.numeric_storage().fterm_values())
         datalog::insert(fact_sets, urd::resolve(fterm, repository).row().index(), ygg::ClosedInterval<ygg::float_t>(value, value));
     // A value that depends on a duration not fixed yet: its value at the witness, or any a schedule may give it.
-    const auto& values = state.temporal_storage().parts().values;
+    const auto& values = state.timeline().values();
     for (std::size_t i = 0; i < values.size(); ++i)
         datalog::insert(fact_sets,
                         urd::resolve(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>(values[i].fterm), repository).row().index(),
@@ -108,7 +108,7 @@ void insert_unextended_state(const StateContext<LiftedTag>& state,
                             ygg::ClosedInterval<ygg::float_t>(value, value));
     }
     // A value that depends on a duration not fixed yet: its value at the witness, or any a schedule may give it.
-    const auto& values = state.temporal_storage().parts().values;
+    const auto& values = state.timeline().values();
     for (std::size_t i = 0; i < values.size(); ++i)
     {
         const auto fterm = urd::resolve(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>(values[i].fterm), repository);

@@ -34,7 +34,9 @@ void register_initial_successor_tables(ygg::serialization::Dictionaries& diction
     dictionaries.template register_table<urd::borrowed_view<planning::Transition, Repository, urd::builder<planning::Transition, Repository>>>("labels", "L");
     dictionaries.template register_table<formalism::ActionRowView>("bindings", "B");
     dictionaries.template register_table<
-        urd::borrowed_view<ygg::Row<formalism::ActionVariant<LiftedTag>>, Repository, urd::builder<ygg::Row<formalism::ActionVariant<LiftedTag>>, Repository>>>(
+        urd::borrowed_view<ygg::Row<formalism::ActionVariant<LiftedTag>>,
+                           formalism::Repository,
+                           urd::builder<ygg::Row<formalism::ActionVariant<LiftedTag>>, formalism::Repository>>>(
         "built_bindings",
         "b");
     dictionaries.template register_table<formalism::ActionVariantView<LiftedTag>>("actions", "A", Indices { "name" });
@@ -51,8 +53,10 @@ void register_initial_successor_tables(ygg::serialization::Dictionaries& diction
     dictionaries.template register_table<planning::FactStorageBuilderView<Kind>>("fact_storages", "F");
     dictionaries.template register_table<planning::AtomStorageBuilderView<Kind>>("atom_storages", "a");
     dictionaries.template register_table<planning::NumericStorageBuilderView<Kind>>("numeric_storages", "n");
-    dictionaries.template register_table<planning::TemporalStorageBuilderView<Kind>>("temporal_storages", "T");
-    dictionaries.template register_table<planning::MonitorStorageBuilderView<Kind>>("monitor_storages", "M");
+    dictionaries.template register_table<planning::TimelineBuilderView>("timelines", "T");
+    dictionaries.template register_table<planning::MonitorsBuilderView>("monitors", "M");
+    dictionaries.template register_table<urd::borrowed_view<planning::Frontier, planning::StateSymbolRepository, planning::FrontierBuilder>>("frontiers", "R");
+    dictionaries.template register_table<urd::borrowed_view<planning::TemporalNetwork, planning::StateSymbolRepository, planning::TemporalNetworkBuilder>>("networks", "W");
 }
 
 }

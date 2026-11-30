@@ -7,7 +7,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/atom_data.hpp"
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/invariant_builder.hpp"
 
 #include <cstddef>
@@ -40,11 +40,11 @@ struct InvariantParameter : urd::compared_by_identity<InvariantParameter>
 
 struct VariableTerm : urd::compared_by_identity<VariableTerm>
 {
-    ParameterIndex index;
+    ParameterPosition index;
 
     VariableTerm() = default;
 
-    explicit VariableTerm(ParameterIndex index_) : index(index_) {}
+    explicit VariableTerm(ParameterPosition index_) : index(index_) {}
 
     static constexpr auto identifying_members() noexcept { return urd::Members<&VariableTerm::index> {}; }
 };
@@ -106,7 +106,7 @@ private:
     static EqualityConjunction combine_equality_conjunctions(const urd::Store<urd::sequence<EqualityConjunction>>& conjunctions);
 };
 
-ConstraintTerm make_constraint_term(ParameterIndex parameter);
+ConstraintTerm make_constraint_term(ParameterPosition parameter);
 ConstraintTerm make_constraint_term(urd::index<Object> object);
 ConstraintTerm make_constraint_term(const Term& term);
 ConstraintTerm make_invariant_parameter_term(size_t index);

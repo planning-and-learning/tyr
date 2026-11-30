@@ -8,7 +8,7 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/states/storages/monitor_parts.hpp"
+#include "tyr/planning/states/monitors_builder.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -23,7 +23,6 @@ namespace tyr::planning
 {
 
 class SymbolicCases;
-struct TemporalParts;
 
 /// A task's formulas over the state trajectory (its domain's and its own constraints, its goal's modal parts and its
 /// goal preferences) as monitors, one per top-level conjunct: its quantifier prefix (each binding a monitor of its own,
@@ -81,7 +80,7 @@ private:
 /// without durative actions.
 struct MonitorTime
 {
-    TemporalParts* parts = nullptr;
+    TimelineBuilder* parts = nullptr;
     SymbolicCases* cases = nullptr;
 };
 
@@ -89,7 +88,7 @@ struct MonitorTime
 /// formulas left to hold from the successor on. False where a hard formula can no longer hold (a dead end: no successor),
 /// or the case's conditions on time cannot be met.
 template<TaskKind Kind>
-bool step_monitors(const StateContext<Kind>& parent, MonitorParts& successor, const MonitorProgram& program, MonitorTime time = {});
+bool step_monitors(const StateContext<Kind>& parent, MonitorsBuilder& successor, const MonitorProgram& program, MonitorTime time = {});
 
 /// Counts into `successor` the violations of `preferences` (an action's precondition preferences) by its application
 /// with `objects` (its binding) in `state`.
@@ -97,7 +96,7 @@ template<TaskKind Kind>
 void count_preference_violations(const StateContext<Kind>& state,
                                  formalism::ConstraintListView preferences,
                                  std::span<const std::uint32_t> objects,
-                                 MonitorParts& successor,
+                                 MonitorsBuilder& successor,
                                  const MonitorProgram& program);
 
 /// Whether no hard formula of the plan reaching `state` (closed under the axioms) is false whatever follows: false where

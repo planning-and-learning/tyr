@@ -4,7 +4,7 @@
 #ifndef TYR_FORMALISM_UNIFICATION_MATCH_POLICY_HPP_
 #define TYR_FORMALISM_UNIFICATION_MATCH_POLICY_HPP_
 
-#include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/unification/match_state.hpp"
 
 #include <cstdint>
@@ -23,7 +23,7 @@ enum class ParameterRole : std::uint8_t
 struct DefaultMatchPolicy
 {
     template<typename T>
-    bool match_parameter_parameter(ParameterIndex lhs, ParameterIndex rhs, MatchState<T>& state) const
+    bool match_parameter_parameter(ParameterPosition lhs, ParameterPosition rhs, MatchState<T>& state) const
     {
         const auto lhs_role = resolve_role(lhs, state);
         const auto rhs_role = resolve_role(rhs, state);
@@ -47,7 +47,7 @@ struct DefaultMatchPolicy
     }
 
     template<typename T>
-    bool match_parameter_object(ParameterIndex lhs, const T& rhs, MatchState<T>& state) const
+    bool match_parameter_object(ParameterPosition lhs, const T& rhs, MatchState<T>& state) const
     {
         const auto lhs_role = resolve_role(lhs, state);
 
@@ -67,7 +67,7 @@ struct DefaultMatchPolicy
     }
 
     template<typename T>
-    bool match_object_parameter(const T& lhs, ParameterIndex rhs, MatchState<T>& state) const
+    bool match_object_parameter(const T& lhs, ParameterPosition rhs, MatchState<T>& state) const
     {
         const auto rhs_role = resolve_role(rhs, state);
 
@@ -88,7 +88,7 @@ struct DefaultMatchPolicy
 
 private:
     template<typename T>
-    static ParameterRole resolve_role(ParameterIndex p, const MatchState<T>& state)
+    static ParameterRole resolve_role(ParameterPosition p, const MatchState<T>& state)
     {
         const bool in_sigma = state.sigma.contains_parameter(p);
         const bool in_counted = state.counted.contains_parameter(p);
