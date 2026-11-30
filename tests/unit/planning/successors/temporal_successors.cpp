@@ -360,7 +360,7 @@ TEST(TyrTests, TransitionsExposeAMaximizedMetric)
     ASSERT_TRUE(reached.has_value());
     const auto view = view_of(reached.value(), *services.repository);
     EXPECT_DOUBLE_EQ(view.metric(), 3);
-    EXPECT_EQ(view.direction(), formalism::OptimizationDirection::Maximize);
+    EXPECT_EQ(task->task().direction(), formalism::OptimizationDirection::Maximize);
     EXPECT_DOUBLE_EQ(view.cost(), -3);
 }
 

@@ -37,7 +37,8 @@ struct builder<::tyr::formalism::Domain, C>
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>>, C> derived_predicates;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>>, C> static_functions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>>, C> fluent_functions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::AuxiliaryTag>>>, C> auxiliary_functions;
+    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::TotalCostTag>>>, C> total_cost_function;
+    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::TotalTimeTag>>>, C> total_time_function;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Object>>, C> constants;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>, C> actions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>>, C> deterministic_actions;
@@ -60,7 +61,8 @@ struct builder<::tyr::formalism::Domain, C>
                            urd::field<"derived_predicates", &builder::derived_predicates>,
                            urd::field<"static_functions", &builder::static_functions>,
                            urd::field<"fluent_functions", &builder::fluent_functions>,
-                           urd::field<"auxiliary_functions", &builder::auxiliary_functions>,
+                           urd::field<"total_cost_function", &builder::total_cost_function>,
+                           urd::field<"total_time_function", &builder::total_time_function>,
                            urd::field<"constants", &builder::constants>,
                            urd::field<"actions", &builder::actions>,
                            urd::field<"deterministic_actions", &builder::deterministic_actions>,

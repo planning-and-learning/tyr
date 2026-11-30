@@ -54,21 +54,30 @@ struct DerivedTag
     static constexpr auto name = "Derived";
 };
 
-struct AuxiliaryTag
+/// The cost a plan accumulates (total-cost): increased by effects, read by the metric.
+struct TotalCostTag
 {
-    static constexpr auto name = "Auxiliary";
+    static constexpr auto name = "TotalCost";
+};
+
+/// The time a plan takes (total-time, of a temporal domain): its makespan, never written by an effect, read by the metric.
+struct TotalTimeTag
+{
+    static constexpr auto name = "TotalTime";
 };
 
 template<typename T>
-concept FactKind = std::same_as<T, StaticTag> || std::same_as<T, FluentTag> || std::same_as<T, DerivedTag> || std::same_as<T, AuxiliaryTag>;
+concept FactKind = std::same_as<T, StaticTag> || std::same_as<T, FluentTag> || std::same_as<T, DerivedTag> || std::same_as<T, TotalCostTag>
+                   || std::same_as<T, TotalTimeTag>;
 
 /// The fact kinds a numeric effect changes.
 template<typename T>
-concept NumericEffectFactKind = std::same_as<T, FluentTag> || std::same_as<T, AuxiliaryTag>;
+concept NumericEffectFactKind = std::same_as<T, FluentTag> || std::same_as<T, TotalCostTag>;
 
 using StaticFluentTags = boost::mp11::mp_list<StaticTag, FluentTag>;
 using StaticFluentDerivedTags = boost::mp11::mp_list<StaticTag, FluentTag, DerivedTag>;
-using StaticFluentAuxiliaryTags = boost::mp11::mp_list<StaticTag, FluentTag, AuxiliaryTag>;
+/// The kinds of functions: static, fluent, and the two accumulators.
+using FunctionTags = boost::mp11::mp_list<StaticTag, FluentTag, TotalCostTag, TotalTimeTag>;
 
 /**
  * Tags to dispatch on the relation a rule derives: a predicate binding or a function binding. Keeping
@@ -195,7 +204,7 @@ struct FunctionTermValue
 };
 
 template<TaskKind T, FactKind F>
-    requires std::same_as<F, FluentTag> || std::same_as<F, AuxiliaryTag>
+    requires std::same_as<F, FluentTag> || std::same_as<F, TotalCostTag>
 struct NumericEffect
 {
     static constexpr std::string_view name = urd::joined_name<"NumericEffect", T::name, F::name>;
@@ -208,7 +217,7 @@ struct Preference
     static constexpr std::string_view name = "Preference";
 };
 
-/// A function expression: a number, an arithmetic operator, a function term (ground ones also the auxiliary term),
+/// A function expression: a number, an arithmetic operator, a function term (ground ones also the accumulators' terms: total-cost, total-time),
 /// ?duration, or (ground ones, a metric's) is-violated of a preference.
 /// Stored as it is, not interned; read through a repository as its namespace's FunctionExpressionView.
 template<TaskKind T>
@@ -219,7 +228,8 @@ using FunctionExpression = std::conditional_t<std::same_as<T, GroundTag>,
                                                                 urd::index<MultiOperator<T, ArithmeticOperatorKind>>,
                                                                 urd::index<FunctionTerm<T, StaticTag>>,
                                                                 urd::index<FunctionTerm<T, FluentTag>>,
-                                                                urd::index<FunctionTerm<T, AuxiliaryTag>>,
+                                                                urd::index<FunctionTerm<T, TotalCostTag>>,
+                                                                urd::index<FunctionTerm<T, TotalTimeTag>>,
                                                                 Duration,
                                                                 urd::index<Preference>>,
                                               urd::flat_variant<ygg::float_t,
@@ -778,11 +788,12 @@ template<TaskKind T>
 using AtomTypes = boost::mp11::mp_list<Atom<T, StaticTag>, Atom<T, FluentTag>, Atom<T, DerivedTag>>;
 template<TaskKind T>
 using LiteralTypes = boost::mp11::mp_list<Literal<T, StaticTag>, Literal<T, FluentTag>, Literal<T, DerivedTag>>;
-using FunctionTypes = boost::mp11::mp_transform<Function, StaticFluentAuxiliaryTags>;
+using FunctionTypes = boost::mp11::mp_transform<Function, FunctionTags>;
 template<TaskKind T>
-using FunctionTermTypes = boost::mp11::mp_list<FunctionTerm<T, StaticTag>, FunctionTerm<T, FluentTag>, FunctionTerm<T, AuxiliaryTag>>;
+using FunctionTermTypes =
+    boost::mp11::mp_list<FunctionTerm<T, StaticTag>, FunctionTerm<T, FluentTag>, FunctionTerm<T, TotalCostTag>, FunctionTerm<T, TotalTimeTag>>;
 template<TaskKind T>
-using FunctionTermValueTypes = boost::mp11::mp_list<FunctionTermValue<T, StaticTag>, FunctionTermValue<T, FluentTag>, FunctionTermValue<T, AuxiliaryTag>>;
+using FunctionTermValueTypes = boost::mp11::mp_list<FunctionTermValue<T, StaticTag>, FunctionTermValue<T, FluentTag>, FunctionTermValue<T, TotalCostTag>>;
 using FDRVariableTypes = boost::mp11::mp_transform<FDRVariable, boost::mp11::mp_list<FluentTag>>;
 using InvariantTypes = boost::mp11::mp_list<Invariant>;
 template<TaskKind T>
@@ -795,7 +806,7 @@ using ExpressionTypes = boost::mp11::
     mp_append<ArithmeticExpressionTypes<LiftedTag>, BooleanExpressionTypes<LiftedTag>, ArithmeticExpressionTypes<GroundTag>, BooleanExpressionTypes<GroundTag>>;
 
 template<TaskKind T>
-using NumericEffectTypes = boost::mp11::mp_list<NumericEffect<T, FluentTag>, NumericEffect<T, AuxiliaryTag>>;
+using NumericEffectTypes = boost::mp11::mp_list<NumericEffect<T, FluentTag>, NumericEffect<T, TotalCostTag>>;
 
 using EffectTypes = boost::mp11::mp_append<NumericEffectTypes<LiftedTag>, NumericEffectTypes<GroundTag>>;
 using OperatorEffectTypes = boost::mp11::mp_append<NumericEffectTypes<LiftedTag>, NumericEffectTypes<GroundTag>>;
@@ -988,7 +999,8 @@ using FunctionExpressionView = std::conditional_t<std::same_as<T, GroundTag>,
                                                                MultiOperatorView<T, ArithmeticOperatorKind>,
                                                                FunctionTermView<T, StaticTag>,
                                                                FunctionTermView<T, FluentTag>,
-                                                               FunctionTermView<T, AuxiliaryTag>,
+                                                               FunctionTermView<T, TotalCostTag>,
+                                                               FunctionTermView<T, TotalTimeTag>,
                                                                Duration,
                                                                PreferenceView>,
                                                   std::variant<ygg::float_t,

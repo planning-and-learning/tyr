@@ -198,7 +198,7 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesRefreshDerivedPredicatesAc
 {
     auto task = tyr::planning::Task<LiftedTag>::create(
         tyr::formalism::Parser(task_fixture("toggle/domain.pddl")).parse_task(task_fixture("toggle/toggle-problem.pddl")));
-    ASSERT_TRUE(task->has_axioms());
+    ASSERT_TRUE(task->task().has_axioms());
     auto execution_context = ygg::ExecutionContext::create(1);
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(task, execution_context);
     auto state_repository = tyr::planning::StateRepository<LiftedTag>::create(task);

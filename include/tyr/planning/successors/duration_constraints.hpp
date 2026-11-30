@@ -23,7 +23,7 @@ class SymbolicSolver;
 
 /// Moves the auxiliary values of `parts` that durations fixed since make numbers (their bounds, or the network's) into
 /// `total_cost`, the accumulator of the successor whose temporal part it is.
-void settle_auxiliary_values(TemporalParts& parts, ygg::float_t& total_cost);
+void settle_total_cost_values(TemporalParts& parts, ygg::float_t& total_cost);
 
 /// The value of the node `node` of `parts` (a state's temporal part) where the durations it reads are fixed.
 [[nodiscard]] std::optional<ygg::float_t> number_of(const TemporalParts& parts, std::uint32_t node);

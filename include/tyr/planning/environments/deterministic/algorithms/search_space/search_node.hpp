@@ -4,6 +4,8 @@
 #ifndef TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_SPACE_SEARCH_NODE_HPP_
 #define TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_SPACE_SEARCH_NODE_HPP_
 
+#include "tyr/planning/accumulators.hpp"
+
 #include <concepts>
 #include <cstdint>
 #include <yggdrasil/core/config.hpp>
@@ -25,6 +27,7 @@ template<typename T, typename ParentState>
 concept SearchNodeConcept = requires(const T a) {
     { a.parent_state } -> std::convertible_to<ParentState>;
     { a.g_value } -> std::convertible_to<ygg::float_t>;
+    { a.accumulators } -> std::convertible_to<Accumulators>;
 };
 
 }

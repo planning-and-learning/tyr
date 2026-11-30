@@ -10,6 +10,7 @@
 #include "tyr/planning/environments/deterministic/plans/plan_builder.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_data.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/formalism/planning/metric_view.hpp"
 
 #include <cstddef>
 #include <fmt/base.h>
@@ -21,7 +22,7 @@
 #include <yggdrasil/formatting/without_format_spec.hpp>
 
 /// A plan: its start node and the labeled nodes that follow it; its length, the node it ends in, the metric's value there
-/// (at its schedule where it depends on durations not fixed yet), its total-cost, its direction, and its cost (the metric
+/// (at its schedule where it depends on durations not fixed yet), its total-cost, and its cost (the metric
 /// under minimize, negated under maximize).
 template<::tyr::TaskKind Kind, typename V>
 struct urd::view_mixin<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, V>
@@ -71,11 +72,9 @@ public:
     /// attained), its schedule then one meeting the plan.
     [[nodiscard]] bool schedule_optimal() const { return self().template member<&urd::record_of<V>::schedule_optimal>(); }
 
-    /// The direction the task's metric is optimized in (minimize where the task has none).
-    [[nodiscard]] ::tyr::formalism::OptimizationDirection direction() const { return goal_node().direction(); }
 
     /// Its cost to minimize: its metric under minimize, its negation under maximize; 0 where it has no step.
-    [[nodiscard]] ygg::float_t cost() const { return empty() ? ygg::float_t { 0 } : ::tyr::planning::normalized_cost(direction(), metric()); }
+    [[nodiscard]] ygg::float_t cost() const { return empty() ? ygg::float_t { 0 } : ::tyr::formalism::normalized_cost(goal_node().context().task()->task().direction(), metric()); }
 
     /// Its record (urd::pack): its nodes' keys (a built node's own index: none where it is not interned). A plan's
     /// builder's only.
@@ -93,7 +92,6 @@ public:
                                              urd::function<"metric", &view_mixin::metric>,
                                              urd::function<"total_cost", &view_mixin::total_cost>,
                                              urd::function<"schedule_optimal", &view_mixin::schedule_optimal>,
-                                             urd::function<"direction", &view_mixin::direction>,
                                              urd::function<"cost", &view_mixin::cost>> {};
         if constexpr (urd::Builder<urd::record_of<V>>)
             return urd::Functions<urd::function<"pack", &view_mixin::pack>> {} + read;

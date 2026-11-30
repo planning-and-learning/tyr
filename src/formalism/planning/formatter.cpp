@@ -53,7 +53,7 @@ fmt::formatter<urd::index_view<tf::ConjunctiveEffect<T>, tf::Repository>>::forma
     }
     for (auto effect : value.numeric_effects())
         out = fmt::format_to(out, " {}", effect);
-    if (const auto effect = value.auxiliary_numeric_effect(); effect.has_value())
+    if (const auto effect = value.total_cost_effect(); effect.has_value())
         out = fmt::format_to(out, " {}", effect.value());
     return fmt::format_to(out, ")");
 }
@@ -423,7 +423,7 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Domain, tf::Rep
             out = fmt::format_to(out, " :derived-predicates");
         if (!value.static_functions().empty() || !value.fluent_functions().empty())
             out = fmt::format_to(out, " :numeric-fluents");
-        if (std::ranges::any_of(value.auxiliary_functions(), [](const auto function) { return function.name() == "total-cost"; }))
+        if (value.total_cost_function().has_value())
             out = fmt::format_to(out, " :action-costs");
         out = fmt::format_to(out, ")");
         if (!value.constants().empty())
@@ -443,8 +443,7 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Domain, tf::Rep
         }
         out = fmt::format_to(out, ")");
         // total-time is PDDL's own: no domain declares it.
-        const auto declared = [](const auto function) { return function.name() != "total-time"; };
-        if (!value.static_functions().empty() || !value.fluent_functions().empty() || std::ranges::any_of(value.auxiliary_functions(), declared))
+        if (!value.static_functions().empty() || !value.fluent_functions().empty() || value.total_cost_function().has_value())
         {
             out = fmt::format_to(out, "{}(:functions", urd::new_line());
             {
@@ -453,9 +452,8 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Domain, tf::Rep
                     out = fmt::format_to(out, "{}{}", urd::new_line(), function);
                 for (auto function : value.fluent_functions())
                     out = fmt::format_to(out, "{}{}", urd::new_line(), function);
-                for (const auto function : value.auxiliary_functions())
-                    if (declared(function))
-                        out = fmt::format_to(out, "{}{}", urd::new_line(), function);
+                if (const auto function = value.total_cost_function(); function.has_value())
+                    out = fmt::format_to(out, "{}{}", urd::new_line(), *function);
             }
             out = fmt::format_to(out, ")");
         }
@@ -502,8 +500,8 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Task<T>, tf::Re
             out = fmt::format_to(out, " {}", fterm_value);
         for (auto fterm_value : value.fluent_fterm_values())
             out = fmt::format_to(out, " {}", fterm_value);
-        for (const auto fterm_value : value.auxiliary_fterm_values())
-            out = fmt::format_to(out, " {}", fterm_value);
+        if (const auto fterm_value = value.total_cost_fterm_value(); fterm_value.has_value())
+            out = fmt::format_to(out, " {}", *fterm_value);
         out = fmt::format_to(out, ")");
         out = fmt::format_to(out, "{}(:goal {})", urd::new_line(), value.goal());
         if (const auto metric = value.metric(); metric.has_value())

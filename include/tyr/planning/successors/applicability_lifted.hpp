@@ -75,7 +75,9 @@ ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::StaticTa
 
 ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::FluentTag> element, const ApplicabilityContext& context);
 
-ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::AuxiliaryTag> element, const ApplicabilityContext& context);
+ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::TotalCostTag> element, const ApplicabilityContext& context);
+
+ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::TotalTimeTag> element, const ApplicabilityContext& context);
 
 ygg::float_t evaluate(formalism::Duration element, const ApplicabilityContext& context);
 
@@ -109,7 +111,7 @@ bool is_applicable(formalism::NumericEffectOperatorListView<LiftedTag, formalism
                    const ApplicabilityContext& context,
                    formalism::EffectFamilyList& ref_fluent_effect_families);
 
-bool is_applicable(formalism::NumericEffectView<LiftedTag, formalism::AuxiliaryTag> element, const ApplicabilityContext& context);
+bool is_applicable(formalism::NumericEffectView<LiftedTag, formalism::TotalCostTag> element, const ApplicabilityContext& context);
 
 // ConjunctiveCondition
 
@@ -158,11 +160,11 @@ inline ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::F
     return context.state().numeric_storage().get(fterm_or_nullopt->index());
 }
 
-inline ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::AuxiliaryTag> element, const ApplicabilityContext& context)
-{
-    const auto& accumulators = context.state().accumulators();
-    return context.state().task().is_total_time(element.function().index()) ? accumulators.total_time : accumulators.total_cost;
-}
+inline ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::TotalCostTag> /*element*/, const ApplicabilityContext& context)
+{ return context.state().accumulators().total_cost; }
+
+inline ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::TotalTimeTag> /*element*/, const ApplicabilityContext& context)
+{ return context.state().accumulators().total_time; }
 
 /// ?duration has no number without a symbolic scope (a transition of a durative action gives it one).
 inline ygg::float_t evaluate(formalism::Duration, const ApplicabilityContext&) { return std::numeric_limits<ygg::float_t>::quiet_NaN(); }
@@ -196,7 +198,7 @@ ygg::float_t evaluate(formalism::NumericEffectView<LiftedTag, T> element, const 
     // Sequenced for the same reason as the arithmetic binary operator above. An auxiliary effect increases total-cost
     // (PDDL: total-time is the plan's duration, no effect's).
     const auto fexpr_value = evaluate(element.fexpr(), context);
-    if constexpr (std::same_as<T, formalism::AuxiliaryTag>)
+    if constexpr (std::same_as<T, formalism::TotalCostTag>)
         return formalism::apply(element.operation(), context.state().accumulators().total_cost, fexpr_value);
     else
     {
@@ -310,7 +312,7 @@ inline bool is_applicable(formalism::NumericEffectOperatorListView<LiftedTag, fo
     return std::all_of(elements.begin(), elements.end(), [&](auto&& arg) { return is_applicable(arg, context, ref_fluent_effect_families); });
 }
 
-inline bool is_applicable(formalism::NumericEffectView<LiftedTag, formalism::AuxiliaryTag> element, const ApplicabilityContext& context)
+inline bool is_applicable(formalism::NumericEffectView<LiftedTag, formalism::TotalCostTag> element, const ApplicabilityContext& context)
 {
     // Check fexpr is well-defined in context (an increment that depends on a duration not fixed yet is).
     if (context.state().symbolic() != nullptr)
@@ -337,7 +339,7 @@ inline bool
 is_applicable(formalism::ConjunctiveEffectView<LiftedTag> element, const ApplicabilityContext& context, formalism::EffectFamilyList& ref_fluent_effect_families)
 {
     return is_applicable(element.numeric_effects(), context, ref_fluent_effect_families)
-           && (!element.auxiliary_numeric_effect().has_value() || is_applicable(element.auxiliary_numeric_effect().value(), context));
+           && (!element.total_cost_effect().has_value() || is_applicable(element.total_cost_effect().value(), context));
 }
 
 // Axiom
@@ -353,7 +355,7 @@ namespace tyr::planning
 // NumericEffectView
 
 extern template ygg::float_t evaluate(formalism::NumericEffectView<LiftedTag, formalism::FluentTag> element, const ApplicabilityContext& context);
-extern template ygg::float_t evaluate(formalism::NumericEffectView<LiftedTag, formalism::AuxiliaryTag> element, const ApplicabilityContext& context);
+extern template ygg::float_t evaluate(formalism::NumericEffectView<LiftedTag, formalism::TotalCostTag> element, const ApplicabilityContext& context);
 
 /**
  * is_applicable

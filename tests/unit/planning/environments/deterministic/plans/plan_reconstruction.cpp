@@ -82,6 +82,7 @@ struct SequentialSearchNode
 {
     ygg::float_t g_value;
     urd::index<tyr::planning::State<Kind>> parent_state;
+    tyr::planning::Accumulators accumulators;
 };
 
 template<TaskKind Kind>
@@ -89,6 +90,7 @@ struct ParallelSearchNode
 {
     ygg::float_t g_value;
     tyr::planning::WorkerStateIndex<Kind> parent_state;
+    tyr::planning::Accumulators accumulators;
 };
 
 template<TaskKind Kind>
@@ -638,9 +640,9 @@ void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
     const auto default_node = SequentialSearchNode<Kind> { std::numeric_limits<ygg::float_t>::infinity(), urd::index<tyr::planning::State<Kind>>() };
     auto search_nodes = urd::Store<urd::sequence<SequentialSearchNode<Kind>>, urd::stable_refs> {};
     search_node(static_cast<ygg::uint_t>(tyr::tests::built_state(start).pack().index().value), search_nodes, default_node) =
-        SequentialSearchNode<Kind> { start.metric(), urd::index<tyr::planning::State<Kind>>() };
+        SequentialSearchNode<Kind> { start.metric(), urd::index<tyr::planning::State<Kind>>(), tyr::planning::Accumulators { start.metric(), 0 } };
     auto& final_search_node = search_node(static_cast<ygg::uint_t>(tyr::tests::built_state(final_node).pack().index().value), search_nodes, default_node);
-    final_search_node = SequentialSearchNode<Kind> { g_value, tyr::tests::built_state(start).pack().index() };
+    final_search_node = SequentialSearchNode<Kind> { g_value, tyr::tests::built_state(start).pack().index(), tyr::planning::Accumulators { g_value, 0 } };
 
     const auto num_states = repository->template size<::tyr::planning::State<Kind>>();
     const auto plan = tyr::planning::OwnedPlanBuilderView<tyr::DeterministicTag, Kind>(
@@ -705,9 +707,9 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
         const auto default_node = ParallelSearchNode<Kind> { std::numeric_limits<ygg::float_t>::infinity(), no_parent };
         auto first_search_nodes = urd::Store<urd::sequence<ParallelSearchNode<Kind>>, urd::stable_refs> {};
         auto second_search_nodes = urd::Store<urd::sequence<ParallelSearchNode<Kind>>, urd::stable_refs> {};
-        search_node(static_cast<ygg::uint_t>(root.state.value), first_search_nodes, default_node) = ParallelSearchNode<Kind> { start.metric(), no_parent };
-        search_node(static_cast<ygg::uint_t>(final.state.value), first_search_nodes, default_node) = ParallelSearchNode<Kind> { final_g_value, middle_index };
-        search_node(static_cast<ygg::uint_t>(middle_index.state.value), second_search_nodes, default_node) = ParallelSearchNode<Kind> { middle_g_value, root };
+        search_node(static_cast<ygg::uint_t>(root.state.value), first_search_nodes, default_node) = ParallelSearchNode<Kind> { start.metric(), no_parent, tyr::planning::Accumulators { start.metric(), 0 } };
+        search_node(static_cast<ygg::uint_t>(final.state.value), first_search_nodes, default_node) = ParallelSearchNode<Kind> { final_g_value, middle_index, tyr::planning::Accumulators { final_g_value, 0 } };
+        search_node(static_cast<ygg::uint_t>(middle_index.state.value), second_search_nodes, default_node) = ParallelSearchNode<Kind> { middle_g_value, root, tyr::planning::Accumulators { middle_g_value, 0 } };
 
         auto first_environment =
             tyr::planning::Environment<tyr::DeterministicTag, Kind>(first_generator, first_repository_owner, first_axiom_evaluator);

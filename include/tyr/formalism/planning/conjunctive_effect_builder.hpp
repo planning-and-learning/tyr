@@ -29,14 +29,14 @@ struct builder<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>, C>
     urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>> index;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, C> literals;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, C> numeric_effects;
-    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::AuxiliaryTag>>>, C>
-        auxiliary_numeric_effect;  // :action-cost
+    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::TotalCostTag>>>, C>
+        total_cost_effect;  // :action-cost
 
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"literals", &builder::literals>,
                            urd::field<"numeric_effects", &builder::numeric_effects>,
-                           urd::field<"auxiliary_numeric_effect", &builder::auxiliary_numeric_effect>> {};
+                           urd::field<"total_cost_effect", &builder::total_cost_effect>> {};
     }
 };
 
@@ -48,15 +48,15 @@ struct builder<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>, C>
     urd::built_t<urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, C> add_facts;
     urd::built_t<urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, C> del_facts;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, C> numeric_effects;
-    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>>, C>
-        auxiliary_numeric_effect;  // :action-cost
+    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>>, C>
+        total_cost_effect;  // :action-cost
 
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"add_facts", &builder::add_facts>,
                            urd::field<"del_facts", &builder::del_facts>,
                            urd::field<"numeric_effects", &builder::numeric_effects>,
-                           urd::field<"auxiliary_numeric_effect", &builder::auxiliary_numeric_effect>> {};
+                           urd::field<"total_cost_effect", &builder::total_cost_effect>> {};
     }
 };
 

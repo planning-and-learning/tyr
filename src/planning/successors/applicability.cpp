@@ -21,8 +21,10 @@ template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism:
 template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const StateContext<LiftedTag>& context);
 template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const StateContext<GroundTag>& context);
 
-template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::AuxiliaryTag> element, const StateContext<LiftedTag>& context);
-template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::AuxiliaryTag> element, const StateContext<GroundTag>& context);
+template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalCostTag> element, const StateContext<LiftedTag>& context);
+template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalCostTag> element, const StateContext<GroundTag>& context);
+template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag> element, const StateContext<LiftedTag>& context);
+template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag> element, const StateContext<GroundTag>& context);
 
 template ygg::float_t evaluate(formalism::Duration element, const StateContext<LiftedTag>& context);
 template ygg::float_t evaluate(formalism::Duration element, const StateContext<GroundTag>& context);
@@ -37,9 +39,9 @@ template bool is_applicable(formalism::BooleanOperatorView<GroundTag> element, c
 template bool is_applicable(formalism::BooleanOperatorView<GroundTag> element, const StateContext<GroundTag>& context);
 
 template ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, formalism::FluentTag> element, const StateContext<LiftedTag>& context);
-template ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, formalism::AuxiliaryTag> element, const StateContext<LiftedTag>& context);
+template ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, formalism::TotalCostTag> element, const StateContext<LiftedTag>& context);
 template ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, formalism::FluentTag> element, const StateContext<GroundTag>& context);
-template ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, formalism::AuxiliaryTag> element, const StateContext<GroundTag>& context);
+template ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, formalism::TotalCostTag> element, const StateContext<GroundTag>& context);
 
 /**
  * is_applicable_if_fires
@@ -101,8 +103,8 @@ template bool is_applicable(formalism::NumericEffectOperatorListView<GroundTag, 
                             const StateContext<GroundTag>& context,
                             formalism::EffectFamilyList& ref_fluent_effect_families);
 
-template bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::AuxiliaryTag> element, const StateContext<LiftedTag>& context);
-template bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::AuxiliaryTag> element, const StateContext<GroundTag>& context);
+template bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::TotalCostTag> element, const StateContext<LiftedTag>& context);
+template bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::TotalCostTag> element, const StateContext<GroundTag>& context);
 
 // GroundConjunctiveCondition
 

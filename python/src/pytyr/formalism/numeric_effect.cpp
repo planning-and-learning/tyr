@@ -26,9 +26,9 @@ void bind_numeric_effect(nb::module_& m, RepositoryBinding& repository)
 {
     boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity,
                                                        boost::mp11::mp_list<NumericEffect<LiftedTag, FluentTag>,
-                                                                            NumericEffect<LiftedTag, AuxiliaryTag>,
+                                                                            NumericEffect<LiftedTag, TotalCostTag>,
                                                                             NumericEffect<GroundTag, FluentTag>,
-                                                                            NumericEffect<GroundTag, AuxiliaryTag>>>>(
+                                                                            NumericEffect<GroundTag, TotalCostTag>>>>(
         [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
         {
             urd::python::bind_record<K, Repository>(m);

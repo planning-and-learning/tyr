@@ -41,7 +41,7 @@ NodeRecordList<Kind> extract_node_trajectory(const urd::Store<urd::sequence<Sear
 
         cur_search_node = &search_nodes.at(ygg::uint_t(cur_search_node->parent_state.value));
 
-        trajectory.push_back(urd::data<Node<Kind>>(parent_state_index, cur_search_node->g_value));
+        trajectory.push_back(urd::data<Node<Kind>>(parent_state_index, cur_search_node->g_value, cur_search_node->accumulators));
     }
 
     std::reverse(trajectory.begin(), trajectory.end());
@@ -61,10 +61,8 @@ extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeRecordL
     auto& axiom_evaluator = *environment.axiom_evaluator();
     auto& successor_generator = *environment.successor_generator();
     auto plan = PlanBuilder<DeterministicTag, Kind>();
-    // The start node's accumulators those of its path value (a search keeps no more of a node).
-    auto start = urd::data<Node<Kind>>(node_trajectory.front().state,
-                                       node_trajectory.front().metric,
-                                       search_accumulators(*successor_generator.task(), node_trajectory.front().metric));
+    const auto& front = node_trajectory.front();
+    auto start = urd::data<Node<Kind>>(front.state, front.metric, front.total_cost, front.total_time);
     urd::builder_of(plan.start_node, state_repository.builders()) = urd::clone(urd::record(urd::resolve(start, std::as_const(state_repository)).unpack()));
     plan.labeled_succ_nodes.reserve(node_trajectory.size() - 1);
 

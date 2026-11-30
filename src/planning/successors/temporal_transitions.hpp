@@ -206,7 +206,7 @@ public:
             return false;  // over-all conditions, formulas over the state trajectory
         if (!fold_symbolic_constraints(parts))
             return false;  // the duration constraints the network can hold
-        settle_auxiliary_values(parts, accumulators.total_cost);
+        settle_total_cost_values(parts, accumulators.total_cost);
         accumulators.total_time = std::max(accumulators.total_time, network.makespan());
         if (m_recorder != nullptr)
             m_recorder->record(parts);
@@ -366,7 +366,7 @@ private:
         { return copy_expression(parts.nodes, node, *nodes, 0, std::span<std::uint32_t>(*node_map), keep_duration); };
         for (auto& value : parts.values)
             value.node = copy_node(value.node);
-        for (auto& value : parts.auxiliary_values)
+        for (auto& value : parts.total_cost_values)
             value.node = copy_node(value.node);
         auto kept = std::size_t { 0 };
         for (std::size_t i = 0; i < parts.constraints.size(); ++i)

@@ -570,9 +570,11 @@ FunctionViewVariant LokiToTyrTranslator::translate_common(loki::formalism::Funct
         return context.insert(*function, builder).first;
     };
 
-    // The metric's accumulator: an action's cost (total-cost), or the time elapsed (total-time, of a temporal domain).
-    if (element.name() == "total-cost" || (m_temporal && element.name() == "total-time"))
-        return build_function(AuxiliaryTag {});
+    // The metric's accumulators: an action's cost (total-cost), and the time elapsed (total-time, of a temporal domain).
+    if (element.name() == "total-cost")
+        return build_function(TotalCostTag {});
+    else if (m_temporal && element.name() == "total-time")
+        return build_function(TotalTimeTag {});
     else if (m_effect_function_skeletons.contains(element.name().str()))
         return build_function(FluentTag {});
     else
@@ -756,8 +758,10 @@ FunctionExpression<LiftedTag> LokiToTyrTranslator::translate_lifted(loki::formal
             if constexpr (std::is_same_v<T, loki::formalism::FunctionTermView>)
             {
                 const auto fterm_view_variant = translate_lifted(arg, builder, context);
-                return std::visit(Overloaded { [](FunctionTermView<LiftedTag, AuxiliaryTag>) -> FunctionExpression<LiftedTag>
-                                               { throw std::runtime_error("Cannot create FunctionExpression over auxiliary function term."); },
+                return std::visit(Overloaded { [](FunctionTermView<LiftedTag, TotalCostTag>) -> FunctionExpression<LiftedTag>
+                                               { throw std::runtime_error("Cannot create a lifted expression over total-cost."); },
+                                               [](FunctionTermView<LiftedTag, TotalTimeTag>) -> FunctionExpression<LiftedTag>
+                                               { throw std::runtime_error("Cannot create a lifted expression over total-time."); },
                                                []<FactKind F>(FunctionTermView<LiftedTag, F> fterm) { return FunctionExpression<LiftedTag>(fterm.index()); } },
                                   fterm_view_variant);
             }
@@ -905,12 +909,14 @@ NumericEffectViewVariant LokiToTyrTranslator::translate_lifted(loki::formalism::
     return std::visit(Overloaded { [](FunctionTermView<LiftedTag, StaticTag>) -> NumericEffectViewVariant
                                    { throw std::logic_error("A numeric effect on a static function term: a function term an effect changes is fluent."); },
                                    [&](FunctionTermView<LiftedTag, FluentTag> fterm) { return build(fterm, operation()); },
-                                   [&](FunctionTermView<LiftedTag, AuxiliaryTag> fterm)
+                                   [&](FunctionTermView<LiftedTag, TotalCostTag> fterm)
                                    {
                                        if (element.operation() != loki::formalism::NumericEffectOperator::Increase)
-                                           throw std::runtime_error("Auxiliary numeric effect must use INCREASE operator.");
+                                           throw std::runtime_error("A numeric effect on total-cost must increase it.");
                                        return build(fterm, NumericEffectOperatorKind::Increase);
-                                   } },
+                                   },
+                                   [](FunctionTermView<LiftedTag, TotalTimeTag>) -> NumericEffectViewVariant
+                                   { throw std::invalid_argument("A numeric effect on total-time: it is the plan's duration, which no effect changes."); } },
                       fterm_view_variant);
 }
 
@@ -980,7 +986,7 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
                                                       std::tuple<urd::flat_vector<urd::index<Variable>>,
                                                                  urd::flat_vector<urd::index<Literal<LiftedTag, FluentTag>>>,
                                                                  urd::flat_vector<urd::index<NumericEffect<LiftedTag, FluentTag>>>,
-                                                                 urd::flat_optional<urd::index<NumericEffect<LiftedTag, AuxiliaryTag>>>>>,
+                                                                 urd::flat_optional<urd::index<NumericEffect<LiftedTag, TotalCostTag>>>>>,
                                              urd::sorted>;
 
     /// The conjunction of `parts` over `variables` (each part over a prefix of them).
@@ -1249,15 +1255,15 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
                     else if constexpr (std::is_same_v<SubEffectT, loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::NumericTag>>>)
                     {
                         auto& data_fluent_numeric_effects = std::get<2>(effect_data());
-                        auto& data_auxiliary_numeric_effect = std::get<3>(effect_data());
+                        auto& data_total_cost_effect = std::get<3>(effect_data());
                         const auto numeric_effect_view_variant = translate_lifted(subeffect, builder, context);
 
                         std::visit(Overloaded { [&](NumericEffectView<LiftedTag, FluentTag> numeric_effect)
                                                 { data_fluent_numeric_effects.push_back(numeric_effect.index()); },
-                                                [&](NumericEffectView<LiftedTag, AuxiliaryTag> numeric_effect)
+                                                [&](NumericEffectView<LiftedTag, TotalCostTag> numeric_effect)
                                                 {
-                                                    assert(!data_auxiliary_numeric_effect);
-                                                    data_auxiliary_numeric_effect = numeric_effect.index();
+                                                    assert(!data_total_cost_effect);
+                                                    data_total_cost_effect = numeric_effect.index();
                                                 } },
                                    numeric_effect_view_variant);
                     }
@@ -1299,7 +1305,7 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
     /* Instantiate conditional effects (a timed one's into m_timed_effects, with its earlier parts). */
     const auto instantiate = [&](urd::index<ConjunctiveCondition<LiftedTag>> cond_conjunctive_condition, const EffectParts& value)
     {
-        const auto& [cond_effect_universal_parameters, cond_effect_fluent_literals, cond_effect_fluent_numeric_effects, cond_effect_auxiliary_numeric_effects] =
+        const auto& [cond_effect_universal_parameters, cond_effect_fluent_literals, cond_effect_fluent_numeric_effects, cond_effect_total_cost_effects] =
             value;
 
         auto conj_effect = checkout<ConjunctiveEffect<LiftedTag>>(builder);
@@ -1307,7 +1313,7 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
             conj_effect->literals.emplace_back() = literal;
         for (const auto& numeric_effect : cond_effect_fluent_numeric_effects)
             conj_effect->numeric_effects.emplace_back() = numeric_effect;
-        conj_effect->auxiliary_numeric_effect = cond_effect_auxiliary_numeric_effects;
+        conj_effect->total_cost_effect = cond_effect_total_cost_effects;
         const auto conj_effect_index = context.insert(*conj_effect, builder).first.index();
 
         auto cond_effect = checkout<ConditionalEffect<LiftedTag>>(builder);
@@ -1741,6 +1747,11 @@ LokiToTyrTranslator::translate_grounded(loki::formalism::InitialFunctionValueVie
     return std::visit(
         [&]<FactKind Tag>(FunctionTermView<GroundTag, Tag> fterm) -> GroundFunctionTermValueViewVariant
         {
+            // total-time is the plan's duration: 0 where it starts, which no problem sets (PDDL 2.1).
+            if constexpr (std::same_as<Tag, TotalTimeTag>)
+                throw std::invalid_argument("An initial value of total-time: it is the plan's duration, 0 at its start, which a problem does not set.");
+            else
+            {
             auto fterm_value = checkout<FunctionTermValue<GroundTag, Tag>>(builder);
             fterm_value->fterm = fterm;
             fterm_value->value = std::visit(
@@ -1753,6 +1764,7 @@ LokiToTyrTranslator::translate_grounded(loki::formalism::InitialFunctionValueVie
                 },
                 element.value());
             return context.insert(*fterm_value, builder).first;
+            }
         },
         fterm_view_variant);
 }
@@ -1900,7 +1912,8 @@ PlanningDomain LokiToTyrTranslator::translate(const loki::formalism::DomainView&
     for (const auto function : element.functions())
         std::visit(Overloaded { [&](FunctionView<StaticTag> f) { domain->static_functions.push_back(f); },
                                 [&](FunctionView<FluentTag> f) { domain->fluent_functions.push_back(f); },
-                                [&](FunctionView<AuxiliaryTag> f) { domain->auxiliary_functions.push_back(f); } },
+                                [&](FunctionView<TotalCostTag> f) { domain->total_cost_function = f; },
+                                [&](FunctionView<TotalTimeTag> f) { domain->total_time_function = f; } },
                    translate_common(function, builder, *context));
 
     /* Structures section */
@@ -2014,7 +2027,7 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
     for (const auto fterm_value : element.initial_function_values())
         std::visit(Overloaded { [&](FunctionTermValueView<GroundTag, StaticTag> v) { task->static_fterm_values.push_back(v); },
                                 [&](FunctionTermValueView<GroundTag, FluentTag> v) { task->fluent_fterm_values.push_back(v); },
-                                [&](FunctionTermValueView<GroundTag, AuxiliaryTag> v) { task->auxiliary_fterm_values.push_back(v); } },
+                                [&](FunctionTermValueView<GroundTag, TotalCostTag> v) { task->total_cost_fterm_value = v; } },
                    translate_grounded(fterm_value, builder, *task_context));
 
     /* Timed initial literals section: by time. */
@@ -2098,7 +2111,7 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
             std::visit(
                 [&]<FactKind F>(FunctionView<F> function)
                 {
-                    if constexpr (std::same_as<F, AuxiliaryTag>)
+                    if constexpr (std::same_as<F, TotalCostTag> || std::same_as<F, TotalTimeTag>)
                         return;
                     else
                     {

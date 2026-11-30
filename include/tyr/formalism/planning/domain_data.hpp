@@ -30,7 +30,8 @@ struct data<::tyr::formalism::Domain>
     urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>> derived_predicates;
     urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>> static_functions;
     urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>> fluent_functions;
-    urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::AuxiliaryTag>>> auxiliary_functions;
+    urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::TotalCostTag>>> total_cost_function;
+    urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::TotalTimeTag>>> total_time_function;
     urd::flat_vector<urd::index<::tyr::formalism::Object>> constants;
     /// Its actions and durative actions of every environment, as their ActionVariants: what bindings bind.
     urd::flat_vector<urd::index<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>> actions;
@@ -57,7 +58,8 @@ struct data<::tyr::formalism::Domain>
          urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>> derived_predicates_,
          urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>> static_functions_,
          urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>> fluent_functions_,
-         urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::AuxiliaryTag>>> auxiliary_functions_,
+         urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::TotalCostTag>>> total_cost_function_,
+         urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::TotalTimeTag>>> total_time_function_,
          urd::flat_vector<urd::index<::tyr::formalism::Object>> constants_,
          urd::flat_vector<urd::index<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>> action_variants_,
          urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>> deterministic_actions_,
@@ -78,7 +80,8 @@ struct data<::tyr::formalism::Domain>
         derived_predicates(std::move(derived_predicates_)),
         static_functions(std::move(static_functions_)),
         fluent_functions(std::move(fluent_functions_)),
-        auxiliary_functions(std::move(auxiliary_functions_)),
+        total_cost_function(std::move(total_cost_function_)),
+        total_time_function(std::move(total_time_function_)),
         constants(std::move(constants_)),
         actions(std::move(action_variants_)),
         deterministic_actions(std::move(deterministic_actions_)),
@@ -109,7 +112,8 @@ struct data<::tyr::formalism::Domain>
                            urd::field<"derived_predicates", &data::derived_predicates, urd::sorted, urd::unique>,
                            urd::field<"static_functions", &data::static_functions, urd::sorted, urd::unique>,
                            urd::field<"fluent_functions", &data::fluent_functions, urd::sorted, urd::unique>,
-                           urd::field<"auxiliary_functions", &data::auxiliary_functions>,
+                           urd::field<"total_cost_function", &data::total_cost_function>,
+                           urd::field<"total_time_function", &data::total_time_function>,
                            urd::field<"constants", &data::constants, urd::sorted, urd::unique>,
                            urd::field<"actions", &data::actions>,
                            urd::field<"deterministic_actions", &data::deterministic_actions, urd::sorted, urd::unique>,

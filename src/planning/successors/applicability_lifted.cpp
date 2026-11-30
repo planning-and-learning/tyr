@@ -14,7 +14,7 @@ namespace tyr::planning
 // NumericEffectView
 
 template ygg::float_t evaluate(formalism::NumericEffectView<LiftedTag, formalism::FluentTag> element, const ApplicabilityContext& context);
-template ygg::float_t evaluate(formalism::NumericEffectView<LiftedTag, formalism::AuxiliaryTag> element, const ApplicabilityContext& context);
+template ygg::float_t evaluate(formalism::NumericEffectView<LiftedTag, formalism::TotalCostTag> element, const ApplicabilityContext& context);
 
 /**
  * is_applicable

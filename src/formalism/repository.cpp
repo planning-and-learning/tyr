@@ -18,11 +18,11 @@
 
 // The counts the sources' ranges cover: the symbols (repository_symbols_*.cpp), the relations (a Schema and its row
 // families, here) and the builder's types (repository_symbols_*.cpp).
-constexpr auto symbol_count = std::size_t { 123 };
-constexpr auto relation_count = std::size_t { 9 };
-constexpr auto builder_type_count = std::size_t { 132 };
+constexpr auto symbol_count = std::size_t { 126 };
+constexpr auto relation_count = std::size_t { 10 };
+constexpr auto builder_type_count = std::size_t { 136 };
 static_assert(boost::mp11::mp_size<tyr::formalism::Repository::SymbolTypes>::value == symbol_count);
 static_assert(boost::mp11::mp_size<tyr::formalism::Repository::RelationTypes>::value == relation_count);
 static_assert(boost::mp11::mp_size<tyr::formalism::Builder::Types>::value == builder_type_count);
 YGG_FORMALISM_REPOSITORY_MEMBERS(, tyr::formalism::Repository)
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 1, 0, 10)
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 1, 0, 11)

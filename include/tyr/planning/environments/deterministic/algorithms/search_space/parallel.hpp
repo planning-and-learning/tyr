@@ -108,7 +108,7 @@ struct PlanReconstructionPolicy<ParallelSearch>
             auto& repository = *environment.state_repository();
             auto& axiom_evaluator = *environment.axiom_evaluator();
             const auto source_record =
-                urd::data<Node<Kind>>(trajectory[i - 1].state, source_search_node.g_value, search_accumulators(*generator.task(), source_search_node.g_value));
+                urd::data<Node<Kind>>(trajectory[i - 1].state, source_search_node.g_value, source_search_node.accumulators);
             auto source_node = urd::clone(urd::record(urd::resolve(source_record, std::as_const(repository)).unpack()));
             const auto source_view = urd::resolve(source_node, repository);
             auto found = false;

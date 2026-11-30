@@ -4,9 +4,11 @@
 #ifndef TYR_FORMALISM_PLANNING_METRIC_VIEW_HPP_
 #define TYR_FORMALISM_PLANNING_METRIC_VIEW_HPP_
 
+#include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/planning/metric_data.hpp"
 
+#include <yggdrasil/core/config.hpp>
 #include <fmt/base.h>
 #include <urd/elements/view.hpp>
 #include <yggdrasil/formatting/without_format_spec.hpp>
@@ -32,5 +34,12 @@ struct fmt::formatter<urd::index_view<tyr::formalism::Metric, tyr::formalism::Re
 {
     fmt::format_context::iterator format(const urd::index_view<tyr::formalism::Metric, tyr::formalism::Repository>& value, fmt::format_context& context) const;
 };
+
+namespace tyr::formalism
+{
+/// A metric's value as a cost to minimize: the value under minimize, its negation under maximize.
+[[nodiscard]] inline ygg::float_t normalized_cost(OptimizationDirection direction, ygg::float_t metric) noexcept
+{ return direction == OptimizationDirection::Maximize ? -metric : metric; }
+}
 
 #endif

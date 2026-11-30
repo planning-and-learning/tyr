@@ -32,14 +32,14 @@ static_assert(requires(ConjunctiveEffectData& data) {
     data.index;
     data.literals;
     data.numeric_effects;
-    data.auxiliary_numeric_effect;
+    data.total_cost_effect;
     { data == data } -> std::same_as<bool>;
 });
 static_assert(requires(const ConjunctiveEffectView& view) {
     view.index();
     view.literals();
     view.numeric_effects();
-    view.auxiliary_numeric_effect();
+    view.total_cost_effect();
     { view == view } -> std::same_as<bool>;
     { view < view } -> std::same_as<bool>;
 });
@@ -63,7 +63,7 @@ static_assert(requires(GroundConjunctiveEffectData& data) {
     data.add_facts;
     data.del_facts;
     data.numeric_effects;
-    data.auxiliary_numeric_effect;
+    data.total_cost_effect;
     { data == data } -> std::same_as<bool>;
 });
 static_assert(requires(const GroundConjunctiveEffectView& view) {
@@ -71,7 +71,7 @@ static_assert(requires(const GroundConjunctiveEffectView& view) {
     view.template facts<tyr::formalism::PositiveTag>();
     view.template facts<tyr::formalism::NegativeTag>();
     view.numeric_effects();
-    view.auxiliary_numeric_effect();
+    view.total_cost_effect();
     { view == view } -> std::same_as<bool>;
     { view < view } -> std::same_as<bool>;
 });

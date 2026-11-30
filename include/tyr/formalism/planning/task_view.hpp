@@ -61,7 +61,7 @@ public:
 
     auto fluent_fterm_values() const noexcept { return self().template member<&urd::record_of<V>::fluent_fterm_values>(); }
 
-    auto auxiliary_fterm_values() const noexcept { return self().template member<&urd::record_of<V>::auxiliary_fterm_values>(); }
+    auto total_cost_fterm_value() const noexcept { return self().template member<&urd::record_of<V>::total_cost_fterm_value>(); }
 
     auto goal() const noexcept { return self().template member<&urd::record_of<V>::goal>(); }
 
@@ -160,7 +160,28 @@ public:
 
     [[nodiscard]] size_t num_objects() const noexcept { return domain().constants().size() + objects().size(); }
 
-    static constexpr auto functions() noexcept { return urd::Functions<urd::function<"num_objects", &view_mixin::num_objects>> {}; }
+    /// Whether it has axioms: a lifted task its own or its domain's, a ground task its ground axioms.
+    bool has_axioms() const noexcept
+    {
+        if constexpr (std::same_as<Kind, ::tyr::GroundTag>)
+            return !ground_axioms().empty();
+        else
+            return !axioms().empty() || !domain().axioms().empty();
+    }
+
+    /// The direction its metric is optimized in: its metric's (minimize where it has none).
+    ::tyr::formalism::OptimizationDirection direction() const
+    {
+        const auto metric_or_none = metric();
+        return metric_or_none.has_value() ? metric_or_none->optimization_direction() : ::tyr::formalism::OptimizationDirection::Minimize;
+    }
+
+    static constexpr auto functions() noexcept
+    {
+        return urd::Functions<urd::function<"num_objects", &view_mixin::num_objects>,
+                              urd::function<"has_axioms", &view_mixin::has_axioms>,
+                              urd::function<"direction", &view_mixin::direction>> {};
+    }
 };
 }  // namespace urd
 

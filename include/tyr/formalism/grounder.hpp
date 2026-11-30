@@ -310,13 +310,17 @@ extern template std::pair<FunctionRowView<StaticTag>, bool> ground_binding(Funct
                                                                            GroundingContext<Builder, Repository>& context);
 extern template std::pair<FunctionRowView<FluentTag>, bool> ground_binding(FunctionTermView<LiftedTag, FluentTag> element,
                                                                            GroundingContext<Builder, Repository>& context);
-extern template std::pair<FunctionRowView<AuxiliaryTag>, bool> ground_binding(FunctionTermView<LiftedTag, AuxiliaryTag> element,
+extern template std::pair<FunctionRowView<TotalCostTag>, bool> ground_binding(FunctionTermView<LiftedTag, TotalCostTag> element,
+                                                                              GroundingContext<Builder, Repository>& context);
+extern template std::pair<FunctionRowView<TotalTimeTag>, bool> ground_binding(FunctionTermView<LiftedTag, TotalTimeTag> element,
                                                                               GroundingContext<Builder, Repository>& context);
 extern template std::optional<FunctionRowView<StaticTag>> try_ground_binding(FunctionTermView<LiftedTag, StaticTag> element,
                                                                              GroundingContext<Builder, Repository>& context);
 extern template std::optional<FunctionRowView<FluentTag>> try_ground_binding(FunctionTermView<LiftedTag, FluentTag> element,
                                                                              GroundingContext<Builder, Repository>& context);
-extern template std::optional<FunctionRowView<AuxiliaryTag>> try_ground_binding(FunctionTermView<LiftedTag, AuxiliaryTag> element,
+extern template std::optional<FunctionRowView<TotalCostTag>> try_ground_binding(FunctionTermView<LiftedTag, TotalCostTag> element,
+                                                                                GroundingContext<Builder, Repository>& context);
+extern template std::optional<FunctionRowView<TotalTimeTag>> try_ground_binding(FunctionTermView<LiftedTag, TotalTimeTag> element,
                                                                                 GroundingContext<Builder, Repository>& context);
 extern template std::optional<PredicateRowView<StaticTag>> try_ground_binding(AtomView<LiftedTag, StaticTag> element,
                                                                               GroundingContext<Builder, Repository>& context);
@@ -329,7 +333,9 @@ extern template std::pair<FunctionTermView<GroundTag, StaticTag>, bool> ground(F
                                                                                GroundingContext<Builder, Repository>& context);
 extern template std::pair<FunctionTermView<GroundTag, FluentTag>, bool> ground(FunctionTermView<LiftedTag, FluentTag> element,
                                                                                GroundingContext<Builder, Repository>& context);
-extern template std::pair<FunctionTermView<GroundTag, AuxiliaryTag>, bool> ground(FunctionTermView<LiftedTag, AuxiliaryTag> element,
+extern template std::pair<FunctionTermView<GroundTag, TotalCostTag>, bool> ground(FunctionTermView<LiftedTag, TotalCostTag> element,
+                                                                                  GroundingContext<Builder, Repository>& context);
+extern template std::pair<FunctionTermView<GroundTag, TotalTimeTag>, bool> ground(FunctionTermView<LiftedTag, TotalTimeTag> element,
                                                                                   GroundingContext<Builder, Repository>& context);
 
 extern template std::pair<BinaryOperatorView<GroundTag, ArithmeticOperatorKind>, bool> ground(BinaryOperatorView<LiftedTag, ArithmeticOperatorKind> element,
@@ -353,14 +359,16 @@ extern template std::pair<LiteralView<GroundTag, DerivedTag>, bool> ground(Liter
 
 extern template std::pair<NumericEffectView<GroundTag, FluentTag>, bool> ground(NumericEffectView<LiftedTag, FluentTag> element,
                                                                                 GroundingContext<Builder, Repository>& context);
-extern template std::pair<NumericEffectView<GroundTag, AuxiliaryTag>, bool> ground(NumericEffectView<LiftedTag, AuxiliaryTag> element,
+extern template std::pair<NumericEffectView<GroundTag, TotalCostTag>, bool> ground(NumericEffectView<LiftedTag, TotalCostTag> element,
                                                                                    GroundingContext<Builder, Repository>& context);
 
 extern template std::optional<FunctionTermView<GroundTag, StaticTag>> try_ground(FunctionTermView<LiftedTag, StaticTag> element,
                                                                                  GroundingContext<Builder, Repository>& context);
 extern template std::optional<FunctionTermView<GroundTag, FluentTag>> try_ground(FunctionTermView<LiftedTag, FluentTag> element,
                                                                                  GroundingContext<Builder, Repository>& context);
-extern template std::optional<FunctionTermView<GroundTag, AuxiliaryTag>> try_ground(FunctionTermView<LiftedTag, AuxiliaryTag> element,
+extern template std::optional<FunctionTermView<GroundTag, TotalCostTag>> try_ground(FunctionTermView<LiftedTag, TotalCostTag> element,
+                                                                                    GroundingContext<Builder, Repository>& context);
+extern template std::optional<FunctionTermView<GroundTag, TotalTimeTag>> try_ground(FunctionTermView<LiftedTag, TotalTimeTag> element,
                                                                                     GroundingContext<Builder, Repository>& context);
 
 extern template std::optional<AtomView<GroundTag, StaticTag>> try_ground(AtomView<LiftedTag, StaticTag> element,

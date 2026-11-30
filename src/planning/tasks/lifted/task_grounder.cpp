@@ -323,11 +323,11 @@ ground_pruned(formalism::ConjunctiveEffectView<LiftedTag> element,
     }
     for (const auto numeric_effect : element.numeric_effects())
         conj_eff->numeric_effects.push_back(ground(numeric_effect, context).first);
-    if (element.auxiliary_numeric_effect().has_value())
-        conj_eff->auxiliary_numeric_effect = ground(element.auxiliary_numeric_effect().value(), context).first;
+    if (element.total_cost_effect().has_value())
+        conj_eff->total_cost_effect = ground(element.total_cost_effect().value(), context).first;
 
     // Prune no-op effects
-    if (conj_eff->add_facts.empty() && conj_eff->del_facts.empty() && conj_eff->numeric_effects.empty() && !conj_eff->auxiliary_numeric_effect)
+    if (conj_eff->add_facts.empty() && conj_eff->del_facts.empty() && conj_eff->numeric_effects.empty() && !conj_eff->total_cost_effect)
         return std::nullopt;  // no-op
 
     return context.destination().insert(*conj_eff, context.builder()).first;
@@ -671,8 +671,8 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     }
     for (const auto fterm_value : task.fterm_values<formalism::FluentTag>())
         ground_task->fluent_fterm_values.push_back(urd::copy(fterm_value, *repository, builder));
-    for (const auto fterm_value : task.auxiliary_fterm_values())
-        ground_task->auxiliary_fterm_values.push_back(urd::copy(fterm_value, *repository, builder));
+    if (const auto fterm_value = task.total_cost_fterm_value(); fterm_value.has_value())
+        ground_task->total_cost_fterm_value = urd::copy(*fterm_value, *repository, builder);
     if (task.metric())
         ground_task->metric = urd::copy(task.metric().value(), *repository, builder);
     for (const auto axiom : task.axioms())

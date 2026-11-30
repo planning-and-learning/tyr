@@ -32,7 +32,7 @@ inline void snapshot_task_repository_statistics(const formalism::Repository& rep
     statistics.set_axiom_bindings_memory_usage(repository.memory_usage<ygg::Row<formalism::Axiom<LiftedTag>>>());
     statistics.set_function_bindings_memory_usage(repository.memory_usage<ygg::Row<formalism::Function<formalism::StaticTag>>>()
                                                   + repository.memory_usage<ygg::Row<formalism::Function<formalism::FluentTag>>>()
-                                                  + repository.memory_usage<ygg::Row<formalism::Function<formalism::AuxiliaryTag>>>());
+                                                  + repository.memory_usage<ygg::Row<formalism::Function<formalism::TotalCostTag>>>());
 }
 
 }

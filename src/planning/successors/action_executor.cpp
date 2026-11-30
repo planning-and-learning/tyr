@@ -119,16 +119,16 @@ void process_effects(Effects effects,
 
             /// Collect the increment (total-cost) in the state_context: one that depends on a duration not fixed yet in
             /// the successor's temporal part (its auxiliary value).
-            if (const auto auxiliary = effect.auxiliary_numeric_effect(); auxiliary.has_value())
+            if (const auto total_cost = effect.total_cost_effect(); total_cost.has_value())
             {
                 // Only total-cost an effect increases (PDDL: total-time is the plan's duration).
                 if (auto* scope = state_context.symbolic(); scope != nullptr)
-                    scope->accumulate(static_cast<std::uint32_t>(auxiliary->fterm().index().value),
-                                      auxiliary->operation(),
+                    scope->accumulate(static_cast<std::uint32_t>(total_cost->fterm().index().value),
+                                      total_cost->operation(),
                                       state_context.accumulators().total_cost,
-                                      evaluate<SymbolicTerm>(auxiliary->fexpr(), state_context));
+                                      evaluate<SymbolicTerm>(total_cost->fexpr(), state_context));
                 else
-                    state_context.accumulators().total_cost = evaluate(auxiliary.value(), state_context);
+                    state_context.accumulators().total_cost = evaluate(total_cost.value(), state_context);
             }
         }
     }
@@ -182,17 +182,17 @@ void apply_lifted_effect(formalism::ConditionalEffectView<LiftedTag> cond_effect
 
     /// Collect the increment (total-cost) in the state_context: one that depends on a duration not fixed yet in the
     /// successor's temporal part (its auxiliary value).
-    if (const auto auxiliary = effect.auxiliary_numeric_effect(); auxiliary.has_value())
+    if (const auto total_cost = effect.total_cost_effect(); total_cost.has_value())
     {
         // Only total-cost an effect increases (PDDL: total-time is the plan's duration).
         if (auto* scope = state_context.symbolic(); scope != nullptr)
         {
-            const auto operand = evaluate<SymbolicTerm>(ground(auxiliary->fexpr(), grounder_context), state_context);
-            const auto fterm = ground(auxiliary->fterm(), grounder_context).first.index();
-            scope->accumulate(static_cast<std::uint32_t>(fterm.value), auxiliary->operation(), state_context.accumulators().total_cost, operand);
+            const auto operand = evaluate<SymbolicTerm>(ground(total_cost->fexpr(), grounder_context), state_context);
+            const auto fterm = ground(total_cost->fterm(), grounder_context).first.index();
+            scope->accumulate(static_cast<std::uint32_t>(fterm.value), total_cost->operation(), state_context.accumulators().total_cost, operand);
         }
         else
-            state_context.accumulators().total_cost = evaluate(auxiliary.value(), applicability_context);
+            state_context.accumulators().total_cost = evaluate(total_cost.value(), applicability_context);
     }
 }
 
@@ -248,7 +248,7 @@ Accumulators apply_action_unregistered_impl(const StateContext<Kind>& state_cont
 
     process_effects(successor_state_builder, tmp_state_context, del_effects, add_effects, numeric_writes);
     // A task without a metric costs one per transition.
-    if (!state_context.task().has_metric())
+    if (!state_context.task().task().metric().has_value())
         ++tmp_state_context.accumulators().total_cost;
 
     const auto& repository = state_context.fact_storage().context();

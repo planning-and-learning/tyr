@@ -121,7 +121,7 @@ public:
 
     /// The value of the auxiliary function term `fterm` (total-cost) in the successor so far: `number` (its accumulator's)
     /// and the part that depends on durations not fixed yet (what the happening wrote, its parent's otherwise).
-    [[nodiscard]] SymbolicTerm auxiliary(std::uint32_t fterm, ygg::float_t number);
+    [[nodiscard]] SymbolicTerm total_cost(std::uint32_t fterm, ygg::float_t number);
 
     /// Applies an auxiliary effect (`operation` by `operand`) to `fterm`, its accumulator `number`: a number increment to
     /// the accumulator, one that depends on durations not fixed yet to its part that does (any other operation to the
@@ -151,10 +151,10 @@ public:
         std::size_t nodes = 0;
         std::size_t written = 0;
         std::size_t constraints = 0;
-        std::size_t auxiliary = 0;
+        std::size_t total_cost = 0;
     };
 
-    [[nodiscard]] Mark mark() const noexcept { return Mark { m_nodes.size(), m_written.size(), m_constraints.size(), m_auxiliary.size() }; }
+    [[nodiscard]] Mark mark() const noexcept { return Mark { m_nodes.size(), m_written.size(), m_constraints.size(), m_total_cost.size() }; }
 
     void rewind(const Mark& mark);
 
@@ -177,7 +177,7 @@ private:
     urd::Store<urd::sequence<SymbolicValue>> m_written;
     urd::Store<urd::sequence<SymbolicConstraint>> m_constraints;
     /// The auxiliary values the happening wrote: a node, or none (`written_number`: its accumulator holds all of it).
-    urd::Store<urd::sequence<SymbolicValue>> m_auxiliary;
+    urd::Store<urd::sequence<SymbolicValue>> m_total_cost;
     SymbolicCases* m_cases = nullptr;
 };
 

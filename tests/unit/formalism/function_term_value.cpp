@@ -38,8 +38,8 @@ static_assert(std::same_as<urd::index_view<tyr::formalism::FunctionTermValue<::t
 static_assert(GroundFunctionTermValueContract<tyr::formalism::FunctionTermValue<::tyr::GroundTag, tyr::formalism::FluentTag>>);
 static_assert(std::same_as<urd::index_view<tyr::formalism::FunctionTermValue<::tyr::GroundTag, tyr::formalism::FluentTag>, tyr::formalism::Repository>,
                            tyr::formalism::FunctionTermValueView<::tyr::GroundTag, tyr::formalism::FluentTag>>);
-static_assert(GroundFunctionTermValueContract<tyr::formalism::FunctionTermValue<::tyr::GroundTag, tyr::formalism::AuxiliaryTag>>);
-static_assert(std::same_as<urd::index_view<tyr::formalism::FunctionTermValue<::tyr::GroundTag, tyr::formalism::AuxiliaryTag>, tyr::formalism::Repository>,
-                           tyr::formalism::FunctionTermValueView<::tyr::GroundTag, tyr::formalism::AuxiliaryTag>>);
+static_assert(GroundFunctionTermValueContract<tyr::formalism::FunctionTermValue<::tyr::GroundTag, tyr::formalism::TotalCostTag>>);
+static_assert(std::same_as<urd::index_view<tyr::formalism::FunctionTermValue<::tyr::GroundTag, tyr::formalism::TotalCostTag>, tyr::formalism::Repository>,
+                           tyr::formalism::FunctionTermValueView<::tyr::GroundTag, tyr::formalism::TotalCostTag>>);
 
 }  // namespace tyr::tests::formalism_function_term_value

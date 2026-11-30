@@ -139,8 +139,8 @@ ground(ConjunctiveEffectView<LiftedTag> element, GroundingContext<Builder, Repos
     }
     for (const auto numeric_effect : element.numeric_effects())
         conj_eff->numeric_effects.push_back(ground(numeric_effect, context).first);
-    if (element.auxiliary_numeric_effect().has_value())
-        conj_eff->auxiliary_numeric_effect = ground(element.auxiliary_numeric_effect().value(), context).first;
+    if (element.total_cost_effect().has_value())
+        conj_eff->total_cost_effect = ground(element.total_cost_effect().value(), context).first;
 
     return context.destination().insert(*conj_eff, context.builder());
 }

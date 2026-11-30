@@ -154,7 +154,7 @@ TEST_P(BottomUpFixtureTest, InitialStateAtomsMatchFixture)
         const auto& expected = test_case.configs[config_index];
         SCOPED_TRACE("config=" + std::string(config));
 
-        if (config == "axiom_evaluator" && !task->has_axioms())
+        if (config == "axiom_evaluator" && !task->task().has_axioms())
         {
             EXPECT_TRUE(expected.empty());
             continue;
@@ -172,7 +172,7 @@ TEST_P(BottomUpFixtureTest, InitialStateAtomsMatchFixture)
             {
                 const auto action_program = tyr::planning::ApplicableActionProgram(task->formalism_task());
                 auto action_workspace = tyr::datalog::ProgramWorkspace<LiftedTag>(action_program.datalog_program());
-                if (task->has_axioms())
+                if (task->task().has_axioms())
                 {
                     const auto axiom_program = tyr::planning::AxiomEvaluatorProgram<tyr::LiftedTag>(task->formalism_task());
                     auto axiom_workspace = tyr::datalog::ProgramWorkspace<LiftedTag>(axiom_program.datalog_program());

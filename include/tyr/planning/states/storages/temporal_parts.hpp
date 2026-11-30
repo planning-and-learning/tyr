@@ -278,7 +278,7 @@ struct EnabledEffect
 /// A state's temporal part, unpacked (its builder's form): its open durative actions, its frontier (the timepoints a new
 /// happening is ordered after), how many timed initial literals have happened, the minimal temporal network over the frontier (the
 /// origin first), the durations it still reads, the values and constraints over them (a pool of expression nodes), the
-/// part of total-cost that depends on them (auxiliary_values: what the increments over durations not fixed yet added; its
+/// part of total-cost that depends on them (total_cost_values: what the increments over durations not fixed yet added; its
 /// node's accumulator holds the rest), and the timed effects its open actions enabled. Canonical once the stepper ordered
 /// it: two states with equal facts and numeric values are the same state iff these are equal. A classical state's is
 /// empty.
@@ -292,7 +292,7 @@ struct TemporalParts
     urd::Store<urd::sequence<SymbolicNode>> nodes;
     urd::Store<urd::sequence<SymbolicValue>> values;
     urd::Store<urd::sequence<SymbolicConstraint>> constraints;
-    urd::Store<urd::sequence<SymbolicValue>> auxiliary_values;
+    urd::Store<urd::sequence<SymbolicValue>> total_cost_values;
     urd::Store<urd::sequence<EnabledEffect>> enabled;
     urd::Store<urd::sequence<std::uint32_t>> enabled_objects;
 
@@ -303,7 +303,7 @@ struct TemporalParts
     /// Whether it has durations, expressions over them or enabled timed effects (most temporal states have none).
     [[nodiscard]] bool extended() const noexcept
     {
-        return !durations.empty() || !nodes.empty() || !values.empty() || !constraints.empty() || !auxiliary_values.empty() || !enabled.empty()
+        return !durations.empty() || !nodes.empty() || !values.empty() || !constraints.empty() || !total_cost_values.empty() || !enabled.empty()
                || !enabled_objects.empty();
     }
 
@@ -321,7 +321,7 @@ struct TemporalParts
             nodes.clear();
             values.clear();
             constraints.clear();
-            auxiliary_values.clear();
+            total_cost_values.clear();
             enabled.clear();
             enabled_objects.clear();
         }
@@ -335,7 +335,7 @@ struct TemporalParts
         return lhs.til_progress == rhs.til_progress && lhs.open == rhs.open && lhs.frontier == rhs.frontier && lhs.network.size() == rhs.network.size()
                && std::ranges::equal(lhs.network.distances(), rhs.network.distances()) && std::ranges::equal(lhs.network.strictness(), rhs.network.strictness())
                && lhs.durations == rhs.durations && lhs.nodes == rhs.nodes && lhs.values == rhs.values && lhs.constraints == rhs.constraints
-               && lhs.auxiliary_values == rhs.auxiliary_values && lhs.enabled == rhs.enabled && lhs.enabled_objects == rhs.enabled_objects;
+               && lhs.total_cost_values == rhs.total_cost_values && lhs.enabled == rhs.enabled && lhs.enabled_objects == rhs.enabled_objects;
     }
 
     static constexpr std::string_view name = "TemporalParts";
@@ -350,7 +350,7 @@ struct TemporalParts
                            urd::field<"nodes", &TemporalParts::nodes>,
                            urd::field<"values", &TemporalParts::values>,
                            urd::field<"constraints", &TemporalParts::constraints>,
-                           urd::field<"auxiliary_values", &TemporalParts::auxiliary_values>,
+                           urd::field<"total_cost_values", &TemporalParts::total_cost_values>,
                            urd::field<"enabled", &TemporalParts::enabled>,
                            urd::field<"enabled_objects", &TemporalParts::enabled_objects>> {};
     }

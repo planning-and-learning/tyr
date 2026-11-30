@@ -243,7 +243,7 @@ void expect_repository_statistics(const SearchContext<Kind>& context, const plan
     EXPECT_EQ(statistics.function_bindings_memory_usage(),
               task_repository.template memory_usage<ygg::Row<formalism::Function<formalism::StaticTag>>>()
                   + task_repository.template memory_usage<ygg::Row<formalism::Function<formalism::FluentTag>>>()
-                  + task_repository.template memory_usage<ygg::Row<formalism::Function<formalism::AuxiliaryTag>>>());
+                  + task_repository.template memory_usage<ygg::Row<formalism::Function<formalism::TotalCostTag>>>());
 }
 
 }

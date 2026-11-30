@@ -42,7 +42,9 @@ public:
 
     auto fluent_functions() const noexcept { return self().template member<&urd::record_of<V>::fluent_functions>(); }
 
-    auto auxiliary_functions() const noexcept { return self().template member<&urd::record_of<V>::auxiliary_functions>(); }
+    auto total_cost_function() const noexcept { return self().template member<&urd::record_of<V>::total_cost_function>(); }
+
+    auto total_time_function() const noexcept { return self().template member<&urd::record_of<V>::total_time_function>(); }
 
     auto constants() const noexcept { return self().template member<&urd::record_of<V>::constants>(); }
 

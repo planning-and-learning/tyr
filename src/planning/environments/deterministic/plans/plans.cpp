@@ -190,7 +190,7 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     const auto total_node = node_of_term(total);
     auto objective = std::optional<ScheduleRecorder::Objective> {};
     if (!metric.constant)
-        objective = ScheduleRecorder::Objective { metric_node, goal.direction() != formalism::OptimizationDirection::Maximize };
+        objective = ScheduleRecorder::Objective { metric_node, states.task()->task().direction() != formalism::OptimizationDirection::Maximize };
 
     const auto schedule = recorder.solve(generator.solver(), objective);
     plan.times.clear();

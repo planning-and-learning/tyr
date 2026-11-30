@@ -32,7 +32,7 @@ static_assert(requires(DomainData& data) {
     data.derived_predicates;
     data.static_functions;
     data.fluent_functions;
-    data.auxiliary_functions;
+    data.total_cost_function;
     data.constants;
     data.actions;
     data.axioms;
@@ -46,7 +46,7 @@ static_assert(requires(const DomainView& view) {
     view.template predicates<tyr::formalism::DerivedTag>();
     view.template functions<tyr::formalism::StaticTag>();
     view.template functions<tyr::formalism::FluentTag>();
-    view.auxiliary_functions();
+    view.total_cost_function();
     view.constants();
     view.actions();
     view.axioms();

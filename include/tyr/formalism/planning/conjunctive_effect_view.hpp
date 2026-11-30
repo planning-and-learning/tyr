@@ -40,7 +40,7 @@ public:
 
     auto numeric_effects() const noexcept { return self().template member<&urd::record_of<V>::numeric_effects>(); }
 
-    auto auxiliary_numeric_effect() const noexcept { return self().template member<&urd::record_of<V>::auxiliary_numeric_effect>(); }
+    auto total_cost_effect() const noexcept { return self().template member<&urd::record_of<V>::total_cost_effect>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::PolarityKind F>

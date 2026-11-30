@@ -18,7 +18,7 @@ namespace tyr::formalism
 {
 /// The operator of a default-constructed NumericEffect<T, F>: auxiliary effects only increase.
 template<FactKind F>
-inline constexpr auto default_numeric_effect_operator = std::same_as<F, AuxiliaryTag> ? NumericEffectOperatorKind::Increase : NumericEffectOperatorKind::Assign;
+inline constexpr auto default_numeric_effect_operator = std::same_as<F, TotalCostTag> ? NumericEffectOperatorKind::Increase : NumericEffectOperatorKind::Assign;
 }
 
 namespace urd
@@ -42,7 +42,7 @@ struct data<::tyr::formalism::NumericEffect<T, F>>
         fterm(fterm_),
         fexpr(fexpr_)
     {
-        if constexpr (std::same_as<F, ::tyr::formalism::AuxiliaryTag>)
+        if constexpr (std::same_as<F, ::tyr::formalism::TotalCostTag>)
             if (operation != ::tyr::formalism::default_numeric_effect_operator<F>)
                 throw std::invalid_argument("auxiliary numeric effect must be Increase");
     }

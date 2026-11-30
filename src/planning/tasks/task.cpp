@@ -67,47 +67,6 @@ template StaticState::StaticState(formalism::TaskView<LiftedTag> task);
 
 namespace
 {
-/// The total-time function a ground expression reads, if any.
-std::optional<urd::index<formalism::Function<formalism::AuxiliaryTag>>> total_time_in(formalism::FunctionExpressionView<GroundTag> expression)
-{
-    auto found = std::optional<urd::index<formalism::Function<formalism::AuxiliaryTag>>>();
-    formalism::for_each_leaf<GroundTag>(expression,
-                                        [&]<typename Leaf>(const Leaf& leaf)
-                                        {
-                                            if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::AuxiliaryTag>>)
-                                                if (!found.has_value() && is_total_time(leaf.function().name()))
-                                                    found = leaf.function().index();
-                                        });
-    return found;
-}
-
-/// The task's total-time function, if it has one: its domain's, or the one its metric reads (an auxiliary function of a
-/// temporal domain, which PDDL declares for it).
-template<typename TaskView>
-std::optional<urd::index<formalism::Function<formalism::AuxiliaryTag>>> total_time_of(TaskView task)
-{
-    for (const auto function : task.domain().auxiliary_functions())
-        if (is_total_time(function.name()))
-            return function.index();
-    if (const auto metric = task.metric(); metric.has_value())
-        return total_time_in(metric->fexpr());
-    return std::nullopt;
-}
-
-/// The accumulator the task's metric is where it is one alone (total-cost without a metric), given its total-time
-/// function.
-template<typename TaskView>
-std::optional<MetricAccumulator> metric_accumulator_of(TaskView task, std::optional<urd::index<formalism::Function<formalism::AuxiliaryTag>>> total_time)
-{
-    const auto metric = task.metric();
-    if (!metric.has_value())
-        return MetricAccumulator::TOTAL_COST;
-    const auto fexpr = metric->fexpr();
-    if (const auto* term = std::get_if<formalism::FunctionTermView<GroundTag, formalism::AuxiliaryTag>>(&fexpr); term != nullptr)
-        return total_time.has_value() && *total_time == term->function().index() ? MetricAccumulator::TOTAL_TIME : MetricAccumulator::TOTAL_COST;
-    return std::nullopt;
-}
-
 /// The ground function term (reward) of PPDDL, where the task gives it an initial value.
 template<typename TaskView>
 std::optional<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>> reward_of(TaskView task)
@@ -130,9 +89,6 @@ Task<LiftedTag>::Task(formalism::PlanningTask<LiftedTag> task) :
     m_repository(layer_over(m_task)),
     m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.fdr_context().get(), m_repository)),
     m_static_state(m_task.task()),
-    m_total_time(total_time_of(m_task.task())),
-    m_metric_accumulator(metric_accumulator_of(m_task.task(), m_total_time)),
-    m_has_metric(m_task.task().metric().has_value()),
     m_reward(reward_of(m_task.task())),
     m_monitors(std::make_shared<MonitorProgram>(*this))
 {
@@ -144,46 +100,18 @@ TaskPtr<LiftedTag> Task<LiftedTag>::create(formalism::PlanningTask<LiftedTag> ta
 GroundTaskInstantiationResult Task<LiftedTag>::instantiate_ground_task(ygg::ExecutionContext& execution_context, const GroundTaskInstantiationOptions& options)
 { return tyr::planning::instantiate_ground_task(*this, execution_context, options); }
 
-// Defined here, not in the header: reading the task's records instantiates the repository's reads, which every source
-// including the header would compile again.
-bool Task<LiftedTag>::has_axioms() const noexcept { return !task().axioms().empty() || !domain().domain().axioms().empty(); }
-
 Task<GroundTag>::Task(formalism::PlanningTask<GroundTag> task) :
     m_task(std::move(task)),
     m_repository(layer_over(m_task)),
     m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.fdr_context().get(), m_repository)),
     m_static_state(m_task.task()),
-    m_total_time(total_time_of(m_task.task())),
-    m_metric_accumulator(metric_accumulator_of(m_task.task(), m_total_time)),
-    m_has_metric(m_task.task().metric().has_value()),
     m_reward(reward_of(m_task.task())),
     m_monitors(std::make_shared<MonitorProgram>(*this))
 {
 }
 
 
-bool Task<GroundTag>::has_axioms() const noexcept { return !task().ground_axioms().empty(); }
 
-template<TaskKind Kind>
-formalism::OptimizationDirection direction_of(const Task<Kind>& task)
-{
-    const auto metric = task.task().metric();
-    return metric.has_value() ? metric->optimization_direction() : formalism::OptimizationDirection::Minimize;
-}
 
-template<TaskKind Kind>
-Accumulators search_accumulators(const Task<Kind>& task, ygg::float_t g)
-{
-    const auto accumulator = task.metric_accumulator();
-    if (!accumulator.has_value())
-        return Accumulators {};
-    return *accumulator == MetricAccumulator::TOTAL_TIME ? Accumulators { 0, g } : Accumulators { g, 0 };
-}
-
-template Accumulators search_accumulators(const Task<GroundTag>& task, ygg::float_t g);
-template Accumulators search_accumulators(const Task<LiftedTag>& task, ygg::float_t g);
-
-template formalism::OptimizationDirection direction_of(const Task<GroundTag>& task);
-template formalism::OptimizationDirection direction_of(const Task<LiftedTag>& task);
 
 }

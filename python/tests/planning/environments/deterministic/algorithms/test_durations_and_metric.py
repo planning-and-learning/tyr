@@ -15,10 +15,14 @@ from pytyr.planning import ground, lifted
 TASKS = Path(__file__).resolve().parents[6] / "tests/support/data/planning/tasks"
 
 
-def _environment(domain: Path, problem: Path) -> lifted.deterministic.Environment:
+def _task(domain: Path, problem: Path) -> lifted.Task:
     options = ParserOptions()
     parser = Parser(str(domain), options)
-    task = lifted.Task(parser.parse_task(str(problem), options))
+    return lifted.Task(parser.parse_task(str(problem), options))
+
+
+def _environment(domain: Path, problem: Path) -> lifted.deterministic.Environment:
+    task = _task(domain, problem)
     execution = ExecutionContext(1)
     return lifted.deterministic.Environment(
         lifted.SuccessorGenerator(task, execution), lifted.StateRepository(task), lifted.AxiomEvaluator(task, execution)
@@ -120,10 +124,10 @@ def test_a_metric_reads_total_cost_and_total_time() -> None:
 
 
 def test_a_maximized_metric_is_exposed_and_the_searches_reject_it() -> None:
-    """A node's direction is the task's (maximize), its cost the metric negated; the searches reject the task."""
+    """The task's direction is maximize, a node's cost the metric negated; the searches reject the task."""
+    assert _task(TASKS / "maximize/domain.pddl", TASKS / "maximize/maximize-1.pddl").task().direction() == OptimizationDirection.Maximize
     environment = _environment(TASKS / "maximize/domain.pddl", TASKS / "maximize/maximize-1.pddl")
     initial = environment.state_repository().initial_node(environment.axiom_evaluator())
-    assert initial.direction() == OptimizationDirection.Maximize
     successor = environment.successors(initial)[0].node()
     assert successor.metric() == 3
     assert successor.cost() == -3

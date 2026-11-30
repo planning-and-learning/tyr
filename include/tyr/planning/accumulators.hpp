@@ -5,7 +5,6 @@
 #define TYR_PLANNING_ACCUMULATORS_HPP_
 
 #include "tyr/declarations.hpp"
-#include "tyr/formalism/enums.hpp"
 #include "tyr/planning/declarations.hpp"
 
 #include <cstdint>
@@ -34,30 +33,8 @@ struct Accumulators
     static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
 };
 
-/// The accumulator a task's metric is where it is one alone: total-cost (also without a metric: its total-cost then
-/// counts transitions), or total-time.
-enum class MetricAccumulator : std::uint8_t
-{
-    TOTAL_COST,
-    TOTAL_TIME,
-};
 
-/// Whether an auxiliary function (a metric's accumulator) is total-time; otherwise it is total-cost.
-[[nodiscard]] inline bool is_total_time(std::string_view function_name) noexcept { return function_name == "total-time"; }
 
-/// The direction a task's metric is optimized in: its metric's (minimize where it has none).
-template<TaskKind Kind>
-formalism::OptimizationDirection direction_of(const Task<Kind>& task);
-
-/// The accumulators of a search's node whose path value is `g` (a search keeps one value per state): the metric's
-/// accumulator `g` where the metric is one (total-cost, or total-time), total-cost `g` in a task without a metric; none
-/// where the metric reads no accumulator (the searches reject the others).
-template<TaskKind Kind>
-Accumulators search_accumulators(const Task<Kind>& task, ygg::float_t g);
-
-/// A metric's value as a cost to minimize: the value under minimize, its negation under maximize.
-[[nodiscard]] inline ygg::float_t normalized_cost(formalism::OptimizationDirection direction, ygg::float_t metric) noexcept
-{ return direction == formalism::OptimizationDirection::Maximize ? -metric : metric; }
 
 }
 

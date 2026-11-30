@@ -55,9 +55,9 @@ static_assert(std::same_as<urd::index_view<tyr::formalism::FunctionTerm<::tyr::L
 static_assert(FunctionTermContract<tyr::formalism::FunctionTerm<::tyr::LiftedTag, tyr::formalism::FluentTag>>);
 static_assert(std::same_as<urd::index_view<tyr::formalism::FunctionTerm<::tyr::LiftedTag, tyr::formalism::FluentTag>, tyr::formalism::Repository>,
                            tyr::formalism::FunctionTermView<::tyr::LiftedTag, tyr::formalism::FluentTag>>);
-static_assert(FunctionTermContract<tyr::formalism::FunctionTerm<::tyr::LiftedTag, tyr::formalism::AuxiliaryTag>>);
-static_assert(std::same_as<urd::index_view<tyr::formalism::FunctionTerm<::tyr::LiftedTag, tyr::formalism::AuxiliaryTag>, tyr::formalism::Repository>,
-                           tyr::formalism::FunctionTermView<::tyr::LiftedTag, tyr::formalism::AuxiliaryTag>>);
+static_assert(FunctionTermContract<tyr::formalism::FunctionTerm<::tyr::LiftedTag, tyr::formalism::TotalCostTag>>);
+static_assert(std::same_as<urd::index_view<tyr::formalism::FunctionTerm<::tyr::LiftedTag, tyr::formalism::TotalCostTag>, tyr::formalism::Repository>,
+                           tyr::formalism::FunctionTermView<::tyr::LiftedTag, tyr::formalism::TotalCostTag>>);
 }
 
 namespace ground_tests
@@ -85,9 +85,9 @@ static_assert(std::same_as<urd::index_view<tyr::formalism::FunctionTerm<::tyr::G
 static_assert(GroundFunctionTermContract<tyr::formalism::FunctionTerm<::tyr::GroundTag, tyr::formalism::FluentTag>>);
 static_assert(std::same_as<urd::index_view<tyr::formalism::FunctionTerm<::tyr::GroundTag, tyr::formalism::FluentTag>, tyr::formalism::Repository>,
                            tyr::formalism::FunctionTermView<::tyr::GroundTag, tyr::formalism::FluentTag>>);
-static_assert(GroundFunctionTermContract<tyr::formalism::FunctionTerm<::tyr::GroundTag, tyr::formalism::AuxiliaryTag>>);
-static_assert(std::same_as<urd::index_view<tyr::formalism::FunctionTerm<::tyr::GroundTag, tyr::formalism::AuxiliaryTag>, tyr::formalism::Repository>,
-                           tyr::formalism::FunctionTermView<::tyr::GroundTag, tyr::formalism::AuxiliaryTag>>);
+static_assert(GroundFunctionTermContract<tyr::formalism::FunctionTerm<::tyr::GroundTag, tyr::formalism::TotalCostTag>>);
+static_assert(std::same_as<urd::index_view<tyr::formalism::FunctionTerm<::tyr::GroundTag, tyr::formalism::TotalCostTag>, tyr::formalism::Repository>,
+                           tyr::formalism::FunctionTermView<::tyr::GroundTag, tyr::formalism::TotalCostTag>>);
 
 TEST(TyrFormalismPlanningGroundFunctionTerm, ExposesRepositoryView)
 {

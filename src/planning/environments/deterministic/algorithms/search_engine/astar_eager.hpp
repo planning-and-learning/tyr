@@ -8,6 +8,7 @@
 #include "parent_state.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/astar_eager.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/astar_eager/event_handler.hpp"
+#include "tyr/planning/accumulators.hpp"
 
 #include <cmath>
 #include <limits>
@@ -87,6 +88,8 @@ public:
         ygg::float_t h_value;
         ParentState parent_state;
         SearchNodeStatus status;
+        /// What its path accumulated (total-cost, total-time): what its successors continue.
+        Accumulators accumulators;
     };
 
     struct SuccessorMetadata
@@ -217,6 +220,7 @@ public:
             worker.statistics.increment_num_generated_successors();
             successor_search_node.parent_state = ParentPolicy::make_parent(routed_successor.metadata.parent);
             successor_search_node.g_value = g_value;
+            successor_search_node.accumulators = successor_node.accumulators();
             successor_search_node.h_value = 0;
 
             if (auto result = engine.m_execution
@@ -241,6 +245,7 @@ public:
         worker.statistics.increment_num_generated_successors();
         successor_search_node.parent_state = ParentPolicy::make_parent(routed_successor.metadata.parent);
         successor_search_node.g_value = g_value;
+        successor_search_node.accumulators = successor_node.accumulators();
 
         if (successor_search_node.status == SearchNodeStatus::HEURISTIC_PENDING)
         {
@@ -297,10 +302,10 @@ private:
 };
 
 // Search nodes and queue entries are dense in hot loops; these sizes guard their layout.
-static_assert(sizeof(EagerAStarPolicy<LiftedTag, SequentialSearch>::SearchNode) == 3 * sizeof(ygg::float_t));
-static_assert(sizeof(EagerAStarPolicy<GroundTag, SequentialSearch>::SearchNode) == 3 * sizeof(ygg::float_t));
-static_assert(sizeof(EagerAStarPolicy<LiftedTag, ParallelSearch>::SearchNode) == 4 * sizeof(ygg::float_t));
-static_assert(sizeof(EagerAStarPolicy<GroundTag, ParallelSearch>::SearchNode) == 4 * sizeof(ygg::float_t));
+static_assert(sizeof(EagerAStarPolicy<LiftedTag, SequentialSearch>::SearchNode) == 5 * sizeof(ygg::float_t));
+static_assert(sizeof(EagerAStarPolicy<GroundTag, SequentialSearch>::SearchNode) == 5 * sizeof(ygg::float_t));
+static_assert(sizeof(EagerAStarPolicy<LiftedTag, ParallelSearch>::SearchNode) == 6 * sizeof(ygg::float_t));
+static_assert(sizeof(EagerAStarPolicy<GroundTag, ParallelSearch>::SearchNode) == 6 * sizeof(ygg::float_t));
 static_assert(sizeof(EagerAStarPolicy<LiftedTag, SequentialSearch>::QueueEntry) == 3 * sizeof(ygg::float_t));
 static_assert(sizeof(EagerAStarPolicy<GroundTag, SequentialSearch>::QueueEntry) == 3 * sizeof(ygg::float_t));
 

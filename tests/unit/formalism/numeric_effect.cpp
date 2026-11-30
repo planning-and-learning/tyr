@@ -44,21 +44,21 @@ concept NumericEffectContract =
        };
 
 using Fluent = tyr::formalism::NumericEffect<::tyr::LiftedTag, tyr::formalism::FluentTag>;
-using Auxiliary = tyr::formalism::NumericEffect<::tyr::LiftedTag, tyr::formalism::AuxiliaryTag>;
+using TotalCost = tyr::formalism::NumericEffect<::tyr::LiftedTag, tyr::formalism::TotalCostTag>;
 
 static_assert(NumericEffectContract<Fluent>);
-static_assert(NumericEffectContract<Auxiliary>);
+static_assert(NumericEffectContract<TotalCost>);
 static_assert(
     std::same_as<urd::index_view<Fluent, tyr::formalism::Repository>, tyr::formalism::NumericEffectView<::tyr::LiftedTag, tyr::formalism::FluentTag>>);
 static_assert(
-    std::same_as<urd::index_view<Auxiliary, tyr::formalism::Repository>, tyr::formalism::NumericEffectView<::tyr::LiftedTag, tyr::formalism::AuxiliaryTag>>);
+    std::same_as<urd::index_view<TotalCost, tyr::formalism::Repository>, tyr::formalism::NumericEffectView<::tyr::LiftedTag, tyr::formalism::TotalCostTag>>);
 static_assert(tyr::formalism::to_string(tyr::formalism::NumericEffectOperatorKind::ScaleDown) == "scale-down");
 static_assert(tyr::formalism::effect_family(tyr::formalism::NumericEffectOperatorKind::Decrease) == tyr::formalism::EffectFamily::IncreaseDecrease);
 
-TEST(TyrFormalismPlanningNumericEffect, RejectsNonIncreaseAuxiliaryEffect)
+TEST(TyrFormalismPlanningNumericEffect, RejectsNonIncreaseTotalCostEffect)
 {
-    using FunctionTermIndex = urd::index<tyr::formalism::FunctionTerm<::tyr::LiftedTag, tyr::formalism::AuxiliaryTag>>;
-    EXPECT_THROW((urd::data<Auxiliary>(tyr::formalism::NumericEffectOperatorKind::Assign,
+    using FunctionTermIndex = urd::index<tyr::formalism::FunctionTerm<::tyr::LiftedTag, tyr::formalism::TotalCostTag>>;
+    EXPECT_THROW((urd::data<TotalCost>(tyr::formalism::NumericEffectOperatorKind::Assign,
                                        FunctionTermIndex {},
                                        tyr::formalism::FunctionExpression<::tyr::LiftedTag>(ygg::float_t(0)))),
                  std::invalid_argument);
@@ -87,19 +87,19 @@ concept GroundNumericEffectContract =
        };
 
 using Fluent = tyr::formalism::NumericEffect<::tyr::GroundTag, tyr::formalism::FluentTag>;
-using Auxiliary = tyr::formalism::NumericEffect<::tyr::GroundTag, tyr::formalism::AuxiliaryTag>;
+using TotalCost = tyr::formalism::NumericEffect<::tyr::GroundTag, tyr::formalism::TotalCostTag>;
 
 static_assert(GroundNumericEffectContract<Fluent>);
-static_assert(GroundNumericEffectContract<Auxiliary>);
+static_assert(GroundNumericEffectContract<TotalCost>);
 static_assert(
     std::same_as<urd::index_view<Fluent, tyr::formalism::Repository>, tyr::formalism::NumericEffectView<::tyr::GroundTag, tyr::formalism::FluentTag>>);
 static_assert(
-    std::same_as<urd::index_view<Auxiliary, tyr::formalism::Repository>, tyr::formalism::NumericEffectView<::tyr::GroundTag, tyr::formalism::AuxiliaryTag>>);
+    std::same_as<urd::index_view<TotalCost, tyr::formalism::Repository>, tyr::formalism::NumericEffectView<::tyr::GroundTag, tyr::formalism::TotalCostTag>>);
 
-TEST(TyrFormalismPlanningGroundNumericEffect, RejectsNonIncreaseAuxiliaryEffect)
+TEST(TyrFormalismPlanningGroundNumericEffect, RejectsNonIncreaseTotalCostEffect)
 {
-    using FunctionTermIndex = urd::index<tyr::formalism::FunctionTerm<::tyr::GroundTag, tyr::formalism::AuxiliaryTag>>;
-    EXPECT_THROW((urd::data<Auxiliary>(tyr::formalism::NumericEffectOperatorKind::Assign,
+    using FunctionTermIndex = urd::index<tyr::formalism::FunctionTerm<::tyr::GroundTag, tyr::formalism::TotalCostTag>>;
+    EXPECT_THROW((urd::data<TotalCost>(tyr::formalism::NumericEffectOperatorKind::Assign,
                                        FunctionTermIndex {},
                                        tyr::formalism::FunctionExpression<::tyr::GroundTag>(ygg::float_t(0)))),
                  std::invalid_argument);

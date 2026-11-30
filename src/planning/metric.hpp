@@ -49,8 +49,8 @@ template<TaskKind Kind>
 SymbolicTerm symbolic_total_cost(const StateContext<Kind>& context, SymbolicScope& scope)
 {
     auto total = SymbolicTerm { true, context.accumulators().total_cost, 0 };
-    for (const auto& value : context.temporal_storage().parts().auxiliary_values)
-        total = scope.arithmetic(formalism::ArithmeticOperatorKind::Add, total, scope.auxiliary(value.fterm, 0));
+    for (const auto& value : context.temporal_storage().parts().total_cost_values)
+        total = scope.arithmetic(formalism::ArithmeticOperatorKind::Add, total, scope.total_cost(value.fterm, 0));
     return total;
 }
 
@@ -72,7 +72,7 @@ MetricValue evaluate_metric(const StateContext<Kind>& context)
 {
     const auto& parts = context.temporal_storage().parts();
     auto result = MetricValue {};
-    if (!parts.values.empty() || !parts.auxiliary_values.empty())
+    if (!parts.values.empty() || !parts.total_cost_values.empty())
     {
         // ponytail: a scope per evaluation (its pools allocate) in states with values that depend on durations only.
         auto scope = SymbolicScope();
@@ -82,14 +82,10 @@ MetricValue evaluate_metric(const StateContext<Kind>& context)
             return MetricValue { 0, false };
         result.value = term.value;
     }
-    else if (const auto accumulator = context.task().metric_accumulator(); accumulator.has_value())
-    {
-        result.value = *accumulator == MetricAccumulator::TOTAL_TIME ? context.accumulators().total_time : context.accumulators().total_cost;
-    }
+    else if (const auto metric = context.task().task().metric(); metric.has_value())
+        result.value = evaluate(metric->fexpr(), context);
     else
-    {
-        result.value = evaluate(context.task().task().metric().value().fexpr(), context);
-    }
+        result.value = context.accumulators().total_cost;  // PDDL: without a metric, a plan's cost.
     result.value = ygg::FloatTolerance<ygg::float_t>::canonicalize(result.value);
     if (!std::isfinite(result.value))
         throw std::runtime_error("The metric's value is not finite.");
@@ -101,13 +97,8 @@ template<TaskKind Kind>
 Accumulators initial_accumulators(const Task<Kind>& task)
 {
     auto accumulators = Accumulators {};
-    for (const auto value : task.task().auxiliary_fterm_values())
-    {
-        if (task.is_total_time(value.fterm().function().index()))
-            accumulators.total_time = value.value();
-        else
-            accumulators.total_cost = value.value();
-    }
+    if (const auto value = task.task().total_cost_fterm_value(); value.has_value())
+        accumulators.total_cost = value->value();
     return accumulators;
 }
 
@@ -124,7 +115,10 @@ inline bool reads_accumulators(formalism::FunctionExpressionView<GroundTag> expr
     auto reads = false;
     formalism::for_each_leaf<GroundTag>(expression,
                                         [&]<typename Leaf>(const Leaf&)
-                                        { reads = reads || std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::AuxiliaryTag>>; });
+                                        {
+                                            reads = reads || std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::TotalCostTag>>
+                                                    || std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag>>;
+                                        });
     return reads;
 }
 
@@ -155,7 +149,8 @@ void require_search_metric(const Task<Kind>& task, std::string_view name)
         throw std::invalid_argument(std::string(name)
                                     + "::find_solution(...): the task's metric reads is-violated, the violations of its preferences where the plan "
                                       "ends, which a search that keeps one path value per state does not order nodes by (a node's metric gives it).");
-    if (!std::holds_alternative<formalism::FunctionTermView<GroundTag, formalism::AuxiliaryTag>>(fexpr) && reads_accumulators(fexpr))
+    if (!std::holds_alternative<formalism::FunctionTermView<GroundTag, formalism::TotalCostTag>>(fexpr)
+        && !std::holds_alternative<formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag>>(fexpr) && reads_accumulators(fexpr))
         throw std::invalid_argument(std::string(name)
                                     + "::find_solution(...): the task's metric combines total-cost or total-time with more, which a search that keeps "
                                       "one path value per state does not order nodes by (a node's metric and accumulators give it).");

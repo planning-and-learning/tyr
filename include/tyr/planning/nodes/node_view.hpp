@@ -12,6 +12,7 @@
 #include "tyr/planning/nodes/node_data.hpp"
 #include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/successors/symbolic_scope.hpp"
+#include "tyr/formalism/planning/metric_view.hpp"
 
 #include <concepts>
 #include <stdexcept>
@@ -38,7 +39,7 @@ std::vector<ygg::float_t> preference_violations(const StateBuilderView<Kind>& st
 }
 
 /// A search node: its state (a packed node reads it as its StateView; a node's builder as its state builder's view),
-/// its metric and accumulators, the metric's direction and its cost under it, and, where they depend on durations not
+/// its metric and accumulators, its cost under the task's direction, and, where they depend on durations not
 /// fixed yet, its metric and total-cost as expressions over its state's durations. A holder reads it as the view of its
 /// form (a stored node's index_view, a builder's view).
 template<::tyr::TaskKind Kind, typename V>
@@ -85,16 +86,13 @@ public:
     /// What its plan accumulated (total-cost, total-time), which its successors continue.
     [[nodiscard]] ::tyr::planning::Accumulators accumulators() const noexcept { return ::tyr::planning::Accumulators { total_cost(), total_time() }; }
 
-    /// The direction the task's metric is optimized in (minimize where the task has no metric).
-    [[nodiscard]] ::tyr::formalism::OptimizationDirection direction() const { return ::tyr::planning::direction_of(*self().context().task()); }
-
     /// Its metric as a cost to minimize: the metric under minimize, its negation under maximize. std::domain_error where
     /// the metric depends on a duration not fixed yet (metric_expression gives it).
     [[nodiscard]] ygg::float_t cost() const
     {
         if (!metric_fixed())
             throw std::domain_error("Node::cost(): the metric depends on durations not fixed yet (metric_expression gives it).");
-        return ::tyr::planning::normalized_cost(direction(), metric());
+        return ::tyr::formalism::normalized_cost(self().context().task()->task().direction(), metric());
     }
 
     /// Its record (urd::pack): its state's key (a registered state's index; none for a state being built), its metric,
@@ -111,7 +109,6 @@ public:
     {
         constexpr auto read = urd::Functions<urd::function<"unpack", &view_mixin::unpack>,
                                              urd::function<"accumulators", &view_mixin::accumulators>,
-                                             urd::function<"direction", &view_mixin::direction>,
                                              urd::function<"cost", &view_mixin::cost>,
                                              urd::function<"metric_expression", &view_mixin::metric_expression>,
                                              urd::function<"total_cost_expression", &view_mixin::total_cost_expression>,

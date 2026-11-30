@@ -79,7 +79,7 @@ void SymbolicScope::begin(const TemporalParts& parts, SymbolicMode mode)
         m_nodes.push_back(node);
     m_written.clear();
     m_constraints.clear();
-    m_auxiliary.clear();
+    m_total_cost.clear();
 }
 
 void SymbolicScope::set_duration(std::uint32_t variable, std::optional<ygg::float_t> fixed)
@@ -227,19 +227,19 @@ std::optional<ygg::float_t> SymbolicScope::write(std::uint32_t fterm, SymbolicTe
     return std::nullopt;
 }
 
-SymbolicTerm SymbolicScope::auxiliary(std::uint32_t fterm, ygg::float_t number)
+SymbolicTerm SymbolicScope::total_cost(std::uint32_t fterm, ygg::float_t number)
 {
     auto rest = std::optional<std::uint32_t> {};
-    const auto written = std::ranges::find(m_auxiliary, fterm, &SymbolicValue::fterm);
-    if (written != m_auxiliary.end())
+    const auto written = std::ranges::find(m_total_cost, fterm, &SymbolicValue::fterm);
+    if (written != m_total_cost.end())
     {
         if (written->node != written_number)
             rest = written->node;
     }
     else
     {
-        const auto parent = std::ranges::find(m_parts->auxiliary_values, fterm, &SymbolicValue::fterm);
-        if (parent != m_parts->auxiliary_values.end())
+        const auto parent = std::ranges::find(m_parts->total_cost_values, fterm, &SymbolicValue::fterm);
+        if (parent != m_parts->total_cost_values.end())
             rest = parent->node;
     }
     if (!rest.has_value())
@@ -253,9 +253,9 @@ void SymbolicScope::accumulate(std::uint32_t fterm, formalism::NumericEffectOper
 {
     const auto write_rest = [&](std::uint32_t node)
     {
-        const auto removed = std::ranges::remove_if(m_auxiliary, [&](const SymbolicValue& each) { return each.fterm == fterm; });
-        m_auxiliary.erase(removed.begin(), removed.end());
-        m_auxiliary.push_back(SymbolicValue { fterm, node });
+        const auto removed = std::ranges::remove_if(m_total_cost, [&](const SymbolicValue& each) { return each.fterm == fterm; });
+        m_total_cost.erase(removed.begin(), removed.end());
+        m_total_cost.push_back(SymbolicValue { fterm, node });
     };
     const auto additive = operation == formalism::NumericEffectOperatorKind::Increase || operation == formalism::NumericEffectOperatorKind::Decrease;
     if (additive && operand.constant)
@@ -263,7 +263,7 @@ void SymbolicScope::accumulate(std::uint32_t fterm, formalism::NumericEffectOper
         number = formalism::apply(operation, number, operand.value);
         return;
     }
-    const auto whole = auxiliary(fterm, 0);
+    const auto whole = total_cost(fterm, 0);
     if (additive)
     {
         // The rest so far (0 where there is none) and the increment.
@@ -289,7 +289,7 @@ void SymbolicScope::rewind(const Mark& mark)
     m_nodes.resize(mark.nodes);
     m_written.resize(mark.written);
     m_constraints.resize(mark.constraints);
-    m_auxiliary.resize(mark.auxiliary);
+    m_total_cost.resize(mark.total_cost);
 }
 
 void SymbolicScope::write_into(TemporalParts& parts) const
@@ -305,14 +305,14 @@ void SymbolicScope::write_into(TemporalParts& parts) const
             parts.values.push_back(written);
     }
     std::ranges::sort(parts.values, {}, &SymbolicValue::fterm);
-    for (const auto& written : m_auxiliary)
+    for (const auto& written : m_total_cost)
     {
-        const auto removed = std::ranges::remove_if(parts.auxiliary_values, [&](const SymbolicValue& value) { return value.fterm == written.fterm; });
-        parts.auxiliary_values.erase(removed.begin(), removed.end());
+        const auto removed = std::ranges::remove_if(parts.total_cost_values, [&](const SymbolicValue& value) { return value.fterm == written.fterm; });
+        parts.total_cost_values.erase(removed.begin(), removed.end());
         if (written.node != written_number)
-            parts.auxiliary_values.push_back(written);
+            parts.total_cost_values.push_back(written);
     }
-    std::ranges::sort(parts.auxiliary_values, {}, &SymbolicValue::fterm);
+    std::ranges::sort(parts.total_cost_values, {}, &SymbolicValue::fterm);
     for (const auto& constraint : m_constraints)
         parts.constraints.push_back(constraint);
 }

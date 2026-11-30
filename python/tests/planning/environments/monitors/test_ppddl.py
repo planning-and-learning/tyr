@@ -70,7 +70,7 @@ def test_rewards_and_the_goal_reward_are_exposed(module: ModuleType) -> None:
     assert metric.optimization_direction() == OptimizationDirection.Maximize
     environment = module.probabilistic.Environment(*_services(module, task))
     initial = environment.state_repository().initial_node(environment.axiom_evaluator())
-    assert initial.direction() == OptimizationDirection.Maximize
+    assert task.task().direction() == OptimizationDirection.Maximize
     (flip,) = environment.successors(initial)
     outcomes = flip.outcomes()
     assert sorted(round(outcome.probability(), 6) for outcome in outcomes) == [round(1 / 3, 6), round(2 / 3, 6)]

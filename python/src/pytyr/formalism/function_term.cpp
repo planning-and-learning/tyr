@@ -28,10 +28,12 @@ void bind_function_term(nb::module_& m, RepositoryBinding& repository)
     boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity,
                                                        boost::mp11::mp_list<FunctionTerm<LiftedTag, StaticTag>,
                                                                             FunctionTerm<LiftedTag, FluentTag>,
-                                                                            FunctionTerm<LiftedTag, AuxiliaryTag>,
+                                                                            FunctionTerm<LiftedTag, TotalCostTag>,
+                                                                            FunctionTerm<LiftedTag, TotalTimeTag>,
                                                                             FunctionTerm<GroundTag, StaticTag>,
                                                                             FunctionTerm<GroundTag, FluentTag>,
-                                                                            FunctionTerm<GroundTag, AuxiliaryTag>>>>(
+                                                                            FunctionTerm<GroundTag, TotalCostTag>,
+                                                                            FunctionTerm<GroundTag, TotalTimeTag>>>>(
         [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
         {
             urd::python::bind_record<K, Repository>(m);

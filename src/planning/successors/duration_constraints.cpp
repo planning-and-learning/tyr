@@ -172,18 +172,18 @@ bool fold_symbolic_constraints(TemporalParts& parts)
     return true;
 }
 
-void settle_auxiliary_values(TemporalParts& parts, ygg::float_t& total_cost)
+void settle_total_cost_values(TemporalParts& parts, ygg::float_t& total_cost)
 {
     auto kept = std::size_t { 0 };
-    for (std::size_t i = 0; i < parts.auxiliary_values.size(); ++i)
+    for (std::size_t i = 0; i < parts.total_cost_values.size(); ++i)
     {
-        const auto value = parts.auxiliary_values[i];
+        const auto value = parts.total_cost_values[i];
         if (const auto fixed = number_of(parts, value.node); fixed.has_value())
             total_cost += *fixed;
         else
-            parts.auxiliary_values[kept++] = value;
+            parts.total_cost_values[kept++] = value;
     }
-    parts.auxiliary_values.resize(kept);
+    parts.total_cost_values.resize(kept);
 }
 
 namespace

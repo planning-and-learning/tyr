@@ -8,6 +8,7 @@
 #include "parent_state.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy/event_handler.hpp"
+#include "tyr/planning/accumulators.hpp"
 
 #include <algorithm>
 #include <array>
@@ -43,6 +44,8 @@ public:
         ygg::float_t g_value;
         ParentState parent_state;
         SearchNodeStatus status;
+        /// What its path accumulated (total-cost, total-time): what its successors continue.
+        Accumulators accumulators;
     };
 
     struct SuccessorMetadata
@@ -187,6 +190,7 @@ public:
         successor_search_node.status = SearchNodeStatus::OPEN;
         successor_search_node.parent_state = ParentPolicy::make_parent(routed_successor.metadata.parent);
         successor_search_node.g_value = g_value;
+        successor_search_node.accumulators = successor_node.accumulators();
         if (engine.m_execution.is_generated_goal(engine, worker, routed_successor, successor_state))
         {
             worker.statistics.increment_num_generated_successors();
@@ -280,8 +284,8 @@ private:
 };
 
 // Search nodes and queue entries are dense in hot loops; these sizes guard their layout.
-static_assert(sizeof(LazyGBFSPolicy<LiftedTag, SequentialSearch>::SearchNode) == 2 * sizeof(ygg::float_t));
-static_assert(sizeof(LazyGBFSPolicy<GroundTag, SequentialSearch>::SearchNode) == 2 * sizeof(ygg::float_t));
+static_assert(sizeof(LazyGBFSPolicy<LiftedTag, SequentialSearch>::SearchNode) == 4 * sizeof(ygg::float_t));
+static_assert(sizeof(LazyGBFSPolicy<GroundTag, SequentialSearch>::SearchNode) == 4 * sizeof(ygg::float_t));
 static_assert(sizeof(LazyGBFSPolicy<LiftedTag, SequentialSearch>::QueueEntry) == 3 * sizeof(ygg::float_t));
 static_assert(sizeof(LazyGBFSPolicy<GroundTag, SequentialSearch>::QueueEntry) == 3 * sizeof(ygg::float_t));
 

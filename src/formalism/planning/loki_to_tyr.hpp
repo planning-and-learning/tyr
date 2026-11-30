@@ -57,18 +57,18 @@ using GroundLiteralViewVariant = std::variant<LiteralView<GroundTag, StaticTag>,
 using GroundLiteralOrFactViewVariant =
     std::variant<LiteralView<GroundTag, StaticTag>, LiteralView<GroundTag, DerivedTag>, std::pair<FDRFactView<FluentTag>, bool>>;
 
-using FunctionViewVariant = std::variant<FunctionView<StaticTag>, FunctionView<FluentTag>, FunctionView<AuxiliaryTag>>;
+using FunctionViewVariant = std::variant<FunctionView<StaticTag>, FunctionView<FluentTag>, FunctionView<TotalCostTag>, FunctionView<TotalTimeTag>>;
 
 using FunctionTermViewVariant =
-    std::variant<FunctionTermView<LiftedTag, StaticTag>, FunctionTermView<LiftedTag, FluentTag>, FunctionTermView<LiftedTag, AuxiliaryTag>>;
+    std::variant<FunctionTermView<LiftedTag, StaticTag>, FunctionTermView<LiftedTag, FluentTag>, FunctionTermView<LiftedTag, TotalCostTag>, FunctionTermView<LiftedTag, TotalTimeTag>>;
 
 using GroundFunctionTermViewVariant =
-    std::variant<FunctionTermView<GroundTag, StaticTag>, FunctionTermView<GroundTag, FluentTag>, FunctionTermView<GroundTag, AuxiliaryTag>>;
+    std::variant<FunctionTermView<GroundTag, StaticTag>, FunctionTermView<GroundTag, FluentTag>, FunctionTermView<GroundTag, TotalCostTag>, FunctionTermView<GroundTag, TotalTimeTag>>;
 
 using GroundFunctionTermValueViewVariant =
-    std::variant<FunctionTermValueView<GroundTag, StaticTag>, FunctionTermValueView<GroundTag, FluentTag>, FunctionTermValueView<GroundTag, AuxiliaryTag>>;
+    std::variant<FunctionTermValueView<GroundTag, StaticTag>, FunctionTermValueView<GroundTag, FluentTag>, FunctionTermValueView<GroundTag, TotalCostTag>>;
 
-using NumericEffectViewVariant = std::variant<NumericEffectView<LiftedTag, FluentTag>, NumericEffectView<LiftedTag, AuxiliaryTag>>;
+using NumericEffectViewVariant = std::variant<NumericEffectView<LiftedTag, FluentTag>, NumericEffectView<LiftedTag, TotalCostTag>>;
 
 class LokiToTyrTranslator
 {

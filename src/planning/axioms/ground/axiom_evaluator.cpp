@@ -64,7 +64,7 @@ struct AxiomDefinition<GroundTag>
 {
     explicit AxiomDefinition(TaskPtr<GroundTag> task_) : task(std::move(task_)), program()
     {
-        if (task->has_axioms())
+        if (task->task().has_axioms())
             program = std::make_unique<AxiomEvaluatorProgram<GroundTag>>(task->formalism_task());
     }
 

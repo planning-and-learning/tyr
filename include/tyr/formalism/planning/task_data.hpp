@@ -34,7 +34,7 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
     urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_atoms;
     urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_fterm_values;
     urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_fterm_values;
-    urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_fterm_values;
+    urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>> total_cost_fterm_value;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> goal;
     urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric;
     urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms;
@@ -61,7 +61,7 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
          urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_atoms_,
          urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_fterm_values_,
          urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_fterm_values_,
-         urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_fterm_values_,
+         urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>> total_cost_fterm_value_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> goal_,
          urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric_,
          urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms_,
@@ -80,7 +80,7 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
         fluent_atoms(std::move(fluent_atoms_)),
         static_fterm_values(std::move(static_fterm_values_)),
         fluent_fterm_values(std::move(fluent_fterm_values_)),
-        auxiliary_fterm_values(std::move(auxiliary_fterm_values_)),
+        total_cost_fterm_value(std::move(total_cost_fterm_value_)),
         goal(goal_),
         metric(std::move(metric_)),
         axioms(std::move(axioms_)),
@@ -109,7 +109,7 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
                            urd::field<"fluent_atoms", &data::fluent_atoms, urd::sorted, urd::unique>,
                            urd::field<"static_fterm_values", &data::static_fterm_values, urd::sorted, urd::unique>,
                            urd::field<"fluent_fterm_values", &data::fluent_fterm_values, urd::sorted, urd::unique>,
-                           urd::field<"auxiliary_fterm_values", &data::auxiliary_fterm_values>,
+                           urd::field<"total_cost_fterm_value", &data::total_cost_fterm_value>,
                            urd::field<"goal", &data::goal>,
                            urd::field<"metric", &data::metric>,
                            urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>,
@@ -139,7 +139,7 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
     urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>> derived_atoms;
     urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_fterm_values;
     urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_fterm_values;
-    urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_fterm_values;
+    urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>> total_cost_fterm_value;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> goal;
     urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric;
     urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms;
@@ -184,7 +184,7 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
          urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>> derived_atoms_,
          urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_fterm_values_,
          urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_fterm_values_,
-         urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_fterm_values_,
+         urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>> total_cost_fterm_value_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> goal_,
          urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric_,
          urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms_,
@@ -216,7 +216,7 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
         derived_atoms(std::move(derived_atoms_)),
         static_fterm_values(std::move(static_fterm_values_)),
         fluent_fterm_values(std::move(fluent_fterm_values_)),
-        auxiliary_fterm_values(std::move(auxiliary_fterm_values_)),
+        total_cost_fterm_value(std::move(total_cost_fterm_value_)),
         goal(goal_),
         metric(std::move(metric_)),
         axioms(std::move(axioms_)),
@@ -258,7 +258,7 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
                            urd::field<"derived_atoms", &data::derived_atoms, urd::sorted, urd::unique>,
                            urd::field<"static_fterm_values", &data::static_fterm_values, urd::sorted, urd::unique>,
                            urd::field<"fluent_fterm_values", &data::fluent_fterm_values, urd::sorted, urd::unique>,
-                           urd::field<"auxiliary_fterm_values", &data::auxiliary_fterm_values>,
+                           urd::field<"total_cost_fterm_value", &data::total_cost_fterm_value>,
                            urd::field<"goal", &data::goal>,
                            urd::field<"metric", &data::metric>,
                            urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>,

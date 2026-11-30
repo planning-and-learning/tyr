@@ -43,10 +43,10 @@ def print_domain(formalism_domain: Domain) -> None:
     print("\nFluent functions:")
     for function in formalism_domain.fluent_functions():
         print(function.name(), function.arity())
-    # There is at most one auxiliary function, i.e., "total-cost" whose value is not stored in a state
+    # The accumulators: total-cost and (in a temporal domain) total-time, whose values are not stored in a state
     # because it does not affect transitions.
-    print("\nAuxiliary function:")
-    print(list(formalism_domain.auxiliary_functions()))
+    print("\nAccumulator functions:")
+    print(formalism_domain.total_cost_function(), formalism_domain.total_time_function())
 
     print("\nConstants:")
     for constant in formalism_domain.constants():

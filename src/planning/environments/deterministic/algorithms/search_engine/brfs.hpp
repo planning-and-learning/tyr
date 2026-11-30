@@ -8,6 +8,7 @@
 #include "parent_state.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/brfs.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/brfs/event_handler.hpp"
+#include "tyr/planning/accumulators.hpp"
 
 #include <cstddef>
 #include <limits>
@@ -77,6 +78,8 @@ public:
         ygg::uint_t g_value;
         ParentState parent_state;
         SearchNodeStatus status;
+        /// What its path accumulated (total-cost, total-time): what its successors continue.
+        Accumulators accumulators;
     };
 
     struct SuccessorMetadata
@@ -172,6 +175,7 @@ public:
         const auto g_value = successor_node.metric();
         successor_search_node.status = SearchNodeStatus::OPEN;
         successor_search_node.g_value = static_cast<ygg::uint_t>(g_value);
+        successor_search_node.accumulators = successor_node.accumulators();
         successor_search_node.parent_state = ParentPolicy::make_parent(routed_successor.metadata.parent);
 
         const auto is_goal = engine.m_execution.is_generated_goal(engine, worker, routed_successor, successor_state);
@@ -216,10 +220,10 @@ private:
 };
 
 // Search nodes are dense in hot loops; these sizes guard their layout.
-static_assert(sizeof(BreadthFirstPolicy<LiftedTag, SequentialSearch>::SearchNode) == 3 * sizeof(ygg::uint_t));
-static_assert(sizeof(BreadthFirstPolicy<GroundTag, SequentialSearch>::SearchNode) == 3 * sizeof(ygg::uint_t));
-static_assert(sizeof(BreadthFirstPolicy<LiftedTag, ParallelSearch>::SearchNode) == 4 * sizeof(ygg::uint_t));
-static_assert(sizeof(BreadthFirstPolicy<GroundTag, ParallelSearch>::SearchNode) == 4 * sizeof(ygg::uint_t));
+static_assert(sizeof(BreadthFirstPolicy<LiftedTag, SequentialSearch>::SearchNode) == 8 * sizeof(ygg::uint_t));
+static_assert(sizeof(BreadthFirstPolicy<GroundTag, SequentialSearch>::SearchNode) == 8 * sizeof(ygg::uint_t));
+static_assert(sizeof(BreadthFirstPolicy<LiftedTag, ParallelSearch>::SearchNode) == 8 * sizeof(ygg::uint_t));
+static_assert(sizeof(BreadthFirstPolicy<GroundTag, ParallelSearch>::SearchNode) == 8 * sizeof(ygg::uint_t));
 
 }
 

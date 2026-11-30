@@ -33,7 +33,8 @@ void bind_row(nb::module_& m, RepositoryBinding& repository)
                                                                             Predicate<DerivedTag>,
                                                                             Function<StaticTag>,
                                                                             Function<FluentTag>,
-                                                                            Function<AuxiliaryTag>,
+                                                                            Function<TotalCostTag>,
+                                                                            Function<TotalTimeTag>,
                                                                             ActionVariant<LiftedTag>,
                                                                             Axiom<LiftedTag>>>>(
         [&]<typename Relation>(boost::mp11::mp_identity<Relation> /*relation*/)

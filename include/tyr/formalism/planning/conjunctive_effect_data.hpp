@@ -26,17 +26,17 @@ struct data<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>>
     urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>> index;
     urd::flat_vector<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> literals;
     urd::flat_vector<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> numeric_effects;
-    urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_numeric_effect;  // :action-cost
+    urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::TotalCostTag>>> total_cost_effect;  // :action-cost
 
     data() = default;
 
     data(urd::flat_vector<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> literals_,
          urd::flat_vector<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> numeric_effects_,
-         urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_numeric_effect_) :
+         urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::TotalCostTag>>> total_cost_effect_) :
         index(),
         literals(std::move(literals_)),
         numeric_effects(std::move(numeric_effects_)),
-        auxiliary_numeric_effect(std::move(auxiliary_numeric_effect_))
+        total_cost_effect(std::move(total_cost_effect_))
     {
     }
 
@@ -50,7 +50,7 @@ struct data<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>>
     {
         return urd::Fields<urd::field<"literals", &data::literals, urd::sorted, urd::unique>,
                            urd::field<"numeric_effects", &data::numeric_effects, urd::sorted, urd::unique>,
-                           urd::field<"auxiliary_numeric_effect", &data::auxiliary_numeric_effect>> {};
+                           urd::field<"total_cost_effect", &data::total_cost_effect>> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
@@ -66,19 +66,19 @@ struct data<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>>
     urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> add_facts;
     urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> del_facts;
     urd::flat_vector<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> numeric_effects;
-    urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_numeric_effect;  // :action-cost
+    urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>> total_cost_effect;  // :action-cost
 
     data() = default;
 
     data(urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> add_facts_,
          urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> del_facts_,
          urd::flat_vector<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> numeric_effects_,
-         urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_numeric_effect_) :
+         urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>> total_cost_effect_) :
         index(),
         add_facts(std::move(add_facts_)),
         del_facts(std::move(del_facts_)),
         numeric_effects(std::move(numeric_effects_)),
-        auxiliary_numeric_effect(std::move(auxiliary_numeric_effect_))
+        total_cost_effect(std::move(total_cost_effect_))
     {
     }
 
@@ -93,7 +93,7 @@ struct data<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>>
         return urd::Fields<urd::field<"add_facts", &data::add_facts, urd::sorted, urd::unique>,
                            urd::field<"del_facts", &data::del_facts, urd::sorted, urd::unique>,
                            urd::field<"numeric_effects", &data::numeric_effects, urd::sorted, urd::unique>,
-                           urd::field<"auxiliary_numeric_effect", &data::auxiliary_numeric_effect>> {};
+                           urd::field<"total_cost_effect", &data::total_cost_effect>> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }

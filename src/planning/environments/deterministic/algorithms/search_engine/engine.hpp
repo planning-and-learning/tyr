@@ -350,6 +350,7 @@ private:
             return stop(SearchStatus::OUT_OF_TIME);
         m_execution.initialize_best_h(start_h_value);
         auto& start_search_node = start_worker.initialize_start(start_state_index, start_g_value, start_h_value);
+        start_search_node.accumulators = Accumulators { m_start_node.total_cost, m_start_node.total_time };
         call_root_event([&](auto& handler) { SearchPolicy::on_start_search(handler, start_node(), start_worker.search.start_priority()); });
 
         if (start_search_node.status == SearchNodeStatus::DEAD_END)
@@ -420,9 +421,8 @@ private:
                 auto node = NodeBuilder<Kind>();
                 node.state = std::move(state);
                 node.metric = search_node.g_value;
-                const auto accumulators = search_accumulators(*m_task, search_node.g_value);
-                node.total_cost = accumulators.total_cost;
-                node.total_time = accumulators.total_time;
+                node.total_cost = search_node.accumulators.total_cost;
+                node.total_time = search_node.accumulators.total_time;
                 const auto node_view = NodeBuilderView<Kind>(&node, worker.state_repository.get());
 
                 const auto expansion_result = worker.search.prepare_expansion(

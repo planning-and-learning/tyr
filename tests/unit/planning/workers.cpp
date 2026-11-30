@@ -50,7 +50,7 @@ void expect_distinct(const std::shared_ptr<T>& source, const std::shared_ptr<T>&
 template<TaskKind Kind>
 void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
 {
-    ASSERT_TRUE(task->has_axioms());
+    ASSERT_TRUE(task->task().has_axioms());
 
     auto source_context = ygg::ExecutionContext::create(1);
     auto source_axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, source_context);

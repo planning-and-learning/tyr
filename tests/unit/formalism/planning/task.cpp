@@ -43,7 +43,7 @@ static_assert(requires(TaskData& data) {
     data.fluent_atoms;
     data.static_fterm_values;
     data.fluent_fterm_values;
-    data.auxiliary_fterm_values;
+    data.total_cost_fterm_value;
     data.goal;
     data.metric;
     data.axioms;
@@ -60,7 +60,7 @@ static_assert(requires(const TaskView& view) {
     view.template atoms<tyr::formalism::FluentTag>();
     view.template fterm_values<tyr::formalism::StaticTag>();
     view.template fterm_values<tyr::formalism::FluentTag>();
-    view.auxiliary_fterm_values();
+    view.total_cost_fterm_value();
     view.goal();
     view.metric();
     view.axioms();
@@ -95,7 +95,7 @@ static_assert(requires(TaskData& data) {
     data.derived_atoms;
     data.static_fterm_values;
     data.fluent_fterm_values;
-    data.auxiliary_fterm_values;
+    data.total_cost_fterm_value;
     data.metric;
     data.axioms;
     data.fluent_variables;
@@ -117,7 +117,7 @@ static_assert(requires(const TaskView& view) {
     view.template atoms<tyr::formalism::DerivedTag>();
     view.template fterm_values<tyr::formalism::StaticTag>();
     view.template fterm_values<tyr::formalism::FluentTag>();
-    view.auxiliary_fterm_values();
+    view.total_cost_fterm_value();
     view.goal();
     view.metric();
     view.axioms();
