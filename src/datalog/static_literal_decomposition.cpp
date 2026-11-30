@@ -98,7 +98,7 @@ private:
         // The literal's relation over its variables.
         auto pattern = urd::Store<urd::sequence<formalism::Term>> {};
         for (const auto term : literal.atom().terms())
-            pattern.push_back(term);
+            urd::append(pattern, term);
         auto relation = urd::Store<urd::set<Tuple>> {};
         auto element = urd::Store<urd::sequence<formalism::Term>> {};
         for (const auto binding : rows(*m_static_facts, literal.atom().predicate().index().value))

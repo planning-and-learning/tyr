@@ -63,7 +63,9 @@ TEST(TyrTests, TemporalNetworkProjectsExactly)
     ASSERT_TRUE(network.constrain_between(a, b, at_most(1), at_most(2)));
     ASSERT_TRUE(network.constrain_between(b, c, at_most(3), at_most(4)));
     const auto kept = std::array<std::size_t, 3> { 0, a, c };
-    network.project(kept);
+    auto distances = tyr::planning::TemporalNetwork::Distances {};
+    auto strictness = tyr::planning::TemporalNetwork::Strictness {};
+    network.project(kept, distances, strictness);
     ASSERT_EQ(network.size(), 3);
     // c - a in [4, 6], through the projected-out b.
     EXPECT_DOUBLE_EQ(network.distance(1, 2).value, 6);

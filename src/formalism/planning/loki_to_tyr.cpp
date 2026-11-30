@@ -925,24 +925,24 @@ struct ChoiceKinds
 
 void collect_choice_kinds(loki::formalism::EffectView effect, ChoiceKinds& kinds)
 {
+    namespace lf = loki::formalism;
     std::visit(
-        [&]<typename E>(const E& part)
+        [&]<typename Part>(const Part& part)
         {
-            using namespace loki::formalism;
-            if constexpr (std::same_as<E, EntityView<Effect<AndTag>>> || std::same_as<E, EntityView<Effect<OneOfTag>>>)
+            if constexpr (std::same_as<Part, lf::EntityView<lf::Effect<lf::AndTag>>> || std::same_as<Part, lf::EntityView<lf::Effect<lf::OneOfTag>>>)
             {
-                kinds.oneof = kinds.oneof || std::same_as<E, EntityView<Effect<OneOfTag>>>;
+                kinds.oneof = kinds.oneof || std::same_as<Part, lf::EntityView<lf::Effect<lf::OneOfTag>>>;
                 for (const auto nested : part.effects())
                     collect_choice_kinds(nested, kinds);
             }
-            else if constexpr (std::same_as<E, EntityView<Effect<ProbabilisticTag>>>)
+            else if constexpr (std::same_as<Part, lf::EntityView<lf::Effect<lf::ProbabilisticTag>>>)
             {
                 kinds.probabilistic = true;
                 for (const auto alternative : part.alternatives())
                     collect_choice_kinds(alternative.effect(), kinds);
             }
-            else if constexpr (std::same_as<E, EntityView<Effect<ForallTag>>> || std::same_as<E, EntityView<Effect<WhenTag>>>
-                               || std::same_as<E, EntityView<Effect<TimedTag>>>)
+            else if constexpr (std::same_as<Part, lf::EntityView<lf::Effect<lf::ForallTag>>> || std::same_as<Part, lf::EntityView<lf::Effect<lf::WhenTag>>>
+                               || std::same_as<Part, lf::EntityView<lf::Effect<lf::TimedTag>>>)
                 collect_choice_kinds(part.effect(), kinds);
         },
         effect);
@@ -1009,25 +1009,28 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
     /// recursively: loki's normal form flattens only nests of one kind), then its effects are scoped into the choice: an
     /// effect's variables are those of the choices it is nested in and its own (the action's are bound already), its
     /// condition theirs and its own, so that each is a flat conditional effect of the action on its own.
-    /// Shape: the choice's record (OneOfEffect<LiftedTag, E>, or ProbabilisticEffect<LiftedTag, E> with its probabilities).
-    const auto translate_choice = [&]<typename Shape, bool Probabilistic>(const auto& alternatives,
-                                                                         const urd::flat_vector<urd::index<Variable>>& choice_variables,
-                                                                         urd::index<ConjunctiveCondition<LiftedTag>> choice_condition,
-                                                                         const urd::flat_vector<ygg::float_t>& probabilities)
+    /// Shape: the choice's record (OneOfEffect<LiftedTag, Env>, or ProbabilisticEffect<LiftedTag, Env> with its
+    /// probabilities); Env: the action's environment E (a parameter of its own, so that nothing of it is made for an
+    /// environment without choices); `out`: the choices of the scope.
+    const auto translate_choice = [&]<typename Shape, bool Probabilistic, NatureEnvironment Env>(const auto& alternatives,
+                                                                                               const urd::flat_vector<urd::index<Variable>>& choice_variables,
+                                                                                               urd::index<ConjunctiveCondition<LiftedTag>> choice_condition,
+                                                                                               const urd::flat_vector<ygg::float_t>& probabilities,
+                                                                                               auto& out)
     {
         auto variables = parameters;
         variables.insert(variables.end(), choice_variables.begin(), choice_variables.end());
         auto conditions = scope.conditions;
         conditions.push_back(choice_condition);
 
-        auto outcomes = urd::flat_vector<urd::index<Outcome<LiftedTag, E>>>();
+        auto outcomes = urd::flat_vector<urd::index<Outcome<LiftedTag, Env>>>();
         for (const auto alternative : alternatives)
         {
             auto effects = urd::flat_vector<urd::index<ConditionalEffect<LiftedTag>>>();
-            auto nested_choices = typename choice_list_of<E>::type();
-            translate_lifted(alternative, variables, builder, context, effects, ChoiceScope<E> { scope.action_arity, conditions, &nested_choices });
+            auto nested_choices = typename choice_list_of<Env>::type();
+            translate_lifted(alternative, variables, builder, context, effects, ChoiceScope<Env> { scope.action_arity, conditions, &nested_choices });
 
-            auto outcome = checkout<Outcome<LiftedTag, E>>(builder);
+            auto outcome = checkout<Outcome<LiftedTag, Env>>(builder);
             for (const auto effect_index : effects)
             {
                 const auto effect = context.view(effect_index);
@@ -1046,7 +1049,7 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
                 outcome->effects.emplace_back(context.insert(*scoped, builder).first.index());
             }
             for (const auto nested_choice : nested_choices)
-                outcome->choices.emplace_back(nested_choice);
+                outcome->choices.push_back(nested_choice);
             outcomes.push_back(context.insert(*outcome, builder).first.index());
         }
 
@@ -1059,7 +1062,7 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
         if constexpr (Probabilistic)
             for (const auto probability : probabilities)
                 choice->probabilities.push_back(probability);
-        scope.choices->push_back(Choice<LiftedTag, E>(context.insert(*choice, builder).first.index()));
+        out.push_back(Choice<LiftedTag, Env>(context.insert(*choice, builder).first.index()));
     };
 
     // The effects of the timed effects: each of its start, over-all and end parts.
@@ -1207,10 +1210,11 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
                     if constexpr (std::is_same_v<SubEffectT, loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::OneOfTag>>>)
                     {
                         if constexpr (OneOfEnvironment<E>)
-                            translate_choice.template operator()<OneOfEffect<LiftedTag, E>, false>(subeffect.effects(),
-                                                                                                    universal_parameters,
-                                                                                                    conjunctive_condition,
-                                                                                                    urd::flat_vector<ygg::float_t>());
+                            translate_choice.template operator()<OneOfEffect<LiftedTag, E>, false, E>(subeffect.effects(),
+                                                                                                       universal_parameters,
+                                                                                                       conjunctive_condition,
+                                                                                                       urd::flat_vector<ygg::float_t>(),
+                                                                                                       *scope.choices);
                         else
                             throw std::logic_error("A oneof in an action whose environment has none (with_environment_of).");
                     }
@@ -1224,10 +1228,11 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
                             probabilities.push_back(alternative.probability());
                         }
                         if constexpr (ChanceEnvironment<E>)
-                            translate_choice.template operator()<ProbabilisticEffect<LiftedTag, E>, true>(alternatives,
-                                                                                                           universal_parameters,
-                                                                                                           conjunctive_condition,
-                                                                                                           probabilities);
+                            translate_choice.template operator()<ProbabilisticEffect<LiftedTag, E>, true, E>(alternatives,
+                                                                                                              universal_parameters,
+                                                                                                              conjunctive_condition,
+                                                                                                              probabilities,
+                                                                                                              *scope.choices);
                         else
                             throw std::logic_error("A probabilistic effect in an action whose environment has none (with_environment_of).");
                     }
@@ -1779,7 +1784,7 @@ LokiToTyrTranslator::translate_grounded(loki::formalism::ConditionView element, 
         std::visit(Overloaded { [&](LiteralView<GroundTag, StaticTag> literal) { conj_condition->static_literals.push_back(literal); },
                                 [&](const std::pair<FDRFactView<FluentTag>, bool>& fact)
                                 {
-                                    (fact.second ? conj_condition->positive_facts : conj_condition->negative_facts).emplace_back() = urd::make<FDRFact<FluentTag>>(fact.first.variable(), fact.first.value());
+                                    (fact.second ? conj_condition->positive_facts : conj_condition->negative_facts).push_back(urd::make<FDRFact<FluentTag>>(fact.first.variable(), fact.first.value()));
                                 },
                                 [&](LiteralView<GroundTag, DerivedTag> literal) { conj_condition->derived_literals.push_back(literal); } },
                    literal_or_fact_view_variant);
@@ -2358,7 +2363,7 @@ LokiToTyrTranslator::state_atom(loki::formalism::ConditionView condition, bool n
                         auto body = checkout<ConjunctiveCondition<LiftedTag>>(builder);
                         body->variables = used;
                         auto binary = checkout<BinaryOperator<LiftedTag, BooleanOperatorKind>>(builder);
-                        binary->operation = negated(comparator_of(node.comparator()));
+                        binary->operation = ::tyr::formalism::negated(comparator_of(node.comparator()));
                         binary->left_operand = translate_lifted(node.left(), builder, context);
                         binary->right_operand = translate_lifted(node.right(), builder, context);
                         body->numeric_constraints.emplace_back() = context.insert(*binary, builder).first.index();

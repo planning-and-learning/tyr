@@ -33,6 +33,7 @@
 #include <boost/mp11.hpp>
 #include <optional>
 #include <string>
+#include <urd/elements/clone.hpp>
 #include <urd/config.hpp>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
@@ -257,7 +258,7 @@ private:
 
         auto pattern = urd::Store<urd::sequence<formalism::Term>> {};
         for (const auto term : atom.terms())
-            pattern.push_back(term);
+            urd::append(pattern, term);
         const auto atom_parameters = formalism::collect_parameters(atom);
         const auto sigma = Substitution(urd::Store<urd::sequence<formalism::ParameterIndex>>(atom_parameters.begin(), atom_parameters.end()));
 
@@ -362,7 +363,7 @@ private:
         for (const auto position : positions)
             condition->variables.push_back(m_context->destination().view(variables[position]));
         auto parameters = formalism::checkout<formalism::Parameters>(m_context->builder());
-        parameters->variables = condition->variables;
+        parameters->variables = urd::clone(condition->variables);
         const auto rule_parameters = m_context->destination().insert(*parameters, m_context->builder()).first.index();
         for (const auto literal : body.static_literals)
             condition->static_literals.push_back(m_context->destination().view(renumber(literal, local, rule_parameters)));

@@ -150,15 +150,22 @@ struct Choices
 Choices choices_of(const tyr::formalism::Parser& parser)
 {
     auto result = Choices();
-    for (const auto action : parser.domain().domain().actions())
-        for (const auto choice : action.choices())
-        {
-            ++result.count;
-            auto sum = 0.0;
-            for (const auto probability : choice.probabilities())
-                sum += probability;
-            result.probability_sums.push_back(sum);
-        }
+    tyr::formalism::for_each_action(parser.domain().domain(),
+                                    [&]<typename A>(A action)
+                                    {
+                                        if constexpr (tyr::formalism::has_nature_choices<typename urd::view_kind<A>::type>)
+                                            for (const auto element : action.choices())
+                                                urd::visit_view(element,
+                                                                [&]<typename C>(C choice)
+                                                                {
+                                                                    ++result.count;
+                                                                    auto sum = 0.0;
+                                                                    if constexpr (tyr::formalism::is_probabilistic_effect_record<typename urd::view_kind<C>::type>)
+                                                                        for (const auto probability : choice.probabilities())
+                                                                            sum += probability;
+                                                                    result.probability_sums.push_back(sum);
+                                                                });
+                                    });
     return result;
 }
 
@@ -197,8 +204,7 @@ TEST(TyrTests, ParserTranslatesConstraintsAndPreferences)
     const auto domain = parser.domain().domain();
     EXPECT_EQ(domain.constraints().size(), 3);
     auto preconditions = std::size_t { 0 };
-    for (const auto action : domain.actions())
-        preconditions += action.preferences().size();
+    tyr::formalism::for_each_action(domain, [&](auto action) { preconditions += action.preferences().size(); });
     EXPECT_EQ(preconditions, 1);
     // Its three constraints, then its two goal preferences (each (preference name (at end condition))).
     EXPECT_EQ(task.task().constraints().size(), 5);

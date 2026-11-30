@@ -235,17 +235,17 @@ private:
 
     /// The choices of nature an action of environment E holds: those of E (Choice<LiftedTag, E>); none in a deterministic
     /// one.
+    /// A deterministic action holds no choices: nothing for its scope to collect.
     template<EnvironmentTag E>
     struct choice_list_of
     {
-        using type = urd::flat_vector<Choice<LiftedTag, E>>;
+        using type = std::monostate;
     };
 
-    /// A deterministic action holds no choices: nothing for its scope to collect.
-    template<>
-    struct choice_list_of<DeterministicTag>
+    template<NatureEnvironment E>
+    struct choice_list_of<E>
     {
-        using type = std::monostate;
+        using type = urd::flat_vector<Choice<LiftedTag, E>>;
     };
 
     /// Where an effect of an action of environment E is translated: its action's arity (the leading `parameters` are the

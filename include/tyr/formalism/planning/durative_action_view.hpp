@@ -25,11 +25,6 @@ public:
     /// Its start: the instantaneous action a start applies (its condition, effects and choices at the start).
     auto start() const noexcept { return self().template member<&urd::record_of<V>::start>(); }
 
-    /// Its parameters: its start's.
-    auto arity() const noexcept
-        requires std::same_as<T, ::tyr::LiftedTag>
-    { return start().arity(); }
-
     auto min_durations() const noexcept { return self().template member<&urd::record_of<V>::min_durations>(); }
 
     auto strict_min_durations() const noexcept { return self().template member<&urd::record_of<V>::strict_min_durations>(); }

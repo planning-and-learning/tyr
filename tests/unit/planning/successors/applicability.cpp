@@ -123,7 +123,7 @@ void expect_pairwise_conditional_effect_successor(const tyr::planning::TaskPtr<K
     const auto bindings = tyr::tests::get_applicable_action_bindings(*successor_generator, initial_node, {});
 
     ASSERT_EQ(bindings.size(), 1);
-    EXPECT_EQ(successor_generator->ground_action(bindings.front()).effects().size(), 1);
+    EXPECT_EQ(tyr::formalism::effects_of(successor_generator->ground_action(bindings.front())).size(), 1);
 
     const auto successor = tyr::tests::get_successor_node(*successor_generator, initial_node, bindings.front(), *state_repository, *axiom_evaluator);
     EXPECT_TRUE(has_marked_object(tyr::tests::built_state(successor), "b"));
@@ -173,7 +173,7 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaProgramsPreserveGlobalIndices)
 
     for (const auto& [action, rules] : expected_rules)
     {
-        SCOPED_TRACE(tyr::formalism::name_of(action).str());
+        SCOPED_TRACE(action.name().str());
         const auto& schema = schemas.at(action);
         const auto& program = schema.program;
         // Each schema program is a record of the action program's layer (the global program's may sit in a layer below it).
@@ -208,7 +208,7 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesRefreshDerivedPredicatesAc
     EXPECT_EQ(action_program.datalog_program().program().functions<tyr::formalism::FluentTag>().size(), 4);
     for (const auto& [action, schema] : action_program.schema_programs())
     {
-        const auto enabling = tyr::formalism::name_of(action).str() == "enable";
+        const auto enabling = action.name().str() == "enable";
         EXPECT_EQ(schema.inputs.fluent_predicates.size(), enabling ? 1 : 0);
         EXPECT_EQ(schema.inputs.derived_predicates.size(), 1);
         EXPECT_EQ(schema.inputs.fluent_functions.size(), enabling ? 0 : 2);
@@ -228,8 +228,8 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesRefreshDerivedPredicatesAc
             const auto expected_name = node == initial_node ? "enable" : "disable";
             for (const auto action : task->task().domain().actions())
             {
-                SCOPED_TRACE(tyr::formalism::name_of(action).str());
-                const auto expected_count = tyr::formalism::name_of(action).str() == expected_name ? 1 : 0;
+                SCOPED_TRACE(action.name().str());
+                const auto expected_count = action.name().str() == expected_name ? 1 : 0;
                 const auto selected_bindings = tyr::tests::get_applicable_action_bindings(*generator, node, { .action = action, .accept = {}, .stop = {} });
                 const auto selected_successors = tyr::tests::get_labeled_successor_nodes(*generator,
                                                                                          node,
@@ -248,7 +248,7 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesRefreshDerivedPredicatesAc
                         if (term.function().name().str() == "effect-only")
                         {
                             saw_effect_only = true;
-                            EXPECT_EQ(value, tyr::formalism::name_of(action).str() == "disable" ? 8 : 5);
+                            EXPECT_EQ(value, action.name().str() == "disable" ? 8 : 5);
                         }
                     EXPECT_TRUE(saw_effect_only);
                 }

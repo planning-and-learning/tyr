@@ -112,9 +112,9 @@ ground(ConjunctiveConditionView<LiftedTag> element, GroundingContext<Builder, Re
     for (const auto literal : element.template literals<FluentTag>())
     {
         if (literal.polarity())
-            conj_cond->positive_facts.emplace_back() = ground(literal.atom(), context, fdr);
+            conj_cond->positive_facts.push_back(ground(literal.atom(), context, fdr));
         else
-            conj_cond->negative_facts.emplace_back() = ground(literal.atom(), context, fdr);
+            conj_cond->negative_facts.push_back(ground(literal.atom(), context, fdr));
     }
     for (const auto literal : element.template literals<DerivedTag>())
         conj_cond->derived_literals.push_back(ground(literal, context).first);
@@ -133,9 +133,9 @@ ground(ConjunctiveEffectView<LiftedTag> element, GroundingContext<Builder, Repos
     {
         const auto new_fact = ground(literal.atom(), context, fdr);
         if (literal.polarity())
-            conj_eff->add_facts.emplace_back() = new_fact;
+            conj_eff->add_facts.push_back(new_fact);
         else
-            conj_eff->del_facts.emplace_back() = new_fact;
+            conj_eff->del_facts.push_back(new_fact);
     }
     for (const auto numeric_effect : element.numeric_effects())
         conj_eff->numeric_effects.push_back(ground(numeric_effect, context).first);

@@ -272,7 +272,7 @@ struct SuccessorGenerator<GroundTag>::Impl
             out_state,
             [&](std::vector<std::uint32_t>& objects)
             {
-                const auto row = action.row();
+                const auto row = formalism::row_of(action);
                 return borrowed_action(row.relation(), row.template get<urd::index<formalism::Object>>(), objects);
             },
             *evaluator.monitors,
@@ -421,8 +421,8 @@ bool SuccessorGenerator<GroundTag>::for_each_applicable_action_binding(const Sou
     return m_impl->for_each_applicable_action(
         node,
         tree,
-        [&](const auto candidate) { return !filter.accept || filter.accept(candidate.row()); },
-        [&](const auto candidate) { return callback(candidate.row()); },
+        [&](const auto candidate) { return !filter.accept || filter.accept(formalism::row_of(candidate)); },
+        [&](const auto candidate) { return callback(formalism::row_of(candidate)); },
         [&] { return filter.stop && filter.stop(); });
 }
 
@@ -644,6 +644,7 @@ void ground_transition(Impl& impl,
 /// action_transition of the action or durative action `concrete` (V: its view).
 template<typename Impl, typename V, typename Make, typename Out>
 void concrete_action_transition(Impl& impl, const NodeBuilderView<GroundTag>& node, V concrete, Make make, Out& out)
+{
     auto& evaluator = impl.evaluator;
     const auto source_state = node.state().unpack();
     auto state_context = state_context_of(node, source_state);

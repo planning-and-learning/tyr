@@ -47,7 +47,7 @@ namespace tyr::planning
 {
 
 urd::flat_string create_applicability_name(formalism::ActionVariantView<LiftedTag> action)
-{ return urd::flat_string { std::string { "@" } + formalism::name_of(action).str() + std::string("_") + std::to_string(action.index().value) }; }
+{ return urd::flat_string { std::string { "@" } + action.name().str() + std::string("_") + std::to_string(action.index().value) }; }
 
 urd::flat_string create_triggered_name(formalism::ActionVariantView<LiftedTag> action, formalism::ConditionalEffectView<LiftedTag> cond_eff)
 { return urd::flat_string { create_applicability_name(action).str() + std::string("_") + std::to_string(cond_eff.index().value) }; }

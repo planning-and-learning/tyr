@@ -207,7 +207,7 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
 
         URD_ASSUME(remapped_fdr_fact.fact.has_value());  // Mapped facts are present.
 
-        fdr_conj_cond->positive_facts.emplace_back() = urd::make<formalism::FDRFact<formalism::FluentTag>>(remapped_fdr_fact.fact->variable(), remapped_fdr_fact.fact->value());
+        fdr_conj_cond->positive_facts.push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(remapped_fdr_fact.fact->variable(), remapped_fdr_fact.fact->value()));
     }
 
     for (const auto fact : element.facts<formalism::NegativeTag>())
@@ -222,7 +222,7 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
 
         URD_ASSUME(remapped_fdr_fact.fact.has_value());  // Mapped facts are present.
 
-        fdr_conj_cond->negative_facts.emplace_back() = urd::make<formalism::FDRFact<formalism::FluentTag>>(remapped_fdr_fact.fact->variable(), remapped_fdr_fact.fact->value());
+        fdr_conj_cond->negative_facts.push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(remapped_fdr_fact.fact->variable(), remapped_fdr_fact.fact->value()));
     }
 
     for (const auto numeric_constraint : element.numeric_constraints())
@@ -266,9 +266,9 @@ ground_pruned(formalism::ConjunctiveConditionView<LiftedTag> element,
             return std::nullopt;
 
         if (literal.polarity())
-            conj_cond->positive_facts.emplace_back() = urd::make<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable(), new_fact->value());
+            conj_cond->positive_facts.push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable(), new_fact->value()));
         else
-            conj_cond->negative_facts.emplace_back() = urd::make<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable(), new_fact->value());
+            conj_cond->negative_facts.push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable(), new_fact->value()));
     }
 
     for (const auto literal : element.template literals<formalism::DerivedTag>())
@@ -317,9 +317,9 @@ ground_pruned(formalism::ConjunctiveEffectView<LiftedTag> element,
             return std::nullopt;
 
         if (literal.polarity())
-            conj_eff->add_facts.emplace_back() = urd::make<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable(), new_fact->value());
+            conj_eff->add_facts.push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable(), new_fact->value()));
         else
-            conj_eff->del_facts.emplace_back() = urd::make<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable(), new_fact->value());
+            conj_eff->del_facts.push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable(), new_fact->value()));
     }
     for (const auto numeric_effect : element.numeric_effects())
         conj_eff->numeric_effects.push_back(ground(numeric_effect, context).first);
@@ -694,7 +694,7 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     /// --- Create FDR fluent facts
     for (const auto atom : task.atoms<formalism::FluentTag>())
         if (const auto fact = std::as_const(*fdr_context).fact(repository->view(urd::copy(atom, *repository, builder))))
-            ground_task->fluent_facts.emplace_back() = urd::make<formalism::FDRFact<formalism::FluentTag>>(fact->variable(), fact->value());
+            ground_task->fluent_facts.push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(fact->variable(), fact->value()));
 
     const auto static_state = StaticState(urd::resolve(static_atoms, *repository), urd::resolve(static_fterm_values, *repository));
 

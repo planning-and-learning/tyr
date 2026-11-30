@@ -20,6 +20,7 @@
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <concepts>
@@ -224,7 +225,7 @@ void expect_lmcut_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     const auto reach_landmark = std::ranges::find_if(bindings, [](const auto binding) { return binding.relation().name().str() == "reach-landmark"; });
     ASSERT_NE(reach_landmark, bindings.end());
     auto side = std::optional<tyr::formalism::AtomView<GroundTag, tyr::formalism::FluentTag>> {};
-    for (const auto conditional_effect : generator->ground_action(*reach_landmark).effects())
+    for (const auto conditional_effect : tyr::formalism::effects_of(generator->ground_action(*reach_landmark)))
         for (const auto fact : conditional_effect.effect().template facts<tyr::formalism::PositiveTag>())
             if (const auto atom = fact.atom(); atom && atom->predicate().name().str() == "side")
                 side = *atom;

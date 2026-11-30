@@ -13,6 +13,7 @@
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <boost/json.hpp>
@@ -173,7 +174,7 @@ void expect_builtin_set_goal_reconfigures_evaluator()
         std::ranges::find_if(successors,
                              [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "achieve"; });
     ASSERT_NE(achieve, successors.end());
-    heuristic->set_goal(context.successor_generator->ground_action(tyr::tests::label_binding(achieve->label())).condition());
+    heuristic->set_goal(tyr::formalism::condition_of(context.successor_generator->ground_action(tyr::tests::label_binding(achieve->label()))));
 
     EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 0);
 }
@@ -191,7 +192,7 @@ void expect_worker_snapshots_configured_goal()
                              [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "achieve"; });
     ASSERT_NE(achieve, successors.end());
 
-    heuristic->set_goal(context.successor_generator->ground_action(tyr::tests::label_binding(achieve->label())).condition());
+    heuristic->set_goal(tyr::formalism::condition_of(context.successor_generator->ground_action(tyr::tests::label_binding(achieve->label()))));
     auto worker = heuristic->make_worker(ygg::ExecutionContext::create(2));
 
     ASSERT_NE(worker.get(), heuristic.get());

@@ -541,8 +541,7 @@ fmt::format_context::iterator fmt::formatter<tf::ActionRowBuilderView>::format(c
 {
     // The relation in whatever form the binding holds it (interned, as a staged binding's is); its values as a stored
     // binding's are written (ygg::values_text).
-    const auto name = urd::visit_view(value.relation(),
-                                      [](const auto& action) { return std::visit([](auto concrete) { return std::string(concrete.name()); }, action.variant()); });
+    const auto name = urd::visit_view(value.relation(), [](const auto& action) { return std::string(action.name()); });
     if (value.values().empty())
         return fmt::format_to(context.out(), "({})", name);
     return fmt::format_to(context.out(), "({} {})", name, ygg::values_text(value));

@@ -171,6 +171,6 @@ using ygg::formalism::checkout;
 // Its reads, finds and inserts instantiated once, in src/formalism/repository*.cpp (brokkr's include rule I7): a file
 // that reads records through the repository completes none of its stores. Its builder's members need no declaration
 // here: their definitions (yggdrasil/formalism/builder_impl.hpp) are seen only by the sources that instantiate them.
-YGG_FORMALISM_REPOSITORY(extern, tyr::formalism::Repository, 99, 9)
+YGG_FORMALISM_REPOSITORY(extern, tyr::formalism::Repository, 123, 9)
 
 #endif

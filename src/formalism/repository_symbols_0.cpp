@@ -10,5 +10,5 @@
 #include <yggdrasil/formalism/repository_impl.hpp>
 #include <yggdrasil/formalism/repository_instantiations.hpp>
 
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 0, 21)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 0, 24)
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 0, 31)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 0, 33)

@@ -95,6 +95,14 @@ TEST(TyrSerialization, TaskTagsPreserveSerializationFields)
                                                         "fluent_variables",
                                                         "fluent_facts",
                                                         "ground_actions",
+                                                        "deterministic_ground_actions",
+                                                        "nondeterministic_ground_actions",
+                                                        "probabilistic_ground_actions",
+                                                        "general_ground_actions",
+                                                        "deterministic_ground_durative_actions",
+                                                        "nondeterministic_ground_durative_actions",
+                                                        "probabilistic_ground_durative_actions",
+                                                        "general_ground_durative_actions",
                                                         "ground_axioms" }));
     EXPECT_EQ(ygg::serialization::fields<tyr::formalism::PlanningTask<LiftedTag>>(), (urd::Store<urd::sequence<std::string>> { "task", "domain", "path" }));
     EXPECT_EQ(ygg::serialization::fields<tyr::formalism::PlanningTask<GroundTag>>(), (urd::Store<urd::sequence<std::string>> { "task", "domain", "path" }));

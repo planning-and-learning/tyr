@@ -5,4 +5,4 @@
 
 #include "pytyr/formalism/conversions.hpp"
 
-URD_PYTHON_CONVERSIONS(, tyr::formalism::Repository, tyr::python::FormalismKinds, 99)
+URD_PYTHON_CONVERSIONS(, tyr::formalism::Repository, tyr::python::FormalismKinds, 123)
