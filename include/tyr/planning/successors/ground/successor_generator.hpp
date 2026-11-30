@@ -4,13 +4,16 @@
 #ifndef TYR_PLANNING_SUCCESSORS_GROUND_SUCCESSOR_GENERATOR_HPP_
 #define TYR_PLANNING_SUCCESSORS_GROUND_SUCCESSOR_GENERATOR_HPP_
 
+#include "tyr/planning/successors/successor_buffers.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
-#include "tyr/planning/successors/symbolic.hpp"
+#include "tyr/planning/successors/symbolic_cases.hpp"
+#include "tyr/planning/successors/schedule_recorder.hpp"
+#include "tyr/planning/successors/symbolic_solver.hpp"
 #include "tyr/planning/successors/transition_label.hpp"
 
 #include <cstdint>
@@ -63,7 +66,7 @@ public:
     // The generator never interns: it enumerates applicable bindings borrowed, and writes successors into builders,
     // neither closed under the axioms nor registered (the environments generate; StateRepository::insert stores).
 
-    [[nodiscard]] formalism::ActionView<GroundTag> ground_action(formalism::ActionRowView binding) const;
+    [[nodiscard]] formalism::ActionVariantView<GroundTag> ground_action(formalism::ActionRowView binding) const;
 
     /// Calls `callback` with each applicable binding `filter` reports (ActionBindingFilter), borrowed: a lifted binding and
     /// its object row are valid only during the callback (a ground one is its ground action's row). Callbacks return true to
@@ -113,8 +116,6 @@ public:
     [[nodiscard]] SuccessorGeneratorPtr<GroundTag> make_worker(const ygg::ExecutionContextPtr& execution_context) const;
 
     [[nodiscard]] const TaskPtr<GroundTag>& task() const noexcept;
-    /// What its task asks of an environment (oneof, probabilistic effects, temporal), computed once.
-    [[nodiscard]] TaskFeatures features() const noexcept;
 
     /// Whether the transition that gave a successor of any environment can happen, its states closed under the axioms
     /// (std::logic_error otherwise, where it tracks that: a deterministic one): in a temporal task, whether every open
@@ -143,16 +144,16 @@ public:
     /// bits past these are 0.
     [[nodiscard]] std::size_t case_decisions() const noexcept;
 
-    /// A delta whose buffers a deterministic enumeration reuses across calls (for_each_successor).
-    [[nodiscard]] StateDelta& scratch_delta() noexcept;
 
     /// The pool an enumeration of a transition's cases draws its buffers from (for_each_successor): the label's branch
     /// first, then the cases left to try.
     [[nodiscard]] urd::Store<urd::slots<std::vector<std::vector<std::uint8_t>>>>& case_buffers() noexcept;
 
+    /// The buffers its worker draws while it writes successors (a successor's changes, a binding's objects).
+    [[nodiscard]] SuccessorBuffers& buffers() noexcept;
+
 private:
     std::unique_ptr<Impl> m_impl;
-    StateDelta m_scratch_delta;
     urd::Store<urd::slots<std::vector<std::vector<std::uint8_t>>>> m_case_buffers;
 };
 

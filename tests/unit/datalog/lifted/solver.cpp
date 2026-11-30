@@ -103,7 +103,7 @@ TEST(TyrDatalogLiftedBottomUpTest, PreparedBindingSurvivesNestedGrounding)
     auto indices = urd::flat_vector<urd::index<tyr::formalism::Object>> { objects[0].index() };
     auto context = tyr::formalism::GroundingContext { builder, *fixture.repository, indices };
     auto prepared = tyr::formalism::checkout<ygg::Row<tyr::formalism::Predicate<tyr::formalism::FluentTag>>>(builder);
-    urd::store(prepared->relation, atom.predicate());
+    prepared->relation = atom.predicate();
     tyr::formalism::ground(atom.terms(), context, prepared->values);
 
     indices[0] = objects[1].index();

@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
+#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/planning/environments/deterministic/plans/plans.hpp"
 
 #include "../../../metric.hpp"
@@ -19,8 +20,10 @@
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/ground/successor_generator.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
-#include "tyr/planning/successors/symbolic.hpp"
+#include "tyr/planning/successors/symbolic_scope.hpp"
+#include "tyr/planning/successors/schedule_recorder.hpp"
 #include "tyr/planning/tasks/task.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <cstddef>
 #include <optional>
@@ -77,7 +80,7 @@ PlanBuilder<DeterministicTag, Kind>
 replay_plan(Environment<DeterministicTag, Kind>& environment, const urd::data<Node<Kind>>& initial, std::span<const formalism::ActionRowView> actions)
 {
     auto& states = *environment.state_repository();
-    const auto temporal = environment.successor_generator()->features().temporal;
+    const auto temporal = formalism::is_temporal(states.task()->task());
     return replay(environment,
                   initial,
                   actions.size(),
@@ -85,7 +88,7 @@ replay_plan(Environment<DeterministicTag, Kind>& environment, const urd::data<No
                   {
                       const auto action = actions[step];
                       auto transition = urd::data<Transition> {};
-                      transition.kind = temporal && action.relation().temporal_part().has_value() ? TransitionKind::START : TransitionKind::APPLY;
+                      transition.kind = temporal && formalism::is_durative(action.relation()) ? TransitionKind::START : TransitionKind::APPLY;
                       transition.binding = action.index();
                       return states.insert(transition).first.index();
                   });
@@ -110,7 +113,7 @@ template<TaskKind Kind>
 void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder<DeterministicTag, Kind>& plan)
 {
     auto& generator = *environment.successor_generator();
-    if (!generator.features().temporal)
+    if (!formalism::is_temporal(generator.task()->task()))
         return;
     auto& states = *environment.state_repository();
     auto& axioms = *environment.axiom_evaluator();

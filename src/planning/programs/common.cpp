@@ -19,6 +19,7 @@
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
@@ -33,6 +34,7 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -44,14 +46,14 @@
 namespace tyr::planning
 {
 
-urd::flat_string create_applicability_name(formalism::ActionView<LiftedTag> action)
-{ return urd::flat_string { std::string { "@" } + action.name().str() + std::string("_") + std::to_string(action.index().value) }; }
+urd::flat_string create_applicability_name(formalism::ActionVariantView<LiftedTag> action)
+{ return urd::flat_string { std::string { "@" } + formalism::name_of(action).str() + std::string("_") + std::to_string(action.index().value) }; }
 
-urd::flat_string create_triggered_name(formalism::ActionView<LiftedTag> action, formalism::ConditionalEffectView<LiftedTag> cond_eff)
+urd::flat_string create_triggered_name(formalism::ActionVariantView<LiftedTag> action, formalism::ConditionalEffectView<LiftedTag> cond_eff)
 { return urd::flat_string { create_applicability_name(action).str() + std::string("_") + std::to_string(cond_eff.index().value) }; }
 
 std::pair<formalism::PredicateView<formalism::DerivedTag>, bool>
-create_applicability_predicate(formalism::ActionView<LiftedTag> action, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
+create_applicability_predicate(formalism::ActionVariantView<LiftedTag> action, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
     auto predicate = formalism::checkout<formalism::Predicate<formalism::DerivedTag>>(context.builder());
 
@@ -62,7 +64,7 @@ create_applicability_predicate(formalism::ActionView<LiftedTag> action, formalis
 }
 
 std::pair<formalism::AtomView<LiftedTag, formalism::DerivedTag>, bool>
-create_applicability_atom(formalism::ActionView<LiftedTag> action, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
+create_applicability_atom(formalism::ActionVariantView<LiftedTag> action, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
     auto atom = formalism::checkout<formalism::Atom<LiftedTag, formalism::DerivedTag>>(context.builder());
 
@@ -70,12 +72,12 @@ create_applicability_atom(formalism::ActionView<LiftedTag> action, formalism::Gr
 
     // Its terms are the action's variables, in order: they are its parameters.
     auto parameters = formalism::checkout<formalism::Parameters>(context.builder());
-    for (const auto variable : action.condition().variables())
-        urd::append(parameters->variables, variable);
-    urd::store(atom->parameters, context.destination().insert(*parameters, context.builder()).first);
-    urd::store(atom->predicate, applicability_predicate);
+    for (const auto variable : formalism::condition_of(action).variables())
+        parameters->variables.push_back(variable);
+    atom->parameters = context.destination().insert(*parameters, context.builder()).first;
+    atom->predicate = applicability_predicate;
     for (ygg::uint_t i = 0; i < applicability_predicate.arity(); ++i)
-        urd::build_member(atom->terms.emplace_back(), formalism::Term(formalism::ParameterIndex(i)), context.destination());
+        atom->terms.emplace_back() = formalism::Term(formalism::ParameterIndex(i));
 
     return context.destination().insert(*atom, context.builder());
 }
@@ -101,11 +103,11 @@ create_applicability_atom(formalism::AxiomView<LiftedTag> axiom, formalism::Grou
     // Its terms are the axiom's variables, in order: they are its parameters.
     auto parameters = formalism::checkout<formalism::Parameters>(context.builder());
     for (const auto variable : axiom.body().variables())
-        urd::append(parameters->variables, variable);
-    urd::store(atom->parameters, context.destination().insert(*parameters, context.builder()).first);
-    urd::store(atom->predicate, applicability_predicate);
+        parameters->variables.push_back(variable);
+    atom->parameters = context.destination().insert(*parameters, context.builder()).first;
+    atom->predicate = applicability_predicate;
     for (ygg::uint_t i = 0; i < applicability_predicate.arity(); ++i)
-        urd::build_member(atom->terms.emplace_back(), formalism::Term(formalism::ParameterIndex(i)), context.destination());
+        atom->terms.emplace_back() = formalism::Term(formalism::ParameterIndex(i));
 
     return context.destination().insert(*atom, context.builder());
 }
@@ -128,7 +130,7 @@ void append_dense(List& list, const Range& records)
     for (const auto record : records)
     {
         assert(record.index().value == list.size());
-        urd::append(list, record);
+        list.push_back(record);
     }
 }
 }
@@ -153,7 +155,7 @@ create_fact_literal(formalism::FDRFactView<formalism::FluentTag> fact,
 
     auto literal = formalism::checkout<formalism::Literal<GroundTag, formalism::FluentTag>>(context.builder());
     literal->polarity = polarity;
-    urd::store(literal->atom, *atom);
+    literal->atom = *atom;
     return context.destination().insert(*literal, context.builder()).first;
 }
 
@@ -172,19 +174,19 @@ void translate_task_symbols(formalism::TaskView<Kind> task, urd::builder<formali
     append_dense(program.objects, task.objects());
 
     for (const auto atom : task.template atoms<formalism::StaticTag>())
-        urd::append(program.static_atoms, atom);
+        program.static_atoms.push_back(atom);
     for (const auto atom : task.template atoms<formalism::FluentTag>())
-        urd::append(program.fluent_atoms, atom);
+        program.fluent_atoms.push_back(atom);
     // An atom a timed initial literal adds becomes true at its time, whatever the plan does: reachable as an initial one.
     for (const auto timed_literal : task.timed_literals())
         if (timed_literal.literal().polarity())
-            urd::append(program.fluent_atoms, timed_literal.literal().atom());
+            program.fluent_atoms.push_back(timed_literal.literal().atom());
 
     // Likewise an atom an outcome of a probabilistic initial effect adds (PPDDL): true in some initial state.
     for (const auto outcome : task.initial_outcomes())
         for (const auto literal : outcome.literals())
             if (literal.polarity())
-                urd::append(program.fluent_atoms, literal.atom());
+                program.fluent_atoms.push_back(literal.atom());
 
     // A function the domain does not declare (PPDDL's (reward), which a task's :rewards provides) only its metric reads.
     const auto declared = [&]<formalism::FactKind F>(formalism::FunctionTermValueView<GroundTag, F> value)
@@ -194,16 +196,16 @@ void translate_task_symbols(formalism::TaskView<Kind> task, urd::builder<formali
     };
     for (const auto fterm_value : task.template fterm_values<formalism::StaticTag>())
         if (declared(fterm_value))
-            urd::append(program.static_fterm_values, fterm_value);
+            program.static_fterm_values.push_back(fterm_value);
     for (const auto fterm_value : task.template fterm_values<formalism::FluentTag>())
         if (declared(fterm_value))
-            urd::append(program.fluent_fterm_values, fterm_value);
+            program.fluent_fterm_values.push_back(fterm_value);
     // A value only an initial outcome gives a function term: defined in some initial state.
     for (const auto outcome : task.initial_outcomes())
         for (const auto fterm_value : outcome.fterm_values())
             if (std::ranges::none_of(task.template fterm_values<formalism::FluentTag>(),
                                      [&](const auto value) { return value.fterm().index() == fterm_value.fterm().index(); }))
-                urd::append(program.fluent_fterm_values, fterm_value);
+                program.fluent_fterm_values.push_back(fterm_value);
 }
 
 template void translate_task_symbols(formalism::TaskView<LiftedTag> task, urd::builder<formalism::Program<LiftedTag>, formalism::Repository>& program);

@@ -7,6 +7,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 
+#include <boost/mp11/bind.hpp>
 #include <boost/mp11/algorithm.hpp>
 #include <memory>
 #include <urd/repr/sequences/sequence.hpp>
@@ -45,21 +46,25 @@ struct FDRAxiom
  *
  * Include repository.hpp before constructing, storing, or accessing views.
  */
+/// An action of environment E, and an action of any (the interned variant: ActionVariantView).
+template<TaskKind T, EnvironmentTag E>
+using ActionView = urd::index_view<Action<T, E>, Repository>;
 template<TaskKind T>
-using ActionView = urd::index_view<Action<T>, Repository>;
+using ActionVariantView = urd::index_view<ActionVariant<T>, Repository>;
 template<TaskKind T>
-using ActionViewList = urd::Store<urd::sequence<ActionView<T>>>;
+using ActionVariantViewList = urd::Store<urd::sequence<ActionVariantView<T>>>;
 
 template<TaskKind T>
 using AxiomView = urd::index_view<Axiom<T>, Repository>;
 template<TaskKind T>
 using AxiomViewList = urd::Store<urd::sequence<AxiomView<T>>>;
 
-using ActionRowView = ygg::RowView<Action<LiftedTag>, Repository>;
-using ActionRowBuilderView = urd::borrowed_view<ygg::Row<Action<LiftedTag>>, Repository, urd::builder<ygg::Row<Action<LiftedTag>>, Repository>>;
+using ActionRowView = ygg::RowView<ActionVariant<LiftedTag>, Repository>;
+using ActionRowBuilderView =
+    urd::borrowed_view<ygg::Row<ActionVariant<LiftedTag>>, Repository, urd::builder<ygg::Row<ActionVariant<LiftedTag>>, Repository>>;
 /// A view of an action binding: an interned row (ActionRowView) or a row being built (ActionRowBuilderView).
 template<typename T>
-concept ActionRowViewConcept = ygg::RowViewConcept<T, Action<LiftedTag>>;
+concept ActionRowViewConcept = ygg::RowViewConcept<T, ActionVariant<LiftedTag>>;
 using AxiomRowView = ygg::RowView<Axiom<LiftedTag>, Repository>;
 
 template<TaskKind T>
@@ -72,14 +77,23 @@ using ConditionalEffectViewList = urd::Store<urd::sequence<urd::index_view<Condi
 template<TaskKind T>
 using ConjunctiveEffectView = urd::index_view<ConjunctiveEffect<T>, Repository>;
 
-template<TaskKind T>
-using OutcomeView = urd::index_view<Outcome<T>, Repository>;
+template<TaskKind T, NatureEnvironment E>
+using OutcomeView = urd::index_view<Outcome<T, E>, Repository>;
 
-template<TaskKind T>
-using ChoiceEffectView = urd::index_view<ChoiceEffect<T>, Repository>;
+template<TaskKind T, OneOfEnvironment E>
+using OneOfEffectView = urd::index_view<OneOfEffect<T, E>, Repository>;
 
+template<TaskKind T, ChanceEnvironment E>
+using ProbabilisticEffectView = urd::index_view<ProbabilisticEffect<T, E>, Repository>;
+
+template<TaskKind T, EnvironmentTag E>
+using DurativeActionView = urd::index_view<DurativeAction<T, E>, Repository>;
+
+/// A view of what an ActionVariant holds: one of the views of an action or a durative action of any environment.
 template<TaskKind T>
-using TemporalPartView = urd::index_view<TemporalPart<T>, Repository>;
+using ActionViewVariant = boost::mp11::mp_apply<
+    std::variant,
+    boost::mp11::mp_transform_q<boost::mp11::mp_bind_back<urd::index_view, Repository>, boost::mp11::mp_append<ActionTypes<T>, DurativeActionTypes<T>>>>;
 
 using TimedLiteralView = urd::index_view<TimedLiteral, Repository>;
 

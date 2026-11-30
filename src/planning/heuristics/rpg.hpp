@@ -29,6 +29,7 @@
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
@@ -38,6 +39,7 @@
 #include "tyr/formalism/planning/fdr_variable_view.hpp"
 #include "tyr/formalism/planning/invariant_view.hpp"
 #include "tyr/formalism/planning/metric_view.hpp"
+#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -46,7 +48,9 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/programs/rpg.hpp"
 #include "tyr/planning/states/state_view.hpp"
+#include "tyr/planning/tasks/task.hpp"
 #include "tyr/planning/tasks/task_utils.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <boost/mp11.hpp>
 #include <concepts>
@@ -54,6 +58,9 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
 #include <type_traits>
 #include <urd/repr/maps/unordered_flat_map.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
@@ -81,7 +88,7 @@ struct RPGDefinition
 template<TaskKind Kind>
 struct RPGPolicy;
 
-inline formalism::ActionRowView to_action_binding(formalism::ActionView<GroundTag> action) noexcept { return action.row(); }
+inline formalism::ActionRowView to_action_binding(formalism::ActionVariantView<GroundTag> action) noexcept { return formalism::row_of(action); }
 
 inline formalism::ActionRowView to_action_binding(formalism::ActionRowView action) noexcept { return action; }
 
@@ -106,9 +113,9 @@ void materialize_goal(RPGDefinition<Kind>& definition, Workspace& workspace, for
 
         auto literal = formalism::checkout<formalism::Literal<GroundTag, formalism::FluentTag>>(grounding_context.builder());
         // The goal's atom, the task's: the program is a layer over the task's repository.
-        urd::store(literal->atom, *atom);
+        literal->atom = *atom;
         literal->polarity = true;
-        urd::append(condition->fluent_literals, grounding_context.destination().insert(*literal, grounding_context.builder()).first);
+        condition->fluent_literals.push_back(grounding_context.destination().insert(*literal, grounding_context.builder()).first);
     }
 
     workspace.tp.set_goals(grounding_context.destination().insert(*condition, grounding_context.builder()).first);

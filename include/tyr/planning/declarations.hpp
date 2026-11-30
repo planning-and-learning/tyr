@@ -154,83 +154,16 @@ constexpr std::string_view to_string(TransitionKind kind)
     throw std::logic_error("to_string(TransitionKind): unknown kind");
 }
 
-/// The environments a successor function works in: what a transition leads to, as tyr lists it. A function names its
-/// environment as its first template argument (successor<DeterministicTag>(...)); the generator is the same in
-/// all of them.
-/// Nothing: a transition has one successor state.
-struct DeterministicTag
-{
-};
-
-/// A transition has several outcomes, all listed, without probabilities (oneof).
-struct NondeterministicTag
-{
-};
-
-/// All of a transition's outcomes listed, each with its probability (probabilistic).
-struct ProbabilisticTag
-{
-};
-
-/// The general case, which the others specialize: all of a transition's distributions over outcomes listed, each with all
-/// its outcomes and their probabilities (oneof and probabilistic effects, in any nesting).
-struct GeneralTag
-{
-};
-
-template<typename E>
-concept EnvironmentTag =
-    std::same_as<E, DeterministicTag> || std::same_as<E, NondeterministicTag> || std::same_as<E, ProbabilisticTag> || std::same_as<E, GeneralTag>;
-
 /// An environment: what a transition leads to, as tyr lists it, and the generation of a node's successors there over the
 /// three services (successor generator, state repository, axiom evaluator): tyr/planning/environments/deterministic/
 /// environment.hpp, and for the environments where nature acts tyr/planning/environments/successors/environment.hpp.
 template<typename E, TaskKind Kind>
 class Environment;
 
-/// The environments in which nature acts: a transition has outcomes (every one but the deterministic).
-template<typename E>
-concept NatureEnvironment = std::same_as<E, NondeterministicTag> || std::same_as<E, ProbabilisticTag> || std::same_as<E, GeneralTag>;
-
-/// The environments whose outcomes carry their probabilities.
-template<typename E>
-concept ChanceEnvironment = std::same_as<E, ProbabilisticTag> || std::same_as<E, GeneralTag>;
-
 /// The environments that list a transition's outcomes directly: a successor is its label and its outcomes (the general
 /// one has distributions of them in between).
 template<typename E>
 concept OutcomeEnvironment = std::same_as<E, NondeterministicTag> || std::same_as<E, ProbabilisticTag>;
-
-/// What a task's actions ask of an environment: whether some action has a oneof, some a probabilistic effect, and whether
-/// the task is temporal (a durative action or a timed initial literal). A successor generator computes them once
-/// (features()); an algorithm checks them when it is set up (require).
-struct TaskFeatures
-{
-    bool oneof = false;
-    bool probabilistic = false;
-    bool temporal = false;
-    /// Whether an expression of its durative actions reads ?duration: then values may depend on durations not fixed yet.
-    bool durations = false;
-    /// Whether it has formulas over the state trajectory or precondition preferences (PDDL 3): its states' monitors are
-    /// stepped, and a successor whose hard formulas can no longer hold is a dead end (SuccessorGenerator::applicable).
-    bool constraints = false;
-};
-
-/// Whether environment E gives a task of these features its exact successors: the deterministic one where a transition
-/// has one outcome, the nondeterministic one where no outcome has a probability, the probabilistic one where outcomes
-/// lie in one distribution.
-template<EnvironmentTag E>
-constexpr bool supports(TaskFeatures features) noexcept
-{
-    if constexpr (std::same_as<E, DeterministicTag>)
-        return !features.oneof && !features.probabilistic;
-    else if constexpr (std::same_as<E, NondeterministicTag>)
-        return !features.probabilistic;
-    else if constexpr (std::same_as<E, ProbabilisticTag>)
-        return !features.oneof;
-    else
-        return true;
-}
 
 /// The tag of a plan in environment E: what solves a task there. A deterministic plan is a start node and the labeled
 /// nodes that follow it, a record of its state repository; its record holds their keys (plan_data.hpp), its builder them

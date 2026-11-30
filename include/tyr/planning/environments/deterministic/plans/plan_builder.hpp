@@ -20,9 +20,9 @@ namespace urd
 /// (interned, or built: the functions that make plans make them built, builders of the repository's pool, their states
 /// unpacked, registered or not, their labels interned); and, of a temporal plan, its schedule (schedule_plan: plan_data.hpp).
 template<::tyr::TaskKind Kind, typename C>
-struct builder<::tyr::planning::Plan<::tyr::planning::DeterministicTag, Kind>, C>
+struct builder<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, C>
 {
-    urd::key<::tyr::planning::Plan<::tyr::planning::DeterministicTag, Kind>> index;
+    urd::key<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>> index;
     urd::built_t<urd::index<::tyr::planning::Node<Kind>>, C> start_node;
     urd::built_t<urd::flat_vector<urd::index<::tyr::planning::LabeledNode<Kind>>>, C> labeled_succ_nodes;
     urd::built_t<urd::flat_vector<ygg::float_t>, C> times;

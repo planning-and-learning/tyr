@@ -74,7 +74,7 @@ planning::NodeBuilder<Kind> registered_successor(planning::SuccessorGenerator<Ki
                                                  planning::StateDelta& delta)
 {
     // The caller's delta lends its buffers to the successor for the steps.
-    auto successor = planning::SuccessorBuilder<planning::DeterministicTag, Kind> {};
+    auto successor = planning::SuccessorBuilder<tyr::DeterministicTag, Kind> {};
     std::swap(successor.delta, delta);
     successor.state = repository.state_builder();
     successor.state_repository = &repository;
@@ -125,7 +125,7 @@ void labeled_successors(planning::SuccessorGenerator<Kind>& generator,
                                                  {
                                                      const auto binding = interned_binding<Kind>(generator, borrowed);
                                                      auto& labeled = out_successors.emplace_back();
-                                                     urd::store(labeled.label, transition_of(repository, binding));
+                                                     labeled.label = transition_of(repository, binding);
                                                      urd::builder_of(labeled.node, repository.builders()) =
                                                          registered_successor(generator, node, binding, repository, axiom_evaluator, delta);
                                                      return true;

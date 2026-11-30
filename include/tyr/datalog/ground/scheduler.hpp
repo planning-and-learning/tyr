@@ -27,6 +27,7 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <vector>
+#include <yggdrasil/core/buffers.hpp>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/core/family.hpp>
 
@@ -60,19 +61,9 @@ Cost support_start()
         return static_cast<Cost>(0);
 }
 
-struct GroundSchedulerScratch
-{
-    PredicateHeadUpdateFamily<GroundTag> predicate_updates;
-    StagedPredicateAnnotation<GroundTag> delta_annotations;
-
-    void clear_updates() noexcept
-    {
-        predicate_updates.clear();
-        delta_annotations.clear();
-    }
-
-    void clear() noexcept { clear_updates(); }
-};
+/// The buffers a ground scheduler's rule firing draws (ygg::Buffers): the head updates of a firing and their staged
+/// annotations.
+using GroundSchedulerBuffers = ygg::Buffers<PredicateHeadUpdateFamily<GroundTag>, StagedPredicateAnnotation<GroundTag>>;
 
 template<>
 class Scheduler<GroundTag>
@@ -125,7 +116,6 @@ public:
     void reset(Cost start)
     {
         m_statistics = {};
-        m_scratch.clear();
         for (ygg::uint_t rule_index = 0; rule_index < m_conditions.size(); ++rule_index)
         {
             m_states[rule_index].unsatisfied_count = m_conditions[rule_index];
@@ -191,9 +181,7 @@ public:
 
     [[nodiscard]] const GroundQueueStatistics& statistics() const noexcept { return m_statistics; }
 
-    GroundSchedulerScratch& scratch() noexcept { return m_scratch; }
-
-    [[nodiscard]] const GroundSchedulerScratch& scratch() const noexcept { return m_scratch; }
+    GroundSchedulerBuffers& buffers() noexcept { return m_buffers; }
 
 private:
     template<formalism::FactKind F, AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
@@ -225,7 +213,7 @@ private:
     /// The rules whose conditions all hold and that have not fired yet.
     RuleIndices m_ready;
     GroundQueueStatistics m_statistics;
-    GroundSchedulerScratch m_scratch;
+    GroundSchedulerBuffers m_buffers;
 };
 
 }

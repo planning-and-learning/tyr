@@ -8,7 +8,7 @@
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/monitor_program.hpp"
-#include "tyr/planning/successors/symbolic.hpp"
+#include "tyr/planning/successors/symbolic_scope.hpp"
 #include "tyr/planning/tasks/task.hpp"
 
 #include <urd/elements/view.hpp>

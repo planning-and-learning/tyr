@@ -54,7 +54,7 @@ def _rows(value: object) -> list[Row]:
 
 
 def test_default_fields_need_no_live_entity() -> None:
-    assert list(formalism.RowActionLifted.Fields.__members__) == ["relation", "values"]
+    assert list(formalism.RowActionVariantLifted.Fields.__members__) == ["relation", "values"]
     assert list(formalism.AtomLiftedFluent.Fields.__members__) == ["parameters", "predicate", "terms"]
     assert list(formalism.AtomGroundFluent.Fields.__members__) == ["row"]
     assert formalism.Object.Fields.name.name == "name"
@@ -126,8 +126,8 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     dictionaries.register_table(node_type, "nodes", "v")
     module = ground if backend == "ground" else lifted
     dictionaries.register_table(module.Transition, "transitions", "t")
-    dictionaries.register_table(formalism.RowActionLifted, "actions", "a")
-    dictionaries.register_table(formalism.ActionLifted, "action_schemas", "A", fields=["name"])
+    dictionaries.register_table(formalism.RowActionVariantLifted, "actions", "a")
+    dictionaries.register_table(formalism.ActionVariantLifted, "action_schemas", "A", fields=["name"])
     # A state is serialized by its fields, the references to its storages, each in a table of its own.
     dictionaries.register_table(module.FactStorageBuilderView, "fact_storages", "F")
     dictionaries.register_table(module.AtomStorageBuilderView, "atom_storages", "p")
@@ -147,10 +147,10 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     # A plan's label is its transition: its kind, its action binding (a row) and the open action it ends.
     assert dictionaries.serialize(label) == "t0"
     assert dictionaries.table(module.Transition) == [{"kind": "apply", "binding": "a0", "open": 0, "branch": []}]
-    assert dictionaries.table(formalism.RowActionLifted) == [{"relation": "A0", "values": []}]
-    assert dictionaries.table(formalism.ActionLifted) == [{"name": "finish"}]
-    assert list(formalism.RowActionLifted.Fields.__members__) == list(
-        _rows(dictionaries.table(formalism.RowActionLifted))[0]
+    assert dictionaries.table(formalism.RowActionVariantLifted) == [{"relation": "A0", "values": []}]
+    assert dictionaries.table(formalism.ActionVariantLifted) == [{"name": "finish"}]
+    assert list(formalism.RowActionVariantLifted.Fields.__members__) == list(
+        _rows(dictionaries.table(formalism.RowActionVariantLifted))[0]
     )
     assert [row["state"] for row in _rows(dictionaries.table(node_type))] == ["s0", "s1"]
     assert dictionaries.serialize(start) == "v0"
@@ -249,7 +249,7 @@ def test_projected_binding_collects_only_selected_output_fields(fields: list[str
     (action,) = parser.domain().domain().actions()
     (item,) = task.task().objects()
     binding = task.repository().insert(formalism.RowActionLiftedData(action.index(), [item.index().value]))[0]
-    calls: list[formalism.RowActionLifted] = []
+    calls: list[formalism.RowActionVariantLifted] = []
     payload: dict[str, object] = {
         "scalars": [None, True, False, -(2**63), 2**63 - 1, 2**64 - 1, 1.25],
         "nested": [{"key\0é": "value\0雪"}, []],
@@ -258,7 +258,7 @@ def test_projected_binding_collects_only_selected_output_fields(fields: list[str
     # A row holds its objects' indices: the projection hands out the task's objects of them, serialized as references.
     objects = {obj.index().value: obj for obj in task.task().objects()}
 
-    def project(value: formalism.RowActionLifted) -> dict[str, object]:
+    def project(value: formalism.RowActionVariantLifted) -> dict[str, object]:
         calls.append(value)
         return {
             "name": value.relation().name(),
@@ -267,22 +267,22 @@ def test_projected_binding_collects_only_selected_output_fields(fields: list[str
         }
 
     dictionaries = Dictionaries()
-    dictionaries.register_table(formalism.RowActionLifted, "bindings", "b", fields=fields, project=project)
+    dictionaries.register_table(formalism.RowActionVariantLifted, "bindings", "b", fields=fields, project=project)
     dictionaries.register_table(formalism.Object, "objects", "o")
-    dictionaries.register_table(formalism.ActionLifted, "actions", "a")
+    dictionaries.register_table(formalism.ActionVariantLifted, "actions", "a")
     assert dictionaries.serialize(binding) == "b0"
     assert dictionaries.serialize(binding) == "b0"
     assert calls == [binding]
-    assert dictionaries.table(formalism.ActionLifted) == []
+    assert dictionaries.table(formalism.ActionVariantLifted) == []
     if fields is None:
         expected = [{"name": "finish", "objects": ["o0"], "details\0": payload}]
-        assert dictionaries.table(formalism.RowActionLifted) == expected
+        assert dictionaries.table(formalism.RowActionVariantLifted) == expected
         assert json.dumps(dictionaries.tables()["bindings"]["rows"], ensure_ascii=False) == json.dumps(
             expected, ensure_ascii=False
         )
         assert [row["name"] for row in _rows(dictionaries.table(formalism.Object))] == ["item"]
     else:
-        assert dictionaries.table(formalism.RowActionLifted) == [{"name": "finish"}]
+        assert dictionaries.table(formalism.RowActionVariantLifted) == [{"name": "finish"}]
         assert dictionaries.table(formalism.Object) == []
 
 

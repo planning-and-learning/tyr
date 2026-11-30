@@ -22,6 +22,7 @@
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
@@ -56,7 +57,7 @@ class RPGProgram
 {
 public:
     using Task = formalism::PlanningTask<Kind>;
-    using Action = std::conditional_t<std::same_as<Kind, GroundTag>, formalism::ActionView<GroundTag>, formalism::ActionView<LiftedTag>>;
+    using Action = std::conditional_t<std::same_as<Kind, GroundTag>, formalism::ActionVariantView<GroundTag>, formalism::ActionVariantView<LiftedTag>>;
     using Rule = urd::index<formalism::Rule<Kind>>;
     /// Rules are hash-consed, so actions with identical relaxed rules share one rule.
     using Actions = urd::Store<urd::sequence<Action>>;

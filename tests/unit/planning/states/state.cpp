@@ -358,7 +358,7 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
     auto labeled_state = registered.context().state_builder();
     labeled_state->assign(state);
     auto labeled_builder = tyr::planning::LabeledNodeBuilder<Kind> {};
-    urd::store(labeled_builder.label, tyr::tests::transition_of(repository, label));
+    labeled_builder.label = tyr::tests::transition_of(repository, label);
     urd::builder_of(labeled_builder.node, registered.context().builders()) =
         tyr::planning::NodeBuilder<Kind> { .index = {}, .state = std::move(labeled_state), .metric = 3, .total_cost = 3, .total_time = 0 };
     const auto labeled = tyr::planning::OwnedLabeledNodeBuilderView<Kind>(std::move(labeled_builder), &registered.context());
@@ -413,7 +413,7 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
             auto expected = urd::Store<urd::sequence<tyr::formalism::AtomView<GroundTag, F>>> {};
             for (const auto candidate : registered.template atoms<F>())
                 if (candidate.predicate() == atom.predicate())
-                    urd::append(expected, candidate);
+                    expected.push_back(candidate);
             // The temporary state and predicate wrappers expire before traversal.
             auto borrowed = urd::resolve(*owned, registered.context()).atoms(atom.predicate());
             auto indexed = registered.atoms(atom.predicate());
@@ -943,7 +943,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
     // nodes first), it holds their keys, read through the same repository.
     EXPECT_TRUE(plan.pack().start_node.is_none());
     const auto packed_plan = repository->insert(plan, repository->builders()).first;
-    static_assert(std::same_as<std::remove_cvref_t<decltype(packed_plan)>, tyr::planning::PlanView<tyr::planning::DeterministicTag, Kind>>);
+    static_assert(std::same_as<std::remove_cvref_t<decltype(packed_plan)>, tyr::planning::PlanView<tyr::DeterministicTag, Kind>>);
     EXPECT_EQ(packed_plan.length(), 2);
     EXPECT_EQ(packed_plan.cost(), raised.metric());
     EXPECT_EQ(packed_plan.start_node().state(), tyr::tests::built_state(initial).pack());

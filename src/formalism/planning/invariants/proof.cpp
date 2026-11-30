@@ -12,6 +12,7 @@
 #include "tyr/formalism/planning/invariant_builder.hpp"
 #include "tyr/formalism/unification/apply_substitution.hpp"
 #include "tyr/formalism/unification/substitution.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "utils.hpp"
 
 #include <algorithm>
@@ -114,7 +115,7 @@ struct EffectAtomRef
 };
 
 /// The atoms of the candidate's predicates that the action adds (or deletes: an overridden delete deletes nothing).
-std::vector<EffectAtomRef> collect_relevant_effect_atoms(ActionView<LiftedTag> op, const urd::builder<Invariant, Repository>& inv, bool polarity)
+std::vector<EffectAtomRef> collect_relevant_effect_atoms(ActionVariantView<LiftedTag> op, const urd::builder<Invariant, Repository>& inv, bool polarity)
 {
     auto result = std::vector<EffectAtomRef>();
 
@@ -135,7 +136,7 @@ std::vector<EffectAtomRef> collect_relevant_effect_atoms(ActionView<LiftedTag> o
     return result;
 }
 
-std::size_t max_num_effect_variables(ActionView<LiftedTag> op)
+std::size_t max_num_effect_variables(ActionVariantView<LiftedTag> op)
 {
     std::size_t result = 0;
     const auto visit_effect = [&](ConditionalEffectView<LiftedTag> effect) { result = std::max(result, static_cast<std::size_t>(effect.arity())); };
@@ -146,10 +147,10 @@ std::size_t max_num_effect_variables(ActionView<LiftedTag> op)
 /// What holds when the action applies and the add effect adds something new: the precondition, the add effect's condition
 /// and the added atom being false (Helmert 2009, Fig. 7: o'.precond ∧ e.cond ∧ ¬e.atom).
 Conjunction
-build_add_effect_produced(ActionView<LiftedTag> op, ConditionalEffectView<LiftedTag> add_effect, const urd::data<Atom<LiftedTag, FluentTag>>& add_atom)
+build_add_effect_produced(ActionVariantView<LiftedTag> op, ConditionalEffectView<LiftedTag> add_effect, const urd::data<Atom<LiftedTag, FluentTag>>& add_atom)
 {
     auto produced = Conjunction();
-    append_condition(produced, op.condition(), nullptr);
+    append_condition(produced, condition_of(op), nullptr);
     append_condition(produced, add_effect.condition(), nullptr);
     produced.fluent_literals.emplace_back(urd::clone(add_atom), false);
     return produced;
@@ -189,7 +190,7 @@ bool add_entailment(ConstraintSystem& system,
     return true;
 }
 
-ConstraintSystem make_param_system(ActionView<LiftedTag> op, ConditionalEffectView<LiftedTag> add_effect, const EqualityConjunction& add_cover)
+ConstraintSystem make_param_system(ActionVariantView<LiftedTag> op, ConditionalEffectView<LiftedTag> add_effect, const EqualityConjunction& add_cover)
 {
     ConstraintSystem param_system;
     const auto& representative = add_cover.representative();
@@ -270,7 +271,7 @@ bool is_overridden_delete(ConditionalEffectView<LiftedTag> effect, LiteralView<L
     return std::ranges::any_of(literals, [&](const auto other) { return other.polarity() && other.atom().index() == literal.atom().index(); });
 }
 
-bool is_operator_too_heavy(ActionView<LiftedTag> op, const urd::builder<Invariant, Repository>& inv)
+bool is_operator_too_heavy(ActionVariantView<LiftedTag> op, const urd::builder<Invariant, Repository>& inv)
 {
     const auto add_effects = collect_relevant_effect_atoms(op, inv, true);
     const std::size_t num_op_variables = op.arity();
@@ -310,7 +311,7 @@ bool is_operator_too_heavy(ActionView<LiftedTag> op, const urd::builder<Invarian
             ensure_cover(system, *rhs_pattern, rhs_atom, inv);
 
             auto conjunction = Conjunction();
-            append_condition(conjunction, op.condition(), nullptr);
+            append_condition(conjunction, condition_of(op), nullptr);
             append_condition(conjunction, eff1.effect.condition(), &lhs_sigma);
             append_condition(conjunction, eff2.effect.condition(), &rhs_sigma);
             conjunction.fluent_literals.emplace_back(std::move(lhs_atom), false);
@@ -326,7 +327,7 @@ bool is_operator_too_heavy(ActionView<LiftedTag> op, const urd::builder<Invarian
     return false;
 }
 
-bool is_add_effect_unbalanced(ActionView<LiftedTag> op,
+bool is_add_effect_unbalanced(ActionVariantView<LiftedTag> op,
                               ConditionalEffectView<LiftedTag> add_effect,
                               OutcomePath path,
                               const urd::data<Atom<LiftedTag, FluentTag>>& add_atom,
@@ -377,7 +378,7 @@ bool is_add_effect_unbalanced(ActionView<LiftedTag> op,
     return true;
 }
 
-ProofResult prove_invariant(const urd::builder<Invariant, Repository>& inv, const std::vector<ActionView<LiftedTag>>& ops)
+ProofResult prove_invariant(const urd::builder<Invariant, Repository>& inv, const std::vector<ActionVariantView<LiftedTag>>& ops)
 {
     for (std::size_t op_index = 0; op_index < ops.size(); ++op_index)
     {

@@ -22,7 +22,7 @@ namespace tyr::planning::detail
 template<>
 struct RPGPolicy<GroundTag>
 {
-    using Action = formalism::ActionView<GroundTag>;
+    using Action = formalism::ActionVariantView<GroundTag>;
 
     template<typename Workspace>
     static std::optional<formalism::AtomView<GroundTag, formalism::FluentTag>>

@@ -288,7 +288,7 @@ template struct fmt::formatter<ygg::RowView<tf::Predicate<tf::DerivedTag>, tf::R
 template struct fmt::formatter<ygg::RowView<tf::Function<tf::StaticTag>, tf::Repository>>;
 template struct fmt::formatter<ygg::RowView<tf::Function<tf::FluentTag>, tf::Repository>>;
 template struct fmt::formatter<ygg::RowView<tf::Function<tf::AuxiliaryTag>, tf::Repository>>;
-template struct fmt::formatter<ygg::RowView<tf::Action<LiftedTag>, tf::Repository>>;
+template struct fmt::formatter<ygg::RowView<tf::ActionVariant<LiftedTag>, tf::Repository>>;
 template struct fmt::formatter<ygg::RowView<tf::Axiom<LiftedTag>, tf::Repository>>;
 template struct fmt::formatter<ygg::RowView<tyr::formalism::Rule<LiftedTag>, tf::Repository>>;
 

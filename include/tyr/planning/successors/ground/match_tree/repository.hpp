@@ -5,7 +5,9 @@
 #define TYR_PLANNING_SUCCESSORS_GROUND_MATCH_TREE_REPOSITORY_HPP_
 
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/planning/action_index.hpp"
+#include "tyr/formalism/planning/action_variant_builder.hpp"
+#include "tyr/formalism/planning/action_variant_data.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/successors/ground/match_tree/declarations.hpp"
 #include "tyr/planning/successors/ground/match_tree/nodes/atom_builder.hpp"
@@ -45,7 +47,7 @@ struct Builders : boost::mp11::mp_apply<ygg::formalism::Builders, RepositoryType
 /// The pools of a match tree's builders and scratch records, interned into its Repository.
 template<typename Tag>
 using BuilderOf = ygg::formalism::BasicBuilderStorage<Repository<Tag>, Builders<Tag>>;
-using GroundActionBuilder = BuilderOf<formalism::Action<GroundTag>>;
+using GroundActionBuilder = BuilderOf<formalism::ActionVariant<GroundTag>>;
 using GroundAxiomBuilder = BuilderOf<formalism::Axiom<GroundTag>>;
 
 using ygg::formalism::checkout;

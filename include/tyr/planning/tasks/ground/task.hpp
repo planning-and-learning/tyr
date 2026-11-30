@@ -14,9 +14,12 @@
 #include "tyr/planning/states/static_state.hpp"
 #include "tyr/planning/tasks/task.hpp"
 
+#include <cstdint>
+#include <unordered_map>
 #include <fmt/base.h>
 #include <memory>
 #include <optional>
+#include <variant>
 #include <type_traits>
 #include <yggdrasil/formatting/without_format_spec.hpp>
 
@@ -61,6 +64,7 @@ public:
 
     /// The ground function term (reward) of PPDDL, where it has an initial value: an outcome's reward is its change.
     [[nodiscard]] std::optional<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>> reward() const noexcept { return m_reward; }
+
 
 private:
     formalism::PlanningTask<GroundTag> m_task;

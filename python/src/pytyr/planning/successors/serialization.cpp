@@ -22,7 +22,7 @@ void bind_successor_serialization()
     using Repository = StateRepository<Kind>;
     ygg::python::bind_serialization(
         boost::mp11::mp_list<
-            urd::borrowed_view<ygg::Row<formalism::Action<LiftedTag>>, Repository, urd::builder<ygg::Row<formalism::Action<LiftedTag>>, Repository>>,
+            urd::borrowed_view<ygg::Row<formalism::ActionVariant<LiftedTag>>, Repository, urd::builder<ygg::Row<formalism::ActionVariant<LiftedTag>>, Repository>>,
             TransitionView<Kind>,
             urd::borrowed_view<Transition, Repository, urd::builder<Transition, Repository>>,
             urd::borrowed_view<Transition, Repository>> {});

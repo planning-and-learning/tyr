@@ -272,7 +272,7 @@ public:
 
     void on_end_search(tyr::planning::SearchStatus, const tyr::planning::Statistics&) override { ++num_search_ends; }
 
-    void on_solved(const tyr::planning::PlanBuilderView<tyr::planning::DeterministicTag, GroundTag>&) override {}
+    void on_solved(const tyr::planning::PlanBuilderView<tyr::DeterministicTag, GroundTag>&) override {}
 };
 
 class RecordingIwEventHandler : public tyr::planning::iw::EventHandler<GroundTag>

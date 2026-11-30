@@ -20,6 +20,7 @@
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_index.hpp"
 #include "tyr/formalism/planning/action_effects.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
@@ -35,6 +36,7 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <optional>
 #include <stdexcept>
@@ -70,7 +72,7 @@ void fill_delete_free_condition(formalism::ConjunctiveConditionView<GroundTag> c
 {
     for (const auto fact : condition.template facts<formalism::PositiveTag>())
         if (const auto literal = create_fact_literal(fact, true, context.grounding_context))
-            urd::append(result.fluent_literals, *literal);
+            result.fluent_literals.push_back(*literal);
 }
 
 formalism::RuleBodyView<GroundTag> create_delete_free_condition(formalism::ConjunctiveConditionView<GroundTag> condition, GroundProgramBuildContext& context)
@@ -100,13 +102,13 @@ create_ground_atom_rule(formalism::RuleBodyView<GroundTag> body,
                         ygg::float_t cost = 0)
 {
     auto rule = formalism::checkout<formalism::Rule<GroundTag>>(context.builder);
-    urd::store(rule->body, body);
-    urd::build_member(rule->fluent_heads, heads, context.grounding_context.destination());
+    rule->body = body;
+    rule->fluent_heads = heads;
     rule->cost = cost;
     return context.grounding_context.destination().insert(*rule, context.builder);
 }
 
-void translate_action_to_delete_free_rules(formalism::ActionView<GroundTag> action,
+void translate_action_to_delete_free_rules(formalism::ActionVariantView<GroundTag> action,
                                            urd::builder<formalism::Program<GroundTag>, formalism::Repository>& program,
                                            GroundProgramBuildContext& context,
                                            RPGProgram<GroundTag>::RuleToActionMapping& rule_to_action)
@@ -120,7 +122,7 @@ void translate_action_to_delete_free_rules(formalism::ActionView<GroundTag> acti
     {
         if (!seen.insert(cond_eff).second)
             return;
-        const auto body = create_delete_free_effect_condition(action.condition(), cond_eff.condition(), context);
+        const auto body = create_delete_free_effect_condition(formalism::condition_of(action), cond_eff.condition(), context);
 
         auto heads = urd::flat_vector<urd::index<formalism::Atom<GroundTag, formalism::FluentTag>>> {};
         for (const auto fact : cond_eff.effect().facts<formalism::PositiveTag>())
@@ -130,7 +132,7 @@ void translate_action_to_delete_free_rules(formalism::ActionView<GroundTag> acti
         {
             const auto [rule, inserted] = create_ground_atom_rule(body, heads, context, 1);
             if (inserted)
-                urd::append(program.rules, rule);
+                program.rules.push_back(rule);
             rule_to_action[rule.index()].push_back(action);
         }
     };
@@ -149,9 +151,9 @@ create_rpg_ground_program(formalism::TaskView<GroundTag> task, RPGProgram<Ground
         fluent_atoms.insert(atom);
     for (const auto fact : task.fluent_facts())
         if (const auto atom = fact.atom(); atom && fluent_atoms.insert(*atom).second)
-            urd::append(context.program->fluent_atoms, *atom);
+            context.program->fluent_atoms.push_back(*atom);
 
-    urd::store(context.program->goal, create_delete_free_condition(task.goal(), context));
+    context.program->goal = create_delete_free_condition(task.goal(), context);
 
     for (const auto action : task.ground_actions())
         translate_action_to_delete_free_rules(action, *context.program, context, mapping);

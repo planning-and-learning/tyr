@@ -171,7 +171,7 @@ void read_derived_atoms_from_fact_set(urd::builder<State<LiftedTag>, StateReposi
     for (const auto binding : derived_bindings)
     {
         auto atom = formalism::checkout<formalism::Atom<GroundTag, formalism::DerivedTag>>(workspace.planning_builder);
-        urd::store(atom->row, urd::copy(binding, repository, workspace.planning_builder));
+        atom->row = urd::copy(binding, repository, workspace.planning_builder);
         state.set(repository.insert(*atom, workspace.planning_builder).first);
     }
 }

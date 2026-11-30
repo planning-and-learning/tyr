@@ -30,6 +30,7 @@
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 #include "tyr/planning/tasks/lifted/task_grounder_decl.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <array>
@@ -73,7 +74,7 @@ void expect_schema_queries_match_filtered_successors()
     {
         auto count = size_t { 0 };
         for (const auto action : task->domain().domain().actions())
-            count += task->repository()->template size<ygg::Row<tyr::formalism::Action<tyr::LiftedTag>>>(action.index());
+            count += task->repository()->template size<ygg::Row<tyr::formalism::ActionVariant<tyr::LiftedTag>>>(action.index());
         return count;
     };
     auto execution_context = ygg::ExecutionContext::create(1);
@@ -105,10 +106,10 @@ void expect_schema_queries_match_filtered_successors()
                 urd::data<tyr::planning::Node<Kind>>(tyr::tests::built_state(registered_initial).pack().index(), registered_initial.metric()));
     }();
     const auto actions = task->task().domain().actions();
-    const auto offered_alias = std::ranges::find_if(actions, [](auto action) { return action.name().str() == "alias"; });
-    const auto offered_valid = std::ranges::find_if(actions, [](auto action) { return action.name().str() == "valid"; });
-    const auto offered_resize = std::ranges::find_if(actions, [](auto action) { return action.name().str() == "resize"; });
-    const auto offered_dormant = std::ranges::find_if(actions, [](auto action) { return action.name().str() == "dormant"; });
+    const auto offered_alias = std::ranges::find_if(actions, [](auto action) { return tyr::formalism::name_of(action).str() == "alias"; });
+    const auto offered_valid = std::ranges::find_if(actions, [](auto action) { return tyr::formalism::name_of(action).str() == "valid"; });
+    const auto offered_resize = std::ranges::find_if(actions, [](auto action) { return tyr::formalism::name_of(action).str() == "resize"; });
+    const auto offered_dormant = std::ranges::find_if(actions, [](auto action) { return tyr::formalism::name_of(action).str() == "dormant"; });
     ASSERT_NE(offered_alias, actions.end());
     ASSERT_NE(offered_valid, actions.end());
     ASSERT_NE(offered_resize, actions.end());
@@ -125,11 +126,11 @@ void expect_schema_queries_match_filtered_successors()
     using ObjectIndices = std::span<const urd::index<formalism::Object>>;
     // An offered binding: the record a caller fills, kept for the rest of the test so that it is read through a
     // repository as a borrowed binding.
-    auto offers = urd::Store<urd::sequence<urd::builder<ygg::Row<tyr::formalism::Action<LiftedTag>>, tyr::formalism::Repository>>, urd::stable_refs>();
+    auto offers = urd::Store<urd::sequence<urd::builder<ygg::Row<tyr::formalism::ActionVariant<LiftedTag>>, tyr::formalism::Repository>>, urd::stable_refs>();
     const auto offer = [&offers](auto action, ObjectIndices objects) -> const auto&
     {
         auto& data = offers.emplace_back();
-        urd::store(data.relation, action);
+        data.relation = action;
         for (const auto object : objects)
             data.values.push_back(object.value);
         return data;
@@ -304,7 +305,7 @@ void expect_schema_queries_match_filtered_successors()
     const auto same_successor = [&](const auto& lhs, const auto& rhs)
     { return tyr::tests::same_label(lhs.label(), rhs.label()) && same_node(lhs.node(), rhs.node()); };
     ASSERT_EQ(all_successors.size(), 4);
-    auto schemas = tyr::formalism::ActionViewList<LiftedTag> {};
+    auto schemas = tyr::formalism::ActionVariantViewList<LiftedTag> {};
     for (const auto& action_list : { task->domain().domain().actions(), task->task().domain().actions() })
         schemas.insert(schemas.end(), action_list.begin(), action_list.end());
 
@@ -312,7 +313,7 @@ void expect_schema_queries_match_filtered_successors()
     {
         for (const auto action : schemas)
         {
-            SCOPED_TRACE(action.name().str());
+            SCOPED_TRACE(tyr::formalism::name_of(action).str());
             auto expected_successors = std::vector<tyr::planning::LabeledNodeBuilderView<Kind>> {};
             auto expected_nodes = std::vector<tyr::planning::NodeBuilderView<Kind>> {};
             auto expected_bindings = urd::Store<urd::sequence<tyr::formalism::ActionRowView>> {};
@@ -324,7 +325,7 @@ void expect_schema_queries_match_filtered_successors()
                 }
             for (const auto binding : all_bindings)
                 if (binding.relation().index() == action.index())
-                    urd::append(expected_bindings, binding);
+                    expected_bindings.push_back(binding);
 
             EXPECT_TRUE(std::ranges::is_permutation(tyr::tests::get_labeled_successor_nodes(*generator,
                                                                                             initial_node,
@@ -392,7 +393,7 @@ void expect_schema_queries_match_filtered_successors()
                 { .action = action, .accept = {}, .stop = {} },
                 [&](auto binding)
                 {
-                    urd::append(callback_bindings, binding);
+                    callback_bindings.push_back(binding);
                     callback_successors.push_back(tyr::tests::get_labeled_successor_node(*generator, initial_node, binding, next_storage(), *axiom_evaluator));
                     return true;
                 }));
@@ -415,12 +416,12 @@ void expect_schema_queries_match_filtered_successors()
                 {
                     callback_successors.push_back(tyr::tests::get_labeled_successor_node(*generator, initial_node, binding, next_storage(), *axiom_evaluator));
                     const auto retained = tyr::tests::interned_binding<Kind>(*generator, binding);
-                    urd::append(callback_bindings, retained);
+                    callback_bindings.push_back(retained);
                     return true;
                 }));
             EXPECT_EQ(callback_bindings, bindings);
             EXPECT_TRUE(std::ranges::equal(callback_successors, successors, same_successor));
-            if (action.name() == "alias")
+            if (tyr::formalism::name_of(action) == "alias")
             {
                 EXPECT_GT(inspected, bindings.size());  // Aliased numeric effects are rejected after the predicate.
             }
@@ -488,7 +489,7 @@ void expect_schema_queries_match_filtered_successors()
                                                                      { .action = action, .accept = {}, .stop = {} },
                                                                      [&](auto binding)
                                                                      {
-                                                                         urd::append(callback_bindings, binding);
+                                                                         callback_bindings.push_back(binding);
                                                                          return false;
                                                                      }),
                       bindings.empty());
@@ -518,10 +519,10 @@ void expect_schema_queries_match_filtered_successors()
 
             if constexpr (std::same_as<Kind, GroundTag>)
             {
-                if (action.name().str() == "dormant")
+                if (tyr::formalism::name_of(action).str() == "dormant")
                 {
                     EXPECT_TRUE(std::ranges::none_of(task->task().ground_actions(),
-                                                     [&](const auto ground_action) { return ground_action.row().relation().index() == action.index(); }));
+                                                     [&](const auto ground_action) { return tyr::formalism::row_of(ground_action).relation().index() == action.index(); }));
                 }
             }
         }
@@ -534,7 +535,7 @@ void expect_schema_queries_match_filtered_successors()
             {
                 auto indices = urd::Store<urd::sequence<urd::index<formalism::Object>>> {};
                 for (const auto object : binding.template get<urd::index<formalism::Object>>())
-                    urd::append(indices, object);
+                    indices.push_back(object);
                 const auto objects = ObjectIndices(indices);
                 EXPECT_EQ(generator->check_action_binding(initial_node, object_repository.view(offer(binding.relation(), objects))),
                           tyr::planning::ActionBindingStatus::APPLICABLE);
@@ -607,7 +608,7 @@ void expect_schema_queries_match_filtered_successors()
             auto fresh_generator = tyr::planning::SuccessorGenerator<Kind>::create(fresh_task, execution_context);
             const auto node = tyr::tests::owned_initial_node(*fresh_repository, *fresh_axioms);
             const auto fresh_actions = fresh_task->domain().domain().actions();
-            const auto alias = std::ranges::find_if(fresh_actions, [](auto action) { return action.name().str() == "alias"; });
+            const auto alias = std::ranges::find_if(fresh_actions, [](auto action) { return tyr::formalism::name_of(action).str() == "alias"; });
             ASSERT_NE(alias, fresh_actions.end());
             ASSERT_EQ(count_action_bindings(fresh_task), 0);
             auto calls = size_t { 0 };
@@ -660,7 +661,7 @@ void expect_schema_queries_match_filtered_successors()
     }
 
     // Checking a preexisting rejected binding must not publish any additional tuple.
-    auto rejected_data = urd::data<ygg::Row<tyr::formalism::Action<LiftedTag>>> {};
+    auto rejected_data = urd::data<ygg::Row<tyr::formalism::ActionVariant<LiftedTag>>> {};
     rejected_data.relation = (*offered_alias).index();
     for (const auto index : aliased_indices)
         rejected_data.values.push_back(index.value);
@@ -691,15 +692,15 @@ void expect_schema_queries_match_filtered_successors()
                  std::invalid_argument);
     const auto bindings_before_foreign = count_action_bindings(task);
     const auto foreign_actions = foreign_task->task().domain().actions();
-    const auto foreign_alias = std::ranges::find_if(foreign_actions, [](auto action) { return action.name().str() == "alias"; });
+    const auto foreign_alias = std::ranges::find_if(foreign_actions, [](auto action) { return tyr::formalism::name_of(action).str() == "alias"; });
     ASSERT_NE(foreign_alias, foreign_actions.end());
-    auto foreign_data = urd::data<ygg::Row<tyr::formalism::Action<LiftedTag>>> {};
+    auto foreign_data = urd::data<ygg::Row<tyr::formalism::ActionVariant<LiftedTag>>> {};
     foreign_data.relation = (*foreign_alias).index();
     for (const auto index : distinct_indices)
         foreign_data.values.push_back(index.value);
     // The same binding borrowed (a builder's, as an enumeration hands it out).
-    auto foreign_built = urd::builder<ygg::Row<tyr::formalism::Action<LiftedTag>>, tyr::formalism::Repository> {};
-    urd::store(foreign_built.relation, *foreign_alias);
+    auto foreign_built = urd::builder<ygg::Row<tyr::formalism::ActionVariant<LiftedTag>>, tyr::formalism::Repository> {};
+    foreign_built.relation = *foreign_alias;
     for (const auto index : distinct_indices)
         foreign_built.values.push_back(index.value);
     EXPECT_THROW(source->check_action_binding(initial_node, foreign_task->repository()->view(foreign_built)), std::invalid_argument);
@@ -712,8 +713,8 @@ void expect_schema_queries_match_filtered_successors()
         const auto borrowed_foreign = foreign_task->repository()->view(foreign_built);
         EXPECT_THROW(source->validate_action_binding(borrowed_foreign), std::invalid_argument);
         EXPECT_THROW(tyr::tests::get_successor_node(*source, initial_node, borrowed_foreign, callback_storage, *axiom_evaluator), std::invalid_argument);
-        auto malformed = urd::builder<ygg::Row<tyr::formalism::Action<LiftedTag>>, tyr::formalism::Repository> {};
-        urd::store(malformed.relation, *offered_alias);
+        auto malformed = urd::builder<ygg::Row<tyr::formalism::ActionVariant<LiftedTag>>, tyr::formalism::Repository> {};
+        malformed.relation = *offered_alias;
         const auto borrowed_malformed = task->repository()->view(malformed);
         EXPECT_THROW(source->validate_action_binding(borrowed_malformed), std::invalid_argument);
         EXPECT_THROW(tyr::tests::get_successor_node(*source, initial_node, borrowed_malformed, callback_storage, *axiom_evaluator), std::invalid_argument);

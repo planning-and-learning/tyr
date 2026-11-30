@@ -43,7 +43,7 @@ struct RPGPolicy<LiftedTag>
         // Programs add no fluent predicates: the head's predicate is the task's.
         auto& repository = *definition.task->repository();
         auto atom = formalism::checkout<formalism::Atom<GroundTag, formalism::FluentTag>>(workspace.planning_builder);
-        urd::store(atom->row, urd::copy(head, repository, workspace.planning_builder));
+        atom->row = urd::copy(head, repository, workspace.planning_builder);
         return repository.insert(*atom, workspace.planning_builder).first;
     }
 

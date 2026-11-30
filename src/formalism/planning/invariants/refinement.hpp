@@ -20,7 +20,7 @@ namespace tyr::formalism::invariant
 /// in `storage`.
 std::vector<urd::builder<Invariant, Repository>> refine_candidate(const urd::builder<Invariant, Repository>& inv,
                                                                   const Threat& threat,
-                                                                  const std::vector<ActionView<LiftedTag>>& ops,
+                                                                  const std::vector<ActionVariantView<LiftedTag>>& ops,
                                                                   CandidateStorage& storage);
 
 /// One candidate per predicate and position of its counted variable (or none), each held in `storage`.

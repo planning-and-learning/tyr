@@ -44,7 +44,7 @@ Use a native type's ``Fields`` enum to inspect the ordered default column names 
 
    from pytyr import formalism
 
-   list(formalism.RowActionLifted.Fields.__members__)  # ["relation", "values"]
+   list(formalism.RowActionVariantLifted.Fields.__members__)  # ["relation", "values"]
 
 This describes the native declaration; registration's ``fields`` selection and ``project`` callback do not change it.
 
@@ -54,8 +54,8 @@ completion and selections checked against the registered native type:
 .. code:: python
 
    dictionaries.register_table(
-       formalism.RowActionLifted, "actions", "a",
-       fields=[formalism.RowActionLifted.Fields.values],
+       formalism.RowActionVariantLifted, "actions", "a",
+       fields=[formalism.RowActionVariantLifted.Fields.values],
    )
 
 ``fields=None`` keeps all declared fields; ``fields=[]`` creates empty rows. Selection happens before recursive
@@ -68,7 +68,7 @@ Pass ``project`` to define a complete row with your own column names and values:
 .. code:: python
 
    dictionaries.register_table(
-       formalism.RowActionLifted,
+       formalism.RowActionVariantLifted,
        "actions",
        "a",
        project=lambda binding: {

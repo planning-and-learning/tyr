@@ -41,7 +41,7 @@ void EffectAtomIndex::clear() noexcept
 }
 
 std::optional<std::pair<EffectAtomIndex::Atoms::const_iterator, EffectAtomIndex::Atoms::const_iterator>>
-EffectAtomIndex::atoms(formalism::ActionView<LiftedTag> action,
+EffectAtomIndex::atoms(formalism::ActionVariantView<LiftedTag> action,
                        formalism::ConditionalEffectView<LiftedTag> effect,
                        std::span<const urd::index<formalism::Object>> binding)
 {

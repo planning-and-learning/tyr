@@ -118,7 +118,7 @@ class GroundSuccessors:
         self,
         node: GroundNode,
         callback: Callable[[GroundLabeledNode], bool],
-        action: formalism.ActionLifted | None = None,
+        action: formalism.ActionVariantLifted | None = None,
     ) -> bool:
         """Visit node's successors labeled by their stored transitions until callback returns False."""
 
@@ -132,7 +132,7 @@ class GroundSuccessors:
         self,
         node: GroundNode,
         callback: Callable[[planning.ground.SharedNodeBuilderView], bool],
-        action: formalism.ActionLifted | None = None,
+        action: formalism.ActionVariantLifted | None = None,
     ) -> bool:
         """Visit node's successors (unpacked) until callback returns False."""
         return self.for_each_labeled_successor_node(
@@ -140,7 +140,7 @@ class GroundSuccessors:
         )
 
     def successor_nodes(
-        self, node: GroundNode, action: formalism.ActionLifted | None = None
+        self, node: GroundNode, action: formalism.ActionVariantLifted | None = None
     ) -> list[planning.ground.SharedNodeBuilderView]:
         """Node's successors, unpacked."""
         result: list[planning.ground.SharedNodeBuilderView] = []
@@ -148,7 +148,7 @@ class GroundSuccessors:
         return result
 
     def labeled_successor_nodes(
-        self, node: GroundNode, action: formalism.ActionLifted | None = None
+        self, node: GroundNode, action: formalism.ActionVariantLifted | None = None
     ) -> list[GroundLabeledNode]:
         """Node's successors labeled by their stored transitions."""
         result: list[GroundLabeledNode] = []
@@ -156,7 +156,7 @@ class GroundSuccessors:
         return result
 
     def applicable_transitions(
-        self, node: GroundNode, action: formalism.ActionLifted | None = None
+        self, node: GroundNode, action: formalism.ActionVariantLifted | None = None
     ) -> list[planning.ground.Transition]:
         """Node's applicable transitions, stored."""
         result: list[planning.ground.Transition] = []
@@ -218,7 +218,7 @@ class LiftedSuccessors:
         self,
         node: LiftedNode,
         callback: Callable[[LiftedLabeledNode], bool],
-        action: formalism.ActionLifted | None = None,
+        action: formalism.ActionVariantLifted | None = None,
     ) -> bool:
         """Visit node's successors labeled by their stored transitions until callback returns False."""
 
@@ -232,7 +232,7 @@ class LiftedSuccessors:
         self,
         node: LiftedNode,
         callback: Callable[[planning.lifted.SharedNodeBuilderView], bool],
-        action: formalism.ActionLifted | None = None,
+        action: formalism.ActionVariantLifted | None = None,
     ) -> bool:
         """Visit node's successors (unpacked) until callback returns False."""
         return self.for_each_labeled_successor_node(
@@ -240,7 +240,7 @@ class LiftedSuccessors:
         )
 
     def successor_nodes(
-        self, node: LiftedNode, action: formalism.ActionLifted | None = None
+        self, node: LiftedNode, action: formalism.ActionVariantLifted | None = None
     ) -> list[planning.lifted.SharedNodeBuilderView]:
         """Node's successors, unpacked."""
         result: list[planning.lifted.SharedNodeBuilderView] = []
@@ -248,7 +248,7 @@ class LiftedSuccessors:
         return result
 
     def labeled_successor_nodes(
-        self, node: LiftedNode, action: formalism.ActionLifted | None = None
+        self, node: LiftedNode, action: formalism.ActionVariantLifted | None = None
     ) -> list[LiftedLabeledNode]:
         """Node's successors labeled by their stored transitions."""
         result: list[LiftedLabeledNode] = []
@@ -256,7 +256,7 @@ class LiftedSuccessors:
         return result
 
     def applicable_transitions(
-        self, node: LiftedNode, action: formalism.ActionLifted | None = None
+        self, node: LiftedNode, action: formalism.ActionVariantLifted | None = None
     ) -> list[planning.lifted.Transition]:
         """Node's applicable transitions, stored."""
         result: list[planning.lifted.Transition] = []

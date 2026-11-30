@@ -177,7 +177,7 @@ void run(benchmark::State& state, const BenchmarkCase& benchmark_case, PreparedC
             search_options.start_node = tyr::planning::OwnedNodeRecordView<Kind>(initial_node.pack(), repository.get());
             const auto worker_setup_seconds = std::chrono::duration<double>(Clock::now() - worker_setup_start).count();
 
-            auto environment = tyr::planning::Environment<tyr::planning::DeterministicTag, Kind>(successor_generator, repository, axiom_evaluator);
+            auto environment = tyr::planning::Environment<tyr::DeterministicTag, Kind>(successor_generator, repository, axiom_evaluator);
             const auto search_start = Clock::now();
             const auto result = tyr::planning::astar_eager::find_solution(environment, heuristic, search_options);
             state.SetIterationTime(std::chrono::duration<double>(Clock::now() - search_start).count());

@@ -25,7 +25,7 @@ struct PlanFormatting
 /// A plan's step: (original-name original arguments...), as a plan file lists it; of any view of an action binding (an
 /// interned row, a row being built, a row record).
 template<typename V>
-    requires urd::ViewOf<V, ygg::Row<tyr::formalism::Action<tyr::LiftedTag>>>
+    requires urd::ViewOf<V, ygg::Row<tyr::formalism::ActionVariant<tyr::LiftedTag>>>
 struct fmt::formatter<std::pair<V, tyr::formalism::PlanFormatting>> : ygg::without_format_spec
 {
     fmt::format_context::iterator format(const std::pair<V, tyr::formalism::PlanFormatting>& value, fmt::format_context& context) const
@@ -49,9 +49,9 @@ struct fmt::formatter<std::pair<V, tyr::formalism::PlanFormatting>> : ygg::witho
 
 /// A plan's step of a ground action: its binding's.
 template<>
-struct fmt::formatter<std::pair<tyr::formalism::ActionView<tyr::GroundTag>, tyr::formalism::PlanFormatting>> : ygg::without_format_spec
+struct fmt::formatter<std::pair<tyr::formalism::ActionVariantView<tyr::GroundTag>, tyr::formalism::PlanFormatting>> : ygg::without_format_spec
 {
-    fmt::format_context::iterator format(const std::pair<tyr::formalism::ActionView<tyr::GroundTag>, tyr::formalism::PlanFormatting>& value,
+    fmt::format_context::iterator format(const std::pair<tyr::formalism::ActionVariantView<tyr::GroundTag>, tyr::formalism::PlanFormatting>& value,
                                          fmt::format_context& context) const;
 };
 

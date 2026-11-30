@@ -145,7 +145,7 @@ struct PlanReconstructionPolicy<ParallelSearch>
         for (size_t i = 0; i < labels.size(); ++i)
         {
             auto& labeled = urd::builder_of(plan.labeled_succ_nodes.emplace_back(), caller_state_repository.builders());
-            urd::store(labeled.label, caller_state_repository.insert(labels[i]).first.index());
+            labeled.label = caller_state_repository.insert(labels[i]).first.index();
             urd::builder_of(labeled.node, caller_state_repository.builders()) =
                 urd::clone(*caller_state_repository.unpack(materialize(trajectory[i + 1], workers, caller_state_repository)));
         }

@@ -4,6 +4,7 @@
 #include "bindings.hpp"
 #include "pytyr/module.hpp"
 #include "tyr/formalism/function_view.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/analysis/domains_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"

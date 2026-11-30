@@ -38,13 +38,13 @@ using tyr::LiftedTag;
 
 namespace
 {
-using Tree = tyr::planning::match_tree::MatchTree<tyr::formalism::Action<GroundTag>>;
-using Forest = urd::Store<urd::map<tyr::formalism::ActionView<LiftedTag>, tyr::planning::match_tree::MatchTreePtr<tyr::formalism::Action<GroundTag>>>>;
+using Tree = tyr::planning::match_tree::MatchTree<tyr::formalism::ActionVariant<GroundTag>>;
+using Forest = urd::Store<urd::map<tyr::formalism::ActionVariantView<LiftedTag>, tyr::planning::match_tree::MatchTreePtr<tyr::formalism::ActionVariant<GroundTag>>>>;
 
 struct PreparedCase
 {
     tyr::planning::TaskPtr<GroundTag> task;
-    tyr::planning::match_tree::MatchTreePtr<tyr::formalism::Action<GroundTag>> tree;
+    tyr::planning::match_tree::MatchTreePtr<tyr::formalism::ActionVariant<GroundTag>> tree;
     Forest forest;
     tyr::planning::SuccessorGeneratorPtr<GroundTag> generator;
 };
@@ -57,7 +57,7 @@ struct BenchmarkCase
 
 Forest make_forest(const tyr::planning::Task<GroundTag>& task)
 {
-    auto groups = urd::Store<urd::map<tyr::formalism::ActionView<LiftedTag>, tyr::formalism::ActionViewList<GroundTag>>> {};
+    auto groups = urd::Store<urd::map<tyr::formalism::ActionVariantView<LiftedTag>, tyr::formalism::ActionVariantViewList<GroundTag>>> {};
     for (const auto schema : task.task().domain().actions())
         groups.try_emplace(schema);
     for (const auto action : task.task().ground_actions())
@@ -70,8 +70,8 @@ Forest make_forest(const tyr::planning::Task<GroundTag>& task)
 
 void generate_forest(Forest& forest,
                      const tyr::planning::StateContext<GroundTag>& context,
-                     tyr::formalism::ActionViewList<GroundTag>& scratch,
-                     tyr::formalism::ActionViewList<GroundTag>& out)
+                     tyr::formalism::ActionVariantViewList<GroundTag>& scratch,
+                     tyr::formalism::ActionVariantViewList<GroundTag>& out)
 {
     out.clear();
     for (auto& [schema, tree] : forest)
@@ -104,7 +104,7 @@ try
         if (prepared.task)
         {
             const auto actions = prepared.task->task().ground_actions();
-            prepared.tree = Tree::create(tyr::formalism::ActionViewList<GroundTag>(actions.begin(), actions.end()), prepared.task->repository());
+            prepared.tree = Tree::create(tyr::formalism::ActionVariantViewList<GroundTag>(actions.begin(), actions.end()), prepared.task->repository());
             prepared.forest = make_forest(*prepared.task);
             prepared.generator = tyr::planning::SuccessorGenerator<GroundTag>::create(prepared.task, execution_context);
         }
@@ -116,7 +116,7 @@ try
         return;
     }
     const auto actions = task->task().ground_actions();
-    const auto all_actions = tyr::formalism::ActionViewList<GroundTag>(actions.begin(), actions.end());
+    const auto all_actions = tyr::formalism::ActionVariantViewList<GroundTag>(actions.begin(), actions.end());
     auto tree = prepared.tree->make_worker();
     auto forest = Forest {};
     for (const auto& [schema, prototype] : prepared.forest)
@@ -127,9 +127,9 @@ try
     const auto node = repository->initial_node(*evaluator);
     const auto node_state = node.state().unpack();
     const auto context = tyr::planning::StateContext<GroundTag>(*task, node_state, node.accumulators());
-    auto applicable = tyr::formalism::ActionViewList<GroundTag> {};
-    auto scratch = tyr::formalism::ActionViewList<GroundTag> {};
-    auto expected = tyr::formalism::ActionViewList<GroundTag> {};
+    auto applicable = tyr::formalism::ActionVariantViewList<GroundTag> {};
+    auto scratch = tyr::formalism::ActionVariantViewList<GroundTag> {};
+    auto expected = tyr::formalism::ActionVariantViewList<GroundTag> {};
     tree->generate(context, expected);
     generate_forest(forest, context, scratch, applicable);
     const auto by_index = [](auto lhs, auto rhs) { return lhs.index() < rhs.index(); };
@@ -214,7 +214,7 @@ try
                     if (executor.is_applicable_if_fires(action, context))
                     {
                         auto& labeled = successors.emplace_back();
-                        urd::store(labeled.label, tyr::benchmarks::transition_of(*repository, action.row()));
+                        labeled.label = tyr::benchmarks::transition_of(*repository, action.row());
                         urd::builder_of(labeled.node, repository->builders()) =
                             tyr::benchmarks::registered_successor(*generator, node, action.row(), *repository, *evaluator);
                     }

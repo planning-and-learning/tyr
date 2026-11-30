@@ -26,14 +26,14 @@ struct data<::tyr::planning::Transition>
 {
     urd::key<::tyr::planning::Transition> index;
     ::tyr::planning::TransitionKind kind {};
-    urd::flat_optional<urd::key<::tyr::formalism::Action<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::Action<::tyr::LiftedTag>>>> binding;
+    urd::flat_optional<urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>> binding;
     std::uint32_t open { 0 };
     urd::flat_vector<std::uint8_t> branch;
 
     data() = default;
 
     data(::tyr::planning::TransitionKind kind_,
-         const urd::flat_optional<urd::key<::tyr::formalism::Action<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::Action<::tyr::LiftedTag>>>>& binding_,
+         const urd::flat_optional<urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>>& binding_,
          std::uint32_t open_,
          std::span<const std::uint8_t> branch_ = {}) :
         index(),

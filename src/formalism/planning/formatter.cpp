@@ -6,6 +6,7 @@
 #include "tyr/formalism/planning/planning_domain.hpp"
 #include "tyr/formalism/planning/planning_task.hpp"
 #include "tyr/formalism/repository.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <concepts>
@@ -57,31 +58,28 @@ fmt::formatter<urd::index_view<tf::ConjunctiveEffect<T>, tf::Repository>>::forma
     return fmt::format_to(out, ")");
 }
 
-template<tyr::TaskKind T>
-fmt::format_context::iterator
-fmt::formatter<urd::index_view<tf::Outcome<T>, tf::Repository>>::format(const urd::index_view<tf::Outcome<T>, tf::Repository>& value,
-                                                                        fmt::format_context& context) const
+namespace
 {
-    auto out = fmt::format_to(context.out(), "(and");
-    for (const auto effect : value.effects())
-        out = fmt::format_to(out, " {}", effect);
-    for (const auto choice : value.choices())
-        out = fmt::format_to(out, " {}", choice);
-    return fmt::format_to(out, ")");
+/// Writes each choice of `choices` after a space: a oneof, a probabilistic effect, or the one a ChoiceVariant holds.
+template<typename Choices>
+fmt::format_context::iterator format_choices(fmt::format_context::iterator out, const Choices& choices)
+{
+    for (const auto choice : choices)
+        out = urd::visit_view(choice, [&](auto view) { return fmt::format_to(out, " {}", view); });
+    return out;
 }
 
-template<tyr::TaskKind T>
-fmt::format_context::iterator
-fmt::formatter<urd::index_view<tf::ChoiceEffect<T>, tf::Repository>>::format(const urd::index_view<tf::ChoiceEffect<T>, tf::Repository>& value,
-                                                                             fmt::format_context& context) const
+/// A choice of nature: (forall (variables) (when condition (keyword [p] outcome...))), the probabilities where it has them,
+/// without the forall or the when it does not need.
+template<tyr::TaskKind T, bool Probabilistic, typename Choice>
+fmt::format_context::iterator format_choice(fmt::format_context::iterator out, const Choice& value)
 {
     const auto outcomes = value.outcomes();
-    const auto probabilities = value.probabilities();
-    auto choice = fmt::format("({}", probabilities.empty() ? "oneof" : "probabilistic");
+    auto choice = std::string(Probabilistic ? "(probabilistic" : "(oneof");
     for (std::size_t i = 0; i < outcomes.size(); ++i)
     {
-        if (!probabilities.empty())
-            choice += fmt::format(" {}", probabilities[static_cast<std::ptrdiff_t>(i)]);
+        if constexpr (Probabilistic)
+            choice += fmt::format(" {}", value.probabilities()[static_cast<std::ptrdiff_t>(i)]);
         choice += fmt::format(" {}", outcomes[static_cast<std::ptrdiff_t>(i)]);
     }
     choice += ")";
@@ -94,7 +92,6 @@ fmt::formatter<urd::index_view<tf::ChoiceEffect<T>, tf::Repository>>::format(con
     else
         unconditional = unconditional && condition.positive_facts().empty() && condition.negative_facts().empty();
 
-    auto out = context.out();
     auto quantified = false;
     if constexpr (std::same_as<T, LiftedTag>)
     {
@@ -110,6 +107,31 @@ fmt::formatter<urd::index_view<tf::ChoiceEffect<T>, tf::Repository>>::format(con
         out = fmt::format_to(out, ")");
     return out;
 }
+}
+
+template<tyr::TaskKind T, tyr::NatureEnvironment E>
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::Outcome<T, E>, tf::Repository>>::format(const urd::index_view<tf::Outcome<T, E>, tf::Repository>& value,
+                                                                           fmt::format_context& context) const
+{
+    auto out = fmt::format_to(context.out(), "(and");
+    for (const auto effect : value.effects())
+        out = fmt::format_to(out, " {}", effect);
+    out = format_choices(out, value.choices());
+    return fmt::format_to(out, ")");
+}
+
+template<tyr::TaskKind T, tf::OneOfEnvironment E>
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::OneOfEffect<T, E>, tf::Repository>>::format(const urd::index_view<tf::OneOfEffect<T, E>, tf::Repository>& value,
+                                                                               fmt::format_context& context) const
+{ return format_choice<T, false>(context.out(), value); }
+
+template<tyr::TaskKind T, tyr::ChanceEnvironment E>
+fmt::format_context::iterator fmt::formatter<urd::index_view<tf::ProbabilisticEffect<T, E>, tf::Repository>>::format(
+    const urd::index_view<tf::ProbabilisticEffect<T, E>, tf::Repository>& value,
+    fmt::format_context& context) const
+{ return format_choice<T, true>(context.out(), value); }
 
 template<tyr::TaskKind T>
 fmt::format_context::iterator
@@ -149,30 +171,41 @@ fmt::formatter<urd::index_view<tf::ConditionalEffect<T>, tf::Repository>>::forma
 namespace
 {
 /// An action's effect: its effects and its choices, in an and unless there is exactly one.
-template<tyr::TaskKind T>
-fmt::format_context::iterator format_action_effect(fmt::format_context::iterator out, const urd::index_view<tf::Action<T>, tf::Repository>& value)
+template<tyr::TaskKind T, tyr::EnvironmentTag E>
+fmt::format_context::iterator format_action_effect(fmt::format_context::iterator out, const urd::index_view<tf::Action<T, E>, tf::Repository>& value)
 {
     const auto effects = value.effects();
-    const auto choices = value.choices();
-    if (effects.size() + choices.size() == 1)
+    if constexpr (tyr::NatureEnvironment<E>)
     {
-        if (effects.empty())
-            return fmt::format_to(out, "{}", choices[0]);
-        return fmt::format_to(out, "{}", effects[0]);
+        const auto choices = value.choices();
+        if (effects.size() + choices.size() == 1)
+        {
+            if (effects.empty())
+                return urd::visit_view(choices[0], [&](auto choice) { return fmt::format_to(out, "{}", choice); });
+            return fmt::format_to(out, "{}", effects[0]);
+        }
+        out = fmt::format_to(out, "(and");
+        for (const auto effect : effects)
+            out = fmt::format_to(out, " {}", effect);
+        out = format_choices(out, choices);
+        return fmt::format_to(out, ")");
     }
-    out = fmt::format_to(out, "(and");
-    for (const auto effect : effects)
-        out = fmt::format_to(out, " {}", effect);
-    for (const auto choice : choices)
-        out = fmt::format_to(out, " {}", choice);
-    return fmt::format_to(out, ")");
+    else
+    {
+        if (effects.size() == 1)
+            return fmt::format_to(out, "{}", effects[0]);
+        out = fmt::format_to(out, "(and");
+        for (const auto effect : effects)
+            out = fmt::format_to(out, " {}", effect);
+        return fmt::format_to(out, ")");
+    }
 }
 }
 
-template<tyr::TaskKind T>
+template<tyr::TaskKind T, tyr::EnvironmentTag E>
 fmt::format_context::iterator
-fmt::formatter<urd::index_view<tf::Action<T>, tf::Repository>>::format(const urd::index_view<tf::Action<T>, tf::Repository>& value,
-                                                                       fmt::format_context& context) const
+fmt::formatter<urd::index_view<tf::Action<T, E>, tf::Repository>>::format(const urd::index_view<tf::Action<T, E>, tf::Repository>& value,
+                                                                          fmt::format_context& context) const
 {
     auto out = context.out();
     if constexpr (std::same_as<T, LiftedTag>)
@@ -190,47 +223,68 @@ fmt::formatter<urd::index_view<tf::Action<T>, tf::Repository>>::format(const urd
         out = fmt::format_to(out, " :parameters () :precondition {} :effect ", value.condition());
         out = format_action_effect(out, value);
     }
-    // A durative action's duration, over-all condition and end (its condition and effects above are those at its start).
-    if (const auto temporal_part = value.temporal_part(); temporal_part.has_value())
+    return fmt::format_to(out, ")");
+}
+
+template<tyr::TaskKind T, tyr::EnvironmentTag E>
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::DurativeAction<T, E>, tf::Repository>>::format(const urd::index_view<tf::DurativeAction<T, E>, tf::Repository>& value,
+                                                                               fmt::format_context& context) const
+{
+    auto out = context.out();
+    const auto start = value.start();
+    if constexpr (std::same_as<T, LiftedTag>)
+        out = fmt::format_to(out, "(:durative-action {}", start.name());
+    else
     {
-        out = fmt::format_to(out, " :duration (and");
-        for (const auto bound : temporal_part->min_durations())
-            out = fmt::format_to(out, " (>= ?duration {})", bound);
-        for (const auto bound : temporal_part->strict_min_durations())
-            out = fmt::format_to(out, " (> ?duration {})", bound);
-        for (const auto bound : temporal_part->max_durations())
-            out = fmt::format_to(out, " (<= ?duration {})", bound);
-        for (const auto bound : temporal_part->strict_max_durations())
-            out = fmt::format_to(out, " (< ?duration {})", bound);
-        for (const auto bound : temporal_part->end_min_durations())
-            out = fmt::format_to(out, " (at end (>= ?duration {}))", bound);
-        for (const auto bound : temporal_part->end_strict_min_durations())
-            out = fmt::format_to(out, " (at end (> ?duration {}))", bound);
-        for (const auto bound : temporal_part->end_max_durations())
-            out = fmt::format_to(out, " (at end (<= ?duration {}))", bound);
-        for (const auto bound : temporal_part->end_strict_max_durations())
-            out = fmt::format_to(out, " (at end (< ?duration {}))", bound);
-        out = fmt::format_to(out, ") :over-all {} :end-condition {} :end-effect (and", temporal_part->over_all(), temporal_part->end_condition());
-        for (const auto effect : temporal_part->end_effects())
-            out = fmt::format_to(out, " {}", effect);
-        for (const auto choice : temporal_part->end_choices())
-            out = fmt::format_to(out, " {}", choice);
+        const auto row = start.row();
+        out = fmt::format_to(out, "(:durative-action {}", row.relation().name());
+        for (auto object : row.template resolve<tf::Object>())
+            out = fmt::format_to(out, "-{}", object.name());
+    }
+    out = fmt::format_to(out, " :duration (and");
+    for (const auto bound : value.min_durations())
+        out = fmt::format_to(out, " (>= ?duration {})", bound);
+    for (const auto bound : value.strict_min_durations())
+        out = fmt::format_to(out, " (> ?duration {})", bound);
+    for (const auto bound : value.max_durations())
+        out = fmt::format_to(out, " (<= ?duration {})", bound);
+    for (const auto bound : value.strict_max_durations())
+        out = fmt::format_to(out, " (< ?duration {})", bound);
+    for (const auto bound : value.end_min_durations())
+        out = fmt::format_to(out, " (at end (>= ?duration {}))", bound);
+    for (const auto bound : value.end_strict_min_durations())
+        out = fmt::format_to(out, " (at end (> ?duration {}))", bound);
+    for (const auto bound : value.end_max_durations())
+        out = fmt::format_to(out, " (at end (<= ?duration {}))", bound);
+    for (const auto bound : value.end_strict_max_durations())
+        out = fmt::format_to(out, " (at end (< ?duration {}))", bound);
+    out = fmt::format_to(out, ") :over-all {} :end-condition {} :end-effect (and", value.over_all(), value.end_condition());
+    for (const auto effect : value.end_effects())
+        out = fmt::format_to(out, " {}", effect);
+    if constexpr (tyr::NatureEnvironment<E>)
+        out = format_choices(out, value.end_choices());
+    out = fmt::format_to(out, ")");
+    const auto timed_effects = value.timed_effects();
+    if (!timed_effects.empty())
+    {
+        out = fmt::format_to(out, " :timed-effect (and");
+        for (std::size_t i = 0; i < timed_effects.size(); ++i)
+            out = fmt::format_to(out,
+                                 " (:at-start {} :over-all {} :at-end {})",
+                                 value.timed_effect_start_conditions()[i],
+                                 value.timed_effect_over_all_conditions()[i],
+                                 timed_effects[i]);
         out = fmt::format_to(out, ")");
-        const auto timed_effects = temporal_part->timed_effects();
-        if (!timed_effects.empty())
-        {
-            out = fmt::format_to(out, " :timed-effect (and");
-            for (std::size_t i = 0; i < timed_effects.size(); ++i)
-                out = fmt::format_to(out,
-                                     " (:at-start {} :over-all {} :at-end {})",
-                                     temporal_part->timed_effect_start_conditions()[i],
-                                     temporal_part->timed_effect_over_all_conditions()[i],
-                                     timed_effects[i]);
-            out = fmt::format_to(out, ")");
-        }
     }
     return fmt::format_to(out, ")");
 }
+
+template<tyr::TaskKind T>
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::ActionVariant<T>, tf::Repository>>::format(const urd::index_view<tf::ActionVariant<T>, tf::Repository>& value,
+                                                                              fmt::format_context& context) const
+{ return std::visit([&](auto action) { return fmt::format_to(context.out(), "{}", action); }, value.variant()); }
 
 template<tyr::TaskKind T>
 fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Axiom<T>, tf::Repository>>::format(const urd::index_view<tf::Axiom<T>, tf::Repository>& value,
@@ -407,8 +461,8 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Domain, tf::Rep
         }
         for (auto axiom : value.axioms())
             out = fmt::format_to(out, "{}{}", urd::new_line(), axiom);
-        for (auto action : value.actions())
-            out = fmt::format_to(out, "{}{}", urd::new_line(), action);
+        tf::for_each_action(value, [&](auto action) { out = fmt::format_to(out, "{}{}", urd::new_line(), action); });
+        tf::for_each_durative_action(value, [&](auto durative_action) { out = fmt::format_to(out, "{}{}", urd::new_line(), durative_action); });
     }
     return fmt::format_to(out, "{})", urd::new_line());
 }
@@ -487,7 +541,8 @@ fmt::format_context::iterator fmt::formatter<tf::ActionRowBuilderView>::format(c
 {
     // The relation in whatever form the binding holds it (interned, as a staged binding's is); its values as a stored
     // binding's are written (ygg::values_text).
-    const auto name = urd::visit_view(value.relation(), [](const auto& action) { return std::string(action.name()); });
+    const auto name = urd::visit_view(value.relation(),
+                                      [](const auto& action) { return std::visit([](auto concrete) { return std::string(concrete.name()); }, action.variant()); });
     if (value.values().empty())
         return fmt::format_to(context.out(), "({})", name);
     return fmt::format_to(context.out(), "({} {})", name, ygg::values_text(value));
@@ -501,9 +556,9 @@ fmt::format_context::iterator fmt::formatter<tf::PlanningTask<T>>::format(const 
 { return fmt::format_to(context.out(), "{}\n{}", value.task().domain(), value.task()); }
 
 fmt::format_context::iterator
-fmt::formatter<std::pair<tf::ActionView<GroundTag>, tf::PlanFormatting>>::format(const std::pair<tf::ActionView<GroundTag>, tf::PlanFormatting>& value,
+fmt::formatter<std::pair<tf::ActionVariantView<GroundTag>, tf::PlanFormatting>>::format(const std::pair<tf::ActionVariantView<GroundTag>, tf::PlanFormatting>& value,
                                                                                  fmt::format_context& context) const
-{ return fmt::format_to(context.out(), "{}", std::make_pair(value.first.row(), value.second)); }
+{ return fmt::format_to(context.out(), "{}", std::make_pair(tf::row_of(value.first), value.second)); }
 
 // Each family's formatter, once for each record of the family the repository stores.
 template struct fmt::formatter<urd::index_view<tf::MultiConstraint<tf::AndTag>, tf::Repository>>;
@@ -533,17 +588,43 @@ template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<tf::
 template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<tf::TriggersTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::ConjunctiveEffect<LiftedTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::ConjunctiveEffect<GroundTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::Outcome<LiftedTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::Outcome<GroundTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::ChoiceEffect<LiftedTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::ChoiceEffect<GroundTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::ConditionalEffect<LiftedTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::ConditionalEffect<GroundTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::Action<LiftedTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::Action<GroundTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::ActionVariant<LiftedTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::ActionVariant<GroundTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::Axiom<LiftedTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::Axiom<GroundTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::Task<LiftedTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::Task<GroundTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::Outcome<LiftedTag, tyr::NondeterministicTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::Outcome<LiftedTag, tyr::ProbabilisticTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::Outcome<LiftedTag, tyr::GeneralTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::OneOfEffect<LiftedTag, tyr::NondeterministicTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::OneOfEffect<LiftedTag, tyr::GeneralTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::ProbabilisticEffect<LiftedTag, tyr::ProbabilisticTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::ProbabilisticEffect<LiftedTag, tyr::GeneralTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::Action<LiftedTag, tyr::DeterministicTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::DurativeAction<LiftedTag, tyr::DeterministicTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::Action<LiftedTag, tyr::NondeterministicTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::DurativeAction<LiftedTag, tyr::NondeterministicTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::Action<LiftedTag, tyr::ProbabilisticTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::DurativeAction<LiftedTag, tyr::ProbabilisticTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::Action<LiftedTag, tyr::GeneralTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::DurativeAction<LiftedTag, tyr::GeneralTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::Outcome<GroundTag, tyr::NondeterministicTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::Outcome<GroundTag, tyr::ProbabilisticTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::Outcome<GroundTag, tyr::GeneralTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::OneOfEffect<GroundTag, tyr::NondeterministicTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::OneOfEffect<GroundTag, tyr::GeneralTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::ProbabilisticEffect<GroundTag, tyr::ProbabilisticTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::ProbabilisticEffect<GroundTag, tyr::GeneralTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::Action<GroundTag, tyr::DeterministicTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::DurativeAction<GroundTag, tyr::DeterministicTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::Action<GroundTag, tyr::NondeterministicTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::DurativeAction<GroundTag, tyr::NondeterministicTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::Action<GroundTag, tyr::ProbabilisticTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::DurativeAction<GroundTag, tyr::ProbabilisticTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::Action<GroundTag, tyr::GeneralTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::DurativeAction<GroundTag, tyr::GeneralTag>, tf::Repository>>;
 template struct fmt::formatter<tf::PlanningTask<LiftedTag>>;
 template struct fmt::formatter<tf::PlanningTask<GroundTag>>;

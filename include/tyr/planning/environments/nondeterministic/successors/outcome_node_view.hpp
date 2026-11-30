@@ -14,7 +14,7 @@
 
 /// One outcome of a transition in the nondeterministic environment, listed without a probability: its node, whether it fails and its reward.
 template<::tyr::TaskKind Kind, typename V>
-struct urd::view_mixin<::tyr::planning::OutcomeNode<::tyr::planning::NondeterministicTag, Kind>, V>
+struct urd::view_mixin<::tyr::planning::OutcomeNode<::tyr::NondeterministicTag, Kind>, V>
 {
 private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }

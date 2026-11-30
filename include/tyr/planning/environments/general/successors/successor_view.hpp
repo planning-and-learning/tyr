@@ -15,7 +15,7 @@
 
 /// A successor in the general environment: its label and its distributions.
 template<::tyr::TaskKind Kind, typename V>
-struct urd::view_mixin<::tyr::planning::Successor<::tyr::planning::GeneralTag, Kind>, V>
+struct urd::view_mixin<::tyr::planning::Successor<::tyr::GeneralTag, Kind>, V>
 {
 private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }

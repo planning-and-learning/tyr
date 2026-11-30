@@ -4,6 +4,7 @@
 #ifndef TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_IW_HPP_
 #define TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_IW_HPP_
 
+#include "tyr/planning/handles.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/brfs.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw/event_handler.hpp"
@@ -46,6 +47,11 @@ SearchResult<Kind> find_solution(brfs::Solver<Kind>& brfs_solver, ygg::uint_t ma
 template<TaskKind Kind>
 struct Solver
 {
+    /// Novelty reads a state's atoms, not its temporal part (open actions, their network): it would prune states that differ
+    /// only there, so IW takes no temporal task.
+    static constexpr std::string_view algorithm_name = "iw";
+    static constexpr bool handles_temporal = false;
+
     brfs::Solver<Kind> brfs_solver;
     ygg::uint_t max_arity = MaxArity;
     Options<Kind> options {};

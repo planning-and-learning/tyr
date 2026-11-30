@@ -21,7 +21,7 @@ template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Distribution<Kind>, C>
 {
     urd::key<::tyr::planning::Distribution<Kind>> index;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::planning::OutcomeNode<::tyr::planning::GeneralTag, Kind>>>, C> outcomes;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::planning::OutcomeNode<::tyr::GeneralTag, Kind>>>, C> outcomes;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"outcomes", &builder::outcomes>> {}; }
 };

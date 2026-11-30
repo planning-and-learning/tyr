@@ -19,7 +19,7 @@ namespace urd
 /// general one): its node (its successor state and metric), its probability in its distribution, and whether it fails
 /// (a running durative action's over-all condition does not hold in it: a plan reaching it is invalid). Stored in the
 /// state repository, each once; its node there too (its index).
-template<::tyr::planning::ChanceEnvironment E, ::tyr::TaskKind Kind>
+template<::tyr::ChanceEnvironment E, ::tyr::TaskKind Kind>
 struct data<::tyr::planning::OutcomeNode<E, Kind>>
 {
     urd::key<::tyr::planning::OutcomeNode<E, Kind>> index;

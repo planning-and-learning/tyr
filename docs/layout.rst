@@ -160,7 +160,7 @@ A directory with an ``__init__.py`` is the module of its path: ``python/src/pyty
 instantiate every template per kind, so ``ground`` and ``lifted`` are two sets of classes, and a program picks its
 kind once. So in ``python/src/pytyr/planning/`` the directories that bind (as the headers) and the directories that
 are imported (kind first) are different ones; in datalog they are the same, and in formalism only the root is
-imported: one module has every record, the kind in the class name (``ActionLifted``, ``ActionGround``).
+imported: one module has every record, the kind in the class name (``ActionLiftedDeterministic``, ``ActionVariantGround``).
 
 A binder that is written once for both kinds is a template over ``Kind`` in the directory of its headers, and each
 kind's ``module.cpp`` instantiates it: the binder in ``programs/`` binds the axiom program of ground tasks when

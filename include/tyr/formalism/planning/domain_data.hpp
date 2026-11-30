@@ -32,7 +32,18 @@ struct data<::tyr::formalism::Domain>
     urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>> fluent_functions;
     urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::AuxiliaryTag>>> auxiliary_functions;
     urd::flat_vector<urd::index<::tyr::formalism::Object>> constants;
-    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag>>> actions;
+    /// Its actions and durative actions of every environment, as their ActionVariants: what bindings bind.
+    urd::flat_vector<urd::index<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>> actions;
+    /// Its actions, one list per environment their effects need.
+    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>> deterministic_actions;
+    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::NondeterministicTag>>> nondeterministic_actions;
+    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>> probabilistic_actions;
+    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::GeneralTag>>> general_actions;
+    /// Its durative actions, one list per environment (each holds its start, which no action list holds).
+    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::DeterministicTag>>> deterministic_durative_actions;
+    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>>> nondeterministic_durative_actions;
+    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>> probabilistic_durative_actions;
+    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>>> general_durative_actions;
     urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms;
     /// Its formulas over the state trajectory (PDDL 3 domain constraints), each task's beside its own.
     urd::flat_vector<::tyr::formalism::Constraint> constraints;
@@ -48,7 +59,15 @@ struct data<::tyr::formalism::Domain>
          urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>> fluent_functions_,
          urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::AuxiliaryTag>>> auxiliary_functions_,
          urd::flat_vector<urd::index<::tyr::formalism::Object>> constants_,
-         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag>>> actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>> action_variants_,
+         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>> deterministic_actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::NondeterministicTag>>> nondeterministic_actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>> probabilistic_actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::GeneralTag>>> general_actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::DeterministicTag>>> deterministic_durative_actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>>> nondeterministic_durative_actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>> probabilistic_durative_actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>>> general_durative_actions_,
          urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms_,
          urd::flat_vector<::tyr::formalism::Constraint> constraints_) :
         index(),
@@ -61,7 +80,15 @@ struct data<::tyr::formalism::Domain>
         fluent_functions(std::move(fluent_functions_)),
         auxiliary_functions(std::move(auxiliary_functions_)),
         constants(std::move(constants_)),
-        actions(std::move(actions_)),
+        actions(std::move(action_variants_)),
+        deterministic_actions(std::move(deterministic_actions_)),
+        nondeterministic_actions(std::move(nondeterministic_actions_)),
+        probabilistic_actions(std::move(probabilistic_actions_)),
+        general_actions(std::move(general_actions_)),
+        deterministic_durative_actions(std::move(deterministic_durative_actions_)),
+        nondeterministic_durative_actions(std::move(nondeterministic_durative_actions_)),
+        probabilistic_durative_actions(std::move(probabilistic_durative_actions_)),
+        general_durative_actions(std::move(general_durative_actions_)),
         axioms(std::move(axioms_)),
         constraints(std::move(constraints_))
     {
@@ -84,7 +111,15 @@ struct data<::tyr::formalism::Domain>
                            urd::field<"fluent_functions", &data::fluent_functions, urd::sorted, urd::unique>,
                            urd::field<"auxiliary_functions", &data::auxiliary_functions>,
                            urd::field<"constants", &data::constants, urd::sorted, urd::unique>,
-                           urd::field<"actions", &data::actions, urd::sorted, urd::unique>,
+                           urd::field<"actions", &data::actions>,
+                           urd::field<"deterministic_actions", &data::deterministic_actions, urd::sorted, urd::unique>,
+                           urd::field<"nondeterministic_actions", &data::nondeterministic_actions, urd::sorted, urd::unique>,
+                           urd::field<"probabilistic_actions", &data::probabilistic_actions, urd::sorted, urd::unique>,
+                           urd::field<"general_actions", &data::general_actions, urd::sorted, urd::unique>,
+                           urd::field<"deterministic_durative_actions", &data::deterministic_durative_actions, urd::sorted, urd::unique>,
+                           urd::field<"nondeterministic_durative_actions", &data::nondeterministic_durative_actions, urd::sorted, urd::unique>,
+                           urd::field<"probabilistic_durative_actions", &data::probabilistic_durative_actions, urd::sorted, urd::unique>,
+                           urd::field<"general_durative_actions", &data::general_durative_actions, urd::sorted, urd::unique>,
                            urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>,
                            urd::field<"constraints", &data::constraints>> {};
     }
@@ -110,6 +145,23 @@ inline constexpr auto domain_predicates_of = tagged_member_pointer<StaticFluentD
 template<FactKind F>
 inline constexpr auto domain_functions_of =
     tagged_member_pointer<StaticFluentTags, F, &urd::data<Domain>::static_functions, &urd::data<Domain>::fluent_functions>;
+/// The member holding a domain's actions of environment E, and its durative actions of E.
+template<EnvironmentTag E>
+inline constexpr auto domain_actions_of = tagged_member_pointer<EnvironmentTags,
+    E,
+    &urd::data<Domain>::deterministic_actions,
+    &urd::data<Domain>::nondeterministic_actions,
+    &urd::data<Domain>::probabilistic_actions,
+    &urd::data<Domain>::general_actions>;
+
+template<EnvironmentTag E>
+inline constexpr auto domain_durative_actions_of = tagged_member_pointer<EnvironmentTags,
+    E,
+    &urd::data<Domain>::deterministic_durative_actions,
+    &urd::data<Domain>::nondeterministic_durative_actions,
+    &urd::data<Domain>::probabilistic_durative_actions,
+    &urd::data<Domain>::general_durative_actions>;
+
 }
 
 #endif

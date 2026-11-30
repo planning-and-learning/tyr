@@ -39,7 +39,7 @@ namespace tyr::planning
 /// binding passes first, a callable that arranges the transitions once all are known (given their labels, it returns the
 /// positions to generate, in order), and a poll that ends it. The callables are borrowed for the call.
 template<TaskKind Kind>
-SuccessorOptions<Kind> options_of(const std::optional<formalism::ActionView<LiftedTag>>& action,
+SuccessorOptions<Kind> options_of(const std::optional<formalism::ActionVariantView<LiftedTag>>& action,
                                   const std::optional<nb::typed<nb::callable, bool(ActionBindingView<Kind>)>>& accept,
                                   const std::optional<nb::typed<nb::callable, std::vector<std::size_t>(std::vector<TransitionLabel<Kind>>)>>& arrange,
                                   const std::optional<nb::typed<nb::callable, bool()>>& stop)
@@ -121,7 +121,7 @@ void bind_nature_environment(nb::module_& m)
             [](Env& self,
                const NodeForm<Kind>& node,
                const nb::typed<nb::callable, std::optional<bool>(S&)>& visit,
-               std::optional<formalism::ActionView<LiftedTag>> action,
+               std::optional<formalism::ActionVariantView<LiftedTag>> action,
                const std::optional<nb::typed<nb::callable, bool(ActionBindingView<Kind>)>>& accept,
                const std::optional<nb::typed<nb::callable, std::vector<std::size_t>(std::vector<TransitionLabel<Kind>>)>>& arrange,
                const std::optional<nb::typed<nb::callable, bool()>>& stop)

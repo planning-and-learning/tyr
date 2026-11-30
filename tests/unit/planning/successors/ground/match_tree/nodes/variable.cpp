@@ -25,5 +25,5 @@ concept VariableSelectorContract =
            view.dontcare_child();
        };
 
-using MatchTreeTags = boost::mp11::mp_list<tyr::formalism::Action<::tyr::GroundTag>, tyr::formalism::Axiom<::tyr::GroundTag>>;
+using MatchTreeTags = boost::mp11::mp_list<tyr::formalism::ActionVariant<::tyr::GroundTag>, tyr::formalism::Axiom<::tyr::GroundTag>>;
 static_assert([]<typename... Tags>(boost::mp11::mp_list<Tags...>) { return (VariableSelectorContract<Tags> && ...); }(MatchTreeTags {}));

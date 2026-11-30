@@ -7,7 +7,8 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/function_view.hpp"
 #include "tyr/formalism/object_view.hpp"
-#include "tyr/formalism/planning/action_view.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
+#include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/domain_data.hpp"
 #include "tyr/formalism/predicate_view.hpp"
@@ -45,7 +46,36 @@ public:
 
     auto constants() const noexcept { return self().template member<&urd::record_of<V>::constants>(); }
 
+    /// Its actions and durative actions of every environment, as their ActionVariants.
     auto actions() const noexcept { return self().template member<&urd::record_of<V>::actions>(); }
+
+    auto deterministic_actions() const noexcept { return self().template member<&urd::record_of<V>::deterministic_actions>(); }
+
+    auto nondeterministic_actions() const noexcept { return self().template member<&urd::record_of<V>::nondeterministic_actions>(); }
+
+    auto probabilistic_actions() const noexcept { return self().template member<&urd::record_of<V>::probabilistic_actions>(); }
+
+    auto general_actions() const noexcept { return self().template member<&urd::record_of<V>::general_actions>(); }
+
+    auto deterministic_durative_actions() const noexcept { return self().template member<&urd::record_of<V>::deterministic_durative_actions>(); }
+
+    auto nondeterministic_durative_actions() const noexcept { return self().template member<&urd::record_of<V>::nondeterministic_durative_actions>(); }
+
+    auto probabilistic_durative_actions() const noexcept { return self().template member<&urd::record_of<V>::probabilistic_durative_actions>(); }
+
+    auto general_durative_actions() const noexcept { return self().template member<&urd::record_of<V>::general_durative_actions>(); }
+
+    // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
+    /// Its actions of environment E.
+    template<::tyr::EnvironmentTag E>
+    auto actions() const noexcept
+    { return self().template member<::tyr::formalism::domain_actions_of<E>>(); }
+
+    // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
+    /// Its durative actions of environment E.
+    template<::tyr::EnvironmentTag E>
+    auto durative_actions() const noexcept
+    { return self().template member<::tyr::formalism::domain_durative_actions_of<E>>(); }
 
     auto axioms() const noexcept { return self().template member<&urd::record_of<V>::axioms>(); }
 

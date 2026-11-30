@@ -16,10 +16,12 @@
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/storages/monitor_parts.hpp"
 #include "tyr/planning/states/storages/temporal_parts.hpp"
-#include "tyr/planning/successors/symbolic.hpp"
+#include "tyr/planning/successors/symbolic_scope.hpp"
+#include "tyr/planning/successors/symbolic_solver.hpp"
 #include "tyr/planning/successors/transition_data.hpp"
 
 #include <cstdint>
+#include <nanobind/stl/variant.h>
 #include <nanobind/stl/chrono.h>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
@@ -45,23 +47,17 @@ void bind_transition(nb::module_& m)
         .value("TIMED_LITERAL", TransitionKind::TIMED_LITERAL)
         .value("INITIAL", TransitionKind::INITIAL);
     // A state's temporal part (a state's temporal storage's parts): its open durative actions (each its action binding's
-    // key: Repository.view gives its row), the roles of its frontier time points (internal numbering), how many timed
-    // initial literals happened, and its temporal network over the frontier (the origin first).
-    nb::enum_<TemporalRoleKind>(m, "TemporalRoleKind")
-        .value("WRITER", TemporalRoleKind::WRITER)
-        .value("READER", TemporalRoleKind::READER)
-        .value("OVER_ALL", TemporalRoleKind::OVER_ALL)
-        .value("NUMERIC_WRITER", TemporalRoleKind::NUMERIC_WRITER)
-        .value("NUMERIC_READER", TemporalRoleKind::NUMERIC_READER)
-        .value("LATEST", TemporalRoleKind::LATEST)
-        .value("ANCHOR", TemporalRoleKind::ANCHOR);
+    // key: Repository.view gives its row), its frontier (the time points a new happening is ordered after, internal
+    // numbering), how many timed initial literals happened, and its temporal network over the frontier (the origin first).
     // A bound on a difference of time points: value, and whether it excludes the value (< or > in a duration constraint).
     auto bound = nb::class_<TemporalBound>(m, "TemporalBound");
     urd::python::bind_fields(bound);
     auto open_action = nb::class_<OpenAction>(m, "OpenAction");
     urd::python::bind_fields(open_action);
-    auto role = nb::class_<TemporalRole>(m, "TemporalRole");
-    urd::python::bind_fields(role);
+    auto frontier_entry = nb::class_<FrontierEntry>(m, "FrontierEntry");
+    urd::python::bind_fields(frontier_entry);
+    auto frontier = nb::class_<Frontier>(m, "Frontier");
+    urd::python::bind_fields(frontier);
     nb::class_<TemporalNetwork>(m, "TemporalNetwork")
         .def("size", &TemporalNetwork::size)
         .def("distance", &TemporalNetwork::distance, nb::arg("i"), nb::arg("j"), "The tightest bound on t_j - t_i.")
@@ -71,17 +67,12 @@ void bind_transition(nb::module_& m)
     // The durations a state still reads, and the values and constraints over them: expressions in a pool of nodes (a
     // number, a duration variable, or an operation on two earlier nodes); a solver checks a state whose constraints are
     // not all decided (SuccessorGenerator.applicable). The timed effects an open action enabled at its start.
-    nb::enum_<SymbolicKind>(m, "SymbolicKind")
-        .value("CONSTANT", SymbolicKind::CONSTANT)
-        .value("DURATION", SymbolicKind::DURATION)
-        .value("ADD", SymbolicKind::ADD)
-        .value("SUB", SymbolicKind::SUB)
-        .value("MUL", SymbolicKind::MUL)
-        .value("DIV", SymbolicKind::DIV);
-    auto duration = nb::class_<DurationVariable>(m, "DurationVariable");
-    urd::python::bind_fields(duration);
-    auto node = nb::class_<SymbolicNode>(m, "SymbolicNode");
-    urd::python::bind_fields(node);
+    auto symbolic_number = nb::class_<SymbolicNumber>(m, "SymbolicNumber");
+    urd::python::bind_fields(symbolic_number);
+    auto symbolic_duration = nb::class_<SymbolicDuration>(m, "SymbolicDuration");
+    urd::python::bind_fields(symbolic_duration);
+    auto symbolic_operation = nb::class_<SymbolicOperation>(m, "SymbolicOperation");
+    urd::python::bind_fields(symbolic_operation);
     auto value = nb::class_<SymbolicValue>(m, "SymbolicValue");
     urd::python::bind_fields(value);
     auto constraint = nb::class_<SymbolicConstraint>(m, "SymbolicConstraint");
@@ -108,14 +99,6 @@ void bind_transition(nb::module_& m)
     urd::python::bind_fields(monitor_parts);
     urd::python::bind_index<Transition>(m);
     urd::python::bind_data<Transition>(m);
-    // What a task asks of an environment (SuccessorGenerator.features()): durations, whether an expression reads
-    // ?duration (then values may depend on durations not fixed yet).
-    nb::class_<TaskFeatures>(m, "TaskFeatures")
-        .def_ro("oneof", &TaskFeatures::oneof)
-        .def_ro("probabilistic", &TaskFeatures::probabilistic)
-        .def_ro("temporal", &TaskFeatures::temporal)
-        .def_ro("durations", &TaskFeatures::durations)
-        .def_ro("constraints", &TaskFeatures::constraints);
     // The solver of a successor generator (SuccessorGenerator.solver): checks whether a new state's constraints over
     // durations have a schedule; a check with no answer within its timeout raises SolverUnknown (a RuntimeError).
     nb::class_<SymbolicSolver>(m, "SymbolicSolver")

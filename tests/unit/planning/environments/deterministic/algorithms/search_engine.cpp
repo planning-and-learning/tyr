@@ -36,7 +36,6 @@
 #include "tyr/planning/strategies/goal.hpp"
 #include "tyr/planning/strategies/pruning.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
-#include "tyr/planning/successors/symbolic.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -130,7 +129,7 @@ struct SearchContext
     tyr::planning::StateRepositoryPtr<Kind> repository;
     tyr::planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
     tyr::planning::SuccessorGeneratorPtr<Kind> successor_generator;
-    std::shared_ptr<tyr::planning::Environment<tyr::planning::DeterministicTag, Kind>> environment;
+    std::shared_ptr<tyr::planning::Environment<tyr::DeterministicTag, Kind>> environment;
 };
 
 template<TaskKind Kind>
@@ -140,7 +139,7 @@ SearchContext<Kind> make_search_context(const tyr::planning::TaskPtr<Kind>& task
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto repository = tyr::planning::StateRepository<Kind>::create(task, concurrent);
     auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
-    auto environment = std::make_shared<tyr::planning::Environment<tyr::planning::DeterministicTag, Kind>>(successor_generator, repository, axiom_evaluator);
+    auto environment = std::make_shared<tyr::planning::Environment<tyr::DeterministicTag, Kind>>(successor_generator, repository, axiom_evaluator);
     return { std::move(execution_context), std::move(repository), std::move(axiom_evaluator), std::move(successor_generator), std::move(environment) };
 }
 
@@ -337,7 +336,7 @@ public:
 
     void on_end_search(tyr::planning::SearchStatus, const tyr::planning::Statistics&) override {}
 
-    void on_solved(const tyr::planning::PlanBuilderView<tyr::planning::DeterministicTag, Kind>&) override {}
+    void on_solved(const tyr::planning::PlanBuilderView<tyr::DeterministicTag, Kind>&) override {}
 
     tyr::planning::astar_eager::WorkerEventHandlerPtr<Kind> make_worker(urd::index<tyr::planning::Worker>) override
     { return std::make_unique<ReleasingAStarWorkerEventHandler<Kind>>(m_gate, m_expected); }
@@ -359,7 +358,7 @@ public:
 
     void on_end_search(tyr::planning::SearchStatus, const tyr::planning::Statistics&) override {}
 
-    void on_solved(const tyr::planning::PlanBuilderView<tyr::planning::DeterministicTag, Kind>&) override {}
+    void on_solved(const tyr::planning::PlanBuilderView<tyr::DeterministicTag, Kind>&) override {}
 };
 
 template<TaskKind Kind>
@@ -1509,7 +1508,7 @@ TaskPair parse_temporal_tasks()
 /// Replays `plan` in `context`'s deterministic environment: each label (stored, or a transition of the plan's own) can
 /// happen from the node before it and reaches the plan's next state, and the last state satisfies the goal.
 template<TaskKind Kind>
-void expect_plan_replays(const SearchContext<Kind>& context, const tyr::planning::OwnedPlanBuilderView<tyr::planning::DeterministicTag, Kind>& plan)
+void expect_plan_replays(const SearchContext<Kind>& context, const tyr::planning::OwnedPlanBuilderView<tyr::DeterministicTag, Kind>& plan)
 {
     ASSERT_EQ(&plan.context(), context.repository.get());
     auto& repository = *context.repository;

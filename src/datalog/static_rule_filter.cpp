@@ -27,7 +27,7 @@ formalism::ProgramView<GroundTag> remove_statically_inapplicable_rules(formalism
 
     for (const auto rule : program.rules())
         if (is_statically_applicable(rule, fact_sets))
-            urd::append(result->rules, rule);
+            result->rules.push_back(rule);
 
     return repository.insert(*result, builder).first;
 }

@@ -90,9 +90,9 @@ LabeledNodeBuilder<Kind> StateRepository<Kind>::insert(SuccessorBuilder<Determin
     }
     auto labeled = LabeledNodeBuilder<Kind> {};
     if (std::holds_alternative<urd::index<Transition>>(written.label))
-        urd::store(labeled.label, std::get<urd::index<Transition>>(written.label));
+        labeled.label = std::get<urd::index<Transition>>(written.label);
     else
-        urd::store(labeled.label, insert(std::get<TransitionLabel<Kind>>(written.label)));
+        labeled.label = insert(std::get<TransitionLabel<Kind>>(written.label));
     urd::builder_of(labeled.node, builders()) = NodeBuilder<Kind> { .index = {},
                                                                     .state = std::move(written.state),
                                                                     .metric = metric.value,
@@ -111,7 +111,7 @@ void keep_label(const SuccessorBuilder<DeterministicTag, Kind>& successor, Label
 {
     if (std::holds_alternative<urd::index<Transition>>(successor.label))
     {
-        urd::store(labeled.label, std::get<urd::index<Transition>>(successor.label));
+        labeled.label = std::get<urd::index<Transition>>(successor.label);
         return;
     }
     const auto& transition = std::get<TransitionLabel<Kind>>(successor.label);
@@ -127,12 +127,12 @@ void keep_label(const SuccessorBuilder<DeterministicTag, Kind>& successor, Label
     const auto& binding = *transition.binding;
     if constexpr (std::same_as<Kind, GroundTag>)
     {
-        urd::store(label.binding.emplace(), binding.index());
+        label.binding.emplace() = binding.index();
     }
     else
     {
         auto& row = urd::builder_of(label.binding.emplace(), repository.builders());
-        urd::store(row.relation, action_of(binding));
+        row.relation = action_of(binding);
         row.values.clear();
         for (const auto value : binding.values())
             row.values.push_back(value);

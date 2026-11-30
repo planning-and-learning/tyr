@@ -11,7 +11,8 @@
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/function_term_value_builder.hpp"
 #include "tyr/formalism/object_builder.hpp"
-#include "tyr/formalism/planning/action_builder.hpp"
+#include "tyr/formalism/planning/action_variant_builder.hpp"
+#include "tyr/formalism/planning/durative_action_builder.hpp"
 #include "tyr/formalism/planning/axiom_builder.hpp"
 #include "tyr/formalism/planning/domain_builder.hpp"
 #include "tyr/formalism/planning/fdr_fact_builder.hpp"
@@ -105,7 +106,15 @@ struct builder<::tyr::formalism::Task<::tyr::GroundTag>, C>
     urd::built_t<urd::flat_optional<ygg::float_t>, C> goal_reward;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>>, C> fluent_variables;
     urd::built_t<urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, C> fluent_facts;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag>>>, C> ground_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ActionVariant<::tyr::GroundTag>>>, C> ground_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>>, C> deterministic_ground_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, C> nondeterministic_ground_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, C> probabilistic_ground_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::GeneralTag>>>, C> general_ground_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>>>, C> deterministic_ground_durative_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, C> nondeterministic_ground_durative_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, C> probabilistic_ground_durative_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>>, C> general_ground_durative_actions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>>, C> ground_axioms;
 
     static constexpr auto fields() noexcept
@@ -132,6 +141,14 @@ struct builder<::tyr::formalism::Task<::tyr::GroundTag>, C>
                            urd::field<"fluent_variables", &builder::fluent_variables>,
                            urd::field<"fluent_facts", &builder::fluent_facts>,
                            urd::field<"ground_actions", &builder::ground_actions>,
+                           urd::field<"deterministic_ground_actions", &builder::deterministic_ground_actions>,
+                           urd::field<"nondeterministic_ground_actions", &builder::nondeterministic_ground_actions>,
+                           urd::field<"probabilistic_ground_actions", &builder::probabilistic_ground_actions>,
+                           urd::field<"general_ground_actions", &builder::general_ground_actions>,
+                           urd::field<"deterministic_ground_durative_actions", &builder::deterministic_ground_durative_actions>,
+                           urd::field<"nondeterministic_ground_durative_actions", &builder::nondeterministic_ground_durative_actions>,
+                           urd::field<"probabilistic_ground_durative_actions", &builder::probabilistic_ground_durative_actions>,
+                           urd::field<"general_ground_durative_actions", &builder::general_ground_durative_actions>,
                            urd::field<"ground_axioms", &builder::ground_axioms>> {};
     }
 };

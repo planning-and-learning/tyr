@@ -15,6 +15,7 @@
 #include <urd/kinds.hpp>
 #include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
+#include <string_view>
 #include <yggdrasil/execution/declarations.hpp>
 
 namespace tyr::planning
@@ -24,6 +25,10 @@ template<TaskKind Kind, typename V>
 class FFRPGHeuristic : public Heuristic<Kind, V>
 {
 public:
+    /// Its relaxation reads no durative action, open action or timed initial literal: it takes no temporal task.
+    static constexpr std::string_view algorithm_name = "FFRPGHeuristic";
+    static constexpr bool handles_temporal = false;
+
     FFRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT);
     ~FFRPGHeuristic() override;
 

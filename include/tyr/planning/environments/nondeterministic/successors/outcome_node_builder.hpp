@@ -18,9 +18,9 @@ namespace urd
 /// The builder of one outcome of a transition in the nondeterministic environment (listed without a probability): its node, a child (interned, or built:
 /// generating a successor makes it a builder of the repository's pool, its state built, registered or not) and whether it fails.
 template<::tyr::TaskKind Kind, typename C>
-struct builder<::tyr::planning::OutcomeNode<::tyr::planning::NondeterministicTag, Kind>, C>
+struct builder<::tyr::planning::OutcomeNode<::tyr::NondeterministicTag, Kind>, C>
 {
-    urd::key<::tyr::planning::OutcomeNode<::tyr::planning::NondeterministicTag, Kind>> index;
+    urd::key<::tyr::planning::OutcomeNode<::tyr::NondeterministicTag, Kind>> index;
     urd::built_t<urd::index<::tyr::planning::Node<Kind>>, C> node;
     urd::built_t<bool, C> failed;
     urd::built_t<ygg::float_t, C> reward;

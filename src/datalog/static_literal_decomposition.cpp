@@ -98,7 +98,7 @@ private:
         // The literal's relation over its variables.
         auto pattern = urd::Store<urd::sequence<formalism::Term>> {};
         for (const auto term : literal.atom().terms())
-            urd::append(pattern, term);
+            pattern.push_back(term);
         auto relation = urd::Store<urd::set<Tuple>> {};
         auto element = urd::Store<urd::sequence<formalism::Term>> {};
         for (const auto binding : rows(*m_static_facts, literal.atom().predicate().index().value))
@@ -191,28 +191,28 @@ private:
         predicate->name = "__tyr_projection_" + std::to_string(m_num_predicates++);
         predicate->arity = parameters.size();
         const auto new_predicate = m_context->destination().insert(*predicate, m_context->builder()).first.index();
-        urd::append(m_program->static_predicates, m_context->destination().view(new_predicate));
+        m_program->static_predicates.push_back(m_context->destination().view(new_predicate));
 
         auto sorted = urd::Store<urd::sequence<Tuple>>(tuples.begin(), tuples.end());
         std::ranges::sort(sorted);
         for (const auto& tuple : sorted)
         {
             auto binding = formalism::checkout<ygg::Row<formalism::Predicate<formalism::StaticTag>>>(m_context->builder());
-            urd::store(binding->relation, m_context->destination().view(new_predicate));
+            binding->relation = m_context->destination().view(new_predicate);
             for (const auto object : tuple)
                 binding->values.push_back(static_cast<ygg::Value>(object));
             auto atom = formalism::checkout<formalism::Atom<GroundTag, formalism::StaticTag>>(m_context->builder());
-            urd::store(atom->row, m_context->destination().insert(*binding, m_context->builder()).first);
-            urd::append(m_program->static_atoms, m_context->destination().insert(*atom, m_context->builder()).first);
+            atom->row = m_context->destination().insert(*binding, m_context->builder()).first;
+            m_program->static_atoms.push_back(m_context->destination().insert(*atom, m_context->builder()).first);
         }
 
         auto atom = formalism::checkout<formalism::Atom<LiftedTag, formalism::StaticTag>>(m_context->builder());
-        urd::store(atom->parameters, m_context->destination().view(m_parameters));
-        urd::store(atom->predicate, m_context->destination().view(new_predicate));
+        atom->parameters = m_context->destination().view(m_parameters);
+        atom->predicate = m_context->destination().view(new_predicate);
         for (const auto parameter : parameters)
-            urd::build_member(atom->terms.emplace_back(), formalism::Term(parameter), m_context->destination());
+            atom->terms.emplace_back() = formalism::Term(parameter);
         auto literal = formalism::checkout<formalism::Literal<LiftedTag, formalism::StaticTag>>(m_context->builder());
-        urd::store(literal->atom, m_context->destination().insert(*atom, m_context->builder()).first);
+        literal->atom = m_context->destination().insert(*atom, m_context->builder()).first;
         literal->polarity = true;
         return m_context->destination().insert(*literal, m_context->builder()).first.index();
     }
@@ -223,28 +223,28 @@ private:
         predicate->name = "__tyr_pair_projection_" + std::to_string(m_num_predicates++);
         predicate->arity = 2;
         const auto new_predicate = m_context->destination().insert(*predicate, m_context->builder()).first.index();
-        urd::append(m_program->static_predicates, m_context->destination().view(new_predicate));
+        m_program->static_predicates.push_back(m_context->destination().view(new_predicate));
 
         auto sorted = urd::Store<urd::sequence<std::uint64_t>>(pairs.begin(), pairs.end());
         std::ranges::sort(sorted);
         for (const auto key : sorted)
         {
             auto binding = formalism::checkout<ygg::Row<formalism::Predicate<formalism::StaticTag>>>(m_context->builder());
-            urd::store(binding->relation, m_context->destination().view(new_predicate));
+            binding->relation = m_context->destination().view(new_predicate);
             binding->values.push_back(static_cast<ygg::Value>(static_cast<ygg::uint_t>(key >> pair_key_shift)));
             binding->values.push_back(static_cast<ygg::Value>(static_cast<ygg::uint_t>(key & pair_key_lower_mask)));
             auto atom = formalism::checkout<formalism::Atom<GroundTag, formalism::StaticTag>>(m_context->builder());
-            urd::store(atom->row, m_context->destination().insert(*binding, m_context->builder()).first);
-            urd::append(m_program->static_atoms, m_context->destination().insert(*atom, m_context->builder()).first);
+            atom->row = m_context->destination().insert(*binding, m_context->builder()).first;
+            m_program->static_atoms.push_back(m_context->destination().insert(*atom, m_context->builder()).first);
         }
 
         auto atom = formalism::checkout<formalism::Atom<LiftedTag, formalism::StaticTag>>(m_context->builder());
-        urd::store(atom->parameters, m_context->destination().view(m_parameters));
-        urd::store(atom->predicate, m_context->destination().view(new_predicate));
-        urd::build_member(atom->terms.emplace_back(), formalism::Term(first), m_context->destination());
-        urd::build_member(atom->terms.emplace_back(), formalism::Term(second), m_context->destination());
+        atom->parameters = m_context->destination().view(m_parameters);
+        atom->predicate = m_context->destination().view(new_predicate);
+        atom->terms.emplace_back() = formalism::Term(first);
+        atom->terms.emplace_back() = formalism::Term(second);
         auto literal = formalism::checkout<formalism::Literal<LiftedTag, formalism::StaticTag>>(m_context->builder());
-        urd::store(literal->atom, m_context->destination().insert(*atom, m_context->builder()).first);
+        literal->atom = m_context->destination().insert(*atom, m_context->builder()).first;
         literal->polarity = true;
         return m_context->destination().insert(*literal, m_context->builder()).first.index();
     }
@@ -284,41 +284,41 @@ decompose_static_literals(formalism::ProgramView<LiftedTag> program, formalism::
             if (const auto& literals = decomposer.decompose(literal))
             {
                 for (const auto& decomposed_literal : *literals)
-                    urd::build_member(condition->static_literals.emplace_back(), decomposed_literal, repository);
+                    condition->static_literals.emplace_back() = decomposed_literal;
                 decomposed = true;
             }
             else
-                urd::append(condition->static_literals, literal);
+                condition->static_literals.push_back(literal);
         }
         if (!decomposed)
         {
             // The rule as it is: the output's layer stands on the source's.
-            urd::append(output->rules, rule);
+            output->rules.push_back(rule);
             result.rules.emplace(rule.index(), rule.index());
             continue;
         }
 
         for (const auto variable : body.variables())
-            urd::append(condition->variables, variable);
+            condition->variables.push_back(variable);
         for (const auto literal : body.literals<formalism::FluentTag>())
-            urd::append(condition->fluent_literals, literal);
+            condition->fluent_literals.push_back(literal);
         for (const auto literal : body.literals<formalism::DerivedTag>())
-            urd::append(condition->derived_literals, literal);
+            condition->derived_literals.push_back(literal);
         for (const auto numeric_constraint : body.numeric_constraints())
-            urd::append(condition->numeric_constraints, numeric_constraint);
+            condition->numeric_constraints.push_back(numeric_constraint);
         const auto new_body = repository.insert(*condition, builder).first;
 
         auto new_rule = formalism::checkout<formalism::Rule<LiftedTag>>(builder);
         for (const auto variable : new_body.variables())
-            urd::append(new_rule->variables, variable);
-        urd::store(new_rule->body, new_body);
+            new_rule->variables.push_back(variable);
+        new_rule->body = new_body;
         for (const auto head : rule.heads<formalism::FluentTag>())
-            urd::append(new_rule->fluent_heads, head);
+            new_rule->fluent_heads.push_back(head);
         for (const auto head : rule.heads<formalism::DerivedTag>())
-            urd::append(new_rule->derived_heads, head);
+            new_rule->derived_heads.push_back(head);
         new_rule->cost = rule.cost();
         const auto rewritten = repository.insert(*new_rule, builder).first.index();
-        urd::append(output->rules, repository.view(rewritten));
+        output->rules.push_back(repository.view(rewritten));
         result.rules.emplace(rule.index(), rewritten);
     }
 

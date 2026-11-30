@@ -15,8 +15,8 @@
 
 namespace urd
 {
-template<::tyr::TaskKind T, typename V>
-struct view_mixin<::tyr::formalism::Outcome<T>, V>
+template<::tyr::TaskKind T, ::tyr::NatureEnvironment E, typename V>
+struct view_mixin<::tyr::formalism::Outcome<T, E>, V>
 {
 private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
@@ -29,10 +29,10 @@ public:
 }  // namespace urd
 
 /// An outcome of a choice of nature: (and effects... choices...), its effects as conditional effects, then its nested choices.
-template<tyr::TaskKind T>
-struct fmt::formatter<urd::index_view<tyr::formalism::Outcome<T>, tyr::formalism::Repository>> : ygg::without_format_spec
+template<tyr::TaskKind T, tyr::NatureEnvironment E>
+struct fmt::formatter<urd::index_view<tyr::formalism::Outcome<T, E>, tyr::formalism::Repository>> : ygg::without_format_spec
 {
-    fmt::format_context::iterator format(const urd::index_view<tyr::formalism::Outcome<T>, tyr::formalism::Repository>& value,
+    fmt::format_context::iterator format(const urd::index_view<tyr::formalism::Outcome<T, E>, tyr::formalism::Repository>& value,
                                          fmt::format_context& context) const;
 };
 

@@ -23,9 +23,9 @@ namespace urd
 /// the solver proved it (false: the plan's metric is that of a schedule meeting it, not proven optimal; true otherwise).
 /// Stored there too, each once (its index).
 template<::tyr::TaskKind Kind>
-struct data<::tyr::planning::Plan<::tyr::planning::DeterministicTag, Kind>>
+struct data<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>>
 {
-    urd::key<::tyr::planning::Plan<::tyr::planning::DeterministicTag, Kind>> index;
+    urd::key<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>> index;
     urd::index<::tyr::planning::Node<Kind>> start_node;
     urd::flat_vector<urd::index<::tyr::planning::LabeledNode<Kind>>> labeled_succ_nodes;
     urd::flat_vector<ygg::float_t> times;
@@ -94,7 +94,7 @@ struct data<::tyr::planning::Plan<::tyr::planning::DeterministicTag, Kind>>
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::planning::Plan<::tyr::planning::DeterministicTag, Kind>> key() const noexcept { return index; }
+    [[nodiscard]] urd::key<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>> key() const noexcept { return index; }
 };
 }
 

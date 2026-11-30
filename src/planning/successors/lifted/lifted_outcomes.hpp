@@ -6,12 +6,15 @@
 
 #include "../outcome_distributions.hpp"
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
-#include "tyr/formalism/planning/choice_effect_view.hpp"
+#include "tyr/formalism/planning/one_of_effect_view.hpp"
+#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/outcome_view.hpp"
 #include "tyr/planning/successors/action_executor.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -24,13 +27,13 @@
 namespace tyr::planning
 {
 
-/// An outcome of a lifted choice of `action` nature may pick, for one binding of the choice's variables (a range of the
+/// An outcome of a lifted choice of `action` nature may pick (its effects), for one binding of the choice's variables (a range of the
 /// builder's objects: the action binding followed by the objects of the variables of the choice and the choices it is
 /// nested in).
 struct LiftedPick
 {
-    formalism::ActionView<LiftedTag> action;
-    formalism::OutcomeView<LiftedTag> outcome;
+    formalism::ActionVariantView<LiftedTag> action;
+    formalism::ConditionalEffectListView<LiftedTag> effects;
     OutcomeRange binding;
 };
 
@@ -57,7 +60,7 @@ public:
     /// binding in `binding` (which `for_each_effect_binding` extends and restores).
     template<typename Choices, typename ForEachEffectBinding>
     OutcomeRange build(LiftedOutcomeDistributions& distributions,
-                       formalism::ActionView<LiftedTag> action,
+                       formalism::ActionVariantView<LiftedTag> action,
                        Choices choices,
                        urd::flat_vector<urd::index<formalism::Object>>& binding,
                        ForEachEffectBinding& for_each_effect_binding)
@@ -77,19 +80,23 @@ private:
     }
 
     /// Calls `f(effect)` for each flat conditional effect of the outcome and of the outcomes of its nested choices.
-    template<typename F>
-    static void for_each_outcome_effect(formalism::OutcomeView<LiftedTag> outcome, F& f)
+    template<typename Outcome, typename F>
+    static void for_each_outcome_effect(Outcome outcome, F& f)
     {
         for (const auto effect : outcome.effects())
             f(effect);
         for (const auto choice : outcome.choices())
-            for (const auto nested : choice.outcomes())
-                for_each_outcome_effect(nested, f);
+            urd::visit_view(choice,
+                            [&](auto nested_choice)
+                            {
+                                for (const auto nested : nested_choice.outcomes())
+                                    for_each_outcome_effect(nested, f);
+                            });
     }
 
     template<typename Choices, typename ForEachEffectBinding>
     OutcomeRange build_choices(LiftedOutcomeDistributions& distributions,
-                               formalism::ActionView<LiftedTag> action,
+                               formalism::ActionVariantView<LiftedTag> action,
                                Choices choices,
                                OutcomeRange enclosing,
                                urd::flat_vector<urd::index<formalism::Object>>& binding,
@@ -97,8 +104,8 @@ private:
     {
         const auto action_arity = binding.size();
         auto result = distributions.unit();
-        for (const auto choice : choices)
-        {
+        for (const auto element : choices)
+            urd::visit_view(element, [&]<typename C>(C choice) {
             const auto choice_arity = action_arity + choice.arity();
             const auto objects_of = [&](OutcomeRange range) { return binding_view(range); };
 
@@ -132,15 +139,17 @@ private:
                 {
                     // Sequenced: both build into the arena.
                     const auto nested = build_choices(distributions, action, outcome.choices(), instance, binding, for_each_effect_binding);
-                    const auto picked = distributions.single(LiftedPick { action, outcome, instance });
+                    const auto picked = distributions.single(LiftedPick { action, outcome.effects(), instance });
                     distributions.push_operand(distributions.product(picked, nested));
                 }
-                const auto set = choice.probabilities().empty() ? distributions.union_of_operands(operands) :
-                                                                  distributions.mixture_of_operands(operands, choice.probabilities());
-                result = distributions.product(result, set);
+                // A oneof: any of its outcomes; a probabilistic effect: each by its probability.
+                if constexpr (formalism::is_probabilistic_effect_record<typename urd::view_kind<C>::type>)
+                    result = distributions.product(result, distributions.mixture_of_operands(operands, choice.probabilities()));
+                else
+                    result = distributions.product(result, distributions.union_of_operands(operands));
             }
             m_instances.resize(base);
-        }
+            });
         return result;
     }
 

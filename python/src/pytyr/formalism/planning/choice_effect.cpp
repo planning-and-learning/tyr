@@ -22,10 +22,14 @@ namespace tyr::formalism
 
 namespace
 {
+/// The records of the actions of every environment of T: their outcomes, choices (oneofs, probabilistic effects),
+/// actions and durative actions, each bound under its name (Action<T, E>: ActionLiftedDeterministic, ...).
 template<TaskKind T>
 void bind_choice_effect_kind(nb::module_& m, RepositoryBinding& repository)
 {
-    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_list<Outcome<T>, ChoiceEffect<T>, TemporalPart<T>>>>(
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<
+        boost::mp11::mp_identity,
+        boost::mp11::mp_append<OutcomeTypes<T>, ChoiceTypes<T>, ActionTypes<T>, DurativeActionTypes<T>>>>(
         [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
         {
             urd::python::bind_record<K, Repository>(m);

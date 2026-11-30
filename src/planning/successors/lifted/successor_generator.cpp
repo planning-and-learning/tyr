@@ -1,6 +1,8 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
+#include "tyr/planning/successors/successor_buffers.hpp"
+#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
 
 #include "../../metric.hpp"
@@ -12,6 +14,7 @@
 #include "tyr/datalog/lifted/kckp/static_extensions.hpp"
 #include "tyr/datalog/solver.hpp"
 #include "tyr/formalism/grounding_context.hpp"
+#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/formalism/planning/analysis/variable_domains.hpp"
 #include "tyr/formalism/planning/grounder.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -56,7 +59,7 @@ namespace
 using Source = NodeBuilderView<LiftedTag>;
 using Builder = urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>;
 using Bindings = urd::Store<urd::sequence<formalism::ActionRowView>>;
-using BindingData = urd::builder<ygg::Row<formalism::Action<LiftedTag>>, formalism::Repository>;
+using BindingData = urd::builder<ygg::Row<formalism::ActionVariant<LiftedTag>>, formalism::Repository>;
 
 /// The action a binding names, read through `repository`: interned (a binding's relation is an interned action schema,
 /// as its rows' relation).
@@ -77,7 +80,7 @@ void validate_task(const TaskPtr<LiftedTag>& task, const Source& node)
 struct SuccessorGenerator<LiftedTag>::Impl
 {
     using Program = ApplicableActionProgram;
-    using ActionBindingMap = urd::Store<urd::map<formalism::ActionRowView, formalism::ActionView<GroundTag>>>;
+    using ActionBindingMap = urd::Store<urd::map<formalism::ActionRowView, formalism::ActionVariantView<GroundTag>>>;
     using StateKey = std::pair<const void*, ygg::uint_t>;
 
     struct SchemaEvaluator
@@ -93,13 +96,13 @@ struct SuccessorGenerator<LiftedTag>::Impl
 
         TaskPtr<LiftedTag> task;
         Program action_program;
-        /// What the task asks of an environment (task_features); temporal: its transitions keep a temporal network.
-        TaskFeatures features;
+        /// Whether the task is temporal (formalism::is_temporal): its transitions keep a temporal network.
+        bool temporal;
         /// The fluent predicates some effect (of an action, an outcome or an end) or timed initial literal adds.
         urd::Store<urd::set<urd::index<formalism::Predicate<formalism::FluentTag>>>> added_predicates;
 
-        /// A numeric constraint of an axiom whose body may read a value that depends on a duration not fixed yet, and the
-        /// axiom's arity: a successor with such values decides its instances (lifted_split_axiom_conditions).
+        /// A numeric constraint of an axiom of a temporal task, and the axiom's arity: a successor with values that depend on
+        /// durations not fixed yet decides its instances that read one (lifted_split_axiom_conditions).
         struct AxiomConstraint
         {
             formalism::BooleanOperatorView<LiftedTag> constraint;
@@ -116,17 +119,13 @@ struct SuccessorGenerator<LiftedTag>::Impl
         Evaluator(const Definition& definition, ygg::ExecutionContextPtr execution_context);
 
         ygg::ExecutionContextPtr execution_context;
-        formalism::Builder scratch_builder;
-        urd::handle<BindingData> scratch_action_binding;
+        /// The builder storage its bindings are drawn from (an enumeration's, a checked binding's).
+        formalism::Builder builders;
         ActionBindingMap action_binding_to_ground_action;
-        BindingData checked_binding;
-        /// The objects of scratch_action_binding and checked_binding, as the grounder binds parameters to them.
-        urd::flat_vector<urd::index<formalism::Object>> scratch_objects;
         /// The binding the stepper's monitor grounds an open action's conditions in.
         urd::flat_vector<urd::index<formalism::Object>> monitor_binding;
-        urd::flat_vector<urd::index<formalism::Object>> checked_objects;
         datalog::ProgramWorkspace<LiftedTag> workspace;
-        urd::Store<urd::map<formalism::ActionView<LiftedTag>, SchemaEvaluator>> schema_evaluators;
+        urd::Store<urd::map<formalism::ActionVariantView<LiftedTag>, SchemaEvaluator>> schema_evaluators;
         /// The scratch of the static extensions of each effect rule (by its index), each kept prepared for its rule's
         /// static consistency graph: rules of different graphs sharing one would rebuild it on every switch.
         std::vector<datalog::StaticExtensionWorkspace> static_extension_workspaces;
@@ -162,6 +161,8 @@ struct SuccessorGenerator<LiftedTag>::Impl
         std::vector<std::uint8_t> case_sides;
         /// The task's monitor program for this worker (its own builder storage and caches).
         std::unique_ptr<MonitorProgram> monitors;
+        /// The buffers it draws while it writes successors.
+        SuccessorBuffers buffers;
         /// A start's enabled timed effects and their objects.
         urd::Store<urd::sequence<EnabledEffect>> start_enabled;
         urd::Store<urd::sequence<std::uint32_t>> start_enabled_objects;
@@ -174,7 +175,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
         {
             std::optional<StateKey> state;
             /// The action of the schema program that computed them, or none for the full program (all actions).
-            std::optional<urd::index<formalism::Action<LiftedTag>>> action;
+            std::optional<urd::index<formalism::ActionVariant<LiftedTag>>> action;
             bool enumerating = false;
         } facts;
 
@@ -183,7 +184,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
 
     /// Computes the facts of the node's state (`state_context`: of the node's state unpacked) with the action's effects
     /// unless the workspace holds them.
-    void require_action_facts(const Source& node, formalism::ActionView<LiftedTag> action, const StateContext<LiftedTag>& state_context);
+    void require_action_facts(const Source& node, formalism::ActionVariantView<LiftedTag> action, const StateContext<LiftedTag>& state_context);
 
     /// The repository and index of a registered state, or the address of a state builder (`state_context`: of the node's
     /// state unpacked).
@@ -213,7 +214,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
     {
     }
 
-    SchemaEvaluator& schema_evaluator(formalism::ActionView<LiftedTag> action)
+    SchemaEvaluator& schema_evaluator(formalism::ActionVariantView<LiftedTag> action)
     {
         const auto it = evaluator.schema_evaluators.find(action);
         // Repository indices can collide across independent factories.
@@ -223,7 +224,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
     }
 
     template<typename Objects>
-    bool validate_binding_objects(formalism::ActionView<LiftedTag> action, Objects objects)
+    bool validate_binding_objects(formalism::ActionVariantView<LiftedTag> action, Objects objects)
     {
         schema_evaluator(action);
         if (objects.size() != action.arity())
@@ -248,25 +249,25 @@ struct SuccessorGenerator<LiftedTag>::Impl
     }
 
     template<typename Objects>
-    ActionBindingStatus check_action_binding(const Source& node, formalism::ActionView<LiftedTag> action, Objects objects);
+    ActionBindingStatus check_action_binding(const Source& node, formalism::ActionVariantView<LiftedTag> action, Objects objects);
 
     /// Computes the facts of the node's state with the action's schema program, or with the full program for all actions.
-    void compute_action_facts(const Source& node, std::optional<formalism::ActionView<LiftedTag>> action, const StateContext<LiftedTag>& state_context);
+    void compute_action_facts(const Source& node, std::optional<formalism::ActionVariantView<LiftedTag>> action, const StateContext<LiftedTag>& state_context);
 
-    /// Calls `callback` with each applicable binding (in scratch_action_binding) of the action, or of all actions.
+    /// Calls `callback` with each applicable binding (a builder drawn per enumeration) of the action, or of all actions.
     template<typename Callback>
-    bool for_each_applicable_action_binding(const Source& node, std::optional<formalism::ActionView<LiftedTag>> action, Callback&& callback);
+    bool for_each_applicable_action_binding(const Source& node, std::optional<formalism::ActionVariantView<LiftedTag>> action, Callback&& callback);
 
     template<typename Accept, typename Callback, typename Stop>
     bool
-    for_each_applicable_action_binding(const Source& node, std::optional<formalism::ActionView<LiftedTag>> action, Accept accept, Callback callback, Stop stop);
+    for_each_applicable_action_binding(const Source& node, std::optional<formalism::ActionVariantView<LiftedTag>> action, Accept accept, Callback callback, Stop stop);
 
     /// The core: writes the successor of `node` by `binding` (interned, or borrowed) into `out_state`, without axiom closure.
     template<formalism::ActionRowViewConcept Binding>
     Accumulators generate(const Source& node, Binding binding, Builder& out_state, StateDelta& out_delta);
 
     /// Like generate(), by a ground action.
-    Accumulators generate(const Source& node, formalism::ActionView<GroundTag> action, Builder& out_state, StateDelta& out_delta)
+    Accumulators generate(const Source& node, formalism::ActionVariantView<GroundTag> action, Builder& out_state, StateDelta& out_delta)
     {
         const auto source_state = node.state().unpack();
         const auto state_context = state_context_of(node, source_state);
@@ -295,29 +296,52 @@ void add_added_predicates(Effects effects, Choices choices, Added& added)
         for (const auto literal : effect.effect().literals())
             if (literal.polarity())
                 added.insert(literal.atom().predicate().index());
-    for (const auto choice : choices)
-        for (const auto outcome : choice.outcomes())
-            add_added_predicates(outcome.effects(), outcome.choices(), added);
+    for (const auto element : choices)
+        urd::visit_view(element,
+                        [&](auto choice)
+                        {
+                            for (const auto outcome : choice.outcomes())
+                                add_added_predicates(outcome.effects(), outcome.choices(), added);
+                        });
+}
+
+/// Adds to `added` the fluent predicates the action or durative action `record` (a view of one) adds: its effects, its
+/// choices of nature where its environment has them, a durative action's start's, end and timed ones too.
+template<typename V, typename Added>
+void add_record_added_predicates(V record, Added& added)
+{
+    using Record = typename urd::view_kind<V>::type;
+    const auto action = formalism::instantaneous_of(record);
+    const auto no_choices = std::array<formalism::OneOfEffectView<LiftedTag, NondeterministicTag>, 0> {};
+    if constexpr (formalism::has_nature_choices<Record>)
+        add_added_predicates(action.effects(), action.choices(), added);
+    else
+        add_added_predicates(action.effects(), no_choices, added);
+    if constexpr (formalism::is_durative_action_record<Record>)
+    {
+        if constexpr (formalism::has_nature_choices<Record>)
+            add_added_predicates(record.end_effects(), record.end_choices(), added);
+        else
+            add_added_predicates(record.end_effects(), no_choices, added);
+        add_added_predicates(record.timed_effects(), no_choices, added);
+    }
 }
 }
 
 SuccessorGenerator<LiftedTag>::Impl::Definition::Definition(TaskPtr<LiftedTag> task_) :
     task(std::move(task_)),
     action_program(task->formalism_task()),
-    features(task_features(*task)),
+    temporal(formalism::is_temporal(task->task())),
     added_predicates()
 {
-    if (features.durations)
+    if (temporal)
     {
-        const auto functions = durative_functions(task->task().domain());
         const auto add = [&](const auto axioms)
         {
             for (const auto axiom : axioms)
-                if (reads_durations(axiom.body(), functions))
-                    for (const auto constraint : axiom.body().numeric_constraints())
-                        axiom_constraints.push_back(
-                            AxiomConstraint { constraint,
-                                              urd::visit_view(axiom.body(), [](const auto& body) { return static_cast<std::size_t>(body.arity()); }) });
+                for (const auto constraint : axiom.body().numeric_constraints())
+                    axiom_constraints.push_back(
+                        AxiomConstraint { constraint, urd::visit_view(axiom.body(), [](const auto& body) { return static_cast<std::size_t>(body.arity()); }) });
         };
         add(task->task().domain().axioms());
         add(task->task().axioms());
@@ -330,14 +354,7 @@ SuccessorGenerator<LiftedTag>::Impl::Definition::Definition(TaskPtr<LiftedTag> t
         }
     }
     for (const auto action : task->task().domain().actions())
-    {
-        add_added_predicates(action.effects(), action.choices(), added_predicates);
-        if (const auto temporal_part = action.temporal_part(); temporal_part.has_value())
-        {
-            add_added_predicates(temporal_part->end_effects(), temporal_part->end_choices(), added_predicates);
-            add_added_predicates(temporal_part->timed_effects(), std::array<formalism::ChoiceEffectView<LiftedTag>, 0> {}, added_predicates);
-        }
-    }
+        std::visit([&](auto record) { add_record_added_predicates(record, added_predicates); }, action.variant());
     for (const auto timed_literal : task->task().timed_literals())
         if (timed_literal.literal().polarity())
             added_predicates.insert(timed_literal.literal().atom().predicate().index());
@@ -345,8 +362,7 @@ SuccessorGenerator<LiftedTag>::Impl::Definition::Definition(TaskPtr<LiftedTag> t
 
 SuccessorGenerator<LiftedTag>::Impl::Evaluator::Evaluator(const Definition& definition, ygg::ExecutionContextPtr execution_context_) :
     execution_context(std::move(execution_context_)),
-    scratch_builder(),
-    scratch_action_binding(formalism::checkout<ygg::Row<formalism::Action<LiftedTag>>>(scratch_builder)),
+    builders(),
     action_binding_to_ground_action(),
     workspace(definition.action_program.datalog_program()),
     static_extension_workspaces(),
@@ -370,7 +386,7 @@ SuccessorGenerator<LiftedTag>::Impl::Evaluator::Evaluator(const Definition& defi
 }
 
 void SuccessorGenerator<LiftedTag>::Impl::compute_action_facts(const Source& node,
-                                                               std::optional<formalism::ActionView<LiftedTag>> action,
+                                                               std::optional<formalism::ActionVariantView<LiftedTag>> action,
                                                                const StateContext<LiftedTag>& state_context)
 {
     auto* schema = action ? &schema_evaluator(*action) : nullptr;
@@ -391,7 +407,7 @@ void SuccessorGenerator<LiftedTag>::Impl::compute_action_facts(const Source& nod
 
 template<typename Callback>
 bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(const Source& node,
-                                                                             std::optional<formalism::ActionView<LiftedTag>> action,
+                                                                             std::optional<formalism::ActionVariantView<LiftedTag>> action,
                                                                              Callback&& callback)
 {
     return for_each_applicable_action_binding(node, action, [](const auto&) { return true; }, std::forward<Callback>(callback), [] { return false; });
@@ -399,7 +415,7 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(con
 
 template<typename Accept, typename Callback, typename Stop>
 bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(const Source& node,
-                                                                             std::optional<formalism::ActionView<LiftedTag>> action,
+                                                                             std::optional<formalism::ActionVariantView<LiftedTag>> action,
                                                                              Accept accept,
                                                                              Callback callback,
                                                                              Stop stop)
@@ -412,7 +428,7 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(con
     const auto source_state = node.state().unpack();
     auto state_context = state_context_of(node, source_state);
     // Where values may depend on durations, a constraint over them may hold (the transition commits it): assumed.
-    if (definition->features.durations)
+    if (definition->temporal)
     {
         const auto& parts = state_context.temporal_storage().parts();
         evaluator.monitor_scope.begin(parts, SymbolicMode::ASSUME);
@@ -442,9 +458,13 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(con
         bool registered;
     } end_enumeration { evaluator.facts, is_registered(node) };
 
-    auto& scratch_binding = *evaluator.scratch_action_binding;
+    // The binding the callback receives and its objects, as the grounder binds parameters to them: drawn per enumeration
+    // (an enumeration nested in a callback draws its own).
+    auto drawn_binding = formalism::checkout<ygg::Row<formalism::ActionVariant<LiftedTag>>>(evaluator.builders);
+    auto& scratch_binding = *drawn_binding;
+    auto objects = evaluator.buffers.draw<urd::flat_vector<urd::index<formalism::Object>>>();
 
-    auto grounder_context = formalism::GroundingContext { evaluator.workspace.planning_builder, *definition->task->repository(), evaluator.scratch_objects };
+    auto grounder_context = formalism::GroundingContext { evaluator.workspace.planning_builder, *definition->task->repository(), *objects };
     const auto& mapping = definition->action_program.predicate_to_action_mapping();
 
     for (const auto rule : program.rules())
@@ -458,24 +478,24 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(con
         {
             if (stop())
                 return false;
-            urd::store(scratch_binding.relation, schema);
+            scratch_binding.relation = schema;
             scratch_binding.values.clear();
-            evaluator.scratch_objects.clear();
+            objects->clear();
             for (const auto object : binding.template get<urd::index<formalism::Object>>())
             {
                 scratch_binding.values.push_back(object.value);
-                evaluator.scratch_objects.push_back(object);
+                objects->push_back(object);
             }
             if (!accept(scratch_binding))
                 continue;
 
-            assert(is_applicable(schema.condition(), ApplicabilityContext { state_context, grounder_context, *definition->task->fdr_context() })
+            assert(is_applicable(formalism::condition_of(schema), ApplicabilityContext { state_context, grounder_context, *definition->task->fdr_context() })
                    && "ApplicableActionProgram emitted an action binding whose condition is not satisfied.");
 
             // Datalog certifies the action condition, not whether its grounded numeric effects are valid and mutually
             // compatible. Where values may depend on durations, an effect fires in some cases only: the transition checks
             // each case's.
-            if (!definition->features.durations
+            if (!definition->temporal
                 && !evaluator.executor.is_applicable_if_fires(
                     schema,
                     state_context,
@@ -501,7 +521,7 @@ Accumulators SuccessorGenerator<LiftedTag>::Impl::generate(const Source& node, B
     const auto source_state = node.state().unpack();
     const auto state_context = state_context_of(node, source_state);
     const auto action = action_of(binding);
-    if (action.temporal_part().has_value())
+    if (formalism::is_durative(action))
         throw std::logic_error("SuccessorGenerator: a durative action in a task that is not temporal (it declares neither :durative-actions nor "
                                ":timed-initial-literals).");
 
@@ -527,12 +547,13 @@ Accumulators SuccessorGenerator<LiftedTag>::Impl::generate(const Source& node, B
         },
         *evaluator.monitors,
         evaluator.cases,
+        evaluator.buffers,
         nullptr);
     return accumulators;
 }
 
 void SuccessorGenerator<LiftedTag>::Impl::require_action_facts(const Source& node,
-                                                               formalism::ActionView<LiftedTag> action,
+                                                               formalism::ActionVariantView<LiftedTag> action,
                                                                const StateContext<LiftedTag>& state_context)
 {
     // The facts of another state, or without the action's effects, come from the action's schema program.
@@ -559,7 +580,7 @@ SuccessorGeneratorPtr<LiftedTag> SuccessorGenerator<LiftedTag>::make_worker(ygg:
 { return SuccessorGeneratorPtr<LiftedTag>(new SuccessorGenerator<LiftedTag>(std::make_unique<Impl>(m_impl->definition, std::move(execution_context)))); }
 
 template<typename Objects>
-ActionBindingStatus SuccessorGenerator<LiftedTag>::Impl::check_action_binding(const Source& node, formalism::ActionView<LiftedTag> action, Objects objects)
+ActionBindingStatus SuccessorGenerator<LiftedTag>::Impl::check_action_binding(const Source& node, formalism::ActionVariantView<LiftedTag> action, Objects objects)
 {
     const auto& task = definition->task;
     validate_task(task, node);
@@ -574,19 +595,19 @@ ActionBindingStatus SuccessorGenerator<LiftedTag>::Impl::check_action_binding(co
 
     // Single-binding work has separate scratch from the tuple held by an outer enumeration callback.
     auto& workspace = evaluator.workspace;
-    auto& binding = evaluator.checked_binding;
-    urd::store(binding.relation, action);
-    binding.values.clear();
-    evaluator.checked_objects.clear();
+    auto checked = formalism::checkout<ygg::Row<formalism::ActionVariant<LiftedTag>>>(evaluator.builders);
+    auto& binding = *checked;
+    binding.relation = action;
+    auto checked_objects = evaluator.buffers.draw<urd::flat_vector<urd::index<formalism::Object>>>();
     for (const auto object : indices)
     {
         binding.values.push_back(object.value);
-        evaluator.checked_objects.push_back(object);
+        checked_objects->push_back(object);
     }
-    auto grounder = formalism::GroundingContext { workspace.planning_builder, *task->repository(), evaluator.checked_objects };
+    auto grounder = formalism::GroundingContext { workspace.planning_builder, *task->repository(), *checked_objects };
     const auto source_state = node.state().unpack();
     const auto state = state_context_of(node, source_state);
-    if (!is_applicable(action.condition(), ApplicabilityContext { state, grounder, *task->fdr_context() }))
+    if (!is_applicable(formalism::condition_of(action), ApplicabilityContext { state, grounder, *task->fdr_context() }))
         return ActionBindingStatus::INAPPLICABLE;
     require_action_facts(node, action, state);
     const auto applicable = evaluator.executor.is_applicable_if_fires(
@@ -622,7 +643,7 @@ bool SuccessorGenerator<LiftedTag>::for_each_applicable_action_binding(const Sou
         [&] { return filter.stop && filter.stop(); });
 }
 
-formalism::ActionView<GroundTag> SuccessorGenerator<LiftedTag>::ground_action(formalism::ActionRowView binding)
+formalism::ActionVariantView<GroundTag> SuccessorGenerator<LiftedTag>::ground_action(formalism::ActionRowView binding)
 {
     if (const auto it = m_impl->evaluator.action_binding_to_ground_action.find(binding); it != m_impl->evaluator.action_binding_to_ground_action.end())
         return it->second;
@@ -677,7 +698,6 @@ const ApplicableActionProgram& SuccessorGenerator<LiftedTag>::action_program() c
 
 const TaskPtr<LiftedTag>& SuccessorGenerator<LiftedTag>::task() const noexcept { return m_impl->definition->task; }
 
-TaskFeatures SuccessorGenerator<LiftedTag>::features() const noexcept { return m_impl->definition->features; }
 
 // Diagnostics
 void SuccessorGenerator<LiftedTag>::print_summary(size_t verbosity) const
@@ -693,7 +713,7 @@ void SuccessorGenerator<LiftedTag>::print_summary(size_t verbosity) const
 namespace
 {
 using LiftedStateBuilder = urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>;
-using ActionRow = ygg::Row<formalism::Action<LiftedTag>>;
+using ActionRow = ygg::Row<formalism::ActionVariant<LiftedTag>>;
 
 /// Puts the objects of an action binding (interned or borrowed) into `objects`.
 template<formalism::ActionRowViewConcept Binding>
@@ -702,15 +722,6 @@ void set_binding(urd::flat_vector<urd::index<formalism::Object>>& objects, Bindi
     objects.clear();
     for (const auto value : binding.values())
         objects.push_back(ygg::decode_value<urd::index<formalism::Object>>(value));
-}
-
-/// The value of a lifted expression in the context's binding: through the state's symbolic scope (grounded first) where
-/// it has one, a number otherwise.
-inline SymbolicTerm lifted_term_of(formalism::FunctionExpressionView<LiftedTag> expression, const ApplicabilityContext& context)
-{
-    if (context.state().symbolic() != nullptr)
-        return evaluate_symbolic(formalism::ground(expression, context.grounder()), context.state());
-    return SymbolicTerm { true, evaluate(expression, context), 0 };
 }
 
 /// The FDR variables and fluent function terms a lifted condition reads in the grounder's binding (its atoms grounded; a
@@ -749,7 +760,7 @@ struct LiftedTools
     /// Calls `apply` with each static extension of the effect in the grounder's binding (it holds the action binding before
     /// and after); an effect without variables and condition fires once.
     template<typename Apply>
-    void for_each_static_binding(formalism::ActionView<LiftedTag> action, formalism::ConditionalEffectView<LiftedTag> effect, const Apply& apply)
+    void for_each_static_binding(formalism::ActionVariantView<LiftedTag> action, formalism::ConditionalEffectView<LiftedTag> effect, const Apply& apply)
     {
         const auto& mapping = impl->definition->action_program.conditional_effect_to_predicate_mapping();
         const auto it = mapping.find(std::pair(action, effect));
@@ -784,7 +795,7 @@ struct LiftedTools
 
     /// The reads of effects (their conditions, for each binding of their variables: evaluated, whether they fire or not).
     template<typename Effects>
-    void add_effect_reads(formalism::ActionView<LiftedTag> action, Effects effects, Happening& happening)
+    void add_effect_reads(formalism::ActionVariantView<LiftedTag> action, Effects effects, Happening& happening)
     {
         for (const auto effect : effects)
             for_each_static_binding(action, effect, [&] { add_lifted_reads(effect.condition(), grounder, *fdr, happening.reads, happening.numeric_reads); });
@@ -792,14 +803,18 @@ struct LiftedTools
 
     /// The reads of choices: their outcomes' effects' conditions (which include the choices'), nested ones too.
     template<typename Choices>
-    void add_choice_reads(formalism::ActionView<LiftedTag> action, Choices choices, Happening& happening)
+    void add_choice_reads(formalism::ActionVariantView<LiftedTag> action, Choices choices, Happening& happening)
     {
-        for (const auto choice : choices)
-            for (const auto outcome : choice.outcomes())
-            {
-                add_effect_reads(action, outcome.effects(), happening);
-                add_choice_reads(action, outcome.choices(), happening);
-            }
+        for (const auto element : choices)
+            urd::visit_view(element,
+                            [&](auto choice)
+                            {
+                                for (const auto outcome : choice.outcomes())
+                                {
+                                    add_effect_reads(action, outcome.effects(), happening);
+                                    add_choice_reads(action, outcome.choices(), happening);
+                                }
+                            });
     }
 };
 
@@ -813,8 +828,8 @@ bool lifted_over_all_holds(Impl& impl, const StateBuilderView<LiftedTag>& state)
     const auto& task = *state.context().task();
     auto context = StateContext<LiftedTag>(task, state);
     const auto& parts = context.temporal_storage().parts();
-    const auto durations = impl.definition->features.durations;
-    if (durations)
+    const auto scoped = impl.definition->temporal;
+    if (scoped)
     {
         evaluator.monitor_scope.begin(parts, SymbolicMode::ASSUME);
         context.set_symbolic(&evaluator.monitor_scope);
@@ -823,14 +838,14 @@ bool lifted_over_all_holds(Impl& impl, const StateBuilderView<LiftedTag>& state)
     const auto applicability_context = ApplicabilityContext { context, grounder, *task.fdr_context() };
     for (const auto& open : parts.open)
     {
-        if (durations)
+        if (scoped)
             evaluator.monitor_scope.set_duration(open.duration, std::nullopt);
         const auto row = urd::resolve(open.action, *task.repository());
         set_binding(grounder.binding(), row);
-        if (!is_applicable(running_temporal_part(row.relation()).over_all(), applicability_context))
+        if (!with_running_durative_action(row.relation(), [&](auto part) { return is_applicable(part.over_all(), applicability_context); }))
             return false;
     }
-    if (durations && !parts.constraints.empty() && state.pack().index().is_none())
+    if (scoped && !parts.constraints.empty() && state.pack().index().is_none())
         return evaluator.solver.satisfiable(parts);
     return true;
 }
@@ -850,8 +865,8 @@ void set_enabled_binding(Grounder& grounder, Row row, const TemporalParts& parts
 template<typename Impl>
 bool lifted_monitor_open_actions(Impl& impl, const StateRepository<LiftedTag>& repository, const LiftedStateBuilder& state, TemporalParts& parts)
 {
-    const auto durations = impl.definition->features.durations;
-    if (!durations && parts.enabled.empty())
+    const auto scoped = impl.definition->temporal;
+    if (!scoped && parts.enabled.empty())
         return true;
     auto& evaluator = impl.evaluator;
     const auto& task = *impl.definition->task;
@@ -859,7 +874,7 @@ bool lifted_monitor_open_actions(Impl& impl, const StateRepository<LiftedTag>& r
     auto& scope = evaluator.monitor_scope;
     auto grounder = formalism::GroundingContext { evaluator.workspace.planning_builder, *task.repository(), evaluator.monitor_binding };
     const auto applicability_context = ApplicabilityContext { context, grounder, *task.fdr_context() };
-    if (durations)
+    if (scoped)
     {
         scope.begin(parts, SymbolicMode::COMMIT);
         context.set_symbolic(&scope);
@@ -868,7 +883,8 @@ bool lifted_monitor_open_actions(Impl& impl, const StateRepository<LiftedTag>& r
             scope.set_duration(open.duration, std::nullopt);
             const auto row = urd::resolve(open.action, *task.repository());
             set_binding(grounder.binding(), row);
-            if (!is_applicable(running_temporal_part(row.relation()).over_all().numeric_constraints(), applicability_context))
+            if (!with_running_durative_action(row.relation(),
+                                              [&](auto part) { return is_applicable(part.over_all().numeric_constraints(), applicability_context); }))
                 return false;
         }
         scope.set_mode(SymbolicMode::SPLIT);
@@ -878,15 +894,17 @@ bool lifted_monitor_open_actions(Impl& impl, const StateRepository<LiftedTag>& r
                                                 {
                                                     const auto open =
                                                         std::ranges::find_if(parts.open, [&](const OpenAction& each) { return each.start == enabled.start; });
-                                                    if (durations)
+                                                    if (scoped)
                                                         scope.set_duration(open->duration, std::nullopt);
                                                     const auto row = urd::resolve(open->action, *task.repository());
                                                     set_enabled_binding(grounder, row, parts, enabled);
-                                                    const auto part = running_temporal_part(row.relation());
-                                                    return !is_applicable(part.timed_effect_over_all_conditions()[enabled.effect], applicability_context);
+                                                    return !with_running_durative_action(
+                                                        row.relation(),
+                                                        [&](auto part)
+                                                        { return is_applicable(part.timed_effect_over_all_conditions()[enabled.effect], applicability_context); });
                                                 });
     parts.enabled.erase(removed.begin(), removed.end());
-    if (durations)
+    if (scoped)
         scope.write_into(parts);
     return true;
 }
@@ -895,30 +913,13 @@ bool lifted_monitor_open_actions(Impl& impl, const StateRepository<LiftedTag>& r
 template<typename Visit>
 void for_each_lifted_function_term(formalism::FunctionExpressionView<LiftedTag> expression, const Visit& visit)
 {
-    std::visit(
-        [&]<typename E>(const E& part)
-        {
-            if constexpr (std::same_as<E, formalism::FunctionTermView<LiftedTag, formalism::StaticTag>>
-                          || std::same_as<E, formalism::FunctionTermView<LiftedTag, formalism::FluentTag>>)
-            {
-                visit(part);
-            }
-            else if constexpr (std::same_as<E, formalism::UnaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind>>)
-            {
-                for_each_lifted_function_term(part.operand(), visit);
-            }
-            else if constexpr (std::same_as<E, formalism::BinaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind>>)
-            {
-                for_each_lifted_function_term(part.left_operand(), visit);
-                for_each_lifted_function_term(part.right_operand(), visit);
-            }
-            else if constexpr (std::same_as<E, formalism::MultiOperatorView<LiftedTag, formalism::ArithmeticOperatorKind>>)
-            {
-                for (const auto operand : part.operands())
-                    for_each_lifted_function_term(operand, visit);
-            }
-        },
-        expression);
+    formalism::for_each_leaf<LiftedTag>(expression,
+                                        [&]<typename Leaf>(const Leaf& leaf)
+                                        {
+                                            if constexpr (std::same_as<Leaf, formalism::FunctionTermView<LiftedTag, formalism::StaticTag>>
+                                                          || std::same_as<Leaf, formalism::FunctionTermView<LiftedTag, formalism::FluentTag>>)
+                                                visit(leaf);
+                                        });
 }
 
 /// Decides the instances of the axiom constraints that read a value of the successor `state` depending on a duration
@@ -1057,7 +1058,7 @@ void lifted_transition(Impl& impl,
     {
         evaluator.outcome_picks.clear();
         for (const auto& pick : picks)
-            evaluator.outcome_picks.push_back(LiftedOutcomePick { pick.action, pick.outcome, evaluator.outcome_builder.binding(pick.binding) });
+            evaluator.outcome_picks.push_back(LiftedOutcomePick { pick.action, pick.effects, evaluator.outcome_builder.binding(pick.binding) });
         return std::span<const LiftedOutcomePick>(evaluator.outcome_picks);
     };
     write_successor(
@@ -1104,13 +1105,14 @@ void lifted_transition(Impl& impl,
                             {
                                 if (label.binding.has_value())
                                     return label_action(*impl.definition->task, label, objects);
-                                return effects.empty() ? std::optional<formalism::ActionView<LiftedTag>>() :
+                                return effects.empty() ? std::optional<formalism::ActionVariantView<LiftedTag>>() :
                                                          borrowed_action(effects.front().action, effects.front().binding, objects);
                             },
                             *evaluator.monitors,
                             evaluator.cases,
-                            impl.definition->features.temporal ? &evaluator.stepper : nullptr)
-                        && (!impl.definition->features.temporal
+                            evaluator.buffers,
+                            impl.definition->temporal ? &evaluator.stepper : nullptr)
+                        && (!impl.definition->temporal
                             || evaluator.stepper.add(state.temporal_storage.parts,
                                                      happening,
                                                      temporal,
@@ -1128,8 +1130,8 @@ void lifted_transition(Impl& impl,
 /// each positive fluent one holds now or names a predicate some effect or timed initial literal adds.
 // ponytail: a predicate's adders stand in for the ground task's relaxed reachability of each atom; prunes less where that
 // reachability is stronger, and reads no derived literal.
-template<typename Impl, typename Context>
-bool can_end(const Impl& impl, formalism::TemporalPartView<LiftedTag> part, const Context& context)
+template<typename Impl, typename Part, typename Context>
+bool can_end(const Impl& impl, Part part, const Context& context)
 {
     const auto may_hold = [&](formalism::ConjunctiveConditionView<LiftedTag> condition)
     {
@@ -1151,7 +1153,7 @@ void build_label_binding(Out& out, const StateRepository<LiftedTag>& repository,
 {
     auto& label = urd::built(out.label);
     auto& row = urd::builder_of(label.binding.has_value() ? *label.binding : label.binding.emplace(), repository.builders());
-    urd::store(row.relation, action_of(binding));
+    row.relation = action_of(binding);
     row.values.clear();
     for (const auto value : binding.values())
         row.values.push_back(value);
@@ -1178,10 +1180,10 @@ void lifted_action_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node
     const auto source_state = node.state().unpack();
     auto state_context = state_context_of(node, source_state);
     const auto& parent_parts = state_context.temporal_storage().parts();
-    const auto durations = impl.definition->features.durations;
+    const auto scoped = impl.definition->temporal;
     auto& scope = evaluator.scope;
     evaluator.cases.begin(evaluator.case_sides);
-    if (durations)
+    if (scoped)
     {
         scope.begin(parent_parts, SymbolicMode::ASSUME);
         state_context.set_symbolic(&scope);
@@ -1196,7 +1198,7 @@ void lifted_action_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node
 
     // Where values may depend on durations, an effect's condition the program's facts assumed is decided here (where it
     // reads such a value, as the transition's case says: the scope splits on it).
-    auto for_each_effect_binding = [&](formalism::ActionView<LiftedTag> effect_action, formalism::ConditionalEffectView<LiftedTag> effect, auto apply)
+    auto for_each_effect_binding = [&](formalism::ActionVariantView<LiftedTag> effect_action, formalism::ConditionalEffectView<LiftedTag> effect, auto apply)
     {
         evaluator.effect_atom_index.for_each_effect_binding(
             effect_action,
@@ -1204,7 +1206,7 @@ void lifted_action_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node
             grounder.binding(),
             [&]
             {
-                if (!durations || is_applicable(effect.condition().numeric_constraints(), ApplicabilityContext { state_context, grounder, *tools.fdr }))
+                if (!scoped || is_applicable(effect.condition().numeric_constraints(), ApplicabilityContext { state_context, grounder, *tools.fdr }))
                     apply();
             });
     };
@@ -1212,82 +1214,93 @@ void lifted_action_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node
 
     auto& happening = evaluator.happening;
     happening.clear();
-    add_lifted_reads(action.condition(), grounder, *tools.fdr, happening.reads, happening.numeric_reads);
-    tools.add_effect_reads(action, action.effects(), happening);
-    tools.add_choice_reads(action, action.choices(), happening);
+    add_lifted_reads(formalism::condition_of(action), grounder, *tools.fdr, happening.reads, happening.numeric_reads);
+    tools.add_effect_reads(action, formalism::effects_of(action), happening);
+    std::visit(
+        [&]<typename V>(V record)
+        {
+            if constexpr (formalism::has_nature_choices<typename urd::view_kind<V>::type>)
+                tools.add_choice_reads(action, formalism::instantaneous_of(record).choices(), happening);
+        },
+        action.variant());
 
     auto label = urd::data<Transition>(TransitionKind::APPLY, urd::flat_optional<ActionRowKey>(), 0, std::span<const std::uint8_t>(evaluator.case_sides));
     if constexpr (std::same_as<Binding, formalism::ActionRowView>)
         label.binding = binding.index();
     auto temporal = TemporalStepper::Kind {};
     auto applicable = true;
-    if (const auto temporal_part = action.temporal_part(); temporal_part.has_value())
-    {
-        if (!label.binding.has_value())
+    std::visit(
+        [&]<typename V>(V record)
         {
-            auto row = evaluator.scratch_builder.template scratch<ActionRow>();
-            row->relation = action.index();
-            row->values.clear();
-            for (const auto value : binding.values())
-                row->values.push_back(value);
-            label.binding = impl.definition->task->repository()->insert(*row).first.index();
-        }
-        label.kind = TransitionKind::START;
-        const auto variable = static_cast<std::uint32_t>(parent_parts.durations.size());
-        if (durations)
-            scope.set_mode(SymbolicMode::COMMIT);
-        const auto [min_duration, max_duration] = duration_bounds(
-            temporal_part->min_durations(),
-            temporal_part->strict_min_durations(),
-            temporal_part->max_durations(),
-            temporal_part->strict_max_durations(),
-            [&](formalism::FunctionExpressionView<LiftedTag> bound)
-            { return lifted_term_of(bound, ApplicabilityContext { state_context, grounder, *tools.fdr }); },
-            state_context.symbolic());
-        applicable =
-            TemporalBound::admits(min_duration, max_duration) && can_end(impl, *temporal_part, ApplicabilityContext { state_context, grounder, *tools.fdr });
-        if (durations)
-            scope.set_duration(variable, fixed_by(min_duration, max_duration));
-        temporal = TemporalStepper::Kind { TransitionKind::START, 0, *label.binding, min_duration, max_duration, 0 };
-        add_lifted_reads(temporal_part->over_all(), grounder, *tools.fdr, happening.over_all, happening.numeric_over_all);
-        // Its timed effects whose start part holds now are enabled, for each binding of their variables (whether one
-        // over a value that depends on a duration holds is the case's).
-        if (durations)
-            scope.set_mode(SymbolicMode::SPLIT);
-        evaluator.start_enabled.clear();
-        evaluator.start_enabled_objects.clear();
-        const auto timed_effects = temporal_part->timed_effects();
-        for (std::size_t i = 0; i < timed_effects.size(); ++i)
-            tools.for_each_static_binding(
-                action,
-                timed_effects[i],
-                [&]
+            if constexpr (formalism::is_durative_action_record<typename urd::view_kind<V>::type>)
+            {
+                const auto& temporal_part = record;
+                if (!label.binding.has_value())
                 {
-                    const auto context = ApplicabilityContext { state_context, grounder, *tools.fdr };
-                    add_lifted_reads(temporal_part->timed_effect_start_conditions()[i], grounder, *tools.fdr, happening.reads, happening.numeric_reads);
-                    add_lifted_reads(temporal_part->timed_effect_over_all_conditions()[i],
-                                     grounder,
-                                     *tools.fdr,
-                                     happening.over_all,
-                                     happening.numeric_over_all);
-                    if (!is_applicable(temporal_part->timed_effect_start_conditions()[i], context))
-                        return;
-                    const auto& extended = grounder.binding();
-                    const auto first = static_cast<std::uint32_t>(evaluator.start_enabled_objects.size());
-                    for (auto k = action.arity(); k < extended.size(); ++k)
-                        evaluator.start_enabled_objects.push_back(static_cast<std::uint32_t>(extended[k].value));
-                    evaluator.start_enabled.push_back(
-                        EnabledEffect { 0, static_cast<std::uint32_t>(i), first, static_cast<std::uint32_t>(evaluator.start_enabled_objects.size()) - first });
-                });
-        temporal.enabled = std::span<const EnabledEffect>(evaluator.start_enabled);
-        temporal.enabled_objects = std::span<const std::uint32_t>(evaluator.start_enabled_objects);
-    }
-    if (durations && applicable)
+                    auto row = evaluator.builders.template scratch<ActionRow>();
+                    urd::store(row->relation, action.index());
+                    row->values.clear();
+                    for (const auto value : binding.values())
+                        urd::append(row->values, value);
+                    label.binding = impl.definition->task->repository()->insert(*row).first.index();
+                }
+                label.kind = TransitionKind::START;
+                const auto variable = static_cast<std::uint32_t>(parent_parts.durations.size());
+                if (scoped)
+                    scope.set_mode(SymbolicMode::COMMIT);
+                const auto [min_duration, max_duration] = duration_bounds(
+                    temporal_part.min_durations(),
+                    temporal_part.strict_min_durations(),
+                    temporal_part.max_durations(),
+                    temporal_part.strict_max_durations(),
+                    [&](formalism::FunctionExpressionView<LiftedTag> bound) { return evaluate<SymbolicTerm>(formalism::ground(bound, grounder), state_context); },
+                    state_context.symbolic());
+                applicable =
+                    TemporalBound::admits(min_duration, max_duration) && can_end(impl, temporal_part, ApplicabilityContext { state_context, grounder, *tools.fdr });
+                if (scoped)
+                    scope.set_duration(variable, fixed_by(min_duration, max_duration));
+                temporal = TemporalStepper::Kind { TransitionKind::START, 0, *label.binding, min_duration, max_duration, 0 };
+                add_lifted_reads(temporal_part.over_all(), grounder, *tools.fdr, happening.over_all, happening.numeric_over_all);
+                // Its timed effects whose start part holds now are enabled, for each binding of their variables (whether one
+                // over a value that depends on a duration holds is the case's).
+                if (scoped)
+                    scope.set_mode(SymbolicMode::SPLIT);
+                evaluator.start_enabled.clear();
+                evaluator.start_enabled_objects.clear();
+                const auto timed_effects = temporal_part.timed_effects();
+                for (std::size_t i = 0; i < timed_effects.size(); ++i)
+                    tools.for_each_static_binding(
+                        action,
+                        timed_effects[i],
+                        [&]
+                        {
+                            const auto context = ApplicabilityContext { state_context, grounder, *tools.fdr };
+                            add_lifted_reads(temporal_part.timed_effect_start_conditions()[i], grounder, *tools.fdr, happening.reads, happening.numeric_reads);
+                            add_lifted_reads(temporal_part.timed_effect_over_all_conditions()[i],
+                                             grounder,
+                                             *tools.fdr,
+                                             happening.over_all,
+                                             happening.numeric_over_all);
+                            if (!is_applicable(temporal_part.timed_effect_start_conditions()[i], context))
+                                return;
+                            const auto& extended = grounder.binding();
+                            const auto first = static_cast<std::uint32_t>(evaluator.start_enabled_objects.size());
+                            for (auto k = action.arity(); k < extended.size(); ++k)
+                                evaluator.start_enabled_objects.push_back(static_cast<std::uint32_t>(extended[k].value));
+                            evaluator.start_enabled.push_back(
+                                EnabledEffect { 0, static_cast<std::uint32_t>(i), first, static_cast<std::uint32_t>(evaluator.start_enabled_objects.size()) - first });
+                        });
+                temporal.enabled = std::span<const EnabledEffect>(evaluator.start_enabled);
+                temporal.enabled_objects = std::span<const std::uint32_t>(evaluator.start_enabled_objects);
+            }
+        },
+        action.variant());
+    if (scoped && applicable)
     {
         // The condition's numeric constraints, the program's facts assumed where they read values that depend on
         // durations.
         scope.set_mode(SymbolicMode::COMMIT);
-        applicable = is_applicable(action.condition().numeric_constraints(), ApplicabilityContext { state_context, grounder, *tools.fdr });
+        applicable = is_applicable(formalism::condition_of(action).numeric_constraints(), ApplicabilityContext { state_context, grounder, *tools.fdr });
         scope.set_mode(SymbolicMode::SPLIT);
     }
 
@@ -1297,9 +1310,17 @@ void lifted_action_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node
     {
         evaluator.outcome_distributions.clear();
         evaluator.outcome_builder.clear();
-        const auto set =
-            evaluator.outcome_builder.build(evaluator.outcome_distributions, action, action.choices(), grounder.binding(), for_each_own_effect_binding);
-        const auto effects = std::array { LiftedEffects { action, action.effects(), objects } };
+        const auto set = std::visit(
+            [&]<typename V>(V record)
+            {
+                if constexpr (formalism::has_nature_choices<typename urd::view_kind<V>::type>)
+                    return evaluator.outcome_builder.build(
+                        evaluator.outcome_distributions, action, formalism::instantaneous_of(record).choices(), grounder.binding(), for_each_own_effect_binding);
+                else
+                    return evaluator.outcome_distributions.unit();
+            },
+            action.variant());
+        const auto effects = std::array { LiftedEffects { action, formalism::effects_of(action), objects } };
         lifted_transition(impl, node, state_context, label, std::span<const LiftedEffects>(effects), set, for_each_effect_binding, temporal, make, out);
     }
     if (!label.binding.has_value())
@@ -1325,101 +1346,112 @@ void lifted_end_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node, s
     const auto label =
         urd::data<Transition>(TransitionKind::END, urd::flat_optional<ActionRowKey>(row.index()), open, std::span<const std::uint8_t>(evaluator.case_sides));
     set_binding(grounder.binding(), row);
-    const auto durations = impl.definition->features.durations;
+    const auto scoped = impl.definition->temporal;
     auto& scope = evaluator.scope;
     evaluator.cases.begin(evaluator.case_sides);
-    if (durations)
+    if (scoped)
     {
         scope.begin(parent_parts, SymbolicMode::COMMIT);
         state_context.set_symbolic(&scope);
         scope.set_duration(open_action.duration, std::nullopt);
     }
     const auto applicability_context = ApplicabilityContext { state_context, grounder, *tools.fdr };
-    const auto temporal_part = running_temporal_part(action);
-    const auto [end_min, end_max] = duration_bounds(
-        temporal_part.end_min_durations(),
-        temporal_part.end_strict_min_durations(),
-        temporal_part.end_max_durations(),
-        temporal_part.end_strict_max_durations(),
-        [&](formalism::FunctionExpressionView<LiftedTag> bound) { return lifted_term_of(bound, applicability_context); },
-        state_context.symbolic());
-    const auto min_duration = TemporalBound::tighter_lower(open_action.min_duration, end_min);
-    const auto max_duration = TemporalBound::tighter_upper(open_action.max_duration, end_max);
-    if (!TemporalBound::admits(end_min, end_max) || !TemporalBound::admits(min_duration, max_duration))
-    {
-        start_successor(out, node.context(), label);
-        return;
-    }
-    if (durations)
-        scope.set_duration(open_action.duration, fixed_by(min_duration, max_duration));
-    if (!is_applicable(temporal_part.end_condition(), applicability_context))
-    {
-        start_successor(out, node.context(), label);
-        return;
-    }
-    if (durations)
-        scope.set_mode(SymbolicMode::SPLIT);
-
-    evaluator.transition_objects.clear();
-    for (const auto object : grounder.binding())
-        evaluator.transition_objects.push_back(object);
-    const auto objects = std::span<const urd::index<formalism::Object>>(evaluator.transition_objects);
-
-    // An end effect's bindings: its static extensions whose condition holds; a timed effect's: those its start enabled
-    // whose end part holds.
-    const auto timed_effects = temporal_part.timed_effects();
-    auto for_each_effect_binding = [&](formalism::ActionView<LiftedTag> effect_action, formalism::ConditionalEffectView<LiftedTag> effect, auto apply)
-    {
-        const auto timed = std::ranges::find(timed_effects, effect);
-        if (timed != timed_effects.end())
+    with_running_durative_action(action,
+                                 [&](auto temporal_part)
+                                 {
+        const auto [end_min, end_max] = duration_bounds(
+            temporal_part.end_min_durations(),
+            temporal_part.end_strict_min_durations(),
+            temporal_part.end_max_durations(),
+            temporal_part.end_strict_max_durations(),
+            [&](formalism::FunctionExpressionView<LiftedTag> bound)
+            { return evaluate<SymbolicTerm>(formalism::ground(bound, applicability_context.grounder()), state_context); },
+            state_context.symbolic());
+        const auto min_duration = TemporalBound::tighter_lower(open_action.min_duration, end_min);
+        const auto max_duration = TemporalBound::tighter_upper(open_action.max_duration, end_max);
+        if (!TemporalBound::admits(end_min, end_max) || !TemporalBound::admits(min_duration, max_duration))
         {
-            const auto position = static_cast<std::uint32_t>(timed - timed_effects.begin());
-            for (const auto& enabled : parent_parts.enabled)
-                if (enabled.start == open_action.start && enabled.effect == position)
-                {
-                    set_enabled_binding(grounder, row, parent_parts, enabled);
-                    if (is_applicable(effect.condition(), applicability_context))
-                        apply();
-                }
-            set_binding(grounder.binding(), row);
+            start_successor(out, node.context(), label);
             return;
         }
-        tools.for_each_static_binding(effect_action,
-                                      effect,
-                                      [&]
-                                      {
-                                          if (is_applicable(effect.condition(), applicability_context))
-                                              apply();
-                                      });
-    };
-    auto for_each_own_effect_binding = [&](formalism::ConditionalEffectView<LiftedTag> effect, auto apply) { for_each_effect_binding(action, effect, apply); };
-
-    auto& happening = evaluator.happening;
-    happening.clear();
-    add_lifted_reads(temporal_part.end_condition(), grounder, *tools.fdr, happening.reads, happening.numeric_reads);
-    add_lifted_reads(temporal_part.over_all(), grounder, *tools.fdr, happening.reads, happening.numeric_reads);
-    tools.add_effect_reads(action, temporal_part.end_effects(), happening);
-    tools.add_choice_reads(action, temporal_part.end_choices(), happening);
-    for (const auto& enabled : parent_parts.enabled)
-        if (enabled.start == open_action.start)
+        if (scoped)
+            scope.set_duration(open_action.duration, fixed_by(min_duration, max_duration));
+        if (!is_applicable(temporal_part.end_condition(), applicability_context))
         {
-            set_enabled_binding(grounder, row, parent_parts, enabled);
-            add_lifted_reads(timed_effects[enabled.effect].condition(), grounder, *tools.fdr, happening.reads, happening.numeric_reads);
-            add_lifted_reads(temporal_part.timed_effect_over_all_conditions()[enabled.effect], grounder, *tools.fdr, happening.reads, happening.numeric_reads);
+            start_successor(out, node.context(), label);
+            return;
         }
-    set_binding(grounder.binding(), row);
+        if (scoped)
+            scope.set_mode(SymbolicMode::SPLIT);
 
-    evaluator.outcome_distributions.clear();
-    evaluator.outcome_builder.clear();
-    const auto set =
-        evaluator.outcome_builder.build(evaluator.outcome_distributions, action, temporal_part.end_choices(), grounder.binding(), for_each_own_effect_binding);
-    const auto effects = std::array { LiftedEffects { action, temporal_part.end_effects(), objects }, LiftedEffects { action, timed_effects, objects } };
-    auto temporal = TemporalStepper::Kind {};
-    temporal.kind = TransitionKind::END;
-    temporal.open = open;
-    temporal.end_min_duration = end_min;
-    temporal.end_max_duration = end_max;
-    lifted_transition(impl, node, state_context, label, std::span<const LiftedEffects>(effects), set, for_each_effect_binding, temporal, make, out);
+        evaluator.transition_objects.clear();
+        for (const auto object : grounder.binding())
+            evaluator.transition_objects.push_back(object);
+        const auto objects = std::span<const urd::index<formalism::Object>>(evaluator.transition_objects);
+
+        // An end effect's bindings: its static extensions whose condition holds; a timed effect's: those its start enabled
+        // whose end part holds.
+        const auto timed_effects = temporal_part.timed_effects();
+        auto for_each_effect_binding = [&](formalism::ActionVariantView<LiftedTag> effect_action, formalism::ConditionalEffectView<LiftedTag> effect, auto apply)
+        {
+            const auto timed = std::ranges::find(timed_effects, effect);
+            if (timed != timed_effects.end())
+            {
+                const auto position = static_cast<std::uint32_t>(timed - timed_effects.begin());
+                for (const auto& enabled : parent_parts.enabled)
+                    if (enabled.start == open_action.start && enabled.effect == position)
+                    {
+                        set_enabled_binding(grounder, row, parent_parts, enabled);
+                        if (is_applicable(effect.condition(), applicability_context))
+                            apply();
+                    }
+                set_binding(grounder.binding(), row);
+                return;
+            }
+            tools.for_each_static_binding(effect_action,
+                                          effect,
+                                          [&]
+                                          {
+                                              if (is_applicable(effect.condition(), applicability_context))
+                                                  apply();
+                                          });
+        };
+        auto for_each_own_effect_binding = [&](formalism::ConditionalEffectView<LiftedTag> effect, auto apply) { for_each_effect_binding(action, effect, apply); };
+
+        auto& happening = evaluator.happening;
+        happening.clear();
+        add_lifted_reads(temporal_part.end_condition(), grounder, *tools.fdr, happening.reads, happening.numeric_reads);
+        add_lifted_reads(temporal_part.over_all(), grounder, *tools.fdr, happening.reads, happening.numeric_reads);
+        tools.add_effect_reads(action, temporal_part.end_effects(), happening);
+        if constexpr (formalism::has_nature_choices<typename urd::view_kind<decltype(temporal_part)>::type>)
+            tools.add_choice_reads(action, temporal_part.end_choices(), happening);
+        for (const auto& enabled : parent_parts.enabled)
+            if (enabled.start == open_action.start)
+            {
+                set_enabled_binding(grounder, row, parent_parts, enabled);
+                add_lifted_reads(timed_effects[enabled.effect].condition(), grounder, *tools.fdr, happening.reads, happening.numeric_reads);
+                add_lifted_reads(temporal_part.timed_effect_over_all_conditions()[enabled.effect], grounder, *tools.fdr, happening.reads, happening.numeric_reads);
+            }
+        set_binding(grounder.binding(), row);
+
+        evaluator.outcome_distributions.clear();
+        evaluator.outcome_builder.clear();
+        const auto set = [&]
+        {
+            if constexpr (formalism::has_nature_choices<typename urd::view_kind<decltype(temporal_part)>::type>)
+                return evaluator.outcome_builder.build(
+                    evaluator.outcome_distributions, action, temporal_part.end_choices(), grounder.binding(), for_each_own_effect_binding);
+            else
+                return evaluator.outcome_distributions.unit();
+        }();
+        const auto effects = std::array { LiftedEffects { action, temporal_part.end_effects(), objects }, LiftedEffects { action, timed_effects, objects } };
+        auto temporal = TemporalStepper::Kind {};
+        temporal.kind = TransitionKind::END;
+        temporal.open = open;
+        temporal.end_min_duration = end_min;
+        temporal.end_max_duration = end_max;
+        lifted_transition(impl, node, state_context, label, std::span<const LiftedEffects>(effects), set, for_each_effect_binding, temporal, make, out);
+                                 });
 }
 
 /// Fills an outcome by writing the applied state into a state builder of `node`'s repository (not closed under the axioms).
@@ -1436,7 +1468,12 @@ inline auto writing(StateDelta& delta)
 }
 
 bool SuccessorGenerator<LiftedTag>::applicable(const StateBuilderView<LiftedTag>& state)
-{ return lifted_over_all_holds(*m_impl, state) && monitors_viable(StateContext<LiftedTag>(*state.context().task(), state), *m_impl->evaluator.monitors); }
+{
+    // Nothing to check where the task has neither durative actions nor trajectory constraints.
+    if (!m_impl->definition->temporal && m_impl->evaluator.monitors->empty())
+        return true;
+    return lifted_over_all_holds(*m_impl, state) && monitors_viable(StateContext<LiftedTag>(*state.context().task(), state), *m_impl->evaluator.monitors);
+}
 
 SymbolicSolver& SuccessorGenerator<LiftedTag>::solver() noexcept { return m_impl->evaluator.solver; }
 
@@ -1446,15 +1483,15 @@ void SuccessorGenerator<LiftedTag>::set_case(std::span<const std::uint8_t> sides
 
 std::size_t SuccessorGenerator<LiftedTag>::case_decisions() const noexcept { return m_impl->evaluator.cases.decided(); }
 
-StateDelta& SuccessorGenerator<LiftedTag>::scratch_delta() noexcept { return m_scratch_delta; }
-
 urd::Store<urd::slots<std::vector<std::vector<std::uint8_t>>>>& SuccessorGenerator<LiftedTag>::case_buffers() noexcept { return m_case_buffers; }
+
+SuccessorBuffers& SuccessorGenerator<LiftedTag>::buffers() noexcept { return m_impl->evaluator.buffers; }
 
 template<formalism::ActionRowViewConcept Binding>
 bool SuccessorGenerator<LiftedTag>::generate_successor(const Source& node, Binding binding, SuccessorBuilder<DeterministicTag, LiftedTag>& out)
 {
     validate_task(m_impl->definition->task, node);
-    if (!m_impl->definition->features.temporal)
+    if (!m_impl->definition->temporal)
     {
         out.accumulators = m_impl->generate(node, binding, *out.state, out.delta);
         return m_impl->evaluator.scheduled;

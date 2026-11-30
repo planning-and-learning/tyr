@@ -10,6 +10,7 @@
 #include "tyr/formalism/parameter_index.hpp"
 
 #include <boost/mp11.hpp>
+#include <boost/mp11/bind.hpp>
 #include <cista/containers/variant.h>
 #include <cista/containers/vector.h>
 #include <concepts>
@@ -19,6 +20,7 @@
 #include <type_traits>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -276,19 +278,63 @@ struct ConjunctiveEffect
     static constexpr std::string_view name = urd::joined_name<"ConjunctiveEffect", T::name>;
 };
 
-/// One outcome of a choice of nature: the flat conditional effects that happen when nature picks it.
-template<TaskKind T>
+/// One outcome of a choice of nature in environment E: the flat conditional effects that happen when nature picks it,
+/// and the choices of E nested in it.
+template<TaskKind T, NatureEnvironment E>
 struct Outcome
 {
-    static constexpr std::string_view name = urd::joined_name<"Outcome", T::name>;
+    static constexpr std::string_view name = urd::joined_name<"Outcome", T::name, E::name>;
 };
 
-/// A choice of nature under its forall variables and when condition: a oneof (nondeterministic) or a probabilistic effect.
-template<TaskKind T>
-struct ChoiceEffect
+/// The environments with oneofs: a nondeterministic one, and the general one (whose outcomes nest both kinds of choice).
+template<typename E>
+concept OneOfEnvironment = std::same_as<E, NondeterministicTag> || std::same_as<E, GeneralTag>;
+
+/// A oneof under its forall variables and when condition: when it fires, for each binding of its variables, nature picks
+/// one of its outcomes (Outcome<T, E>).
+template<TaskKind T, OneOfEnvironment E>
+struct OneOfEffect
 {
-    static constexpr std::string_view name = urd::joined_name<"ChoiceEffect", T::name>;
+    static constexpr std::string_view name = urd::joined_name<"OneOfEffect", T::name, E::name>;
 };
+
+/// A probabilistic effect under its forall variables and when condition: when it fires, for each binding of its
+/// variables, nature picks one of its outcomes (Outcome<T, E>) by its probability.
+template<TaskKind T, ChanceEnvironment E>
+struct ProbabilisticEffect
+{
+    static constexpr std::string_view name = urd::joined_name<"ProbabilisticEffect", T::name, E::name>;
+};
+
+/// A choice of the general environment: a oneof or a probabilistic effect, held in place (no record of its own).
+template<TaskKind T>
+using ChoiceVariant = urd::index_variant<boost::mp11::mp_list<OneOfEffect<T, GeneralTag>, ProbabilisticEffect<T, GeneralTag>>>;
+
+/// The choices an action, outcome or durative action of environment E holds: its oneofs (nondeterministic), its
+/// probabilistic effects (probabilistic), or either (general: ChoiceVariant).
+template<TaskKind T, NatureEnvironment E>
+struct choice_of;
+
+template<TaskKind T>
+struct choice_of<T, NondeterministicTag>
+{
+    using type = urd::index<OneOfEffect<T, NondeterministicTag>>;
+};
+
+template<TaskKind T>
+struct choice_of<T, ProbabilisticTag>
+{
+    using type = urd::index<ProbabilisticEffect<T, ProbabilisticTag>>;
+};
+
+template<TaskKind T>
+struct choice_of<T, GeneralTag>
+{
+    using type = ChoiceVariant<T>;
+};
+
+template<TaskKind T, NatureEnvironment E>
+using Choice = typename choice_of<T, E>::type;
 
 /// A timed initial literal (PDDL 2.2): a ground fluent literal at a time.
 struct TimedLiteral
@@ -617,18 +663,49 @@ struct InitialOutcome
     static constexpr std::string_view name = "InitialOutcome";
 };
 
-/// What makes an action durative: its duration, over-all condition, end condition, end effects and end choices.
-template<TaskKind T>
-struct TemporalPart
+/// A durative action whose effects need environment E: its start (an Action<T, E>), its duration, over-all condition,
+/// end condition, end effects and end choices.
+template<TaskKind T, EnvironmentTag E>
+struct DurativeAction
 {
-    static constexpr std::string_view name = urd::joined_name<"TemporalPart", T::name>;
+    static constexpr std::string_view name = urd::joined_name<"DurativeAction", T::name, E::name>;
 };
 
-template<TaskKind T>
+/// An action whose effects need environment E: a deterministic one has none of nature's choices, the others the choices
+/// of E (Choice<T, E>).
+template<TaskKind T, EnvironmentTag E>
 struct Action
 {
-    static constexpr std::string_view name = urd::joined_name<"Action", T::name>;
+    static constexpr std::string_view name = urd::joined_name<"Action", T::name, E::name>;
 };
+
+/// An action or a durative action of any environment, interned: what an action binding binds (its rows) and a label
+/// names. Visiting it tells both its environment and whether a transition by it applies (an Action) or starts (a
+/// DurativeAction).
+template<TaskKind T>
+struct ActionVariant
+{
+    static constexpr std::string_view name = urd::joined_name<"ActionVariant", T::name>;
+};
+
+using EnvironmentTags = boost::mp11::mp_list<DeterministicTag, NondeterministicTag, ProbabilisticTag, GeneralTag>;
+using NatureEnvironmentTags = boost::mp11::mp_list<NondeterministicTag, ProbabilisticTag, GeneralTag>;
+
+template<TaskKind T>
+using ActionTypes = boost::mp11::mp_transform_q<boost::mp11::mp_bind_front<Action, T>, EnvironmentTags>;
+template<TaskKind T>
+using DurativeActionTypes = boost::mp11::mp_transform_q<boost::mp11::mp_bind_front<DurativeAction, T>, EnvironmentTags>;
+template<TaskKind T>
+using OutcomeTypes = boost::mp11::mp_transform_q<boost::mp11::mp_bind_front<Outcome, T>, NatureEnvironmentTags>;
+template<TaskKind T>
+using ChoiceTypes = boost::mp11::mp_list<OneOfEffect<T, NondeterministicTag>,
+                                         OneOfEffect<T, GeneralTag>,
+                                         ProbabilisticEffect<T, ProbabilisticTag>,
+                                         ProbabilisticEffect<T, GeneralTag>>;
+
+/// An action or a durative action of any environment, held in place (what an ActionVariant holds).
+template<TaskKind T>
+using ActionIndexVariant = urd::index_variant<boost::mp11::mp_append<ActionTypes<T>, DurativeActionTypes<T>>>;
 
 template<TaskKind T>
 struct Axiom
@@ -726,20 +803,23 @@ using ControlTypes = boost::mp11::mp_list<ConditionalEffect<LiftedTag>,
                                           ConditionalEffect<GroundTag>,
                                           ConjunctiveEffect<LiftedTag>,
                                           ConjunctiveEffect<GroundTag>,
-                                          Outcome<LiftedTag>,
-                                          Outcome<GroundTag>,
-                                          ChoiceEffect<LiftedTag>,
-                                          ChoiceEffect<GroundTag>,
-                                          TemporalPart<LiftedTag>,
-                                          TemporalPart<GroundTag>,
                                           TimedLiteral,
                                           Preference,
                                           InitialOutcome,
-                                          Action<LiftedTag>,
-                                          Action<GroundTag>,
+                                          ActionVariant<LiftedTag>,
+                                          ActionVariant<GroundTag>,
                                           Axiom<LiftedTag>,
                                           Axiom<GroundTag>>;
-using StructureTypes = boost::mp11::mp_list<Action<LiftedTag>, Axiom<LiftedTag>>;
+/// The records of the actions of every environment and their parts.
+using EnvironmentActionTypes = boost::mp11::mp_append<OutcomeTypes<LiftedTag>,
+                                                      OutcomeTypes<GroundTag>,
+                                                      ChoiceTypes<LiftedTag>,
+                                                      ChoiceTypes<GroundTag>,
+                                                      DurativeActionTypes<LiftedTag>,
+                                                      DurativeActionTypes<GroundTag>,
+                                                      ActionTypes<LiftedTag>,
+                                                      ActionTypes<GroundTag>>;
+using StructureTypes = boost::mp11::mp_list<ActionVariant<LiftedTag>, Axiom<LiftedTag>>;
 using ProblemTypes = boost::mp11::mp_list<Metric, Domain, Task<LiftedTag>, Task<GroundTag>>;
 using ConditionTypes = boost::mp11::mp_list<ConjunctiveCondition<LiftedTag>, ConjunctiveCondition<GroundTag>>;
 /// The Datalog programs made from a task: rules over its records (a lifted rule's body is a shared condition), the
@@ -759,6 +839,7 @@ using SymbolRepositoryTypes = boost::mp11::mp_append<CoreTypes,
                                                      ExpressionTypes,
                                                      OperatorEffectTypes,
                                                      ControlTypes,
+                                                     EnvironmentActionTypes,
                                                      ConstraintTypes,
                                                      ProblemTypes,
                                                      FDRVariableTypes,

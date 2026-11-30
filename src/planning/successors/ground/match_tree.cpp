@@ -15,6 +15,7 @@
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
@@ -37,6 +38,7 @@
 #include "tyr/planning/successors/ground/match_tree/declarations.hpp"
 #include "tyr/planning/successors/ground/match_tree/nodes/node_view.hpp"
 #include "tyr/planning/successors/ground/match_tree/repository.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -80,7 +82,7 @@ template<typename Tag>
 using ElementSpan = std::span<ElementView<Tag>>;
 
 template<typename Tag>
-using Builder = std::conditional_t<std::same_as<Tag, formalism::Action<GroundTag>>, GroundActionBuilder, GroundAxiomBuilder>;
+using Builder = std::conditional_t<std::same_as<Tag, formalism::ActionVariant<GroundTag>>, GroundActionBuilder, GroundAxiomBuilder>;
 
 template<typename Tag>
 using SortedPreconditions = urd::Store<urd::sequence<std::pair<PreconditionVariant, ElementViews<Tag>>>>;
@@ -149,7 +151,7 @@ struct AtomStackEntry
         false_elements(false_elements_),
         dontcare_elements(dontcare_elements_),
         result(planning::match_tree::checkout<AtomSelectorNode<Tag>>(builder))
-    { urd::build_member(result->atom, atom, repository.template get<formalism::Repository>()); }
+    { result->atom = atom; }
 
     [[nodiscard]] bool explored_true_child() const noexcept { return (true_elements.empty() || result->true_child.has_value()); }
 
@@ -183,7 +185,7 @@ struct VariableStackEntry
 
         result(planning::match_tree::checkout<VariableSelectorNode<Tag>>(builder))
     {
-        urd::store(result->variable, variable);
+        result->variable = variable;
         result->domain_children.resize(domain_elements.size());
     }
 
@@ -212,7 +214,7 @@ struct NegativeFactStackEntry
         true_elements(true_elements_),
         dontcare_elements(dontcare_elements_),
         result(planning::match_tree::checkout<NegativeFactSelectorNode<Tag>>(builder))
-    { urd::build_member(result->fact, fact, repository.template get<formalism::Repository>()); }
+    { result->fact = fact; }
 
     [[nodiscard]] bool explored_true_child() const noexcept { return (true_elements.empty() || result->true_child.has_value()); }
 
@@ -239,7 +241,7 @@ struct ConstraintStackEntry
         true_elements(true_elements_),
         dontcare_elements(dontcare_elements_),
         result(planning::match_tree::checkout<NumericConstraintSelectorNode<Tag>>(builder))
-    { urd::build_member(result->constraint, constraint, repository.template get<formalism::Repository>()); }
+    { result->constraint = constraint; }
 
     [[nodiscard]] bool explored_true_child() const noexcept { return (true_elements.empty() || result->true_child.has_value()); }
 
@@ -258,7 +260,7 @@ struct GeneratorStackEntry
         result(planning::match_tree::checkout<planning::match_tree::ElementGeneratorNode<Tag>>(builder))
     {
         for (const auto element : base_.elements)
-            urd::append(result->elements, element);
+            result->elements.push_back(element);
 
         // std::cout << "Num elements in generator node: " << result->elements.size() << std::endl;
     }
@@ -296,11 +298,11 @@ template<typename Tag>
 void push_result(AtomStackEntry<Tag>& el, const Node<Tag>& node, const Repository<Tag>& repository)
 {
     if (!el.explored_true_child())
-        urd::build_member(el.result->true_child.emplace(), node, repository);
+        el.result->true_child.emplace() = node;
     else if (!el.explored_false_child())
-        urd::build_member(el.result->false_child.emplace(), node, repository);
+        el.result->false_child.emplace() = node;
     else if (!el.explored_dontcare_child())
-        urd::build_member(el.result->dontcare_child.emplace(), node, repository);
+        el.result->dontcare_child.emplace() = node;
     else
         throw std::logic_error("Unexpected case.");
 }
@@ -333,11 +335,11 @@ void push_result(VariableStackEntry<Tag>& el, const Node<Tag>& node, const Repos
 {
     if (!el.explored_children())
     {
-        urd::build_member(el.result->domain_children.at(el.forward.at(el.forward_pos)).emplace(), node, repository);
+        el.result->domain_children.at(el.forward.at(el.forward_pos)).emplace() = node;
         ++el.forward_pos;
     }
     else if (!el.explored_dontcare_child())
-        urd::build_member(el.result->dontcare_child.emplace(), node, repository);
+        el.result->dontcare_child.emplace() = node;
     else
         throw std::logic_error("Unexpected case.");
 }
@@ -365,9 +367,9 @@ template<typename Tag>
 void push_result(NegativeFactStackEntry<Tag>& el, const Node<Tag>& node, const Repository<Tag>& repository)
 {
     if (!el.explored_true_child())
-        urd::build_member(el.result->true_child.emplace(), node, repository);
+        el.result->true_child.emplace() = node;
     else if (!el.explored_dontcare_child())
-        urd::build_member(el.result->dontcare_child.emplace(), node, repository);
+        el.result->dontcare_child.emplace() = node;
     else
         throw std::logic_error("Unexpected case.");
 }
@@ -395,9 +397,9 @@ template<typename Tag>
 void push_result(ConstraintStackEntry<Tag>& el, const Node<Tag>& node, const Repository<Tag>& repository)
 {
     if (!el.result->true_child && !el.true_elements.empty())
-        urd::build_member(el.result->true_child.emplace(), node, repository);
+        el.result->true_child.emplace() = node;
     else if (!el.result->dontcare_child && !el.dontcare_elements.empty())
-        urd::build_member(el.result->dontcare_child.emplace(), node, repository);
+        el.result->dontcare_child.emplace() = node;
     else
         throw std::logic_error("Unexpected case.");
 }
@@ -417,7 +419,7 @@ void push_result(GeneratorStackEntry<Tag>&, const Node<Tag>&, const Repository<T
 
 inline auto condition(formalism::AxiomView<GroundTag> el) { return el.body(); }
 
-inline auto condition(formalism::ActionView<GroundTag> el) { return el.condition(); }
+inline auto condition(formalism::ActionVariantView<GroundTag> el) { return formalism::condition_of(el); }
 
 template<typename Tag>
 static std::optional<StackEntry<Tag>> try_create_atom_stack_entry(urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>> atom,
@@ -872,13 +874,13 @@ void MatchTree<Tag>::generate(const StateContext<GroundTag>& state,
     }
 }
 
-template class MatchTree<formalism::Action<GroundTag>>;
+template class MatchTree<formalism::ActionVariant<GroundTag>>;
 template class MatchTree<formalism::Axiom<GroundTag>>;
 
 }
 
 // The repositories' symbols, which the library's other sources only declare (yggdrasil/formalism/symbol_context.hpp).
-YGG_FORMALISM_SYMBOL_CONTEXT(, tyr::planning::match_tree::Repository<tyr::formalism::Action<tyr::GroundTag>>, 5)
+YGG_FORMALISM_SYMBOL_CONTEXT(, tyr::planning::match_tree::Repository<tyr::formalism::ActionVariant<tyr::GroundTag>>, 5)
 YGG_FORMALISM_SYMBOL_CONTEXT(, tyr::planning::match_tree::Repository<tyr::formalism::Axiom<tyr::GroundTag>>, 5)
 YGG_FORMALISM_BUILDER(, tyr::planning::match_tree::GroundActionBuilder, 5)
 YGG_FORMALISM_BUILDER(, tyr::planning::match_tree::GroundAxiomBuilder, 5)

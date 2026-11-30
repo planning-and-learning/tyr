@@ -251,7 +251,7 @@ private:
     const urd::Store<urd::set<formalism::ActionRowView>>* m_relaxed_plan { nullptr };
     /// The row of a lifted binding being looked up in the relaxed plan (found, never interned: a row nothing interned is in
     /// no relaxed plan).
-    mutable urd::data<ygg::Row<formalism::Action<LiftedTag>>> m_binding_row;
+    mutable urd::data<ygg::Row<formalism::ActionVariant<LiftedTag>>> m_binding_row;
 
     /// Whether the relaxed plan holds `action`: a ground binding is its interned row; a lifted one is found by its values.
     [[nodiscard]] bool in_relaxed_plan(const NodeBuilderView<Kind>& node, ActionBindingView<Kind> action) const

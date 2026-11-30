@@ -88,11 +88,6 @@ def test_environments_follow_a_tasks_effects() -> None:
     probabilistic = _lifted_task("probabilistic/tests/ippc2004-bw-nc-pc-nr")
     execution = ExecutionContext(1)
 
-    features = lifted.SuccessorGenerator(oneof, execution).features()
-    assert (features.oneof, features.probabilistic, features.temporal) == (True, False, False)
-    features = lifted.SuccessorGenerator(probabilistic, execution).features()
-    assert (features.oneof, features.probabilistic, features.temporal) == (False, True, False)
-
     for task, fitting, other in (
         (oneof, lifted.nondeterministic, lifted.probabilistic),
         (probabilistic, lifted.probabilistic, lifted.nondeterministic),

@@ -21,9 +21,9 @@ namespace urd
 /// the repository's pool); none until given. Generating a successor makes its label and distributions built (builders of
 /// the repository's pools), their outcome states state builders of the node's repository, registered or not.
 template<::tyr::TaskKind Kind, typename C>
-struct builder<::tyr::planning::Successor<::tyr::planning::GeneralTag, Kind>, C>
+struct builder<::tyr::planning::Successor<::tyr::GeneralTag, Kind>, C>
 {
-    urd::key<::tyr::planning::Successor<::tyr::planning::GeneralTag, Kind>> index;
+    urd::key<::tyr::planning::Successor<::tyr::GeneralTag, Kind>> index;
     urd::built_t<urd::index<::tyr::planning::Transition>, C> label;
     urd::built_t<urd::flat_vector<urd::index<::tyr::planning::Distribution<Kind>>>, C> distributions;
 

@@ -34,7 +34,7 @@ void bind_row(nb::module_& m, RepositoryBinding& repository)
                                                                             Function<StaticTag>,
                                                                             Function<FluentTag>,
                                                                             Function<AuxiliaryTag>,
-                                                                            Action<LiftedTag>,
+                                                                            ActionVariant<LiftedTag>,
                                                                             Axiom<LiftedTag>>>>(
         [&]<typename Relation>(boost::mp11::mp_identity<Relation> /*relation*/)
         {
@@ -45,7 +45,7 @@ void bind_row(nb::module_& m, RepositoryBinding& repository)
     // An action binding being built, read through the repository: what a lifted successor generator hands out (borrowed).
     urd::python::bind_view<ActionRowBuilderView>(m);
     // An action binding held as a record of its own (a label's binding not interned).
-    urd::python::bind_view<urd::borrowed_view<ygg::Row<Action<LiftedTag>>, Repository, urd::data<ygg::Row<Action<LiftedTag>>>>>(m);
+    urd::python::bind_view<urd::borrowed_view<ygg::Row<ActionVariant<LiftedTag>>, Repository, urd::data<ygg::Row<ActionVariant<LiftedTag>>>>>(m);
 }
 
 }  // namespace tyr::formalism

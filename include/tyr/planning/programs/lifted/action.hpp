@@ -20,6 +20,7 @@
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
@@ -61,7 +62,7 @@ public:
     };
 
     /// A program per action schema with its action rule and the rules of its conditional effects.
-    using SchemaPrograms = urd::Store<urd::map<formalism::ActionView<LiftedTag>, SchemaProgram>>;
+    using SchemaPrograms = urd::Store<urd::map<formalism::ActionVariantView<LiftedTag>, SchemaProgram>>;
 
     explicit ApplicableActionProgram(const formalism::PlanningTask<LiftedTag>& task);
 

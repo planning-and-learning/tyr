@@ -92,7 +92,7 @@ try
         auto result = tyr::planning::SearchResult<Kind>();
         {
             const auto silence_cout = ScopedCoutSilencer();
-            auto environment = tyr::planning::Environment<tyr::planning::DeterministicTag, Kind>(successor_generator, state_repository, axiom_evaluator);
+            auto environment = tyr::planning::Environment<tyr::DeterministicTag, Kind>(successor_generator, state_repository, axiom_evaluator);
             result = tyr::planning::gbfs_lazy::find_solution(environment, *heuristic, options);
         }
 

@@ -71,7 +71,7 @@ tyr::planning::TaskPtr<Kind> make_task()
 
 /// A plan and the repository its states borrow (the plan goes first).
 template<TaskKind Kind>
-std::pair<tyr::planning::StateRepositoryPtr<Kind>, tyr::planning::OwnedPlanBuilderView<tyr::planning::DeterministicTag, Kind>> make_plan()
+std::pair<tyr::planning::StateRepositoryPtr<Kind>, tyr::planning::OwnedPlanBuilderView<tyr::DeterministicTag, Kind>> make_plan()
 {
     auto task = make_task<Kind>();
     auto execution = ygg::ExecutionContext::create(1);

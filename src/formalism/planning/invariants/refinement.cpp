@@ -179,7 +179,7 @@ std::vector<urd::data<Atom<LiftedTag, FluentTag>>> possible_matches(const urd::d
 }  // namespace
 
 std::vector<urd::builder<Invariant, Repository>>
-refine_candidate(const urd::builder<Invariant, Repository>& inv, const Threat& threat, const std::vector<ActionView<LiftedTag>>& ops, CandidateStorage& storage)
+refine_candidate(const urd::builder<Invariant, Repository>& inv, const Threat& threat, const std::vector<ActionVariantView<LiftedTag>>& ops, CandidateStorage& storage)
 {
     auto result = std::vector<urd::builder<Invariant, Repository>>();
 

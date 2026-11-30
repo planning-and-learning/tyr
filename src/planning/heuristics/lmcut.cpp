@@ -3,10 +3,10 @@
 
 #include "tyr/planning/heuristics/lmcut.hpp"
 
-#include "../task_features.hpp"
 #include "ground/rpg.hpp"
 #include "lifted/rpg.hpp"
 #include "rpg.hpp"
+#include "tyr/planning/handles.hpp"
 #include "tyr/datalog/policies/annotation.hpp"
 #include "tyr/datalog/policies/cost.hpp"
 #include "tyr/datalog/policies/termination.hpp"
@@ -524,7 +524,7 @@ private:
 
 template<TaskKind Kind, typename V>
 LMCutHeuristic<Kind, V>::LMCutHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode) :
-    m_impl(std::make_unique<Impl>(non_temporal(std::move(task), "LMCutHeuristic"), std::move(execution_context), cost_mode))
+    m_impl(std::make_unique<Impl>(handled<LMCutHeuristic>(std::move(task)), std::move(execution_context), cost_mode))
 {
 }
 

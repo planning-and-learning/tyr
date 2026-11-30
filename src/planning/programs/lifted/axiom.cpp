@@ -34,6 +34,7 @@
 #include "tyr/formalism/object_data.hpp"
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
@@ -69,18 +70,18 @@ auto create_axiom_rule(formalism::AxiomView<LiftedTag> axiom, formalism::Groundi
 
     const auto body = axiom.body();
     for (const auto variable : axiom.variables())
-        urd::append(conj_cond->variables, variable);
+        conj_cond->variables.push_back(variable);
     for (const auto literal : body.literals<formalism::StaticTag>())
-        urd::append(conj_cond->static_literals, literal);
+        conj_cond->static_literals.push_back(literal);
     for (const auto literal : body.literals<formalism::FluentTag>())
-        urd::append(conj_cond->fluent_literals, literal);
+        conj_cond->fluent_literals.push_back(literal);
     for (const auto literal : body.literals<formalism::DerivedTag>())
-        urd::append(conj_cond->derived_literals, literal);
+        conj_cond->derived_literals.push_back(literal);
     for (const auto numeric_constraint : body.numeric_constraints())
-        urd::append(conj_cond->numeric_constraints, numeric_constraint);
+        conj_cond->numeric_constraints.push_back(numeric_constraint);
 
-    urd::store(rule->body, context.destination().insert(*conj_cond, context.builder()).first);
-    urd::append(rule->derived_heads, axiom.head());
+    rule->body = context.destination().insert(*conj_cond, context.builder()).first;
+    rule->derived_heads.push_back(axiom.head());
 
     return context.destination().insert(*rule, context.builder());
 }
@@ -94,9 +95,9 @@ auto create_axiom_program(formalism::TaskView<LiftedTag> task, formalism::Reposi
     translate_task_symbols(task, *program);
 
     for (const auto axiom : task.domain().axioms())
-        urd::append(program->rules, create_axiom_rule(axiom, context).first);
+        program->rules.push_back(create_axiom_rule(axiom, context).first);
     for (const auto axiom : task.axioms())
-        urd::append(program->rules, create_axiom_rule(axiom, context).first);
+        program->rules.push_back(create_axiom_rule(axiom, context).first);
 
     return repository.insert(*program, builder).first;
 }

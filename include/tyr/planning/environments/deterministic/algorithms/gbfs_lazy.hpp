@@ -9,6 +9,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
 
+#include <string_view>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -21,6 +22,15 @@ namespace tyr::planning::gbfs_lazy
 
 /// Default of Options::boost_preferred_queue: the boost given to the preferred queue when search makes progress.
 inline constexpr ygg::uint_t default_boost_preferred_queue = 1000;
+
+/// A parallel lazy GBFS (num_search_workers > 1). ponytail: its plan reconstruction does not reproduce a temporal
+/// transition (the regenerated state's temporal network differs from the one routed), so it takes no temporal task until
+/// that is designed.
+struct Parallel
+{
+    static constexpr std::string_view algorithm_name = "gbfs_lazy::find_solution(...) with num_search_workers > 1";
+    static constexpr bool handles_temporal = false;
+};
 
 template<TaskKind Kind>
 struct Options

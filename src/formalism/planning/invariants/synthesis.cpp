@@ -9,6 +9,7 @@
 #include "tyr/formalism/planning/invariant_builder.hpp"
 #include "tyr/formalism/planning/planning_task.hpp"
 #include "tyr/formalism/repository.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "utils.hpp"
 
 #include <algorithm>
@@ -43,7 +44,7 @@ InvariantView insert(urd::builder<Invariant, Repository>& invariant, Builder& bu
     {
         auto variable = checkout<Variable>(builder);
         variable->name = fmt::format("?v{}", position);
-        urd::append(parameters->variables, repository.insert(*variable, builder).first);
+        parameters->variables.push_back(repository.insert(*variable, builder).first);
     }
     const auto parameters_index = repository.insert(*parameters, builder).first.index();
     for (auto& part : invariant.atoms)
@@ -54,7 +55,7 @@ InvariantView insert(urd::builder<Invariant, Repository>& invariant, Builder& bu
 /// The invariants of the domain, as candidates held in `storage`.
 std::vector<urd::builder<Invariant, Repository>> synthesize_candidates(DomainView domain, CandidateStorage& storage)
 {
-    auto ops = std::vector<ActionView<LiftedTag>>();
+    auto ops = std::vector<ActionVariantView<LiftedTag>>();
     for (const auto action : domain.actions())
         ops.push_back(action);
 

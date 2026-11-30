@@ -43,7 +43,6 @@ void bind_successor_generator(nb::module_& m, const std::string& name)
     auto cls = nb::class_<T>(m, name.c_str());
 
     cls.def(nb::new_(&T::create), "task"_a, "execution_context"_a)
-        .def("features", &T::features, "What its task asks of an environment: oneof, probabilistic effects, temporal.")
         .def(
             "applicable",
             [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor) { return self.applicable(successor); },

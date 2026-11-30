@@ -118,7 +118,8 @@ their values at its schedule, which minimizes the metric (direction-normalized) 
 the plan, not proven optimal.
 
 The search algorithms minimize one number per state: they reject a ``maximize`` task, a metric that combines an
-accumulator with more, and a metric that may depend on durations not fixed yet (``ValueError``).
+accumulator with more (``ValueError``), and a node whose metric depends on durations not fixed yet when they reach it
+(``ValueError``; ``Node.metric_fixed``).
 
 Formulas over the state trajectory
 ----------------------------------
@@ -131,9 +132,9 @@ preference as ``(preference name (at end condition))``) are kept as they are (``
 ``IntervalBinaryConstraintUntil``, ``PreferenceConstraint`` and the others of these shapes; each goal description a
 derived atom, its axioms the task's). They are monitored state by state, one monitor per top-level conjunct, without
 automata built up front and without a product of them: a monitor's state is its formula progressed through the states so
-far (with simplification, a past operator's memory inside it), interned in the task's pool when a state first reaches it
-(``Task.monitor_formula``). A PDDL 3 operator over state formulas takes a fixed handful of formulas; nested operators
-what progression reaches. A monitor with quantifiers in front of its formula is never grounded: a binding is tracked
+far (with simplification), itself a constraint record inserted into the task's repository when a state first reaches it
+(``Task.monitor_formula``): each operator progresses by its own rule, and its record's ``anchor`` marks an instance of
+it (a window anchored at a timepoint, a past operator's memory entry beside the operator). A monitor with quantifiers in front of its formula is never grounded: a binding is tracked
 only once its formula left the one every other binding has (sparse), the bindings a state touches are those a derived
 atom of the formula holds of, and whether the formula holds counts the others from the number of objects. Quantifiers
 inside a formula's temporal operators are expanded as progression reaches them.

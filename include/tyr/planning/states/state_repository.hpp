@@ -78,7 +78,7 @@ struct StateRepositoryBuilderTypes :
                              LabeledNode<Kind>,
                              Node<Kind>,
                              Transition,
-                             ygg::Row<formalism::Action<LiftedTag>>,
+                             ygg::Row<formalism::ActionVariant<LiftedTag>>,
                              State<Kind>>
 {
 };

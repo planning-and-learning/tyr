@@ -120,7 +120,11 @@ add_library(
     planning/successors/applicability.cpp
     planning/successors/applicability_lifted.cpp
     planning/successors/action_executor.cpp
-    planning/successors/symbolic.cpp
+    planning/successors/duration_constraints.cpp
+    planning/successors/schedule_recorder.cpp
+    planning/successors/symbolic_cases.cpp
+    planning/successors/symbolic_scope.cpp
+    planning/successors/symbolic_solver.cpp
     planning/successors/monitor_program.cpp
     planning/tasks/task.cpp
     planning/nodes/nodes.cpp
@@ -173,7 +177,7 @@ set_source_files_properties(
     formalism/repository_symbols_2.cpp
     formalism/repository_symbols_3.cpp
     # Z3's headers, in the one source that solves: alone too.
-    planning/successors/symbolic.cpp
+    planning/successors/symbolic_solver.cpp
     # The monitor program, whose program state holds the types of its own source (its anonymous namespace), and which
     # shares no instantiations with its directory's: alone too.
     planning/successors/monitor_program.cpp

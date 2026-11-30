@@ -61,13 +61,13 @@ concept StateInputsConcept = requires(const R& inputs,
 };
 
 /// The action whose applicability atoms each (derived) predicate holds (action and ground task programs).
-using AppPredicateToActionMapping = urd::Store<urd::map<formalism::PredicateView<formalism::DerivedTag>, formalism::ActionView<LiftedTag>>>;
+using AppPredicateToActionMapping = urd::Store<urd::map<formalism::PredicateView<formalism::DerivedTag>, formalism::ActionVariantView<LiftedTag>>>;
 
 /// The predicate of each conditional effect with variables or a condition, whose atoms are the bindings of its action
 /// followed by the objects of the effect's variables for which the effect fires.
 /// Keyed by the action too, since actions can share an interned conditional effect.
 using ConditionalEffectToPredicateMapping = urd::Store<
-    urd::map<std::pair<formalism::ActionView<LiftedTag>, formalism::ConditionalEffectView<LiftedTag>>, formalism::PredicateView<formalism::DerivedTag>>>;
+    urd::map<std::pair<formalism::ActionVariantView<LiftedTag>, formalism::ConditionalEffectView<LiftedTag>>, formalism::PredicateView<formalism::DerivedTag>>>;
 
 }
 

@@ -4,6 +4,11 @@
 #ifndef TYR_PLANNING_STATES_STORAGES_MONITOR_PARTS_HPP_
 #define TYR_PLANNING_STATES_STORAGES_MONITOR_PARTS_HPP_
 
+#include "tyr/planning/states/storages/words.hpp"
+#include "tyr/formalism/declarations.hpp"
+
+#include <boost/mp11/algorithm.hpp>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>
@@ -12,13 +17,17 @@
 #include <urd/format.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <utility>
 
 namespace tyr::planning
 {
 
-/// The state of one monitor of a task's formulas over the state trajectory (MonitorProgram): the formula `formula` (of
-/// the program's pool: the formula left to hold from the state on, its past operators' memory in it) of the binding of
-/// its quantifiers `count` objects of MonitorParts::objects from `first` (a tracked binding), or, `tracked` 0, the formula
+/// The state of one monitor of a task's formulas over the state trajectory (MonitorProgram): the formula `formula` (a
+/// constraint record of the program's: the formula left to hold from the state on, its past operators' memory in it)
+/// with the anchors of its operators that have one, `anchors_count` of MonitorParts::anchors from `anchors_first` in the
+/// order the operators occur in it (MonitorProgram: 0 an operator as written, 1 an instance of it, k >= 2 a window
+/// anchored at the temporal network's anchor k), of the binding of its quantifiers `count` objects of
+/// MonitorParts::objects from `first` (a tracked binding), or, `tracked` 0, the formula
 /// every binding not tracked has (the monitor's alone where it quantifies nothing). An entry is kept only where its
 /// formula differs from what it would be otherwise: a tracked binding's from its monitor's default, the default from
 /// the monitor's initial formula.
@@ -26,7 +35,9 @@ struct MonitorEntry
 {
     std::uint32_t monitor = 0;
     std::uint32_t tracked = 0;
-    std::uint32_t formula = 0;
+    formalism::Constraint formula;
+    std::uint32_t anchors_first = 0;
+    std::uint32_t anchors_count = 0;
     std::uint32_t first = 0;
     std::uint32_t count = 0;
 
@@ -39,6 +50,8 @@ struct MonitorEntry
         return urd::Fields<urd::field<"monitor", &MonitorEntry::monitor>,
                            urd::field<"tracked", &MonitorEntry::tracked>,
                            urd::field<"formula", &MonitorEntry::formula>,
+                           urd::field<"anchors_first", &MonitorEntry::anchors_first>,
+                           urd::field<"anchors_count", &MonitorEntry::anchors_count>,
                            urd::field<"first", &MonitorEntry::first>,
                            urd::field<"count", &MonitorEntry::count>> {};
     }
@@ -64,7 +77,7 @@ struct PreferenceCount
 };
 
 /// A state's monitors, unpacked (its builder's form): the entries of its monitors that left their initial formula (by
-/// monitor, then binding), the objects of their bindings, and the precondition preferences' violations so far (by
+/// monitor, then binding), the objects of their bindings, the anchors of their formulas, and the precondition preferences' violations so far (by
 /// preference, none zero). A task without formulas over the state trajectory and without precondition preferences has
 /// them empty in every state. Canonical: two states with equal facts, values and temporal parts are the same state iff
 /// these are equal.
@@ -72,21 +85,23 @@ struct MonitorParts
 {
     urd::Store<urd::sequence<MonitorEntry>> entries;
     urd::Store<urd::sequence<std::uint32_t>> objects;
+    urd::Store<urd::sequence<std::uint32_t>> anchors;
     urd::Store<urd::sequence<PreferenceCount>> counts;
 
     [[nodiscard]] bool empty() const noexcept { return entries.empty() && counts.empty(); }
 
     void clear()
     {
-        if (empty() && objects.empty())
+        if (empty() && objects.empty() && anchors.empty())
             return;
         entries.clear();
         objects.clear();
+        anchors.clear();
         counts.clear();
     }
 
     friend bool operator==(const MonitorParts& lhs, const MonitorParts& rhs)
-    { return lhs.entries == rhs.entries && lhs.objects == rhs.objects && lhs.counts == rhs.counts; }
+    { return lhs.entries == rhs.entries && lhs.objects == rhs.objects && lhs.anchors == rhs.anchors && lhs.counts == rhs.counts; }
 
     static constexpr std::string_view name = "MonitorParts";
 
@@ -94,6 +109,7 @@ struct MonitorParts
     {
         return urd::Fields<urd::field<"entries", &MonitorParts::entries>,
                            urd::field<"objects", &MonitorParts::objects>,
+                           urd::field<"anchors", &MonitorParts::anchors>,
                            urd::field<"counts", &MonitorParts::counts>> {};
     }
 
@@ -118,63 +134,46 @@ struct MonitorWords
     static constexpr auto cista_members() noexcept { return urd::Members<&MonitorWords::words> {}; }
 };
 
-/// Writes the packed words of `parts` into `words` (appended): none for empty parts.
+/// A formula over the state trajectory packs as its record's alternative and index.
+template<>
+struct Packing<formalism::Constraint>
+{
+    template<typename Words>
+    static void pack(const formalism::Constraint& formula, Words& words)
+    {
+        words.push_back(formula.index());
+        words.push_back(visit([](const auto& index) -> std::uint64_t { return index.value; }, formula));
+    }
+
+    static void unpack(WordReader& reader, formalism::Constraint& formula)
+    {
+        const auto alternative = reader.next();
+        const auto value = reader.next();
+        // The alternative the words name, by one fold over the alternatives.
+        [&]<std::size_t... I>(std::index_sequence<I...> /*alternatives*/)
+        {
+            static_cast<void>(
+                ((alternative == I && (formula = formalism::Constraint(urd::index<boost::mp11::mp_at_c<formalism::ConstraintTypes, I>>(value)), true)) || ...));
+        }(std::make_index_sequence<boost::mp11::mp_size<formalism::ConstraintTypes>::value> {});
+    }
+};
+
+/// Writes the packed words of `parts` into `words` (appended): its fields in order (Packing); none for empty parts.
 template<typename Words>
 void pack_monitors(const MonitorParts& parts, Words& words)
 {
-    if (parts.empty())
-        return;
-    words.push_back(parts.entries.size());
-    words.push_back(parts.objects.size());
-    words.push_back(parts.counts.size());
-    for (const auto& entry : parts.entries)
-    {
-        words.push_back(entry.monitor);
-        words.push_back(entry.tracked);
-        words.push_back(entry.formula);
-        words.push_back(entry.first);
-        words.push_back(entry.count);
-    }
-    for (const auto object : parts.objects)
-        words.push_back(object);
-    for (const auto& count : parts.counts)
-    {
-        words.push_back(count.preference);
-        words.push_back(count.count);
-    }
+    if (!parts.empty())
+        pack_words(parts, words);
 }
 
 /// Reads a record's packed words back into `parts`.
 inline void unpack_monitors(const MonitorWords& packed, MonitorParts& parts)
 {
-    const auto words = std::span<const std::uint64_t>(packed.words.data(), packed.words.size());
     parts.clear();
-    if (words.empty())
+    if (packed.words.empty())
         return;
-    auto at = std::size_t { 0 };
-    const auto next = [&] { return static_cast<std::uint32_t>(words[at++]); };
-    const auto entry_count = next();
-    const auto object_count = next();
-    const auto count_count = next();
-    for (std::uint32_t i = 0; i < entry_count; ++i)
-    {
-        auto entry = MonitorEntry();
-        entry.monitor = next();
-        entry.tracked = next();
-        entry.formula = next();
-        entry.first = next();
-        entry.count = next();
-        parts.entries.push_back(entry);
-    }
-    for (std::uint32_t i = 0; i < object_count; ++i)
-        parts.objects.push_back(next());
-    for (std::uint32_t i = 0; i < count_count; ++i)
-    {
-        auto count = PreferenceCount();
-        count.preference = next();
-        count.count = next();
-        parts.counts.push_back(count);
-    }
+    auto reader = WordReader { std::span<const std::uint64_t>(packed.words.data(), packed.words.size()) };
+    unpack_words(reader, parts);
 }
 
 inline MonitorWords& MonitorWords::operator=(const MonitorParts& parts)

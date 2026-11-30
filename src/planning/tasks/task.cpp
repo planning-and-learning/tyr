@@ -1,10 +1,12 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
+#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/conjunctive_condition_view.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/function_term_value_view.hpp"
@@ -15,6 +17,7 @@
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
@@ -67,38 +70,15 @@ namespace
 /// The total-time function a ground expression reads, if any.
 std::optional<urd::index<formalism::Function<formalism::AuxiliaryTag>>> total_time_in(formalism::FunctionExpressionView<GroundTag> expression)
 {
-    return std::visit(
-        [&]<typename E>(const E& part) -> std::optional<urd::index<formalism::Function<formalism::AuxiliaryTag>>>
-        {
-            if constexpr (std::same_as<E, formalism::FunctionTermView<GroundTag, formalism::AuxiliaryTag>>)
-            {
-                if (is_total_time(part.function().name()))
-                    return part.function().index();
-                return std::nullopt;
-            }
-            else if constexpr (std::same_as<E, formalism::UnaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind>>)
-            {
-                return total_time_in(part.operand());
-            }
-            else if constexpr (std::same_as<E, formalism::BinaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind>>)
-            {
-                if (const auto left = total_time_in(part.left_operand()); left.has_value())
-                    return left;
-                return total_time_in(part.right_operand());
-            }
-            else if constexpr (std::same_as<E, formalism::MultiOperatorView<GroundTag, formalism::ArithmeticOperatorKind>>)
-            {
-                for (const auto operand : part.operands())
-                    if (const auto found = total_time_in(operand); found.has_value())
-                        return found;
-                return std::nullopt;
-            }
-            else
-            {
-                return std::nullopt;
-            }
-        },
-        expression);
+    auto found = std::optional<urd::index<formalism::Function<formalism::AuxiliaryTag>>>();
+    formalism::for_each_leaf<GroundTag>(expression,
+                                        [&]<typename Leaf>(const Leaf& leaf)
+                                        {
+                                            if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::AuxiliaryTag>>)
+                                                if (!found.has_value() && is_total_time(leaf.function().name()))
+                                                    found = leaf.function().index();
+                                        });
+    return found;
 }
 
 /// The task's total-time function, if it has one: its domain's, or the one its metric reads (an auxiliary function of a
@@ -158,6 +138,7 @@ Task<LiftedTag>::Task(formalism::PlanningTask<LiftedTag> task) :
 {
 }
 
+
 TaskPtr<LiftedTag> Task<LiftedTag>::create(formalism::PlanningTask<LiftedTag> task) { return std::make_shared<Task<LiftedTag>>(std::move(task)); }
 
 GroundTaskInstantiationResult Task<LiftedTag>::instantiate_ground_task(ygg::ExecutionContext& execution_context, const GroundTaskInstantiationOptions& options)
@@ -179,6 +160,7 @@ Task<GroundTag>::Task(formalism::PlanningTask<GroundTag> task) :
     m_monitors(std::make_shared<MonitorProgram>(*this))
 {
 }
+
 
 bool Task<GroundTag>::has_axioms() const noexcept { return !task().ground_axioms().empty(); }
 

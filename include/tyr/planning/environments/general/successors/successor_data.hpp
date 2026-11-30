@@ -21,9 +21,9 @@ namespace urd
 /// outcome), each stored in the state repository (their indices). Equal outcomes of a distribution (same state and
 /// metric) are merged. A transition whose outcomes all fail is not applicable: it has no distributions.
 template<::tyr::TaskKind Kind>
-struct data<::tyr::planning::Successor<::tyr::planning::GeneralTag, Kind>>
+struct data<::tyr::planning::Successor<::tyr::GeneralTag, Kind>>
 {
-    urd::key<::tyr::planning::Successor<::tyr::planning::GeneralTag, Kind>> index;
+    urd::key<::tyr::planning::Successor<::tyr::GeneralTag, Kind>> index;
     urd::index<::tyr::planning::Transition> label;
     urd::flat_vector<urd::index<::tyr::planning::Distribution<Kind>>> distributions;
 
@@ -46,7 +46,7 @@ struct data<::tyr::planning::Successor<::tyr::planning::GeneralTag, Kind>>
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::planning::Successor<::tyr::planning::GeneralTag, Kind>> key() const noexcept { return index; }
+    [[nodiscard]] urd::key<::tyr::planning::Successor<::tyr::GeneralTag, Kind>> key() const noexcept { return index; }
 };
 }
 

@@ -5,6 +5,7 @@
 #define TYR_PLANNING_SUCCESSORS_TRANSITION_LABEL_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/planning/declarations.hpp"

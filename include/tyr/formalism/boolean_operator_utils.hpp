@@ -54,6 +54,77 @@ struct FloatCmp<T>
     static bool gt(T a, T b) noexcept { return exact(a, b) ? a > b : a > b + tol(a, b); }
 };
 
+/// The comparison that holds exactly where `comparator` does not (as tyr decides comparisons: within its tolerance).
+inline BooleanOperatorKind negated(BooleanOperatorKind comparator)
+{
+    switch (comparator)
+    {
+        case BooleanOperatorKind::Eq:
+            return BooleanOperatorKind::Ne;
+        case BooleanOperatorKind::Ne:
+            return BooleanOperatorKind::Eq;
+        case BooleanOperatorKind::Lt:
+            return BooleanOperatorKind::Ge;
+        case BooleanOperatorKind::Ge:
+            return BooleanOperatorKind::Lt;
+        case BooleanOperatorKind::Le:
+            return BooleanOperatorKind::Gt;
+        case BooleanOperatorKind::Gt:
+            return BooleanOperatorKind::Le;
+    }
+    throw std::logic_error("negated: unknown comparator.");
+}
+
+/// A comparison with its sides swapped (a < b iff b > a).
+inline BooleanOperatorKind flipped(BooleanOperatorKind comparator)
+{
+    switch (comparator)
+    {
+        case BooleanOperatorKind::Le:
+            return BooleanOperatorKind::Ge;
+        case BooleanOperatorKind::Lt:
+            return BooleanOperatorKind::Gt;
+        case BooleanOperatorKind::Ge:
+            return BooleanOperatorKind::Le;
+        case BooleanOperatorKind::Gt:
+            return BooleanOperatorKind::Lt;
+        case BooleanOperatorKind::Eq:
+        case BooleanOperatorKind::Ne:
+            return comparator;
+    }
+    throw std::logic_error("flipped: unknown comparator.");
+}
+
+/// Which bounds `x comparator value` puts on x: a lower one, an upper one, and whether they exclude the value.
+struct ComparatorBounds
+{
+    bool lower = false;
+    bool upper = false;
+    bool strict = false;
+};
+
+/// The bounds `x comparator value` puts on x (>=, >: lower; <=, <: upper; =: both; < and >: strict). `!=` bounds no
+/// interval (it excludes one point): std::logic_error.
+inline ComparatorBounds bounds_of(BooleanOperatorKind comparator)
+{
+    switch (comparator)
+    {
+        case BooleanOperatorKind::Eq:
+            return ComparatorBounds { true, true, false };
+        case BooleanOperatorKind::Ge:
+            return ComparatorBounds { true, false, false };
+        case BooleanOperatorKind::Gt:
+            return ComparatorBounds { true, false, true };
+        case BooleanOperatorKind::Le:
+            return ComparatorBounds { false, true, false };
+        case BooleanOperatorKind::Lt:
+            return ComparatorBounds { false, true, true };
+        case BooleanOperatorKind::Ne:
+            break;
+    }
+    throw std::logic_error("bounds_of: != bounds no interval.");
+}
+
 /**
  * Scalar comparisons
  */

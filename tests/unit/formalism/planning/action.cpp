@@ -3,7 +3,8 @@
 
 #include "planning/parser.hpp"
 #include "tyr/formalism/planning/action_data.hpp"
-#include "tyr/formalism/planning/action_index.hpp"
+#include "tyr/formalism/planning/action_variant_data.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/formalism/planning/parser.hpp"
@@ -13,6 +14,7 @@
 #include <concepts>
 #include <gtest/gtest.h>
 #include <string>
+#include <variant>
 #include <urd/elements/copy.hpp>
 #include <yggdrasil/formalism/copy.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
@@ -23,15 +25,15 @@ namespace tyr::tests::planning_action
 namespace lifted_tests
 {
 
-using ActionIndex = urd::index<tyr::formalism::Action<::tyr::LiftedTag>>;
-using ActionData = urd::data<tyr::formalism::Action<::tyr::LiftedTag>>;
-using ActionView = urd::index_view<tyr::formalism::Action<::tyr::LiftedTag>, tyr::formalism::Repository>;
+using ActionIndex = urd::index<tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>;
+using ActionData = urd::data<tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>;
+using ActionView = urd::index_view<tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>, tyr::formalism::Repository>;
 
 static_assert(std::constructible_from<ActionIndex, ygg::uint_t>);
 static_assert(std::totally_ordered<ActionIndex>);
 static_assert(std::totally_ordered<ActionData>);
 static_assert(std::totally_ordered<ActionView>);
-static_assert(std::same_as<ActionView, tyr::formalism::ActionView<::tyr::LiftedTag>>);
+static_assert(std::same_as<ActionView, tyr::formalism::ActionView<::tyr::LiftedTag, ::tyr::DeterministicTag>>);
 static_assert(requires(ActionData& data) {
     data.index;
     data.name;
@@ -59,10 +61,11 @@ TEST(TyrFormalismPlanningAction, PreservesOriginalArityAfterNormalization)
 {
     const auto parser = tyr::formalism::Parser(task_fixture("witness/domain.pddl"));
     const auto domain = parser.domain();
-    const auto actions = domain.domain().actions();
+    const auto actions = domain.domain().actions<tyr::DeterministicTag>();
     ASSERT_EQ(actions.size(), 1);
     EXPECT_EQ(actions.front().original_arity(), 1);
     EXPECT_EQ(actions.front().arity(), 2);
+    EXPECT_EQ(domain.domain().actions().front().arity(), 2);
 }
 
 TEST(TyrFormalismPlanningAction, FormatsBinding)
@@ -80,13 +83,16 @@ TEST(TyrFormalismPlanningAction, FormatsBinding)
     action_data.original_arity = 0;
     const auto [action, action_created] = repository.insert(action_data);
     ASSERT_TRUE(action_created);
+    auto variant_data = urd::data<tyr::formalism::ActionVariant<::tyr::LiftedTag>>(tyr::formalism::ActionIndexVariant<::tyr::LiftedTag>(action.index()));
+    const auto [variant, variant_created] = repository.insert(variant_data);
+    ASSERT_TRUE(variant_created);
 
     auto object_data = urd::data<tyr::formalism::Object>(std::string("truck"));
     const auto [object, object_created] = repository.insert(object_data);
     ASSERT_TRUE(object_created);
 
-    auto binding_data = urd::data<ygg::Row<tyr::formalism::Action<::tyr::LiftedTag>>> {};
-    binding_data.relation = action.index();
+    auto binding_data = urd::data<ygg::Row<tyr::formalism::ActionVariant<::tyr::LiftedTag>>> {};
+    binding_data.relation = variant.index();
     binding_data.values.push_back(object.index().value);
     const auto [binding, binding_created] = repository.insert(binding_data);
     ASSERT_TRUE(binding_created);
@@ -114,7 +120,7 @@ TEST(TyrFormalismPlanningCopy, CopiesActionClosureAndBindingObjects)
     (void) destination.insert(predicate_data);
     auto variable_data = urd::data<tyr::formalism::Variable>(std::string("?padding"));
     (void) destination.insert(variable_data);
-    auto binding_data = urd::data<ygg::Row<tyr::formalism::Action<tyr::LiftedTag>>> {};
+    auto binding_data = urd::data<ygg::Row<tyr::formalism::ActionVariant<tyr::LiftedTag>>> {};
     binding_data.relation = source_action.index();
     binding_data.values.push_back(source_object.index().value);
     const auto binding = source.insert(binding_data).first;
@@ -122,11 +128,13 @@ TEST(TyrFormalismPlanningCopy, CopiesActionClosureAndBindingObjects)
     auto builder = tyr::formalism::Builder {};
     const auto copied_binding = destination.view(urd::copy(binding, destination, builder));
     const auto copied = copied_binding.relation();
+    const auto deterministic = [](tyr::formalism::ActionVariantView<tyr::LiftedTag> action)
+    { return std::get<tyr::formalism::ActionView<tyr::LiftedTag, tyr::DeterministicTag>>(action.variant()); };
     EXPECT_EQ(&copied.context(), &destination);
-    EXPECT_EQ(copied.original_name(), source_action.original_name());
-    EXPECT_EQ(copied.original_arity(), source_action.original_arity());
+    EXPECT_EQ(deterministic(copied).original_name(), deterministic(source_action).original_name());
+    EXPECT_EQ(deterministic(copied).original_arity(), deterministic(source_action).original_arity());
     EXPECT_EQ(fmt::format("{}", copied), fmt::format("{}", source_action));
-    EXPECT_NE(copied.variables().front().index(), source_action.variables().front().index());
+    EXPECT_NE(deterministic(copied).variables().front().index(), deterministic(source_action).variables().front().index());
     EXPECT_NE(copied_binding.value(0), binding.value(0));
     EXPECT_EQ(copied_binding.template resolve<tyr::formalism::Object>(0).name(), "truck");
     EXPECT_EQ(urd::copy(binding, destination, builder), copied_binding.index());  // interned once
@@ -137,15 +145,15 @@ TEST(TyrFormalismPlanningCopy, CopiesActionClosureAndBindingObjects)
 namespace ground_tests
 {
 
-using GroundActionIndex = urd::index<tyr::formalism::Action<::tyr::GroundTag>>;
-using GroundActionData = urd::data<tyr::formalism::Action<::tyr::GroundTag>>;
-using GroundActionView = urd::index_view<tyr::formalism::Action<::tyr::GroundTag>, tyr::formalism::Repository>;
+using GroundActionIndex = urd::index<tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>;
+using GroundActionData = urd::data<tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>;
+using GroundActionView = urd::index_view<tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>, tyr::formalism::Repository>;
 
 static_assert(std::constructible_from<GroundActionIndex, ygg::uint_t>);
 static_assert(std::totally_ordered<GroundActionIndex>);
 static_assert(std::totally_ordered<GroundActionData>);
 static_assert(std::totally_ordered<GroundActionView>);
-static_assert(std::same_as<GroundActionView, tyr::formalism::ActionView<::tyr::GroundTag>>);
+static_assert(std::same_as<GroundActionView, tyr::formalism::ActionView<::tyr::GroundTag, ::tyr::DeterministicTag>>);
 static_assert(requires(GroundActionData& data) {
     data.index;
     data.row;

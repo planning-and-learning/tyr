@@ -164,7 +164,7 @@ private:
         if constexpr (std::ranges::sized_range<Range>)
             output.reserve(output.size() + std::ranges::size(input));
         for (auto&& element : input)
-            urd::build_member(output.emplace_back(), this->translate_common(element, builder, context), context);
+            output.emplace_back() = this->translate_common(element, builder, context);
     }
 
     FunctionViewVariant translate_common(loki::formalism::FunctionSkeletonView element, Builder& builder, Repository& context);
@@ -187,7 +187,7 @@ private:
         if constexpr (std::ranges::sized_range<Range>)
             output.reserve(output.size() + std::ranges::size(input));
         for (auto&& element : input)
-            urd::build_member(output.emplace_back(), this->translate_lifted(element, builder, context), context);
+            output.emplace_back() = this->translate_lifted(element, builder, context);
     }
 
     Term translate_lifted(loki::formalism::TermView element, Builder& builder, Repository& context);
@@ -233,17 +233,34 @@ private:
     NumericEffectViewVariant
     translate_lifted(loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::NumericTag>> element, Builder& builder, Repository& context);
 
-    /// Where an effect is translated: its action's arity (the leading `parameters` are the action's, the others are the
-    /// variables of the choices it is nested in), the conditions of those choices, and where its choices go.
+    /// The choices of nature an action of environment E holds: those of E (Choice<LiftedTag, E>); none in a deterministic
+    /// one.
+    template<EnvironmentTag E>
+    struct choice_list_of
+    {
+        using type = urd::flat_vector<Choice<LiftedTag, E>>;
+    };
+
+    /// A deterministic action holds no choices: nothing for its scope to collect.
+    template<>
+    struct choice_list_of<DeterministicTag>
+    {
+        using type = std::monostate;
+    };
+
+    /// Where an effect of an action of environment E is translated: its action's arity (the leading `parameters` are the
+    /// action's, the others are the variables of the choices it is nested in), the conditions of those choices, and where
+    /// its choices go (none in a deterministic action: environment_of found none).
+    template<EnvironmentTag E>
     struct ChoiceScope
     {
         std::size_t action_arity;
         std::vector<urd::index<ConjunctiveCondition<LiftedTag>>> conditions;
-        urd::flat_vector<urd::index<ChoiceEffect<LiftedTag>>>* choices;
+        typename choice_list_of<E>::type* choices;
     };
 
     /// A durative action's conditional effects at its end whose condition is timed earlier too, as its temporal part
-    /// holds them (TemporalPart::timed_effects): each with its parts at the start and over all.
+    /// holds them (DurativeAction::timed_effects): each with its parts at the start and over all.
     struct TimedEffects
     {
         urd::flat_vector<urd::index<ConditionalEffect<LiftedTag>>> effects;
@@ -257,18 +274,28 @@ private:
     /// Translates an effect over `parameters` into flat conditional effects (`output`) and choices of nature
     /// (`scope.choices`), each self-contained: its variables are those of the choices it is nested in and its own, its
     /// condition theirs and its own.
+    template<EnvironmentTag E>
     void translate_lifted(loki::formalism::EffectView element,
                           const urd::flat_vector<urd::index<Variable>>& parameters,
                           Builder& builder,
                           Repository& context,
                           urd::flat_vector<urd::index<ConditionalEffect<LiftedTag>>>& output,
-                          const ChoiceScope& scope);
+                          const ChoiceScope<E>& scope);
 
-    urd::index<Action<LiftedTag>> translate_lifted(loki::formalism::ActionView element, Builder& builder, Repository& context);
+    /// An action as the Action<LiftedTag, E> of the environment its effects need (with_environment_of), interned as an
+    /// ActionVariant (what its bindings name).
+    urd::index<ActionVariant<LiftedTag>> translate_lifted(loki::formalism::ActionView element, Builder& builder, Repository& context);
 
-    /// A durative action as an action with a temporal part: its condition, effects and choices those at its start; its
-    /// duration, over-all condition, end condition, end effects and end choices in its temporal part.
-    urd::index<Action<LiftedTag>> translate_lifted(loki::formalism::DurativeActionView element, Builder& builder, Repository& context);
+    template<EnvironmentTag E>
+    urd::index<Action<LiftedTag, E>> translate_action(loki::formalism::ActionView element, Builder& builder, Repository& context);
+
+    /// A durative action as the DurativeAction<LiftedTag, E> of the environment its effects need (at every time point):
+    /// its start an Action<LiftedTag, E> (its condition, effects and choices at its start); its duration, over-all condition,
+    /// end condition, end effects and end choices. Interned as an ActionVariant (what its bindings name).
+    urd::index<ActionVariant<LiftedTag>> translate_lifted(loki::formalism::DurativeActionView element, Builder& builder, Repository& context);
+
+    template<EnvironmentTag E>
+    urd::index<DurativeAction<LiftedTag, E>> translate_durative_action(loki::formalism::DurativeActionView element, Builder& builder, Repository& context);
 
     urd::index<Axiom<LiftedTag>> translate_lifted(loki::formalism::AxiomView element, Builder& builder, Repository& context);
 
@@ -282,7 +309,7 @@ private:
         if constexpr (std::ranges::sized_range<Range>)
             output.reserve(output.size() + std::ranges::size(input));
         for (auto&& element : input)
-            urd::build_member(output.emplace_back(), this->translate_grounded(element, builder, context), context);
+            output.emplace_back() = this->translate_grounded(element, builder, context);
     }
 
     urd::index<Object> translate_grounded(loki::formalism::TermView element, Builder& builder, Repository& context);

@@ -12,20 +12,8 @@
 namespace tyr::planning
 {
 
-template ygg::float_t evaluate(ygg::float_t element, const StateContext<LiftedTag>& context);
-template ygg::float_t evaluate(ygg::float_t element, const StateContext<GroundTag>& context);
-
-template ygg::float_t evaluate(formalism::UnaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element, const StateContext<LiftedTag>& context);
-template ygg::float_t evaluate(formalism::UnaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element, const StateContext<GroundTag>& context);
-
-template ygg::float_t evaluate(formalism::BinaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element, const StateContext<LiftedTag>& context);
-template ygg::float_t evaluate(formalism::BinaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element, const StateContext<GroundTag>& context);
-
 template bool evaluate(formalism::BinaryOperatorView<GroundTag, formalism::BooleanOperatorKind> element, const StateContext<LiftedTag>& context);
 template bool evaluate(formalism::BinaryOperatorView<GroundTag, formalism::BooleanOperatorKind> element, const StateContext<GroundTag>& context);
-
-template ygg::float_t evaluate(formalism::MultiOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element, const StateContext<LiftedTag>& context);
-template ygg::float_t evaluate(formalism::MultiOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element, const StateContext<GroundTag>& context);
 
 template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const StateContext<LiftedTag>& context);
 template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const StateContext<GroundTag>& context);
@@ -39,8 +27,8 @@ template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism:
 template ygg::float_t evaluate(formalism::Duration element, const StateContext<LiftedTag>& context);
 template ygg::float_t evaluate(formalism::Duration element, const StateContext<GroundTag>& context);
 
-template SymbolicTerm evaluate_symbolic(formalism::FunctionExpressionView<GroundTag> element, const StateContext<LiftedTag>& context);
-template SymbolicTerm evaluate_symbolic(formalism::FunctionExpressionView<GroundTag> element, const StateContext<GroundTag>& context);
+template SymbolicTerm evaluate<SymbolicTerm>(formalism::FunctionExpressionView<GroundTag> element, const StateContext<LiftedTag>& context);
+template SymbolicTerm evaluate<SymbolicTerm>(formalism::FunctionExpressionView<GroundTag> element, const StateContext<GroundTag>& context);
 
 template ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<LiftedTag>& context);
 template ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<GroundTag>& context);
@@ -133,9 +121,9 @@ template bool is_applicable(formalism::ConjunctiveEffectView<GroundTag> element,
 // GroundAction
 
 template bool
-is_applicable(formalism::ActionView<GroundTag> element, const StateContext<LiftedTag>& context, formalism::EffectFamilyList& out_fluent_effect_families);
+is_applicable(formalism::ActionVariantView<GroundTag> element, const StateContext<LiftedTag>& context, formalism::EffectFamilyList& out_fluent_effect_families);
 template bool
-is_applicable(formalism::ActionView<GroundTag> element, const StateContext<GroundTag>& context, formalism::EffectFamilyList& out_fluent_effect_families);
+is_applicable(formalism::ActionVariantView<GroundTag> element, const StateContext<GroundTag>& context, formalism::EffectFamilyList& out_fluent_effect_families);
 
 // GroundAxiom
 

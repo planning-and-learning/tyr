@@ -46,7 +46,7 @@ def _check_callback_visits(
     assert [key(successor) for successor in seen] == [key(successor) for successor in expected[:1]]
 
 
-def relation_of(transition: planning.ground.Transition | planning.lifted.Transition) -> formalism.ActionLifted:
+def relation_of(transition: planning.ground.Transition | planning.lifted.Transition) -> formalism.ActionVariantLifted:
     """The action a stored transition applies."""
     binding = transition.binding()
     assert binding is not None
@@ -79,7 +79,7 @@ def _check_action_binding_api_ground(task: planning.ground.Task) -> None:
     ground_action = successor_generator.ground_action(binding)
     binding_successor = successors.successor_node(start_node, transition)
 
-    assert type(binding) is formalism.RowActionLifted
+    assert type(binding) is formalism.RowActionVariantLifted
     assert successor_generator.ground_action(binding) == ground_action
     assert ground_action.action().arity() == len(list(ground_action.row().resolve_objects()))
     assert successors.successor_node(start_node, transition).pack().view(state_repository).unpack() == binding_successor
@@ -106,7 +106,7 @@ def _check_action_binding_api_lifted(task: planning.lifted.Task) -> None:
     ground_action = successor_generator.ground_action(binding)
     binding_successor = successors.successor_node(start_node, transition)
 
-    assert type(binding) is formalism.RowActionLifted
+    assert type(binding) is formalism.RowActionVariantLifted
     assert successor_generator.ground_action(binding) == ground_action
     assert ground_action.action().arity() == len(list(ground_action.row().resolve_objects()))
     assert successors.successor_node(start_node, transition).pack().view(state_repository).unpack() == binding_successor
@@ -277,7 +277,7 @@ def _check_action_schema_successors_lifted(task: planning.lifted.Task) -> None:
 def _check_unlabeled_successor_callbacks_ground(
     generator: planning.ground.SuccessorGenerator,
     node: GroundNode,
-    action: formalism.ActionLifted | None,
+    action: formalism.ActionVariantLifted | None,
     state_repository: planning.ground.StateRepository,
     axiom_evaluator: planning.ground.AxiomEvaluator,
 ) -> None:
@@ -302,7 +302,7 @@ def _check_unlabeled_successor_callbacks_ground(
 def _check_unlabeled_successor_callbacks_lifted(
     generator: planning.lifted.SuccessorGenerator,
     node: LiftedNode,
-    action: formalism.ActionLifted | None,
+    action: formalism.ActionVariantLifted | None,
     state_repository: planning.lifted.StateRepository,
     axiom_evaluator: planning.lifted.AxiomEvaluator,
 ) -> None:
@@ -327,7 +327,7 @@ def _check_unlabeled_successor_callbacks_lifted(
 def _check_labeled_successor_callbacks_ground(
     generator: planning.ground.SuccessorGenerator,
     node: GroundNode,
-    action: formalism.ActionLifted | None,
+    action: formalism.ActionVariantLifted | None,
     state_repository: planning.ground.StateRepository,
     axiom_evaluator: planning.ground.AxiomEvaluator,
 ) -> None:
@@ -352,7 +352,7 @@ def _check_labeled_successor_callbacks_ground(
 def _check_labeled_successor_callbacks_lifted(
     generator: planning.lifted.SuccessorGenerator,
     node: LiftedNode,
-    action: formalism.ActionLifted | None,
+    action: formalism.ActionVariantLifted | None,
     state_repository: planning.lifted.StateRepository,
     axiom_evaluator: planning.lifted.AxiomEvaluator,
 ) -> None:

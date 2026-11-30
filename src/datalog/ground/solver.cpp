@@ -58,19 +58,19 @@ private:
     void fire(formalism::RuleView<GroundTag> rule, CostBuckets& pending_heads, PendingPredicateAchieverFamily<GroundTag>& pending_achievers)
     {
         auto& out = m_ctx->out();
-        auto& scratch = scheduler().scratch();
-        scratch.clear_updates();
+        auto updates = scheduler().buffers().draw<PredicateHeadUpdateFamily<GroundTag>>();
+        auto annotations = scheduler().buffers().draw<StagedPredicateAnnotation<GroundTag>>();
         const auto fact_sets = FactSets { m_ctx->in().facts().fact_sets, out.facts().fact_sets };
         auto input = make_rule_update_input(RuleInstance<GroundTag>(rule), fact_sets, out.annotations(), out.annotation_policy(), out.cost_policy());
         const auto heads = GroundRuleHeads { rule };
-        const auto result = fire_propositional_update(heads, input, scratch.predicate_updates, scratch.delta_annotations, scheduler().support(rule));
+        const auto result = fire_propositional_update(heads, input, *updates, *annotations, scheduler().support(rule));
         if (result.status == RuleUpdateStatus::Completed)
             ++scheduler().statistics().num_rules_fired;
 
-        reduce_predicate_head_updates(scratch.predicate_updates,
+        reduce_predicate_head_updates(*updates,
                                       out.annotation_policy(),
                                       fact_sets,
-                                      scratch.delta_annotations,
+                                      *annotations,
                                       out.annotations(),
                                       pending_heads,
                                       pending_achievers);

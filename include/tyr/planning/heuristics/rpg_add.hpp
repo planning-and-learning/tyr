@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <memory>
 #include <yggdrasil/core/config.hpp>
+#include <string_view>
 #include <yggdrasil/execution/declarations.hpp>
 
 namespace tyr::planning
@@ -21,6 +22,10 @@ template<TaskKind Kind, typename V>
 class AddRPGHeuristic : public Heuristic<Kind, V>
 {
 public:
+    /// Its relaxation reads no durative action, open action or timed initial literal: it takes no temporal task.
+    static constexpr std::string_view algorithm_name = "AddRPGHeuristic";
+    static constexpr bool handles_temporal = false;
+
     AddRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT);
     ~AddRPGHeuristic() override;
 

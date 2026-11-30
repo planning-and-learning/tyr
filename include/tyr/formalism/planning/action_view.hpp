@@ -9,11 +9,10 @@
 #include "tyr/formalism/conjunctive_condition_view.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/formatter.hpp"
-#include "tyr/formalism/planning/action_index.hpp"
-#include "tyr/formalism/planning/choice_effect_view.hpp"
+#include "tyr/formalism/planning/one_of_effect_view.hpp"
+#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
-#include "tyr/formalism/planning/temporal_part_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 
 #include <concepts>
@@ -29,8 +28,8 @@
 
 namespace urd
 {
-template<::tyr::TaskKind T, typename V>
-struct view_mixin<::tyr::formalism::Action<T>, V>
+template<::tyr::TaskKind T, ::tyr::EnvironmentTag E, typename V>
+struct view_mixin<::tyr::formalism::Action<T, E>, V>
 {
 private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
@@ -60,28 +59,21 @@ public:
 
     auto effects() const noexcept { return self().template member<&urd::record_of<V>::effects>(); }
 
-    auto choices() const noexcept { return self().template member<&urd::record_of<V>::choices>(); }
+    /// Its choices of nature: OneOfEffect, ProbabilisticEffect, or (general) a ChoiceVariant of either.
+    auto choices() const noexcept
+        requires ::tyr::NatureEnvironment<E>
+    { return self().template member<&urd::record_of<V>::choices>(); }
 
-    /// The duration, over-all and end parts of a durative action; none for an instantaneous one.
-    auto temporal_part() const noexcept { return self().template member<&urd::record_of<V>::temporal_part>(); }
-
-    /// Its precondition preferences counted at its application (a durative action's start), and at its end.
+    /// Its precondition preferences, counted at its application (a durative action's start: its end's are the durative
+    /// action's, DurativeAction::end_preferences).
     auto preferences() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
     { return self().template member<&urd::record_of<V>::preferences>(); }
 
-    auto end_preferences() const noexcept
-        requires std::same_as<T, ::tyr::LiftedTag>
-    { return self().template member<&urd::record_of<V>::end_preferences>(); }
 
     auto arity() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
     { return variables().size(); }
-
-    /// Its rows' column types (a key of row pools): one object column per argument, computed.
-    [[nodiscard]] ygg::UniformColumnTypes column_types() const
-        requires std::same_as<T, ::tyr::LiftedTag>
-    { return ygg::uniform_column_types<urd::index<::tyr::formalism::Object>>(variables().size()); }
 
     auto action() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
@@ -92,24 +84,18 @@ public:
         if constexpr (std::same_as<T, ::tyr::GroundTag>)
             return urd::Functions<urd::function<"action", &view_mixin::action>> {};
         else
-            return urd::Functions<urd::function<"arity", &view_mixin::arity>, urd::function<"column_types", &view_mixin::column_types>> {};
+            return urd::Functions<urd::function<"arity", &view_mixin::arity>> {};
     }
 };
 }  // namespace urd
 
 /// An action: (:action name :parameters (...) :precondition C :effect E); a ground one is named after its binding.
-template<tyr::TaskKind T>
-struct fmt::formatter<urd::index_view<tyr::formalism::Action<T>, tyr::formalism::Repository>> : ygg::without_format_spec
+template<tyr::TaskKind T, tyr::EnvironmentTag E>
+struct fmt::formatter<urd::index_view<tyr::formalism::Action<T, E>, tyr::formalism::Repository>> : ygg::without_format_spec
 {
-    fmt::format_context::iterator format(const urd::index_view<tyr::formalism::Action<T>, tyr::formalism::Repository>& value,
+    fmt::format_context::iterator format(const urd::index_view<tyr::formalism::Action<T, E>, tyr::formalism::Repository>& value,
                                          fmt::format_context& context) const;
 };
 
-/// An action's binding held by a view: as a stored one.
-template<>
-struct fmt::formatter<tyr::formalism::ActionRowBuilderView> : ygg::without_format_spec
-{
-    fmt::format_context::iterator format(const tyr::formalism::ActionRowBuilderView& value, fmt::format_context& context) const;
-};
 
 #endif

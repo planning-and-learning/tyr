@@ -5,6 +5,7 @@
 #define TYR_FORMALISM_EXPRESSION_ARITY_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
 #include "tyr/formalism/declarations.hpp"
@@ -62,12 +63,8 @@ void collect_parameters(FunctionTermView<LiftedTag, F> element, urd::Store<urd::
 
 void collect_parameters(FunctionExpressionView<LiftedTag> element, urd::Store<urd::set<ParameterIndex>>& result);
 
-void collect_parameters(UnaryOperatorView<LiftedTag, ::tyr::formalism::ArithmeticOperatorKind> element, urd::Store<urd::set<ParameterIndex>>& result);
-
 template<OperatorKind O>
 void collect_parameters(BinaryOperatorView<LiftedTag, O> element, urd::Store<urd::set<ParameterIndex>>& result);
-
-void collect_parameters(MultiOperatorView<LiftedTag, ::tyr::formalism::ArithmeticOperatorKind> element, urd::Store<urd::set<ParameterIndex>>& result);
 
 auto collect_parameters(BooleanOperatorView<LiftedTag> element);
 
@@ -113,11 +110,8 @@ inline void collect_parameters(FunctionTermView<LiftedTag, F> element, urd::Stor
 
 inline void collect_parameters(FunctionExpressionView<LiftedTag> element, urd::Store<urd::set<ParameterIndex>>& result)
 {
-    visit([&](auto&& arg) { collect_parameters(arg, result); }, element);
+    for_each_leaf<LiftedTag>(element, [&](const auto& leaf) { collect_parameters(leaf, result); });
 }
-
-inline void collect_parameters(UnaryOperatorView<LiftedTag, ::tyr::formalism::ArithmeticOperatorKind> element, urd::Store<urd::set<ParameterIndex>>& result)
-{ collect_parameters(element.operand(), result); }
 
 template<OperatorKind O>
 inline void collect_parameters(BinaryOperatorView<LiftedTag, O> element, urd::Store<urd::set<ParameterIndex>>& result)
@@ -126,11 +120,6 @@ inline void collect_parameters(BinaryOperatorView<LiftedTag, O> element, urd::St
     collect_parameters(element.right_operand(), result);
 }
 
-inline void collect_parameters(MultiOperatorView<LiftedTag, ::tyr::formalism::ArithmeticOperatorKind> element, urd::Store<urd::set<ParameterIndex>>& result)
-{
-    for (const auto arg : element.operands())
-        collect_parameters(arg, result);
-}
 
 template<FactKind F>
 inline auto collect_parameters(AtomView<LiftedTag, F> element)
@@ -176,12 +165,8 @@ size_t max_fterm_arity(FunctionTermView<LiftedTag, F> element);
 
 size_t max_fterm_arity(FunctionExpressionView<LiftedTag> element);
 
-size_t max_fterm_arity(UnaryOperatorView<LiftedTag, ::tyr::formalism::ArithmeticOperatorKind> element);
-
 template<OperatorKind O>
 size_t max_fterm_arity(BinaryOperatorView<LiftedTag, O> element);
-
-size_t max_fterm_arity(MultiOperatorView<LiftedTag, ::tyr::formalism::ArithmeticOperatorKind> element);
 
 /**
  * Implementations
@@ -197,24 +182,15 @@ inline size_t max_fterm_arity(FunctionTermView<LiftedTag, F> element)
 
 inline size_t max_fterm_arity(FunctionExpressionView<LiftedTag> element)
 {
-    return visit([&](auto&& arg) { return max_fterm_arity(arg); }, element);
+    auto arity = size_t { 0 };
+    for_each_leaf<LiftedTag>(element, [&](const auto& leaf) { arity = std::max(arity, max_fterm_arity(leaf)); });
+    return arity;
 }
-
-inline size_t max_fterm_arity(UnaryOperatorView<LiftedTag, ::tyr::formalism::ArithmeticOperatorKind> element) { return max_fterm_arity(element.operand()); }
 
 template<OperatorKind O>
 inline size_t max_fterm_arity(BinaryOperatorView<LiftedTag, O> element)
 { return std::max(max_fterm_arity(element.left_operand()), max_fterm_arity(element.right_operand())); }
 
-inline size_t max_fterm_arity(MultiOperatorView<LiftedTag, ::tyr::formalism::ArithmeticOperatorKind> element)
-{
-    const auto child_fexprs = element.operands();
-
-    return std::accumulate(std::next(child_fexprs.begin()),  // Start from the second expression
-                           child_fexprs.end(),
-                           max_fterm_arity(child_fexprs.front()),
-                           [&](const auto& value, const auto& child_expr) { return std::max(value, max_fterm_arity(child_expr)); });
-}
 
 /**
  * parameter_arity

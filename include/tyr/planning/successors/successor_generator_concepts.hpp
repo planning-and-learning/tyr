@@ -41,11 +41,11 @@ using ActionBindingView = std::conditional_t<std::same_as<Kind, GroundTag>, form
 /// Whether a binding reads its relation as an action view (an interned row, a record's borrowed view).
 template<typename Binding>
 concept ReadsActionView = requires(const Binding& binding) {
-    { binding.relation() } -> std::same_as<formalism::ActionView<LiftedTag>>;
+    { binding.relation() } -> std::same_as<formalism::ActionVariantView<LiftedTag>>;
 };
 
 template<typename Binding>
-formalism::ActionView<LiftedTag> action_of(const Binding& binding)
+formalism::ActionVariantView<LiftedTag> action_of(const Binding& binding)
 {
     if constexpr (ReadsActionView<Binding>)
         return binding.relation();
@@ -59,7 +59,7 @@ formalism::ActionView<LiftedTag> action_of(const Binding& binding)
 template<TaskKind Kind>
 struct ActionBindingFilter
 {
-    std::optional<formalism::ActionView<LiftedTag>> action;
+    std::optional<formalism::ActionVariantView<LiftedTag>> action;
     std::function<bool(ActionBindingView<Kind>)> accept;
     std::function<bool()> stop;
 };

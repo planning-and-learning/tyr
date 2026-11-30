@@ -168,7 +168,7 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     const auto remote_hash = dist_hash.hash(urd::resolve(*remote_state, *repository));
     EXPECT_EQ(repository->template size<::tyr::planning::State<Kind>>(), source_states_before_generation);
 
-    auto local = tyr::planning::SuccessorBuilder<tyr::planning::DeterministicTag, Kind> {};
+    auto local = tyr::planning::SuccessorBuilder<tyr::DeterministicTag, Kind> {};
     local.state = repository->state_builder();
     local.state_repository = repository.get();
     local.parent = initial.state().unpack();

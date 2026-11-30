@@ -25,10 +25,10 @@ concept ElementGeneratorContract =
            view.elements();
        };
 
-using MatchTreeTags = boost::mp11::mp_list<tyr::formalism::Action<::tyr::GroundTag>, tyr::formalism::Axiom<::tyr::GroundTag>>;
+using MatchTreeTags = boost::mp11::mp_list<tyr::formalism::ActionVariant<::tyr::GroundTag>, tyr::formalism::Axiom<::tyr::GroundTag>>;
 static_assert([]<typename... Tags>(boost::mp11::mp_list<Tags...>) { return (ElementGeneratorContract<Tags> && ...); }(MatchTreeTags {}));
 
-using Action = tyr::formalism::Action<::tyr::GroundTag>;
+using Action = tyr::formalism::ActionVariant<::tyr::GroundTag>;
 using Axiom = tyr::formalism::Axiom<::tyr::GroundTag>;
 using Generator = tyr::planning::match_tree::ElementGeneratorNode<Action>;
 static_assert(ygg::formalism::SupportsSymbol<tyr::planning::match_tree::Repository<Action>, Generator>);

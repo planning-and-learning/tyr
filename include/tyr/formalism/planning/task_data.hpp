@@ -158,7 +158,18 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
     /// FDR-related
     urd::flat_vector<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>> fluent_variables;
     urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> fluent_facts;
-    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag>>> ground_actions;
+    /// Its ground actions and ground durative actions of every environment, as their ActionVariants.
+    urd::flat_vector<urd::index<::tyr::formalism::ActionVariant<::tyr::GroundTag>>> ground_actions;
+    /// Its ground actions, one list per environment.
+    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>> deterministic_ground_actions;
+    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::NondeterministicTag>>> nondeterministic_ground_actions;
+    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::ProbabilisticTag>>> probabilistic_ground_actions;
+    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::GeneralTag>>> general_ground_actions;
+    /// Its ground durative actions, one list per environment.
+    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>>> deterministic_ground_durative_actions;
+    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>>> nondeterministic_ground_durative_actions;
+    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>> probabilistic_ground_durative_actions;
+    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>> general_ground_durative_actions;
     urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>> ground_axioms;
 
     data() = default;
@@ -184,7 +195,15 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
          urd::flat_optional<ygg::float_t> goal_reward_,
          urd::flat_vector<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>> fluent_variables_,
          urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> fluent_facts_,
-         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag>>> ground_actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::ActionVariant<::tyr::GroundTag>>> ground_action_variants_,
+         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>> deterministic_ground_actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::NondeterministicTag>>> nondeterministic_ground_actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::ProbabilisticTag>>> probabilistic_ground_actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::GeneralTag>>> general_ground_actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>>> deterministic_ground_durative_actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>>> nondeterministic_ground_durative_actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>> probabilistic_ground_durative_actions_,
+         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>> general_ground_durative_actions_,
          urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>> ground_axioms_) :
         index(),
         name(std::move(name_)),
@@ -208,7 +227,15 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
         goal_reward(std::move(goal_reward_)),
         fluent_variables(std::move(fluent_variables_)),
         fluent_facts(std::move(fluent_facts_)),
-        ground_actions(std::move(ground_actions_)),
+        ground_actions(std::move(ground_action_variants_)),
+        deterministic_ground_actions(std::move(deterministic_ground_actions_)),
+        nondeterministic_ground_actions(std::move(nondeterministic_ground_actions_)),
+        probabilistic_ground_actions(std::move(probabilistic_ground_actions_)),
+        general_ground_actions(std::move(general_ground_actions_)),
+        deterministic_ground_durative_actions(std::move(deterministic_ground_durative_actions_)),
+        nondeterministic_ground_durative_actions(std::move(nondeterministic_ground_durative_actions_)),
+        probabilistic_ground_durative_actions(std::move(probabilistic_ground_durative_actions_)),
+        general_ground_durative_actions(std::move(general_ground_durative_actions_)),
         ground_axioms(std::move(ground_axioms_))
     {
     }
@@ -242,7 +269,15 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
                            urd::field<"goal_reward", &data::goal_reward>,
                            urd::field<"fluent_variables", &data::fluent_variables, urd::sorted, urd::unique>,
                            urd::field<"fluent_facts", &data::fluent_facts, urd::sorted, urd::unique>,
-                           urd::field<"ground_actions", &data::ground_actions, urd::sorted, urd::unique>,
+                           urd::field<"ground_actions", &data::ground_actions>,
+                           urd::field<"deterministic_ground_actions", &data::deterministic_ground_actions, urd::sorted, urd::unique>,
+                           urd::field<"nondeterministic_ground_actions", &data::nondeterministic_ground_actions, urd::sorted, urd::unique>,
+                           urd::field<"probabilistic_ground_actions", &data::probabilistic_ground_actions, urd::sorted, urd::unique>,
+                           urd::field<"general_ground_actions", &data::general_ground_actions, urd::sorted, urd::unique>,
+                           urd::field<"deterministic_ground_durative_actions", &data::deterministic_ground_durative_actions, urd::sorted, urd::unique>,
+                           urd::field<"nondeterministic_ground_durative_actions", &data::nondeterministic_ground_durative_actions, urd::sorted, urd::unique>,
+                           urd::field<"probabilistic_ground_durative_actions", &data::probabilistic_ground_durative_actions, urd::sorted, urd::unique>,
+                           urd::field<"general_ground_durative_actions", &data::general_ground_durative_actions, urd::sorted, urd::unique>,
                            urd::field<"ground_axioms", &data::ground_axioms, urd::sorted, urd::unique>> {};
     }
 
@@ -269,6 +304,22 @@ inline constexpr auto task_atoms_of<F, GroundTag> = tagged_member_pointer<Static
 template<FactKind F, TaskKind T>
 inline constexpr auto task_fterm_values_of =
     tagged_member_pointer<StaticFluentTags, F, &urd::data<Task<T>>::static_fterm_values, &urd::data<Task<T>>::fluent_fterm_values>;
+/// The member holding a ground task's ground actions of environment E, and its ground durative actions of E.
+template<EnvironmentTag E>
+inline constexpr auto task_ground_actions_of = tagged_member_pointer<EnvironmentTags,
+    E,
+    &urd::data<Task<GroundTag>>::deterministic_ground_actions,
+    &urd::data<Task<GroundTag>>::nondeterministic_ground_actions,
+    &urd::data<Task<GroundTag>>::probabilistic_ground_actions,
+    &urd::data<Task<GroundTag>>::general_ground_actions>;
+
+template<EnvironmentTag E>
+inline constexpr auto task_ground_durative_actions_of = tagged_member_pointer<EnvironmentTags,
+    E,
+    &urd::data<Task<GroundTag>>::deterministic_ground_durative_actions,
+    &urd::data<Task<GroundTag>>::nondeterministic_ground_durative_actions,
+    &urd::data<Task<GroundTag>>::probabilistic_ground_durative_actions,
+    &urd::data<Task<GroundTag>>::general_ground_durative_actions>;
 }
 
 #endif

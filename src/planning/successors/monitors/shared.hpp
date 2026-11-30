@@ -1,0 +1,267 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
+#ifndef TYR_SRC_PLANNING_SUCCESSORS_MONITORS_SHARED_HPP_
+#define TYR_SRC_PLANNING_SUCCESSORS_MONITORS_SHARED_HPP_
+
+#include "tyr/planning/successors/monitor_program.hpp"
+
+#include "tyr/formalism/atom_builder.hpp"
+#include "tyr/formalism/atom_view.hpp"
+#include "tyr/formalism/grounder.hpp"
+#include "tyr/formalism/grounding_context.hpp"
+#include "tyr/formalism/planning/binary_constraint_builder.hpp"
+#include "tyr/formalism/planning/bounded_binary_constraint_builder.hpp"
+#include "tyr/formalism/planning/bounded_constraint_builder.hpp"
+#include "tyr/formalism/planning/domain_view.hpp"
+#include "tyr/formalism/planning/durative_action_view.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
+#include "tyr/formalism/planning/interval_binary_constraint_builder.hpp"
+#include "tyr/formalism/planning/interval_constraint_builder.hpp"
+#include "tyr/formalism/planning/multi_constraint_builder.hpp"
+#include "tyr/formalism/planning/preference_constraint_builder.hpp"
+#include "tyr/formalism/planning/quantified_constraint_builder.hpp"
+#include "tyr/formalism/planning/state_constraint_builder.hpp"
+#include "tyr/formalism/planning/task_view.hpp"
+#include "tyr/formalism/planning/unary_constraint_builder.hpp"
+#include "tyr/formalism/predicate_view.hpp"
+#include "tyr/formalism/preference_view.hpp"
+#include "tyr/formalism/repository.hpp"
+#include "tyr/planning/states/state_builder.hpp"
+#include "tyr/planning/states/storages/monitor_parts.hpp"
+#include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/successors/applicability_decl.hpp"
+#include "tyr/planning/successors/symbolic_cases.hpp"
+#include "tyr/planning/tasks/ground/task.hpp"
+#include "tyr/planning/tasks/lifted/task.hpp"
+
+#include <algorithm>
+#include <boost/mp11/algorithm.hpp>
+#include <concepts>
+#include <cstddef>
+#include <cstdint>
+#include <fmt/format.h>
+#include <functional>
+#include <initializer_list>
+#include <limits>
+#include <map>
+#include <mutex>
+#include <numeric>
+#include <optional>
+#include <span>
+#include <string>
+#include <urd/elements/children.hpp>
+#include <utility>
+#include <variant>
+#include <vector>
+#include <yggdrasil/core/buffers.hpp>
+
+// The data the monitors share: formulas, windows, monitors, the shared program and a program's own state.
+// Private to monitor_program.cpp (one translation unit, its anonymous namespace).
+
+namespace tyr::planning
+{
+
+namespace
+{
+
+namespace f = formalism;
+
+/// A formula over the state trajectory: a constraint record (the task's, or the program's for one it progressed).
+using Formula = f::Constraint;
+using List = std::vector<std::uint32_t>;
+
+constexpr std::uint32_t no_slot = std::numeric_limits<std::uint32_t>::max();
+constexpr ygg::float_t infinity = std::numeric_limits<ygg::float_t>::infinity();
+
+/// Whether R is a record of a formula over the state trajectory.
+template<typename R>
+concept ConstraintRecord = boost::mp11::mp_contains<f::ConstraintTypes, R>::value;
+
+/// Whether R is a record of an operator over a window of time.
+template<typename R>
+concept TimedRecord = boost::mp11::mp_similar<R, f::BoundedConstraint<f::WithinTag>>::value
+                      || boost::mp11::mp_similar<R, f::IntervalConstraint<f::OnceTag>>::value
+                      || boost::mp11::mp_similar<R, f::IntervalBinaryConstraint<f::UntilTag>>::value;
+
+/// Whether R is a record of a past operator.
+template<typename R>
+concept PastRecord = std::same_as<R, f::UnaryConstraint<f::YesterdayTag>> || std::same_as<R, f::UnaryConstraint<f::WeakYesterdayTag>>
+                     || std::same_as<R, f::IntervalConstraint<f::OnceTag>> || std::same_as<R, f::IntervalConstraint<f::HistoricallyTag>>
+                     || std::same_as<R, f::IntervalBinaryConstraint<f::SinceTag>> || std::same_as<R, f::IntervalBinaryConstraint<f::TriggersTag>>;
+
+/// Whether R is a record of a future operator over a window of time.
+template<typename R>
+concept FutureTimedRecord = TimedRecord<R> && !PastRecord<R>;
+
+/// Whether an operator of a record R has an anchor in a formula's anchors: an operator over a window, yesterday and
+/// weak-yesterday (a memory entry beside the operator), at-most-once (while its formula holds).
+template<typename R>
+concept AnchoredRecord = TimedRecord<R> || std::same_as<R, f::UnaryConstraint<f::YesterdayTag>> || std::same_as<R, f::UnaryConstraint<f::WeakYesterdayTag>>
+                         || std::same_as<R, f::UnaryConstraint<f::AtMostOnceTag>>;
+
+/// Whether R is a record of a connective (no operator over time): what is below it is read at the position it is.
+template<typename R>
+concept ConnectiveRecord = boost::mp11::mp_similar<R, f::MultiConstraint<f::AndTag>>::value || boost::mp11::mp_similar<R, f::QuantifiedConstraint<f::ForallTag>>::value
+                           || std::same_as<R, f::UnaryConstraint<f::NotTag>> || std::same_as<R, f::PreferenceConstraint> || std::same_as<R, f::StateConstraint>;
+
+/// An operator's rule where its shape's template has it: whether it is an eventually (an occurrence of its right
+/// operand) rather than an always (its dual), and whether it reads the past.
+template<typename O>
+constexpr bool eventually_v = std::same_as<O, f::SometimeTag> || std::same_as<O, f::WithinTag> || std::same_as<O, f::OnceTag>
+                              || std::same_as<O, f::UntilTag> || std::same_as<O, f::SinceTag>;
+
+template<typename O>
+constexpr bool past_v = std::same_as<O, f::OnceTag> || std::same_as<O, f::HistoricallyTag> || std::same_as<O, f::SinceTag> || std::same_as<O, f::TriggersTag>;
+
+/// The times an operator reads, relative to its anchor (a task with durative actions: a timepoint) or to the position it
+/// is stepped at (a task without: shifted by one per state).
+struct Window
+{
+    ygg::float_t lower = 0;
+    ygg::float_t upper = infinity;
+    bool lower_strict = false;
+    bool upper_strict = false;
+    std::uint32_t anchor = 0;
+
+    [[nodiscard]] bool untimed() const noexcept { return lower == 0 && !lower_strict && upper == infinity; }
+};
+
+/// The window of a timed operator's record with anchor `anchor`: [0, bound] (within), (bound, infinity] (hold-after),
+/// [lower, upper) (hold-during), [lower, upper] (the others).
+template<typename R>
+Window window_of(const urd::index_view<R, f::Repository>& view, std::uint32_t anchor)
+{
+    if constexpr (std::same_as<R, f::BoundedConstraint<f::WithinTag>>)
+        return Window { 0, view.bound(), false, false, anchor };
+    else if constexpr (std::same_as<R, f::BoundedConstraint<f::HoldAfterTag>>)
+        return Window { view.bound(), infinity, true, false, anchor };
+    else if constexpr (std::same_as<R, f::IntervalConstraint<f::HoldDuringTag>>)
+        return Window { view.lower(), view.upper(), false, true, anchor };
+    else
+        return Window { view.lower(), view.upper(), false, false, anchor };
+}
+
+enum class Place : std::uint8_t
+{
+    BELOW,
+    INSIDE,
+    ABOVE,
+};
+
+/// Three-valued truth: whether a binding's formula can no longer hold (false), holds for good (true), or neither.
+enum class Truth : std::uint8_t
+{
+    FALSE,
+    UNKNOWN,
+    TRUE,
+};
+
+/// Three-valued (Kleene) and: false if either is, true if both are, unknown otherwise.
+inline Truth conjunction(Truth left, Truth right) { return std::min(left, right); }
+
+/// Three-valued (Kleene) or: true if either is, false if both are, unknown otherwise.
+inline Truth disjunction(Truth left, Truth right) { return std::max(left, right); }
+
+/// A derived atom whose groundings that hold make a binding of a monitor's quantifiers one to step on its own: its
+/// predicate and, for each of its terms, the quantifier slot it reads (none: an object, or a quantifier's inside).
+struct Candidate
+{
+    std::uint32_t predicate = 0;
+    List slots;
+
+    friend bool operator==(const Candidate&, const Candidate&) = default;
+};
+
+struct Monitor
+{
+    /// Its quantifier prefix: whether each slot is universal.
+    std::vector<bool> forall;
+    std::optional<std::uint32_t> preference;
+    /// The slots outside its preference: a violation per binding of them.
+    std::uint32_t depth = 0;
+    /// How many bindings each binding of those slots stands for: the objects of the slots of the preference that no state
+    /// formula read, removed (add_monitors), one factor each.
+    std::size_t multiplicity = 1;
+    Formula initial;
+    /// The anchors of its initial formula (a window of a future operator not below another is read from the origin, 1, in
+    /// a task with durative actions).
+    List anchors;
+    std::vector<Candidate> candidates;
+};
+
+/// What the task's program and its workers share: the monitors and the repository of progressed formulas (a layer over
+/// the task's, which stays as it is: its records are read, the progressed ones inserted here, under the store's locks).
+struct Shared
+{
+    bool temporal = false;
+    bool precondition_preferences = false;
+    std::vector<Monitor> monitors;
+    /// The objects a quantifier ranges over: the domain's constants and the task's objects.
+    List objects;
+    /// A preference's position among the task's, by its name (is-violated reads a name).
+    std::map<std::string, std::uint32_t, std::less<>> preference_positions;
+    f::RepositoryPtr task;
+    std::shared_ptr<f::Repository> formulas;
+    /// The constants: the empty conjunction and the empty disjunction.
+    Formula top;
+    Formula bottom;
+};
+
+/// A formula with the anchors of its operators that have one (AnchoredRecord), `count` of a step's anchors from `first`
+/// in the order they occur in it (preorder, operands in order): 0 an operator as written, 1 an instance of it (its window
+/// relative to the state, or the origin's; a memory entry beside it; at-most-once while its formula holds), k >= 2 a
+/// window anchored at the temporal network's anchor k.
+struct Term
+{
+    Formula formula;
+    std::uint32_t first = 0;
+    std::uint32_t count = 0;
+};
+
+/// A formula through a state: the formula left to hold from the next position on (`now`), and the formula with its past
+/// operators' memory through the state (`kept`: what a template under a future operator spawns from).
+struct Advanced
+{
+    Term now;
+    Term kept;
+};
+
+}
+
+/// A binding's value: its objects and what its formula gives.
+template<typename Value>
+struct Valued
+{
+    std::span<const std::uint32_t> binding;
+    Value value;
+};
+
+/// The buffers a monitor program draws (ygg::Buffers): its own types next to the lists, copies of a temporal network and
+/// the case lists a check works on.
+using MonitorBuffers = ygg::Buffers<List,
+                                    std::vector<std::uint8_t>,
+                                    std::vector<urd::handle<std::vector<std::uint8_t>>>,
+                                    std::vector<Term>,
+                                    std::vector<Monitor>,
+                                    std::vector<f::Term>,
+                                    std::vector<Valued<Truth>>,
+                                    std::vector<Valued<Term>>,
+                                    urd::flat_vector<urd::index<f::Object>>,
+                                    MonitorParts,
+                                    SymbolicCases,
+                                    TemporalNetwork>;
+
+/// A program's own state (the task's, or a worker's): the monitors it shares, its builder storage (what it draws its
+/// records from), its buffers and the lock its callers take.
+struct MonitorProgram::Impl
+{
+    std::shared_ptr<const Shared> shared;
+    f::Builder builders;
+    MonitorBuffers buffers;
+    std::mutex lock;
+};
+
+}
+
+#endif

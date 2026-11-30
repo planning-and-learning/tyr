@@ -1,25 +1,27 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_FORMALISM_PLANNING_CHOICE_EFFECT_VIEW_HPP_
-#define TYR_FORMALISM_PLANNING_CHOICE_EFFECT_VIEW_HPP_
+#ifndef TYR_FORMALISM_PLANNING_PROBABILISTIC_EFFECT_VIEW_HPP_
+#define TYR_FORMALISM_PLANNING_PROBABILISTIC_EFFECT_VIEW_HPP_
 
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/conjunctive_condition_view.hpp"
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/planning/choice_effect_data.hpp"
+#include "tyr/formalism/formatter.hpp"
+#include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/outcome_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 
 #include <concepts>
 #include <fmt/base.h>
+#include <urd/elements/concepts.hpp>
 #include <urd/elements/view.hpp>
 #include <yggdrasil/formatting/without_format_spec.hpp>
 
 namespace urd
 {
-template<::tyr::TaskKind T, typename V>
-struct view_mixin<::tyr::formalism::ChoiceEffect<T>, V>
+template<::tyr::TaskKind T, ::tyr::ChanceEnvironment E, typename V>
+struct view_mixin<::tyr::formalism::ProbabilisticEffect<T, E>, V>
 {
 private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
@@ -49,12 +51,12 @@ public:
 };
 }  // namespace urd
 
-/// A choice of nature: (forall (variables) (when condition (oneof outcomes...))), or (probabilistic p outcome...) where it
-/// has probabilities, without the forall or the when it does not need.
-template<tyr::TaskKind T>
-struct fmt::formatter<urd::index_view<tyr::formalism::ChoiceEffect<T>, tyr::formalism::Repository>> : ygg::without_format_spec
+/// A probabilistic effect: (forall (variables) (when condition (probabilistic p outcome...))), without the forall or the when
+/// it does not need.
+template<tyr::TaskKind T, tyr::ChanceEnvironment E>
+struct fmt::formatter<urd::index_view<tyr::formalism::ProbabilisticEffect<T, E>, tyr::formalism::Repository>> : ygg::without_format_spec
 {
-    fmt::format_context::iterator format(const urd::index_view<tyr::formalism::ChoiceEffect<T>, tyr::formalism::Repository>& value,
+    fmt::format_context::iterator format(const urd::index_view<tyr::formalism::ProbabilisticEffect<T, E>, tyr::formalism::Repository>& value,
                                          fmt::format_context& context) const;
 };
 

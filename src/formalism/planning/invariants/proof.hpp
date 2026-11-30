@@ -23,13 +23,13 @@ namespace tyr::formalism::invariant
 {
 
 /// Whether one application of the action can add two atoms of one instance of the candidate.
-bool is_operator_too_heavy(ActionView<LiftedTag> op, const urd::builder<Invariant, Repository>& inv);
+bool is_operator_too_heavy(ActionVariantView<LiftedTag> op, const urd::builder<Invariant, Repository>& inv);
 
 /// Whether the add effect's atom can be added without some delete effect of the action deleting an atom of the same
 /// instance of the candidate. The add effect is at `path` in the action; a delete balances it only if it happens whenever
 /// the add does: its path is a prefix of the add's (nature picks one outcome per choice, a delete in another one may not
 /// happen).
-bool is_add_effect_unbalanced(ActionView<LiftedTag> op,
+bool is_add_effect_unbalanced(ActionVariantView<LiftedTag> op,
                               ConditionalEffectView<LiftedTag> effect,
                               OutcomePath path,
                               const urd::data<Atom<LiftedTag, FluentTag>>& add_atom,
@@ -57,7 +57,7 @@ struct ProofResult
     std::optional<Threat> threat;
 };
 
-ProofResult prove_invariant(const urd::builder<Invariant, Repository>& inv, const std::vector<ActionView<LiftedTag>>& ops);
+ProofResult prove_invariant(const urd::builder<Invariant, Repository>& inv, const std::vector<ActionVariantView<LiftedTag>>& ops);
 
 /// Whether a delete literal of the effect is overridden by an add literal of the same atom in it: PDDL's add-after-delete
 /// semantics adds that atom, so the delete balances nothing (literals with the same condition share one conditional

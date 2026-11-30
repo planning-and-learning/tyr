@@ -24,7 +24,7 @@
 /// (at its schedule where it depends on durations not fixed yet), its total-cost, its direction, and its cost (the metric
 /// under minimize, negated under maximize).
 template<::tyr::TaskKind Kind, typename V>
-struct urd::view_mixin<::tyr::planning::Plan<::tyr::planning::DeterministicTag, Kind>, V>
+struct urd::view_mixin<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, V>
 {
 private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
@@ -79,7 +79,7 @@ public:
 
     /// Its record (urd::pack): its nodes' keys (a built node's own index: none where it is not interned). A plan's
     /// builder's only.
-    [[nodiscard]] urd::data<::tyr::planning::Plan<::tyr::planning::DeterministicTag, Kind>> pack() const
+    [[nodiscard]] urd::data<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>> pack() const
         requires urd::Builder<urd::record_of<V>>
     { return urd::pack(self()); }
 
@@ -105,26 +105,26 @@ public:
 /// A plan, as its views (borrowed or owned, of its builder or its record; a stored plan's) write it: its actions, one per
 /// line.
 template<::tyr::TaskKind Kind, typename R>
-struct fmt::formatter<urd::borrowed_view<tyr::planning::Plan<tyr::planning::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, R>, char> :
+struct fmt::formatter<urd::borrowed_view<tyr::planning::Plan<tyr::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, R>, char> :
     ygg::without_format_spec
 {
     fmt::format_context::iterator
-    format(const urd::borrowed_view<tyr::planning::Plan<tyr::planning::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, R>& value,
+    format(const urd::borrowed_view<tyr::planning::Plan<tyr::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, R>& value,
            fmt::format_context& ctx) const;
 };
 
 template<::tyr::TaskKind Kind, typename R>
-struct fmt::formatter<urd::owning_view<tyr::planning::Plan<tyr::planning::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, R>, char> :
-    fmt::formatter<urd::borrowed_view<tyr::planning::Plan<tyr::planning::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, R>, char>
+struct fmt::formatter<urd::owning_view<tyr::planning::Plan<tyr::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, R>, char> :
+    fmt::formatter<urd::borrowed_view<tyr::planning::Plan<tyr::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, R>, char>
 {
 };
 
 template<::tyr::TaskKind Kind, typename K>
-struct fmt::formatter<urd::index_view<tyr::planning::Plan<tyr::planning::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, K>, char> :
+struct fmt::formatter<urd::index_view<tyr::planning::Plan<tyr::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, K>, char> :
     ygg::without_format_spec
 {
     fmt::format_context::iterator
-    format(const urd::index_view<tyr::planning::Plan<tyr::planning::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, K>& value,
+    format(const urd::index_view<tyr::planning::Plan<tyr::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, K>& value,
            fmt::format_context& ctx) const;
 };
 

@@ -4,6 +4,7 @@
 #ifndef TYR_PLANNING_STATES_STORAGES_TEMPORAL_NETWORK_HPP_
 #define TYR_PLANNING_STATES_STORAGES_TEMPORAL_NETWORK_HPP_
 
+#include <algorithm>
 #include <compare>
 #include <cstddef>
 #include <cstdint>
@@ -105,6 +106,34 @@ public:
         return bound.strict ? bound.value + epsilon : bound.value;
     }
 
+    /// The makespan of its earliest schedule: the latest earliest time of a timepoint (0 for the origin alone).
+    [[nodiscard]] ygg::float_t makespan() const noexcept
+    {
+        auto latest_time = ygg::float_t { 0 };
+        for (std::size_t t = 0; t < m_size; ++t)
+            latest_time = std::max(latest_time, earliest_time(t));
+        return latest_time;
+    }
+
+    /// Whether `times` (one per timepoint) meets every bound t_j - t_i of the network, as it decides a bound: within its
+    /// tolerance, a strict one excluding its value.
+    [[nodiscard]] bool admits(std::span<const ygg::float_t> times) const
+    {
+        for (std::size_t i = 0; i < m_size; ++i)
+            for (std::size_t j = 0; j < m_size; ++j)
+            {
+                const auto bound = distance(i, j);
+                if (i == j || bound.value == infinity)
+                    continue;
+                const auto difference = times[j] - times[i];
+                const auto slack = ygg::FloatTolerance<ygg::float_t>::tolerance(bound.value, 0);
+                const auto meets = bound.strict ? difference < bound.value + slack : difference <= bound.value + slack;
+                if (!meets)
+                    return false;
+            }
+        return true;
+    }
+
     /// The distances' values and their strictness (1: strict), row by row (what a state stores).
     [[nodiscard]] std::span<const ygg::float_t> distances() const noexcept { return m_distances; }
 
@@ -129,17 +158,24 @@ public:
     {
         const auto old_size = m_size;
         const auto new_size = m_size + 1;
-        m_scratch.assign(new_size * new_size, infinity);
-        m_strict_scratch.assign(new_size * new_size, 0);
-        for (std::size_t i = 0; i < old_size; ++i)
-            for (std::size_t j = 0; j < old_size; ++j)
+        m_distances.resize(new_size * new_size, infinity);
+        m_strict.resize(new_size * new_size, 0);
+        // In place: each row moves to its wider place, the last first (a cell's new position is at or after its old one,
+        // and after every cell still to move).
+        for (std::size_t i = old_size; i-- > 0;)
+            for (std::size_t j = old_size; j-- > 0;)
             {
-                m_scratch[(i * new_size) + j] = m_distances[(i * old_size) + j];
-                m_strict_scratch[(i * new_size) + j] = m_strict[(i * old_size) + j];
+                m_distances[(i * new_size) + j] = m_distances[(i * old_size) + j];
+                m_strict[(i * new_size) + j] = m_strict[(i * old_size) + j];
             }
-        m_scratch[(old_size * new_size) + old_size] = 0;
-        m_distances.swap(m_scratch);
-        m_strict.swap(m_strict_scratch);
+        for (std::size_t k = 0; k < new_size; ++k)
+        {
+            m_distances[(old_size * new_size) + k] = infinity;
+            m_strict[(old_size * new_size) + k] = 0;
+            m_distances[(k * new_size) + old_size] = infinity;
+            m_strict[(k * new_size) + old_size] = 0;
+        }
+        m_distances[(old_size * new_size) + old_size] = 0;
         m_size = new_size;
         // t_new >= t_0: t_0 - t_new <= 0. A fresh timepoint keeps the network consistent.
         static_cast<void>(constrain(old_size, 0, TemporalBound { 0, false }));
@@ -182,22 +218,27 @@ public:
     [[nodiscard]] bool constrain_between(std::size_t i, std::size_t j, TemporalBound lower, TemporalBound upper)
     { return constrain(i, j, upper) && (lower.value == -infinity || constrain(j, i, TemporalBound { -lower.value, lower.strict })); }
 
+    /// A network's distances and their strictness, row by row: what it stores, and what a projection is written into.
+    using Distances = urd::Store<urd::sequence<ygg::float_t>>;
+    using Strictness = urd::Store<urd::sequence<std::uint8_t>>;
+
     /// Keeps only the timepoints `kept` (the origin first), in that order: the minimal network restricted to them, which
-    /// implies exactly what the full one implies about them.
-    void project(std::span<const std::size_t> kept)
+    /// implies exactly what the full one implies about them. Written into `distances` and `strictness` (the caller's,
+    /// pooled), which it then takes: the caller gets the old ones back, their capacity kept.
+    void project(std::span<const std::size_t> kept, Distances& distances, Strictness& strictness)
     {
         const auto new_size = kept.size();
-        m_scratch.resize(new_size * new_size);
-        m_strict_scratch.resize(new_size * new_size);
+        distances.resize(new_size * new_size);
+        strictness.resize(new_size * new_size);
         for (std::size_t a = 0; a < new_size; ++a)
             for (std::size_t b = 0; b < new_size; ++b)
             {
                 const auto bound = distance(kept[a], kept[b]);
-                m_scratch[(a * new_size) + b] = bound.value;
-                m_strict_scratch[(a * new_size) + b] = bound.strict ? 1 : 0;
+                distances[(a * new_size) + b] = bound.value;
+                strictness[(a * new_size) + b] = bound.strict ? 1 : 0;
             }
-        m_distances.swap(m_scratch);
-        m_strict.swap(m_strict_scratch);
+        m_distances.swap(distances);
+        m_strict.swap(strictness);
         m_size = new_size;
     }
 
@@ -220,8 +261,6 @@ private:
     std::size_t m_size = 1;
     urd::Store<urd::sequence<ygg::float_t>> m_distances;
     urd::Store<urd::sequence<std::uint8_t>> m_strict;
-    urd::Store<urd::sequence<ygg::float_t>> m_scratch;
-    urd::Store<urd::sequence<std::uint8_t>> m_strict_scratch;
 };
 
 }

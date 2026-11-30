@@ -1,0 +1,96 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
+#ifndef TYR_PLANNING_SUCCESSORS_SCHEDULE_RECORDER_HPP_
+#define TYR_PLANNING_SUCCESSORS_SCHEDULE_RECORDER_HPP_
+
+#include "tyr/planning/states/storages/temporal_parts.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <vector>
+#include <yggdrasil/core/config.hpp>
+
+namespace tyr::planning
+{
+
+class SymbolicSolver;
+
+/// What the happenings of a temporal plan require of their times, recorded while it is replayed (each step's
+/// temporal part before the stepper projects it: its network, durations, open actions' bounds and constraints), as one
+/// temporal part over all happenings: the origin 0, then each happening after the plan's start in turn (and the
+/// timepoints of the start state's frontier). Its schedule (solve) gives each happening a time.
+class ScheduleRecorder
+{
+public:
+    /// Starts at a state whose temporal part is `parts`.
+    void begin(const TemporalParts& parts);
+
+    /// What `parts` requires (a step's, its new happening's timepoint the network's last; or the final state's with the
+    /// goal's constraints): its network's bounds, its durations and their bounds, its constraints.
+    void record(const TemporalParts& parts);
+
+    /// The frontier after the stepper projected it: `kept` its timepoints kept, in their new order.
+    void project(std::span<const std::size_t> kept);
+
+    /// The plan's schedule: each happening's time (index: its timepoint, the start's frontier first), each duration's
+    /// value by its start's timepoint (NaN where its action did not end), and each duration variable's value (by its
+    /// position among the recorded durations). From the network's earliest times where no constraint over durations is
+    /// left and nothing is optimized, the solver's model otherwise; with an objective (an expression of copy_expression),
+    /// one minimizing it where the solver decides that exactly (`optimal`: linear constraints and objective, its optimum
+    /// attained), any schedule meeting the plan otherwise. std::invalid_argument where none exists.
+    struct Schedule
+    {
+        std::vector<ygg::float_t> times;
+        std::vector<ygg::float_t> durations;
+        std::vector<ygg::float_t> variables;
+        bool optimal = true;
+    };
+
+    /// What a schedule minimizes: the expression at `node` (copy_expression's), negated where `minimize` is false.
+    struct Objective
+    {
+        std::uint32_t node = 0;
+        bool minimize = true;
+    };
+
+    [[nodiscard]] Schedule solve(SymbolicSolver& solver, std::optional<Objective> objective = std::nullopt) const;
+
+    /// The expression at `node` of `parts` (a recorded step's or the final state's temporal part, its durations named by
+    /// their frontier's timepoints as recorded last), as a node of the recording.
+    std::uint32_t copy_expression(const TemporalParts& parts, std::uint32_t node);
+
+    /// A number, as a node of the recording.
+    std::uint32_t constant(ygg::float_t value);
+
+    /// The value of a node of the recording at `schedule`.
+    [[nodiscard]] ygg::float_t value_at(const Schedule& schedule, std::uint32_t node) const;
+
+    /// The global timepoint of the frontier's timepoint `local` (its happening).
+    [[nodiscard]] std::uint32_t global(std::size_t local) const { return m_global.at(local); }
+
+private:
+    /// The network's earliest times, an open duration its lower bound (where nothing needs the solver).
+    [[nodiscard]] Schedule earliest_schedule() const;
+
+    /// The solver's schedule, one minimizing `objective` where it has one.
+    [[nodiscard]] Schedule solved_schedule(SymbolicSolver& solver, std::optional<Objective> objective) const;
+
+    /// Each happening's duration by its start's timepoint (NaN where none starts there or its action did not end).
+    [[nodiscard]] std::vector<ygg::float_t> durations_by_start(std::span<const ygg::float_t> times) const;
+
+    std::uint32_t duration_of(std::uint32_t start);
+
+    /// The expression at `node` of `parts` copied into the recording (`copied`: what is copied already, by node).
+    std::uint32_t copy_into(const TemporalParts& parts, std::uint32_t node, std::vector<std::uint32_t>& copied);
+
+    TemporalParts m_parts;
+    std::vector<std::uint32_t> m_global;
+    bool m_consistent = true;
+};
+
+}
+
+#endif

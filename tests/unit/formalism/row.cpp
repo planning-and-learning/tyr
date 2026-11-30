@@ -47,7 +47,7 @@ struct RowPublicView<tyr::formalism::Function<T>, tyr::formalism::Repository>
 };
 
 template<>
-struct RowPublicView<tyr::formalism::Action<::tyr::LiftedTag>, tyr::formalism::Repository>
+struct RowPublicView<tyr::formalism::ActionVariant<::tyr::LiftedTag>, tyr::formalism::Repository>
 {
     using type = tyr::formalism::ActionRowView;
 };
@@ -131,7 +131,7 @@ TEST(TyrFormalismPlanningRepository, SharedInterningPreservesBindingObjectOrder)
     const auto predicate = repository.insert(predicate_data).first;
 
     auto data = tyr::formalism::checkout<ygg::Row<Predicate>>(builder);
-    urd::store(data->relation, predicate);
+    data->relation = predicate;
     data->values.push_back(b.index().value);
     data->values.push_back(a.index().value);
     const auto [binding, inserted] = repository.insert(*data, builder);

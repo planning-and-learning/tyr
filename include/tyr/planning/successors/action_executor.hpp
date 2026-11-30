@@ -8,6 +8,7 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/function_term_view.hpp"
 #include "tyr/formalism/grounding_context.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
@@ -16,6 +17,7 @@
 #include "tyr/formalism/planning/outcome_view.hpp"
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <boost/compat/function_ref.hpp>
 #include <cstdint>
@@ -36,15 +38,15 @@ namespace tyr::planning
 /// effects apply for the effect bindings that extend `binding`.
 struct LiftedOutcomePick
 {
-    formalism::ActionView<LiftedTag> action;
-    formalism::OutcomeView<LiftedTag> outcome;
+    formalism::ActionVariantView<LiftedTag> action;
+    formalism::ConditionalEffectListView<LiftedTag> effects;
     std::span<const urd::index<formalism::Object>> binding;
 };
 
 /// Effects of one action binding: an action's own (or those at its start), or a durative action's end effects.
 struct LiftedEffects
 {
-    formalism::ActionView<LiftedTag> action;
+    formalism::ActionVariantView<LiftedTag> action;
     formalism::ConditionalEffectListView<LiftedTag> effects;
     std::span<const urd::index<formalism::Object>> binding;
 };
@@ -57,16 +59,16 @@ public:
     // Ground action API
 
     template<TaskKind Kind>
-    bool is_applicable(formalism::ActionView<GroundTag> action, const StateContext<Kind>& state);
+    bool is_applicable(formalism::ActionVariantView<GroundTag> action, const StateContext<Kind>& state);
 
     template<TaskKind Kind>
-    bool is_applicable_if_fires(formalism::ActionView<GroundTag> action, const StateContext<Kind>& state);
+    bool is_applicable_if_fires(formalism::ActionVariantView<GroundTag> action, const StateContext<Kind>& state);
 
     /// Applies the action into caller-owned storage without interning the successor and writes the exact changes relative to
     /// the parent into `delta`; returns the updated accumulators.
     template<TaskKind Kind>
     Accumulators apply_action_unregistered(const StateContext<Kind>& state_context,
-                                           formalism::ActionView<GroundTag> action,
+                                           formalism::ActionVariantView<GroundTag> action,
                                            urd::builder<State<Kind>, StateRepository<Kind>>& successor_state_builder,
                                            StateDelta& delta);
 
@@ -74,8 +76,8 @@ public:
     /// do (each where its condition holds in the state).
     template<TaskKind Kind>
     Accumulators apply_action_unregistered(const StateContext<Kind>& state_context,
-                                           formalism::ActionView<GroundTag> action,
-                                           std::span<const formalism::OutcomeView<GroundTag>> picks,
+                                           formalism::ActionVariantView<GroundTag> action,
+                                           std::span<const formalism::ConditionalEffectListView<GroundTag>> picks,
                                            urd::builder<State<Kind>, StateRepository<Kind>>& successor_state_builder,
                                            StateDelta& delta);
 
@@ -85,7 +87,7 @@ public:
     Accumulators apply_effects_unregistered(const StateContext<Kind>& state_context,
                                             std::span<const formalism::ConditionalEffectListView<GroundTag>> effects,
                                             std::span<const formalism::ConditionalEffectView<GroundTag>> enabled,
-                                            std::span<const formalism::OutcomeView<GroundTag>> picks,
+                                            std::span<const formalism::ConditionalEffectListView<GroundTag>> picks,
                                             urd::builder<State<Kind>, StateRepository<Kind>>& successor_state_builder,
                                             StateDelta& delta);
 
@@ -94,13 +96,13 @@ public:
     template<TaskKind Kind>
     bool is_applicable_if_fires(std::span<const formalism::ConditionalEffectListView<GroundTag>> effects,
                                 std::span<const formalism::ConditionalEffectView<GroundTag>> enabled,
-                                std::span<const formalism::OutcomeView<GroundTag>> picks,
+                                std::span<const formalism::ConditionalEffectListView<GroundTag>> picks,
                                 const StateContext<Kind>& state);
 
     /// Whether the numeric effects of the action and of the picked outcomes that fire are valid together.
     template<TaskKind Kind>
     bool
-    is_applicable_if_fires(formalism::ActionView<GroundTag> action, std::span<const formalism::OutcomeView<GroundTag>> picks, const StateContext<Kind>& state);
+    is_applicable_if_fires(formalism::ActionVariantView<GroundTag> action, std::span<const formalism::ConditionalEffectListView<GroundTag>> picks, const StateContext<Kind>& state);
 
     // Lifted action API
 
@@ -109,7 +111,7 @@ public:
     using ForEachEffectBinding = boost::compat::function_ref<void(formalism::ConditionalEffectView<LiftedTag>, boost::compat::function_ref<void()>)>;
 
     /// Whether the numeric effects of the action binding in `grounder` are valid together for the effect bindings that fire.
-    bool is_applicable_if_fires(formalism::ActionView<LiftedTag> action,
+    bool is_applicable_if_fires(formalism::ActionVariantView<LiftedTag> action,
                                 const StateContext<LiftedTag>& state_context,
                                 formalism::GroundingContext<formalism::Builder, formalism::Repository>& grounder,
                                 const formalism::FDRContext& fdr,
@@ -118,7 +120,7 @@ public:
     /// Applies the action binding in `grounder` for the effect bindings that fire into caller-owned storage without interning the
     /// successor and writes the exact changes relative to the parent into `delta`; returns the updated accumulators.
     Accumulators apply_action_unregistered(const StateContext<LiftedTag>& state_context,
-                                           formalism::ActionView<LiftedTag> action,
+                                           formalism::ActionVariantView<LiftedTag> action,
                                            formalism::GroundingContext<formalism::Builder, formalism::Repository>& grounder,
                                            formalism::FDRContext& fdr,
                                            ForEachEffectBinding for_each_effect_binding,
@@ -128,7 +130,7 @@ public:
     /// Calls the callback once for each completed binding of an action's conditional effect, in the grounder's binding,
     /// which holds the action binding before and after.
     using ForEachActionEffectBinding =
-        boost::compat::function_ref<void(formalism::ActionView<LiftedTag>, formalism::ConditionalEffectView<LiftedTag>, boost::compat::function_ref<void()>)>;
+        boost::compat::function_ref<void(formalism::ActionVariantView<LiftedTag>, formalism::ConditionalEffectView<LiftedTag>, boost::compat::function_ref<void()>)>;
 
     /// Whether the numeric effects of `effects` (each in its action binding) and of the picked outcomes that fire are valid
     /// together.

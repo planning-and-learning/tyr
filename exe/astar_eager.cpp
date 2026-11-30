@@ -36,7 +36,7 @@ try
                                                planning::astar_eager::ParallelSearchMode::SYNCHRONOUS :
                                                planning::astar_eager::ParallelSearchMode::ASYNCHRONOUS;
             auto environment =
-                planning::Environment<planning::DeterministicTag, Kind>(search.successor_generator, search.state_repository, search.axiom_evaluator);
+                planning::Environment<tyr::DeterministicTag, Kind>(search.successor_generator, search.state_repository, search.axiom_evaluator);
             return planning::astar_eager::find_solution(environment, *search.heuristic, options);
         },
         false);

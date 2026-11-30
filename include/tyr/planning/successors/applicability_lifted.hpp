@@ -4,6 +4,7 @@
 #ifndef TYR_PLANNING_SUCCESSORS_APPLICABILITY_LIFTED_HPP_
 #define TYR_PLANNING_SUCCESSORS_APPLICABILITY_LIFTED_HPP_
 
+#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/arithmetic_operator_utils.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
@@ -20,6 +21,7 @@
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
@@ -67,13 +69,7 @@ namespace tyr::planning
 
 ygg::float_t evaluate(ygg::float_t element, const ApplicabilityContext& context);
 
-ygg::float_t evaluate(formalism::UnaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element, const ApplicabilityContext& context);
-
-ygg::float_t evaluate(formalism::BinaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element, const ApplicabilityContext& context);
-
 bool evaluate(formalism::BinaryOperatorView<LiftedTag, formalism::BooleanOperatorKind> element, const ApplicabilityContext& context);
-
-ygg::float_t evaluate(formalism::MultiOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element, const ApplicabilityContext& context);
 
 ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::StaticTag> element, const ApplicabilityContext& context);
 
@@ -135,18 +131,6 @@ bool is_applicable(formalism::AxiomView<LiftedTag> element, const ApplicabilityC
 
 inline ygg::float_t evaluate(ygg::float_t element, const ApplicabilityContext&) { return element; }
 
-inline ygg::float_t evaluate(formalism::UnaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element, const ApplicabilityContext& context)
-{ return formalism::apply(element.operation(), evaluate(element.operand(), context)); }
-
-inline ygg::float_t evaluate(formalism::BinaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element, const ApplicabilityContext& context)
-{
-    // Sequenced: evaluation grounds subterms (mutating the context), and argument evaluation order
-    // is unspecified (gcc and clang disagree). rhs-first preserves the historical gcc order.
-    const auto rhs = evaluate(element.right_operand(), context);
-    const auto lhs = evaluate(element.left_operand(), context);
-    return formalism::apply(element.operation(), lhs, rhs);
-}
-
 inline bool evaluate(formalism::BinaryOperatorView<LiftedTag, formalism::BooleanOperatorKind> element, const ApplicabilityContext& context)
 {
     // Sequenced: evaluation grounds subterms (mutating the context), and argument evaluation order
@@ -154,17 +138,6 @@ inline bool evaluate(formalism::BinaryOperatorView<LiftedTag, formalism::Boolean
     const auto rhs = evaluate(element.right_operand(), context);
     const auto lhs = evaluate(element.left_operand(), context);
     return formalism::apply(element.operation(), lhs, rhs);
-}
-
-inline ygg::float_t evaluate(formalism::MultiOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element, const ApplicabilityContext& context)
-{
-    const auto child_fexprs = element.operands();
-
-    return std::accumulate(std::next(child_fexprs.begin()),  // Start from the second expression
-                           child_fexprs.end(),
-                           evaluate(child_fexprs.front(), context),
-                           [&](const auto& value, const auto& child_expr)
-                           { return formalism::apply(element.operation(), value, evaluate(child_expr, context)); });
 }
 
 inline ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::StaticTag> element, const ApplicabilityContext& context)
@@ -194,9 +167,27 @@ inline ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::A
 /// ?duration has no number without a symbolic scope (a transition of a durative action gives it one).
 inline ygg::float_t evaluate(formalism::Duration, const ApplicabilityContext&) { return std::numeric_limits<ygg::float_t>::quiet_NaN(); }
 
+/// An expression's number in a state of a lifted task: its function terms grounded and read (evaluate), its operations
+/// applied (formalism::fold: the right operand first, so that grounding is deterministic).
+struct LiftedEvaluation
+{
+    using Value = ygg::float_t;
+
+    const ApplicabilityContext* context;
+
+    Value number(ygg::float_t value) const { return value; }
+
+    Value operation(formalism::ArithmeticOperatorKind operation, Value left, Value right) const { return formalism::apply(operation, left, right); }
+
+    template<typename Leaf>
+    Value leaf(const Leaf& part) const
+    { return evaluate(part, *context); }
+};
+
 inline ygg::float_t evaluate(formalism::FunctionExpressionView<LiftedTag> element, const ApplicabilityContext& context)
 {
-    return visit([&](auto&& arg) { return evaluate(arg, context); }, element);
+    auto algebra = LiftedEvaluation { &context };
+    return formalism::fold<LiftedTag>(element, algebra);
 }
 
 template<formalism::FactKind T>
@@ -262,8 +253,8 @@ inline bool is_applicable(formalism::BooleanOperatorView<LiftedTag> element, con
 {
     if (auto* scope = context.state().symbolic(); scope != nullptr)
     {
-        const auto left = evaluate_symbolic(formalism::ground(element.left_operand(), context.grounder()), context.state());
-        const auto right = evaluate_symbolic(formalism::ground(element.right_operand(), context.grounder()), context.state());
+        const auto left = evaluate<SymbolicTerm>(formalism::ground(element.left_operand(), context.grounder()), context.state());
+        const auto right = evaluate<SymbolicTerm>(formalism::ground(element.right_operand(), context.grounder()), context.state());
         return scope->holds(element.operation(), left, right);
     }
     return evaluate(element, context);
@@ -306,7 +297,7 @@ inline bool is_applicable(formalism::NumericEffectView<LiftedTag, formalism::Flu
     // Check fexpr is well-defined in context
     if (scope != nullptr)
     {
-        const auto operand = evaluate_symbolic(formalism::ground(element.fexpr(), context.grounder()), context.state());
+        const auto operand = evaluate<SymbolicTerm>(formalism::ground(element.fexpr(), context.grounder()), context.state());
         return !operand.constant || !std::isnan(operand.value);
     }
     return !std::isnan(evaluate(element.fexpr(), context));
@@ -324,7 +315,7 @@ inline bool is_applicable(formalism::NumericEffectView<LiftedTag, formalism::Aux
     // Check fexpr is well-defined in context (an increment that depends on a duration not fixed yet is).
     if (context.state().symbolic() != nullptr)
     {
-        const auto operand = evaluate_symbolic(formalism::ground(element.fexpr(), context.grounder()), context.state());
+        const auto operand = evaluate<SymbolicTerm>(formalism::ground(element.fexpr(), context.grounder()), context.state());
         return !operand.constant || !std::isnan(operand.value);
     }
     return !std::isnan(evaluate(element.fexpr(), context));

@@ -8,6 +8,7 @@
 #include "concepts.hpp"
 #include "engine.hpp"
 #include "sequential.hpp"
+#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_space/parallel.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
@@ -873,7 +874,7 @@ private:
 template<TaskKind Kind>
 SearchResult<Kind> scheduled(Environment<DeterministicTag, Kind>& environment, SearchResult<Kind> result)
 {
-    if (!result.plan.has_value() || !environment.successor_generator()->features().temporal)
+    if (!result.plan.has_value() || !formalism::is_temporal(environment.successor_generator()->task()->task()))
         return result;
     const auto* repository = &result.plan->context();
     if (repository != environment.state_repository().get())

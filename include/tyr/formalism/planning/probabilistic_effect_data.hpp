@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_FORMALISM_PLANNING_CHOICE_EFFECT_DATA_HPP_
-#define TYR_FORMALISM_PLANNING_CHOICE_EFFECT_DATA_HPP_
+#ifndef TYR_FORMALISM_PLANNING_PROBABILISTIC_EFFECT_DATA_HPP_
+#define TYR_FORMALISM_PLANNING_PROBABILISTIC_EFFECT_DATA_HPP_
 
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
@@ -10,6 +10,7 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <utility>
 #include <yggdrasil/core/config.hpp>
@@ -17,27 +18,26 @@
 namespace urd
 {
 
-/// A choice of nature (a oneof, or a probabilistic effect) under its forall variables and when condition: when it fires,
-/// for each binding of its variables, nature picks one of its outcomes. Its probabilities, one per outcome, are given for a
-/// probabilistic effect and empty for a oneof (the task's environment says which it is).
-template<>
-struct data<::tyr::formalism::ChoiceEffect<::tyr::LiftedTag>>
+/// A probabilistic effect under its forall variables and when condition: when it fires, for each binding of its
+/// variables, nature picks one of its outcomes by its probability (one per outcome).
+template<::tyr::ChanceEnvironment E>
+struct data<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>>
 {
-    urd::key<::tyr::formalism::ChoiceEffect<::tyr::LiftedTag>> index;
+    urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>> index;
     urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition;
-    urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag>>> outcomes;
+    urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag, E>>> outcomes;
     urd::flat_vector<ygg::float_t> probabilities;
 
     data() = default;
 
     data(urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition_,
-         urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag>>> outcomes_,
+         urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag, E>>> outcomes_,
          urd::flat_vector<ygg::float_t> probabilities_) :
         index(),
         variables(std::move(variables_)),
-        condition(condition_),
+        condition(std::move(condition_)),
         outcomes(std::move(outcomes_)),
         probabilities(std::move(probabilities_))
     {
@@ -59,26 +59,25 @@ struct data<::tyr::formalism::ChoiceEffect<::tyr::LiftedTag>>
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::ChoiceEffect<::tyr::LiftedTag>> key() const noexcept
-    { return urd::key<::tyr::formalism::ChoiceEffect<::tyr::LiftedTag>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>> key() const noexcept { return urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>>(index); }
 };
 
-/// A ground choice of nature: its condition and outcomes for one binding of its variables.
-template<>
-struct data<::tyr::formalism::ChoiceEffect<::tyr::GroundTag>>
+/// A ground probabilistic effect: its condition, outcomes and their probabilities for one binding of its variables.
+template<::tyr::ChanceEnvironment E>
+struct data<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>>
 {
-    urd::key<::tyr::formalism::ChoiceEffect<::tyr::GroundTag>> index;
+    urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>> index;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition;
-    urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag>>> outcomes;
+    urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag, E>>> outcomes;
     urd::flat_vector<ygg::float_t> probabilities;
 
     data() = default;
 
     data(urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition_,
-         urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag>>> outcomes_,
+         urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag, E>>> outcomes_,
          urd::flat_vector<ygg::float_t> probabilities_) :
         index(),
-        condition(condition_),
+        condition(std::move(condition_)),
         outcomes(std::move(outcomes_)),
         probabilities(std::move(probabilities_))
     {
@@ -92,16 +91,15 @@ struct data<::tyr::formalism::ChoiceEffect<::tyr::GroundTag>>
 
     static constexpr auto fields() noexcept
     {
-        return urd::
-            Fields<urd::field<"condition", &data::condition>, urd::field<"outcomes", &data::outcomes>, urd::field<"probabilities", &data::probabilities>> {};
+        return urd::Fields<urd::field<"condition", &data::condition>,
+                           urd::field<"outcomes", &data::outcomes>,
+                           urd::field<"probabilities", &data::probabilities>> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::ChoiceEffect<::tyr::GroundTag>> key() const noexcept
-    { return urd::key<::tyr::formalism::ChoiceEffect<::tyr::GroundTag>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>> key() const noexcept { return urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>>(index); }
 };
-
 }  // namespace urd
 
 #endif

@@ -11,8 +11,10 @@
 #include "tyr/datalog/rule_instance.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -87,7 +89,7 @@ class RuleCostOverridePolicy
 public:
     /// The rule an action is translated to: actions are mapped by rule, a lifted rule's by its rule alone.
     using Rule = urd::index<formalism::Rule<Kind>>;
-    using Action = std::conditional_t<std::same_as<Kind, GroundTag>, formalism::ActionView<GroundTag>, formalism::ActionView<LiftedTag>>;
+    using Action = std::conditional_t<std::same_as<Kind, GroundTag>, formalism::ActionVariantView<GroundTag>, formalism::ActionVariantView<LiftedTag>>;
 
 private:
     using RuleToActionMapping = urd::Store<urd::map<Rule, urd::Store<urd::sequence<Action>>>>;
@@ -145,7 +147,7 @@ private:
             return static_cast<Cost>(0);
         auto credit = static_cast<Cost>(0);
         for (const auto action : actions->second)
-            if (const auto cost = m_action_costs.find(action.row()); cost != m_action_costs.end())
+            if (const auto cost = m_action_costs.find(formalism::row_of(action)); cost != m_action_costs.end())
                 credit = std::max(credit, cost->second);
         return credit;
     }
@@ -167,7 +169,7 @@ private:
         // An action's binding is the first values of the rule's row, its arity many: written into a scratch row of the
         // worker's builder and found in the task's repository (only a row it holds may have its cost set).
         const auto values = rule_binding.values();
-        auto lookup = instance.builder().scratch<ygg::Row<formalism::Action<LiftedTag>>>();
+        auto lookup = instance.builder().scratch<ygg::Row<formalism::ActionVariant<LiftedTag>>>();
         auto credit = static_cast<Cost>(0);
         for (const auto action : actions->second)
         {

@@ -5,7 +5,9 @@
 #define TYR_SRC_PLANNING_TEMPORAL_TRANSITIONS_HPP_
 
 #include "outcome_distributions.hpp"
+#include "tyr/planning/successors/successor_buffers.hpp"
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
 #include "tyr/formalism/conjunctive_condition_view.hpp"
 #include "tyr/formalism/declarations.hpp"
@@ -23,7 +25,10 @@
 #include "tyr/planning/states/storages/temporal_network.hpp"
 #include "tyr/planning/states/storages/temporal_parts.hpp"
 #include "tyr/planning/successors/monitor_program.hpp"
-#include "tyr/planning/successors/symbolic.hpp"
+#include "tyr/planning/successors/symbolic_cases.hpp"
+#include "tyr/planning/successors/symbolic_scope.hpp"
+#include "tyr/planning/successors/duration_constraints.hpp"
+#include "tyr/planning/successors/schedule_recorder.hpp"
 
 #include <algorithm>
 #include <array>
@@ -38,59 +43,22 @@
 #include <utility>
 #include <variant>
 #include <vector>
+#include <yggdrasil/core/buffers.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::planning
 {
 
-/// The variable a derived condition reads: every one (derived atoms follow from any fluent).
-inline constexpr std::uint32_t every_variable = std::numeric_limits<std::uint32_t>::max();
-
-/// What a happening reads and writes: FDR variables and fluent function terms. Over-all variables (a start's) become
-/// protected until the action ends. Pooled: clear() keeps the buffers.
-struct Happening
-{
-    urd::Store<urd::sequence<std::uint32_t>> reads;
-    urd::Store<urd::sequence<std::uint32_t>> numeric_reads;
-    urd::Store<urd::sequence<std::uint32_t>> over_all;
-    urd::Store<urd::sequence<std::uint32_t>> numeric_over_all;
-    urd::Store<urd::sequence<std::uint32_t>> writes;
-    urd::Store<urd::sequence<std::uint32_t>> numeric_writes;
-
-    void clear()
-    {
-        reads.clear();
-        numeric_reads.clear();
-        over_all.clear();
-        numeric_over_all.clear();
-        writes.clear();
-        numeric_writes.clear();
-    }
-};
-
 /// The fluent function terms a ground function expression reads.
 template<typename Out>
 void add_fluent_terms(formalism::FunctionExpressionView<GroundTag> expression, Out& out)
 {
-    std::visit(
-        [&]<typename E>(const E& part)
-        {
-            if constexpr (std::same_as<E, formalism::UnaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind>>)
-                add_fluent_terms(part.operand(), out);
-            else if constexpr (std::same_as<E, formalism::BinaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind>>)
-            {
-                add_fluent_terms(part.left_operand(), out);
-                add_fluent_terms(part.right_operand(), out);
-            }
-            else if constexpr (std::same_as<E, formalism::MultiOperatorView<GroundTag, formalism::ArithmeticOperatorKind>>)
-            {
-                for (const auto arg : part.operands())
-                    add_fluent_terms(arg, out);
-            }
-            else if constexpr (std::same_as<E, formalism::FunctionTermView<GroundTag, formalism::FluentTag>>)
-                out.push_back(static_cast<std::uint32_t>(part.index().value));
-        },
-        expression);
+    formalism::for_each_leaf<GroundTag>(expression,
+                                        [&]<typename Leaf>(const Leaf& leaf)
+                                        {
+                                            if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::FluentTag>>)
+                                                out.push_back(static_cast<std::uint32_t>(leaf.index().value));
+                                        });
 }
 
 /// The FDR variables and fluent function terms a ground condition reads (a derived literal: every variable).
@@ -113,38 +81,31 @@ void add_reads(formalism::ConjunctiveConditionView<GroundTag> condition, Vars& v
 /// The bounds of a duration: the tightest lower bound (0 at least) and the tightest upper bound (TemporalBound::
 /// tighter_lower, tighter_upper), each strict where a strict duration constraint gives it (< or >), each bound
 /// `evaluate_bound(expression)` (a SymbolicTerm). A bound that depends on a duration not fixed yet bounds nothing here:
-/// `scope` (which it then has) commits it as a constraint on ?duration instead.
+/// `scope` commits it as a constraint on ?duration instead.
 template<typename Bounds, typename EvaluateBound>
 std::pair<TemporalBound, TemporalBound>
 duration_bounds(Bounds lower, Bounds strict_lower, Bounds upper, Bounds strict_upper, EvaluateBound evaluate_bound, SymbolicScope* scope)
 {
-    auto min_duration = TemporalBound { 0, false };
-    auto max_duration = TemporalNetwork::unbounded;
-    const auto bound = [&](auto expression, formalism::BooleanOperatorKind comparator, auto tighten)
+    auto bounds = std::pair { TemporalBound { 0, false }, TemporalNetwork::unbounded };
+    const auto add = [&](auto expressions, bool is_upper, bool strict)
     {
-        const auto term = evaluate_bound(expression);
-        if (term.constant)
-            tighten(term.value);
-        else
-            static_cast<void>(scope->commit(comparator, scope->duration(), term));
+        using enum formalism::BooleanOperatorKind;
+        for (const auto expression : expressions)
+        {
+            const auto term = evaluate_bound(expression);
+            if (!term.constant)
+                static_cast<void>(scope->commit(is_upper ? (strict ? Lt : Le) : (strict ? Gt : Ge), scope->duration(), term));
+            else if (is_upper)
+                bounds.second = TemporalBound::tighter_upper(bounds.second, TemporalBound { term.value, strict });
+            else
+                bounds.first = TemporalBound::tighter_lower(bounds.first, TemporalBound { term.value, strict });
+        }
     };
-    for (const auto each : lower)
-        bound(each,
-              formalism::BooleanOperatorKind::Ge,
-              [&](ygg::float_t value) { min_duration = TemporalBound::tighter_lower(min_duration, TemporalBound { value, false }); });
-    for (const auto each : strict_lower)
-        bound(each,
-              formalism::BooleanOperatorKind::Gt,
-              [&](ygg::float_t value) { min_duration = TemporalBound::tighter_lower(min_duration, TemporalBound { value, true }); });
-    for (const auto each : upper)
-        bound(each,
-              formalism::BooleanOperatorKind::Le,
-              [&](ygg::float_t value) { max_duration = TemporalBound::tighter_upper(max_duration, TemporalBound { value, false }); });
-    for (const auto each : strict_upper)
-        bound(each,
-              formalism::BooleanOperatorKind::Lt,
-              [&](ygg::float_t value) { max_duration = TemporalBound::tighter_upper(max_duration, TemporalBound { value, true }); });
-    return { min_duration, max_duration };
+    add(lower, false, false);
+    add(strict_lower, false, true);
+    add(upper, true, false);
+    add(strict_upper, true, true);
+    return bounds;
 }
 
 /// The value bounds fix a duration at: equal, neither strict.
@@ -153,15 +114,6 @@ inline std::optional<ygg::float_t> fixed_by(TemporalBound min_duration, Temporal
     if (!min_duration.strict && !max_duration.strict && min_duration.value == max_duration.value)
         return min_duration.value;
     return std::nullopt;
-}
-
-/// The value of a ground expression in `state`: through its symbolic scope where it has one, a number otherwise.
-template<TaskKind Kind>
-SymbolicTerm term_of(formalism::FunctionExpressionView<GroundTag> expression, const StateContext<Kind>& state)
-{
-    if (state.symbolic() != nullptr)
-        return evaluate_symbolic(expression, state);
-    return SymbolicTerm { true, evaluate(expression, state), 0 };
 }
 
 /// The next timed initial literals of a task after `progress` of them happened: those of the earliest time not yet
@@ -203,9 +155,9 @@ void apply_timed_literals(TimedLiterals timed_literals,
 }
 
 /// Adds happenings to a state's temporal parts: the new timepoint, ordered after the frontier timepoints it interferes
-/// with (separated by epsilon), a duration (an end) or a fixed time (a timed initial literal), then the roles updated,
-/// the network projected onto the origin, the open actions' starts and the roles' timepoints, and renumbered canonically.
-/// Pooled scratch.
+/// with (separated by epsilon), a duration (an end) or a fixed time (a timed initial literal), then the frontier updated,
+/// the network projected onto the origin, the open actions' starts and the frontier's timepoints, and renumbered
+/// canonically. Its projection draws its lists from its own buffers.
 class TemporalStepper
 {
 public:
@@ -241,81 +193,21 @@ public:
     template<typename Monitor>
     [[nodiscard]] bool add(TemporalParts& parts, const Happening& happening, const Kind& kind, Accumulators& accumulators, Monitor monitor)
     {
-        auto& makespan = accumulators.total_time;
         auto& network = parts.network;
         const auto now = static_cast<std::uint32_t>(network.add_timepoint());
-        const auto contains = [](const auto& values, std::uint32_t value) { return std::ranges::find(values, value) != values.end(); };
-        const auto reads_every = contains(happening.reads, every_variable);
-        const auto writes_any = !happening.writes.empty();
-
-        // Ordered after every frontier timepoint it interferes with.
-        for (const auto& role : parts.roles)
-        {
-            auto interferes = false;
-            switch (role.kind)
-            {
-                case TemporalRoleKind::WRITER:
-                    interferes = reads_every || contains(happening.reads, role.variable) || contains(happening.writes, role.variable);
-                    break;
-                case TemporalRoleKind::READER:
-                case TemporalRoleKind::OVER_ALL:
-                    interferes = role.variable == every_variable ? writes_any : contains(happening.writes, role.variable);
-                    break;
-                case TemporalRoleKind::NUMERIC_WRITER:
-                    interferes = contains(happening.numeric_reads, role.variable) || contains(happening.numeric_writes, role.variable);
-                    break;
-                case TemporalRoleKind::NUMERIC_READER:
-                    interferes = contains(happening.numeric_writes, role.variable);
-                    break;
-                case TemporalRoleKind::LATEST:
-                case TemporalRoleKind::ANCHOR:
-                    break;
-            }
-            if (interferes && !network.constrain(now, role.timepoint, TemporalBound { -TemporalNetwork::epsilon, false }))
-                return false;
-            // An over-all condition holds from its start on (an open interval): it may start as its supporter writes.
-            auto supports = false;
-            if (role.kind == TemporalRoleKind::WRITER)
-                supports = contains(happening.over_all, every_variable) || contains(happening.over_all, role.variable);
-            else if (role.kind == TemporalRoleKind::NUMERIC_WRITER)
-                supports = contains(happening.numeric_over_all, role.variable);
-            if (supports && !network.constrain(now, role.timepoint, TemporalBound { 0, false }))
-                return false;
-        }
-        // The states follow in time: the happening is after the latest one (the origin before any), or at its time (then
-        // the state before it is no state of the trajectory: PDDL 3 reads one state per time).
-        if (m_ordered)
-        {
-            auto latest = std::uint32_t { 0 };
-            for (const auto& role : parts.roles)
-                if (role.kind == TemporalRoleKind::LATEST)
-                    latest = role.timepoint;
-            const auto follows = m_simultaneous ? network.constrain_between(latest, now, TemporalBound { 0, false }, TemporalBound { 0, false }) :
-                                                  network.constrain(now, latest, TemporalBound { 0, true });
-            if (!follows)
-                return false;
-        }
-        if (kind.kind == TransitionKind::END)
-        {
-            const auto& open = parts.open[kind.open];
-            if (!network.constrain_between(open.start,
-                                           now,
-                                           TemporalBound::tighter_lower(open.min_duration, kind.end_min_duration),
-                                           TemporalBound::tighter_upper(open.max_duration, kind.end_max_duration)))
-                return false;
-        }
-        if (kind.kind == TransitionKind::TIMED_LITERAL
-            && !network.constrain_between(0, now, TemporalBound { kind.time, false }, TemporalBound { kind.time, false }))
-            return false;
-
-        update_roles(parts, happening, kind, now);
-        if (!monitor(parts) || !fold_symbolic_constraints(parts))
-            return false;
+        if (!parts.frontier.order(network, happening, now))
+            return false;  // after what it interferes with
+        if (m_ordered && !parts.frontier.follow(network, now, m_simultaneous))
+            return false;  // the states follow in time (PDDL 3)
+        if (!bound(parts, kind, now))
+            return false;  // an end's duration, a timed literal's time
+        record(parts, happening, kind, now);
+        if (!monitor(parts))
+            return false;  // over-all conditions, formulas over the state trajectory
+        if (!fold_symbolic_constraints(parts))
+            return false;  // the duration constraints the network can hold
         settle_auxiliary_values(parts, accumulators.total_cost);
-
-        for (std::size_t t = 0; t < network.size(); ++t)
-            makespan = std::max(makespan, network.earliest_time(t));
-
+        accumulators.total_time = std::max(accumulators.total_time, network.makespan());
         if (m_recorder != nullptr)
             m_recorder->record(parts);
         project(parts);
@@ -326,7 +218,7 @@ public:
     void set_recorder(ScheduleRecorder* recorder) noexcept { m_recorder = recorder; }
 
     /// Whether the states follow in time (a task with formulas over the state trajectory): each happening at the latest
-    /// one or after it, the latest kept on the frontier (a LATEST role).
+    /// one or after it, the latest kept on the frontier (Frontier::latest).
     void set_ordered(bool ordered) noexcept { m_ordered = ordered; }
 
     /// Whether the next happening it adds is at the time of the latest one (else after it), where the states follow in
@@ -334,82 +226,71 @@ public:
     void set_simultaneous(bool simultaneous) noexcept { m_simultaneous = simultaneous; }
 
 private:
-    /// The writers and readers of what the happening writes are replaced by it; it reads what it reads; a start protects
-    /// its over-all variables and opens its action; an end releases its action's protection (its over-all variables it
-    /// reads, as listed in `happening.reads`) and closes it.
-    void update_roles(TemporalParts& parts, const Happening& happening, const Kind& kind, std::uint32_t now) const
+    /// The bounds `kind` puts on the new timepoint `now`: an end's duration (its open action's bounds, tightened by its
+    /// duration constraints timed at the end), a timed literal's time. False if inconsistent.
+    [[nodiscard]] static bool bound(TemporalParts& parts, const Kind& kind, std::uint32_t now)
     {
-        const auto contains = [](const auto& values, std::uint32_t value) { return std::ranges::find(values, value) != values.end(); };
-        auto& roles = parts.roles;
-        const auto removed = std::ranges::remove_if(roles,
-                                                    [&](const TemporalRole& role)
-                                                    {
-                                                        switch (role.kind)
-                                                        {
-                                                            case TemporalRoleKind::WRITER:
-                                                            case TemporalRoleKind::READER:
-                                                                return contains(happening.writes, role.variable);
-                                                            case TemporalRoleKind::NUMERIC_WRITER:
-                                                            case TemporalRoleKind::NUMERIC_READER:
-                                                                return contains(happening.numeric_writes, role.variable);
-                                                            case TemporalRoleKind::OVER_ALL:
-                                                                return kind.kind == TransitionKind::END && role.timepoint == parts.open[kind.open].start;
-                                                            case TemporalRoleKind::LATEST:
-                                                                return true;
-                                                            case TemporalRoleKind::ANCHOR:
-                                                                return false;
-                                                        }
-                                                        return false;
-                                                    });
-        roles.erase(removed.begin(), removed.end());
-        if (m_ordered)
-            roles.push_back(TemporalRole { TemporalRoleKind::LATEST, 0, now });
-        for (const auto variable : happening.writes)
-            roles.push_back(TemporalRole { TemporalRoleKind::WRITER, variable, now });
-        for (const auto variable : happening.reads)
-            if (!contains(happening.writes, variable))
-                roles.push_back(TemporalRole { TemporalRoleKind::READER, variable, now });
-        for (const auto term : happening.numeric_writes)
-            roles.push_back(TemporalRole { TemporalRoleKind::NUMERIC_WRITER, term, now });
-        for (const auto term : happening.numeric_reads)
-            if (!contains(happening.numeric_writes, term))
-                roles.push_back(TemporalRole { TemporalRoleKind::NUMERIC_READER, term, now });
-
-        if (kind.kind == TransitionKind::START)
-        {
-            for (const auto variable : happening.over_all)
-                roles.push_back(TemporalRole { TemporalRoleKind::OVER_ALL, variable, now });
-            // Numeric over-all conditions: protected as readers until the end reads them again.
-            for (const auto term : happening.numeric_over_all)
-                roles.push_back(TemporalRole { TemporalRoleKind::NUMERIC_READER, term, now });
-            const auto duration = static_cast<std::uint32_t>(parts.durations.size());
-            parts.durations.push_back(DurationVariable { now, open_end });
-            parts.open.push_back(OpenAction { kind.action, now, kind.min_duration, kind.max_duration, duration });
-            for (const auto& enabled : kind.enabled)
-            {
-                const auto first = static_cast<std::uint32_t>(parts.enabled_objects.size());
-                for (std::uint32_t i = 0; i < enabled.count; ++i)
-                    parts.enabled_objects.push_back(kind.enabled_objects[enabled.first + i]);
-                parts.enabled.push_back(EnabledEffect { now, enabled.effect, first, enabled.count });
-            }
-        }
-        else if (kind.kind == TransitionKind::END)
+        if (kind.kind == TransitionKind::END)
         {
             const auto& open = parts.open[kind.open];
-            parts.durations[open.duration].end = now;
-            const auto start = open.start;
-            const auto ended = std::ranges::remove_if(parts.enabled, [&](const EnabledEffect& enabled) { return enabled.start == start; });
-            parts.enabled.erase(ended.begin(), ended.end());
-            parts.open.erase(parts.open.begin() + static_cast<std::ptrdiff_t>(kind.open));
+            return parts.network.constrain_between(open.start,
+                                                   now,
+                                                   TemporalBound::tighter_lower(open.min_duration, kind.end_min_duration),
+                                                   TemporalBound::tighter_upper(open.max_duration, kind.end_max_duration));
         }
-        else if (kind.kind == TransitionKind::TIMED_LITERAL)
+        if (kind.kind == TransitionKind::TIMED_LITERAL)
+            return parts.network.constrain_between(0, now, TemporalBound { kind.time, false }, TemporalBound { kind.time, false });
+        return true;
+    }
+
+    /// Records the happening at `now`: the frontier follows it, a start opens its action (protecting its over-all
+    /// variables), an end closes its action (releasing them), timed literals advance the progress.
+    void record(TemporalParts& parts, const Happening& happening, const Kind& kind, std::uint32_t now) const
+    {
+        if (kind.kind == TransitionKind::END)
+            parts.frontier.release(parts.open[kind.open].start);
+        parts.frontier.record(happening, now);
+        if (m_ordered)
+            parts.frontier.latest = now;
+        if (kind.kind == TransitionKind::START)
         {
+            parts.frontier.protect(happening, now);
+            open_action(parts, kind, now);
+        }
+        else if (kind.kind == TransitionKind::END)
+            close_action(parts, kind.open, now);
+        else if (kind.kind == TransitionKind::TIMED_LITERAL)
             parts.til_progress += kind.timed_literals;
+    }
+
+    /// Opens the action a start at `now` starts: its duration, its bounds, the timed effects its start part enabled.
+    static void open_action(TemporalParts& parts, const Kind& kind, std::uint32_t now)
+    {
+        const auto duration = static_cast<std::uint32_t>(parts.durations.size());
+        parts.durations.push_back(DurationVariable { now, open_end });
+        parts.open.push_back(OpenAction { kind.action, now, kind.min_duration, kind.max_duration, duration });
+        for (const auto& enabled : kind.enabled)
+        {
+            const auto first = static_cast<std::uint32_t>(parts.enabled_objects.size());
+            for (std::uint32_t i = 0; i < enabled.count; ++i)
+                parts.enabled_objects.push_back(kind.enabled_objects[enabled.first + i]);
+            parts.enabled.push_back(EnabledEffect { now, enabled.effect, first, enabled.count });
         }
     }
 
-    /// Keeps the origin, the open actions' starts and the roles' timepoints, numbered in a canonical order: the open
-    /// actions by (action, bounds, start's window), then the roles by (kind, variable, timepoint's window).
+    /// Closes the open action at position `open`, ended at `now`: its duration ends, its enabled timed effects go.
+    static void close_action(TemporalParts& parts, std::uint32_t open, std::uint32_t now)
+    {
+        const auto& action = parts.open[open];
+        parts.durations[action.duration].end = now;
+        const auto start = action.start;
+        const auto ended = std::ranges::remove_if(parts.enabled, [&](const EnabledEffect& enabled) { return enabled.start == start; });
+        parts.enabled.erase(ended.begin(), ended.end());
+        parts.open.erase(parts.open.begin() + static_cast<std::ptrdiff_t>(open));
+    }
+
+    /// Keeps the origin, the open actions' starts and the frontier's timepoints, numbered in a canonical order: the open
+    /// actions by (action, bounds, start's window), then the frontier's lists (Frontier::sort).
     void project(TemporalParts& parts)
     {
         const auto& network = parts.network;
@@ -420,27 +301,25 @@ private:
                               return std::tuple(a.action, a.min_duration, a.max_duration, window(a.start))
                                      < std::tuple(b.action, b.min_duration, b.max_duration, window(b.start));
                           });
-        std::ranges::sort(parts.roles,
-                          [&](const TemporalRole& a, const TemporalRole& b)
-                          { return std::tuple(a.kind, a.variable, window(a.timepoint)) < std::tuple(b.kind, b.variable, window(b.timepoint)); });
+        parts.frontier.sort(window);
 
-        m_renumbered.assign(network.size(), unassigned);
-        m_kept.clear();
+        auto renumbered = m_buffers.draw<Positions>();
+        auto kept = m_buffers.draw<urd::Store<urd::sequence<std::size_t>>>();
+        renumbered->assign(network.size(), unassigned);
         const auto keep = [&](std::uint32_t t)
         {
-            if (m_renumbered[t] == unassigned)
+            if ((*renumbered)[t] == unassigned)
             {
-                m_renumbered[t] = static_cast<std::uint32_t>(m_kept.size());
-                m_kept.push_back(t);
+                (*renumbered)[t] = static_cast<std::uint32_t>(kept->size());
+                kept->push_back(t);
             }
-            return m_renumbered[t];
+            return (*renumbered)[t];
         };
         compact_symbolic(parts);
         static_cast<void>(keep(0));
         for (auto& open : parts.open)
             open.start = keep(open.start);
-        for (auto& role : parts.roles)
-            role.timepoint = keep(role.timepoint);
+        parts.frontier.renumber(keep);
         for (auto& duration : parts.durations)
         {
             duration.start = keep(duration.start);
@@ -449,12 +328,12 @@ private:
         }
         for (auto& enabled : parts.enabled)
             enabled.start = keep(enabled.start);
-        parts.network.project(m_kept);
+        auto distances = m_buffers.draw<TemporalNetwork::Distances>();
+        auto strictness = m_buffers.draw<TemporalNetwork::Strictness>();
+        parts.network.project(*kept, *distances, *strictness);
         if (m_recorder != nullptr)
-            m_recorder->project(std::span<const std::size_t>(m_kept));
+            m_recorder->project(std::span<const std::size_t>(*kept));
 
-        std::ranges::sort(parts.roles);
-        parts.roles.erase(std::ranges::unique(parts.roles).begin(), parts.roles.end());
         sort_enabled(parts);
     }
 
@@ -463,104 +342,82 @@ private:
     /// values (by function term), the auxiliary values, then the constraints (each distinct one once).
     void compact_symbolic(TemporalParts& parts)
     {
-        m_duration_map.assign(parts.durations.size(), unassigned);
-        m_durations.clear();
+        auto duration_map = m_buffers.draw<Positions>();
+        auto durations = m_buffers.draw<urd::Store<urd::sequence<DurationVariable>>>();
+        duration_map->assign(parts.durations.size(), unassigned);
+        // The new position of a duration the state keeps.
+        const auto keep_duration = [&](std::uint32_t duration)
+        {
+            if ((*duration_map)[duration] == unassigned)
+            {
+                (*duration_map)[duration] = static_cast<std::uint32_t>(durations->size());
+                durations->push_back(parts.durations[duration]);
+            }
+            return (*duration_map)[duration];
+        };
         for (auto& open : parts.open)
-            open.duration = keep_duration(parts, open.duration);
+            open.duration = keep_duration(open.duration);
 
-        m_node_map.assign(parts.nodes.size(), unassigned);
-        m_nodes.clear();
+        auto node_map = m_buffers.draw<Positions>();
+        auto nodes = m_buffers.draw<SymbolicNodes>();
+        node_map->assign(parts.nodes.size(), unassigned);
+        // The new position of a node the state keeps, its operands first: an equal node kept already.
+        const auto copy_node = [&](std::uint32_t node)
+        { return copy_expression(parts.nodes, node, *nodes, 0, std::span<std::uint32_t>(*node_map), keep_duration); };
         for (auto& value : parts.values)
-            value.node = copy_node(parts, value.node);
+            value.node = copy_node(value.node);
         for (auto& value : parts.auxiliary_values)
-            value.node = copy_node(parts, value.node);
+            value.node = copy_node(value.node);
         auto kept = std::size_t { 0 };
         for (std::size_t i = 0; i < parts.constraints.size(); ++i)
         {
             auto constraint = parts.constraints[i];
-            constraint.left = copy_node(parts, constraint.left);
-            constraint.right = copy_node(parts, constraint.right);
+            constraint.left = copy_node(constraint.left);
+            constraint.right = copy_node(constraint.right);
             const auto earlier = std::span<const SymbolicConstraint>(parts.constraints).first(kept);
             if (std::ranges::find(earlier, constraint) == earlier.end())
                 parts.constraints[kept++] = constraint;
         }
         parts.constraints.resize(kept);
-        parts.nodes.clear();
-        for (const auto& node : m_nodes)
-            parts.nodes.push_back(node);
-        parts.durations.clear();
-        for (const auto& duration : m_durations)
-            parts.durations.push_back(duration);
+        parts.nodes.swap(*nodes);
+        parts.durations.swap(*durations);
     }
 
     static constexpr std::uint32_t unassigned = std::numeric_limits<std::uint32_t>::max();
 
-    /// The new position of a duration the state keeps (compact_symbolic).
-    std::uint32_t keep_duration(const TemporalParts& parts, std::uint32_t duration)
-    {
-        if (m_duration_map[duration] == unassigned)
-        {
-            m_duration_map[duration] = static_cast<std::uint32_t>(m_durations.size());
-            m_durations.push_back(parts.durations[duration]);
-        }
-        return m_duration_map[duration];
-    }
-
-    /// The new position of a node the state keeps, its operands first (compact_symbolic): an equal node kept already.
-    std::uint32_t copy_node(const TemporalParts& parts, std::uint32_t index)
-    {
-        if (m_node_map[index] != unassigned)
-            return m_node_map[index];
-        auto node = parts.nodes[index];
-        if (node.kind == SymbolicKind::DURATION)
-        {
-            node.left = keep_duration(parts, node.left);
-        }
-        else if (node.kind != SymbolicKind::CONSTANT)
-        {
-            node.left = copy_node(parts, node.left);
-            node.right = copy_node(parts, node.right);
-        }
-        const auto same = std::ranges::find(m_nodes, node);
-        const auto copied = static_cast<std::uint32_t>(same - m_nodes.begin());
-        if (same == m_nodes.end())
-            m_nodes.push_back(node);
-        m_node_map[index] = copied;
-        return copied;
-    }
-
     /// Orders the enabled effects by (start, effect, objects), their objects laid out in that order.
     void sort_enabled(TemporalParts& parts)
     {
-        const auto objects = [&](const EnabledEffect& enabled)
+        const auto objects_of = [&](const EnabledEffect& enabled)
         { return std::span<const std::uint32_t>(parts.enabled_objects).subspan(enabled.first, enabled.count); };
         std::ranges::sort(parts.enabled,
                           [&](const EnabledEffect& a, const EnabledEffect& b)
                           {
                               if (a.start != b.start || a.effect != b.effect)
                                   return std::pair(a.start, a.effect) < std::pair(b.start, b.effect);
-                              return std::ranges::lexicographical_compare(objects(a), objects(b));
+                              return std::ranges::lexicographical_compare(objects_of(a), objects_of(b));
                           });
-        m_objects.clear();
+        auto objects = m_buffers.draw<Positions>();
         for (auto& enabled : parts.enabled)
         {
-            const auto first = static_cast<std::uint32_t>(m_objects.size());
-            for (const auto object : objects(enabled))
-                m_objects.push_back(object);
+            const auto first = static_cast<std::uint32_t>(objects->size());
+            for (const auto object : objects_of(enabled))
+                objects->push_back(object);
             enabled.first = first;
         }
-        parts.enabled_objects.clear();
-        for (const auto object : m_objects)
-            parts.enabled_objects.push_back(object);
+        parts.enabled_objects.swap(*objects);
     }
 
-    urd::Store<urd::sequence<std::uint32_t>> m_renumbered;
-    urd::Store<urd::sequence<std::size_t>> m_kept;
-    urd::Store<urd::sequence<std::uint32_t>> m_duration_map;
-    urd::Store<urd::sequence<DurationVariable>> m_durations;
-    urd::Store<urd::sequence<std::uint32_t>> m_node_map;
-    urd::Store<urd::sequence<SymbolicNode>> m_nodes;
-    urd::Store<urd::sequence<std::uint32_t>> m_objects;
+    /// Positions renumbered (a map from old to new) or kept, and the other lists a projection works on.
+    using Positions = urd::Store<urd::sequence<std::uint32_t>>;
+    using ProjectionBuffers = ygg::Buffers<Positions,
+                                           urd::Store<urd::sequence<std::size_t>>,
+                                           urd::Store<urd::sequence<DurationVariable>>,
+                                           SymbolicNodes,
+                                           TemporalNetwork::Distances,
+                                           TemporalNetwork::Strictness>;
+
+    ProjectionBuffers m_buffers;
     ScheduleRecorder* m_recorder = nullptr;
     bool m_ordered = false;
     bool m_simultaneous = false;
@@ -582,6 +439,7 @@ bool monitor_successor(const StateContext<Kind>& parent,
                        const Binding& binding,
                        const MonitorProgram& program,
                        SymbolicCases& cases,
+                       SuccessorBuffers& buffers,
                        TemporalStepper* stepper)
 {
     if (program.empty())
@@ -604,19 +462,31 @@ bool monitor_successor(const StateContext<Kind>& parent,
     }
     if (kind == TransitionKind::TIMED_LITERAL)
         return true;
-    auto objects = program.builders().buffer<std::vector<std::uint32_t>>();
-    if (const auto action = binding(*objects); action.has_value())
-        count_preference_violations(parent,
-                                    kind == TransitionKind::END ? action->end_preferences() : action->preferences(),
-                                    *objects,
-                                    state.monitor_storage.parts,
-                                    program);
+    auto objects = buffers.draw<std::vector<std::uint32_t>>();
+    const auto action = binding(*objects);
+    if (!action.has_value())
+        return true;
+    // Its precondition preferences where it applies or starts; a durative action's at its end where it ends.
+    std::visit(
+        [&]<typename V>(V concrete)
+        {
+            if constexpr (formalism::is_durative_action_record<typename urd::view_kind<V>::type>)
+            {
+                if (kind == TransitionKind::END)
+                {
+                    count_preference_violations(parent, concrete.end_preferences(), *objects, state.monitor_storage.parts, program);
+                    return;
+                }
+            }
+            count_preference_violations(parent, formalism::instantaneous_of(concrete).preferences(), *objects, state.monitor_storage.parts, program);
+        },
+        action->variant());
     return true;
 }
 
-/// The action a label's interned binding names, its objects (its parameters') written into `objects`.
+/// The action or durative action a label's interned binding names, its objects (its parameters') written into `objects`.
 template<TaskKind Kind>
-std::optional<formalism::ActionView<LiftedTag>> label_action(const Task<Kind>& task, const urd::data<Transition>& label, std::vector<std::uint32_t>& objects)
+std::optional<formalism::ActionVariantView<LiftedTag>> label_action(const Task<Kind>& task, const urd::data<Transition>& label, std::vector<std::uint32_t>& objects)
 {
     if (!label.binding.has_value())
         return std::nullopt;
@@ -628,11 +498,11 @@ std::optional<formalism::ActionView<LiftedTag>> label_action(const Task<Kind>& t
     return action;
 }
 
-/// The action of a binding (an action row's, or a lifted binding applied borrowed: its objects), its objects (its
-/// parameters') written into `objects`.
+/// The action or durative action of a binding (an action row's, or a lifted binding applied borrowed: its objects), its
+/// objects (its parameters') written into `objects`.
 template<std::ranges::sized_range Objects>
-std::optional<formalism::ActionView<LiftedTag>>
-borrowed_action(formalism::ActionView<LiftedTag> action, const Objects& binding, std::vector<std::uint32_t>& objects)
+std::optional<formalism::ActionVariantView<LiftedTag>>
+borrowed_action(formalism::ActionVariantView<LiftedTag> action, const Objects& binding, std::vector<std::uint32_t>& objects)
 {
     auto position = std::size_t { 0 };
     for (const auto object : binding)
@@ -689,7 +559,7 @@ void timed_literal_transition(Evaluator& evaluator, const NodeBuilderView<Kind>&
                     auto accumulators = evaluator.executor.apply_effects_unregistered(state_context,
                                                                                       std::span<const formalism::ConditionalEffectListView<GroundTag>>(none),
                                                                                       std::span<const formalism::ConditionalEffectView<GroundTag>> {},
-                                                                                      std::span<const formalism::OutcomeView<GroundTag>> {},
+                                                                                      std::span<const formalism::ConditionalEffectListView<GroundTag>> {},
                                                                                       state,
                                                                                       evaluator.successor_delta);
                     auto& happening = evaluator.happening;
@@ -700,9 +570,10 @@ void timed_literal_transition(Evaluator& evaluator, const NodeBuilderView<Kind>&
                                               state_context,
                                               TransitionKind::TIMED_LITERAL,
                                               state,
-                                              [](std::vector<std::uint32_t>&) { return std::optional<formalism::ActionView<LiftedTag>>(); },
+                                              [](std::vector<std::uint32_t>&) { return std::optional<formalism::ActionVariantView<LiftedTag>>(); },
                                               *evaluator.monitors,
                                               evaluator.cases,
+                                              evaluator.buffers,
                                               &evaluator.stepper)
                                           && evaluator.stepper.add(state.temporal_storage.parts,
                                                                    happening,

@@ -3,10 +3,10 @@
 
 #include "tyr/planning/heuristics/rpg_max.hpp"
 
-#include "../task_features.hpp"
 #include "ground/rpg.hpp"
 #include "lifted/rpg.hpp"
 #include "rpg.hpp"
+#include "tyr/planning/handles.hpp"
 #include "tyr/datalog/policies/annotation.hpp"
 #include "tyr/datalog/policies/cost.hpp"
 #include "tyr/datalog/policies/termination.hpp"
@@ -28,7 +28,7 @@ struct MaxRPGHeuristic<Kind, V>::Impl :
 
 template<TaskKind Kind, typename V>
 MaxRPGHeuristic<Kind, V>::MaxRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode) :
-    m_impl(std::make_unique<Impl>(non_temporal(std::move(task), "MaxRPGHeuristic"), std::move(execution_context), cost_mode))
+    m_impl(std::make_unique<Impl>(handled<MaxRPGHeuristic>(std::move(task)), std::move(execution_context), cost_mode))
 {
 }
 

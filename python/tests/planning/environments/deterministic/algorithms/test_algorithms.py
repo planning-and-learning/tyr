@@ -19,11 +19,11 @@ from pytyr import formalism, planning
 
 
 def _check_lazy_gbfs_relaxed_plan_requests_ground(task: planning.ground.Task) -> None:
-    relaxed_plans: tuple[set[formalism.RowActionLifted] | None, ...] = (set(), None)
+    relaxed_plans: tuple[set[formalism.RowActionVariantLifted] | None, ...] = (set(), None)
     for plan in relaxed_plans:
 
         class RelaxedPlanHeuristic(planning.ground.Heuristic):
-            def __init__(self, plan: set[formalism.RowActionLifted] | None) -> None:
+            def __init__(self, plan: set[formalism.RowActionVariantLifted] | None) -> None:
                 super().__init__()
                 self.plan = plan
                 self.num_plan_requests = 0
@@ -40,7 +40,7 @@ def _check_lazy_gbfs_relaxed_plan_requests_ground(task: planning.ground.Task) ->
                 return self
 
             @override
-            def relaxed_plan(self) -> set[formalism.RowActionLifted] | None:
+            def relaxed_plan(self) -> set[formalism.RowActionVariantLifted] | None:
                 self.num_plan_requests += 1
                 return self.plan
 
@@ -56,11 +56,11 @@ def _check_lazy_gbfs_relaxed_plan_requests_ground(task: planning.ground.Task) ->
 
 
 def _check_lazy_gbfs_relaxed_plan_requests_lifted(task: planning.lifted.Task) -> None:
-    relaxed_plans: tuple[set[formalism.RowActionLifted] | None, ...] = (set(), None)
+    relaxed_plans: tuple[set[formalism.RowActionVariantLifted] | None, ...] = (set(), None)
     for plan in relaxed_plans:
 
         class RelaxedPlanHeuristic(planning.lifted.Heuristic):
-            def __init__(self, plan: set[formalism.RowActionLifted] | None) -> None:
+            def __init__(self, plan: set[formalism.RowActionVariantLifted] | None) -> None:
                 super().__init__()
                 self.plan = plan
                 self.num_plan_requests = 0
@@ -77,7 +77,7 @@ def _check_lazy_gbfs_relaxed_plan_requests_lifted(task: planning.lifted.Task) ->
                 return self
 
             @override
-            def relaxed_plan(self) -> set[formalism.RowActionLifted] | None:
+            def relaxed_plan(self) -> set[formalism.RowActionVariantLifted] | None:
                 self.num_plan_requests += 1
                 return self.plan
 

@@ -1,6 +1,8 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
+#include "tyr/planning/handles.hpp"
+#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw.hpp"
 
 #include "tyr/planning/environments/deterministic/algorithms/brfs.hpp"
@@ -71,11 +73,7 @@ SearchResult<Kind> find_solution(brfs::Solver<Kind>& brfs_solver, ygg::uint_t ma
 {
     if (!brfs_solver.environment)
         throw std::invalid_argument("iw::find_solution(...): BRFS environment is required.");
-    // ponytail: novelty reads a state's atoms, not its temporal part (open actions, their network), so it would prune
-    // states that differ only there; temporal tasks join when novelty covers the temporal part.
-    if (brfs_solver.environment->successor_generator()->features().temporal)
-        throw std::invalid_argument("iw::find_solution(...): the task is temporal (a durative action or a timed initial literal), whose states novelty "
-                                    "does not tell apart (it reads their atoms, not their open actions).");
+    require_handled<Solver<Kind>, Kind>(brfs_solver.environment->successor_generator()->task()->task());
     if (max_arity > MaxArity)
         throw std::invalid_argument("iw::find_solution(...): max_arity exceeds iw::MaxArity.");
 

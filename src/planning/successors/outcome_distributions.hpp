@@ -5,11 +5,12 @@
 #define TYR_SRC_PLANNING_OUTCOME_DISTRIBUTIONS_HPP_
 
 #include "../metric.hpp"
-#include "../task_features.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
-#include "tyr/formalism/planning/choice_effect_view.hpp"
+#include "tyr/formalism/planning/one_of_effect_view.hpp"
+#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/outcome_view.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
@@ -26,6 +27,7 @@
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
 #include "tyr/planning/successors/transition_builder.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -38,6 +40,7 @@
 #include <urd/elements/handle.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -47,7 +50,10 @@
 namespace tyr::planning
 {
 
-/// A range of entries of a pooled buffer.
+/// A range of entries of one of OutcomeDistributions' buffers: a slice that other ranges may share. The buffers only
+/// grow while a set is built, and a union or a mixture reuses the ranges of its operands (their joints, their picks)
+/// instead of copying them, which is why the sets are ranges into shared buffers and not rows of a CSR store
+/// (urd::repr::Jagged), whose rows each own their elements.
 struct OutcomeRange
 {
     std::uint32_t begin = 0;
@@ -61,7 +67,8 @@ struct OutcomeRange
 /// (picks of type Pick: a ground outcome, or a lifted outcome with its choice's binding), applied with the action's own
 /// effects. Exact for any nesting: an adversary that sees chance's draw picks per chance branch, which is one strategy.
 ///
-/// The storage is pooled (urd sequences): clear() keeps the buffers, so building allocates nothing once they have grown.
+/// The storage is pooled (urd sequences, OutcomeRange slices of them shared between sets): clear() keeps the buffers, so
+/// building allocates nothing once they have grown.
 /// The distributions are read through `distributions(set)`, `joints(distribution)` and `picks(joint)`, valid until the
 /// next clear().
 template<typename Pick>
@@ -228,29 +235,35 @@ private:
     urd::Store<urd::sequence<std::uint32_t>> m_strategy;
 };
 
-using GroundOutcomeDistributions = OutcomeDistributions<formalism::OutcomeView<GroundTag>>;
+/// A pick: the effects of the outcome nature picked.
+using GroundOutcomeDistributions = OutcomeDistributions<formalism::ConditionalEffectListView<GroundTag>>;
 
 /// The set of distributions of the ground choices that fire in `state` (a unit set where none fires): their product.
 template<typename Choices, TaskKind Kind>
 GroundOutcomeDistributions::Set build_ground_choices(GroundOutcomeDistributions& distributions, Choices choices, const StateContext<Kind>& state)
 {
     auto result = distributions.unit();
-    for (const auto choice : choices)
-    {
-        if (!is_applicable(choice.condition(), state))
-            continue;
-        const auto base = distributions.begin_operands();
-        for (const auto outcome : choice.outcomes())
-        {
-            // Sequenced: both build into the arena, and the picks' order is the arguments' (unspecified) otherwise.
-            const auto nested = build_ground_choices(distributions, outcome.choices(), state);
-            const auto picked = distributions.single(outcome);
-            distributions.push_operand(distributions.product(picked, nested));
-        }
-        const auto set =
-            choice.probabilities().empty() ? distributions.union_of_operands(base) : distributions.mixture_of_operands(base, choice.probabilities());
-        result = distributions.product(result, set);
-    }
+    for (const auto element : choices)
+        urd::visit_view(element,
+                        [&]<typename C>(C choice)
+                        {
+                            if (!is_applicable(choice.condition(), state))
+                                return;
+                            const auto base = distributions.begin_operands();
+                            for (const auto outcome : choice.outcomes())
+                            {
+                                // Sequenced: both build into the arena, and the picks' order is the arguments' (unspecified)
+                                // otherwise.
+                                const auto nested = build_ground_choices(distributions, outcome.choices(), state);
+                                const auto picked = distributions.single(outcome.effects());
+                                distributions.push_operand(distributions.product(picked, nested));
+                            }
+                            // A oneof: any of its outcomes; a probabilistic effect: each by its probability.
+                            if constexpr (formalism::is_probabilistic_effect_record<typename urd::view_kind<C>::type>)
+                                result = distributions.product(result, distributions.mixture_of_operands(base, choice.probabilities()));
+                            else
+                                result = distributions.product(result, distributions.union_of_operands(base));
+                        });
     return result;
 }
 
@@ -413,14 +426,22 @@ bool write_outcome(DeterministicOutcome<Kind>& out, StateDelta& delta, Apply app
     return scheduled();
 }
 
-/// The temporal part of a running durative action (an agenda event's action has one).
-template<TaskKind T>
-formalism::TemporalPartView<T> running_temporal_part(formalism::ActionView<T> action)
+/// Calls `f(durative_action)` with the durative action an open action's binding names (its ActionVariant `action`):
+/// std::logic_error where it names an action.
+template<TaskKind Kind, typename F>
+auto with_running_durative_action(formalism::ActionVariantView<Kind> action, F&& f)
 {
-    const auto part = action.temporal_part();
-    if (!part.has_value())
-        throw std::logic_error("An agenda event of an action that is not durative.");
-    return *part;
+    // Of the same type for every durative action (f reads what every environment's has).
+    using Result = std::invoke_result_t<F&, formalism::DurativeActionView<Kind, DeterministicTag>>;
+    return std::visit(
+        [&]<typename V>(V concrete) -> Result
+        {
+            if constexpr (formalism::is_durative_action_record<typename urd::view_kind<V>::type>)
+                return f(concrete);
+            else
+                throw std::logic_error("An open action whose binding names no durative action.");
+        },
+        action.variant());
 }
 
 /// Fills `outcome` (an outcome's builder, of any environment) with the node of `apply(builder) -> accumulators`, written

@@ -144,7 +144,7 @@ public:
         end_statistics = statistics;
     }
 
-    void on_solved(const tyr::planning::PlanBuilderView<tyr::planning::DeterministicTag, Kind>& plan) override
+    void on_solved(const tyr::planning::PlanBuilderView<tyr::DeterministicTag, Kind>& plan) override
     {
         solved_plan_length = plan.length();
         plan_materialized = &plan.start_node().context() == caller_repository;
@@ -216,7 +216,7 @@ public:
         end_statistics = statistics;
     }
 
-    void on_solved(const tyr::planning::PlanBuilderView<tyr::planning::DeterministicTag, Kind>& plan) override { solved_plan_length = plan.length(); }
+    void on_solved(const tyr::planning::PlanBuilderView<tyr::DeterministicTag, Kind>& plan) override { solved_plan_length = plan.length(); }
 
     tyr::planning::brfs::WorkerEventHandlerPtr<Kind> make_worker(urd::index<tyr::planning::Worker> index) override
     {
@@ -367,7 +367,7 @@ public:
 
     void on_end_search(tyr::planning::SearchStatus, const tyr::planning::Statistics&) override {}
 
-    void on_solved(const tyr::planning::PlanBuilderView<tyr::planning::DeterministicTag, Kind>&) override {}
+    void on_solved(const tyr::planning::PlanBuilderView<tyr::DeterministicTag, Kind>&) override {}
 
     tyr::planning::brfs::WorkerEventHandlerPtr<Kind> make_worker(urd::index<tyr::planning::Worker> worker) override
     { return std::make_unique<GuardedBrFSWorkerEventHandler<Kind>>(worker, m_guard); }
@@ -455,7 +455,7 @@ public:
 
     void on_end_search(tyr::planning::SearchStatus, const tyr::planning::Statistics&) override {}
 
-    void on_solved(const tyr::planning::PlanBuilderView<tyr::planning::DeterministicTag, Kind>&) override {}
+    void on_solved(const tyr::planning::PlanBuilderView<tyr::DeterministicTag, Kind>&) override {}
 
     tyr::planning::astar_eager::WorkerEventHandlerPtr<Kind> make_worker(urd::index<tyr::planning::Worker>) override
     { return std::make_unique<GatedAStarWorkerEventHandler<Kind>>(gate); }
@@ -506,7 +506,7 @@ public:
 
     void on_end_search(tyr::planning::SearchStatus, const tyr::planning::Statistics&) override {}
 
-    void on_solved(const tyr::planning::PlanBuilderView<tyr::planning::DeterministicTag, Kind>&) override {}
+    void on_solved(const tyr::planning::PlanBuilderView<tyr::DeterministicTag, Kind>&) override {}
 
     tyr::planning::astar_eager::WorkerEventHandlerPtr<Kind> make_worker(urd::index<tyr::planning::Worker>) override
     { return std::make_unique<LayeredAStarWorkerEventHandler<Kind>>(gate); }
@@ -530,7 +530,7 @@ public:
 
     void on_end_search(tyr::planning::SearchStatus, const tyr::planning::Statistics&) override {}
 
-    void on_solved(const tyr::planning::PlanBuilderView<tyr::planning::DeterministicTag, Kind>&) override {}
+    void on_solved(const tyr::planning::PlanBuilderView<tyr::DeterministicTag, Kind>&) override {}
 
     tyr::planning::astar_eager::WorkerEventHandlerPtr<Kind> make_worker(urd::index<tyr::planning::Worker>) override
     { return std::make_unique<ThrowingAStarWorkerEventHandler<Kind>>(); }
@@ -574,7 +574,7 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
 {
     // Plans borrow their repository: the caller keeps it alive.
     auto retained_repository = tyr::planning::StateRepositoryPtr<Kind> {};
-    auto plan = std::optional<tyr::planning::OwnedPlanBuilderView<tyr::planning::DeterministicTag, Kind>> {};
+    auto plan = std::optional<tyr::planning::OwnedPlanBuilderView<tyr::DeterministicTag, Kind>> {};
     {
         auto execution = ygg::ExecutionContext::create(1);
         auto axioms = tyr::planning::AxiomEvaluator<Kind>::create(task, execution);
@@ -643,7 +643,7 @@ void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
     final_search_node = SequentialSearchNode<Kind> { g_value, tyr::tests::built_state(start).pack().index() };
 
     const auto num_states = repository->template size<::tyr::planning::State<Kind>>();
-    const auto plan = tyr::planning::OwnedPlanBuilderView<tyr::planning::DeterministicTag, Kind>(
+    const auto plan = tyr::planning::OwnedPlanBuilderView<tyr::DeterministicTag, Kind>(
         tyr::planning::PlanReconstructionPolicy<tyr::planning::SequentialSearch>::extract_total_ordered_plan(
             *tyr::tests::deterministic_environment(generator, repository, axiom_evaluator),
             final_search_node,
@@ -667,7 +667,7 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto caller_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto caller_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
-    auto plan = std::optional<tyr::planning::OwnedPlanBuilderView<tyr::planning::DeterministicTag, Kind>> {};
+    auto plan = std::optional<tyr::planning::OwnedPlanBuilderView<tyr::DeterministicTag, Kind>> {};
     auto first_repository = std::weak_ptr<tyr::planning::StateRepository<Kind>> {};
     auto second_repository = std::weak_ptr<tyr::planning::StateRepository<Kind>> {};
 
@@ -710,9 +710,9 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
         search_node(static_cast<ygg::uint_t>(middle_index.state.value), second_search_nodes, default_node) = ParallelSearchNode<Kind> { middle_g_value, root };
 
         auto first_environment =
-            tyr::planning::Environment<tyr::planning::DeterministicTag, Kind>(first_generator, first_repository_owner, first_axiom_evaluator);
+            tyr::planning::Environment<tyr::DeterministicTag, Kind>(first_generator, first_repository_owner, first_axiom_evaluator);
         auto second_environment =
-            tyr::planning::Environment<tyr::planning::DeterministicTag, Kind>(second_generator, second_repository_owner, second_axiom_evaluator);
+            tyr::planning::Environment<tyr::DeterministicTag, Kind>(second_generator, second_repository_owner, second_axiom_evaluator);
         const auto workers = urd::Store<urd::sequence<tyr::planning::WorkerSearchSpaceView<Kind, ParallelSearchNode<Kind>>>> {
             { first_environment, first_search_nodes },
             { second_environment, second_search_nodes },

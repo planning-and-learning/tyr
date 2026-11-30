@@ -132,14 +132,14 @@ boost::json::value serialized_initial_successors(const planning::TaskPtr<Kind>& 
     auto repository = planning::StateRepository<Kind>::create(task);
     auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
-    auto environment = planning::Environment<planning::GeneralTag, Kind>(generator, repository, axiom_evaluator);
+    auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, repository, axiom_evaluator);
     const auto initial = repository->initial_node(*axiom_evaluator);
     auto dictionaries = ygg::serialization::Dictionaries {};
     register_initial_successor_tables<Kind>(dictionaries);
     // The generator's successors as it writes them (builders), each kept as a clone: they outlive the tables, which read
     // them (each as its borrowed view).
-    auto successors = std::vector<planning::OwnedSuccessorBuilderView<planning::GeneralTag, Kind>> {};
-    const auto keep = [&](planning::SuccessorBuilder<planning::GeneralTag, Kind>& successor)
+    auto successors = std::vector<planning::OwnedSuccessorBuilderView<tyr::GeneralTag, Kind>> {};
+    const auto keep = [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
     {
         // The axiom step, without interning: a transition whose outcomes all fail there is not applicable.
         axiom_evaluator->extend(successor);
@@ -148,7 +148,7 @@ boost::json::value serialized_initial_successors(const planning::TaskPtr<Kind>& 
     };
     environment.for_each_successor(initial, keep);
     auto serialized = boost::json::array {};
-    for (const planning::SuccessorBuilderView<planning::GeneralTag, Kind>& successor : successors)
+    for (const planning::SuccessorBuilderView<tyr::GeneralTag, Kind>& successor : successors)
         serialized.push_back(dictionaries.serialize(successor));
     return boost::json::object { { "successors", std::move(serialized) }, { "tables", dictionaries.tables() } };
 }
@@ -163,9 +163,9 @@ void expect_no_allocations_after_warmup(const planning::TaskPtr<Kind>& task, con
     auto repository = planning::StateRepository<Kind>::create(task);
     auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
-    auto environment = planning::Environment<planning::GeneralTag, Kind>(generator, repository, axiom_evaluator);
+    auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, repository, axiom_evaluator);
     const auto initial = repository->initial_node(*axiom_evaluator);
-    const auto visit = [](planning::SuccessorBuilder<planning::GeneralTag, Kind>& /*successor*/) {};
+    const auto visit = [](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& /*successor*/) {};
     const auto expand = [&] { return environment.for_each_successor(initial, visit); };
     ASSERT_TRUE(expand());
     ASSERT_TRUE(expand());

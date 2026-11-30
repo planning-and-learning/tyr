@@ -8,6 +8,7 @@
 #include "check_repository.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
@@ -22,6 +23,7 @@
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
 #include "tyr/planning/successors/transition_label.hpp"
 #include "tyr/planning/tasks/task.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -76,13 +78,17 @@ void require(const SuccessorGeneratorPtr<Kind>& generator, const StateRepository
         throw std::invalid_argument(
             fmt::format("Environment: the {} environment's successor generator, state repository and axiom evaluator are not of one task.",
                         environment_name<E>()));
-    const auto features = generator->features();
-    if (!supports<E>(features))
+    const auto task = generator->task()->task();
+    if (!supports<E, Kind>(task))
+    {
+        const auto oneof = formalism::has_oneof(task);
+        const auto probabilistic = formalism::is_probabilistic(task);
         throw std::invalid_argument(fmt::format("Environment: the {} environment does not give this task its successors: it has {}{}{} effects.",
                                                 environment_name<E>(),
-                                                features.oneof ? "oneof" : "",
-                                                features.oneof && features.probabilistic ? " and " : "",
-                                                features.probabilistic ? "probabilistic" : ""));
+                                                oneof ? "oneof" : "",
+                                                oneof && probabilistic ? " and " : "",
+                                                probabilistic ? "probabilistic" : ""));
+    }
 }
 }
 
@@ -95,11 +101,11 @@ namespace
 template<TaskKind Kind, typename Visit>
 bool for_each_label(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node, const ActionBindingFilter<Kind>& filter, const Visit& visit)
 {
-    const auto temporal = generator.features().temporal;
+    const auto temporal = formalism::is_temporal(generator.task()->task());
     // Passed by reference (std::ref): a std::function of the lambda itself would allocate for its captures.
     const auto offer = [&](ActionBindingView<Kind> binding)
     {
-        const auto starts = temporal && action_of(binding).temporal_part().has_value();
+        const auto starts = temporal && formalism::is_durative(action_of(binding));
         return visit(TransitionLabel<Kind> { starts ? TransitionKind::START : TransitionKind::APPLY, binding, 0, {} });
     };
     if (!generator.for_each_applicable_action_binding(node, filter, std::ref(offer)))
@@ -120,7 +126,7 @@ bool for_each_label(SuccessorGenerator<Kind>& generator, const NodeBuilderView<K
 template<TaskKind Kind>
 struct KeptLabels
 {
-    using Row = urd::builder<ygg::Row<formalism::Action<LiftedTag>>, formalism::Repository>;
+    using Row = urd::builder<ygg::Row<formalism::ActionVariant<LiftedTag>>, formalism::Repository>;
 
     std::vector<std::unique_ptr<Row>> rows;
     std::vector<TransitionLabel<Kind>> labels;
@@ -140,7 +146,7 @@ struct KeptLabels
             else
             {
                 auto& row = *rows.emplace_back(std::make_unique<Row>());
-                urd::store(row.relation, action_of(*label.binding));
+                row.relation = action_of(*label.binding);
                 for (const auto value : label.binding->values())
                     row.values.push_back(value);
                 labels.push_back(TransitionLabel<Kind> { label.kind, urd::resolve(row, repository), label.open, label.branch });
@@ -396,9 +402,11 @@ bool for_each_successor(SuccessorGenerator<Kind>& generator,
     if constexpr (std::same_as<E, DeterministicTag>)
     {
         // One successor reused across the transitions (a callback that took its state gets a fresh one next), its changes'
-        // buffers the generator's, reused across calls; its parent the node's state, unpacked once.
+        // buffers a delta drawn from the generator's buffers (its capacity kept across calls); its parent the node's
+        // state, unpacked once.
         auto written = SuccessorBuilder<DeterministicTag, Kind> {};
-        std::swap(written.delta, generator.scratch_delta());
+        auto delta = generator.buffers().template draw<StateDelta>();
+        std::swap(written.delta, *delta);
         const auto parent = node.state().unpack();
         const auto expand = [&](const TransitionLabel<Kind>& transition)
         {
@@ -418,7 +426,7 @@ bool for_each_successor(SuccessorGenerator<Kind>& generator,
                 [&] { return callback(written); });
         };
         const auto exhausted = enumerate(generator, node, options, expand);
-        std::swap(written.delta, generator.scratch_delta());
+        std::swap(written.delta, *delta);
         return exhausted;
     }
     else
@@ -548,14 +556,10 @@ bool successor_applicable(SuccessorGenerator<Kind>& generator, S& successor)
     const auto& repository = successor.repository();
     if constexpr (std::same_as<S, SuccessorBuilder<DeterministicTag, Kind>>)
     {
-        if (!generator.features().temporal && !generator.features().constraints)
-            return true;
         return generator.applicable(StateBuilderView<Kind>(successor.state.get(), &repository));
     }
     else
     {
-        if (!generator.features().temporal && !generator.features().constraints)
-            return has_outcomes(successor.builder);
         auto any_valid = false;
         detail::for_each_outcome<typename detail::environment_of<S>::type, Kind>(successor.builder,
                                                                                  [&](auto& outcome)
@@ -640,15 +644,15 @@ SuccessorBuilder<E, Kind> StateRepository<Kind>::insert(SuccessorBuilder<E, Kind
     if (std::holds_alternative<urd::built_child<Transition, StateRepository<Kind>>>(kept.label))
     {
         auto& label = urd::built(kept.label);
-        using Row = ygg::Row<formalism::Action<LiftedTag>>;
+        using Row = ygg::Row<formalism::ActionVariant<LiftedTag>>;
         if (label.binding.has_value() && !std::holds_alternative<urd::key_t<Row>>(*label.binding))
         {
             auto& binding = *label.binding;
             auto scratch = builders().template scratch<Row>();
-            urd::store(binding, task()->repository()->insert(urd::child_record(binding, *scratch)).first);
+            binding = task()->repository()->insert(urd::child_record(binding, *scratch)).first;
         }
         auto scratch = builders().template scratch<Transition>();
-        urd::store(kept.label, this->insert(urd::child_record(kept.label, *scratch)).first.index());
+        kept.label = this->insert(urd::child_record(kept.label, *scratch)).first.index();
     }
     return SuccessorBuilder<E, Kind> { urd::take(kept), this, true };
 }

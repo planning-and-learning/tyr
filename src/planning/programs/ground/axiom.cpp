@@ -19,6 +19,7 @@
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
@@ -65,19 +66,19 @@ std::pair<formalism::RuleView<GroundTag>, bool> create_axiom_rule(formalism::Axi
     const auto condition = axiom.body();
     auto body = formalism::checkout<formalism::RuleBody<GroundTag>>(context.builder());
     for (const auto literal : condition.literals<formalism::StaticTag>())
-        urd::append(body->static_literals, literal);
+        body->static_literals.push_back(literal);
     for (const auto fact : condition.facts<formalism::PositiveTag>())
-        urd::append(body->fluent_literals, create_condition_literal(fact, true, context));
+        body->fluent_literals.push_back(create_condition_literal(fact, true, context));
     for (const auto fact : condition.facts<formalism::NegativeTag>())
-        urd::append(body->fluent_literals, create_condition_literal(fact, false, context));
+        body->fluent_literals.push_back(create_condition_literal(fact, false, context));
     for (const auto literal : condition.literals<formalism::DerivedTag>())
-        urd::append(body->derived_literals, literal);
+        body->derived_literals.push_back(literal);
     for (const auto numeric_constraint : condition.numeric_constraints())
-        urd::append(body->numeric_constraints, numeric_constraint);
+        body->numeric_constraints.push_back(numeric_constraint);
 
     auto rule = formalism::checkout<formalism::Rule<GroundTag>>(context.builder());
-    urd::store(rule->body, context.destination().insert(*body, context.builder()).first);
-    urd::append(rule->derived_heads, axiom.head());
+    rule->body = context.destination().insert(*body, context.builder()).first;
+    rule->derived_heads.push_back(axiom.head());
     return context.destination().insert(*rule, context.builder());
 }
 
@@ -91,7 +92,7 @@ formalism::ProgramView<GroundTag> create_axiom_program(formalism::TaskView<Groun
 
     for (const auto axiom : task.ground_axioms())
         if (const auto [rule, inserted] = create_axiom_rule(axiom, context); inserted)
-            urd::append(program->rules, rule);
+            program->rules.push_back(rule);
 
     return repository.insert(*program, builder).first;
 }

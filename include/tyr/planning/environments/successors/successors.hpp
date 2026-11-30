@@ -6,6 +6,7 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/general/successors/successor_builder.hpp"
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
@@ -29,6 +30,23 @@
 
 namespace tyr::planning
 {
+
+/// Whether environment E gives `task` its exact successors, as its branching decides: the deterministic one where a
+/// transition has one outcome, the nondeterministic one where no outcome has a probability, the probabilistic one where
+/// outcomes lie in one distribution, the general one always. Time, durations and trajectory constraints are carried by the
+/// states, so every environment supports them.
+template<EnvironmentTag E, TaskKind Kind>
+bool supports(formalism::TaskView<Kind> task)
+{
+    if constexpr (std::same_as<E, DeterministicTag>)
+        return !formalism::has_oneof(task) && !formalism::is_probabilistic(task);
+    else if constexpr (std::same_as<E, NondeterministicTag>)
+        return !formalism::is_probabilistic(task);
+    else if constexpr (std::same_as<E, ProbabilisticTag>)
+        return !formalism::has_oneof(task);
+    else
+        return true;
+}
 
 /// What an enumeration of a node's successors does beyond visiting each (for_each_successor), every member optional:
 /// - `action`: only the bindings of this action (and then no end of an open action, no timed initial literals);

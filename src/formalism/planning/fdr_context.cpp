@@ -44,7 +44,7 @@ FDRContext::FDRContext(const urd::Store<urd::sequence<AtomViewList<GroundTag, Fl
     {
         auto variable = checkout<FDRVariable<FluentTag>>(m_builder);
         for (const auto& atom : group)
-            urd::append(variable->atoms, atom);
+            variable->atoms.push_back(atom);
         const auto variable_view = m_context->insert(*variable, m_builder).first;
         m_variables.push_back(variable_view);
         for (ygg::uint_t i = 0; i < group.size(); ++i)
@@ -65,7 +65,7 @@ FDRContext::FDRContext(const AtomViewList<GroundTag, FluentTag>& all_atoms, Repo
     for (const auto& atom : all_atoms)
     {
         auto variable = checkout<FDRVariable<FluentTag>>(m_builder);
-        urd::append(variable->atoms, atom);
+        variable->atoms.push_back(atom);
         const auto variable_view = m_context->insert(*variable, m_builder).first;
         m_variables.push_back(variable_view);
         [[maybe_unused]] const auto inserted = publish_fact(atom, urd::data<FDRFact<FluentTag>>(variable_view.index(), FDRValue { 1 }));
@@ -96,7 +96,7 @@ FDRFactView<FluentTag> FDRContext::fact(AtomView<GroundTag, FluentTag> atom)
 
     // Construct a new binary FDR variable
     auto variable_data = checkout<FDRVariable<FluentTag>>(m_builder);
-    urd::append(variable_data->atoms, atom);
+    variable_data->atoms.push_back(atom);
     const auto variable = m_context->insert(*variable_data, m_builder).first;
 
     // Grow before changing the variable list so allocation failure leaves this registration retryable.

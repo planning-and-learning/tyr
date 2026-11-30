@@ -1,14 +1,14 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_FORMALISM_PLANNING_CHOICE_EFFECT_BUILDER_HPP_
-#define TYR_FORMALISM_PLANNING_CHOICE_EFFECT_BUILDER_HPP_
+#ifndef TYR_FORMALISM_PLANNING_PROBABILISTIC_EFFECT_BUILDER_HPP_
+#define TYR_FORMALISM_PLANNING_PROBABILISTIC_EFFECT_BUILDER_HPP_
 
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/conjunctive_condition_builder.hpp"
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/planning/choice_effect_data.hpp"
-#include "tyr/formalism/planning/choice_effect_view.hpp"
+#include "tyr/formalism/planning/probabilistic_effect_data.hpp"
+#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/planning/outcome_builder.hpp"
 #include "tyr/formalism/variable_builder.hpp"
 
@@ -16,20 +16,21 @@
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
 {
 
-/// The builder of ChoiceEffect: its record's members, each in its built form (urd::built_t).
-template<typename C>
-struct builder<::tyr::formalism::ChoiceEffect<::tyr::LiftedTag>, C>
+/// The builder of ProbabilisticEffect: its record's members, each in its built form (urd::built_t).
+template<::tyr::ChanceEnvironment E, typename C>
+struct builder<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>, C>
 {
-    urd::key<::tyr::formalism::ChoiceEffect<::tyr::LiftedTag>> index;
+    urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>> index;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Variable>>, C> variables;
     urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>, C> condition;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag>>>, C> outcomes;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag, E>>>, C> outcomes;
     urd::built_t<urd::flat_vector<ygg::float_t>, C> probabilities;
 
     static constexpr auto fields() noexcept
@@ -41,13 +42,13 @@ struct builder<::tyr::formalism::ChoiceEffect<::tyr::LiftedTag>, C>
     }
 };
 
-/// The builder of ChoiceEffect: its record's members, each in its built form (urd::built_t).
-template<typename C>
-struct builder<::tyr::formalism::ChoiceEffect<::tyr::GroundTag>, C>
+/// The builder of ProbabilisticEffect: its record's members, each in its built form (urd::built_t).
+template<::tyr::ChanceEnvironment E, typename C>
+struct builder<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>, C>
 {
-    urd::key<::tyr::formalism::ChoiceEffect<::tyr::GroundTag>> index;
+    urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>> index;
     urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>, C> condition;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag>>>, C> outcomes;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag, E>>>, C> outcomes;
     urd::built_t<urd::flat_vector<ygg::float_t>, C> probabilities;
 
     static constexpr auto fields() noexcept
@@ -57,7 +58,6 @@ struct builder<::tyr::formalism::ChoiceEffect<::tyr::GroundTag>, C>
                            urd::field<"probabilities", &builder::probabilities>> {};
     }
 };
-
 }  // namespace urd
 
 #endif

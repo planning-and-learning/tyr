@@ -36,7 +36,7 @@ void bind_match_tree_nodes(nb::module_& m)
 
 void bind_match_tree(nb::module_& m)
 {
-    bind_match_tree_nodes<formalism::Action<GroundTag>>(m);
+    bind_match_tree_nodes<formalism::ActionVariant<GroundTag>>(m);
     bind_match_tree_nodes<formalism::Axiom<GroundTag>>(m);
 }
 

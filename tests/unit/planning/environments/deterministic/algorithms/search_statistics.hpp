@@ -105,7 +105,7 @@ inline std::optional<SearchStatistics> parse_optional_statistics(const boost::js
 }
 
 template<TaskKind Kind>
-urd::Store<urd::sequence<std::string>> plan_actions(const planning::PlanBuilderView<planning::DeterministicTag, Kind>& plan)
+urd::Store<urd::sequence<std::string>> plan_actions(const planning::PlanBuilderView<tyr::DeterministicTag, Kind>& plan)
 {
     auto result = urd::Store<urd::sequence<std::string>> {};
     for (const auto& labeled_node : plan.labeled_succ_nodes())
@@ -120,7 +120,7 @@ urd::Store<urd::sequence<std::string>> plan_actions(const planning::PlanBuilderV
 }
 
 template<TaskKind Kind>
-void expect_plan(const PlanStatistics& expected, const std::type_identity_t<planning::PlanBuilderView<planning::DeterministicTag, Kind>>& actual)
+void expect_plan(const PlanStatistics& expected, const std::type_identity_t<planning::PlanBuilderView<tyr::DeterministicTag, Kind>>& actual)
 {
     EXPECT_EQ(actual.length(), expected.length);
     EXPECT_DOUBLE_EQ(static_cast<double>(actual.cost()), static_cast<double>(expected.cost));
@@ -202,7 +202,7 @@ struct SearchContext
     planning::StateRepositoryPtr<Kind> state_repository;
     planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
     planning::SuccessorGeneratorPtr<Kind> successor_generator;
-    std::shared_ptr<planning::Environment<planning::DeterministicTag, Kind>> environment;
+    std::shared_ptr<planning::Environment<tyr::DeterministicTag, Kind>> environment;
 };
 
 template<TaskKind Kind>
@@ -221,7 +221,7 @@ SearchContext<Kind> create_search_context(const std::filesystem::path& domain_fi
     auto state_repository = planning::StateRepository<Kind>::create(task);
     auto successor_generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
 
-    auto environment = std::make_shared<planning::Environment<planning::DeterministicTag, Kind>>(successor_generator, state_repository, axiom_evaluator);
+    auto environment = std::make_shared<planning::Environment<tyr::DeterministicTag, Kind>>(successor_generator, state_repository, axiom_evaluator);
     return SearchContext<Kind> { std::move(execution_context),   std::move(task),       std::move(state_repository), std::move(axiom_evaluator),
                                  std::move(successor_generator), std::move(environment) };
 }
@@ -234,7 +234,7 @@ void expect_repository_statistics(const SearchContext<Kind>& context, const plan
 
     EXPECT_EQ(statistics.num_registered_states(), state_repository.template size<::tyr::planning::State<Kind>>());
     EXPECT_EQ(statistics.state_storage_memory_usage(), state_repository.memory_usage());
-    EXPECT_EQ(statistics.action_bindings_memory_usage(), task_repository.template memory_usage<ygg::Row<formalism::Action<LiftedTag>>>());
+    EXPECT_EQ(statistics.action_bindings_memory_usage(), task_repository.template memory_usage<ygg::Row<formalism::ActionVariant<LiftedTag>>>());
     EXPECT_EQ(statistics.predicate_bindings_memory_usage(),
               task_repository.template memory_usage<ygg::Row<formalism::Predicate<formalism::StaticTag>>>()
                   + task_repository.template memory_usage<ygg::Row<formalism::Predicate<formalism::FluentTag>>>()

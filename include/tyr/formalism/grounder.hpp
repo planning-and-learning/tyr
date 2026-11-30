@@ -130,7 +130,7 @@ template<FactKind F>
 urd::handle<urd::builder<ygg::Row<Predicate<F>>, Repository>> bound_row(AtomView<LiftedTag, F> element, GroundingContext<Builder, Repository>& context)
 {
     auto binding = checkout<ygg::Row<Predicate<F>>>(context.builder());
-    urd::store(binding->relation, element.predicate());
+    binding->relation = element.predicate();
     ground(element.terms(), context, binding->values);
     return binding;
 }
@@ -140,7 +140,7 @@ template<FactKind F>
 urd::handle<urd::builder<ygg::Row<Function<F>>, Repository>> bound_row(FunctionTermView<LiftedTag, F> element, GroundingContext<Builder, Repository>& context)
 {
     auto binding = checkout<ygg::Row<Function<F>>>(context.builder());
-    urd::store(binding->relation, element.function());
+    binding->relation = element.function();
     ground(element.terms(), context, binding->values);
     return binding;
 }
@@ -169,7 +169,7 @@ std::pair<FunctionTermView<GroundTag, T>, bool> ground(FunctionTermView<LiftedTa
 {
     auto fterm = checkout<FunctionTerm<GroundTag, T>>(context.builder());
 
-    urd::store(fterm->row, ground_binding(element, context).first);
+    fterm->row = ground_binding(element, context).first;
 
     return context.destination().insert(*fterm, context.builder());
 }
@@ -193,7 +193,7 @@ inline std::pair<UnaryOperatorView<GroundTag, ArithmeticOperatorKind>, bool> gro
     auto unary = checkout<UnaryOperator<GroundTag, ArithmeticOperatorKind>>(context.builder());
 
     unary->operation = element.operation();
-    urd::store(unary->operand, ground(element.operand(), context));
+    unary->operand = ground(element.operand(), context);
 
     return context.destination().insert(*unary, context.builder());
 }
@@ -204,8 +204,8 @@ std::pair<BinaryOperatorView<GroundTag, O>, bool> ground(BinaryOperatorView<Lift
     auto binary = checkout<BinaryOperator<GroundTag, O>>(context.builder());
 
     binary->operation = element.operation();
-    urd::store(binary->left_operand, ground(element.left_operand(), context));
-    urd::store(binary->right_operand, ground(element.right_operand(), context));
+    binary->left_operand = ground(element.left_operand(), context);
+    binary->right_operand = ground(element.right_operand(), context);
 
     return context.destination().insert(*binary, context.builder());
 }
@@ -217,7 +217,7 @@ inline std::pair<MultiOperatorView<GroundTag, ArithmeticOperatorKind>, bool> gro
 
     multi->operation = element.operation();
     for (const auto arg : element.operands())
-        urd::append(multi->operands, ground(arg, context));
+        multi->operands.push_back(ground(arg, context));
 
     return context.destination().insert(*multi, context.builder());
 }
@@ -238,7 +238,7 @@ std::pair<LiteralView<GroundTag, T>, bool> ground(LiteralView<LiftedTag, T> elem
     auto ground_literal = checkout<Literal<GroundTag, T>>(context.builder());
 
     ground_literal->polarity = element.polarity();
-    urd::store(ground_literal->atom, ground(element.atom(), context).first);
+    ground_literal->atom = ground(element.atom(), context).first;
 
     return context.destination().insert(*ground_literal, context.builder());
 }
@@ -249,8 +249,8 @@ std::pair<NumericEffectView<GroundTag, T>, bool> ground(NumericEffectView<Lifted
     auto numeric_effect = checkout<NumericEffect<GroundTag, T>>(context.builder());
 
     numeric_effect->operation = element.operation();
-    urd::store(numeric_effect->fterm, ground(element.fterm(), context).first);
-    urd::store(numeric_effect->fexpr, ground(element.fexpr(), context));
+    numeric_effect->fterm = ground(element.fterm(), context).first;
+    numeric_effect->fexpr = ground(element.fexpr(), context);
 
     return context.destination().insert(*numeric_effect, context.builder());
 }
@@ -275,7 +275,7 @@ std::optional<FunctionTermView<GroundTag, T>> try_ground(FunctionTermView<Lifted
 
     auto fterm = checkout<FunctionTerm<GroundTag, T>>(context.builder());
 
-    urd::store(fterm->row, *binding_or_nullopt);
+    fterm->row = *binding_or_nullopt;
 
     return context.destination().find(*fterm, context.builder());
 }
@@ -289,7 +289,7 @@ std::optional<AtomView<GroundTag, T>> try_ground(AtomView<LiftedTag, T> element,
 
     auto atom = checkout<Atom<GroundTag, T>>(context.builder());
 
-    urd::store(atom->row, *binding_or_nullopt);
+    atom->row = *binding_or_nullopt;
 
     return context.destination().find(*atom, context.builder());
 }

@@ -122,7 +122,7 @@ void append_plan(Solver& solver,
         label.open = transition.open();
         label.binding.reset();
         if (const auto binding = transition.binding())
-            urd::store(label.binding.emplace(), binding->index());
+            label.binding.emplace() = binding->index();
         const auto current_record = record_of<Kind>(current_node);
         urd::builder_of(labeled.node, current_node.context().builders()) =
             urd::clone(urd::record(urd::resolve(current_record, current_node.context()).unpack()));

@@ -8,6 +8,7 @@
 #include "tyr/planning/states/storages/temporal_parts.hpp"
 #include "tyr/planning/states/storages/temporal_storage_data.hpp"
 
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -18,107 +19,11 @@ namespace tyr::planning
 
 void unpack_temporal(const TemporalWords& packed, TemporalParts& parts)
 {
-    const auto words = std::span<const std::uint64_t>(packed.words.data(), packed.words.size());
     parts.clear();
-    if (words.empty())
+    if (packed.words.empty())
         return;
-    auto at = std::size_t { 0 };
-    const auto next = [&] { return words[at++]; };
-    const auto number = [&] { return std::bit_cast<ygg::float_t>(next()); };
-    const auto open_count = next();
-    const auto role_count = next();
-    parts.til_progress = static_cast<std::uint32_t>(next());
-    const auto size = static_cast<std::size_t>(next());
-    const auto extended = next() != 0;
-    const auto duration_count = extended ? next() : 0;
-    const auto node_count = extended ? next() : 0;
-    const auto value_count = extended ? next() : 0;
-    const auto constraint_count = extended ? next() : 0;
-    const auto auxiliary_count = extended ? next() : 0;
-    const auto enabled_count = extended ? next() : 0;
-    const auto enabled_object_count = extended ? next() : 0;
-    for (std::uint64_t i = 0; i < open_count; ++i)
-    {
-        auto open = OpenAction();
-        const auto relation = next();
-        const auto row = next();
-        open.action = ActionRowKey(
-            urd::detail::key_part<formalism::Action<LiftedTag>> { static_cast<urd::key_value_t<formalism::Action<LiftedTag>>>(relation) },
-            urd::detail::key_part<ygg::Row<formalism::Action<LiftedTag>>> { static_cast<urd::key_value_t<ygg::Row<formalism::Action<LiftedTag>>>>(row) });
-        open.start = static_cast<std::uint32_t>(next());
-        open.min_duration.value = number();
-        open.min_duration.strict = next() != 0;
-        open.max_duration.value = number();
-        open.max_duration.strict = next() != 0;
-        open.duration = static_cast<std::uint32_t>(next());
-        parts.open.push_back(open);
-    }
-    for (std::uint64_t i = 0; i < role_count; ++i)
-    {
-        auto role = TemporalRole();
-        role.kind = static_cast<TemporalRoleKind>(next());
-        role.variable = static_cast<std::uint32_t>(next());
-        role.timepoint = static_cast<std::uint32_t>(next());
-        parts.roles.push_back(role);
-    }
-    // The distances, then their strictness, strictness_bits_per_word bits per word.
-    const auto strictness = words.subspan(at + (size * size));
-    parts.network.assign(
-        size,
-        words.subspan(at, size * size),
-        [](std::uint64_t word) { return std::bit_cast<ygg::float_t>(word); },
-        [strictness](std::size_t position) { return ((strictness[position / strictness_bits_per_word] >> (position % strictness_bits_per_word)) & 1U) != 0; });
-    at += (size * size) + ((size * size) + strictness_bits_per_word - 1) / strictness_bits_per_word;
-    const auto index = [&] { return static_cast<std::uint32_t>(next()); };
-    for (std::uint64_t i = 0; i < duration_count; ++i)
-    {
-        auto duration = DurationVariable();
-        duration.start = index();
-        duration.end = index();
-        parts.durations.push_back(duration);
-    }
-    for (std::uint64_t i = 0; i < node_count; ++i)
-    {
-        auto node = SymbolicNode();
-        node.kind = static_cast<SymbolicKind>(next());
-        node.left = index();
-        node.right = index();
-        node.value = number();
-        parts.nodes.push_back(node);
-    }
-    for (std::uint64_t i = 0; i < value_count; ++i)
-    {
-        auto value = SymbolicValue();
-        value.fterm = index();
-        value.node = index();
-        parts.values.push_back(value);
-    }
-    for (std::uint64_t i = 0; i < constraint_count; ++i)
-    {
-        auto constraint = SymbolicConstraint();
-        constraint.comparator = static_cast<formalism::BooleanOperatorKind>(next());
-        constraint.left = index();
-        constraint.right = index();
-        parts.constraints.push_back(constraint);
-    }
-    for (std::uint64_t i = 0; i < auxiliary_count; ++i)
-    {
-        auto value = SymbolicValue();
-        value.fterm = index();
-        value.node = index();
-        parts.auxiliary_values.push_back(value);
-    }
-    for (std::uint64_t i = 0; i < enabled_count; ++i)
-    {
-        auto enabled = EnabledEffect();
-        enabled.start = index();
-        enabled.effect = index();
-        enabled.first = index();
-        enabled.count = index();
-        parts.enabled.push_back(enabled);
-    }
-    for (std::uint64_t i = 0; i < enabled_object_count; ++i)
-        parts.enabled_objects.push_back(index());
+    auto reader = WordReader { std::span<const std::uint64_t>(packed.words.data(), packed.words.size()) };
+    unpack_words(reader, parts);
 }
 
 template<TaskKind Kind, typename Tag, bool ThreadSafe>

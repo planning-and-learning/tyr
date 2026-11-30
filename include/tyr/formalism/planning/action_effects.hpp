@@ -5,14 +5,19 @@
 #define TYR_FORMALISM_PLANNING_ACTION_EFFECTS_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
-#include "tyr/formalism/planning/choice_effect_view.hpp"
+#include "tyr/formalism/planning/one_of_effect_view.hpp"
+#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
+#include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/formalism/planning/outcome_view.hpp"
-#include "tyr/formalism/planning/temporal_part_view.hpp"
 
 #include <cstddef>
 #include <span>
+#include <urd/elements/view.hpp>
+#include <variant>
 #include <vector>
 
 namespace tyr::formalism
@@ -38,41 +43,64 @@ template<typename Choices, typename F>
 void for_each_choice_effect(Choices choices, std::vector<OutcomeStep>& path, F& f)
 {
     for (std::size_t c = 0; c < choices.size(); ++c)
-    {
-        const auto outcomes = choices[static_cast<std::ptrdiff_t>(c)].outcomes();
-        for (std::size_t o = 0; o < outcomes.size(); ++o)
-        {
-            const auto outcome = outcomes[static_cast<std::ptrdiff_t>(o)];
-            path.push_back(OutcomeStep { c, o });
-            for (const auto effect : outcome.effects())
-                f(effect, OutcomePath(path));
-            for_each_choice_effect(outcome.choices(), path, f);
-            path.pop_back();
-        }
-    }
+        urd::visit_view(choices[static_cast<std::ptrdiff_t>(c)],
+                        [&](auto choice)
+                        {
+                            const auto outcomes = choice.outcomes();
+                            for (std::size_t o = 0; o < outcomes.size(); ++o)
+                            {
+                                const auto outcome = outcomes[static_cast<std::ptrdiff_t>(o)];
+                                path.push_back(OutcomeStep { c, o });
+                                for (const auto effect : outcome.effects())
+                                    f(effect, OutcomePath(path));
+                                for_each_choice_effect(outcome.choices(), path, f);
+                                path.pop_back();
+                            }
+                        });
 }
 }  // namespace detail
 
-/// Calls `f(effect, path)` for each flat conditional effect the action may apply: its own effects (a durative action's at
-/// its start), then those of every outcome of its choices, nested ones too, then a durative action's end effects and
-/// end choices likewise. Each is self-contained (its variables and condition include those of the choices it is nested
-/// in). The path does not tell a start effect from an end effect: what needs to (invariant synthesis) does not run on
-/// durative actions.
-template<TaskKind T, typename F>
-void for_each_effect(ActionView<T> action, F f)
+/// Calls `f(effect, path)` for each flat conditional effect the action may apply: its own effects (a durative action's
+/// start's), then those of every outcome of its choices, nested ones too. Each is self-contained (its variables and
+/// condition include those of the choices it is nested in).
+template<TaskKind T, EnvironmentTag E, typename F>
+void for_each_effect(ActionView<T, E> action, F f)
 {
     auto path = std::vector<OutcomeStep> {};
     for (const auto effect : action.effects())
         f(effect, OutcomePath(path));
-    detail::for_each_choice_effect(action.choices(), path, f);
-    if (const auto temporal_part = action.temporal_part(); temporal_part.has_value())
-    {
-        for (const auto effect : temporal_part->end_effects())
-            f(effect, OutcomePath(path));
-        detail::for_each_choice_effect(temporal_part->end_choices(), path, f);
-        for (const auto effect : temporal_part->timed_effects())
-            f(effect, OutcomePath(path));
-    }
+    if constexpr (NatureEnvironment<E>)
+        detail::for_each_choice_effect(action.choices(), path, f);
+}
+
+/// Calls `f(effect, path)` for each flat conditional effect a durative action applies after its start: its end effects,
+/// those of every outcome of its end choices, then its timed effects. The path does not tell them from its start's: what
+/// needs to (invariant synthesis) does not run on durative actions.
+template<TaskKind T, EnvironmentTag E, typename F>
+void for_each_effect(DurativeActionView<T, E> durative_action, F f)
+{
+    auto path = std::vector<OutcomeStep> {};
+    for (const auto effect : durative_action.end_effects())
+        f(effect, OutcomePath(path));
+    if constexpr (NatureEnvironment<E>)
+        detail::for_each_choice_effect(durative_action.end_choices(), path, f);
+    for (const auto effect : durative_action.timed_effects())
+        f(effect, OutcomePath(path));
+}
+
+/// Calls `f(effect, path)` for each flat conditional effect of what `action` is: an action's (for_each_effect), or a
+/// durative action's start's and then those after its start.
+template<TaskKind T, typename F>
+void for_each_effect(ActionVariantView<T> action, F f)
+{
+    std::visit(
+        [&]<typename V>(V concrete)
+        {
+            if constexpr (is_durative_action_record<typename urd::view_kind<V>::type>)
+                for_each_effect(concrete.start(), f);
+            for_each_effect(concrete, f);
+        },
+        action.variant());
 }
 }  // namespace tyr::formalism
 

@@ -17,7 +17,7 @@ namespace urd
 {
 /// The builder of an outcome listed with its probability: its node, a child (interned, or built: generating a successor makes it a
 /// builder of the repository's pool, its state built, registered or not), its probability and whether it fails.
-template<::tyr::planning::ChanceEnvironment E, ::tyr::TaskKind Kind, typename C>
+template<::tyr::ChanceEnvironment E, ::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::OutcomeNode<E, Kind>, C>
 {
     urd::key<::tyr::planning::OutcomeNode<E, Kind>> index;

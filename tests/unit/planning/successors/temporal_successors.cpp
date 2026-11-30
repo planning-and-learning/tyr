@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include "planning/parser.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/parser.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -99,8 +100,8 @@ struct Services
     planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
     planning::StateRepositoryPtr<Kind> repository;
     planning::SuccessorGeneratorPtr<Kind> generator;
-    planning::Environment<planning::DeterministicTag, Kind> deterministic;
-    planning::Environment<planning::GeneralTag, Kind> general;
+    planning::Environment<tyr::DeterministicTag, Kind> deterministic;
+    planning::Environment<tyr::GeneralTag, Kind> general;
 
     explicit Services(const planning::TaskPtr<Kind>& task) :
         execution_context(ygg::ExecutionContext::create(1)),
@@ -122,7 +123,7 @@ template<TaskKind Kind, typename Callback>
 void for_each_registered_successor(Services<Kind>& services, const planning::NodeBuilder<Kind>& node, Callback callback)
 {
     services.general.for_each_successor(view_of(node, *services.repository),
-                                        [&](planning::SuccessorBuilder<planning::GeneralTag, Kind>& successor)
+                                        [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
                                         {
                                             // The axiom step: a transition whose outcomes all fail there is not applicable.
                                             services.repository->find(successor);
@@ -157,7 +158,7 @@ std::pair<std::vector<std::vector<Label>>, std::optional<std::size_t>> explore(c
         for (const auto& node : layer)
             for_each_registered_successor(services,
                                           node,
-                                          [&](planning::SuccessorBuilder<planning::GeneralTag, Kind>& successor)
+                                          [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
                                           {
                                               labels.push_back(label_of(urd::resolve(std::as_const(successor.builder), std::as_const(*state_repository))));
                                               for (auto& distribution : successor.builder.distributions)
@@ -236,7 +237,7 @@ std::optional<planning::NodeBuilder<Kind>> step(Services<Kind>& services, const 
     auto result = std::optional<planning::NodeBuilder<Kind>>();
     for_each_registered_successor(services,
                                   node,
-                                  [&](planning::SuccessorBuilder<planning::GeneralTag, Kind>& successor)
+                                  [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
                                   {
                                       if (matches(label_of(urd::resolve(std::as_const(successor.builder), std::as_const(*services.repository)))))
                                           result =
@@ -414,7 +415,7 @@ std::pair<std::vector<Reached>, std::vector<Label>> deterministic_successors(Ser
     auto failed = std::vector<Label>();
     services.deterministic.for_each_successor(
         view_of(node, *services.repository),
-        [&](planning::SuccessorBuilder<planning::DeterministicTag, Kind>& successor)
+        [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
         {
             const auto transition = std::get<planning::TransitionLabel<Kind>>(successor.label);
             auto name = std::string();
@@ -445,7 +446,7 @@ std::vector<Reached> general_successors(Services<Kind>& services, const planning
     auto reached = std::vector<Reached>();
     for_each_registered_successor(services,
                                   node,
-                                  [&](planning::SuccessorBuilder<planning::GeneralTag, Kind>& successor)
+                                  [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
                                   {
                                       auto [kind, name, open] = label_of(urd::resolve(std::as_const(successor.builder), std::as_const(*services.repository)));
                                       if (kind == planning::TransitionKind::END)

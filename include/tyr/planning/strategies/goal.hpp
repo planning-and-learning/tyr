@@ -12,7 +12,9 @@
 #include "tyr/planning/states/state_view_concepts.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/monitor_program.hpp"
-#include "tyr/planning/successors/symbolic.hpp"
+#include "tyr/planning/successors/symbolic_scope.hpp"
+#include "tyr/planning/successors/duration_constraints.hpp"
+#include "tyr/planning/successors/symbolic_solver.hpp"
 
 #include <memory>
 #include <urd/elements/index.hpp>

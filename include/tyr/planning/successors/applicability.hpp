@@ -5,6 +5,7 @@
 #define TYR_PLANNING_SUCCESSORS_APPLICABILITY_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/arithmetic_operator_utils.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
@@ -21,6 +22,7 @@
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_index.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
@@ -42,9 +44,10 @@
 #include "tyr/planning/states/static_state.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
 #include "tyr/planning/successors/monitor_program.hpp"
-#include "tyr/planning/successors/symbolic.hpp"
+#include "tyr/planning/successors/symbolic_scope.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -75,19 +78,7 @@ namespace tyr::planning
  */
 
 template<TaskKind Kind>
-ygg::float_t evaluate(ygg::float_t element, const StateContext<Kind>& context);
-
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::UnaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element, const StateContext<Kind>& context);
-
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::BinaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element, const StateContext<Kind>& context);
-
-template<TaskKind Kind>
 bool evaluate(formalism::BinaryOperatorView<GroundTag, formalism::BooleanOperatorKind> element, const StateContext<Kind>& context);
-
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::MultiOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element, const StateContext<Kind>& context);
 
 template<TaskKind Kind>
 ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const StateContext<Kind>& context);
@@ -105,13 +96,11 @@ ygg::float_t evaluate(formalism::Duration element, const StateContext<Kind>& con
 template<TaskKind Kind>
 ygg::float_t evaluate(formalism::PreferenceView element, const StateContext<Kind>& context);
 
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<Kind>& context);
-
-/// The value of an expression where it may read ?duration or a value that depends on a duration not fixed yet: through
-/// the context's symbolic scope (which it must have), a number where it reads none.
-template<TaskKind Kind>
-SymbolicTerm evaluate_symbolic(formalism::FunctionExpressionView<GroundTag> element, const StateContext<Kind>& context);
+/// The value of an expression in a state as Value: a number (ygg::float_t; ?duration none, NaN), or, through the
+/// context's symbolic scope (which it must have), a SymbolicTerm: ?duration and the values that depend on durations not
+/// fixed yet, a number where it reads none.
+template<typename Value = ygg::float_t, TaskKind Kind>
+Value evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<Kind>& context);
 
 template<TaskKind Kind, formalism::FactKind T>
 ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, T> element, const StateContext<Kind>& context);
@@ -183,7 +172,7 @@ bool is_applicable(formalism::ConjunctiveEffectView<GroundTag> element,
 // GroundAction
 
 template<TaskKind Kind>
-bool is_applicable(formalism::ActionView<GroundTag> element, const StateContext<Kind>& context, formalism::EffectFamilyList& out_fluent_effect_families);
+bool is_applicable(formalism::ActionVariantView<GroundTag> element, const StateContext<Kind>& context, formalism::EffectFamilyList& out_fluent_effect_families);
 
 // GroundAxiom
 
@@ -204,7 +193,7 @@ bool is_statically_applicable(formalism::ConjunctiveConditionView<GroundTag> ele
 
 // GroundAction
 
-bool is_statically_applicable(formalism::ActionView<GroundTag> element, const StaticState& static_state);
+bool is_statically_applicable(formalism::ActionVariantView<GroundTag> element, const StaticState& static_state);
 
 // GroundAxiom
 
@@ -231,7 +220,7 @@ bool is_consistent(formalism::ConjunctiveConditionView<GroundTag> element,
 
 // GroundAction
 
-bool is_consistent(formalism::ActionView<GroundTag> element,
+bool is_consistent(formalism::ActionVariantView<GroundTag> element,
                    urd::Store<urd::map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue>>& out_fluent_assign,
                    urd::Store<urd::map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>>& out_derived_assign);
 
@@ -246,32 +235,8 @@ bool is_consistent(formalism::AxiomView<GroundTag> element,
  */
 
 template<TaskKind Kind>
-ygg::float_t evaluate(ygg::float_t element, const StateContext<Kind>&)
-{ return element; }
-
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::UnaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element, const StateContext<Kind>& context)
-{ return formalism::apply(element.operation(), evaluate(element.operand(), context)); }
-
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::BinaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element, const StateContext<Kind>& context)
-{ return formalism::apply(element.operation(), evaluate(element.left_operand(), context), evaluate(element.right_operand(), context)); }
-
-template<TaskKind Kind>
 bool evaluate(formalism::BinaryOperatorView<GroundTag, formalism::BooleanOperatorKind> element, const StateContext<Kind>& context)
 { return formalism::apply(element.operation(), evaluate(element.left_operand(), context), evaluate(element.right_operand(), context)); }
-
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::MultiOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element, const StateContext<Kind>& context)
-{
-    const auto child_fexprs = element.operands();
-
-    return std::accumulate(std::next(child_fexprs.begin()),  // Start from the second expression
-                           child_fexprs.end(),
-                           evaluate(child_fexprs.front(), context),
-                           [&](const auto& value, const auto& child_expr)
-                           { return formalism::apply(element.operation(), value, evaluate(child_expr, context)); });
-}
 
 template<TaskKind Kind>
 ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const StateContext<Kind>& context)
@@ -303,63 +268,70 @@ ygg::float_t evaluate(formalism::PreferenceView element, const StateContext<Kind
     return 0;
 }
 
+/// An expression's number in a state: its leaves read from the state (evaluate), its operations applied.
 template<TaskKind Kind>
-ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<Kind>& context)
+struct NumericEvaluation
 {
-    return visit([&](auto&& arg) { return evaluate(arg, context); }, element);
-}
+    using Value = ygg::float_t;
 
+    const StateContext<Kind>* context;
+
+    Value number(ygg::float_t value) const { return value; }
+
+    Value operation(formalism::ArithmeticOperatorKind operation, Value left, Value right) const { return formalism::apply(operation, left, right); }
+
+    template<typename Leaf>
+    Value leaf(const Leaf& part) const
+    { return evaluate(part, *context); }
+};
+
+/// An expression's value in a state where values may depend on durations not fixed yet (its scope: context.symbolic()):
+/// a number, or the node of the scope's pool it is. ?duration, fluent terms and total-cost read through the scope.
 template<TaskKind Kind>
-SymbolicTerm evaluate_symbolic(formalism::FunctionExpressionView<GroundTag> element, const StateContext<Kind>& context)
+struct SymbolicEvaluation
 {
-    auto& scope = *context.symbolic();
-    return std::visit(
-        [&]<typename E>(const E& part) -> SymbolicTerm
+    using Value = SymbolicTerm;
+
+    const StateContext<Kind>* context;
+
+    Value number(ygg::float_t value) const { return SymbolicTerm { true, value, 0 }; }
+
+    Value operation(formalism::ArithmeticOperatorKind operation, const Value& left, const Value& right) const
+    { return context->symbolic()->arithmetic(operation, left, right); }
+
+    template<typename Leaf>
+    Value leaf(const Leaf& part) const
+    {
+        auto& scope = *context->symbolic();
+        if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::FluentTag>>)
+            return scope.fluent(static_cast<std::uint32_t>(part.index().value), context->numeric_storage().get(part.index()));
+        else if constexpr (std::same_as<Leaf, formalism::Duration>)
+            return scope.duration();
+        else if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::AuxiliaryTag>>)
         {
-            if constexpr (std::same_as<E, ygg::float_t>)
-            {
-                return SymbolicTerm { true, part, 0 };
-            }
-            else if constexpr (std::same_as<E, formalism::UnaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind>>)
-            {
-                return scope.arithmetic(part.operation(), SymbolicTerm { true, 0, 0 }, evaluate_symbolic(part.operand(), context));
-            }
-            else if constexpr (std::same_as<E, formalism::BinaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind>>)
-            {
-                const auto left = evaluate_symbolic(part.left_operand(), context);
-                const auto right = evaluate_symbolic(part.right_operand(), context);
-                return scope.arithmetic(part.operation(), left, right);
-            }
-            else if constexpr (std::same_as<E, formalism::MultiOperatorView<GroundTag, formalism::ArithmeticOperatorKind>>)
-            {
-                const auto operands = part.operands();
-                auto result = evaluate_symbolic(operands.front(), context);
-                for (auto it = std::next(operands.begin()); it != operands.end(); ++it)
-                    result = scope.arithmetic(part.operation(), result, evaluate_symbolic(*it, context));
-                return result;
-            }
-            else if constexpr (std::same_as<E, formalism::FunctionTermView<GroundTag, formalism::FluentTag>>)
-            {
-                return scope.fluent(static_cast<std::uint32_t>(part.index().value), context.numeric_storage().get(part.index()));
-            }
-            else if constexpr (std::same_as<E, formalism::Duration>)
-            {
-                return scope.duration();
-            }
-            else if constexpr (std::same_as<E, formalism::FunctionTermView<GroundTag, formalism::AuxiliaryTag>>)
-            {
-                // total-time: a number; total-cost: its accumulator's and the part that depends on durations not fixed yet.
-                if (context.task().is_total_time(part.function().index()))
-                    return SymbolicTerm { true, context.accumulators().total_time, 0 };
-                return scope.auxiliary(static_cast<std::uint32_t>(part.index().value), context.accumulators().total_cost);
-            }
-            else
-            {
-                // A static function term: a number.
-                return SymbolicTerm { true, evaluate(part, context), 0 };
-            }
-        },
-        element);
+            // total-time: a number; total-cost: its accumulator's and the part that depends on durations not fixed yet.
+            if (context->task().is_total_time(part.function().index()))
+                return number(context->accumulators().total_time);
+            return scope.auxiliary(static_cast<std::uint32_t>(part.index().value), context->accumulators().total_cost);
+        }
+        else
+            return number(evaluate(part, *context));
+    }
+};
+
+template<typename Value, TaskKind Kind>
+Value evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<Kind>& context)
+{
+    if constexpr (std::same_as<Value, SymbolicTerm>)
+    {
+        auto algebra = SymbolicEvaluation<Kind> { &context };
+        return formalism::fold<GroundTag>(element, algebra);
+    }
+    else
+    {
+        auto algebra = NumericEvaluation<Kind> { &context };
+        return formalism::fold<GroundTag>(element, algebra);
+    }
 }
 
 template<TaskKind Kind, formalism::FactKind T>
@@ -448,8 +420,8 @@ bool is_applicable(formalism::BooleanOperatorView<GroundTag> element, const Stat
 {
     if (auto* scope = context.symbolic(); scope != nullptr)
     {
-        const auto left = evaluate_symbolic(element.left_operand(), context);
-        const auto right = evaluate_symbolic(element.right_operand(), context);
+        const auto left = evaluate<SymbolicTerm>(element.left_operand(), context);
+        const auto right = evaluate<SymbolicTerm>(element.right_operand(), context);
         return scope->holds(element.operation(), left, right);
     }
     return evaluate(std::move(element), context);
@@ -485,7 +457,7 @@ bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::FluentTag>
     // Check fexpr is well-defined in context
     if (scope != nullptr)
     {
-        const auto operand = evaluate_symbolic(element.fexpr(), context);
+        const auto operand = evaluate<SymbolicTerm>(element.fexpr(), context);
         return !operand.constant || !std::isnan(operand.value);
     }
     return !std::isnan(evaluate(element.fexpr(), context));
@@ -505,7 +477,7 @@ bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::AuxiliaryT
     // Check fexpr is well-defined in context (an increment that depends on a duration not fixed yet is).
     if (context.symbolic() != nullptr)
     {
-        const auto operand = evaluate_symbolic(element.fexpr(), context);
+        const auto operand = evaluate<SymbolicTerm>(element.fexpr(), context);
         return !operand.constant || !std::isnan(operand.value);
     }
     return !std::isnan(evaluate(element.fexpr(), context));
@@ -537,8 +509,11 @@ bool is_applicable(formalism::ConjunctiveEffectView<GroundTag> element,
 // GroundAction
 
 template<TaskKind Kind>
-bool is_applicable(formalism::ActionView<GroundTag> element, const StateContext<Kind>& context, formalism::EffectFamilyList& out_fluent_effect_families)
-{ return is_applicable(element.condition(), context) && is_applicable_if_fires(element.effects(), context, out_fluent_effect_families); }
+bool is_applicable(formalism::ActionVariantView<GroundTag> element, const StateContext<Kind>& context, formalism::EffectFamilyList& out_fluent_effect_families)
+{
+    return is_applicable(formalism::condition_of(element), context)
+           && is_applicable_if_fires(formalism::effects_of(element), context, out_fluent_effect_families);
+}
 
 // GroundAxiom
 
@@ -565,8 +540,8 @@ inline bool is_statically_applicable(formalism::ConjunctiveConditionView<GroundT
 
 // GroundAction
 
-inline bool is_statically_applicable(formalism::ActionView<GroundTag> element, const StaticState& static_state)
-{ return is_statically_applicable(element.condition(), static_state); }
+inline bool is_statically_applicable(formalism::ActionVariantView<GroundTag> element, const StaticState& static_state)
+{ return is_statically_applicable(formalism::condition_of(element), static_state); }
 
 // GroundAxiom
 
@@ -647,13 +622,13 @@ inline bool is_consistent(formalism::ConjunctiveConditionView<GroundTag> element
 
 // GroundAction
 
-inline bool is_consistent(formalism::ActionView<GroundTag> element,
+inline bool is_consistent(formalism::ActionVariantView<GroundTag> element,
                           urd::Store<urd::map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue>>& out_fluent_assign,
                           urd::Store<urd::map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>>& out_derived_assign)
 {
     out_fluent_assign.clear();
     out_derived_assign.clear();
-    return is_consistent(element.condition(), out_fluent_assign, out_derived_assign);
+    return is_consistent(formalism::condition_of(element), out_fluent_assign, out_derived_assign);
 }
 
 // GroundAxiom
@@ -673,26 +648,8 @@ inline bool is_consistent(formalism::AxiomView<GroundTag> element,
 
 namespace tyr::planning
 {
-extern template ygg::float_t evaluate(ygg::float_t element, const StateContext<LiftedTag>& context);
-extern template ygg::float_t evaluate(ygg::float_t element, const StateContext<GroundTag>& context);
-
-extern template ygg::float_t evaluate(formalism::UnaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element,
-                                      const StateContext<LiftedTag>& context);
-extern template ygg::float_t evaluate(formalism::UnaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element,
-                                      const StateContext<GroundTag>& context);
-
-extern template ygg::float_t evaluate(formalism::BinaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element,
-                                      const StateContext<LiftedTag>& context);
-extern template ygg::float_t evaluate(formalism::BinaryOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element,
-                                      const StateContext<GroundTag>& context);
-
 extern template bool evaluate(formalism::BinaryOperatorView<GroundTag, formalism::BooleanOperatorKind> element, const StateContext<LiftedTag>& context);
 extern template bool evaluate(formalism::BinaryOperatorView<GroundTag, formalism::BooleanOperatorKind> element, const StateContext<GroundTag>& context);
-
-extern template ygg::float_t evaluate(formalism::MultiOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element,
-                                      const StateContext<LiftedTag>& context);
-extern template ygg::float_t evaluate(formalism::MultiOperatorView<GroundTag, formalism::ArithmeticOperatorKind> element,
-                                      const StateContext<GroundTag>& context);
 
 extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const StateContext<LiftedTag>& context);
 extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const StateContext<GroundTag>& context);
@@ -706,8 +663,8 @@ extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, for
 extern template ygg::float_t evaluate(formalism::Duration element, const StateContext<LiftedTag>& context);
 extern template ygg::float_t evaluate(formalism::Duration element, const StateContext<GroundTag>& context);
 
-extern template SymbolicTerm evaluate_symbolic(formalism::FunctionExpressionView<GroundTag> element, const StateContext<LiftedTag>& context);
-extern template SymbolicTerm evaluate_symbolic(formalism::FunctionExpressionView<GroundTag> element, const StateContext<GroundTag>& context);
+extern template SymbolicTerm evaluate<SymbolicTerm>(formalism::FunctionExpressionView<GroundTag> element, const StateContext<LiftedTag>& context);
+extern template SymbolicTerm evaluate<SymbolicTerm>(formalism::FunctionExpressionView<GroundTag> element, const StateContext<GroundTag>& context);
 
 extern template ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<LiftedTag>& context);
 extern template ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<GroundTag>& context);
@@ -800,9 +757,9 @@ extern template bool is_applicable(formalism::ConjunctiveEffectView<GroundTag> e
 // GroundAction
 
 extern template bool
-is_applicable(formalism::ActionView<GroundTag> element, const StateContext<LiftedTag>& context, formalism::EffectFamilyList& out_fluent_effect_families);
+is_applicable(formalism::ActionVariantView<GroundTag> element, const StateContext<LiftedTag>& context, formalism::EffectFamilyList& out_fluent_effect_families);
 extern template bool
-is_applicable(formalism::ActionView<GroundTag> element, const StateContext<GroundTag>& context, formalism::EffectFamilyList& out_fluent_effect_families);
+is_applicable(formalism::ActionVariantView<GroundTag> element, const StateContext<GroundTag>& context, formalism::EffectFamilyList& out_fluent_effect_families);
 
 // GroundAxiom
 

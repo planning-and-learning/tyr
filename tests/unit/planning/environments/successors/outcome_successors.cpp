@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include "planning/parser.hpp"
+#include "tyr/formalism/planning/requirements.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/parser.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -64,7 +66,7 @@ std::vector<Summary> initial_successors(const planning::TaskPtr<Kind>& task)
     auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task, execution_context);
     auto state_repository = planning::StateRepository<Kind>::create(task);
     auto generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
-    auto environment = planning::Environment<planning::GeneralTag, Kind>(generator, state_repository, axiom_evaluator);
+    auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, state_repository, axiom_evaluator);
     const auto initial_node = state_repository->initial_node(*axiom_evaluator);
 
     auto result = std::vector<Summary> {};
@@ -98,7 +100,7 @@ std::vector<Summary> initial_successors(const planning::TaskPtr<Kind>& task)
         return true;
     };
     environment.for_each_successor(initial_node,
-                                   [&](planning::SuccessorBuilder<planning::GeneralTag, Kind>& successor)
+                                   [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
                                    {
                                        // After the steps (its states closed and registered), the same successor.
                                        const auto built = summarize(urd::resolve(std::as_const(successor.builder), std::as_const(*state_repository)));
@@ -123,9 +125,9 @@ std::vector<Summary> both_successors(formalism::PlanningTask<LiftedTag> formalis
     const auto execution_context = ygg::ExecutionContext::create(1);
     const auto ground = lifted->instantiate_ground_task(*execution_context).task;
     EXPECT_TRUE(ground);
-    const auto ground_actions_before = lifted->repository()->template size<formalism::Action<GroundTag>>();
+    const auto ground_actions_before = lifted->repository()->template size<formalism::ActionVariant<GroundTag>>();
     const auto result = initial_successors<LiftedTag>(lifted);
-    EXPECT_EQ(lifted->repository()->template size<formalism::Action<GroundTag>>(), ground_actions_before);
+    EXPECT_EQ(lifted->repository()->template size<formalism::ActionVariant<GroundTag>>(), ground_actions_before);
     if (ground)
     {
         EXPECT_EQ(initial_successors<GroundTag>(ground), result);
@@ -202,13 +204,8 @@ TEST(TyrTests, OutcomeSuccessorsOfNestedChoices)
     }
 }
 
-/// What a task's effects ask of an environment, as its generator computes them.
-template<TaskKind Kind>
-planning::TaskFeatures features_of(const planning::TaskPtr<Kind>& task)
-{ return planning::SuccessorGenerator<Kind>::create(task, ygg::ExecutionContext::create(1))->features(); }
-
 /// Whether environment E gives the task its successors (its constructor does not throw).
-template<planning::EnvironmentTag E>
+template<tyr::EnvironmentTag E>
 bool fits(const planning::TaskPtr<LiftedTag>& task)
 {
     const auto execution_context = ygg::ExecutionContext::create(1);
@@ -237,36 +234,36 @@ planning::TaskPtr<LiftedTag> benchmark_task(const std::string& family, const std
 TEST(TyrTests, EnvironmentsFollowATasksEffects)
 {
     const auto oneof = benchmark_task("nondeterministic", "ipc2008-faults");
-    EXPECT_TRUE(features_of(oneof).oneof);
-    EXPECT_FALSE(features_of(oneof).probabilistic);
-    EXPECT_FALSE(fits<planning::DeterministicTag>(oneof));
-    EXPECT_TRUE(fits<planning::NondeterministicTag>(oneof));
-    EXPECT_FALSE(fits<planning::ProbabilisticTag>(oneof));
-    EXPECT_TRUE(fits<planning::GeneralTag>(oneof));
+    EXPECT_TRUE(formalism::has_oneof(oneof->task()));
+    EXPECT_FALSE(formalism::is_probabilistic(oneof->task()));
+    EXPECT_FALSE(fits<tyr::DeterministicTag>(oneof));
+    EXPECT_TRUE(fits<tyr::NondeterministicTag>(oneof));
+    EXPECT_FALSE(fits<tyr::ProbabilisticTag>(oneof));
+    EXPECT_TRUE(fits<tyr::GeneralTag>(oneof));
 
     const auto probabilistic = benchmark_task("probabilistic", "ippc2004-bw-nc-pc-nr");
-    EXPECT_FALSE(features_of(probabilistic).oneof);
-    EXPECT_TRUE(features_of(probabilistic).probabilistic);
-    EXPECT_FALSE(fits<planning::DeterministicTag>(probabilistic));
-    EXPECT_FALSE(fits<planning::NondeterministicTag>(probabilistic));
-    EXPECT_TRUE(fits<planning::ProbabilisticTag>(probabilistic));
-    EXPECT_TRUE(fits<planning::GeneralTag>(probabilistic));
+    EXPECT_FALSE(formalism::has_oneof(probabilistic->task()));
+    EXPECT_TRUE(formalism::is_probabilistic(probabilistic->task()));
+    EXPECT_FALSE(fits<tyr::DeterministicTag>(probabilistic));
+    EXPECT_FALSE(fits<tyr::NondeterministicTag>(probabilistic));
+    EXPECT_TRUE(fits<tyr::ProbabilisticTag>(probabilistic));
+    EXPECT_TRUE(fits<tyr::GeneralTag>(probabilistic));
 
     auto parser = formalism::Parser(task_fixture(mixed_domain));
     const auto mixed = planning::Task<LiftedTag>::create(parser.parse_task(task_fixture(mixed_problem)));
-    EXPECT_TRUE(features_of(mixed).oneof);
-    EXPECT_TRUE(features_of(mixed).probabilistic);
-    EXPECT_FALSE(fits<planning::DeterministicTag>(mixed));
-    EXPECT_FALSE(fits<planning::NondeterministicTag>(mixed));
-    EXPECT_FALSE(fits<planning::ProbabilisticTag>(mixed));
-    EXPECT_TRUE(fits<planning::GeneralTag>(mixed));
+    EXPECT_TRUE(formalism::has_oneof(mixed->task()));
+    EXPECT_TRUE(formalism::is_probabilistic(mixed->task()));
+    EXPECT_FALSE(fits<tyr::DeterministicTag>(mixed));
+    EXPECT_FALSE(fits<tyr::NondeterministicTag>(mixed));
+    EXPECT_FALSE(fits<tyr::ProbabilisticTag>(mixed));
+    EXPECT_TRUE(fits<tyr::GeneralTag>(mixed));
 
     const auto classical = benchmark_task("classical", "gripper");
-    EXPECT_FALSE(features_of(classical).oneof || features_of(classical).probabilistic || features_of(classical).temporal);
-    EXPECT_TRUE(fits<planning::DeterministicTag>(classical));
-    EXPECT_TRUE(fits<planning::NondeterministicTag>(classical));
-    EXPECT_TRUE(fits<planning::ProbabilisticTag>(classical));
-    EXPECT_TRUE(fits<planning::GeneralTag>(classical));
+    EXPECT_FALSE(formalism::has_oneof(classical->task()) || formalism::is_probabilistic(classical->task()) || formalism::is_temporal(classical->task()));
+    EXPECT_TRUE(fits<tyr::DeterministicTag>(classical));
+    EXPECT_TRUE(fits<tyr::NondeterministicTag>(classical));
+    EXPECT_TRUE(fits<tyr::ProbabilisticTag>(classical));
+    EXPECT_TRUE(fits<tyr::GeneralTag>(classical));
 }
 
 /// The planning objects of a task, and its initial node.
@@ -289,7 +286,7 @@ struct Components
     }
 
     /// Environment E over them.
-    template<planning::EnvironmentTag E>
+    template<tyr::EnvironmentTag E>
     [[nodiscard]] planning::Environment<E, Kind> environment() const
     { return planning::Environment<E, Kind>(generator, state_repository, axiom_evaluator); }
 };
@@ -302,10 +299,10 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
 {
     auto c = Components<Kind>(task);
     using StateIndex = urd::index<planning::State<Kind>>;
-    auto deterministic_environment = c.template environment<planning::DeterministicTag>();
+    auto deterministic_environment = c.template environment<tyr::DeterministicTag>();
 
     auto deterministic = std::vector<StateIndex> {};
-    const auto keep_state = [&](planning::SuccessorBuilder<planning::DeterministicTag, Kind>& successor)
+    const auto keep_state = [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
     {
         const auto& transition = std::get<planning::TransitionLabel<Kind>>(successor.label);
         EXPECT_EQ(transition.kind, planning::TransitionKind::APPLY);
@@ -365,7 +362,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     EXPECT_TRUE(deterministic.empty());
     auto visited = std::size_t { 0 };
     EXPECT_FALSE(deterministic_environment.for_each_successor(c.initial_node,
-                                                              [&](planning::SuccessorBuilder<planning::DeterministicTag, Kind>& /*successor*/)
+                                                              [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& /*successor*/)
                                                               {
                                                                   ++visited;
                                                                   return false;
@@ -374,7 +371,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
 
     // A successor's steps in order: applicable and insert need its state closed under the axioms.
     EXPECT_FALSE(deterministic_environment.for_each_successor(c.initial_node,
-                                                              [&](planning::SuccessorBuilder<planning::DeterministicTag, Kind>& successor)
+                                                              [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
                                                               {
                                                                   EXPECT_THROW(static_cast<void>(c.generator->applicable(successor)), std::logic_error);
                                                                   EXPECT_THROW(static_cast<void>(c.state_repository->insert(successor)), std::logic_error);
@@ -383,9 +380,9 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
 
     // The general environment: one distribution of one outcome, registered by the steps.
     auto general = std::vector<StateIndex> {};
-    EXPECT_TRUE(c.template environment<planning::GeneralTag>().for_each_successor(
+    EXPECT_TRUE(c.template environment<tyr::GeneralTag>().for_each_successor(
         c.initial_node,
-        [&](planning::SuccessorBuilder<planning::GeneralTag, Kind>& successor)
+        [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
         {
             c.state_repository->find(successor);
             c.axiom_evaluator->extend(successor);
@@ -409,8 +406,8 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
         }
         return states;
     };
-    EXPECT_EQ(outcome_states(planning::NondeterministicTag {}), all);
-    EXPECT_EQ(outcome_states(planning::ProbabilisticTag {}), all);
+    EXPECT_EQ(outcome_states(tyr::NondeterministicTag {}), all);
+    EXPECT_EQ(outcome_states(tyr::ProbabilisticTag {}), all);
 
     // A node whose state is interned (its key assigned, or the node built from its record) has the successors of the
     // node whose state is built: the generator and the steps unpack it. In a repository of its own, so that every step
@@ -433,9 +430,9 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
         const auto node = planning::NodeBuilderView<Kind>(&interned, d.state_repository.get());
 
         auto registered = std::vector<StateIndex> {};
-        EXPECT_TRUE(d.template environment<planning::DeterministicTag>().for_each_successor(
+        EXPECT_TRUE(d.template environment<tyr::DeterministicTag>().for_each_successor(
             node,
-            [&](planning::SuccessorBuilder<planning::DeterministicTag, Kind>& successor)
+            [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
             {
                 d.state_repository->find(successor);
                 d.axiom_evaluator->extend(successor);
@@ -444,7 +441,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
         EXPECT_EQ(registered, all);
 
         auto drawn = std::vector<StateIndex> {};
-        for (const auto& successor : d.template environment<planning::GeneralTag>().successors(node))
+        for (const auto& successor : d.template environment<tyr::GeneralTag>().successors(node))
             drawn.push_back(successor.distributions()[0].outcomes()[0].node().state().unpack().pack().index());
         EXPECT_EQ(drawn, all);
     }
@@ -473,7 +470,7 @@ std::vector<std::pair<std::size_t, double>> outcome_counts(const planning::TaskP
         for (const auto outcome : successor.outcomes())
         {
             EXPECT_FALSE(outcome.failed());
-            if constexpr (planning::ChanceEnvironment<E>)
+            if constexpr (tyr::ChanceEnvironment<E>)
                 total += outcome.probability();
             else
                 total += 1;
@@ -488,20 +485,20 @@ std::vector<std::pair<std::size_t, double>> outcome_counts(const planning::TaskP
 TEST(TyrTests, NondeterministicSuccessorsHoldAnAdversarysOutcomes)
 {
     const auto lifted = benchmark_task("nondeterministic", "ipc2008-faults");
-    const auto counts = outcome_counts<planning::NondeterministicTag, LiftedTag>(lifted);
+    const auto counts = outcome_counts<tyr::NondeterministicTag, LiftedTag>(lifted);
     ASSERT_FALSE(counts.empty());
     EXPECT_GT(counts.back().first, 1);
     const auto execution_context = ygg::ExecutionContext::create(1);
     const auto ground = lifted->instantiate_ground_task(*execution_context).task;
     ASSERT_TRUE(ground);
-    EXPECT_EQ((outcome_counts<planning::NondeterministicTag, GroundTag>(ground)), counts);
+    EXPECT_EQ((outcome_counts<tyr::NondeterministicTag, GroundTag>(ground)), counts);
 }
 
 /// A probabilistic effect gives chance several outcomes whose probabilities sum to 1, alike ground and lifted.
 TEST(TyrTests, ProbabilisticSuccessorsHoldChancesOutcomes)
 {
     const auto lifted = benchmark_task("probabilistic", "ippc2004-bw-nc-pc-nr");
-    const auto counts = outcome_counts<planning::ProbabilisticTag, LiftedTag>(lifted);
+    const auto counts = outcome_counts<tyr::ProbabilisticTag, LiftedTag>(lifted);
     ASSERT_FALSE(counts.empty());
     EXPECT_GT(counts.back().first, 1);
     for (const auto& [size, total] : counts)
@@ -509,7 +506,7 @@ TEST(TyrTests, ProbabilisticSuccessorsHoldChancesOutcomes)
     const auto execution_context = ygg::ExecutionContext::create(1);
     const auto ground = lifted->instantiate_ground_task(*execution_context).task;
     ASSERT_TRUE(ground);
-    EXPECT_EQ((outcome_counts<planning::ProbabilisticTag, GroundTag>(ground)).size(), counts.size());
+    EXPECT_EQ((outcome_counts<tyr::ProbabilisticTag, GroundTag>(ground)).size(), counts.size());
 }
 
 /// An environment whose shape a task's choices do not have is not made: the deterministic one for a oneof, chance alone
@@ -517,11 +514,11 @@ TEST(TyrTests, ProbabilisticSuccessorsHoldChancesOutcomes)
 TEST(TyrTests, EnvironmentsRejectOutcomesTheyDoNotModel)
 {
     auto oneof = Components<LiftedTag>(benchmark_task("nondeterministic", "ipc2008-faults"));
-    EXPECT_THROW(static_cast<void>(oneof.environment<planning::DeterministicTag>()), std::invalid_argument);
-    EXPECT_THROW(static_cast<void>(oneof.environment<planning::ProbabilisticTag>()), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(oneof.environment<tyr::DeterministicTag>()), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(oneof.environment<tyr::ProbabilisticTag>()), std::invalid_argument);
 
     auto probabilistic = Components<LiftedTag>(benchmark_task("probabilistic", "ippc2004-bw-nc-pc-nr"));
-    EXPECT_THROW(static_cast<void>(probabilistic.environment<planning::NondeterministicTag>()), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(probabilistic.environment<tyr::NondeterministicTag>()), std::invalid_argument);
 }
 
 }

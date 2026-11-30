@@ -25,7 +25,7 @@ void snapshot_state_repository_statistics(const StateRepository<Kind>& repositor
 
 inline void snapshot_task_repository_statistics(const formalism::Repository& repository, Statistics& statistics)
 {
-    statistics.set_action_bindings_memory_usage(repository.memory_usage<ygg::Row<formalism::Action<LiftedTag>>>());
+    statistics.set_action_bindings_memory_usage(repository.memory_usage<ygg::Row<formalism::ActionVariant<LiftedTag>>>());
     statistics.set_predicate_bindings_memory_usage(repository.memory_usage<ygg::Row<formalism::Predicate<formalism::StaticTag>>>()
                                                    + repository.memory_usage<ygg::Row<formalism::Predicate<formalism::FluentTag>>>()
                                                    + repository.memory_usage<ygg::Row<formalism::Predicate<formalism::DerivedTag>>>());

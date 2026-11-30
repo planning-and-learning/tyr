@@ -41,7 +41,7 @@ void bind_lifted_programs(nb::module_& m)
             "conditional_effect_to_predicate_mapping",
             [](const ApplicableProgram& self)
             {
-                using Key = std::pair<const formalism::ActionView<LiftedTag>*, const formalism::ConditionalEffectView<LiftedTag>*>;
+                using Key = std::pair<const formalism::ActionVariantView<LiftedTag>*, const formalism::ConditionalEffectView<LiftedTag>*>;
                 using Entry = std::pair<Key, const formalism::PredicateView<formalism::DerivedTag>*>;
                 auto result = urd::Store<urd::sequence<Entry>> {};
                 for (const auto& [key, predicate] : self.conditional_effect_to_predicate_mapping())
@@ -53,7 +53,7 @@ void bind_lifted_programs(nb::module_& m)
             "predicate_to_action_mapping",
             [](const ApplicableProgram& self)
             {
-                using Entry = std::pair<const formalism::PredicateView<formalism::DerivedTag>*, const formalism::ActionView<LiftedTag>*>;
+                using Entry = std::pair<const formalism::PredicateView<formalism::DerivedTag>*, const formalism::ActionVariantView<LiftedTag>*>;
                 auto result = urd::Store<urd::sequence<Entry>> {};
                 for (const auto& [predicate, action] : self.predicate_to_action_mapping())
                     result.emplace_back(&predicate, &action);
@@ -69,7 +69,7 @@ void bind_lifted_programs(nb::module_& m)
             "conditional_effect_to_predicate_mapping",
             [](const GroundTaskProgram& self)
             {
-                using Key = std::pair<const formalism::ActionView<LiftedTag>*, const formalism::ConditionalEffectView<LiftedTag>*>;
+                using Key = std::pair<const formalism::ActionVariantView<LiftedTag>*, const formalism::ConditionalEffectView<LiftedTag>*>;
                 using Entry = std::pair<Key, const formalism::PredicateView<formalism::DerivedTag>*>;
                 auto result = urd::Store<urd::sequence<Entry>> {};
                 for (const auto& [key, predicate] : self.conditional_effect_to_predicate_mapping())
@@ -81,7 +81,7 @@ void bind_lifted_programs(nb::module_& m)
             "predicate_to_action_mapping",
             [](const GroundTaskProgram& self)
             {
-                using Entry = std::pair<const formalism::PredicateView<formalism::DerivedTag>*, const formalism::ActionView<LiftedTag>*>;
+                using Entry = std::pair<const formalism::PredicateView<formalism::DerivedTag>*, const formalism::ActionVariantView<LiftedTag>*>;
                 auto result = urd::Store<urd::sequence<Entry>> {};
                 for (const auto& [predicate, action] : self.predicate_to_action_mapping())
                     result.emplace_back(&predicate, &action);

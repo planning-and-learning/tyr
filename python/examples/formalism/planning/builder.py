@@ -73,13 +73,13 @@ def action(
     scope: Sequence[tyr.VariableBuilder],
     precondition: Sequence[Literal],
     effect: Sequence[Literal],
-) -> tyr.ActionLiftedBuilder:
+) -> tyr.ActionVariantLiftedBuilder:
     """The action name over the scope's variables, its effect (fluent literals) applied unconditionally."""
     unconditional = tyr.ConditionalEffectLiftedBuilder(
         condition=condition([], []),
         effect=tyr.ConjunctiveEffectLiftedBuilder(literals=list(effect)),
     )
-    return tyr.ActionLiftedBuilder(
+    return tyr.ActionVariantLiftedBuilder(
         name=name,
         original_name=name,
         original_arity=len(scope),
@@ -118,7 +118,7 @@ def domain_(
     static_predicates: Sequence[tyr.PredicateStaticBuilder],
     fluent_predicates: Sequence[tyr.PredicateFluentBuilder],
     constants: Sequence[tyr.ObjectBuilder],
-    actions: Sequence[tyr.ActionLiftedBuilder],
+    actions: Sequence[tyr.ActionVariantLiftedBuilder],
 ) -> tyr.DomainBuilder:
     """The domain name with its parts."""
     return tyr.DomainBuilder(

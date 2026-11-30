@@ -20,9 +20,9 @@ namespace urd
 /// reaching it is invalid). No probability: the environment lists outcomes without one. Stored in the state repository, each once; its
 /// node there too (its index).
 template<::tyr::TaskKind Kind>
-struct data<::tyr::planning::OutcomeNode<::tyr::planning::NondeterministicTag, Kind>>
+struct data<::tyr::planning::OutcomeNode<::tyr::NondeterministicTag, Kind>>
 {
-    urd::key<::tyr::planning::OutcomeNode<::tyr::planning::NondeterministicTag, Kind>> index;
+    urd::key<::tyr::planning::OutcomeNode<::tyr::NondeterministicTag, Kind>> index;
     urd::index<::tyr::planning::Node<Kind>> node;
     bool failed = false;
     /// What reaching it earns (PPDDL): the change of the task's (reward) from the state it follows (0 without one).
@@ -43,7 +43,7 @@ struct data<::tyr::planning::OutcomeNode<::tyr::planning::NondeterministicTag, K
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::planning::OutcomeNode<::tyr::planning::NondeterministicTag, Kind>> key() const noexcept { return index; }
+    [[nodiscard]] urd::key<::tyr::planning::OutcomeNode<::tyr::NondeterministicTag, Kind>> key() const noexcept { return index; }
 };
 }
 

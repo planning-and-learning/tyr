@@ -52,9 +52,9 @@ def register_tables(module: ModuleType, dictionaries: Dictionaries) -> None:
     """The fixture's tables, as initial_successor_tables.hpp registers them."""
     dictionaries.register_table(module.general.SuccessorBuilderView, "successors", "S")
     dictionaries.register_table(module.TransitionBuilderView, "labels", "L")
-    dictionaries.register_table(formalism.RowActionLifted, "bindings", "B")
+    dictionaries.register_table(formalism.RowActionVariantLifted, "bindings", "B")
     dictionaries.register_table(module.RowActionLiftedBuilderView, "built_bindings", "b")
-    dictionaries.register_table(formalism.ActionLifted, "actions", "A", fields=["name"])
+    dictionaries.register_table(formalism.ActionVariantLifted, "actions", "A", fields=["name"])
     dictionaries.register_table(formalism.Object, "objects", "o", fields=["name"])
     dictionaries.register_table(module.general.DistributionBuilderView, "distributions", "D")
     dictionaries.register_table(module.general.OutcomeNodeBuilderView, "outcomes", "O")

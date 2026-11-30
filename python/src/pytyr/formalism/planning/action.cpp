@@ -22,7 +22,7 @@ namespace tyr::formalism
 
 void bind_action(nb::module_& m, RepositoryBinding& repository)
 {
-    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_list<Action<LiftedTag>, Action<GroundTag>>>>(
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_list<ActionVariant<LiftedTag>, ActionVariant<GroundTag>>>>(
         [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
         {
             urd::python::bind_record<K, Repository>(m);

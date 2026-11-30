@@ -9,7 +9,8 @@
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/function_builder.hpp"
 #include "tyr/formalism/object_builder.hpp"
-#include "tyr/formalism/planning/action_builder.hpp"
+#include "tyr/formalism/planning/action_variant_builder.hpp"
+#include "tyr/formalism/planning/durative_action_builder.hpp"
 #include "tyr/formalism/planning/axiom_builder.hpp"
 #include "tyr/formalism/planning/domain_data.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
@@ -38,7 +39,15 @@ struct builder<::tyr::formalism::Domain, C>
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>>, C> fluent_functions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::AuxiliaryTag>>>, C> auxiliary_functions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Object>>, C> constants;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag>>>, C> actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>, C> actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>>, C> deterministic_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::NondeterministicTag>>>, C> nondeterministic_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>>, C> probabilistic_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::GeneralTag>>>, C> general_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::DeterministicTag>>>, C> deterministic_durative_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>>>, C> nondeterministic_durative_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>>, C> probabilistic_durative_actions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>>>, C> general_durative_actions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, C> axioms;
     urd::built_t<urd::flat_vector<::tyr::formalism::Constraint>, C> constraints;
 
@@ -54,6 +63,14 @@ struct builder<::tyr::formalism::Domain, C>
                            urd::field<"auxiliary_functions", &builder::auxiliary_functions>,
                            urd::field<"constants", &builder::constants>,
                            urd::field<"actions", &builder::actions>,
+                           urd::field<"deterministic_actions", &builder::deterministic_actions>,
+                           urd::field<"nondeterministic_actions", &builder::nondeterministic_actions>,
+                           urd::field<"probabilistic_actions", &builder::probabilistic_actions>,
+                           urd::field<"general_actions", &builder::general_actions>,
+                           urd::field<"deterministic_durative_actions", &builder::deterministic_durative_actions>,
+                           urd::field<"nondeterministic_durative_actions", &builder::nondeterministic_durative_actions>,
+                           urd::field<"probabilistic_durative_actions", &builder::probabilistic_durative_actions>,
+                           urd::field<"general_durative_actions", &builder::general_durative_actions>,
                            urd::field<"axioms", &builder::axioms>,
                            urd::field<"constraints", &builder::constraints>> {};
     }

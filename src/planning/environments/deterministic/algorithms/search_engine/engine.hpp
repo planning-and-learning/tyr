@@ -90,8 +90,7 @@ bool register_successor_state(SuccessorGenerator<Kind>& successor_generator,
     else if (repository.find(state, repository.builders()).has_value())
         return true;
     axiom_evaluator.extend(state, repository);
-    if ((successor_generator.features().temporal || successor_generator.features().constraints)
-        && !successor_generator.applicable(StateBuilderView<Kind>(&state, &repository)))
+    if (!successor_generator.applicable(StateBuilderView<Kind>(&state, &repository)))
         return false;
     if (hint.has_value())
         repository.insert(state, repository.builders(), *hint);
@@ -510,8 +509,14 @@ private:
     ygg::float_t evaluate_successor_metric(const StateRepository<Kind>& repository,
                                            const urd::builder<State<Kind>, StateRepository<Kind>>& state,
                                            const Accumulators& accumulators)
-    // A search's task has a number for its metric (require_search_metric).
-    { return planning::evaluate_successor_metric(repository, state, accumulators).value; }
+    {
+        // A search orders nodes by one number each: a metric that depends on durations not fixed yet has none.
+        const auto metric = planning::evaluate_successor_metric(repository, state, accumulators);
+        if (!metric.fixed)
+            throw std::domain_error("find_solution(...): a node's metric depends on durations not fixed yet, which a search that keeps one number "
+                                    "per state does not order nodes by (a node's metric_expression and a plan's schedule give it).");
+        return metric.value;
+    }
 
     void solve(WorkerData& worker, const NodeBuilderView<Kind>& node)
     {

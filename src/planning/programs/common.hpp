@@ -18,18 +18,18 @@
 
 namespace tyr::planning
 {
-extern urd::flat_string create_applicability_name(formalism::ActionView<LiftedTag> action);
+extern urd::flat_string create_applicability_name(formalism::ActionVariantView<LiftedTag> action);
 
-extern urd::flat_string create_triggered_name(formalism::ActionView<LiftedTag> action, formalism::ConditionalEffectView<LiftedTag> cond_eff);
+extern urd::flat_string create_triggered_name(formalism::ActionVariantView<LiftedTag> action, formalism::ConditionalEffectView<LiftedTag> cond_eff);
 
 extern urd::flat_string create_applicability_name(formalism::AxiomView<LiftedTag> axiom);
 
 /// The derived predicate that holds where the action (the axiom) is applicable, and its atom over the action's (the
 /// axiom's) parameters, interned into the context's repository.
 std::pair<formalism::PredicateView<formalism::DerivedTag>, bool>
-create_applicability_predicate(formalism::ActionView<LiftedTag> action, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context);
+create_applicability_predicate(formalism::ActionVariantView<LiftedTag> action, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context);
 std::pair<formalism::AtomView<LiftedTag, formalism::DerivedTag>, bool>
-create_applicability_atom(formalism::ActionView<LiftedTag> action, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context);
+create_applicability_atom(formalism::ActionVariantView<LiftedTag> action, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context);
 std::pair<formalism::PredicateView<formalism::DerivedTag>, bool>
 create_applicability_predicate(formalism::AxiomView<LiftedTag> axiom, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context);
 std::pair<formalism::AtomView<LiftedTag, formalism::DerivedTag>, bool>

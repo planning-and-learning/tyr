@@ -3,10 +3,10 @@
 
 #include "tyr/planning/heuristics/rpg_add.hpp"
 
-#include "../task_features.hpp"
 #include "ground/rpg.hpp"
 #include "lifted/rpg.hpp"
 #include "rpg.hpp"
+#include "tyr/planning/handles.hpp"
 #include "tyr/datalog/policies/annotation.hpp"
 #include "tyr/datalog/policies/cost.hpp"
 #include "tyr/datalog/policies/termination.hpp"
@@ -28,7 +28,7 @@ struct AddRPGHeuristic<Kind, V>::Impl :
 
 template<TaskKind Kind, typename V>
 AddRPGHeuristic<Kind, V>::AddRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode) :
-    m_impl(std::make_unique<Impl>(non_temporal(std::move(task), "AddRPGHeuristic"), std::move(execution_context), cost_mode))
+    m_impl(std::make_unique<Impl>(handled<AddRPGHeuristic>(std::move(task)), std::move(execution_context), cost_mode))
 {
 }
 

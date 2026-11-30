@@ -77,7 +77,7 @@ void bind_deterministic_environment(nb::module_& m)
             [](E& self,
                const NodeForm<Kind>& node,
                const nb::typed<nb::callable, std::optional<bool>(S&)>& visit,
-               std::optional<formalism::ActionView<LiftedTag>> action,
+               std::optional<formalism::ActionVariantView<LiftedTag>> action,
                const std::optional<nb::typed<nb::callable, bool(ActionBindingView<Kind>)>>& accept,
                const std::optional<nb::typed<nb::callable, std::vector<std::size_t>(std::vector<TransitionLabel<Kind>>)>>& arrange,
                const std::optional<nb::typed<nb::callable, bool()>>& stop)

@@ -14,22 +14,26 @@
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 
 namespace urd
 {
 
 /// The builder of Outcome: its record's members, each in its built form (urd::built_t).
-template<::tyr::TaskKind T, typename C>
-struct builder<::tyr::formalism::Outcome<T>, C>
+template<::tyr::TaskKind T, ::tyr::NatureEnvironment E, typename C>
+struct builder<::tyr::formalism::Outcome<T, E>, C>
 {
-    urd::key<::tyr::formalism::Outcome<T>> index;
+    urd::key<::tyr::formalism::Outcome<T, E>> index;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>>, C> effects;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ChoiceEffect<T>>>, C> choices;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Choice<T, E>>, C> choices;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"effects", &builder::effects>, urd::field<"choices", &builder::choices>> {}; }
+    static constexpr auto fields() noexcept
+    {
+        return urd::Fields<urd::field<"effects", &builder::effects>,
+                           urd::field<"choices", &builder::choices>> {};
+    }
 };
-
 }  // namespace urd
 
 #endif

@@ -21,11 +21,11 @@ template<::tyr::TaskKind Kind>
 struct data<::tyr::planning::Distribution<Kind>>
 {
     urd::key<::tyr::planning::Distribution<Kind>> index;
-    urd::flat_vector<urd::index<::tyr::planning::OutcomeNode<::tyr::planning::GeneralTag, Kind>>> outcomes;
+    urd::flat_vector<urd::index<::tyr::planning::OutcomeNode<::tyr::GeneralTag, Kind>>> outcomes;
 
     data() = default;
 
-    explicit data(urd::flat_vector<urd::index<::tyr::planning::OutcomeNode<::tyr::planning::GeneralTag, Kind>>> outcomes_) :
+    explicit data(urd::flat_vector<urd::index<::tyr::planning::OutcomeNode<::tyr::GeneralTag, Kind>>> outcomes_) :
         index(),
         outcomes(std::move(outcomes_))
     {

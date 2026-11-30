@@ -151,7 +151,7 @@ try
                 for (const auto binding : bindings)
                 {
                     auto& labeled = successors.emplace_back();
-                    urd::store(labeled.label, tyr::benchmarks::transition_of(*repository, binding));
+                    labeled.label = tyr::benchmarks::transition_of(*repository, binding);
                     urd::builder_of(labeled.node, repository->builders()) =
                         tyr::benchmarks::registered_successor(*generator, node, binding, *repository, *evaluator);
                 }

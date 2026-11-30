@@ -74,7 +74,7 @@ void list_except_rules(ProgramView<T> element, urd::builder<Program<T>, Reposito
     const auto list_all = [&](const auto elements, auto& destination)
     {
         for (const auto e : elements)
-            urd::append(destination, e);
+            destination.push_back(e);
     };
 
     list_all(element.template predicates<StaticTag>(), result.static_predicates);
@@ -90,7 +90,7 @@ void list_except_rules(ProgramView<T> element, urd::builder<Program<T>, Reposito
     list_all(element.template fterm_values<FluentTag>(), result.fluent_fterm_values);
 
     if (const auto goal = element.goal())
-        urd::store(result.goal, *goal);
+        result.goal = *goal;
 }
 
 }
