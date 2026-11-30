@@ -67,6 +67,9 @@ void bind_transition(nb::module_& m)
     // The durations a state still reads, and the values and constraints over them: expressions in a pool of nodes (a
     // number, a duration variable, or an operation on two earlier nodes); a solver checks a state whose constraints are
     // not all decided (SuccessorGenerator.applicable). The timed effects an open action enabled at its start.
+    auto duration = nb::class_<DurationVariable>(m, "DurationVariable");
+    urd::python::bind_fields(duration);
+
     auto symbolic_number = nb::class_<SymbolicNumber>(m, "SymbolicNumber");
     urd::python::bind_fields(symbolic_number);
     auto symbolic_duration = nb::class_<SymbolicDuration>(m, "SymbolicDuration");

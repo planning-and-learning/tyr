@@ -248,7 +248,7 @@ def test_projected_binding_collects_only_selected_output_fields(fields: list[str
     task = parser.parse_task(str(TASKS / "bindings/binding-1.pddl"), ParserOptions())
     (action,) = parser.domain().domain().actions()
     (item,) = task.task().objects()
-    binding = task.repository().insert(formalism.RowActionLiftedData(action.index(), [item.index().value]))[0]
+    binding = task.repository().insert(formalism.RowActionVariantLiftedData(action.index(), [item.index().value]))[0]
     calls: list[formalism.RowActionVariantLifted] = []
     payload: dict[str, object] = {
         "scalars": [None, True, False, -(2**63), 2**63 - 1, 2**64 - 1, 1.25],

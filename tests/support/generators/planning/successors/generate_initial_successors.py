@@ -53,7 +53,7 @@ def register_tables(module: ModuleType, dictionaries: Dictionaries) -> None:
     dictionaries.register_table(module.general.SuccessorBuilderView, "successors", "S")
     dictionaries.register_table(module.TransitionBuilderView, "labels", "L")
     dictionaries.register_table(formalism.RowActionVariantLifted, "bindings", "B")
-    dictionaries.register_table(module.RowActionLiftedBuilderView, "built_bindings", "b")
+    dictionaries.register_table(module.RowActionVariantLiftedBuilderView, "built_bindings", "b")
     dictionaries.register_table(formalism.ActionVariantLifted, "actions", "A", fields=["name"])
     dictionaries.register_table(formalism.Object, "objects", "o", fields=["name"])
     dictionaries.register_table(module.general.DistributionBuilderView, "distributions", "D")

@@ -30,7 +30,7 @@ from pytyr._pytyr.planning.ground import (
     OwnedNodeBuilderView as OwnedNodeBuilderView,
     OwnedNodeRecordView as OwnedNodeRecordView,
     PruningStrategy as PruningStrategy,
-    RowActionLiftedBuilderView as RowActionLiftedBuilderView,
+    RowActionVariantLiftedBuilderView as RowActionVariantLiftedBuilderView,
     RPGProgram as RPGProgram,
     SharedNodeBuilderView as SharedNodeBuilderView,
     SharedStateBuilderView as SharedStateBuilderView,
