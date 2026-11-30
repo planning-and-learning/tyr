@@ -14,6 +14,7 @@
 #include "tyr/planning/states/storages/numeric_storage_view.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/states/timeline_view.hpp"
+#include "tyr/planning/successors/undecided.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -75,10 +76,21 @@ public:
         return std::ranges::any_of(values, [&](const SymbolicValue& value) { return value.fterm == fterm; });
     }
 
-    /// The scope symbolic evaluation goes through (none: every value is a number).
+    /// The scope symbolic evaluation goes through (none: every value is a number), and what it does with a comparison its
+    /// numbers do not decide.
     [[nodiscard]] SymbolicScope* symbolic() const noexcept { return m_symbolic; }
 
-    void set_symbolic(SymbolicScope* scope) noexcept { m_symbolic = scope; }
+    [[nodiscard]] const Undecided& undecided() const noexcept { return m_undecided; }
+
+    /// This context evaluating through `scope`, deciding what its numbers do not as `undecided` says.
+    [[nodiscard]] StateContext with_symbolic(SymbolicScope& scope, Undecided undecided) const
+    {
+        auto result = *this;
+        result.m_symbolic = &scope;
+        result.m_undecided = undecided;
+        return result;
+    }
+
 
 private:
     StateContext(const Task<Kind>& task,
@@ -95,7 +107,8 @@ private:
         m_timeline(timeline),
         m_monitors(monitors),
         m_accumulators(accumulators),
-        m_symbolic(nullptr)
+        m_symbolic(nullptr),
+        m_undecided(Commit {})
     {
     }
 
@@ -107,6 +120,7 @@ private:
     MonitorsBuilderView m_monitors;
     Accumulators m_accumulators;
     SymbolicScope* m_symbolic;
+    Undecided m_undecided;
 };
 
 }

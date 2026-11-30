@@ -29,8 +29,8 @@ template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism:
 template ygg::float_t evaluate(formalism::Duration element, const StateContext<LiftedTag>& context);
 template ygg::float_t evaluate(formalism::Duration element, const StateContext<GroundTag>& context);
 
-template SymbolicTerm evaluate<SymbolicTerm>(formalism::FunctionExpressionView<GroundTag> element, const StateContext<LiftedTag>& context);
-template SymbolicTerm evaluate<SymbolicTerm>(formalism::FunctionExpressionView<GroundTag> element, const StateContext<GroundTag>& context);
+template SymbolicNodePosition evaluate<SymbolicNodePosition>(formalism::FunctionExpressionView<GroundTag> element, const StateContext<LiftedTag>& context);
+template SymbolicNodePosition evaluate<SymbolicNodePosition>(formalism::FunctionExpressionView<GroundTag> element, const StateContext<GroundTag>& context);
 
 template ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<LiftedTag>& context);
 template ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<GroundTag>& context);

@@ -19,7 +19,7 @@ namespace tyr::planning
 {
 
 /// The case of a transition: which side each condition over a value that depends on a duration not fixed yet takes
-/// (SymbolicMode::SPLIT). The k-th condition the transition decides takes the case's k-th side (1: it holds; none past
+/// (Split). The k-th condition the transition decides takes the case's k-th side (1: it holds; none past
 /// its sides: it does not hold); one equal to a condition decided before in the transition (the same comparison of the
 /// same expressions) the side that one took. A transition's cases form a tree of its decisions: the environments generate
 /// each leaf as a successor of its own, its sides (up to its last that holds) in its label (Transition::branch).

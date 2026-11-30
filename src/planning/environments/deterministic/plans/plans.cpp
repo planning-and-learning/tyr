@@ -163,9 +163,8 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     auto context = StateContext<Kind>(*states.task(), last);
     const auto& parts = urd::record(context.timeline());
     auto scope = SymbolicScope();
-    scope.begin(parts, SymbolicMode::COMMIT);
-    context.set_symbolic(&scope);
-    if (!is_dynamically_applicable(states.task()->task().goal(), context))
+    scope.begin(parts);
+    if (!is_dynamically_applicable(states.task()->task().goal(), context.with_symbolic(scope, Commit {})))
         throw std::invalid_argument("schedule_plan: the plan does not reach the goal.");
     auto with_goal = urd::clone(parts);
     scope.write_into(with_goal);
@@ -176,20 +175,23 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     const auto goal = urd::resolve(node_of(plan.labeled_succ_nodes.size()), std::as_const(states));
     const auto accumulators = goal.accumulators();
     auto expressions = SymbolicScope();
-    expressions.begin(parts, SymbolicMode::ASSUME);
+    expressions.begin(parts);
     const auto metric =
-        goal.metric_fixed() ? SymbolicTerm { true, goal.metric(), SymbolicNodePosition() } : symbolic_metric(StateContext<Kind>(*states.task(), last, accumulators), expressions);
-    auto total_context = StateContext<Kind>(*states.task(), last, accumulators);
-    total_context.set_symbolic(&expressions);
-    const auto total = symbolic_total_cost(total_context, expressions);
+        goal.metric_fixed() ? expressions.number(goal.metric()) : symbolic_metric(StateContext<Kind>(*states.task(), last, accumulators), expressions);
+    const auto total = symbolic_total_cost(StateContext<Kind>(*states.task(), last, accumulators), expressions);
     auto with_expressions = urd::clone(parts);
     expressions.write_into(with_expressions);
-    const auto node_of_term = [&](SymbolicTerm term)
-    { return term.constant ? recorder.constant(term.value) : recorder.import_expression(with_expressions, term.node); };
-    const auto metric_node = node_of_term(metric);
-    const auto total_node = node_of_term(total);
+    // A node of the expressions as a node of the recording: a number as its own, an expression imported.
+    const auto recorded = [&](SymbolicNodePosition node)
+    {
+        if (const auto value = expressions.number_of(node); value.has_value())
+            return recorder.constant(*value);
+        return recorder.import_expression(with_expressions, node);
+    };
+    const auto metric_node = recorded(metric);
+    const auto total_node = recorded(total);
     auto objective = std::optional<ScheduleRecorder::Objective> {};
-    if (!metric.constant)
+    if (!expressions.number_of(metric).has_value())
         objective = ScheduleRecorder::Objective { metric_node, states.task()->task().direction() != formalism::OptimizationDirection::Maximize };
 
     const auto schedule = recorder.solve(generator.solver(), objective);

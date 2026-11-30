@@ -79,31 +79,6 @@ struct TemporalBound
 /// No bound.
 inline constexpr TemporalBound temporal_unbounded = TemporalBound { temporal_infinity, false };
 
-/// The variable a derived condition reads: every one (derived atoms follow from any fluent).
-inline constexpr std::uint32_t every_variable = std::numeric_limits<std::uint32_t>::max();
-
-/// What a happening reads and writes: FDR variables and fluent function terms. Over-all variables (a start's) become
-/// protected until the action ends. Pooled: clear() keeps the buffers.
-struct Happening
-{
-    urd::Store<urd::sequence<std::uint32_t>> reads;
-    urd::Store<urd::sequence<std::uint32_t>> numeric_reads;
-    urd::Store<urd::sequence<std::uint32_t>> over_all;
-    urd::Store<urd::sequence<std::uint32_t>> numeric_over_all;
-    urd::Store<urd::sequence<std::uint32_t>> writes;
-    urd::Store<urd::sequence<std::uint32_t>> numeric_writes;
-
-    void clear()
-    {
-        reads.clear();
-        numeric_reads.clear();
-        over_all.clear();
-        numeric_over_all.clear();
-        writes.clear();
-        numeric_writes.clear();
-    }
-};
-
 /// A timepoint of the frontier and what it is the frontier of: an FDR variable, a fluent function term (by index), or a
 /// monitor window's anchor (by its number).
 struct FrontierEntry

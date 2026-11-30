@@ -114,7 +114,11 @@ SymbolicNodePosition ScheduleRecorder::constant(ygg::float_t value)
     return SymbolicNodePosition(static_cast<SymbolicNodePosition::value_type>(m_parts.nodes.size() - 1));
 }
 
-ygg::float_t ScheduleRecorder::value_at(const Schedule& schedule, SymbolicNodePosition node) const { return value_in(m_parts.nodes, node, schedule.variables); }
+ygg::float_t ScheduleRecorder::value_at(const Schedule& schedule, SymbolicNodePosition node) const
+{
+    // At a schedule every duration has its value.
+    return *fold(m_parts.nodes, node, NumberAlgebra { [&](DurationPosition position) { return std::optional(schedule.variables[position.value]); } });
+}
 
 ScheduleRecorder::Schedule ScheduleRecorder::solve(Z3Solver& solver, std::optional<Objective> objective) const
 {

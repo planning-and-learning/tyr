@@ -88,6 +88,7 @@ add_library(
     planning/states/state_delta.cpp
     planning/states/state_repository.cpp
     planning/states/state_symbol_repository.cpp
+    planning/states/symbolic_expression.cpp
 
     planning/axioms/ground/axiom_evaluator.cpp
     planning/successors/ground/match_tree.cpp

@@ -101,8 +101,8 @@ void process_effects(Effects effects,
                 {
                     // A value that depends on a duration not fixed yet is an expression (the successor's temporal part's;
                     // its numeric storage has none).
-                    const auto operand = evaluate<SymbolicTerm>(numeric_effect.fexpr(), state_context);
-                    const auto current = scope->current(fterm, value_so_far(successor_state_builder, state_context, fterm));
+                    const auto operand = evaluate<SymbolicNodePosition>(numeric_effect.fexpr(), state_context);
+                    const auto current = scope->value(fterm, value_so_far(successor_state_builder, state_context, fterm));
                     successor_state_builder.set(
                         fterm,
                         scope->write(fterm, scope->apply(numeric_effect.operation(), current, operand)));
@@ -123,9 +123,7 @@ void process_effects(Effects effects,
             {
                 // Only total-cost an effect increases (PDDL: total-time is the plan's duration).
                 if (auto* scope = state_context.symbolic(); scope != nullptr)
-                    scope->accumulate(total_cost->operation(),
-                                      state_context.accumulators().total_cost,
-                                      evaluate<SymbolicTerm>(total_cost->fexpr(), state_context));
+                    scope->increase_total_cost(state_context.accumulators().total_cost, evaluate<SymbolicNodePosition>(total_cost->fexpr(), state_context));
                 else
                     state_context.accumulators().total_cost = evaluate(total_cost.value(), state_context);
             }
@@ -162,9 +160,9 @@ void apply_lifted_effect(formalism::ConditionalEffectView<LiftedTag> cond_effect
         {
             // A value that depends on a duration not fixed yet is an expression (the successor's temporal part's; its
             // numeric storage has none).
-            const auto operand = evaluate<SymbolicTerm>(ground(numeric_effect.fexpr(), grounder_context), state_context);
+            const auto operand = evaluate<SymbolicNodePosition>(ground(numeric_effect.fexpr(), grounder_context), state_context);
             const auto fterm = ground(numeric_effect.fterm(), grounder_context).first.index();
-            const auto current = scope->current(fterm, value_so_far(successor_state_builder, state_context, fterm));
+            const auto current = scope->value(fterm, value_so_far(successor_state_builder, state_context, fterm));
             successor_state_builder.set(fterm,
                                         scope->write(fterm, scope->apply(numeric_effect.operation(), current, operand)));
             tmp_numeric_writes.push_back(fterm);
@@ -186,8 +184,8 @@ void apply_lifted_effect(formalism::ConditionalEffectView<LiftedTag> cond_effect
         // Only total-cost an effect increases (PDDL: total-time is the plan's duration).
         if (auto* scope = state_context.symbolic(); scope != nullptr)
         {
-            const auto operand = evaluate<SymbolicTerm>(ground(total_cost->fexpr(), grounder_context), state_context);
-            scope->accumulate(total_cost->operation(), state_context.accumulators().total_cost, operand);
+            const auto operand = evaluate<SymbolicNodePosition>(ground(total_cost->fexpr(), grounder_context), state_context);
+            scope->increase_total_cost(state_context.accumulators().total_cost, operand);
         }
         else
             state_context.accumulators().total_cost = evaluate(total_cost.value(), applicability_context);

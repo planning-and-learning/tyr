@@ -100,7 +100,7 @@ template<TaskKind Kind>
 ygg::float_t evaluate(formalism::PreferenceView element, const StateContext<Kind>& context);
 
 /// The value of an expression in a state as Value: a number (ygg::float_t; ?duration none, NaN), or, through the
-/// context's symbolic scope (which it must have), a SymbolicTerm: ?duration and the values that depend on durations not
+/// context's symbolic scope (which it must have), a node of its pool (a number node where it reads no duration): ?duration and the values that depend on durations not
 /// fixed yet, a number where it reads none.
 template<typename Value = ygg::float_t, TaskKind Kind>
 Value evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<Kind>& context);
@@ -290,25 +290,25 @@ struct NumericEvaluation
 };
 
 /// An expression's value in a state where values may depend on durations not fixed yet (its scope: context.symbolic()):
-/// a number, or the node of the scope's pool it is. ?duration, fluent terms and total-cost read through the scope.
+/// the node of the scope's pool it is (a number node where it reads no duration). ?duration, fluent terms and total-cost read through the scope.
 template<TaskKind Kind>
 struct SymbolicEvaluation
 {
-    using Value = SymbolicTerm;
+    using Value = SymbolicNodePosition;
 
     const StateContext<Kind>* context;
 
-    Value number(ygg::float_t value) const { return SymbolicTerm { true, value, SymbolicNodePosition() }; }
+    Value number(ygg::float_t value) const { return context->symbolic()->number(value); }
 
     Value operation(formalism::ArithmeticOperatorKind operation, const Value& left, const Value& right) const
-    { return context->symbolic()->arithmetic(operation, left, right); }
+    { return context->symbolic()->apply(operation, left, right); }
 
     template<typename Leaf>
     Value leaf(const Leaf& part) const
     {
         auto& scope = *context->symbolic();
         if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::FluentTag>>)
-            return scope.fluent(part.index(), context->numeric_storage().get(part.index()));
+            return scope.parent_value(part.index(), context->numeric_storage().get(part.index()));
         else if constexpr (std::same_as<Leaf, formalism::Duration>)
             return scope.duration();
         else if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::TotalCostTag>>)
@@ -324,7 +324,7 @@ struct SymbolicEvaluation
 template<typename Value, TaskKind Kind>
 Value evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<Kind>& context)
 {
-    if constexpr (std::same_as<Value, SymbolicTerm>)
+    if constexpr (std::same_as<Value, SymbolicNodePosition>)
     {
         auto algebra = SymbolicEvaluation<Kind> { &context };
         return formalism::fold<GroundTag>(element, algebra);
@@ -422,9 +422,9 @@ bool is_applicable(formalism::BooleanOperatorView<GroundTag> element, const Stat
 {
     if (auto* scope = context.symbolic(); scope != nullptr)
     {
-        const auto left = evaluate<SymbolicTerm>(element.left_operand(), context);
-        const auto right = evaluate<SymbolicTerm>(element.right_operand(), context);
-        return scope->holds(element.operation(), left, right);
+        const auto left = evaluate<SymbolicNodePosition>(element.left_operand(), context);
+        const auto right = evaluate<SymbolicNodePosition>(element.right_operand(), context);
+        return scope->apply(element.operation(), left, right, context.undecided());
     }
     return evaluate(std::move(element), context);
 }
@@ -459,8 +459,9 @@ bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::FluentTag>
     // Check fexpr is well-defined in context
     if (scope != nullptr)
     {
-        const auto operand = evaluate<SymbolicTerm>(element.fexpr(), context);
-        return !operand.constant || !std::isnan(operand.value);
+        const auto operand = evaluate<SymbolicNodePosition>(element.fexpr(), context);
+        const auto number = context.symbolic()->number_of(operand);
+        return !number.has_value() || !std::isnan(*number);
     }
     return !std::isnan(evaluate(element.fexpr(), context));
 }
@@ -479,8 +480,9 @@ bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::TotalCostT
     // Check fexpr is well-defined in context (an increment that depends on a duration not fixed yet is).
     if (context.symbolic() != nullptr)
     {
-        const auto operand = evaluate<SymbolicTerm>(element.fexpr(), context);
-        return !operand.constant || !std::isnan(operand.value);
+        const auto operand = evaluate<SymbolicNodePosition>(element.fexpr(), context);
+        const auto number = context.symbolic()->number_of(operand);
+        return !number.has_value() || !std::isnan(*number);
     }
     return !std::isnan(evaluate(element.fexpr(), context));
 }
@@ -668,8 +670,8 @@ extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, for
 extern template ygg::float_t evaluate(formalism::Duration element, const StateContext<LiftedTag>& context);
 extern template ygg::float_t evaluate(formalism::Duration element, const StateContext<GroundTag>& context);
 
-extern template SymbolicTerm evaluate<SymbolicTerm>(formalism::FunctionExpressionView<GroundTag> element, const StateContext<LiftedTag>& context);
-extern template SymbolicTerm evaluate<SymbolicTerm>(formalism::FunctionExpressionView<GroundTag> element, const StateContext<GroundTag>& context);
+extern template SymbolicNodePosition evaluate<SymbolicNodePosition>(formalism::FunctionExpressionView<GroundTag> element, const StateContext<LiftedTag>& context);
+extern template SymbolicNodePosition evaluate<SymbolicNodePosition>(formalism::FunctionExpressionView<GroundTag> element, const StateContext<GroundTag>& context);
 
 extern template ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<LiftedTag>& context);
 extern template ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<GroundTag>& context);

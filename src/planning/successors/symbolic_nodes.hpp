@@ -10,7 +10,6 @@
 
 #include <cstdint>
 #include <optional>
-#include <span>
 #include <stdexcept>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -43,18 +42,19 @@ inline std::optional<ygg::float_t> fixed_duration(const TimelineBuilder& parts, 
     return std::nullopt;
 }
 
-/// An expression's number where every duration it reads is fixed (`fixed(position)` its value, none where not fixed):
-/// none where one is not.
-template<typename Fixed>
+/// An expression's number where every duration it reads has a value (`duration_value(position)`: its value, none where
+/// it has none; at a schedule, every one has): none where one has none. Folded over a pool: fold(nodes, node,
+/// NumberAlgebra { lookup }).
+template<typename Duration>
 struct NumberAlgebra
 {
     using Value = std::optional<ygg::float_t>;
 
-    const Fixed* fixed;
+    Duration duration_value;
 
     Value number(ygg::float_t value) const { return value; }
 
-    Value duration(DurationPosition position) const { return (*fixed)(position); }
+    Value duration(DurationPosition position) const { return duration_value(position); }
 
     Value operation(formalism::ArithmeticOperatorKind operation, const Value& left, const Value& right) const
     {
@@ -63,29 +63,6 @@ struct NumberAlgebra
         return formalism::apply(operation, *left, *right);
     }
 };
-
-/// An expression's value where each duration has the value `durations` gives it (by position).
-struct ValueAlgebra
-{
-    using Value = ygg::float_t;
-
-    std::span<const ygg::float_t> durations;
-
-    Value number(ygg::float_t value) const { return value; }
-
-    Value duration(DurationPosition position) const { return durations[position.value]; }
-
-    Value operation(formalism::ArithmeticOperatorKind operation, Value left, Value right) const { return formalism::apply(operation, left, right); }
-};
-
-/// The number the node `node` of `nodes` is where every duration it reads is fixed (`fixed(position)`).
-template<typename Fixed>
-std::optional<ygg::float_t> number_in(const SymbolicNodes& nodes, SymbolicNodePosition node, const Fixed& fixed)
-{ return fold(nodes, node, NumberAlgebra<Fixed> { &fixed }); }
-
-/// The value of the node `node` of `nodes` where each duration has the value `durations` gives it.
-inline ygg::float_t value_in(const SymbolicNodes& nodes, SymbolicNodePosition node, std::span<const ygg::float_t> durations)
-{ return fold(nodes, node, ValueAlgebra { durations }); }
 
 }
 

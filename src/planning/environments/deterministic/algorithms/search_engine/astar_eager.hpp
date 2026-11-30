@@ -79,6 +79,8 @@ public:
     using WorkerEventHandlerPtr = astar_eager::WorkerEventHandlerPtr<Kind>;
     using ParentState = typename ParentPolicy::Type;
     static constexpr bool terminate_on_goal = ModePolicy::terminate_on_goal;
+    /// Whether it orders nodes by the metric (orders nodes by f = g + h, g the metric): what require_search_metric checks a task's metric for.
+    static constexpr bool orders_by_metric = true;
     static constexpr bool supports_priority_layer_synchronization = ModePolicy::supports_priority_layer_synchronization;
     static constexpr bool emits_priority_layer_events = true;
 

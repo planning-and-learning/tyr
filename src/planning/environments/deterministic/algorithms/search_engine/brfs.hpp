@@ -70,6 +70,8 @@ public:
     using ParentState = typename ParentPolicy::Type;
 
     static constexpr bool terminate_on_goal = true;
+    /// Whether it orders nodes by the metric (orders nodes by depth: the metric unread): what require_search_metric checks a task's metric for.
+    static constexpr bool orders_by_metric = false;
     static constexpr bool supports_priority_layer_synchronization = ModePolicy::supports_priority_layer_synchronization;
     static constexpr bool emits_priority_layer_events = true;
 

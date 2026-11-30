@@ -7,6 +7,7 @@
 #include "../repository_statistics.hpp"
 #include "concepts.hpp"
 #include "engine.hpp"
+#include "../../../../search_metric.hpp"
 #include "sequential.hpp"
 #include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_space/parallel.hpp"
@@ -895,7 +896,8 @@ SearchResult<Kind> find_solution(Environment<DeterministicTag, Kind>& environmen
 {
     if (options.num_search_workers == 0)
         throw std::invalid_argument(std::string(name) + "::find_solution(...): num_search_workers must be greater than zero.");
-    require_search_metric(*environment.successor_generator()->task(), name);
+    if constexpr (Policy<Kind, SequentialSearch>::orders_by_metric)
+        require_search_metric(*environment.successor_generator()->task(), name);
 
     if (options.num_search_workers == 1)
     {

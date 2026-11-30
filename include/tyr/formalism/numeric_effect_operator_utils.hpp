@@ -4,33 +4,41 @@
 #ifndef TYR_FORMALISM_NUMERIC_EFFECT_OPERATOR_UTILS_HPP_
 #define TYR_FORMALISM_NUMERIC_EFFECT_OPERATOR_UTILS_HPP_
 
+#include "tyr/formalism/arithmetic_operator_utils.hpp"
 #include "tyr/formalism/enums.hpp"
 
+#include <optional>
 #include <stdexcept>
 
 namespace tyr::formalism
 {
-/**
- * Float
- */
-
-template<typename T>
-inline T apply(NumericEffectOperatorKind op, const T& lhs, T rhs)
+/// The arithmetic operation a numeric effect applies to the current value and its operand (increase: +, decrease: -,
+/// scale-up: *, scale-down: /); none for assign, which takes the operand.
+[[nodiscard]] constexpr std::optional<ArithmeticOperatorKind> arithmetic_of(NumericEffectOperatorKind op)
 {
     switch (op)
     {
         case NumericEffectOperatorKind::Assign:
-            return rhs;
+            return std::nullopt;
         case NumericEffectOperatorKind::Increase:
-            return lhs + rhs;
+            return ArithmeticOperatorKind::Add;
         case NumericEffectOperatorKind::Decrease:
-            return lhs - rhs;
+            return ArithmeticOperatorKind::Sub;
         case NumericEffectOperatorKind::ScaleUp:
-            return lhs * rhs;
+            return ArithmeticOperatorKind::Mul;
         case NumericEffectOperatorKind::ScaleDown:
-            return lhs / rhs;
+            return ArithmeticOperatorKind::Div;
     }
     throw std::invalid_argument("invalid NumericEffectOperatorKind");
+}
+
+/// The value a numeric effect gives: its arithmetic operation on `lhs` (the current value) and `rhs` (its operand), the
+/// operand for assign.
+template<typename T>
+inline T apply(NumericEffectOperatorKind op, const T& lhs, T rhs)
+{
+    const auto arithmetic = arithmetic_of(op);
+    return arithmetic.has_value() ? apply(*arithmetic, lhs, rhs) : rhs;
 }
 }
 

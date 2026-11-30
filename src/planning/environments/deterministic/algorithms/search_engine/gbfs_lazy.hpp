@@ -36,6 +36,8 @@ public:
     using WorkerEventHandlerPtr = gbfs_lazy::WorkerEventHandlerPtr<Kind>;
     using ParentState = typename ParentPolicy::Type;
     static constexpr bool terminate_on_goal = true;
+    /// Whether it orders nodes by the metric (breaks ties by g, the metric): what require_search_metric checks a task's metric for.
+    static constexpr bool orders_by_metric = true;
     static constexpr bool supports_priority_layer_synchronization = false;
     static constexpr bool emits_priority_layer_events = false;
 

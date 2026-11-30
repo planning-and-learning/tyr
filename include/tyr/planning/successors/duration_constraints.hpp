@@ -31,7 +31,7 @@ void settle_pending_total_cost(TimelineBuilder& parts, ygg::float_t& total_cost)
 
 /// Values of the symbolic values of `parts` (by position in parts.values) at one schedule meeting it: each duration
 /// within its bounds where its constraints folded into them, the solver's model where constraints are left. A state
-/// whose constraints decide every comparison over its values (an axiom's: SymbolicMode::SPLIT) gives every comparison
+/// whose constraints decide every comparison over its values (an axiom's: Split) gives every comparison
 /// its side at it. None where no schedule meets it.
 [[nodiscard]] std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder& parts, Z3Solver& solver, ScheduleProgram& program);
 

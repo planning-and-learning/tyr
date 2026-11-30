@@ -185,9 +185,9 @@ struct SuccessorGenerator<GroundTag>::Impl
         if (definition->temporal)
         {
             const auto& parts = urd::record(state_context.timeline());
-            evaluator.monitor_scope.begin(parts, SymbolicMode::ASSUME);
+            evaluator.monitor_scope.begin(parts);
             evaluator.monitor_scope.set_duration(DurationPosition(static_cast<DurationPosition::value_type>(parts.durations.size())), std::nullopt);
-            state_context.set_symbolic(&evaluator.monitor_scope);
+            state_context = state_context.with_symbolic(evaluator.monitor_scope, Assume {});
         }
         tree.generate(state_context, evaluator.applicable_actions);
         for (const auto action : evaluator.applicable_actions)
@@ -325,9 +325,6 @@ SuccessorGenerator<GroundTag>::Impl::Evaluator::Evaluator(const Definition& defi
 {
     for (const auto& [schema, tree] : definition.schema_match_tree_prototypes)
         schema_match_trees.emplace(schema, tree->make_worker());
-    scope.set_cases(&cases);
-    monitor_scope.set_cases(&cases);
-    axiom_scope.set_cases(&cases);
     stepper.set_ordered(definition.task->monitors().has_monitors());
 }
 
@@ -495,8 +492,8 @@ bool over_all_conditions_hold(Impl& impl, const StateBuilderView<GroundTag>& sta
     const auto scoped = impl.definition->temporal;
     if (scoped)
     {
-        evaluator.monitor_scope.begin(parts, SymbolicMode::ASSUME);
-        context.set_symbolic(&evaluator.monitor_scope);
+        evaluator.monitor_scope.begin(parts);
+        context = context.with_symbolic(evaluator.monitor_scope, Assume {});
     }
     for (const auto& open : parts.open)
     {
@@ -525,20 +522,22 @@ bool monitor_open_actions(Impl& impl, const StateRepository<GroundTag>& reposito
         return true;
     auto& evaluator = impl.evaluator;
     const auto& task = *impl.definition->task;
-    auto context = StateContext<GroundTag>(repository, state);
+    const auto context = StateContext<GroundTag>(repository, state);
     auto& scope = evaluator.monitor_scope;
+    // The over-all conditions' constraints committed; a timed effect's over-all part split on the transition's cases.
+    auto splitting = context;
     if (scoped)
     {
-        scope.begin(parts, SymbolicMode::COMMIT);
-        context.set_symbolic(&scope);
+        scope.begin(parts);
+        const auto committing = context.with_symbolic(scope, Commit {});
+        splitting = context.with_symbolic(scope, Split { &evaluator.cases });
         for (const auto& open : parts.open)
         {
             scope.set_duration(open.duration, std::nullopt);
             const auto action = impl.ground_action(urd::resolve(open.action, *task.repository()));
-            if (!with_running_durative_action(action, [&](auto part) { return is_applicable(part.over_all().numeric_constraints(), context); }))
+            if (!with_running_durative_action(action, [&](auto part) { return is_applicable(part.over_all().numeric_constraints(), committing); }))
                 return false;
         }
-        scope.set_mode(SymbolicMode::SPLIT);
     }
     const auto removed = std::ranges::remove_if(parts.enabled,
                                                 [&](const EnabledEffect& enabled)
@@ -549,7 +548,7 @@ bool monitor_open_actions(Impl& impl, const StateRepository<GroundTag>& reposito
                                                         scope.set_duration(open->duration, std::nullopt);
                                                     return !with_running_durative_action(
                                                         impl.ground_action(urd::resolve(open->action, *task.repository())),
-                                                        [&](auto part) { return is_applicable(part.timed_effect_over_all_conditions()[enabled.effect.value], context); });
+                                                        [&](auto part) { return is_applicable(part.timed_effect_over_all_conditions()[enabled.effect.value], splitting); });
                                                 });
     parts.enabled.erase(removed.begin(), removed.end());
     if (scoped)
@@ -558,7 +557,7 @@ bool monitor_open_actions(Impl& impl, const StateRepository<GroundTag>& reposito
 }
 
 /// Decides each axiom condition over a value of the successor `state` that depends on a duration not fixed yet as the
-/// transition's case says (SymbolicMode::SPLIT): its side a constraint of the state, so that its derived atoms follow
+/// transition's case says (Split): its side a constraint of the state, so that its derived atoms follow
 /// (AxiomEvaluator::extend, at a schedule of the state). Nothing where the state has no such value.
 template<typename Impl>
 void split_axiom_conditions(Impl& impl, const StateRepository<GroundTag>& repository, GroundStateBuilder& state)
@@ -567,11 +566,10 @@ void split_axiom_conditions(Impl& impl, const StateRepository<GroundTag>& reposi
     if (impl.definition->axiom_constraints.empty() || parts.values.empty())
         return;
     auto& scope = impl.evaluator.axiom_scope;
-    auto context = StateContext<GroundTag>(repository, state);
-    scope.begin(parts, SymbolicMode::SPLIT);
-    context.set_symbolic(&scope);
+    scope.begin(parts);
+    const auto splitting = StateContext<GroundTag>(repository, state).with_symbolic(scope, Split { &impl.evaluator.cases });
     for (const auto constraint : impl.definition->axiom_constraints)
-        static_cast<void>(is_applicable(constraint, context));
+        static_cast<void>(is_applicable(constraint, splitting));
     scope.write_into(parts);
 }
 
@@ -657,10 +655,15 @@ void concrete_action_transition(Impl& impl, const NodeBuilderView<GroundTag>& no
     const auto scoped = impl.definition->temporal;
     auto& scope = evaluator.scope;
     evaluator.cases.begin(evaluator.case_sides);
+    // Its conditions' constraints committed; its effects' conditions (a timed effect's start part too) split on the
+    // transition's cases.
+    auto committing = state_context;
+    auto splitting = state_context;
     if (scoped)
     {
-        scope.begin(parent_parts, SymbolicMode::COMMIT);
-        state_context.set_symbolic(&scope);
+        scope.begin(parent_parts);
+        committing = state_context.with_symbolic(scope, Commit {});
+        splitting = state_context.with_symbolic(scope, Split { &evaluator.cases });
     }
     auto& distributions = evaluator.outcome_distributions;
     auto& happening = evaluator.happening;
@@ -689,8 +692,8 @@ void concrete_action_transition(Impl& impl, const NodeBuilderView<GroundTag>& no
             temporal_part.strict_min_durations(),
             temporal_part.max_durations(),
             temporal_part.strict_max_durations(),
-            [&](formalism::FunctionExpressionView<GroundTag> bound) { return evaluate<SymbolicTerm>(bound, state_context); },
-            state_context.symbolic());
+            [&](formalism::FunctionExpressionView<GroundTag> bound) { return evaluate<SymbolicNodePosition>(bound, committing); },
+            committing.symbolic());
         if (!TemporalBound::admits(min_duration, max_duration))
         {
             start_successor(out, node.context(), label);
@@ -702,14 +705,12 @@ void concrete_action_transition(Impl& impl, const NodeBuilderView<GroundTag>& no
         add_reads(temporal_part.over_all(), happening.over_all, happening.numeric_over_all);
         // Its timed effects whose start part holds now are enabled (whether one over a value that depends on a duration
         // holds is the case's).
-        if (scoped)
-            scope.set_mode(SymbolicMode::SPLIT);
         const auto starts = temporal_part.timed_effect_start_conditions();
         for (std::ptrdiff_t i = 0; i < std::ssize(starts); ++i)
         {
             add_reads(starts[i], happening.reads, happening.numeric_reads);
             add_reads(temporal_part.timed_effect_over_all_conditions()[i], happening.over_all, happening.numeric_over_all);
-            if (is_applicable(starts[i], state_context))
+            if (is_applicable(starts[i], splitting))
                 evaluator.start_enabled.push_back(EnabledEffect { Timepoint(0), TimedEffectPosition(static_cast<TimedEffectPosition::value_type>(i)), 0, 0 });
         }
         temporal.enabled = std::span<const EnabledEffect>(evaluator.start_enabled);
@@ -717,16 +718,14 @@ void concrete_action_transition(Impl& impl, const NodeBuilderView<GroundTag>& no
     if (scoped)
     {
         // The condition's numeric constraints, the match tree assumed where they read values that depend on durations.
-        scope.set_mode(SymbolicMode::COMMIT);
-        if (!is_applicable(action.condition().numeric_constraints(), state_context))
+        if (!is_applicable(action.condition().numeric_constraints(), committing))
         {
             start_successor(out, node.context(), label);
             return;
         }
-        scope.set_mode(SymbolicMode::SPLIT);
     }
-    const auto set = choice_set<Record>(action, [](auto owner) { return owner.choices(); }, distributions, happening, state_context);
-    ground_transition(impl, node, state_context, label, effects, std::span<const formalism::ConditionalEffectView<GroundTag>> {}, set, temporal, make, out);
+    const auto set = choice_set<Record>(action, [](auto owner) { return owner.choices(); }, distributions, happening, splitting);
+    ground_transition(impl, node, splitting, label, effects, std::span<const formalism::ConditionalEffectView<GroundTag>> {}, set, temporal, make, out);
 }
 
 /// The successor of applying the instantaneous `action`, or of starting the durative `action` (none if its duration is not
@@ -758,10 +757,14 @@ void end_transition(Generator& generator, Impl& impl, const NodeBuilderView<Grou
         const auto scoped = impl.definition->temporal;
         auto& scope = evaluator.scope;
         evaluator.cases.begin(evaluator.case_sides);
+        // Its end's conditions' constraints committed; its effects' conditions split on the transition's cases.
+        auto committing = state_context;
+        auto splitting = state_context;
         if (scoped)
         {
-            scope.begin(parent_parts, SymbolicMode::COMMIT);
-            state_context.set_symbolic(&scope);
+            scope.begin(parent_parts);
+            committing = state_context.with_symbolic(scope, Commit {});
+            splitting = state_context.with_symbolic(scope, Split { &evaluator.cases });
             scope.set_duration(open_action.duration, std::nullopt);
         }
         const auto [end_min, end_max] = duration_bounds(
@@ -769,8 +772,8 @@ void end_transition(Generator& generator, Impl& impl, const NodeBuilderView<Grou
             temporal_part.end_strict_min_durations(),
             temporal_part.end_max_durations(),
             temporal_part.end_strict_max_durations(),
-            [&](formalism::FunctionExpressionView<GroundTag> bound) { return evaluate<SymbolicTerm>(bound, state_context); },
-            state_context.symbolic());
+            [&](formalism::FunctionExpressionView<GroundTag> bound) { return evaluate<SymbolicNodePosition>(bound, committing); },
+            committing.symbolic());
         const auto min_duration = TemporalBound::tighter_lower(open_action.min_duration, end_min);
         const auto max_duration = TemporalBound::tighter_upper(open_action.max_duration, end_max);
         if (!TemporalBound::admits(end_min, end_max) || !TemporalBound::admits(min_duration, max_duration))
@@ -780,7 +783,7 @@ void end_transition(Generator& generator, Impl& impl, const NodeBuilderView<Grou
         }
         if (scoped)
             scope.set_duration(open_action.duration, fixed_by(min_duration, max_duration));
-        if (!is_applicable(temporal_part.end_condition(), state_context))
+        if (!is_applicable(temporal_part.end_condition(), committing))
         {
             start_successor(out, node.context(), label);
             return;
@@ -803,11 +806,9 @@ void end_transition(Generator& generator, Impl& impl, const NodeBuilderView<Grou
                 add_reads(effect.condition(), happening.reads, happening.numeric_reads);
                 add_reads(temporal_part.timed_effect_over_all_conditions()[enabled.effect.value], happening.reads, happening.numeric_reads);
             }
-        if (scoped)
-            scope.set_mode(SymbolicMode::SPLIT);
         const auto effects = std::array { temporal_part.end_effects() };
         using Record = typename urd::view_kind<decltype(temporal_part)>::type;
-        const auto set = choice_set<Record>(temporal_part, [](auto owner) { return owner.end_choices(); }, distributions, happening, state_context);
+        const auto set = choice_set<Record>(temporal_part, [](auto owner) { return owner.end_choices(); }, distributions, happening, splitting);
         auto temporal = TemporalStepper::Kind {};
         temporal.kind = TransitionKind::END;
         temporal.open = open;
@@ -815,7 +816,7 @@ void end_transition(Generator& generator, Impl& impl, const NodeBuilderView<Grou
         temporal.end_max_duration = end_max;
         ground_transition(impl,
                           node,
-                          state_context,
+                          splitting,
                           label,
                           effects,
                           std::span<const formalism::ConditionalEffectView<GroundTag>>(evaluator.end_enabled),

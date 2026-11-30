@@ -255,9 +255,9 @@ inline bool is_applicable(formalism::BooleanOperatorView<LiftedTag> element, con
 {
     if (auto* scope = context.state().symbolic(); scope != nullptr)
     {
-        const auto left = evaluate<SymbolicTerm>(formalism::ground(element.left_operand(), context.grounder()), context.state());
-        const auto right = evaluate<SymbolicTerm>(formalism::ground(element.right_operand(), context.grounder()), context.state());
-        return scope->holds(element.operation(), left, right);
+        const auto left = evaluate<SymbolicNodePosition>(formalism::ground(element.left_operand(), context.grounder()), context.state());
+        const auto right = evaluate<SymbolicNodePosition>(formalism::ground(element.right_operand(), context.grounder()), context.state());
+        return scope->apply(element.operation(), left, right, context.state().undecided());
     }
     return evaluate(element, context);
 }
@@ -299,8 +299,9 @@ inline bool is_applicable(formalism::NumericEffectView<LiftedTag, formalism::Flu
     // Check fexpr is well-defined in context
     if (scope != nullptr)
     {
-        const auto operand = evaluate<SymbolicTerm>(formalism::ground(element.fexpr(), context.grounder()), context.state());
-        return !operand.constant || !std::isnan(operand.value);
+        const auto operand = evaluate<SymbolicNodePosition>(formalism::ground(element.fexpr(), context.grounder()), context.state());
+        const auto number = context.state().symbolic()->number_of(operand);
+        return !number.has_value() || !std::isnan(*number);
     }
     return !std::isnan(evaluate(element.fexpr(), context));
 }
@@ -317,8 +318,9 @@ inline bool is_applicable(formalism::NumericEffectView<LiftedTag, formalism::Tot
     // Check fexpr is well-defined in context (an increment that depends on a duration not fixed yet is).
     if (context.state().symbolic() != nullptr)
     {
-        const auto operand = evaluate<SymbolicTerm>(formalism::ground(element.fexpr(), context.grounder()), context.state());
-        return !operand.constant || !std::isnan(operand.value);
+        const auto operand = evaluate<SymbolicNodePosition>(formalism::ground(element.fexpr(), context.grounder()), context.state());
+        const auto number = context.state().symbolic()->number_of(operand);
+        return !number.has_value() || !std::isnan(*number);
     }
     return !std::isnan(evaluate(element.fexpr(), context));
 }

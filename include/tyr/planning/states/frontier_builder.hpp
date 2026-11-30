@@ -15,7 +15,40 @@
 #include <tuple>
 #include <urd/elements/builder.hpp>
 #include <urd/elements/children.hpp>
+#include <limits>
 #include <urd/elements/concepts.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
+
+namespace tyr::planning
+{
+
+/// The variable a derived condition reads: every one (derived atoms follow from any fluent).
+inline constexpr std::uint32_t every_variable = std::numeric_limits<std::uint32_t>::max();
+
+/// What a happening reads and writes: FDR variables and fluent function terms. Over-all variables (a start's) become
+/// protected until the action ends. Pooled: clear() keeps the buffers.
+struct Happening
+{
+    urd::Store<urd::sequence<std::uint32_t>> reads;
+    urd::Store<urd::sequence<std::uint32_t>> numeric_reads;
+    urd::Store<urd::sequence<std::uint32_t>> over_all;
+    urd::Store<urd::sequence<std::uint32_t>> numeric_over_all;
+    urd::Store<urd::sequence<std::uint32_t>> writes;
+    urd::Store<urd::sequence<std::uint32_t>> numeric_writes;
+
+    void clear()
+    {
+        reads.clear();
+        numeric_reads.clear();
+        over_all.clear();
+        numeric_over_all.clear();
+        writes.clear();
+        numeric_writes.clear();
+    }
+};
+
+}
 
 namespace urd
 {

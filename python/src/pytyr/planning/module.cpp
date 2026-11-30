@@ -15,12 +15,14 @@
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
+#include "tyr/planning/states/symbolic_expression.hpp"
 #include "tyr/planning/successors/symbolic_scope.hpp"
 #include "tyr/planning/successors/schedule_program.hpp"
 #include "tyr/planning/successors/z3_solver.hpp"
 #include "tyr/planning/successors/transition_data.hpp"
 
 #include <cstdint>
+#include <fmt/format.h>
 #include <nanobind/stl/variant.h>
 #include <nanobind/stl/chrono.h>
 #include <nanobind/stl/optional.h>
@@ -80,8 +82,8 @@ void bind_transition(nb::module_& m)
     auto expression = nb::class_<SymbolicExpression>(m, "SymbolicExpression");
     urd::python::bind_fields(expression);
     expression.def("number", &SymbolicExpression::number, "Its value where it reads no duration, else None.")
-        .def("__str__", &SymbolicExpression::str)
-        .def("__repr__", &SymbolicExpression::str);
+        .def("__str__", [](const SymbolicExpression& expression) { return fmt::format("{}", expression); })
+        .def("__repr__", [](const SymbolicExpression& expression) { return fmt::format("{}", expression); });
     // A state's monitors (a state's monitor storage's parts, PDDL 3): each monitor's entry that left its initial formula
     // (a formula of the task's MonitorProgram: Task.monitor_formula writes it; a tracked binding's objects in `objects`),
     // and the precondition preferences' violations so far.

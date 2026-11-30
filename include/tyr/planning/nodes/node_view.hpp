@@ -11,7 +11,7 @@
 #include "tyr/planning/nodes/node_builder.hpp"
 #include "tyr/planning/nodes/node_data.hpp"
 #include "tyr/planning/states/state_view.hpp"
-#include "tyr/planning/successors/symbolic_scope.hpp"
+#include "tyr/planning/states/symbolic_expression.hpp"
 #include "tyr/formalism/planning/metric_view.hpp"
 
 #include <concepts>

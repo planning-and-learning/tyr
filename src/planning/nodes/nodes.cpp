@@ -8,6 +8,7 @@
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/monitor_program.hpp"
+#include "tyr/planning/states/symbolic_expression.hpp"
 #include "tyr/planning/successors/symbolic_scope.hpp"
 #include "tyr/planning/tasks/task.hpp"
 
@@ -40,11 +41,11 @@ SymbolicExpression metric_expression(const StateBuilderView<Kind>& state, const 
 {
     const auto context = StateContext<Kind>(*state.context().task(), state, accumulators);
     auto scope = SymbolicScope();
-    scope.begin(urd::record(context.timeline()), SymbolicMode::ASSUME);
-    const auto term = symbolic_metric(context, scope);
-    if (term.constant)
-        return SymbolicExpression::constant(term.value);
-    return SymbolicExpression::of(scope.nodes(), term.node);
+    scope.begin(urd::record(context.timeline()));
+    const auto metric = symbolic_metric(context, scope);
+    if (const auto value = scope.number_of(metric); value.has_value())
+        return SymbolicExpression::constant(*value);
+    return SymbolicExpression::of(scope.nodes(), metric);
 }
 
 template<TaskKind Kind>
@@ -52,12 +53,11 @@ SymbolicExpression total_cost_expression(const StateBuilderView<Kind>& state, co
 {
     auto context = StateContext<Kind>(*state.context().task(), state, accumulators);
     auto scope = SymbolicScope();
-    scope.begin(urd::record(context.timeline()), SymbolicMode::ASSUME);
-    context.set_symbolic(&scope);
-    const auto term = symbolic_total_cost(context, scope);
-    if (term.constant)
-        return SymbolicExpression::constant(term.value);
-    return SymbolicExpression::of(scope.nodes(), term.node);
+    scope.begin(urd::record(context.timeline()));
+    const auto total_cost = symbolic_total_cost(context, scope);
+    if (const auto value = scope.number_of(total_cost); value.has_value())
+        return SymbolicExpression::constant(*value);
+    return SymbolicExpression::of(scope.nodes(), total_cost);
 }
 
 template<TaskKind Kind>

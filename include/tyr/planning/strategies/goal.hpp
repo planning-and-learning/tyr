@@ -85,9 +85,8 @@ private:
         const auto& parts = urd::record(state_context.timeline());
         if (parts.values.empty())
             return is_dynamically_applicable(m_goal, state_context);
-        m_scope.begin(parts, SymbolicMode::COMMIT);
-        state_context.set_symbolic(&m_scope);
-        if (!is_dynamically_applicable(m_goal, state_context))
+        m_scope.begin(parts);
+        if (!is_dynamically_applicable(m_goal, state_context.with_symbolic(m_scope, Commit {})))
             return false;
         m_parts = urd::clone(parts);
         m_scope.write_into(m_parts);

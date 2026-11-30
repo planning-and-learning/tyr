@@ -134,7 +134,7 @@ bool bound_duration(TimelineBuilder& parts, DurationPosition variable, formalism
 
 std::optional<ygg::float_t> number_of(const TimelineBuilder& parts, SymbolicNodePosition node)
 {
-    return number_in(parts.nodes, node, [&](DurationPosition variable) { return fixed_duration(parts, variable); });
+    return fold(parts.nodes, node, NumberAlgebra { [&](DurationPosition variable) { return fixed_duration(parts, variable); } });
 }
 
 bool fold_symbolic_constraints(TimelineBuilder& parts)
@@ -228,10 +228,10 @@ std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder&
         durations = std::move(model->durations);
     }
     auto values = std::vector<ygg::float_t>();
+    // At the schedule every duration has its value.
+    const auto at_schedule = [&](DurationPosition position) { return std::optional(durations[position.value]); };
     for (const auto& value : parts.values)
-    {
-        values.push_back(value_in(parts.nodes, value.node, durations));
-    }
+        values.push_back(*fold(parts.nodes, value.node, NumberAlgebra { at_schedule }));
     return values;
 }
 

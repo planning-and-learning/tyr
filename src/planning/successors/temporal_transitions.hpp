@@ -80,7 +80,7 @@ void add_reads(formalism::ConjunctiveConditionView<GroundTag> condition, Vars& v
 
 /// The bounds of a duration: the tightest lower bound (0 at least) and the tightest upper bound (TemporalBound::
 /// tighter_lower, tighter_upper), each strict where a strict duration constraint gives it (< or >), each bound
-/// `evaluate_bound(expression)` (a SymbolicTerm). A bound that depends on a duration not fixed yet bounds nothing here:
+/// `evaluate_bound(expression)` (a node of `scope`'s pool). A bound that depends on a duration not fixed yet bounds nothing here:
 /// `scope` commits it as a constraint on ?duration instead.
 template<typename Bounds, typename EvaluateBound>
 std::pair<TemporalBound, TemporalBound>
@@ -92,13 +92,14 @@ duration_bounds(Bounds lower, Bounds strict_lower, Bounds upper, Bounds strict_u
         using enum formalism::BooleanOperatorKind;
         for (const auto expression : expressions)
         {
-            const auto term = evaluate_bound(expression);
-            if (!term.constant)
-                static_cast<void>(scope->commit(is_upper ? (strict ? Lt : Le) : (strict ? Gt : Ge), scope->duration(), term));
+            const auto bound = evaluate_bound(expression);
+            const auto value = scope->number_of(bound);
+            if (!value.has_value())
+                static_cast<void>(scope->apply(is_upper ? (strict ? Lt : Le) : (strict ? Gt : Ge), scope->duration(), bound, Commit {}));
             else if (is_upper)
-                bounds.second = TemporalBound::tighter_upper(bounds.second, TemporalBound { term.value, strict });
+                bounds.second = TemporalBound::tighter_upper(bounds.second, TemporalBound { *value, strict });
             else
-                bounds.first = TemporalBound::tighter_lower(bounds.first, TemporalBound { term.value, strict });
+                bounds.first = TemporalBound::tighter_lower(bounds.first, TemporalBound { *value, strict });
         }
     };
     add(lower, false, false);

@@ -8,11 +8,14 @@
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
+#include "tyr/planning/states/symbolic_expression.hpp"
 #include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/successors/transition_label.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
+#include <array>
+#include <cstddef>
 #include <fmt/format.h>
 #include <fmt/ostream.h>
 #include <fmt/ranges.h>
@@ -87,6 +90,30 @@ fmt::format_context::iterator fmt::formatter<tyr::planning::Task<::tyr::LiftedTa
 fmt::format_context::iterator fmt::formatter<tyr::planning::Task<::tyr::GroundTag>>::format(const tyr::planning::Task<::tyr::GroundTag>& value,
                                                                                             fmt::format_context& ctx) const
 { return fmt::format_to(ctx.out(), "{}", value.task()); }
+
+namespace
+{
+/// An expression's text as PDDL writes it (fold of its nodes): a number as itself, ?d<k> the duration at position k,
+/// (op left right) an operation.
+struct ExpressionText
+{
+    using Value = std::string;
+
+    Value number(ygg::float_t value) const { return fmt::format("{}", value); }
+
+    Value duration(tyr::planning::DurationPosition position) const { return fmt::format("?d{}", position.value); }
+
+    Value operation(tyr::formalism::ArithmeticOperatorKind operation, const Value& left, const Value& right) const
+    {
+        constexpr auto symbols = std::array { "+", "-", "*", "/" };
+        return fmt::format("({} {} {})", symbols.at(static_cast<std::size_t>(operation)), left, right);
+    }
+};
+}
+
+fmt::format_context::iterator fmt::formatter<tyr::planning::SymbolicExpression>::format(const tyr::planning::SymbolicExpression& value,
+                                                                                        fmt::format_context& ctx) const
+{ return fmt::format_to(ctx.out(), "{}", tyr::planning::fold(value.nodes, value.root, ExpressionText {})); }
 
 fmt::format_context::iterator fmt::formatter<tyr::planning::Statistics>::format(const tyr::planning::Statistics& value, fmt::format_context& ctx) const
 {
