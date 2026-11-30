@@ -132,11 +132,6 @@ bool bound_duration(TimelineBuilder& parts, DurationPosition variable, formalism
 }
 }
 
-std::optional<ygg::float_t> number_of(const TimelineBuilder& parts, SymbolicNodePosition node)
-{
-    return fold(parts.nodes, node, NumberAlgebra { [&](DurationPosition variable) { return fixed_duration(parts, variable); } });
-}
-
 bool fold_symbolic_constraints(TimelineBuilder& parts)
 {
     auto kept = std::size_t { 0 };
@@ -177,7 +172,7 @@ void settle_pending_total_cost(TimelineBuilder& parts, ygg::float_t& total_cost)
 {
     if (!parts.pending_total_cost.has_value())
         return;
-    if (const auto fixed = number_of(parts, *parts.pending_total_cost); fixed.has_value())
+    if (const auto fixed = number_of(parts.nodes, *parts.pending_total_cost); fixed.has_value())
     {
         total_cost += *fixed;
         parts.pending_total_cost.reset();
@@ -229,9 +224,9 @@ std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder&
     }
     auto values = std::vector<ygg::float_t>();
     // At the schedule every duration has its value.
-    const auto at_schedule = [&](DurationPosition position) { return std::optional(durations[position.value]); };
+    const auto at_schedule = [&](DurationPosition position) { return durations[position.value]; };
     for (const auto& value : parts.values)
-        values.push_back(*fold(parts.nodes, value.node, NumberAlgebra { at_schedule }));
+        values.push_back(fold(parts.nodes, value.node, NumberAlgebra { at_schedule }));
     return values;
 }
 

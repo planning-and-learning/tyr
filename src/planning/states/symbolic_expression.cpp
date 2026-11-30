@@ -3,8 +3,6 @@
 
 #include "tyr/planning/states/symbolic_expression.hpp"
 
-#include "../successors/symbolic_nodes.hpp"
-
 #include <optional>
 #include <vector>
 
@@ -27,6 +25,6 @@ SymbolicExpression SymbolicExpression::constant(ygg::float_t value)
 }
 
 std::optional<ygg::float_t> SymbolicExpression::number() const
-{ return fold(nodes, root, NumberAlgebra { [](DurationPosition /*variable*/) { return std::optional<ygg::float_t> {}; } }); }
+{ return number_of(nodes, root); }
 
 }

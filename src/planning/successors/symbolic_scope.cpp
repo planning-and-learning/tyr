@@ -41,20 +41,13 @@ void SymbolicScope::begin(const TimelineBuilder& parts)
 void SymbolicScope::set_duration(DurationPosition variable, std::optional<ygg::float_t> fixed)
 {
     m_duration = variable;
-    m_fixed = fixed;
+    m_fixed = fixed.has_value() ? fixed : planning::fixed_duration(*m_parts, variable);
+    // A value the transition fixes (its bounds), which the parent's pool does not know yet.
+    if (fixed.has_value())
+        substitute(m_nodes, [&](DurationPosition position) { return position == variable ? fixed : std::nullopt; });
 }
 
-std::optional<ygg::float_t> SymbolicScope::fixed_duration(DurationPosition variable) const
-{
-    if (m_duration.has_value() && *m_duration == variable && m_fixed.has_value())
-        return m_fixed;
-    return planning::fixed_duration(*m_parts, variable);
-}
-
-std::optional<ygg::float_t> SymbolicScope::number_of(SymbolicNodePosition node) const
-{
-    return fold(m_nodes, node, NumberAlgebra { [&](DurationPosition variable) { return fixed_duration(variable); } });
-}
+std::optional<ygg::float_t> SymbolicScope::number_of(SymbolicNodePosition node) const { return planning::number_of(m_nodes, node); }
 
 SymbolicNodePosition SymbolicScope::push(SymbolicNode node)
 {
@@ -68,8 +61,8 @@ SymbolicNodePosition SymbolicScope::duration()
 {
     if (!m_duration.has_value())
         throw std::logic_error("?duration outside a durative action.");
-    if (const auto value = fixed_duration(*m_duration); value.has_value())
-        return number(*value);
+    if (m_fixed.has_value())
+        return number(*m_fixed);
     return push(SymbolicDuration { *m_duration });
 }
 
@@ -78,8 +71,6 @@ SymbolicNodePosition SymbolicScope::parent_value(urd::index<formalism::FunctionT
     const auto symbolic = std::ranges::find_if(m_parts->values, [&](const SymbolicValue& each) { return each.fterm == fterm; });
     if (symbolic == m_parts->values.end())
         return number(stored);
-    if (const auto fixed = number_of(symbolic->node); fixed.has_value())
-        return number(*fixed);
     return symbolic->node;
 }
 

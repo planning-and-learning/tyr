@@ -42,13 +42,12 @@ inline std::optional<ygg::float_t> fixed_duration(const TimelineBuilder& parts, 
     return std::nullopt;
 }
 
-/// An expression's number where every duration it reads has a value (`duration_value(position)`: its value, none where
-/// it has none; at a schedule, every one has): none where one has none. Folded over a pool: fold(nodes, node,
-/// NumberAlgebra { lookup }).
+/// An expression's number at a schedule, where every duration has its value (`duration_value(position)`). Folded over a
+/// pool: fold(nodes, node, NumberAlgebra { lookup }).
 template<typename Duration>
 struct NumberAlgebra
 {
-    using Value = std::optional<ygg::float_t>;
+    using Value = ygg::float_t;
 
     Duration duration_value;
 
@@ -56,12 +55,7 @@ struct NumberAlgebra
 
     Value duration(DurationPosition position) const { return duration_value(position); }
 
-    Value operation(formalism::ArithmeticOperatorKind operation, const Value& left, const Value& right) const
-    {
-        if (!left.has_value() || !right.has_value())
-            return std::nullopt;
-        return formalism::apply(operation, *left, *right);
-    }
+    Value operation(formalism::ArithmeticOperatorKind operation, Value left, Value right) const { return formalism::apply(operation, left, right); }
 };
 
 }

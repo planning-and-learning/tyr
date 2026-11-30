@@ -31,7 +31,8 @@ public:
     /// Starts evaluating in a state whose timeline is `parts`: nothing written or committed yet, no ?duration.
     void begin(const TimelineBuilder& parts);
 
-    /// What ?duration reads from now on: the duration variable `variable`, its value `fixed` where its bounds fix it.
+    /// What ?duration reads from now on: the duration variable `variable`, its value `fixed` where the transition's bounds
+    /// fix it (the parent's pool then reads that number), its parent's where those fix it.
     void set_duration(DurationPosition variable, std::optional<ygg::float_t> fixed);
 
     /// Whether ?duration has a variable (the transition starts or ends a durative action, or monitors one).
@@ -40,14 +41,14 @@ public:
     /// A number, as a node of its pool.
     [[nodiscard]] SymbolicNodePosition number(ygg::float_t value);
 
-    /// The value of the node `node` where the durations it reads are fixed (a number node's at once); none otherwise.
+    /// The number the node `node` is; none where it reads a duration not fixed yet.
     [[nodiscard]] std::optional<ygg::float_t> number_of(SymbolicNodePosition node) const;
 
     /// ?duration: its fixed value, or its variable (std::logic_error outside a durative action).
     SymbolicNodePosition duration();
 
-    /// The value of the fluent function term `fterm` in the parent: its expression where it has one (a number where the
-    /// durations it reads are fixed), `stored` (its numeric storage's) otherwise.
+    /// The value of the fluent function term `fterm` in the parent: its expression where it has one, `stored` (its numeric
+    /// storage's) otherwise.
     [[nodiscard]] SymbolicNodePosition parent_value(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> fterm, ygg::float_t stored);
 
     /// The operation on two values: a number where both are (folded), the other operand where one is the identity
@@ -107,9 +108,6 @@ private:
     /// Whether `node` is an undefined value: a number that is NaN (a fluent with no value in the state), which makes a
     /// comparison reading it fail whatever the schedule.
     [[nodiscard]] bool undefined(SymbolicNodePosition node) const;
-
-    /// A duration's value where its bounds (an open action's, or the network's between its start and end) fix it.
-    [[nodiscard]] std::optional<ygg::float_t> fixed_duration(DurationPosition variable) const;
 
     const TimelineBuilder* m_parts = nullptr;
     std::optional<DurationPosition> m_duration;

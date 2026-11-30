@@ -6,6 +6,7 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
+#include "tyr/formalism/arithmetic_operator_utils.hpp"
 #include "tyr/formalism/enums.hpp"
 #include "tyr/planning/declarations.hpp"
 
@@ -15,6 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <urd/elements/children.hpp>
@@ -246,6 +248,40 @@ typename Algebra::Value fold(const Nodes& nodes, SymbolicNodePosition node, cons
                 return algebra.operation(part.operation, fold(nodes, part.left, algebra), fold(nodes, part.right, algebra));
         },
         static_cast<const SymbolicNode&>(nodes[node.value]));
+}
+
+/// The number the node `node` of `nodes` is; none where it reads a duration not fixed yet (a pool keeps its numbers
+/// folded: substitute).
+template<typename Nodes>
+std::optional<ygg::float_t> number_of(const Nodes& nodes, SymbolicNodePosition node)
+{
+    const auto* number = std::get_if<SymbolicNumber>(&static_cast<const SymbolicNode&>(nodes[node.value]));
+    if (number == nullptr)
+        return std::nullopt;
+    return number->value;
+}
+
+/// Makes each duration of `nodes` that `fixed(position)` gives a value that number, and each operation whose operands
+/// are numbers then its number: in place, each node after its operands, so that a node is a number exactly where every
+/// duration it reads is fixed.
+template<typename Fixed>
+void substitute(SymbolicNodes& nodes, const Fixed& fixed)
+{
+    for (auto& node : nodes)
+    {
+        auto value = std::optional<ygg::float_t> {};
+        if (const auto* duration = std::get_if<SymbolicDuration>(&static_cast<const SymbolicNode&>(node)); duration != nullptr)
+            value = fixed(duration->position);
+        else if (const auto* operation = std::get_if<SymbolicOperation>(&static_cast<const SymbolicNode&>(node)); operation != nullptr)
+        {
+            const auto left = number_of(nodes, operation->left);
+            const auto right = number_of(nodes, operation->right);
+            if (left.has_value() && right.has_value())
+                value = formalism::apply(operation->operation, *left, *right);
+        }
+        if (value.has_value())
+            node = SymbolicNumber { *value };
+    }
 }
 
 /// Imports the expression at `node` of the pool `from` into the pool `to`, its operands first, and gives its node there:
