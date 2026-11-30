@@ -98,7 +98,7 @@ public:
 
     /// The value of the fluent function term `fterm` in the parent: its expression where it has one (a number where the
     /// durations it reads are fixed), `number` (its numeric storage's) otherwise.
-    [[nodiscard]] SymbolicTerm fluent(std::uint32_t fterm, ygg::float_t number);
+    [[nodiscard]] SymbolicTerm fluent(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> fterm, ygg::float_t number);
 
     /// The operation on two values: a number where both are, a new node otherwise.
     SymbolicTerm arithmetic(formalism::ArithmeticOperatorKind operation, SymbolicTerm left, SymbolicTerm right);
@@ -119,22 +119,22 @@ public:
     /// The cases SPLIT decides through (the transition's: SymbolicCases).
     void set_cases(SymbolicCases* cases) noexcept { m_cases = cases; }
 
-    /// The value of the auxiliary function term `fterm` (total-cost) in the successor so far: `number` (its accumulator's)
+    /// The value of total-cost in the successor so far: `number` (its accumulator's)
     /// and the part that depends on durations not fixed yet (what the happening wrote, its parent's otherwise).
-    [[nodiscard]] SymbolicTerm total_cost(std::uint32_t fterm, ygg::float_t number);
+    [[nodiscard]] SymbolicTerm total_cost(ygg::float_t number);
 
-    /// Applies an auxiliary effect (`operation` by `operand`) to `fterm`, its accumulator `number`: a number increment to
+    /// Applies an effect on total-cost (`operation` by `operand`), its accumulator `number`: a number increment to
     /// the accumulator, one that depends on durations not fixed yet to its part that does (any other operation to the
     /// whole value: a number into the accumulator, an expression into that part, the accumulator then 0).
-    void accumulate(std::uint32_t fterm, formalism::NumericEffectOperatorKind operation, ygg::float_t& number, SymbolicTerm operand);
+    void accumulate(formalism::NumericEffectOperatorKind operation, ygg::float_t& number, SymbolicTerm operand);
 
     /// The value `fterm` has in the successor so far: what an effect of the happening wrote, its parent's value
     /// otherwise (`number` its numeric value so far).
-    [[nodiscard]] SymbolicTerm current(std::uint32_t fterm, ygg::float_t number);
+    [[nodiscard]] SymbolicTerm current(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> fterm, ygg::float_t number);
 
     /// Records the value an effect gives `fterm`: the number its numeric storage holds, none where it depends on a
     /// duration not fixed yet (its expression is written into the successor's temporal part: its value then).
-    std::optional<ygg::float_t> write(std::uint32_t fterm, SymbolicTerm value);
+    std::optional<ygg::float_t> write(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> fterm, SymbolicTerm value);
 
     /// Whether the happening wrote a fluent value (a number or an expression): then the comparisons of its successor's
     /// values may differ from its parent's.
@@ -151,10 +151,10 @@ public:
         std::size_t nodes = 0;
         std::size_t written = 0;
         std::size_t constraints = 0;
-        std::size_t total_cost = 0;
+        std::optional<SymbolicNodePosition> total_cost;
     };
 
-    [[nodiscard]] Mark mark() const noexcept { return Mark { m_nodes.size(), m_written.size(), m_constraints.size(), m_total_cost.size() }; }
+    [[nodiscard]] Mark mark() const noexcept { return Mark { m_nodes.size(), m_written.size(), m_constraints.size(), m_total_cost }; }
 
     void rewind(const Mark& mark);
 
@@ -176,8 +176,9 @@ private:
     /// The values the happening wrote: a node, or none (`written_number`: a number now).
     urd::Store<urd::sequence<SymbolicValue>> m_written;
     urd::Store<urd::sequence<SymbolicConstraint>> m_constraints;
-    /// The auxiliary values the happening wrote: a node, or none (`written_number`: its accumulator holds all of it).
-    urd::Store<urd::sequence<SymbolicValue>> m_total_cost;
+    /// What the happening wrote of total-cost's pending part: a node, written_number (its accumulator holds all of it), or
+    /// nothing (it wrote none: the parent's stands).
+    std::optional<SymbolicNodePosition> m_total_cost;
     SymbolicCases* m_cases = nullptr;
 };
 

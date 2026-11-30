@@ -44,10 +44,10 @@ DurationPosition ScheduleRecorder::duration_of(Timepoint start)
     return DurationPosition(static_cast<DurationPosition::value_type>(m_parts.durations.size() - 1));
 }
 
-SymbolicNodePosition ScheduleRecorder::copy_into(const TimelineBuilder& parts, SymbolicNodePosition node, std::vector<SymbolicNodePosition>& copied)
+SymbolicNodePosition ScheduleRecorder::import_into(const TimelineBuilder& parts, SymbolicNodePosition node, std::vector<SymbolicNodePosition>& copied)
 {
     // Its durations become the recording's: the duration starting at the same happening.
-    return planning::copy_expression(parts.nodes,
+    return planning::import_expression(parts.nodes,
                                      node,
                                      m_parts.nodes,
                                      0,
@@ -88,8 +88,8 @@ void ScheduleRecorder::record(const TimelineBuilder& parts)
     auto copied = std::vector<SymbolicNodePosition>(parts.nodes.size(), unassigned_node);
     for (const auto& constraint : parts.constraints)
     {
-        const auto left = copy_into(parts, constraint.left, copied);
-        const auto right = copy_into(parts, constraint.right, copied);
+        const auto left = import_into(parts, constraint.left, copied);
+        const auto right = import_into(parts, constraint.right, copied);
         m_parts.constraints.push_back(SymbolicConstraint { constraint.comparator, left, right });
     }
 }
@@ -102,10 +102,10 @@ void ScheduleRecorder::project(std::span<const Timepoint> kept)
     m_global = std::move(global);
 }
 
-SymbolicNodePosition ScheduleRecorder::copy_expression(const TimelineBuilder& parts, SymbolicNodePosition node)
+SymbolicNodePosition ScheduleRecorder::import_expression(const TimelineBuilder& parts, SymbolicNodePosition node)
 {
     auto copied = std::vector<SymbolicNodePosition>(parts.nodes.size(), unassigned_node);
-    return copy_into(parts, node, copied);
+    return import_into(parts, node, copied);
 }
 
 SymbolicNodePosition ScheduleRecorder::constant(ygg::float_t value)

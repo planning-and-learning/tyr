@@ -24,7 +24,7 @@ namespace urd
 /// A state's timeline as its state symbol repository stores it: its open durative actions, its frontier (the timepoints
 /// a new happening is ordered after), the next timed initial literal to happen (how many have), the minimal temporal network over
 /// the frontier (the origin first), the durations it still reads, the values and constraints over them (a pool of
-/// expression nodes, each after its operands), the part of total-cost that depends on them (total_cost_values: what
+/// expression nodes, each after its operands), the part of total-cost that depends on them (pending_total_cost: what
 /// increments over durations not fixed yet added; its node's accumulator holds the rest), and the timed effects its open
 /// actions enabled with their objects. Canonical once the stepper ordered it: two states with equal facts and numeric
 /// values are the same state iff their timelines are. A classical state's is empty (its repository's empty_timeline()).
@@ -40,7 +40,7 @@ struct data<::tyr::planning::Timeline>
     urd::flat_vector<::tyr::planning::FlatSymbolicNode> nodes;
     urd::flat_vector<::tyr::planning::SymbolicValue> values;
     urd::flat_vector<::tyr::planning::SymbolicConstraint> constraints;
-    urd::flat_vector<::tyr::planning::SymbolicValue> total_cost_values;
+    urd::flat_optional<::tyr::planning::SymbolicNodePosition> pending_total_cost;
     urd::flat_vector<::tyr::planning::EnabledEffect> enabled;
     urd::flat_vector<urd::index<::tyr::formalism::Object>> enabled_objects;
 
@@ -54,7 +54,7 @@ struct data<::tyr::planning::Timeline>
                   urd::flat_vector<::tyr::planning::FlatSymbolicNode> nodes_,
                   urd::flat_vector<::tyr::planning::SymbolicValue> values_,
                   urd::flat_vector<::tyr::planning::SymbolicConstraint> constraints_,
-                  urd::flat_vector<::tyr::planning::SymbolicValue> total_cost_values_,
+                  urd::flat_optional<::tyr::planning::SymbolicNodePosition> pending_total_cost_,
                   urd::flat_vector<::tyr::planning::EnabledEffect> enabled_,
                   urd::flat_vector<urd::index<::tyr::formalism::Object>> enabled_objects_) :
         index(),
@@ -66,7 +66,7 @@ struct data<::tyr::planning::Timeline>
         nodes(std::move(nodes_)),
         values(std::move(values_)),
         constraints(std::move(constraints_)),
-        total_cost_values(std::move(total_cost_values_)),
+        pending_total_cost(std::move(pending_total_cost_)),
         enabled(std::move(enabled_)),
         enabled_objects(std::move(enabled_objects_))
     {
@@ -82,7 +82,7 @@ struct data<::tyr::planning::Timeline>
                            urd::field<"nodes", &data::nodes>,
                            urd::field<"values", &data::values>,
                            urd::field<"constraints", &data::constraints>,
-                           urd::field<"total_cost_values", &data::total_cost_values>,
+                           urd::field<"pending_total_cost", &data::pending_total_cost>,
                            urd::field<"enabled", &data::enabled>,
                            urd::field<"enabled_objects", &data::enabled_objects>> {};
     }

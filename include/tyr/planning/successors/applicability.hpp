@@ -308,12 +308,12 @@ struct SymbolicEvaluation
     {
         auto& scope = *context->symbolic();
         if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::FluentTag>>)
-            return scope.fluent(static_cast<std::uint32_t>(part.index().value), context->numeric_storage().get(part.index()));
+            return scope.fluent(part.index(), context->numeric_storage().get(part.index()));
         else if constexpr (std::same_as<Leaf, formalism::Duration>)
             return scope.duration();
         else if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::TotalCostTag>>)
             // Its accumulator's and the part that depends on durations not fixed yet.
-            return scope.total_cost(static_cast<std::uint32_t>(part.index().value), context->accumulators().total_cost);
+            return scope.total_cost(context->accumulators().total_cost);
         else if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag>>)
             return number(context->accumulators().total_time);
         else

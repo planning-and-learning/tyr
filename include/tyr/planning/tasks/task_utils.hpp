@@ -77,7 +77,7 @@ void insert_unextended_state(const StateContext<GroundTag>& state,
     const auto& values = state.timeline().values();
     for (std::size_t i = 0; i < values.size(); ++i)
         datalog::insert(fact_sets,
-                        urd::resolve(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>(values[i].fterm), repository).row().index(),
+                        urd::resolve(values[i].fterm, repository).row().index(),
                         symbolic_interval(witness, i));
 }
 
@@ -111,7 +111,7 @@ void insert_unextended_state(const StateContext<LiftedTag>& state,
     const auto& values = state.timeline().values();
     for (std::size_t i = 0; i < values.size(); ++i)
     {
-        const auto fterm = urd::resolve(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>(values[i].fterm), repository);
+        const auto fterm = urd::resolve(values[i].fterm, repository);
         if (inputs.reads(fterm.function()))
             datalog::insert(fact_sets, urd::copy(fterm.row(), workspace_repository, workspace.datalog_builder), symbolic_interval(witness, i));
     }

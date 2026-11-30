@@ -81,7 +81,8 @@ def _check_action_binding_api_ground(task: planning.ground.Task) -> None:
 
     assert type(binding) is formalism.RowActionVariantLifted
     assert successor_generator.ground_action(binding) == ground_action
-    assert ground_action.action().arity() == len(list(ground_action.row().resolve_objects()))
+    row = ground_action.variant().row()
+    assert row.relation().arity() == len(list(row.resolve_objects()))
     assert successors.successor_node(start_node, transition).pack().view(state_repository).unpack() == binding_successor
     assert any(
         label_of(labeled_successor) == transition.index() and node_of(labeled_successor) == binding_successor
@@ -108,7 +109,8 @@ def _check_action_binding_api_lifted(task: planning.lifted.Task) -> None:
 
     assert type(binding) is formalism.RowActionVariantLifted
     assert successor_generator.ground_action(binding) == ground_action
-    assert ground_action.action().arity() == len(list(ground_action.row().resolve_objects()))
+    row = ground_action.variant().row()
+    assert row.relation().arity() == len(list(row.resolve_objects()))
     assert successors.successor_node(start_node, transition).pack().view(state_repository).unpack() == binding_successor
     assert any(
         label_of(labeled_successor) == transition.index() and node_of(labeled_successor) == binding_successor
@@ -124,7 +126,7 @@ def _check_action_schema_successors_ground(task: planning.ground.Task) -> None:
     pick = next(
         transition
         for transition in successors_of.applicable_transitions(initial_node)
-        if relation_of(transition).original_name() == "pick"
+        if relation_of(transition).variant().original_name() == "pick"
     )
     picked_node = successors_of.successor_node(initial_node, pick)
 
@@ -191,7 +193,7 @@ def _check_action_schema_successors_ground(task: planning.ground.Task) -> None:
             assert Counter(successor.view(state_repository).unpack() for successor in packed_nodes) == Counter(
                 expected.values()
             )
-            if action.original_name() == "drop":
+            if action.variant().original_name() == "drop":
                 assert bool(expected) == (node.unpack() == picked_node)
 
 
@@ -203,7 +205,7 @@ def _check_action_schema_successors_lifted(task: planning.lifted.Task) -> None:
     pick = next(
         transition
         for transition in successors_of.applicable_transitions(initial_node)
-        if relation_of(transition).original_name() == "pick"
+        if relation_of(transition).variant().original_name() == "pick"
     )
     picked_node = successors_of.successor_node(initial_node, pick)
 
@@ -270,7 +272,7 @@ def _check_action_schema_successors_lifted(task: planning.lifted.Task) -> None:
             assert Counter(successor.view(state_repository).unpack() for successor in packed_nodes) == Counter(
                 expected.values()
             )
-            if action.original_name() == "drop":
+            if action.variant().original_name() == "drop":
                 assert bool(expected) == (node.unpack() == picked_node)
 
 

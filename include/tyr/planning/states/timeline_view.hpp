@@ -36,7 +36,7 @@ public:
 
     [[nodiscard]] decltype(auto) constraints() const noexcept { return self().template member<&urd::record_of<V>::constraints>(); }
 
-    [[nodiscard]] decltype(auto) total_cost_values() const noexcept { return self().template member<&urd::record_of<V>::total_cost_values>(); }
+    [[nodiscard]] decltype(auto) pending_total_cost() const noexcept { return self().template member<&urd::record_of<V>::pending_total_cost>(); }
 
     [[nodiscard]] decltype(auto) enabled() const noexcept { return self().template member<&urd::record_of<V>::enabled>(); }
 

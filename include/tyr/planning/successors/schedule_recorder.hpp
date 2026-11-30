@@ -38,7 +38,7 @@ public:
     /// The plan's schedule: each happening's time (index: its timepoint, the start's frontier first), each duration's
     /// value by its start's timepoint (NaN where its action did not end), and each duration variable's value (by its
     /// position among the recorded durations). From the network's earliest times where no constraint over durations is
-    /// left and nothing is optimized, the solver's model otherwise; with an objective (an expression of copy_expression),
+    /// left and nothing is optimized, the solver's model otherwise; with an objective (an expression of import_expression),
     /// one minimizing it where the solver decides that exactly (`optimal`: linear constraints and objective, its optimum
     /// attained), any schedule meeting the plan otherwise. std::invalid_argument where none exists.
     struct Schedule
@@ -49,7 +49,7 @@ public:
         bool optimal = true;
     };
 
-    /// What a schedule minimizes: the expression at `node` (copy_expression's), negated where `minimize` is false.
+    /// What a schedule minimizes: the expression at `node` (import_expression's), negated where `minimize` is false.
     struct Objective
     {
         SymbolicNodePosition node;
@@ -60,7 +60,7 @@ public:
 
     /// The expression at `node` of `parts` (a recorded step's or the final state's temporal part, its durations named by
     /// their frontier's timepoints as recorded last), as a node of the recording.
-    SymbolicNodePosition copy_expression(const TimelineBuilder& parts, SymbolicNodePosition node);
+    SymbolicNodePosition import_expression(const TimelineBuilder& parts, SymbolicNodePosition node);
 
     /// A number, as a node of the recording.
     SymbolicNodePosition constant(ygg::float_t value);
@@ -84,7 +84,7 @@ private:
     DurationPosition duration_of(Timepoint start);
 
     /// The expression at `node` of `parts` copied into the recording (`copied`: what is copied already, by node).
-    SymbolicNodePosition copy_into(const TimelineBuilder& parts, SymbolicNodePosition node, std::vector<SymbolicNodePosition>& copied);
+    SymbolicNodePosition import_into(const TimelineBuilder& parts, SymbolicNodePosition node, std::vector<SymbolicNodePosition>& copied);
 
     TimelineBuilder m_parts;
     std::vector<Timepoint> m_global;

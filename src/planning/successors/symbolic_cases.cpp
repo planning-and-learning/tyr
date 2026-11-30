@@ -35,7 +35,7 @@ void SymbolicCases::copy_side(const SymbolicNodes& nodes, SymbolicNodePosition n
 {
     side.clear();
     m_copied.assign(nodes.size(), unassigned_node);
-    static_cast<void>(copy_expression(nodes, node, side, 0, m_copied, [](DurationPosition position) { return position; }));
+    static_cast<void>(import_expression(nodes, node, side, 0, m_copied, [](DurationPosition position) { return position; }));
 }
 
 SymbolicCases::Range SymbolicCases::keep(const SymbolicNodes& side)

@@ -206,7 +206,7 @@ public:
             return false;  // over-all conditions, formulas over the state trajectory
         if (!fold_symbolic_constraints(parts))
             return false;  // the duration constraints the network can hold
-        settle_total_cost_values(parts, accumulators.total_cost);
+        settle_pending_total_cost(parts, accumulators.total_cost);
         accumulators.total_time = std::max(accumulators.total_time, network.makespan());
         if (m_recorder != nullptr)
             m_recorder->record(parts);
@@ -339,7 +339,7 @@ private:
 
     /// Keeps the durations the open actions and the symbolic values and constraints read, and the expression nodes these
     /// read (each distinct node once), numbered in the order they are first read: the open actions' durations, then the
-    /// values (by function term), the auxiliary values, then the constraints (each distinct one once).
+    /// values (by function term), the pending part of total-cost, then the constraints (each distinct one once).
     void compact_symbolic(TimelineBuilder& parts)
     {
         auto duration_map = m_buffers.draw<Renumbering<DurationPosition>>();
@@ -364,11 +364,11 @@ private:
         node_map->assign(parts.nodes.size(), unassigned_node);
         // The new position of a node the state keeps, its operands first: an equal node kept already.
         const auto copy_node = [&](SymbolicNodePosition node)
-        { return copy_expression(parts.nodes, node, *nodes, 0, std::span<SymbolicNodePosition>(*node_map), keep_duration); };
+        { return import_expression(parts.nodes, node, *nodes, 0, std::span<SymbolicNodePosition>(*node_map), keep_duration); };
         for (auto& value : parts.values)
             value.node = copy_node(value.node);
-        for (auto& value : parts.total_cost_values)
-            value.node = copy_node(value.node);
+        if (parts.pending_total_cost.has_value())
+            parts.pending_total_cost = copy_node(*parts.pending_total_cost);
         auto kept = std::size_t { 0 };
         for (std::size_t i = 0; i < parts.constraints.size(); ++i)
         {

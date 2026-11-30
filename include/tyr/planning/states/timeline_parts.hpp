@@ -179,7 +179,7 @@ struct DurationVariable
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<DurationVariable>(); }
 };
 
-/// A node not copied yet (copy_expression).
+/// A node not copied yet (import_expression).
 inline constexpr SymbolicNodePosition unassigned_node = SymbolicNodePosition(std::numeric_limits<SymbolicNodePosition::value_type>::max());
 
 /// A number in an expression over durations.
@@ -273,16 +273,17 @@ typename Algebra::Value fold(const Nodes& nodes, SymbolicNodePosition node, cons
         static_cast<const SymbolicNode&>(nodes[node.value]));
 }
 
-/// Copies the expression at `node` of `from` into `to`, its operands first, and gives its node there: each duration
-/// variable renamed by `duration(position)`, each node of `from` copied once (`copied`: from's size, `unassigned` where
-/// not yet), an equal node already in `to` from `first` on reused.
+/// Imports the expression at `node` of the pool `from` into the pool `to`, its operands first, and gives its node there:
+/// each duration renamed by `duration(position)` (from `from`'s numbering of durations into `to`'s), each node of `from`
+/// imported once (`copied`: from's size, `unassigned_node` where not yet), an equal node already in `to` from `first` on
+/// reused. Not a copy of the record (urd::clone): what the expression refers to changes on the way.
 template<typename Nodes, typename Duration>
-SymbolicNodePosition copy_expression(const Nodes& from,
-                                     SymbolicNodePosition node,
-                                     SymbolicNodes& to,
-                                     std::size_t first,
-                                     std::span<SymbolicNodePosition> copied,
-                                     const Duration& duration)
+SymbolicNodePosition import_expression(const Nodes& from,
+                                       SymbolicNodePosition node,
+                                       SymbolicNodes& to,
+                                       std::size_t first,
+                                       std::span<SymbolicNodePosition> copied,
+                                       const Duration& duration)
 {
     if (copied[node.value] != unassigned_node)
         return copied[node.value];
@@ -295,8 +296,8 @@ SymbolicNodePosition copy_expression(const Nodes& from,
                 return SymbolicDuration { duration(part.position) };
             else
                 return SymbolicOperation { part.operation,
-                                           copy_expression(from, part.left, to, first, copied, duration),
-                                           copy_expression(from, part.right, to, first, copied, duration) };
+                                           import_expression(from, part.left, to, first, copied, duration),
+                                           import_expression(from, part.right, to, first, copied, duration) };
         },
         static_cast<const SymbolicNode&>(from[node.value]));
     const auto kept = std::span(to).subspan(first);
@@ -311,13 +312,12 @@ SymbolicNodePosition copy_expression(const Nodes& from,
     return copied[node.value];
 }
 
-/// The value of a function term that depends on a duration not fixed yet: its expression, the node `node`. A fluent
-/// one's numeric storage has no number for it (its value is this; StateContext::has_value reads both), an auxiliary one
-/// (total-cost) is the part its accumulator does not hold. A number as soon as it does not depend on one: the numeric
-/// storage's, or the accumulator's, then.
+/// The value of a fluent function term that depends on a duration not fixed yet: its expression, the node `node`. Its
+/// numeric storage has no number for it (StateContext::has_value reads both); a number as soon as it does not depend on
+/// one, then the numeric storage's.
 struct SymbolicValue
 {
-    std::uint32_t fterm = 0;
+    urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> fterm;
     SymbolicNodePosition node;
 
     friend bool operator==(const SymbolicValue&, const SymbolicValue&) = default;

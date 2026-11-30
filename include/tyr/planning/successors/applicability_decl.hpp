@@ -72,7 +72,7 @@ public:
         if (!std::isnan(m_numeric_storage.get(fterm)))
             return true;
         const auto& values = m_timeline.values();
-        return std::ranges::any_of(values, [&](const SymbolicValue& value) { return value.fterm == fterm.value; });
+        return std::ranges::any_of(values, [&](const SymbolicValue& value) { return value.fterm == fterm; });
     }
 
     /// The scope symbolic evaluation goes through (none: every value is a number).

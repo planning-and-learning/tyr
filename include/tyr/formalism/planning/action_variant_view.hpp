@@ -18,10 +18,13 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat.hpp>
 #include <urd/elements/view.hpp>
+#include <string>
+#include <type_traits>
 #include <variant>
 #include <yggdrasil/formalism/row_view.hpp>
 #include <yggdrasil/formalism/values.hpp>
 #include <yggdrasil/formatting/without_format_spec.hpp>
+#include <yggdrasil/serialization/fields.hpp>
 
 namespace urd
 {
@@ -70,6 +73,21 @@ public:
     }
 };
 }  // namespace urd
+
+namespace tyr::formalism
+{
+
+/// A lifted action variant serialized by its fields and its name (which its view reads through the action it is: no
+/// field of its own), so that a table of actions names them.
+template<typename Archive, urd::View V>
+    requires urd::HasFields<urd::data<urd::view_kind_t<V>>> && std::same_as<urd::view_kind_t<V>, ActionVariant<LiftedTag>>
+void describe_fields(Archive& ar, std::type_identity<V> /*type*/)
+{
+    ygg::serialization::detail::describe_record<urd::record_of<V>>(ar);
+    ar.field("name", [](const V& value) { return std::string(value.name()); });
+}
+
+}
 
 /// An action of any environment: as the action it is.
 template<tyr::TaskKind T>

@@ -22,9 +22,9 @@ struct ScheduleProgram;
 /// makes `parts` inconsistent. What remains (nonlinear, or over several durations) is the solver's.
 [[nodiscard]] bool fold_symbolic_constraints(TimelineBuilder& parts);
 
-/// Moves the auxiliary values of `parts` that durations fixed since make numbers (their bounds, or the network's) into
-/// `total_cost`, the accumulator of the successor whose temporal part it is.
-void settle_total_cost_values(TimelineBuilder& parts, ygg::float_t& total_cost);
+/// Moves the pending part of total-cost of `parts` into `total_cost` (the accumulator of the successor whose timeline it
+/// is) where the durations fixed since (by their bounds, or the network's) make it a number.
+void settle_pending_total_cost(TimelineBuilder& parts, ygg::float_t& total_cost);
 
 /// The value of the node `node` of `parts` (a state's temporal part) where the durations it reads are fixed.
 [[nodiscard]] std::optional<ygg::float_t> number_of(const TimelineBuilder& parts, SymbolicNodePosition node);

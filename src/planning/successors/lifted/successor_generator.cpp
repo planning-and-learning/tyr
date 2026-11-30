@@ -992,7 +992,7 @@ void lifted_split_axiom_conditions(Impl& impl, const StateRepository<LiftedTag>&
         };
         for (const auto& value : parts.values)
         {
-            const auto symbolic = urd::resolve(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>(value.fterm), *task.repository());
+            const auto symbolic = urd::resolve(value.fterm, *task.repository());
             const auto row = symbolic.row();
             const auto unify_and_decide = [&](const auto fterm)
             {

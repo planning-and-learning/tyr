@@ -44,13 +44,13 @@ struct MetricValue
 };
 
 /// The total-cost of the plan reaching the state of `context` (its accumulator's, and the part that depends on durations
-/// not fixed yet: its auxiliary values), through `scope` (begun in the state's temporal part).
+/// not fixed yet: its pending part), through `scope` (begun in the state's temporal part).
 template<TaskKind Kind>
 SymbolicTerm symbolic_total_cost(const StateContext<Kind>& context, SymbolicScope& scope)
 {
     auto total = SymbolicTerm { true, context.accumulators().total_cost, SymbolicNodePosition() };
-    for (const auto& value : context.timeline().total_cost_values())
-        total = scope.arithmetic(formalism::ArithmeticOperatorKind::Add, total, scope.total_cost(value.fterm, 0));
+    if (context.timeline().pending_total_cost().has_value())
+        total = scope.arithmetic(formalism::ArithmeticOperatorKind::Add, total, scope.total_cost(0));
     return total;
 }
 
@@ -72,7 +72,7 @@ MetricValue evaluate_metric(const StateContext<Kind>& context)
 {
     const auto& timeline = context.timeline();
     auto result = MetricValue {};
-    if (!timeline.values().empty() || !timeline.total_cost_values().empty())
+    if (!timeline.values().empty() || timeline.pending_total_cost().has_value())
     {
         // ponytail: a scope per evaluation (its pools allocate) in states with values that depend on durations only.
         auto scope = SymbolicScope();

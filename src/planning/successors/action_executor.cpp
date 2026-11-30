@@ -102,10 +102,10 @@ void process_effects(Effects effects,
                     // A value that depends on a duration not fixed yet is an expression (the successor's temporal part's;
                     // its numeric storage has none).
                     const auto operand = evaluate<SymbolicTerm>(numeric_effect.fexpr(), state_context);
-                    const auto current = scope->current(static_cast<std::uint32_t>(fterm.value), value_so_far(successor_state_builder, state_context, fterm));
+                    const auto current = scope->current(fterm, value_so_far(successor_state_builder, state_context, fterm));
                     successor_state_builder.set(
                         fterm,
-                        scope->write(static_cast<std::uint32_t>(fterm.value), scope->apply(numeric_effect.operation(), current, operand)));
+                        scope->write(fterm, scope->apply(numeric_effect.operation(), current, operand)));
                 }
                 else
                 {
@@ -118,13 +118,12 @@ void process_effects(Effects effects,
             }
 
             /// Collect the increment (total-cost) in the state_context: one that depends on a duration not fixed yet in
-            /// the successor's temporal part (its auxiliary value).
+            /// the successor's timeline (its pending part of total-cost).
             if (const auto total_cost = effect.total_cost_effect(); total_cost.has_value())
             {
                 // Only total-cost an effect increases (PDDL: total-time is the plan's duration).
                 if (auto* scope = state_context.symbolic(); scope != nullptr)
-                    scope->accumulate(static_cast<std::uint32_t>(total_cost->fterm().index().value),
-                                      total_cost->operation(),
+                    scope->accumulate(total_cost->operation(),
                                       state_context.accumulators().total_cost,
                                       evaluate<SymbolicTerm>(total_cost->fexpr(), state_context));
                 else
@@ -165,9 +164,9 @@ void apply_lifted_effect(formalism::ConditionalEffectView<LiftedTag> cond_effect
             // numeric storage has none).
             const auto operand = evaluate<SymbolicTerm>(ground(numeric_effect.fexpr(), grounder_context), state_context);
             const auto fterm = ground(numeric_effect.fterm(), grounder_context).first.index();
-            const auto current = scope->current(static_cast<std::uint32_t>(fterm.value), value_so_far(successor_state_builder, state_context, fterm));
+            const auto current = scope->current(fterm, value_so_far(successor_state_builder, state_context, fterm));
             successor_state_builder.set(fterm,
-                                        scope->write(static_cast<std::uint32_t>(fterm.value), scope->apply(numeric_effect.operation(), current, operand)));
+                                        scope->write(fterm, scope->apply(numeric_effect.operation(), current, operand)));
             tmp_numeric_writes.push_back(fterm);
         }
         else
@@ -181,15 +180,14 @@ void apply_lifted_effect(formalism::ConditionalEffectView<LiftedTag> cond_effect
     }
 
     /// Collect the increment (total-cost) in the state_context: one that depends on a duration not fixed yet in the
-    /// successor's temporal part (its auxiliary value).
+    /// successor's timeline (its pending part of total-cost).
     if (const auto total_cost = effect.total_cost_effect(); total_cost.has_value())
     {
         // Only total-cost an effect increases (PDDL: total-time is the plan's duration).
         if (auto* scope = state_context.symbolic(); scope != nullptr)
         {
             const auto operand = evaluate<SymbolicTerm>(ground(total_cost->fexpr(), grounder_context), state_context);
-            const auto fterm = ground(total_cost->fterm(), grounder_context).first.index();
-            scope->accumulate(static_cast<std::uint32_t>(fterm.value), total_cost->operation(), state_context.accumulators().total_cost, operand);
+            scope->accumulate(total_cost->operation(), state_context.accumulators().total_cost, operand);
         }
         else
             state_context.accumulators().total_cost = evaluate(total_cost.value(), applicability_context);

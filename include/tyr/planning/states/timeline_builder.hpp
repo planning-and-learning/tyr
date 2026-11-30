@@ -34,7 +34,7 @@ struct builder<::tyr::planning::Timeline, C>
     urd::built_t<urd::flat_vector<::tyr::planning::FlatSymbolicNode>, C> nodes;
     urd::built_t<urd::flat_vector<::tyr::planning::SymbolicValue>, C> values;
     urd::built_t<urd::flat_vector<::tyr::planning::SymbolicConstraint>, C> constraints;
-    urd::built_t<urd::flat_vector<::tyr::planning::SymbolicValue>, C> total_cost_values;
+    urd::built_t<urd::flat_optional<::tyr::planning::SymbolicNodePosition>, C> pending_total_cost;
     urd::built_t<urd::flat_vector<::tyr::planning::EnabledEffect>, C> enabled;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Object>>, C> enabled_objects;
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
@@ -48,7 +48,7 @@ struct builder<::tyr::planning::Timeline, C>
     /// Whether it has durations, expressions over them or enabled timed effects (most temporal states have none).
     [[nodiscard]] bool extended() const noexcept
     {
-        return !durations.empty() || !nodes.empty() || !values.empty() || !constraints.empty() || !total_cost_values.empty() || !enabled.empty()
+        return !durations.empty() || !nodes.empty() || !values.empty() || !constraints.empty() || pending_total_cost.has_value() || !enabled.empty()
                || !enabled_objects.empty();
     }
 
@@ -67,7 +67,7 @@ struct builder<::tyr::planning::Timeline, C>
         nodes.clear();
         values.clear();
         constraints.clear();
-        total_cost_values.clear();
+        pending_total_cost.reset();
         enabled.clear();
         enabled_objects.clear();
     }
@@ -82,7 +82,7 @@ struct builder<::tyr::planning::Timeline, C>
                            urd::field<"nodes", &builder::nodes>,
                            urd::field<"values", &builder::values>,
                            urd::field<"constraints", &builder::constraints>,
-                           urd::field<"total_cost_values", &builder::total_cost_values>,
+                           urd::field<"pending_total_cost", &builder::pending_total_cost>,
                            urd::field<"enabled", &builder::enabled>,
                            urd::field<"enabled_objects", &builder::enabled_objects>> {};
     }

@@ -185,7 +185,7 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     auto with_expressions = urd::clone(parts);
     expressions.write_into(with_expressions);
     const auto node_of_term = [&](SymbolicTerm term)
-    { return term.constant ? recorder.constant(term.value) : recorder.copy_expression(with_expressions, term.node); };
+    { return term.constant ? recorder.constant(term.value) : recorder.import_expression(with_expressions, term.node); };
     const auto metric_node = node_of_term(metric);
     const auto total_node = node_of_term(total);
     auto objective = std::optional<ScheduleRecorder::Objective> {};

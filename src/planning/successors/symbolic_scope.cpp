@@ -50,7 +50,7 @@ SymbolicExpression SymbolicExpression::of(const SymbolicNodes& pool, SymbolicNod
 {
     auto expression = SymbolicExpression {};
     auto copied = std::vector<SymbolicNodePosition>(pool.size(), unassigned_node);
-    expression.root = copy_expression(pool, node, expression.nodes, 0, copied, [](DurationPosition position) { return position; });
+    expression.root = import_expression(pool, node, expression.nodes, 0, copied, [](DurationPosition position) { return position; });
     return expression;
 }
 
@@ -79,7 +79,7 @@ void SymbolicScope::begin(const TimelineBuilder& parts, SymbolicMode mode)
         m_nodes.push_back(node);
     m_written.clear();
     m_constraints.clear();
-    m_total_cost.clear();
+    m_total_cost.reset();
 }
 
 void SymbolicScope::set_duration(DurationPosition variable, std::optional<ygg::float_t> fixed)
@@ -122,7 +122,7 @@ SymbolicTerm SymbolicScope::duration()
     return SymbolicTerm { false, 0, push(SymbolicDuration { *m_duration }) };
 }
 
-SymbolicTerm SymbolicScope::fluent(std::uint32_t fterm, ygg::float_t number)
+SymbolicTerm SymbolicScope::fluent(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> fterm, ygg::float_t number)
 {
     const auto value = std::ranges::find_if(m_parts->values, [&](const SymbolicValue& each) { return each.fterm == fterm; });
     if (value == m_parts->values.end())
@@ -204,7 +204,7 @@ bool SymbolicScope::holds(formalism::BooleanOperatorKind comparator, SymbolicTer
     return false;
 }
 
-SymbolicTerm SymbolicScope::current(std::uint32_t fterm, ygg::float_t number)
+SymbolicTerm SymbolicScope::current(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> fterm, ygg::float_t number)
 {
     const auto written = std::ranges::find_if(m_written, [&](const SymbolicValue& value) { return value.fterm == fterm; });
     if (written == m_written.end())
@@ -214,7 +214,7 @@ SymbolicTerm SymbolicScope::current(std::uint32_t fterm, ygg::float_t number)
     return SymbolicTerm { false, 0, written->node };
 }
 
-std::optional<ygg::float_t> SymbolicScope::write(std::uint32_t fterm, SymbolicTerm value)
+std::optional<ygg::float_t> SymbolicScope::write(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> fterm, SymbolicTerm value)
 {
     const auto removed = std::ranges::remove_if(m_written, [&](const SymbolicValue& each) { return each.fterm == fterm; });
     m_written.erase(removed.begin(), removed.end());
@@ -227,21 +227,17 @@ std::optional<ygg::float_t> SymbolicScope::write(std::uint32_t fterm, SymbolicTe
     return std::nullopt;
 }
 
-SymbolicTerm SymbolicScope::total_cost(std::uint32_t fterm, ygg::float_t number)
+SymbolicTerm SymbolicScope::total_cost(ygg::float_t number)
 {
+    // Its pending part: the happening's where it wrote one, else the parent's.
     auto rest = std::optional<SymbolicNodePosition> {};
-    const auto written = std::ranges::find(m_total_cost, fterm, &SymbolicValue::fterm);
-    if (written != m_total_cost.end())
+    if (m_total_cost.has_value())
     {
-        if (written->node != written_number)
-            rest = written->node;
+        if (*m_total_cost != written_number)
+            rest = *m_total_cost;
     }
     else
-    {
-        const auto parent = std::ranges::find(m_parts->total_cost_values, fterm, &SymbolicValue::fterm);
-        if (parent != m_parts->total_cost_values.end())
-            rest = parent->node;
-    }
+        rest = m_parts->pending_total_cost;
     if (!rest.has_value())
         return SymbolicTerm { true, number, SymbolicNodePosition() };
     if (const auto fixed = number_of(*rest); fixed.has_value())
@@ -249,21 +245,16 @@ SymbolicTerm SymbolicScope::total_cost(std::uint32_t fterm, ygg::float_t number)
     return arithmetic(formalism::ArithmeticOperatorKind::Add, SymbolicTerm { true, number, SymbolicNodePosition() }, SymbolicTerm { false, 0, *rest });
 }
 
-void SymbolicScope::accumulate(std::uint32_t fterm, formalism::NumericEffectOperatorKind operation, ygg::float_t& number, SymbolicTerm operand)
+void SymbolicScope::accumulate(formalism::NumericEffectOperatorKind operation, ygg::float_t& number, SymbolicTerm operand)
 {
-    const auto write_rest = [&](SymbolicNodePosition node)
-    {
-        const auto removed = std::ranges::remove_if(m_total_cost, [&](const SymbolicValue& each) { return each.fterm == fterm; });
-        m_total_cost.erase(removed.begin(), removed.end());
-        m_total_cost.push_back(SymbolicValue { fterm, node });
-    };
+    const auto write_rest = [&](SymbolicNodePosition node) { m_total_cost = node; };
     const auto additive = operation == formalism::NumericEffectOperatorKind::Increase || operation == formalism::NumericEffectOperatorKind::Decrease;
     if (additive && operand.constant)
     {
         number = formalism::apply(operation, number, operand.value);
         return;
     }
-    const auto whole = total_cost(fterm, 0);
+    const auto whole = total_cost(0);
     if (additive)
     {
         // The rest so far (0 where there is none) and the increment.
@@ -289,7 +280,7 @@ void SymbolicScope::rewind(const Mark& mark)
     m_nodes.resize(mark.nodes);
     m_written.resize(mark.written);
     m_constraints.resize(mark.constraints);
-    m_total_cost.resize(mark.total_cost);
+    m_total_cost = mark.total_cost;
 }
 
 void SymbolicScope::write_into(TimelineBuilder& parts) const
@@ -305,14 +296,13 @@ void SymbolicScope::write_into(TimelineBuilder& parts) const
             parts.values.push_back(written);
     }
     std::ranges::sort(parts.values, {}, &SymbolicValue::fterm);
-    for (const auto& written : m_total_cost)
+    if (m_total_cost.has_value())
     {
-        const auto removed = std::ranges::remove_if(parts.total_cost_values, [&](const SymbolicValue& value) { return value.fterm == written.fterm; });
-        parts.total_cost_values.erase(removed.begin(), removed.end());
-        if (written.node != written_number)
-            parts.total_cost_values.push_back(written);
+        if (*m_total_cost != written_number)
+            parts.pending_total_cost = *m_total_cost;
+        else
+            parts.pending_total_cost.reset();
     }
-    std::ranges::sort(parts.total_cost_values, {}, &SymbolicValue::fterm);
     for (const auto& constraint : m_constraints)
         parts.constraints.push_back(constraint);
 }

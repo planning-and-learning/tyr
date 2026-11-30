@@ -110,7 +110,7 @@ plans expose the metric's value (``metric()``), its direction (``direction()``: 
 a cost to minimize (``cost()``: the metric, negated under ``maximize``).
 
 An action cost may depend on a duration not fixed yet: the part of ``total-cost`` it adds is an expression its state
-holds (``Timeline.total_cost_values``; a number in the accumulator once the durations it reads are fixed). A node
+holds (``Timeline.pending_total_cost``; a number in the accumulator once the durations it reads are fixed). A node
 exposes its total-cost and its metric as expressions over its state's durations (``total_cost_expression()``,
 ``metric_expression()``; ``metric_fixed()`` whether the metric is a number). A plan's metric and total-cost are then
 their values at its schedule, which minimizes the metric (direction-normalized) where Z3's Optimize decides that exactly

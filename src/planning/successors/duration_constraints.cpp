@@ -173,18 +173,15 @@ bool fold_symbolic_constraints(TimelineBuilder& parts)
     return true;
 }
 
-void settle_total_cost_values(TimelineBuilder& parts, ygg::float_t& total_cost)
+void settle_pending_total_cost(TimelineBuilder& parts, ygg::float_t& total_cost)
 {
-    auto kept = std::size_t { 0 };
-    for (std::size_t i = 0; i < parts.total_cost_values.size(); ++i)
+    if (!parts.pending_total_cost.has_value())
+        return;
+    if (const auto fixed = number_of(parts, *parts.pending_total_cost); fixed.has_value())
     {
-        const auto value = parts.total_cost_values[i];
-        if (const auto fixed = number_of(parts, value.node); fixed.has_value())
-            total_cost += *fixed;
-        else
-            parts.total_cost_values[kept++] = value;
+        total_cost += *fixed;
+        parts.pending_total_cost.reset();
     }
-    parts.total_cost_values.resize(kept);
 }
 
 namespace

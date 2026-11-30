@@ -157,7 +157,7 @@ def test_parsed_domain_exposes_symbol_metadata() -> None:
 
 def test_nested_action_view_accessors_keep_temporary_parent_views_alive() -> None:
     parser, _ = _parse_gripper_task()
-    action = next(iter(parser.domain().domain().actions()))
+    action = next(iter(parser.domain().domain().deterministic_actions()))
     condition = action.condition()
     del action
 
@@ -206,7 +206,7 @@ def test_parsed_task_exposes_domain_action_and_goal_views() -> None:
     assert list(task.fluent_fterm_values()) == []
     assert list(task.axioms()) == []
 
-    actions = {action.name(): action for action in domain.actions()}
+    actions = {action.name(): action for action in domain.deterministic_actions()}
 
     assert sorted(actions) == ["drop", "move", "pick"]
 
