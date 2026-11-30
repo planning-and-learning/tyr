@@ -10,13 +10,17 @@
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
+#include "tyr/planning/successors/symbolic.hpp"
 #include "tyr/planning/successors/transition_label.hpp"
 
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <span>
 #include <type_traits>
+#include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/repr/slots/slots.hpp>
 #include <urd/store.hpp>
 #include <vector>
 
@@ -123,12 +127,33 @@ public:
     /// applicable checks of a successor's states; true where no action is open.
     [[nodiscard]] bool applicable(const StateBuilderView<GroundTag>& state);
 
+    /// The solver that checks whether a new state's constraints over durations have a schedule (applicable): its timeout,
+    /// and how many checks it ran in how long.
+    [[nodiscard]] SymbolicSolver& solver() noexcept;
+
+    /// Records each happening it generates into `recorder` from now on (none: nothing recorded): a plan's replay, to
+    /// schedule it (schedule_plan).
+    void set_schedule_recorder(ScheduleRecorder* recorder) noexcept;
+
+    /// The case the transitions it generates from now on take (SymbolicCases: the side each condition over a value
+    /// that depends on a duration not fixed yet takes, in order; their labels' branch), none holding at first.
+    void set_case(std::span<const std::uint8_t> sides);
+
+    /// How many conditions the last transition it generated decided (its case's bits it read): its cases are those whose
+    /// bits past these are 0.
+    [[nodiscard]] std::size_t case_decisions() const noexcept;
+
     /// A delta whose buffers a deterministic enumeration reuses across calls (for_each_successor).
     [[nodiscard]] StateDelta& scratch_delta() noexcept;
+
+    /// The pool an enumeration of a transition's cases draws its buffers from (for_each_successor): the label's branch
+    /// first, then the cases left to try.
+    [[nodiscard]] urd::Store<urd::slots<std::vector<std::vector<std::uint8_t>>>>& case_buffers() noexcept;
 
 private:
     std::unique_ptr<Impl> m_impl;
     StateDelta m_scratch_delta;
+    urd::Store<urd::slots<std::vector<std::vector<std::uint8_t>>>> m_case_buffers;
 };
 
 }

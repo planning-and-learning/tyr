@@ -63,8 +63,8 @@ namespace tyr::planning
 namespace
 {
 
-/// The value of `fterm` in the successor being built so far (NaN where it has none), read through its numeric storage's
-/// view in the parent state's repository.
+/// The value of `fterm` in the successor being built so far (its numeric storage's: NaN where it has no number), read
+/// through its numeric storage's view in the parent state's repository.
 template<TaskKind Kind>
 ygg::float_t value_so_far(const urd::builder<State<Kind>, StateRepository<Kind>>& successor,
                           const StateContext<Kind>& state_context,
@@ -96,15 +96,39 @@ void process_effects(Effects effects,
             for (const auto numeric_effect : effect.numeric_effects())
             {
                 const auto fterm = numeric_effect.fterm().index();
-                const auto operand = evaluate(numeric_effect.fexpr(), state_context);
-                successor_state_builder.set(fterm,
-                                            formalism::apply(numeric_effect.operation(), value_so_far(successor_state_builder, state_context, fterm), operand));
+                if (auto* scope = state_context.symbolic(); scope != nullptr)
+                {
+                    // A value that depends on a duration not fixed yet is an expression (the successor's temporal part's;
+                    // its numeric storage has none).
+                    const auto operand = evaluate_symbolic(numeric_effect.fexpr(), state_context);
+                    const auto current = scope->current(static_cast<std::uint32_t>(fterm.value), value_so_far(successor_state_builder, state_context, fterm));
+                    successor_state_builder.set(
+                        fterm,
+                        scope->write(static_cast<std::uint32_t>(fterm.value), scope->apply(numeric_effect.operation(), current, operand)));
+                }
+                else
+                {
+                    const auto operand = evaluate(numeric_effect.fexpr(), state_context);
+                    successor_state_builder.set(
+                        fterm,
+                        formalism::apply(numeric_effect.operation(), value_so_far(successor_state_builder, state_context, fterm), operand));
+                }
                 tmp_numeric_writes.push_back(fterm);
             }
 
-            /// Collect the increment (total-cost) in the state_context
-            if (effect.auxiliary_numeric_effect().has_value())
-                state_context.auxiliary_value() = evaluate(effect.auxiliary_numeric_effect().value(), state_context);
+            /// Collect the increment (total-cost) in the state_context: one that depends on a duration not fixed yet in
+            /// the successor's temporal part (its auxiliary value).
+            if (const auto auxiliary = effect.auxiliary_numeric_effect(); auxiliary.has_value())
+            {
+                // Only total-cost an effect increases (PDDL: total-time is the plan's duration).
+                if (auto* scope = state_context.symbolic(); scope != nullptr)
+                    scope->accumulate(static_cast<std::uint32_t>(auxiliary->fterm().index().value),
+                                      auxiliary->operation(),
+                                      state_context.accumulators().total_cost,
+                                      evaluate_symbolic(auxiliary->fexpr(), state_context));
+                else
+                    state_context.accumulators().total_cost = evaluate(auxiliary.value(), state_context);
+            }
         }
     }
 }
@@ -134,15 +158,41 @@ void apply_lifted_effect(formalism::ConditionalEffectView<LiftedTag> cond_effect
         // evaluation order is unspecified (gcc and clang disagree). Evaluating first preserves
         // the historical gcc (right-to-left) index assignment order. The operation applies to the successor's value so
         // far, its operand read in the parent state (as process_effects).
-        const auto operand = evaluate(numeric_effect.fexpr(), applicability_context);
-        const auto fterm = ground(numeric_effect.fterm(), grounder_context).first.index();
-        successor_state_builder.set(fterm, formalism::apply(numeric_effect.operation(), value_so_far(successor_state_builder, state_context, fterm), operand));
-        tmp_numeric_writes.push_back(fterm);
+        if (auto* scope = state_context.symbolic(); scope != nullptr)
+        {
+            // A value that depends on a duration not fixed yet is an expression (the successor's temporal part's; its
+            // numeric storage has none).
+            const auto operand = evaluate_symbolic(ground(numeric_effect.fexpr(), grounder_context), state_context);
+            const auto fterm = ground(numeric_effect.fterm(), grounder_context).first.index();
+            const auto current = scope->current(static_cast<std::uint32_t>(fterm.value), value_so_far(successor_state_builder, state_context, fterm));
+            successor_state_builder.set(fterm,
+                                        scope->write(static_cast<std::uint32_t>(fterm.value), scope->apply(numeric_effect.operation(), current, operand)));
+            tmp_numeric_writes.push_back(fterm);
+        }
+        else
+        {
+            const auto operand = evaluate(numeric_effect.fexpr(), applicability_context);
+            const auto fterm = ground(numeric_effect.fterm(), grounder_context).first.index();
+            successor_state_builder.set(fterm,
+                                        formalism::apply(numeric_effect.operation(), value_so_far(successor_state_builder, state_context, fterm), operand));
+            tmp_numeric_writes.push_back(fterm);
+        }
     }
 
-    /// Collect the increment (total-cost) in the state_context
-    if (effect.auxiliary_numeric_effect().has_value())
-        state_context.auxiliary_value() = evaluate(effect.auxiliary_numeric_effect().value(), applicability_context);
+    /// Collect the increment (total-cost) in the state_context: one that depends on a duration not fixed yet in the
+    /// successor's temporal part (its auxiliary value).
+    if (const auto auxiliary = effect.auxiliary_numeric_effect(); auxiliary.has_value())
+    {
+        // Only total-cost an effect increases (PDDL: total-time is the plan's duration).
+        if (auto* scope = state_context.symbolic(); scope != nullptr)
+        {
+            const auto operand = evaluate_symbolic(ground(auxiliary->fexpr(), grounder_context), state_context);
+            const auto fterm = ground(auxiliary->fterm(), grounder_context).first.index();
+            scope->accumulate(static_cast<std::uint32_t>(fterm.value), auxiliary->operation(), state_context.accumulators().total_cost, operand);
+        }
+        else
+            state_context.accumulators().total_cost = evaluate(auxiliary.value(), applicability_context);
+    }
 }
 
 /// Writes the exact changes of `successor` relative to `parent` at the touched variables and function terms into `delta`.
@@ -175,7 +225,7 @@ void compute_touched_delta(const StateContext<Kind>& parent,
 }
 
 template<TaskKind Kind, typename ProcessEffects>
-ygg::float_t apply_action_unregistered_impl(const StateContext<Kind>& state_context,
+Accumulators apply_action_unregistered_impl(const StateContext<Kind>& state_context,
                                             urd::builder<State<Kind>, StateRepository<Kind>>& successor_state_builder,
                                             urd::flat_vector<urd::data<formalism::FDRFact<formalism::FluentTag>>>& del_effects,
                                             urd::flat_vector<urd::data<formalism::FDRFact<formalism::FluentTag>>>& add_effects,
@@ -196,6 +246,9 @@ ygg::float_t apply_action_unregistered_impl(const StateContext<Kind>& state_cont
     successor_state_builder.clear_extended_part();
 
     process_effects(successor_state_builder, tmp_state_context, del_effects, add_effects, numeric_writes);
+    // A task without a metric costs one per transition.
+    if (!state_context.task().has_metric())
+        ++tmp_state_context.accumulators().total_cost;
 
     const auto& repository = state_context.fact_storage().context();
     const auto successor_facts = FactStorageBuilderView<Kind>(&successor_state_builder.fact_storage, &repository);
@@ -206,14 +259,9 @@ ygg::float_t apply_action_unregistered_impl(const StateContext<Kind>& state_cont
     for (const auto fact : add_effects)
         successor_state_builder.set(fact);
 
-    compute_touched_delta(state_context,
-                          StateContext<Kind> { repository, successor_state_builder, ygg::float_t { 0 } },
-                          del_effects,
-                          add_effects,
-                          numeric_writes,
-                          delta);
+    compute_touched_delta(state_context, StateContext<Kind> { repository, successor_state_builder }, del_effects, add_effects, numeric_writes, delta);
 
-    return tmp_state_context.auxiliary_value();
+    return tmp_state_context.accumulators();
 }
 
 }
@@ -235,7 +283,7 @@ template bool ActionExecutor::is_applicable_if_fires(formalism::ActionView<Groun
 template bool ActionExecutor::is_applicable_if_fires(formalism::ActionView<GroundTag> action, const StateContext<GroundTag>& state);
 
 template<TaskKind Kind>
-ygg::float_t ActionExecutor::apply_action_unregistered(const StateContext<Kind>& state_context,
+Accumulators ActionExecutor::apply_action_unregistered(const StateContext<Kind>& state_context,
                                                        formalism::ActionView<GroundTag> action,
                                                        urd::builder<State<Kind>, StateRepository<Kind>>& successor_state_builder,
                                                        StateDelta& delta)
@@ -251,8 +299,9 @@ ygg::float_t ActionExecutor::apply_action_unregistered(const StateContext<Kind>&
 }
 
 template<TaskKind Kind>
-ygg::float_t ActionExecutor::apply_effects_unregistered(const StateContext<Kind>& state_context,
+Accumulators ActionExecutor::apply_effects_unregistered(const StateContext<Kind>& state_context,
                                                         std::span<const formalism::ConditionalEffectListView<GroundTag>> effects,
+                                                        std::span<const formalism::ConditionalEffectView<GroundTag>> enabled,
                                                         std::span<const formalism::OutcomeView<GroundTag>> picks,
                                                         urd::builder<State<Kind>, StateRepository<Kind>>& successor_state_builder,
                                                         StateDelta& delta)
@@ -267,13 +316,14 @@ ygg::float_t ActionExecutor::apply_effects_unregistered(const StateContext<Kind>
                                           {
                                               for (const auto list : effects)
                                                   process_effects(list, out_state, tmp_state_context, del_effects, add_effects, numeric_writes);
+                                              process_effects(enabled, out_state, tmp_state_context, del_effects, add_effects, numeric_writes);
                                               for (const auto pick : picks)
                                                   process_effects(pick.effects(), out_state, tmp_state_context, del_effects, add_effects, numeric_writes);
                                           });
 }
 
 template<TaskKind Kind>
-ygg::float_t ActionExecutor::apply_action_unregistered(const StateContext<Kind>& state_context,
+Accumulators ActionExecutor::apply_action_unregistered(const StateContext<Kind>& state_context,
                                                        formalism::ActionView<GroundTag> action,
                                                        std::span<const formalism::OutcomeView<GroundTag>> picks,
                                                        urd::builder<State<Kind>, StateRepository<Kind>>& successor_state_builder,
@@ -282,6 +332,7 @@ ygg::float_t ActionExecutor::apply_action_unregistered(const StateContext<Kind>&
     const auto effects = std::array { action.effects() };
     return apply_effects_unregistered(state_context,
                                       std::span<const formalism::ConditionalEffectListView<GroundTag>>(effects),
+                                      std::span<const formalism::ConditionalEffectView<GroundTag>> {},
                                       picks,
                                       successor_state_builder,
                                       delta);
@@ -289,6 +340,7 @@ ygg::float_t ActionExecutor::apply_action_unregistered(const StateContext<Kind>&
 
 template<TaskKind Kind>
 bool ActionExecutor::is_applicable_if_fires(std::span<const formalism::ConditionalEffectListView<GroundTag>> effects,
+                                            std::span<const formalism::ConditionalEffectView<GroundTag>> enabled,
                                             std::span<const formalism::OutcomeView<GroundTag>> picks,
                                             const StateContext<Kind>& state)
 {
@@ -298,6 +350,9 @@ bool ActionExecutor::is_applicable_if_fires(std::span<const formalism::Condition
         for (const auto cond_effect : list)
             if (!tyr::planning::is_applicable_if_fires(cond_effect, state, m_effect_families))
                 return false;
+    for (const auto cond_effect : enabled)
+        if (!tyr::planning::is_applicable_if_fires(cond_effect, state, m_effect_families))
+            return false;
     for (const auto pick : picks)
         for (const auto cond_effect : pick.effects())
             if (!tyr::planning::is_applicable_if_fires(cond_effect, state, m_effect_families))
@@ -311,47 +366,54 @@ bool ActionExecutor::is_applicable_if_fires(formalism::ActionView<GroundTag> act
                                             const StateContext<Kind>& state)
 {
     const auto effects = std::array { action.effects() };
-    return is_applicable_if_fires(std::span<const formalism::ConditionalEffectListView<GroundTag>>(effects), picks, state);
+    return is_applicable_if_fires(std::span<const formalism::ConditionalEffectListView<GroundTag>>(effects),
+                                  std::span<const formalism::ConditionalEffectView<GroundTag>> {},
+                                  picks,
+                                  state);
 }
 
-template ygg::float_t ActionExecutor::apply_effects_unregistered(const StateContext<LiftedTag>& state_context,
+template Accumulators ActionExecutor::apply_effects_unregistered(const StateContext<LiftedTag>& state_context,
                                                                  std::span<const formalism::ConditionalEffectListView<GroundTag>> effects,
+                                                                 std::span<const formalism::ConditionalEffectView<GroundTag>> enabled,
                                                                  std::span<const formalism::OutcomeView<GroundTag>> picks,
                                                                  urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>& successor_state_builder,
                                                                  StateDelta& delta);
-template ygg::float_t ActionExecutor::apply_action_unregistered(const StateContext<LiftedTag>& state_context,
+template Accumulators ActionExecutor::apply_action_unregistered(const StateContext<LiftedTag>& state_context,
                                                                 formalism::ActionView<GroundTag> action,
                                                                 std::span<const formalism::OutcomeView<GroundTag>> picks,
                                                                 urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>& successor_state_builder,
                                                                 StateDelta& delta);
 template bool ActionExecutor::is_applicable_if_fires(std::span<const formalism::ConditionalEffectListView<GroundTag>> effects,
+                                                     std::span<const formalism::ConditionalEffectView<GroundTag>> enabled,
                                                      std::span<const formalism::OutcomeView<GroundTag>> picks,
                                                      const StateContext<LiftedTag>& state);
 template bool ActionExecutor::is_applicable_if_fires(formalism::ActionView<GroundTag> action,
                                                      std::span<const formalism::OutcomeView<GroundTag>> picks,
                                                      const StateContext<LiftedTag>& state);
-template ygg::float_t ActionExecutor::apply_effects_unregistered(const StateContext<GroundTag>& state_context,
+template Accumulators ActionExecutor::apply_effects_unregistered(const StateContext<GroundTag>& state_context,
                                                                  std::span<const formalism::ConditionalEffectListView<GroundTag>> effects,
+                                                                 std::span<const formalism::ConditionalEffectView<GroundTag>> enabled,
                                                                  std::span<const formalism::OutcomeView<GroundTag>> picks,
                                                                  urd::builder<State<GroundTag>, StateRepository<GroundTag>>& successor_state_builder,
                                                                  StateDelta& delta);
-template ygg::float_t ActionExecutor::apply_action_unregistered(const StateContext<GroundTag>& state_context,
+template Accumulators ActionExecutor::apply_action_unregistered(const StateContext<GroundTag>& state_context,
                                                                 formalism::ActionView<GroundTag> action,
                                                                 std::span<const formalism::OutcomeView<GroundTag>> picks,
                                                                 urd::builder<State<GroundTag>, StateRepository<GroundTag>>& successor_state_builder,
                                                                 StateDelta& delta);
 template bool ActionExecutor::is_applicable_if_fires(std::span<const formalism::ConditionalEffectListView<GroundTag>> effects,
+                                                     std::span<const formalism::ConditionalEffectView<GroundTag>> enabled,
                                                      std::span<const formalism::OutcomeView<GroundTag>> picks,
                                                      const StateContext<GroundTag>& state);
 template bool ActionExecutor::is_applicable_if_fires(formalism::ActionView<GroundTag> action,
                                                      std::span<const formalism::OutcomeView<GroundTag>> picks,
                                                      const StateContext<GroundTag>& state);
 
-template ygg::float_t ActionExecutor::apply_action_unregistered(const StateContext<LiftedTag>& state_context,
+template Accumulators ActionExecutor::apply_action_unregistered(const StateContext<LiftedTag>& state_context,
                                                                 formalism::ActionView<GroundTag> action,
                                                                 urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>& successor_state_builder,
                                                                 StateDelta& delta);
-template ygg::float_t ActionExecutor::apply_action_unregistered(const StateContext<GroundTag>& state_context,
+template Accumulators ActionExecutor::apply_action_unregistered(const StateContext<GroundTag>& state_context,
                                                                 formalism::ActionView<GroundTag> action,
                                                                 urd::builder<State<GroundTag>, StateRepository<GroundTag>>& successor_state_builder,
                                                                 StateDelta& delta);
@@ -377,7 +439,7 @@ bool ActionExecutor::is_applicable_if_fires(formalism::ActionView<LiftedTag> act
     return applicable;
 }
 
-ygg::float_t ActionExecutor::apply_action_unregistered(const StateContext<LiftedTag>& state_context,
+Accumulators ActionExecutor::apply_action_unregistered(const StateContext<LiftedTag>& state_context,
                                                        formalism::ActionView<LiftedTag> action,
                                                        formalism::GroundingContext<formalism::Builder, formalism::Repository>& grounder,
                                                        formalism::FDRContext& fdr,
@@ -475,7 +537,7 @@ bool ActionExecutor::is_applicable_if_fires(std::span<const LiftedEffects> effec
     return applicable;
 }
 
-ygg::float_t ActionExecutor::apply_effects_unregistered(const StateContext<LiftedTag>& state_context,
+Accumulators ActionExecutor::apply_effects_unregistered(const StateContext<LiftedTag>& state_context,
                                                         std::span<const LiftedEffects> effects,
                                                         std::span<const LiftedOutcomePick> picks,
                                                         formalism::GroundingContext<formalism::Builder, formalism::Repository>& grounder,

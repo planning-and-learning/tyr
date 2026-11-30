@@ -14,6 +14,7 @@
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/outcome_view.hpp"
+#include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/declarations.hpp"
 
 #include <boost/compat/function_ref.hpp>
@@ -62,9 +63,9 @@ public:
     bool is_applicable_if_fires(formalism::ActionView<GroundTag> action, const StateContext<Kind>& state);
 
     /// Applies the action into caller-owned storage without interning the successor and writes the exact changes relative to
-    /// the parent into `delta`; returns the updated auxiliary metric value.
+    /// the parent into `delta`; returns the updated accumulators.
     template<TaskKind Kind>
-    ygg::float_t apply_action_unregistered(const StateContext<Kind>& state_context,
+    Accumulators apply_action_unregistered(const StateContext<Kind>& state_context,
                                            formalism::ActionView<GroundTag> action,
                                            urd::builder<State<Kind>, StateRepository<Kind>>& successor_state_builder,
                                            StateDelta& delta);
@@ -72,24 +73,27 @@ public:
     /// Like apply_action_unregistered(), with the outcomes nature picked: the effects of each apply as the action's own
     /// do (each where its condition holds in the state).
     template<TaskKind Kind>
-    ygg::float_t apply_action_unregistered(const StateContext<Kind>& state_context,
+    Accumulators apply_action_unregistered(const StateContext<Kind>& state_context,
                                            formalism::ActionView<GroundTag> action,
                                            std::span<const formalism::OutcomeView<GroundTag>> picks,
                                            urd::builder<State<Kind>, StateRepository<Kind>>& successor_state_builder,
                                            StateDelta& delta);
 
-    /// Like apply_action_unregistered(), with the effect lists given (a durative action's at its start, or the ends of the
-    /// durative actions due when time advances) instead of an action's.
+    /// Like apply_action_unregistered(), with the effect lists given (a durative action's at its start, or at its end)
+    /// instead of an action's, and the timed effects its start enabled (at its end).
     template<TaskKind Kind>
-    ygg::float_t apply_effects_unregistered(const StateContext<Kind>& state_context,
+    Accumulators apply_effects_unregistered(const StateContext<Kind>& state_context,
                                             std::span<const formalism::ConditionalEffectListView<GroundTag>> effects,
+                                            std::span<const formalism::ConditionalEffectView<GroundTag>> enabled,
                                             std::span<const formalism::OutcomeView<GroundTag>> picks,
                                             urd::builder<State<Kind>, StateRepository<Kind>>& successor_state_builder,
                                             StateDelta& delta);
 
-    /// Whether the numeric effects of the effect lists and of the picked outcomes that fire are valid together.
+    /// Whether the numeric effects of the effect lists, the enabled timed effects and the picked outcomes that fire are
+    /// valid together.
     template<TaskKind Kind>
     bool is_applicable_if_fires(std::span<const formalism::ConditionalEffectListView<GroundTag>> effects,
+                                std::span<const formalism::ConditionalEffectView<GroundTag>> enabled,
                                 std::span<const formalism::OutcomeView<GroundTag>> picks,
                                 const StateContext<Kind>& state);
 
@@ -112,8 +116,8 @@ public:
                                 ForEachEffectBinding for_each_effect_binding);
 
     /// Applies the action binding in `grounder` for the effect bindings that fire into caller-owned storage without interning the
-    /// successor and writes the exact changes relative to the parent into `delta`; returns the updated auxiliary metric value.
-    ygg::float_t apply_action_unregistered(const StateContext<LiftedTag>& state_context,
+    /// successor and writes the exact changes relative to the parent into `delta`; returns the updated accumulators.
+    Accumulators apply_action_unregistered(const StateContext<LiftedTag>& state_context,
                                            formalism::ActionView<LiftedTag> action,
                                            formalism::GroundingContext<formalism::Builder, formalism::Repository>& grounder,
                                            formalism::FDRContext& fdr,
@@ -137,8 +141,8 @@ public:
 
     /// Applies `effects` (each in its action binding) and the picked outcomes' effects for the effect bindings that fire,
     /// into caller-owned storage without interning the successor, and writes the exact changes relative to the parent into
-    /// `delta`; returns the updated auxiliary metric value. The grounder's binding is left as one of the action bindings.
-    ygg::float_t apply_effects_unregistered(const StateContext<LiftedTag>& state_context,
+    /// `delta`; returns the updated accumulators. The grounder's binding is left as one of the action bindings.
+    Accumulators apply_effects_unregistered(const StateContext<LiftedTag>& state_context,
                                             std::span<const LiftedEffects> effects,
                                             std::span<const LiftedOutcomePick> picks,
                                             formalism::GroundingContext<formalism::Builder, formalism::Repository>& grounder,

@@ -11,6 +11,7 @@
 #include "tyr/formalism/numeric_effect_operator_utils.hpp"
 
 #include <concepts>
+#include <limits>
 #include <type_traits>
 #include <urd/elements/concepts.hpp>
 #include <utility>
@@ -52,6 +53,11 @@ evaluation_t<Expression> evaluate(const Expression& expression, ResolveTerm& res
     if constexpr (std::same_as<Type, ygg::float_t>)
     {
         return ygg::ClosedInterval<ygg::float_t>(expression, expression);
+    }
+    else if constexpr (std::same_as<Type, Duration>)
+    {
+        // ?duration: any value (a relaxation bounds no duration).
+        return ygg::ClosedInterval<ygg::float_t>(-std::numeric_limits<ygg::float_t>::infinity(), std::numeric_limits<ygg::float_t>::infinity());
     }
     else if constexpr (urd::variant_value<Type>)
     {

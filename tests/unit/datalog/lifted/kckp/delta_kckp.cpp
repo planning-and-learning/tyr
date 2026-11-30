@@ -474,7 +474,7 @@ TEST(TyrKCKPDelta, InnerParallelismMatchesSequentialRPG)
     {
         workspace.tp.set_goals(program.goal());
         workspace.facts.reset();
-        tyr::planning::insert_unextended_state(tyr::planning::StateContext { initial_state.task(), initial_state, ygg::float_t { 0 } },
+        tyr::planning::insert_unextended_state(tyr::planning::StateContext { initial_state.task(), initial_state },
                                                *task->repository(),
                                                tyr::planning::AllStateInputs {},
                                                workspace);

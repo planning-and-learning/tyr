@@ -68,7 +68,7 @@ def test_the_three_levels_agree() -> None:
     # A callback that returns False stops.
     seen: list[float] = []
     assert not deterministic.for_each_successor(
-        initial_node, lambda successor: seen.append(successor.auxiliary_value) or False
+        initial_node, lambda successor: seen.append(successor.accumulators.total_cost) or False
     )
     assert len(seen) == 1
 

@@ -32,6 +32,7 @@ add_library(
     formalism/repository_symbols_0.cpp
     formalism/repository_symbols_1.cpp
     formalism/repository_symbols_2.cpp
+    formalism/repository_symbols_3.cpp
     formalism/variable_dependency_graph.cpp
     formalism/datalog/formatter.cpp
 
@@ -75,6 +76,7 @@ add_library(
 
     planning/formatter.cpp
     planning/states/storages/policies/temporal.cpp
+    planning/states/storages/policies/monitor.cpp
     planning/states/storages/policies/numeric.cpp
     planning/states/storages/ground/state_storage.cpp
 
@@ -118,6 +120,8 @@ add_library(
     planning/successors/applicability.cpp
     planning/successors/applicability_lifted.cpp
     planning/successors/action_executor.cpp
+    planning/successors/symbolic.cpp
+    planning/successors/monitor_program.cpp
     planning/tasks/task.cpp
     planning/nodes/nodes.cpp
     planning/environments/successors/successors.cpp
@@ -167,6 +171,12 @@ set_source_files_properties(
     formalism/repository_symbols_0.cpp
     formalism/repository_symbols_1.cpp
     formalism/repository_symbols_2.cpp
+    formalism/repository_symbols_3.cpp
+    # Z3's headers, in the one source that solves: alone too.
+    planning/successors/symbolic.cpp
+    # The monitor program, whose program state holds the types of its own source (its anonymous namespace), and which
+    # shares no instantiations with its directory's: alone too.
+    planning/successors/monitor_program.cpp
     PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON
 )
 set_target_properties(core PROPERTIES OUTPUT_NAME tyr_core)
@@ -231,6 +241,7 @@ target_link_libraries(
         Boost::json
     PRIVATE
         Threads::Threads
+        z3::libz3
 )
 
 if(APPLE)

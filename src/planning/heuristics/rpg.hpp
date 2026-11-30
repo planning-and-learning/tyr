@@ -170,7 +170,7 @@ protected:
         const auto& repository = *m_definition->task->repository();
         // LM-cut repeats this evaluation while retaining the current goal and cost overrides.
         m_workspace.facts.reset();
-        const auto state_context = StateContext<Kind> { *m_definition->task, state, ygg::float_t { 0 } };
+        const auto state_context = StateContext<Kind> { *m_definition->task, state };
         if constexpr (std::same_as<Kind, GroundTag>)
             insert_unextended_state(state_context, repository, m_workspace);
         else

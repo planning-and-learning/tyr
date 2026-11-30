@@ -14,10 +14,14 @@
 #include <nanobind/stl/shared_ptr.h>
 #include <nanobind/stl/vector.h>
 #include <optional>
+#include <span>
+#include <stdexcept>
 #include <tyr/planning/axioms/axiom_evaluator.hpp>
 #include <tyr/planning/declarations.hpp>
 #include <tyr/planning/environments/deterministic/environment.hpp>
 #include <tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp>
+#include <tyr/planning/environments/deterministic/plans/plan_view.hpp>
+#include <tyr/planning/environments/deterministic/plans/plans.hpp>
 #include <tyr/planning/environments/deterministic/successors/successor_builder.hpp>
 #include <tyr/planning/environments/successors/successors.hpp>
 #include <tyr/planning/nodes/node_view.hpp>
@@ -28,6 +32,7 @@
 #include <urd/python/bindings.hpp>
 #include <urd/python/owner.hpp>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace tyr::planning
@@ -44,7 +49,7 @@ void bind_deterministic_environment(nb::module_& m)
     using E = Environment<DeterministicTag, Kind>;
 
     nb::class_<S>(m, "SuccessorBuilder")
-        .def_ro("auxiliary_value", &S::auxiliary_value)
+        .def_ro("accumulators", &S::accumulators)
         .def(
             "labeled_node",
             [](S& self) { return OwnedLabeledNodeBuilderView<Kind>(self.labeled_node(), &self.repository()); },
@@ -119,7 +124,29 @@ void bind_deterministic_environment(nb::module_& m)
             "node"_a,
             "transition"_a,
             nb::keep_alive<0, 1>(),
-            "The successor of one known transition (a plan replayed, a chosen action applied), or None where it cannot happen.");
+            "The successor of one known transition (a plan replayed, a chosen action applied), or None where it cannot happen.")
+        .def(
+            "replay_transitions",
+            [](E& self, const NodeForm<Kind>& node, const std::vector<TransitionChildView<Kind>>& transitions)
+            {
+                auto stored = std::vector<urd::index<Transition>>();
+                for (const auto& transition : transitions)
+                {
+                    if (!std::holds_alternative<TransitionView<Kind>>(transition.form()))
+                        throw std::invalid_argument(
+                            "replay_transitions: a transition is a labeled node's own, not stored: insert it first (StateRepository.insert).");
+                    stored.push_back(std::get<TransitionView<Kind>>(transition.form()).index());
+                }
+                auto plan = replay_transitions(self, urd::unpacked(node).pack(), std::span<const urd::index<Transition>>(stored));
+                return OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), self.state_repository().get());
+            },
+            "node"_a,
+            "transitions"_a,
+            nb::keep_alive<0, 1>(),
+            "The plan from `node` (registered) through stored transitions (labeled nodes' labels, each with its case: branch), each successor "
+            "registered; validated (each step can happen, the goal holds) and, of a temporal task, scheduled: its times and "
+            "durations, and, where its metric depends on durations not fixed yet, its metric at a schedule minimizing it "
+            "(schedule_optimal: proven). Raises ValueError where a step cannot happen or no schedule exists.");
 }
 
 }  // namespace tyr::planning

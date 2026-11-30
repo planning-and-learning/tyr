@@ -566,7 +566,9 @@ planning::OwnedNodeBuilderView<Kind> node_of_state(const std::type_identity_t<pl
 {
     auto builder = state.context().state_builder();
     builder->assign(state);
-    return planning::OwnedNodeBuilderView<Kind>(planning::NodeBuilder<Kind> { .index = {}, .state = std::move(builder), .metric = metric }, &state.context());
+    return planning::OwnedNodeBuilderView<Kind>(
+        planning::NodeBuilder<Kind> { .index = {}, .state = std::move(builder), .metric = metric, .total_cost = metric, .total_time = 0 },
+        &state.context());
 }
 
 /// A packed node unpacked: its state unpacked from its repository, and its metric.

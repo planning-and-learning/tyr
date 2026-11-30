@@ -39,6 +39,8 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag>, C>
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>>, C> effects;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ChoiceEffect<::tyr::LiftedTag>>>, C> choices;
     urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::TemporalPart<::tyr::LiftedTag>>>, C> temporal_part;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint>, C> preferences;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint>, C> end_preferences;
 
     static constexpr auto fields() noexcept
     {
@@ -49,7 +51,9 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag>, C>
                            urd::field<"condition", &builder::condition>,
                            urd::field<"effects", &builder::effects>,
                            urd::field<"choices", &builder::choices>,
-                           urd::field<"temporal_part", &builder::temporal_part>> {};
+                           urd::field<"temporal_part", &builder::temporal_part>,
+                           urd::field<"preferences", &builder::preferences>,
+                           urd::field<"end_preferences", &builder::end_preferences>> {};
     }
 
     static constexpr auto identifying_members() noexcept
@@ -60,7 +64,9 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag>, C>
                             &builder::condition,
                             &builder::effects,
                             &builder::choices,
-                            &builder::temporal_part> {};
+                            &builder::temporal_part,
+                            &builder::preferences,
+                            &builder::end_preferences> {};
     }
 };
 

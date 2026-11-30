@@ -57,7 +57,7 @@ namespace detail
 /// A packed node's record (its state's key and its metric).
 template<TaskKind Kind, typename V>
 urd::data<Node<Kind>> record_of(const V& node)
-{ return urd::data<Node<Kind>>(node.state().index(), node.metric()); }
+{ return urd::data<Node<Kind>>(node.state().index(), node.metric(), node.accumulators()); }
 
 /// A node of a plan kept apart from it, packed (urd::pack: the record of the form it holds).
 template<TaskKind Kind, typename... Vs>

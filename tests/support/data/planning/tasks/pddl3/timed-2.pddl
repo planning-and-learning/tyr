@@ -1,0 +1,6 @@
+(define (problem timed-2)
+  (:domain timed)
+  (:init (lit))
+  (:goal (reported))
+  (:constraints (within 4 (b)))
+)

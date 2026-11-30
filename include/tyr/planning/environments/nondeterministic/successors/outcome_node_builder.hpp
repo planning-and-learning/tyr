@@ -11,6 +11,7 @@
 
 #include <urd/elements/builder.hpp>
 #include <urd/elements/children.hpp>
+#include <yggdrasil/core/config.hpp>
 
 namespace urd
 {
@@ -22,8 +23,10 @@ struct builder<::tyr::planning::OutcomeNode<::tyr::planning::NondeterministicTag
     urd::key<::tyr::planning::OutcomeNode<::tyr::planning::NondeterministicTag, Kind>> index;
     urd::built_t<urd::index<::tyr::planning::Node<Kind>>, C> node;
     urd::built_t<bool, C> failed;
+    urd::built_t<ygg::float_t, C> reward;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"node", &builder::node>, urd::field<"failed", &builder::failed>> {}; }
+    static constexpr auto fields() noexcept
+    { return urd::Fields<urd::field<"node", &builder::node>, urd::field<"failed", &builder::failed>, urd::field<"reward", &builder::reward>> {}; }
 };
 }
 

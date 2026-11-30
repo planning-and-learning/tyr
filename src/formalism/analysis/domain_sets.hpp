@@ -159,7 +159,11 @@ void insert_into_function_domain_sets(formalism::FunctionTermValueListView<Groun
     {
         const auto fterm = term_value.fterm();
         const auto function = fterm.function();
-        auto& variable_domains = function_domain_sets.at(function.index());
+        // A function the domain does not declare (PPDDL's (reward), which a task's :rewards provides) bounds no variable.
+        const auto found = function_domain_sets.find(function.index());
+        if (found == function_domain_sets.end())
+            continue;
+        auto& variable_domains = found->second;
 
         auto pos = size_t { 0 };
         for (const auto object : fterm.row().template resolve<formalism::Object>())
@@ -314,6 +318,11 @@ void apply_policy(formalism::FunctionExpressionView<LiftedTag> element, Policy& 
 
 template<typename Policy>
 void apply_policy(ygg::float_t, Policy&)
+{
+}
+
+template<typename Policy>
+void apply_policy(formalism::Duration, Policy&)
 {
 }
 

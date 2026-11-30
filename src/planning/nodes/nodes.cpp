@@ -7,6 +7,8 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
+#include "tyr/planning/successors/monitor_program.hpp"
+#include "tyr/planning/successors/symbolic.hpp"
 #include "tyr/planning/tasks/task.hpp"
 
 #include <urd/elements/view.hpp>
@@ -16,27 +18,61 @@
 namespace tyr::planning
 {
 
-namespace
-{
-/// The metric of a registered state of `repository` (its auxiliary value from the task's initial one).
-template<TaskKind Kind>
-ygg::float_t state_metric(const StateRepository<Kind>& repository, const urd::builder<State<Kind>, StateRepository<Kind>>& state)
-{
-    const auto& task = *repository.task();
-    const auto state_context = StateContext<Kind>(repository, state, 0);
-    return evaluate_metric(task.task().metric(), task.task().auxiliary_fterm_value(), state_context);
-}
-}
-
-// StateRepository::initial_node is defined here, beside what computes a node's metric: the repository's other members
-// are in state_repository.cpp.
+// StateRepository::initial_node is defined here, beside what computes a node's metric (its accumulators the task's
+// initial ones): the repository's other members are in state_repository.cpp.
 template<TaskKind Kind>
 OwnedNodeBuilderView<Kind> StateRepository<Kind>::initial_node(AxiomEvaluator<Kind>& axiom_evaluator)
 {
     auto state = this->initial_state(axiom_evaluator);
-    const auto metric = state_metric(*this, *state);
-    return OwnedNodeBuilderView<Kind>(NodeBuilder<Kind> { .index = {}, .state = std::move(state), .metric = metric }, this);
+    const auto accumulators = initial_accumulators(*task());
+    const auto metric = evaluate_successor_metric(*this, *state, accumulators);
+    return OwnedNodeBuilderView<Kind>(NodeBuilder<Kind> { .index = {},
+                                                          .state = std::move(state),
+                                                          .metric = metric.value,
+                                                          .total_cost = accumulators.total_cost,
+                                                          .total_time = accumulators.total_time,
+                                                          .metric_fixed = metric.fixed },
+                                      this);
 }
+
+template<TaskKind Kind>
+SymbolicExpression metric_expression(const StateBuilderView<Kind>& state, const Accumulators& accumulators)
+{
+    const auto context = StateContext<Kind>(*state.context().task(), state, accumulators);
+    auto scope = SymbolicScope();
+    scope.begin(context.temporal_storage().parts(), SymbolicMode::ASSUME);
+    const auto term = symbolic_metric(context, scope);
+    if (term.constant)
+        return SymbolicExpression::constant(term.value);
+    return SymbolicExpression::of(scope.nodes(), term.node);
+}
+
+template<TaskKind Kind>
+SymbolicExpression total_cost_expression(const StateBuilderView<Kind>& state, const Accumulators& accumulators)
+{
+    auto context = StateContext<Kind>(*state.context().task(), state, accumulators);
+    auto scope = SymbolicScope();
+    scope.begin(context.temporal_storage().parts(), SymbolicMode::ASSUME);
+    context.set_symbolic(&scope);
+    const auto term = symbolic_total_cost(context, scope);
+    if (term.constant)
+        return SymbolicExpression::constant(term.value);
+    return SymbolicExpression::of(scope.nodes(), term.node);
+}
+
+template<TaskKind Kind>
+std::vector<ygg::float_t> preference_violations(const StateBuilderView<Kind>& state, const Accumulators& accumulators)
+{
+    const auto& task = *state.context().task();
+    return preference_violations<Kind>(StateContext<Kind>(task, state, accumulators), task.monitors());
+}
+
+template std::vector<ygg::float_t> preference_violations(const StateBuilderView<GroundTag>&, const Accumulators&);
+template std::vector<ygg::float_t> preference_violations(const StateBuilderView<LiftedTag>&, const Accumulators&);
+template SymbolicExpression metric_expression(const StateBuilderView<GroundTag>&, const Accumulators&);
+template SymbolicExpression metric_expression(const StateBuilderView<LiftedTag>&, const Accumulators&);
+template SymbolicExpression total_cost_expression(const StateBuilderView<GroundTag>&, const Accumulators&);
+template SymbolicExpression total_cost_expression(const StateBuilderView<LiftedTag>&, const Accumulators&);
 
 template OwnedNodeBuilderView<GroundTag> StateRepository<GroundTag>::initial_node(AxiomEvaluator<GroundTag>&);
 template OwnedNodeBuilderView<LiftedTag> StateRepository<LiftedTag>::initial_node(AxiomEvaluator<LiftedTag>&);

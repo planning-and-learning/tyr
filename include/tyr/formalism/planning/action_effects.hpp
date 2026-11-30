@@ -70,6 +70,8 @@ void for_each_effect(ActionView<T> action, F f)
         for (const auto effect : temporal_part->end_effects())
             f(effect, OutcomePath(path));
         detail::for_each_choice_effect(temporal_part->end_choices(), path, f);
+        for (const auto effect : temporal_part->timed_effects())
+            f(effect, OutcomePath(path));
     }
 }
 }  // namespace tyr::formalism

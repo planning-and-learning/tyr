@@ -146,11 +146,11 @@ public:
                            const NodeBuilderView<Kind>& source,
                            StateBuilderHandle<Kind> target,
                            const StateDelta& delta,
-                           ygg::float_t auxiliary_value,
+                           const Accumulators& accumulators,
                            const TransitionLabel<Kind>& action,
                            SuccessorMetadataT<SearchPolicy> metadata)
     {
-        const auto metric = engine.evaluate_successor_metric(*worker.state_repository, *target, auxiliary_value);
+        const auto metric = engine.evaluate_successor_metric(*worker.state_repository, *target, accumulators);
         if (!detail::register_successor_state(*worker.successor_generator,
                                               *worker.state_repository,
                                               *worker.axiom_evaluator,
@@ -158,7 +158,11 @@ public:
                                               source.state().unpack(),
                                               delta))
             return AcceptanceResult::DISCARDED;
-        auto node = NodeBuilder<Kind> { .index = {}, .state = std::move(target), .metric = metric };
+        auto node = NodeBuilder<Kind> { .index = {},
+                                        .state = std::move(target),
+                                        .metric = metric,
+                                        .total_cost = accumulators.total_cost,
+                                        .total_time = accumulators.total_time };
         const auto g_value = compute_successor_g_value(metadata.source_g_value, node.metric, engine.m_options->cost_mode);
         if (!std::isfinite(g_value))
             throw std::runtime_error("find_solution(...): successor path cost is not finite.");

@@ -5,6 +5,7 @@
 #define TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_SUCCESSORS_SUCCESSOR_BUILDER_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_delta.hpp"
@@ -20,7 +21,7 @@ namespace tyr::planning
 
 /// A deterministic transition's successor as the environment wrote it from a node (SuccessorBuilder<DeterministicTag,
 /// Kind>): its state, a builder of the node's state repository, neither closed under the axioms nor registered (find,
-/// extend and insert do that, each its own step); its auxiliary value, the cost term the metric reads; its exact changes
+/// extend and insert do that, each its own step); its accumulators, what its plan accumulated (the metric reads them); its exact changes
 /// to its parent's state; its state repository, whose builders its state and its labeled node's parts are (the
 /// environment sets it: a successor written in a worker's repository from a node of another's has the worker's); its
 /// parent, the state of the node it was generated from, unpacked (shared where the node holds it registered, so it
@@ -33,7 +34,7 @@ template<TaskKind Kind>
 struct SuccessorBuilder<DeterministicTag, Kind>
 {
     StateBuilderHandle<Kind> state;
-    ygg::float_t auxiliary_value = 0;
+    Accumulators accumulators {};
     StateDelta delta;
     const StateRepository<Kind>* state_repository = nullptr;
     std::optional<SharedStateBuilderView<Kind>> parent {};

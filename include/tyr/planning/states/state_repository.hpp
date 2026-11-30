@@ -55,10 +55,10 @@
 namespace tyr::planning
 {
 
-/// The storages of a state, each once: its fluent facts, derived atoms, numeric values and temporal part. The state
-/// repository's keys and pools of them follow this list.
+/// The storages of a state, each once: its fluent facts, derived atoms, numeric values, temporal part and monitors. The
+/// state repository's keys and pools of them follow this list.
 template<TaskKind Kind>
-using StateStorageTypes = boost::mp11::mp_list<FactStorage<Kind>, AtomStorage<Kind>, NumericStorage<Kind>, TemporalStorage<Kind>>;
+using StateStorageTypes = boost::mp11::mp_list<FactStorage<Kind>, AtomStorage<Kind>, NumericStorage<Kind>, TemporalStorage<Kind>, MonitorStorage<Kind>>;
 
 /// The builder types read through a state repository (yggdrasil's NamesList): a successor and its parts (a distribution,
 /// an outcome, a transition's label, an action binding's row), a plan and its parts (a labeled node, a node) and a state
@@ -150,9 +150,18 @@ public:
     template<bool Writable, std::size_t P>
     using Part = ygg::formalism::HeldPart<std::conditional_t<Writable, StateRepository, const StateRepository>, P>;
 
+    /// Part P of its own, by types (W: whether written into, P: its position).
+    template<typename W, typename P>
+    using IndexedPart = Part<W::value, P::value>;
+
+    /// The positions of its parts.
+    using PartPositions = boost::mp11::mp_iota<boost::mp11::mp_size<PartStores>>;
+
     /// Its own parts (ygg::formalism::key_parts).
     template<bool Writable>
-    using OwnParts = std::tuple<Part<Writable, 0>, Part<Writable, 1>, Part<Writable, 2>, Part<Writable, 3>, Part<Writable, 4>>;
+    using OwnParts =
+        boost::mp11::mp_rename<boost::mp11::mp_transform<IndexedPart, boost::mp11::mp_fill<PartPositions, std::bool_constant<Writable>>, PartPositions>,
+                               std::tuple>;
 
     // Made and kept by its owner.
 
@@ -300,10 +309,12 @@ YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 1, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 2, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 3, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 4, 1)
+YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 5, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 0, 12)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 1, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 2, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 3, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 4, 1)
+YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 5, 1)
 
 #endif

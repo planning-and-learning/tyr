@@ -19,6 +19,7 @@ from pytyr._pytyr.planning.ground import (
     Heuristic as Heuristic,
     LMCutHeuristic as LMCutHeuristic,
     MaxRPGHeuristic as MaxRPGHeuristic,
+    MonitorStorageBuilderView as MonitorStorageBuilderView,
     Node as Node,
     NodeBuilder as NodeBuilder,
     NodeBuilderView as NodeBuilderView,

@@ -26,14 +26,17 @@ struct data<::tyr::planning::OutcomeNode<E, Kind>>
     urd::index<::tyr::planning::Node<Kind>> node;
     ygg::float_t probability = 1;
     bool failed = false;
+    /// What reaching it earns (PPDDL): the change of the task's (reward) from the state it follows (0 without one).
+    ygg::float_t reward = 0;
 
     data() = default;
 
-    data(urd::index<::tyr::planning::Node<Kind>> node_, ygg::float_t probability_, bool failed_) :
+    data(urd::index<::tyr::planning::Node<Kind>> node_, ygg::float_t probability_, bool failed_, ygg::float_t reward_ = 0) :
         index(),
         node(node_),
         probability(probability_),
-        failed(failed_)
+        failed(failed_),
+        reward(reward_)
     {
     }
 
@@ -44,7 +47,12 @@ struct data<::tyr::planning::OutcomeNode<E, Kind>>
     }
 
     static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"node", &data::node>, urd::field<"probability", &data::probability>, urd::field<"failed", &data::failed>> {}; }
+    {
+        return urd::Fields<urd::field<"node", &data::node>,
+                           urd::field<"probability", &data::probability>,
+                           urd::field<"failed", &data::failed>,
+                           urd::field<"reward", &data::reward>> {};
+    }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 

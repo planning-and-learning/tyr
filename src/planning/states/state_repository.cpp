@@ -125,6 +125,7 @@ struct StateRepository<Kind>::Impl
             atom_repository(storage->context),
             numeric_repository(storage->context),
             temporal_repository(storage->context),
+            monitor_repository(storage->context),
             builders(),
             formalism_builder()
         {
@@ -135,6 +136,7 @@ struct StateRepository<Kind>::Impl
         StoragePool<AtomStorage<Kind>> atom_repository;
         StoragePool<NumericStorage<Kind>> numeric_repository;
         StoragePool<TemporalStorage<Kind>> temporal_repository;
+        StoragePool<MonitorStorage<Kind>> monitor_repository;
         /// The builders of states, successors, plans and their parts (StateRepositoryBuilderTypes), and the scratch records
         /// they are interned through.
         StateRepositoryBuilderStorage<Kind> builders;
@@ -181,22 +183,16 @@ template<TaskKind Kind>
 auto StateRepository<Kind>::own_parts() const -> OwnParts<false>
 {
     const auto& evaluator = m_impl->evaluator;
-    return { { *this, evaluator.storage->records },
-             { *this, evaluator.fact_repository },
-             { *this, evaluator.atom_repository },
-             { *this, evaluator.numeric_repository },
-             { *this, evaluator.temporal_repository } };
+    return { { *this, evaluator.storage->records },   { *this, evaluator.fact_repository },     { *this, evaluator.atom_repository },
+             { *this, evaluator.numeric_repository }, { *this, evaluator.temporal_repository }, { *this, evaluator.monitor_repository } };
 }
 
 template<TaskKind Kind>
 auto StateRepository<Kind>::own_parts() -> OwnParts<true>
 {
     auto& evaluator = m_impl->evaluator;
-    return { { *this, evaluator.storage->records },
-             { *this, evaluator.fact_repository },
-             { *this, evaluator.atom_repository },
-             { *this, evaluator.numeric_repository },
-             { *this, evaluator.temporal_repository } };
+    return { { *this, evaluator.storage->records },   { *this, evaluator.fact_repository },     { *this, evaluator.atom_repository },
+             { *this, evaluator.numeric_repository }, { *this, evaluator.temporal_repository }, { *this, evaluator.monitor_repository } };
 }
 
 template<TaskKind Kind>
@@ -263,7 +259,12 @@ std::shared_ptr<const urd::builder<Node<Kind>, StateRepository<Kind>>> StateRepo
 {
     const auto& record = *(*this)[node];
     return std::make_shared<const urd::builder<Node<Kind>, StateRepository<Kind>>>(
-        urd::builder<Node<Kind>, StateRepository<Kind>> { .index = node, .state = registered_state(record.state), .metric = record.metric });
+        urd::builder<Node<Kind>, StateRepository<Kind>> { .index = node,
+                                                          .state = registered_state(record.state),
+                                                          .metric = record.metric,
+                                                          .total_cost = record.total_cost,
+                                                          .total_time = record.total_time,
+                                                          .metric_fixed = record.metric_fixed });
 }
 
 template<TaskKind Kind>
@@ -271,7 +272,12 @@ std::shared_ptr<const urd::builder<Node<Kind>, StateRepository<Kind>>> StateRepo
 {
     // ponytail: one allocation per unpacked node; pool them as states are (shared()) if unpacking nodes becomes hot.
     return std::make_shared<const urd::builder<Node<Kind>, StateRepository<Kind>>>(
-        urd::builder<Node<Kind>, StateRepository<Kind>> { .index = record.index, .state = registered_state(record.state), .metric = record.metric });
+        urd::builder<Node<Kind>, StateRepository<Kind>> { .index = record.index,
+                                                          .state = registered_state(record.state),
+                                                          .metric = record.metric,
+                                                          .total_cost = record.total_cost,
+                                                          .total_time = record.total_time,
+                                                          .metric_fixed = record.metric_fixed });
 }
 
 template<TaskKind Kind>
@@ -437,8 +443,10 @@ YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 2, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 3, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 4, 1)
+YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 5, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 0, 12)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 2, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 3, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 4, 1)
+YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 5, 1)

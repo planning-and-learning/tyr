@@ -34,6 +34,7 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <memory>
@@ -179,10 +180,30 @@ void translate_task_symbols(formalism::TaskView<Kind> task, urd::builder<formali
         if (timed_literal.literal().polarity())
             urd::append(program.fluent_atoms, timed_literal.literal().atom());
 
+    // Likewise an atom an outcome of a probabilistic initial effect adds (PPDDL): true in some initial state.
+    for (const auto outcome : task.initial_outcomes())
+        for (const auto literal : outcome.literals())
+            if (literal.polarity())
+                urd::append(program.fluent_atoms, literal.atom());
+
+    // A function the domain does not declare (PPDDL's (reward), which a task's :rewards provides) only its metric reads.
+    const auto declared = [&]<formalism::FactKind F>(formalism::FunctionTermValueView<GroundTag, F> value)
+    {
+        const auto functions = task.domain().template functions<F>();
+        return std::ranges::any_of(functions, [&](const auto function) { return function.index() == value.fterm().function().index(); });
+    };
     for (const auto fterm_value : task.template fterm_values<formalism::StaticTag>())
-        urd::append(program.static_fterm_values, fterm_value);
+        if (declared(fterm_value))
+            urd::append(program.static_fterm_values, fterm_value);
     for (const auto fterm_value : task.template fterm_values<formalism::FluentTag>())
-        urd::append(program.fluent_fterm_values, fterm_value);
+        if (declared(fterm_value))
+            urd::append(program.fluent_fterm_values, fterm_value);
+    // A value only an initial outcome gives a function term: defined in some initial state.
+    for (const auto outcome : task.initial_outcomes())
+        for (const auto fterm_value : outcome.fterm_values())
+            if (std::ranges::none_of(task.template fterm_values<formalism::FluentTag>(),
+                                     [&](const auto value) { return value.fterm().index() == fterm_value.fterm().index(); }))
+                urd::append(program.fluent_fterm_values, fterm_value);
 }
 
 template void translate_task_symbols(formalism::TaskView<LiftedTag> task, urd::builder<formalism::Program<LiftedTag>, formalism::Repository>& program);

@@ -35,6 +35,7 @@
 #include <boost/mp11.hpp>
 #include <cassert>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
@@ -290,6 +291,11 @@ inline ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::MultiOpe
 template<typename GraphStructure>
 inline ygg::ClosedInterval<ygg::float_t> consistent_interval(ygg::float_t value, const GraphStructure&, const ConstraintTerms&, const AssignmentSets&)
 { return ygg::ClosedInterval<ygg::float_t>(value, value); }
+
+/// ?duration: any value (the relaxation does not bound a duration).
+template<typename GraphStructure>
+inline ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::Duration, const GraphStructure&, const ConstraintTerms&, const AssignmentSets&)
+{ return ygg::ClosedInterval<ygg::float_t>(-std::numeric_limits<ygg::float_t>::infinity(), std::numeric_limits<ygg::float_t>::infinity()); }
 
 template<typename GraphStructure>
 inline ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::FunctionTermView<LiftedTag, formalism::StaticTag> element,

@@ -30,10 +30,12 @@ struct data<::tyr::formalism::Domain>
     urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>> derived_predicates;
     urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>> static_functions;
     urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>> fluent_functions;
-    urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::AuxiliaryTag>>> auxiliary_function;
+    urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::AuxiliaryTag>>> auxiliary_functions;
     urd::flat_vector<urd::index<::tyr::formalism::Object>> constants;
     urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag>>> actions;
     urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms;
+    /// Its formulas over the state trajectory (PDDL 3 domain constraints), each task's beside its own.
+    urd::flat_vector<::tyr::formalism::Constraint> constraints;
 
     data() = default;
 
@@ -44,10 +46,11 @@ struct data<::tyr::formalism::Domain>
          urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>> derived_predicates_,
          urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>> static_functions_,
          urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>> fluent_functions_,
-         urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::AuxiliaryTag>>> auxiliary_function_,
+         urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::AuxiliaryTag>>> auxiliary_functions_,
          urd::flat_vector<urd::index<::tyr::formalism::Object>> constants_,
          urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag>>> actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms_) :
+         urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms_,
+         urd::flat_vector<::tyr::formalism::Constraint> constraints_) :
         index(),
         name(std::move(name_)),
         requirements(std::move(requirements_)),
@@ -56,10 +59,11 @@ struct data<::tyr::formalism::Domain>
         derived_predicates(std::move(derived_predicates_)),
         static_functions(std::move(static_functions_)),
         fluent_functions(std::move(fluent_functions_)),
-        auxiliary_function(std::move(auxiliary_function_)),
+        auxiliary_functions(std::move(auxiliary_functions_)),
         constants(std::move(constants_)),
         actions(std::move(actions_)),
-        axioms(std::move(axioms_))
+        axioms(std::move(axioms_)),
+        constraints(std::move(constraints_))
     {
     }
 
@@ -78,10 +82,11 @@ struct data<::tyr::formalism::Domain>
                            urd::field<"derived_predicates", &data::derived_predicates, urd::sorted, urd::unique>,
                            urd::field<"static_functions", &data::static_functions, urd::sorted, urd::unique>,
                            urd::field<"fluent_functions", &data::fluent_functions, urd::sorted, urd::unique>,
-                           urd::field<"auxiliary_function", &data::auxiliary_function>,
+                           urd::field<"auxiliary_functions", &data::auxiliary_functions>,
                            urd::field<"constants", &data::constants, urd::sorted, urd::unique>,
                            urd::field<"actions", &data::actions, urd::sorted, urd::unique>,
-                           urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>> {};
+                           urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>,
+                           urd::field<"constraints", &data::constraints>> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }

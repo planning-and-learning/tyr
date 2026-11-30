@@ -34,6 +34,7 @@ void bind_formalism(nb::module_& m)
         .value("ScaleDown", NumericEffectOperatorKind::ScaleDown);
 
     bind_parameter(m);
+    bind_duration(m);
 }
 
 }  // namespace tyr::formalism

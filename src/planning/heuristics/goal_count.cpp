@@ -30,7 +30,7 @@ ygg::float_t GoalCountHeuristic<Kind, V>::evaluate(const V& state)
 {
     auto unsat_counter = ygg::float_t { 0 };
 
-    auto state_context = StateContext<Kind> { *m_task, state, ygg::float_t { 0 } };
+    auto state_context = StateContext<Kind> { *m_task, state };
 
     for (const auto fact : m_goal.template facts<formalism::PositiveTag>())
     {

@@ -60,7 +60,7 @@ public:
 
     auto fluent_fterm_values() const noexcept { return self().template member<&urd::record_of<V>::fluent_fterm_values>(); }
 
-    auto auxiliary_fterm_value() const noexcept { return self().template member<&urd::record_of<V>::auxiliary_fterm_value>(); }
+    auto auxiliary_fterm_values() const noexcept { return self().template member<&urd::record_of<V>::auxiliary_fterm_values>(); }
 
     auto goal() const noexcept { return self().template member<&urd::record_of<V>::goal>(); }
 
@@ -70,6 +70,19 @@ public:
 
     /// Timed initial literals (PDDL 2.2), by time.
     auto timed_literals() const noexcept { return self().template member<&urd::record_of<V>::timed_literals>(); }
+
+    /// Its formulas over the state trajectory beside its domain's: its constraints, its goal's modal parts and its goal
+    /// preferences.
+    auto constraints() const noexcept { return self().template member<&urd::record_of<V>::constraints>(); }
+
+    /// Its named preferences, its domain's included: what (is-violated name) reads.
+    auto preferences() const noexcept { return self().template member<&urd::record_of<V>::preferences>(); }
+
+    /// The outcomes of its probabilistic initial effects (PPDDL), by effect.
+    auto initial_outcomes() const noexcept { return self().template member<&urd::record_of<V>::initial_outcomes>(); }
+
+    /// The reward of reaching its goal (PPDDL), where it has one.
+    auto goal_reward() const noexcept { return self().template member<&urd::record_of<V>::goal_reward>(); }
 
     auto fluent_variables() const noexcept
         requires std::same_as<Kind, ::tyr::GroundTag>

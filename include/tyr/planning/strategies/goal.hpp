@@ -11,6 +11,8 @@
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/state_view_concepts.hpp"
 #include "tyr/planning/successors/applicability.hpp"
+#include "tyr/planning/successors/monitor_program.hpp"
+#include "tyr/planning/successors/symbolic.hpp"
 
 #include <memory>
 #include <urd/elements/index.hpp>
@@ -67,13 +69,40 @@ public:
     bool is_dynamic_goal_satisfied(const V& seed_state, const V& state) override { return satisfies(seed_state, state); }
 
 private:
+    /// Whether the goal holds in `state`; where the state has values that depend on durations not fixed yet, whether some
+    /// schedule meets the goal's constraints over them together with the state's (the solver, made on first need).
     [[nodiscard]] bool satisfies(const V& seed_state, const V& state) const
     {
-        const auto state_context = StateContext { *seed_state.context().task(), state, ygg::float_t { 0 } };
-        return is_dynamically_applicable(m_goal, state_context);
+        auto state_context = StateContext { *seed_state.context().task(), state };
+        // Its hard formulas over the state trajectory hold where the plan ends here (PDDL 3).
+        if (!m_monitors)
+            m_monitors = state_context.task().monitors().make_worker();
+        if (!monitors_accept(state_context, *m_monitors))
+            return false;
+        const auto& parts = state_context.temporal_storage().parts();
+        if (parts.values.empty())
+            return is_dynamically_applicable(m_goal, state_context);
+        m_scope.begin(parts, SymbolicMode::COMMIT);
+        state_context.set_symbolic(&m_scope);
+        if (!is_dynamically_applicable(m_goal, state_context))
+            return false;
+        m_parts = parts;
+        m_scope.write_into(m_parts);
+        if (!fold_symbolic_constraints(m_parts))
+            return false;
+        if (m_parts.constraints.empty())
+            return true;
+        if (!m_solver)
+            m_solver = std::make_shared<SymbolicSolver>();
+        return m_solver->satisfiable(m_parts);
     }
 
     formalism::ConjunctiveConditionView<GroundTag> m_goal;
+    /// The task's monitor program for this worker, made when it first checks a goal.
+    mutable std::unique_ptr<MonitorProgram> m_monitors;
+    mutable SymbolicScope m_scope;
+    mutable TemporalParts m_parts;
+    mutable std::shared_ptr<SymbolicSolver> m_solver;
 };
 
 template<TaskKind Kind, typename V = StateBuilderView<Kind>>
@@ -104,7 +133,7 @@ private:
 
     [[nodiscard]] ygg::uint_t count_satisfied_goals(const Task<Kind>& task, const V& state) const
     {
-        const auto state_context = StateContext { task, state, ygg::float_t { 0 } };
+        const auto state_context = StateContext { task, state };
         auto result = ygg::uint_t { 0 };
 
         for (auto literal : m_goal.template literals<formalism::StaticTag>())

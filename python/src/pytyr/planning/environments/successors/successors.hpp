@@ -157,7 +157,12 @@ void bind_nature_environment(nb::module_& m)
             "transition"_a,
             nb::keep_alive<0, 1>(),
             "The successor of one known transition, without enumerating the node: one that cannot happen has nothing to pick "
-            "from.");
+            "from.")
+        .def("initial_successor",
+             &Env::initial_successor,
+             nb::keep_alive<0, 1>(),
+             "The task's initial distribution (PPDDL's probabilistic initial effects): a successor of kind INITIAL, each outcome "
+             "with its probability (they sum to 1), nothing closed under the axioms or registered.");
 }
 
 }  // namespace tyr::planning

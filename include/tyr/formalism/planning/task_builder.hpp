@@ -27,6 +27,7 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat.hpp>
 #include <urd/elements/index.hpp>
+#include <yggdrasil/core/config.hpp>
 
 namespace urd
 {
@@ -45,12 +46,15 @@ struct builder<::tyr::formalism::Task<::tyr::LiftedTag>, C>
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, C> fluent_atoms;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, C> static_fterm_values;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, C> fluent_fterm_values;
-    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>>, C>
-        auxiliary_fterm_value;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>>, C> auxiliary_fterm_values;
     urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>, C> goal;
     urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::Metric>>, C> metric;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, C> axioms;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>>, C> timed_literals;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint>, C> constraints;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Preference>>, C> preferences;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>>, C> initial_outcomes;
+    urd::built_t<urd::flat_optional<ygg::float_t>, C> goal_reward;
 
     static constexpr auto fields() noexcept
     {
@@ -63,11 +67,15 @@ struct builder<::tyr::formalism::Task<::tyr::LiftedTag>, C>
                            urd::field<"fluent_atoms", &builder::fluent_atoms>,
                            urd::field<"static_fterm_values", &builder::static_fterm_values>,
                            urd::field<"fluent_fterm_values", &builder::fluent_fterm_values>,
-                           urd::field<"auxiliary_fterm_value", &builder::auxiliary_fterm_value>,
+                           urd::field<"auxiliary_fterm_values", &builder::auxiliary_fterm_values>,
                            urd::field<"goal", &builder::goal>,
                            urd::field<"metric", &builder::metric>,
                            urd::field<"axioms", &builder::axioms>,
-                           urd::field<"timed_literals", &builder::timed_literals>> {};
+                           urd::field<"timed_literals", &builder::timed_literals>,
+                           urd::field<"constraints", &builder::constraints>,
+                           urd::field<"preferences", &builder::preferences>,
+                           urd::field<"initial_outcomes", &builder::initial_outcomes>,
+                           urd::field<"goal_reward", &builder::goal_reward>> {};
     }
 };
 
@@ -86,12 +94,15 @@ struct builder<::tyr::formalism::Task<::tyr::GroundTag>, C>
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, C> derived_atoms;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, C> static_fterm_values;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, C> fluent_fterm_values;
-    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>>, C>
-        auxiliary_fterm_value;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>>, C> auxiliary_fterm_values;
     urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>, C> goal;
     urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::Metric>>, C> metric;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, C> axioms;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>>, C> timed_literals;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint>, C> constraints;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Preference>>, C> preferences;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>>, C> initial_outcomes;
+    urd::built_t<urd::flat_optional<ygg::float_t>, C> goal_reward;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>>, C> fluent_variables;
     urd::built_t<urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, C> fluent_facts;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag>>>, C> ground_actions;
@@ -109,11 +120,15 @@ struct builder<::tyr::formalism::Task<::tyr::GroundTag>, C>
                            urd::field<"derived_atoms", &builder::derived_atoms>,
                            urd::field<"static_fterm_values", &builder::static_fterm_values>,
                            urd::field<"fluent_fterm_values", &builder::fluent_fterm_values>,
-                           urd::field<"auxiliary_fterm_value", &builder::auxiliary_fterm_value>,
+                           urd::field<"auxiliary_fterm_values", &builder::auxiliary_fterm_values>,
                            urd::field<"goal", &builder::goal>,
                            urd::field<"metric", &builder::metric>,
                            urd::field<"axioms", &builder::axioms>,
                            urd::field<"timed_literals", &builder::timed_literals>,
+                           urd::field<"constraints", &builder::constraints>,
+                           urd::field<"preferences", &builder::preferences>,
+                           urd::field<"initial_outcomes", &builder::initial_outcomes>,
+                           urd::field<"goal_reward", &builder::goal_reward>,
                            urd::field<"fluent_variables", &builder::fluent_variables>,
                            urd::field<"fluent_facts", &builder::fluent_facts>,
                            urd::field<"ground_actions", &builder::ground_actions>,

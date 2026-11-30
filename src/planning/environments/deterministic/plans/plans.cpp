@@ -3,6 +3,7 @@
 
 #include "tyr/planning/environments/deterministic/plans/plans.hpp"
 
+#include "../../../metric.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -15,10 +16,14 @@
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/strategies/goal.hpp"
+#include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/ground/successor_generator.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
+#include "tyr/planning/successors/symbolic.hpp"
 #include "tyr/planning/tasks/task.hpp"
 
+#include <cstddef>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <urd/elements/clone.hpp>
@@ -28,32 +33,32 @@
 namespace tyr::planning
 {
 
-template<TaskKind Kind>
+namespace
+{
+/// The plan from `initial` through `count` known transitions, the i-th stored by `store(i)` (its key in the
+/// environment's state repository), each successor registered; validated and scheduled as replay_plan says.
+template<TaskKind Kind, typename Store>
 PlanBuilder<DeterministicTag, Kind>
-replay_plan(Environment<DeterministicTag, Kind>& environment, const urd::data<Node<Kind>>& initial, std::span<const formalism::ActionRowView> actions)
+replay(Environment<DeterministicTag, Kind>& environment, const urd::data<Node<Kind>>& initial, std::size_t count, const Store& store)
 {
     auto& generator = *environment.successor_generator();
     auto& states = *environment.state_repository();
     auto& axioms = *environment.axiom_evaluator();
-    const auto temporal = generator.features().temporal;
     auto plan = PlanBuilder<DeterministicTag, Kind>();
     urd::builder_of(plan.start_node, states.builders()) = urd::clone(urd::record(urd::resolve(initial, std::as_const(states)).unpack()));
-    plan.labeled_succ_nodes.reserve(actions.size());
-    for (const auto action : actions)
+    plan.labeled_succ_nodes.reserve(count);
+    for (std::size_t step = 0; step < count; ++step)
     {
         const auto& source = urd::built(plan.labeled_succ_nodes.empty() ? plan.start_node : urd::built(plan.labeled_succ_nodes.back()).node);
         const auto source_view = urd::resolve(source, std::as_const(states));
-        auto transition = urd::data<Transition> {};
-        transition.kind = temporal && action.relation().temporal_part().has_value() ? TransitionKind::START : TransitionKind::APPLY;
-        transition.binding = action.index();
-        const auto stored = states.insert(transition).first;
+        const auto stored = urd::resolve(store(step), std::as_const(states));
         auto successor = environment.successor(source_view, stored);
         if (successor.state == nullptr)
-            throw std::invalid_argument("replay_plan: an action of the plan cannot happen in the state it is applied in.");
+            throw std::invalid_argument("replay_plan: a step of the plan cannot happen in the state it is applied in.");
         states.find(successor);
         axioms.extend(successor);
         if (!generator.applicable(successor))
-            throw std::invalid_argument("replay_plan: an action of the plan violates an open durative action's over-all condition.");
+            throw std::invalid_argument("replay_plan: a step of the plan violates an open durative action's over-all condition.");
         urd::builder_of(plan.labeled_succ_nodes.emplace_back(), states.builders()) = states.insert(successor);
     }
     // The plan reaches the goal, as a search checks it (ConjunctiveGoalStrategy).
@@ -62,12 +67,154 @@ replay_plan(Environment<DeterministicTag, Kind>& environment, const urd::data<No
     auto goal = ConjunctiveGoalStrategy<Kind>(*states.task());
     if (!goal.is_dynamic_goal_satisfied(StateBuilderView<Kind>(&start, &states), StateBuilderView<Kind>(&last, &states)))
         throw std::invalid_argument("replay_plan: the plan does not reach the goal.");
+    schedule_plan(environment, plan);
     return plan;
 }
+}
 
+template<TaskKind Kind>
+PlanBuilder<DeterministicTag, Kind>
+replay_plan(Environment<DeterministicTag, Kind>& environment, const urd::data<Node<Kind>>& initial, std::span<const formalism::ActionRowView> actions)
+{
+    auto& states = *environment.state_repository();
+    const auto temporal = environment.successor_generator()->features().temporal;
+    return replay(environment,
+                  initial,
+                  actions.size(),
+                  [&](std::size_t step)
+                  {
+                      const auto action = actions[step];
+                      auto transition = urd::data<Transition> {};
+                      transition.kind = temporal && action.relation().temporal_part().has_value() ? TransitionKind::START : TransitionKind::APPLY;
+                      transition.binding = action.index();
+                      return states.insert(transition).first.index();
+                  });
+}
+
+template<TaskKind Kind>
+PlanBuilder<DeterministicTag, Kind>
+replay_transitions(Environment<DeterministicTag, Kind>& environment, const urd::data<Node<Kind>>& initial, std::span<const TransitionLabel<Kind>> transitions)
+{
+    auto& states = *environment.state_repository();
+    return replay(environment, initial, transitions.size(), [&](std::size_t step) { return states.insert(transitions[step]); });
+}
+
+template<TaskKind Kind>
+PlanBuilder<DeterministicTag, Kind>
+replay_transitions(Environment<DeterministicTag, Kind>& environment, const urd::data<Node<Kind>>& initial, std::span<const urd::index<Transition>> transitions)
+{
+    return replay(environment, initial, transitions.size(), [&](std::size_t step) { return transitions[step]; });
+}
+
+template<TaskKind Kind>
+void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder<DeterministicTag, Kind>& plan)
+{
+    auto& generator = *environment.successor_generator();
+    if (!generator.features().temporal)
+        return;
+    auto& states = *environment.state_repository();
+    auto& axioms = *environment.axiom_evaluator();
+    const auto node_of = [&](std::size_t step) -> const NodeBuilder<Kind>&
+    { return urd::built(step == 0 ? plan.start_node : urd::built(plan.labeled_succ_nodes[step - 1]).node); };
+
+    auto recorder = ScheduleRecorder();
+    {
+        const auto start = urd::resolve(node_of(0), std::as_const(states)).state().unpack();
+        recorder.begin(start.temporal_storage().parts());
+    }
+    const auto base = static_cast<std::size_t>(urd::resolve(node_of(0), std::as_const(states)).state().unpack().temporal_storage().parts().network.size());
+
+    // Recording while each step's transition happens again; none once done, whatever ends the replay.
+    struct Recording
+    {
+        SuccessorGenerator<Kind>* generator;
+
+        Recording(SuccessorGenerator<Kind>& generator_, ScheduleRecorder& recorder) : generator(&generator_) { generator->set_schedule_recorder(&recorder); }
+
+        Recording(const Recording&) = delete;
+        Recording& operator=(const Recording&) = delete;
+        Recording(Recording&&) = delete;
+        Recording& operator=(Recording&&) = delete;
+
+        ~Recording() { generator->set_schedule_recorder(nullptr); }
+    };
+
+    {
+        const auto recording = Recording(generator, recorder);
+        for (std::size_t step = 0; step < plan.labeled_succ_nodes.size(); ++step)
+        {
+            const auto source = urd::resolve(node_of(step), std::as_const(states));
+            const auto label = urd::resolve(urd::built(plan.labeled_succ_nodes[step]), std::as_const(states)).label();
+            auto successor = environment.successor(source, label);
+            if (successor.state == nullptr)
+                throw std::invalid_argument("schedule_plan: a step of the plan cannot happen in the state it starts from.");
+            states.find(successor);
+            axioms.extend(successor);
+            if (!generator.applicable(successor))
+                throw std::invalid_argument("schedule_plan: a step of the plan violates an open durative action's over-all condition.");
+        }
+    }
+
+    // The goal's constraints over durations in the last state (as the goal strategy commits them).
+    const auto last = urd::resolve(node_of(plan.labeled_succ_nodes.size()), std::as_const(states)).state().unpack();
+    auto context = StateContext<Kind>(*states.task(), last);
+    const auto& parts = context.temporal_storage().parts();
+    auto scope = SymbolicScope();
+    scope.begin(parts, SymbolicMode::COMMIT);
+    context.set_symbolic(&scope);
+    if (!is_dynamically_applicable(states.task()->task().goal(), context))
+        throw std::invalid_argument("schedule_plan: the plan does not reach the goal.");
+    auto with_goal = parts;
+    scope.write_into(with_goal);
+    recorder.record(with_goal);
+
+    // The metric and total-cost of the node it ends in where they depend on durations not fixed yet: expressions of the
+    // recording, the metric what the schedule minimizes (direction-normalized).
+    const auto goal = urd::resolve(node_of(plan.labeled_succ_nodes.size()), std::as_const(states));
+    const auto accumulators = goal.accumulators();
+    auto expressions = SymbolicScope();
+    expressions.begin(parts, SymbolicMode::ASSUME);
+    const auto metric =
+        goal.metric_fixed() ? SymbolicTerm { true, goal.metric(), 0 } : symbolic_metric(StateContext<Kind>(*states.task(), last, accumulators), expressions);
+    auto total_context = StateContext<Kind>(*states.task(), last, accumulators);
+    total_context.set_symbolic(&expressions);
+    const auto total = symbolic_total_cost(total_context, expressions);
+    auto with_expressions = parts;
+    expressions.write_into(with_expressions);
+    const auto node_of_term = [&](SymbolicTerm term)
+    { return term.constant ? recorder.constant(term.value) : recorder.copy_expression(with_expressions, term.node); };
+    const auto metric_node = node_of_term(metric);
+    const auto total_node = node_of_term(total);
+    auto objective = std::optional<ScheduleRecorder::Objective> {};
+    if (!metric.constant)
+        objective = ScheduleRecorder::Objective { metric_node, goal.direction() != formalism::OptimizationDirection::Maximize };
+
+    const auto schedule = recorder.solve(generator.solver(), objective);
+    plan.times.clear();
+    plan.durations.clear();
+    for (std::size_t step = 0; step < plan.labeled_succ_nodes.size(); ++step)
+    {
+        plan.times.push_back(schedule.times.at(base + step));
+        plan.durations.push_back(schedule.durations.at(base + step));
+    }
+    plan.schedule_metric = ygg::FloatTolerance<ygg::float_t>::canonicalize(recorder.value_at(schedule, metric_node));
+    plan.schedule_total_cost = ygg::FloatTolerance<ygg::float_t>::canonicalize(recorder.value_at(schedule, total_node));
+    plan.schedule_optimal = schedule.optimal;
+}
+
+template void schedule_plan(Environment<DeterministicTag, GroundTag>&, PlanBuilder<DeterministicTag, GroundTag>&);
+template void schedule_plan(Environment<DeterministicTag, LiftedTag>&, PlanBuilder<DeterministicTag, LiftedTag>&);
 template PlanBuilder<DeterministicTag, GroundTag>
 replay_plan(Environment<DeterministicTag, GroundTag>&, const urd::data<Node<GroundTag>>&, std::span<const formalism::ActionRowView>);
 template PlanBuilder<DeterministicTag, LiftedTag>
 replay_plan(Environment<DeterministicTag, LiftedTag>&, const urd::data<Node<LiftedTag>>&, std::span<const formalism::ActionRowView>);
+template PlanBuilder<DeterministicTag, GroundTag>
+replay_transitions(Environment<DeterministicTag, GroundTag>&, const urd::data<Node<GroundTag>>&, std::span<const TransitionLabel<GroundTag>>);
+template PlanBuilder<DeterministicTag, LiftedTag>
+replay_transitions(Environment<DeterministicTag, LiftedTag>&, const urd::data<Node<LiftedTag>>&, std::span<const TransitionLabel<LiftedTag>>);
+template PlanBuilder<DeterministicTag, GroundTag>
+replay_transitions(Environment<DeterministicTag, GroundTag>&, const urd::data<Node<GroundTag>>&, std::span<const urd::index<Transition>>);
+template PlanBuilder<DeterministicTag, LiftedTag>
+replay_transitions(Environment<DeterministicTag, LiftedTag>&, const urd::data<Node<LiftedTag>>&, std::span<const urd::index<Transition>>);
 
 }

@@ -41,6 +41,8 @@ NodeBuilder<Kind> normalize_start_node(Task<Kind>& task,
     auto node = NodeBuilder<Kind>();
     node.state = state_repository.insert(urd::resolve(*source_state, source));
     node.metric = metric;
+    node.total_cost = start_node->total_cost();
+    node.total_time = start_node->total_time();
     return node;
 }
 

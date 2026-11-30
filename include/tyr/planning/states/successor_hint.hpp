@@ -49,10 +49,12 @@ struct SuccessorHint
             return parent->atom_storage;
         else if constexpr (std::same_as<S, NumericStorage<Kind>>)
             return parent->numeric_storage;
+        else if constexpr (std::same_as<S, TemporalStorage<Kind>>)
+            return parent->temporal_storage;
         else
         {
-            static_assert(std::same_as<S, TemporalStorage<Kind>>, "SuccessorHint::parent_key: a state's storage");
-            return parent->temporal_storage;
+            static_assert(std::same_as<S, MonitorStorage<Kind>>, "SuccessorHint::parent_key: a state's storage");
+            return parent->monitor_storage;
         }
     }
 };

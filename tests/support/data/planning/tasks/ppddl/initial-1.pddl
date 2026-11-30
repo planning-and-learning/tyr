@@ -1,0 +1,6 @@
+(define (problem initial-1)
+  (:domain initial)
+  (:init (probabilistic 0.6 (heads))
+         (probabilistic 0.2 (face-one) 0.3 (face-two) 0.5 (face-three)))
+  (:goal (done))
+)

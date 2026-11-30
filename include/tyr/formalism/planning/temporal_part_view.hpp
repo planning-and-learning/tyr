@@ -42,6 +42,17 @@ public:
     auto end_effects() const noexcept { return self().template member<&urd::record_of<V>::end_effects>(); }
 
     auto end_choices() const noexcept { return self().template member<&urd::record_of<V>::end_choices>(); }
+
+    /// Its conditional effects at its end whose condition is timed earlier too (PDDL 2.1's (when (at start c) (at end e)),
+    /// and over all): each's condition is the part at its end; the part at its start and the part over all are the
+    /// position's in the two lists below. A start records the ones whose start part holds (an open action's enabled
+    /// effects); one whose over-all part fails while the action runs is disabled; the end applies those still enabled
+    /// whose end part holds.
+    auto timed_effects() const noexcept { return self().template member<&urd::record_of<V>::timed_effects>(); }
+
+    auto timed_effect_start_conditions() const noexcept { return self().template member<&urd::record_of<V>::timed_effect_start_conditions>(); }
+
+    auto timed_effect_over_all_conditions() const noexcept { return self().template member<&urd::record_of<V>::timed_effect_over_all_conditions>(); }
 };
 }  // namespace urd
 

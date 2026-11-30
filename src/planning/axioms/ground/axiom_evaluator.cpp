@@ -36,12 +36,15 @@
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/ground/match_tree/match_tree.hpp"
+#include "tyr/planning/successors/symbolic.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/task_utils.hpp"
 #include "yggdrasil/formalism/row_view.hpp"
 
 #include <atomic>
 #include <memory>
+#include <optional>
+#include <span>
 #include <urd/elements/less.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -78,6 +81,8 @@ struct AxiomWorkspace<GroundTag>
 
     ygg::ExecutionContextPtr execution_context;
     std::unique_ptr<datalog::ProgramWorkspace<GroundTag>> workspace;
+    /// The solver of the schedules of states with values that depend on durations not fixed yet (symbolic_witness).
+    SymbolicSolver solver;
 };
 }
 
@@ -91,7 +96,16 @@ void AxiomEvaluator<GroundTag>::extend(urd::builder<State<GroundTag>, StateRepos
     auto& workspace = *evaluator.workspace;
     const auto& task_repository = *m_impl->definition->task->repository();
     workspace.facts.reset();
-    insert_unextended_state(StateContext<GroundTag> { repository, state_builder, ygg::float_t { 0 } }, task_repository, workspace);
+    // A value that depends on a duration not fixed yet is its value at a schedule of the state: its axiom conditions
+    // over such values the successor generator decided (their sides its constraints), each the same at every schedule.
+    const auto& parts = state_builder.temporal_storage.parts;
+    auto witness = std::optional<std::vector<ygg::float_t>> {};
+    if (!parts.values.empty())
+        witness = symbolic_witness(parts, evaluator.solver);
+    insert_unextended_state(StateContext<GroundTag> { repository, state_builder },
+                            task_repository,
+                            workspace,
+                            witness.has_value() ? std::span<const ygg::float_t>(*witness) : std::span<const ygg::float_t> {});
 
     auto ctx = datalog::ProgramExecutionContext(workspace);
     datalog::execute_model(ctx, *evaluator.execution_context);

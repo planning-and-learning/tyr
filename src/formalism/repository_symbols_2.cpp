@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The repository's symbol keys 42..62 and its builder's types 48..71 (src/formalism/repository.cpp).
+// The repository's symbol keys 42..69 and its builder's types 48..77 (src/formalism/repository.cpp).
 
 #include "tyr/formalism/interning.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -11,4 +11,4 @@
 #include <yggdrasil/formalism/repository_instantiations.hpp>
 
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 42, 70)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 48, 79)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 48, 78)

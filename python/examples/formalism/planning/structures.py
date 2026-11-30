@@ -46,7 +46,7 @@ def print_domain(formalism_domain: Domain) -> None:
     # There is at most one auxiliary function, i.e., "total-cost" whose value is not stored in a state
     # because it does not affect transitions.
     print("\nAuxiliary function:")
-    print(formalism_domain.auxiliary_function())
+    print(list(formalism_domain.auxiliary_functions()))
 
     print("\nConstants:")
     for constant in formalism_domain.constants():

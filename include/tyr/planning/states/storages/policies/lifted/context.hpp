@@ -40,9 +40,12 @@ struct StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>
     UintVectorSet uint_vectors;
     FloatVectorSet float_vectors;
     TemporalSet temporals;
+    /// Monitors (PDDL 3), packed into words likewise (monitor.hpp).
+    using MonitorSet = TemporalSet;
+    MonitorSet monitors;
 
     [[nodiscard]] size_t memory_usage() const noexcept
-    { return urd::memory_usage(uint_vectors) + urd::memory_usage(float_vectors) + urd::memory_usage(temporals); }
+    { return urd::memory_usage(uint_vectors) + urd::memory_usage(float_vectors) + urd::memory_usage(temporals) + urd::memory_usage(monitors); }
 };
 
 /// Fluent facts and derived atoms are stored as their true positions in the UintVectorSet.

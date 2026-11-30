@@ -34,6 +34,11 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag>>
     urd::flat_vector<urd::index<::tyr::formalism::ChoiceEffect<::tyr::LiftedTag>>> choices;
     /// A durative action's duration, over-all and end parts; none for an instantaneous action.
     urd::flat_optional<urd::index<::tyr::formalism::TemporalPart<::tyr::LiftedTag>>> temporal_part;
+    /// Its precondition preferences (PDDL 3), each a PreferenceConstraint (under a forall QuantifiedConstraint for a universal one)
+    /// over a state formula whose atom reads the action's parameters first: counted where an application violates them
+    /// (a durative action's at start and over all ones at its start); a durative action's at end ones at its end.
+    urd::flat_vector<::tyr::formalism::Constraint> preferences;
+    urd::flat_vector<::tyr::formalism::Constraint> end_preferences;
 
     data() = default;
 
@@ -44,7 +49,9 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag>>
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition_,
          urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>> effects_,
          urd::flat_vector<urd::index<::tyr::formalism::ChoiceEffect<::tyr::LiftedTag>>> choices_,
-         const urd::flat_optional<urd::index<::tyr::formalism::TemporalPart<::tyr::LiftedTag>>>& temporal_part_) :
+         const urd::flat_optional<urd::index<::tyr::formalism::TemporalPart<::tyr::LiftedTag>>>& temporal_part_,
+         urd::flat_vector<::tyr::formalism::Constraint> preferences_,
+         urd::flat_vector<::tyr::formalism::Constraint> end_preferences_) :
         index(),
         name(std::move(name_)),
         original_name(std::move(original_name_)),
@@ -53,7 +60,9 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag>>
         condition(condition_),
         effects(std::move(effects_)),
         choices(std::move(choices_)),
-        temporal_part(temporal_part_)
+        temporal_part(temporal_part_),
+        preferences(std::move(preferences_)),
+        end_preferences(std::move(end_preferences_))
     {
     }
 
@@ -72,13 +81,22 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag>>
                            urd::field<"condition", &data::condition>,
                            urd::field<"effects", &data::effects, urd::sorted, urd::unique>,
                            urd::field<"choices", &data::choices>,
-                           urd::field<"temporal_part", &data::temporal_part>> {};
+                           urd::field<"temporal_part", &data::temporal_part>,
+                           urd::field<"preferences", &data::preferences>,
+                           urd::field<"end_preferences", &data::end_preferences>> {};
     }
 
     static constexpr auto identifying_members() noexcept
     {
-        return urd::
-            Members<&data::original_name, &data::variables, &data::original_arity, &data::condition, &data::effects, &data::choices, &data::temporal_part> {};
+        return urd::Members<&data::original_name,
+                            &data::variables,
+                            &data::original_arity,
+                            &data::condition,
+                            &data::effects,
+                            &data::choices,
+                            &data::temporal_part,
+                            &data::preferences,
+                            &data::end_preferences> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }

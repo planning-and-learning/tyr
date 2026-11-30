@@ -11,7 +11,6 @@
 #include "tyr/planning/states/storages/temporal_storage_data.hpp"
 
 #include <cstdint>
-#include <span>
 #include <urd/elements/builder.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
@@ -28,8 +27,7 @@ struct built_form<::tyr::planning::TemporalWords, C>
 {
     using type = ::tyr::planning::TemporalParts;
 
-    static void assign(const ::tyr::planning::TemporalWords& packed, type& into)
-    { ::tyr::planning::unpack_temporal(std::span<const std::uint64_t>(packed.words.data(), packed.words.size()), into); }
+    static void assign(const ::tyr::planning::TemporalWords& packed, type& into) { ::tyr::planning::unpack_temporal(packed, into); }
 };
 
 /// A state's temporal part being built: its parts, unpacked (its record holds their words, temporal_storage_data.hpp).

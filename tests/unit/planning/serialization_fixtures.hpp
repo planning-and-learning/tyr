@@ -102,6 +102,7 @@ void check_runtime_serialization()
     dictionaries.template register_table<tyr::planning::AtomStorageBuilderView<Kind>>("atom_storages", "a");
     dictionaries.template register_table<tyr::planning::NumericStorageBuilderView<Kind>>("numeric_storages", "v");
     dictionaries.template register_table<tyr::planning::TemporalStorageBuilderView<Kind>>("temporal_storages", "T");
+    dictionaries.template register_table<tyr::planning::MonitorStorageBuilderView<Kind>>("monitor_storages", "M");
     EXPECT_TRUE(dictionaries.template table<tyr::planning::StateBuilderView<Kind>>().empty());
     EXPECT_EQ(dictionaries.serialize(plan.start_node()).as_string(), "n0");
     EXPECT_EQ(dictionaries.serialize(plan.labeled_succ_nodes()[0].node()).as_string(), "n1");
@@ -116,11 +117,12 @@ void check_runtime_serialization()
     for (const auto& state : states)
     {
         const auto& row = state.as_object();
-        EXPECT_EQ(row.size(), 4);
+        EXPECT_EQ(row.size(), 5);
         EXPECT_TRUE(row.at("fact_storage").is_string());
         EXPECT_TRUE(row.at("atom_storage").is_string());
         EXPECT_TRUE(row.at("numeric_storage").is_string());
         EXPECT_TRUE(row.at("temporal_storage").is_string());
+        EXPECT_TRUE(row.at("monitor_storage").is_string());
     }
     EXPECT_FALSE(dictionaries.template table<tyr::planning::FactStorageBuilderView<Kind>>().empty());
     EXPECT_FALSE(dictionaries.template table<tyr::planning::NumericStorageBuilderView<Kind>>().empty());

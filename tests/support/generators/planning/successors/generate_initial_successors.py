@@ -65,6 +65,7 @@ def register_tables(module: ModuleType, dictionaries: Dictionaries) -> None:
     dictionaries.register_table(module.AtomStorageBuilderView, "atom_storages", "a")
     dictionaries.register_table(module.NumericStorageBuilderView, "numeric_storages", "n")
     dictionaries.register_table(module.TemporalStorageBuilderView, "temporal_storages", "T")
+    dictionaries.register_table(module.MonitorStorageBuilderView, "monitor_storages", "M")
 
 
 def serialized_initial_successors(module: ModuleType, task: ground.Task | lifted.Task) -> dict[str, Any]:

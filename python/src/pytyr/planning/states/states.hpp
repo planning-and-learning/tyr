@@ -43,18 +43,22 @@ void bind_states(nb::module_& m)
     urd::python::bind_index<AtomStorage<Kind>>(m);
     urd::python::bind_index<NumericStorage<Kind>>(m);
     urd::python::bind_index<TemporalStorage<Kind>>(m);
+    urd::python::bind_index<MonitorStorage<Kind>>(m);
     urd::python::bind_data<FactStorage<Kind>>(m);
     urd::python::bind_data<AtomStorage<Kind>>(m);
     urd::python::bind_data<NumericStorage<Kind>>(m);
     urd::python::bind_data<TemporalStorage<Kind>>(m);
+    urd::python::bind_data<MonitorStorage<Kind>>(m);
     urd::python::bind_builder<FactStorage<Kind>, StateRepository<Kind>>(m);
     urd::python::bind_builder<AtomStorage<Kind>, StateRepository<Kind>>(m);
     urd::python::bind_builder<NumericStorage<Kind>, StateRepository<Kind>>(m);
     urd::python::bind_builder<TemporalStorage<Kind>, StateRepository<Kind>>(m);
+    urd::python::bind_builder<MonitorStorage<Kind>, StateRepository<Kind>>(m);
     urd::python::bind_view<FactStorageBuilderView<Kind>>(m);
     urd::python::bind_view<AtomStorageBuilderView<Kind>>(m);
     urd::python::bind_view<NumericStorageBuilderView<Kind>>(m);
     urd::python::bind_view<TemporalStorageBuilderView<Kind>>(m);
+    urd::python::bind_view<MonitorStorageBuilderView<Kind>>(m);
     urd::python::bind_record<State<Kind>, StateRepository<Kind>>(m);
     // Its builder's view, and the view of a state held as a record of its own, not interned: the forms a node's state
     // takes (urd::child).

@@ -35,6 +35,9 @@ struct builder<::tyr::formalism::TemporalPart<T>, C>
     urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<T>>, C> end_condition;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>>, C> end_effects;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ChoiceEffect<T>>>, C> end_choices;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>>, C> timed_effects;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>>, C> timed_effect_start_conditions;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>>, C> timed_effect_over_all_conditions;
 
     static constexpr auto fields() noexcept
     {
@@ -49,7 +52,10 @@ struct builder<::tyr::formalism::TemporalPart<T>, C>
                            urd::field<"over_all", &builder::over_all>,
                            urd::field<"end_condition", &builder::end_condition>,
                            urd::field<"end_effects", &builder::end_effects>,
-                           urd::field<"end_choices", &builder::end_choices>> {};
+                           urd::field<"end_choices", &builder::end_choices>,
+                           urd::field<"timed_effects", &builder::timed_effects>,
+                           urd::field<"timed_effect_start_conditions", &builder::timed_effect_start_conditions>,
+                           urd::field<"timed_effect_over_all_conditions", &builder::timed_effect_over_all_conditions>> {};
     }
 };
 

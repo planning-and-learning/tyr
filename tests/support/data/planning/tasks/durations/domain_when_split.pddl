@@ -1,0 +1,5 @@
+(define (domain durations_when_split) (:requirements :strips :durative-actions :duration-inequalities :conditional-effects)
+  (:predicates (idle) (done) (big))
+  (:durative-action run :parameters () :duration (and (>= ?duration 1) (<= ?duration 10))
+    :condition (at start (idle))
+    :effect (and (at start (not (idle))) (at end (done)) (at end (when (> ?duration 5) (big))))))

@@ -38,6 +38,7 @@
 #include "tyr/planning/states/state_view_concepts.hpp"
 #include "tyr/planning/states/storages/atom_storage_view.hpp"
 #include "tyr/planning/states/storages/fact_storage_view.hpp"
+#include "tyr/planning/states/storages/monitor_storage_view.hpp"
 #include "tyr/planning/states/storages/numeric_storage_view.hpp"
 #include "tyr/planning/states/storages/temporal_storage_view.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
@@ -78,6 +79,9 @@ public:
     [[nodiscard]] auto numeric_storage() const noexcept { return self().template member<&urd::record_of<V>::numeric_storage>(); }
 
     [[nodiscard]] auto temporal_storage() const noexcept { return self().template member<&urd::record_of<V>::temporal_storage>(); }
+
+    /// Its monitors: the formulas over the state trajectory left to meet, its precondition preferences' violations.
+    [[nodiscard]] auto monitor_storage() const noexcept { return self().template member<&urd::record_of<V>::monitor_storage>(); }
 
     [[nodiscard]] const auto& formalism_repository() const noexcept { return self().context().task()->repository(); }
 
@@ -287,6 +291,9 @@ public:
     [[nodiscard]] auto numeric_storage() const noexcept { return self().template member<&urd::record_of<V>::numeric_storage>(); }
 
     [[nodiscard]] auto temporal_storage() const noexcept { return self().template member<&urd::record_of<V>::temporal_storage>(); }
+
+    /// Its monitors: the formulas over the state trajectory left to meet, its precondition preferences' violations.
+    [[nodiscard]] auto monitor_storage() const noexcept { return self().template member<&urd::record_of<V>::monitor_storage>(); }
 
     /// The state unpacked (urd::unpacked): a child by the form it holds; a registered state by its key (its index kept)
     /// and a record held outside its repository, each as its repository unpacks it.

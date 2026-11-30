@@ -36,10 +36,11 @@ struct builder<::tyr::formalism::Domain, C>
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>>, C> derived_predicates;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>>, C> static_functions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>>, C> fluent_functions;
-    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::AuxiliaryTag>>>, C> auxiliary_function;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::AuxiliaryTag>>>, C> auxiliary_functions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Object>>, C> constants;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag>>>, C> actions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, C> axioms;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint>, C> constraints;
 
     static constexpr auto fields() noexcept
     {
@@ -50,10 +51,11 @@ struct builder<::tyr::formalism::Domain, C>
                            urd::field<"derived_predicates", &builder::derived_predicates>,
                            urd::field<"static_functions", &builder::static_functions>,
                            urd::field<"fluent_functions", &builder::fluent_functions>,
-                           urd::field<"auxiliary_function", &builder::auxiliary_function>,
+                           urd::field<"auxiliary_functions", &builder::auxiliary_functions>,
                            urd::field<"constants", &builder::constants>,
                            urd::field<"actions", &builder::actions>,
-                           urd::field<"axioms", &builder::axioms>> {};
+                           urd::field<"axioms", &builder::axioms>,
+                           urd::field<"constraints", &builder::constraints>> {};
     }
 };
 

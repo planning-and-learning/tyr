@@ -1,0 +1,7 @@
+(define (domain durations_axiom_split) (:requirements :strips :durative-actions :duration-inequalities :numeric-fluents :derived-predicates)
+  (:predicates (idle) (high))
+  (:functions (level) - number)
+  (:derived (high) (> (level) 5))
+  (:durative-action fill :parameters () :duration (and (>= ?duration 1) (<= ?duration 10))
+    :condition (at start (idle))
+    :effect (and (at start (not (idle))) (at end (assign (level) ?duration)))))

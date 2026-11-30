@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <iterator>
 #include <loki/formalism/conditions.hpp>
+#include <loki/formalism/constraints.hpp>
 #include <loki/formalism/declarations.hpp>
 #include <loki/formalism/effects.hpp>
 #include <loki/formalism/function_expressions.hpp>
@@ -125,6 +126,7 @@ private:
     void prepare(loki::formalism::DomainView domain);
     void prepare(loki::formalism::InitialFunctionValueView function_value);
     void prepare(loki::formalism::MetricView metric);
+    void prepare(loki::formalism::ConstraintView constraint);
     void prepare(loki::formalism::TaskView problem);
 
     /**
@@ -150,6 +152,9 @@ private:
     /// The time point of a durative action being translated (its start, over all, its end): conditions and effects
     /// timed at it are translated, others skipped; none outside a durative action, where a timed part is rejected.
     std::optional<loki::formalism::TimeSpecifier> m_time;
+    /// The duration constraints that are numeric constraints over ?duration (not bounds: for_each_duration_bound), at the
+    /// time point being translated: a condition at it holds them too.
+    std::vector<loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::NumericConstraintTag>>> m_duration_constraints;
     /// Whether the domain has durative actions: then total-time is the time elapsed, its metric's accumulator.
     bool m_temporal = false;
 
@@ -237,6 +242,18 @@ private:
         urd::flat_vector<urd::index<ChoiceEffect<LiftedTag>>>* choices;
     };
 
+    /// A durative action's conditional effects at its end whose condition is timed earlier too, as its temporal part
+    /// holds them (TemporalPart::timed_effects): each with its parts at the start and over all.
+    struct TimedEffects
+    {
+        urd::flat_vector<urd::index<ConditionalEffect<LiftedTag>>> effects;
+        urd::flat_vector<urd::index<ConjunctiveCondition<LiftedTag>>> start_conditions;
+        urd::flat_vector<urd::index<ConjunctiveCondition<LiftedTag>>> over_all_conditions;
+    };
+
+    /// Where the timed effects of the durative action being translated go (at its end); none elsewhere.
+    TimedEffects* m_timed_effects = nullptr;
+
     /// Translates an effect over `parameters` into flat conditional effects (`output`) and choices of nature
     /// (`scope.choices`), each self-contained: its variables are those of the choices it is nested in and its own, its
     /// condition theirs and its own.
@@ -316,12 +333,67 @@ private:
 
     urd::index<Metric> translate_grounded(loki::formalism::MetricView element, Builder& builder, Repository& context);
 
+    /**
+     * PDDL 3: formulas over the state trajectory and preferences. Each goal description in them becomes a derived
+     * predicate of its own (tyr-state-<k>) over the variables it reads, whose axioms define it (or its negation); its
+     * atom over the variables in scope is the formula's state node. They and their axioms go to the domain's or the
+     * task's (m_generated_predicates, m_generated_axioms).
+     */
+
+    std::vector<urd::index<Predicate<DerivedTag>>> m_generated_predicates;
+    std::vector<urd::index<Axiom<LiftedTag>>> m_generated_axioms;
+    std::size_t m_generated_count = 0;
+    /// The preferences of the task being translated, each name once (a name is the preference: is-violated reads it).
+    std::vector<urd::index<Preference>> m_preferences;
+    std::vector<std::string> m_preference_names;
+
+    void collect_variables(loki::formalism::TermView term, Builder& builder, Repository& context, urd::Store<urd::set<urd::index<Variable>>>& out);
+    void collect_variables(loki::formalism::FunctionExpressionView expression,
+                           Builder& builder,
+                           Repository& context,
+                           urd::Store<urd::set<urd::index<Variable>>>& out);
+    void collect_variables(loki::formalism::ConditionView condition, Builder& builder, Repository& context, urd::Store<urd::set<urd::index<Variable>>>& out);
+
+    /// The lifted derived atom of `predicate` over the parameters at `positions` of the variables in scope.
+    urd::index<Atom<LiftedTag, DerivedTag>>
+    derived_atom(PredicateView<DerivedTag> predicate, const std::vector<std::size_t>& positions, Builder& builder, Repository& context) const;
+
+    /// The state node's atom of a goal description (a conjunction of literals and numeric constraints) over the variables
+    /// in scope: a new derived predicate over those it reads, defined by axioms of the condition (with `negated`, of its
+    /// negation: one per conjunct negated).
+    urd::index<Atom<LiftedTag, DerivedTag>> state_atom(loki::formalism::ConditionView condition, bool negated, Builder& builder, Repository& context);
+
+    /// A preference of `name`, interned, recorded among the task's (m_preferences).
+    urd::index<Preference> translate_preference(std::string_view name, Builder& builder, Repository& context);
+
+    /// A formula over the state trajectory. `rest` says which value of its state formulas keeps a formula as it is
+    /// (holding, under always): their atoms are then defined by the negations, so that they hold rarely.
+    Constraint translate_constraint(loki::formalism::ConstraintView element, bool rest, Builder& builder, Repository& context);
+
+    /// Appends each node of a constraint to `out`, a top-level conjunction split into its conjuncts.
+    void translate_constraints(loki::formalism::ConstraintView element, Builder& builder, Repository& context, std::vector<Constraint>& out);
+
+    /// Appends the preferences of a condition (a precondition's, at the time being translated: m_time; or the goal's,
+    /// `at_end`: each (preference name (at end condition))) to `out`, each a PreferenceConstraint, under a
+    /// forall QuantifiedConstraint for a universal one.
+    void translate_preferences(loki::formalism::ConditionView element, bool at_end, Builder& builder, Repository& context, std::vector<Constraint>& out);
+
+    /// The task's preferences: those of its domain (its constraints' and its actions'), then its own.
+    void collect_preferences(ConstraintView constraint);
+
+    /// The outcomes of a task's probabilistic initial effects (PPDDL), each effect's (`choice`) in turn, an outcome that sets
+    /// nothing for the mass its outcomes leave; their values computed in the task's initial state.
+    std::vector<urd::index<InitialOutcome>> translate_initial_outcomes(const loki::formalism::TaskView& element, Builder& builder, Repository& context);
+
 public:
     LokiToTyrTranslator() = default;
 
     /// Treats the predicate as fluent although no effect changes it (a timed initial literal of a task does), before
     /// translating a domain.
     void make_fluent(const std::string& predicate) { m_fluent_predicates.insert(predicate); }
+
+    /// Treats the function as fluent although no effect changes it (a probabilistic initial effect of a task does).
+    void make_fluent_function(const std::string& function) { m_effect_function_skeletons.insert(function); }
 
     PlanningDomain translate(const loki::formalism::DomainView& element, std::optional<std::filesystem::path> path = std::nullopt);
 

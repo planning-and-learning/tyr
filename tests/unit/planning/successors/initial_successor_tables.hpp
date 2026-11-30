@@ -52,6 +52,7 @@ void register_initial_successor_tables(ygg::serialization::Dictionaries& diction
     dictionaries.template register_table<planning::AtomStorageBuilderView<Kind>>("atom_storages", "a");
     dictionaries.template register_table<planning::NumericStorageBuilderView<Kind>>("numeric_storages", "n");
     dictionaries.template register_table<planning::TemporalStorageBuilderView<Kind>>("temporal_storages", "T");
+    dictionaries.template register_table<planning::MonitorStorageBuilderView<Kind>>("monitor_storages", "M");
 }
 
 }

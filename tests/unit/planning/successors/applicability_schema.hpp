@@ -292,7 +292,7 @@ void expect_schema_queries_match_filtered_successors()
         auto actual = tyr::tests::successor_into<Kind>(*state_repository, state_repository->state_builder());
         EXPECT_TRUE(source->generate_successor(initial_node, binding, actual));
         EXPECT_TRUE(source->generate_successor(registered_initial, binding, expected));
-        EXPECT_EQ(actual.auxiliary_value, expected.auxiliary_value);
+        EXPECT_EQ(actual.accumulators, expected.accumulators);
         EXPECT_EQ(actual.delta, expected.delta);
         const auto actual_view = urd::resolve(*actual.state, *state_repository);
         const auto expected_view = urd::resolve(*expected.state, *state_repository);

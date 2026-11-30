@@ -36,6 +36,9 @@ struct data<::tyr::formalism::TemporalPart<T>>
     urd::index<::tyr::formalism::ConjunctiveCondition<T>> end_condition;
     urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>> end_effects;
     urd::flat_vector<urd::index<::tyr::formalism::ChoiceEffect<T>>> end_choices;
+    urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>> timed_effects;
+    urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>> timed_effect_start_conditions;
+    urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>> timed_effect_over_all_conditions;
 
     data() = default;
 
@@ -50,7 +53,10 @@ struct data<::tyr::formalism::TemporalPart<T>>
          urd::index<::tyr::formalism::ConjunctiveCondition<T>> over_all_,
          urd::index<::tyr::formalism::ConjunctiveCondition<T>> end_condition_,
          urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>> end_effects_,
-         urd::flat_vector<urd::index<::tyr::formalism::ChoiceEffect<T>>> end_choices_) :
+         urd::flat_vector<urd::index<::tyr::formalism::ChoiceEffect<T>>> end_choices_,
+         urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>> timed_effects_,
+         urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>> timed_effect_start_conditions_,
+         urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>> timed_effect_over_all_conditions_) :
         index(),
         min_durations(std::move(min_durations_)),
         strict_min_durations(std::move(strict_min_durations_)),
@@ -63,7 +69,10 @@ struct data<::tyr::formalism::TemporalPart<T>>
         over_all(over_all_),
         end_condition(end_condition_),
         end_effects(std::move(end_effects_)),
-        end_choices(std::move(end_choices_))
+        end_choices(std::move(end_choices_)),
+        timed_effects(std::move(timed_effects_)),
+        timed_effect_start_conditions(std::move(timed_effect_start_conditions_)),
+        timed_effect_over_all_conditions(std::move(timed_effect_over_all_conditions_))
     {
     }
 
@@ -86,7 +95,10 @@ struct data<::tyr::formalism::TemporalPart<T>>
                            urd::field<"over_all", &data::over_all>,
                            urd::field<"end_condition", &data::end_condition>,
                            urd::field<"end_effects", &data::end_effects>,
-                           urd::field<"end_choices", &data::end_choices>> {};
+                           urd::field<"end_choices", &data::end_choices>,
+                           urd::field<"timed_effects", &data::timed_effects>,
+                           urd::field<"timed_effect_start_conditions", &data::timed_effect_start_conditions>,
+                           urd::field<"timed_effect_over_all_conditions", &data::timed_effect_over_all_conditions>> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }

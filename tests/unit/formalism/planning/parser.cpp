@@ -9,6 +9,8 @@
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/choice_effect_view.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
+#include "tyr/formalism/planning/initial_outcome_view.hpp"
+#include "tyr/formalism/planning/multi_constraint_view.hpp"
 #include "tyr/formalism/planning/planning_domain.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/planning/temporal_part_view.hpp"
@@ -22,6 +24,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace tyr::tests::planning_parser
@@ -62,10 +65,37 @@ TEST(TyrTests, ParserTranslatesDurativeActions)
     EXPECT_EQ(ending, 3);
 }
 
-/// What tyr does not support yet is rejected, not dropped: ?duration in an effect (it would have to be the duration
-/// fixed at the start).
-TEST(TyrTests, ParserRejectsDurationInEffects)
-{ EXPECT_THROW(tyr::formalism::Parser(benchmark("temporal", "ipc2006-rovers-metric-time") / "domain.pddl"), std::invalid_argument); }
+/// ?duration in an effect and in a duration constraint's bound: rovers-metric-time parses; its recharge increases the
+/// energy at its end by an expression reading ?duration.
+TEST(TyrTests, ParserTranslatesDurationInEffects)
+{
+    const auto domain = benchmark("temporal", "ipc2006-rovers-metric-time");
+    auto parser = tyr::formalism::Parser(domain / "domain.pddl");
+    EXPECT_NO_THROW(static_cast<void>(parser.parse_task(domain / "test-1.pddl")));
+    auto end_numeric_effects = std::size_t { 0 };
+    for (const auto action : parser.domain().domain().actions())
+        if (const auto part = action.temporal_part(); part.has_value())
+            for (const auto effect : part->end_effects())
+                end_numeric_effects += effect.effect().numeric_effects().size();
+    EXPECT_EQ(end_numeric_effects, 1);
+}
+
+/// A when whose condition is at the start and whose effect is at the end is a timed effect of the temporal part, its
+/// start part beside it.
+TEST(TyrTests, ParserTranslatesTimedWhens)
+{
+    const auto fixture = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/tasks/durations";
+    auto parser = tyr::formalism::Parser(fixture / "domain_timed_when.pddl");
+    auto timed = std::size_t { 0 };
+    for (const auto action : parser.domain().domain().actions())
+        if (const auto part = action.temporal_part(); part.has_value())
+        {
+            timed += part->timed_effects().size();
+            EXPECT_EQ(part->timed_effects().size(), part->timed_effect_start_conditions().size());
+            EXPECT_EQ(part->timed_effects().size(), part->timed_effect_over_all_conditions().size());
+        }
+    EXPECT_EQ(timed, 1);
+}
 
 /// A strict duration bound (< or >) becomes a strict bound of the temporal part; a != is split by loki into its < and >
 /// variants, two actions of one name.
@@ -154,6 +184,47 @@ TEST(TyrTests, ParserTranslatesProbabilisticEffectsIntoChoices)
     EXPECT_GT(choices.count, 0);
     for (const auto sum : choices.probability_sums)
         EXPECT_NEAR(sum, 1.0, 1e-9);
+}
+
+/// PDDL 3: a domain's and a task's constraints are kept (a top-level conjunction split into its conjuncts), each goal
+/// description a derived atom of its own (with its axioms), the goal preferences as constraints, the precondition
+/// preference on its action, the named preferences on the task, and is-violated in the metric.
+TEST(TyrTests, ParserTranslatesConstraintsAndPreferences)
+{
+    const auto fixture = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/tasks/pddl3";
+    auto parser = tyr::formalism::Parser(fixture / "domain_basic.pddl");
+    const auto task = parser.parse_task(fixture / "basic-1.pddl");
+    const auto domain = parser.domain().domain();
+    EXPECT_EQ(domain.constraints().size(), 3);
+    auto preconditions = std::size_t { 0 };
+    for (const auto action : domain.actions())
+        preconditions += action.preferences().size();
+    EXPECT_EQ(preconditions, 1);
+    // Its three constraints, then its two goal preferences (each (preference name (at end condition))).
+    EXPECT_EQ(task.task().constraints().size(), 5);
+    EXPECT_EQ(task.task().preferences().size(), 4);
+    for (const auto constraint : domain.constraints())
+        EXPECT_FALSE(std::holds_alternative<tyr::formalism::MultiConstraintView<tyr::formalism::AndTag>>(constraint));
+    EXPECT_TRUE(task.task().metric().has_value());
+}
+
+/// PPDDL: a task's probabilistic initial effects are its initial outcomes (each effect's, their probabilities summing to
+/// 1); its goal reward is kept.
+TEST(TyrTests, ParserTranslatesInitialOutcomesAndGoalRewards)
+{
+    const auto fixture = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/tasks/ppddl";
+    auto initial = tyr::formalism::Parser(fixture / "domain_initial.pddl");
+    const auto task = initial.parse_task(fixture / "initial-1.pddl");
+    auto sums = std::vector<double>(2, 0.0);
+    for (const auto outcome : task.task().initial_outcomes())
+        sums.at(outcome.choice()) += outcome.probability();
+    EXPECT_NEAR(sums[0], 1.0, 1e-9);
+    EXPECT_NEAR(sums[1], 1.0, 1e-9);
+    EXPECT_EQ(task.task().initial_outcomes().size(), 5);
+    auto rewards = tyr::formalism::Parser(fixture / "domain_rewards.pddl");
+    const auto rewarded = rewards.parse_task(fixture / "rewards-1.pddl");
+    ASSERT_TRUE(rewarded.task().goal_reward().has_value());
+    EXPECT_EQ(rewarded.task().goal_reward().value(), 500);
 }
 }  // namespace
 }  // namespace tyr::tests::planning_parser

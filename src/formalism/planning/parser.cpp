@@ -11,6 +11,7 @@
 #include "tyr/formalism/repository.hpp"
 
 #include <filesystem>
+#include <functional>
 #include <loki/semantic/options.hpp>
 #include <loki/semantic/parser.hpp>
 #include <loki/semantic/translator.hpp>
@@ -23,6 +24,7 @@
 
 namespace tyr::formalism
 {
+namespace lf = loki::formalism;
 
 Parser::Parser(const std::filesystem::path& domain_filepath,
                const loki::semantic::ParserOptions& options,
@@ -70,18 +72,50 @@ Parser::parse_task(const std::string& task_description, std::optional<std::files
         loki::semantic::translate(m_loki->parser.parse_task(task_description), m_loki->domain_translation_result, m_loki->translator_options);
     const auto task = task_translation_result.get_translated_task();
 
-    // A predicate only the task's timed initial literals change is fluent in this task: its domain translated again so.
+    // A predicate only the task's timed initial literals or probabilistic initial effects change is fluent in this task,
+    // likewise a function its probabilistic initial effects change: its domain translated again so.
     auto fluent = std::set<std::string>();
     for (const auto predicate : m_domain.domain().predicates<FluentTag>())
         fluent.insert(predicate.name().str());
+    auto fluent_functions = std::set<std::string>();
+    for (const auto function : m_domain.domain().functions<FluentTag>())
+        fluent_functions.insert(function.name().str());
     auto changed = std::set<std::string>();
-    for (const auto timed_literal : task.timed_initial_literals())
+    auto changed_functions = std::set<std::string>();
+    const auto change = [&](const std::string& name)
     {
-        const auto name = timed_literal.literal().atom().predicate().name().str();
         if (!fluent.contains(name))
             changed.insert(name);
-    }
-    if (changed.empty())
+    };
+    for (const auto timed_literal : task.timed_initial_literals())
+        change(timed_literal.literal().atom().predicate().name().str());
+    std::function<void(loki::formalism::EffectView)> change_effect = [&](loki::formalism::EffectView effect)
+    {
+        std::visit(
+            [&]<typename T>(const T& part)
+            {
+                if constexpr (std::is_same_v<T, lf::EntityView<lf::Effect<lf::AndTag>>>)
+                {
+                    for (const auto nested : part.effects())
+                        change_effect(nested);
+                }
+                else if constexpr (std::is_same_v<T, lf::EntityView<lf::Effect<lf::LiteralTag>>>)
+                {
+                    change(part.literal().atom().predicate().name().str());
+                }
+                else if constexpr (std::is_same_v<T, lf::EntityView<lf::Effect<lf::NumericTag>>>)
+                {
+                    const auto name = part.function().function().name().str();
+                    if (!fluent_functions.contains(name))
+                        changed_functions.insert(name);
+                }
+            },
+            effect);
+    };
+    for (const auto effect : task.initial_effects())
+        for (const auto alternative : effect.alternatives())
+            change_effect(alternative.effect());
+    if (changed.empty() && changed_functions.empty())
         return LokiToTyrTranslator().translate(task, m_domain, std::move(task_filepath));
 
     const auto translator = [&]
@@ -89,6 +123,8 @@ Parser::parse_task(const std::string& task_description, std::optional<std::files
         auto result = LokiToTyrTranslator();
         for (const auto& name : changed)
             result.make_fluent(name);
+        for (const auto& name : changed_functions)
+            result.make_fluent_function(name);
         return result;
     };
     const auto domain = translator().translate(m_loki->domain_translation_result.get_translated_domain(), m_domain.path());

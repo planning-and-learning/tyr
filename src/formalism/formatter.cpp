@@ -24,6 +24,9 @@ fmt::format_context::iterator fmt::formatter<tyr::formalism::ParameterIndex>::fo
                                                                                      fmt::format_context& context) const
 { return fmt::format_to(context.out(), "?x{}", value.value); }
 
+fmt::format_context::iterator fmt::formatter<tyr::formalism::Duration>::format(const tyr::formalism::Duration& /*value*/, fmt::format_context& context) const
+{ return fmt::format_to(context.out(), "?duration"); }
+
 // What each shared record is in PDDL. A list is written as its elements, each after a space, so that an empty one leaves
 // its parentheses closed: (and), (p). A lifted atom or function term writes a parameter as the variable its parameters
 // name at that index. A ground condition writes its facts as the literals they stand for (fdr_fact_view.hpp).
@@ -35,6 +38,11 @@ using tyr::LiftedTag;
 fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Object, tf::Repository>>::format(const urd::index_view<tf::Object, tf::Repository>& value,
                                                                                                   fmt::format_context& context) const
 { return fmt::format_to(context.out(), "{}", value.name()); }
+
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::Preference, tf::Repository>>::format(const urd::index_view<tf::Preference, tf::Repository>& value,
+                                                                        fmt::format_context& context) const
+{ return fmt::format_to(context.out(), "(is-violated {})", value.name()); }
 
 fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Variable, tf::Repository>>::format(const urd::index_view<tf::Variable, tf::Repository>& value,
                                                                                                     fmt::format_context& context) const

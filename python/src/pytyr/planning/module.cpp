@@ -7,13 +7,16 @@
 #include "pytyr/planning/ground/module.hpp"
 #include "pytyr/planning/lifted/module.hpp"
 #include "tyr/formalism/repository.hpp"
+#include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/astar_eager.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_budget.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
+#include "tyr/planning/states/storages/monitor_parts.hpp"
 #include "tyr/planning/states/storages/temporal_parts.hpp"
+#include "tyr/planning/successors/symbolic.hpp"
 #include "tyr/planning/successors/transition_data.hpp"
 
 #include <cstdint>
@@ -39,7 +42,8 @@ void bind_transition(nb::module_& m)
         .value("APPLY", TransitionKind::APPLY)
         .value("START", TransitionKind::START)
         .value("END", TransitionKind::END)
-        .value("TIMED_LITERAL", TransitionKind::TIMED_LITERAL);
+        .value("TIMED_LITERAL", TransitionKind::TIMED_LITERAL)
+        .value("INITIAL", TransitionKind::INITIAL);
     // A state's temporal part (a state's temporal storage's parts): its open durative actions (each its action binding's
     // key: Repository.view gives its row), the roles of its frontier time points (internal numbering), how many timed
     // initial literals happened, and its temporal network over the frontier (the origin first).
@@ -48,7 +52,9 @@ void bind_transition(nb::module_& m)
         .value("READER", TemporalRoleKind::READER)
         .value("OVER_ALL", TemporalRoleKind::OVER_ALL)
         .value("NUMERIC_WRITER", TemporalRoleKind::NUMERIC_WRITER)
-        .value("NUMERIC_READER", TemporalRoleKind::NUMERIC_READER);
+        .value("NUMERIC_READER", TemporalRoleKind::NUMERIC_READER)
+        .value("LATEST", TemporalRoleKind::LATEST)
+        .value("ANCHOR", TemporalRoleKind::ANCHOR);
     // A bound on a difference of time points: value, and whether it excludes the value (< or > in a duration constraint).
     auto bound = nb::class_<TemporalBound>(m, "TemporalBound");
     urd::python::bind_fields(bound);
@@ -62,15 +68,67 @@ void bind_transition(nb::module_& m)
         .def("earliest", &TemporalNetwork::earliest, nb::arg("i"), "The earliest time of time point i (a lower bound, strict or not).")
         .def("latest", &TemporalNetwork::latest, nb::arg("i"), "The latest time of time point i (value inf: unbounded).")
         .def("earliest_time", &TemporalNetwork::earliest_time, nb::arg("i"), "The time a schedule gives time point i at its earliest.");
+    // The durations a state still reads, and the values and constraints over them: expressions in a pool of nodes (a
+    // number, a duration variable, or an operation on two earlier nodes); a solver checks a state whose constraints are
+    // not all decided (SuccessorGenerator.applicable). The timed effects an open action enabled at its start.
+    nb::enum_<SymbolicKind>(m, "SymbolicKind")
+        .value("CONSTANT", SymbolicKind::CONSTANT)
+        .value("DURATION", SymbolicKind::DURATION)
+        .value("ADD", SymbolicKind::ADD)
+        .value("SUB", SymbolicKind::SUB)
+        .value("MUL", SymbolicKind::MUL)
+        .value("DIV", SymbolicKind::DIV);
+    auto duration = nb::class_<DurationVariable>(m, "DurationVariable");
+    urd::python::bind_fields(duration);
+    auto node = nb::class_<SymbolicNode>(m, "SymbolicNode");
+    urd::python::bind_fields(node);
+    auto value = nb::class_<SymbolicValue>(m, "SymbolicValue");
+    urd::python::bind_fields(value);
+    auto constraint = nb::class_<SymbolicConstraint>(m, "SymbolicConstraint");
+    urd::python::bind_fields(constraint);
+    auto enabled = nb::class_<EnabledEffect>(m, "EnabledEffect");
+    urd::python::bind_fields(enabled);
+    // An expression over a state's durations (a node's metric_expression and total_cost_expression): its nodes, the
+    // expression the root's; its number where it reads none.
+    auto expression = nb::class_<SymbolicExpression>(m, "SymbolicExpression");
+    urd::python::bind_fields(expression);
+    expression.def("number", &SymbolicExpression::number, "Its value where it reads no duration, else None.")
+        .def("__str__", &SymbolicExpression::str)
+        .def("__repr__", &SymbolicExpression::str);
     auto parts = nb::class_<TemporalParts>(m, "TemporalParts");
     urd::python::bind_fields(parts);
+    // A state's monitors (a state's monitor storage's parts, PDDL 3): each monitor's entry that left its initial formula
+    // (a formula of the task's MonitorProgram: Task.monitor_formula writes it; a tracked binding's objects in `objects`),
+    // and the precondition preferences' violations so far.
+    auto monitor_entry = nb::class_<MonitorEntry>(m, "MonitorEntry");
+    urd::python::bind_fields(monitor_entry);
+    auto preference_count = nb::class_<PreferenceCount>(m, "PreferenceCount");
+    urd::python::bind_fields(preference_count);
+    auto monitor_parts = nb::class_<MonitorParts>(m, "MonitorParts");
+    urd::python::bind_fields(monitor_parts);
     urd::python::bind_index<Transition>(m);
     urd::python::bind_data<Transition>(m);
-    // What a task asks of an environment (SuccessorGenerator.features()).
+    // What a task asks of an environment (SuccessorGenerator.features()): durations, whether an expression reads
+    // ?duration (then values may depend on durations not fixed yet).
     nb::class_<TaskFeatures>(m, "TaskFeatures")
         .def_ro("oneof", &TaskFeatures::oneof)
         .def_ro("probabilistic", &TaskFeatures::probabilistic)
-        .def_ro("temporal", &TaskFeatures::temporal);
+        .def_ro("temporal", &TaskFeatures::temporal)
+        .def_ro("durations", &TaskFeatures::durations)
+        .def_ro("constraints", &TaskFeatures::constraints);
+    // The solver of a successor generator (SuccessorGenerator.solver): checks whether a new state's constraints over
+    // durations have a schedule; a check with no answer within its timeout raises SolverUnknown (a RuntimeError).
+    nb::class_<SymbolicSolver>(m, "SymbolicSolver")
+        .def_prop_rw("timeout", &SymbolicSolver::timeout, &SymbolicSolver::set_timeout, "How long a check may take.")
+        .def("checks", &SymbolicSolver::checks, "How many checks it ran.")
+        .def("check_time", &SymbolicSolver::check_time, "How long its checks took together.");
+    // The exception's Python type lives in the module (nanobind keeps it registered); the binding object is kept.
+    static const auto solver_unknown = nb::exception<SolverUnknown>(m, "SolverUnknown", PyExc_RuntimeError);
+    static_cast<void>(solver_unknown);
+    // What a plan accumulated by a node (total-cost, total-time): what its metric reads.
+    auto accumulators = nb::class_<Accumulators>(m, "Accumulators");
+    accumulators.def(nb::init<>());
+    urd::python::bind_fields(accumulators);
 }
 }  // namespace
 

@@ -69,6 +69,11 @@ public:
     template<typename Transition>
     SuccessorBuilder<E, Kind> successor(const NodeBuilderView<Kind>& node, const Transition& transition);
 
+    /// The task's initial distribution: its successor of kind INITIAL, an outcome per joint outcome of its probabilistic
+    /// initial effects (PPDDL), each with its probability (they sum to 1; one outcome, the initial state, where the
+    /// initial state is certain), a builder of the repository: nothing is closed under the axioms or registered.
+    SuccessorBuilder<E, Kind> initial_successor();
+
     /// The services it was made from.
     [[nodiscard]] const SuccessorGeneratorPtr<Kind>& successor_generator() const noexcept { return m_successor_generator; }
 

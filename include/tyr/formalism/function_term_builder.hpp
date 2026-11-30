@@ -54,8 +54,8 @@ struct builder<::tyr::formalism::FunctionTerm<::tyr::GroundTag, F>, C>
 namespace tyr::formalism
 {
 
-/// A function expression as a builder holds it (FunctionExpression built): a number, or an operator or a function term
-/// as a child (built, or interned).
+/// A function expression as a builder holds it (FunctionExpression built): a number, ?duration, or an operator or a
+/// function term as a child (built, or interned).
 template<TaskKind T, typename C>
 using BuiltFunctionExpression = std::conditional_t<std::same_as<T, GroundTag>,
                                                    std::variant<ygg::float_t,
@@ -64,13 +64,15 @@ using BuiltFunctionExpression = std::conditional_t<std::same_as<T, GroundTag>,
                                                                 urd::child<MultiOperator<T, ArithmeticOperatorKind>, C>,
                                                                 urd::child<FunctionTerm<T, StaticTag>, C>,
                                                                 urd::child<FunctionTerm<T, FluentTag>, C>,
-                                                                urd::child<FunctionTerm<T, AuxiliaryTag>, C>>,
+                                                                urd::child<FunctionTerm<T, AuxiliaryTag>, C>,
+                                                                Duration>,
                                                    std::variant<ygg::float_t,
                                                                 urd::child<UnaryOperator<T, ArithmeticOperatorKind>, C>,
                                                                 urd::child<BinaryOperator<T, ArithmeticOperatorKind>, C>,
                                                                 urd::child<MultiOperator<T, ArithmeticOperatorKind>, C>,
                                                                 urd::child<FunctionTerm<T, StaticTag>, C>,
-                                                                urd::child<FunctionTerm<T, FluentTag>, C>>>;
+                                                                urd::child<FunctionTerm<T, FluentTag>, C>,
+                                                                Duration>>;
 
 }  // namespace tyr::formalism
 

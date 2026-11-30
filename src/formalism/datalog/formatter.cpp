@@ -95,6 +95,16 @@ template<typename Out>
 Out write(Out out, ygg::float_t value)
 { return fmt::format_to(out, "{}", value); }
 
+/// ?duration of a function expression.
+template<typename Out>
+Out write(Out out, tf::Duration value)
+{ return fmt::format_to(out, "{}", value); }
+
+/// (is-violated name) of a metric's function expression.
+template<typename Out, typename C>
+Out write(Out out, const urd::index_view<tf::Preference, C>& value)
+{ return fmt::format_to(out, "(is-violated {})", value.name()); }
+
 /// A function expression or a term: the alternative it holds.
 template<typename Out, typename... Alternatives>
 Out write(Out out, const std::variant<Alternatives...>& value)

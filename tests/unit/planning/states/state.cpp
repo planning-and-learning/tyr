@@ -191,6 +191,7 @@ void expect_packed_state_identity()
     using AtomKey = urd::key<tyr::planning::AtomStorage<Kind>>;
     using NumericKey = urd::key<tyr::planning::NumericStorage<Kind>>;
     using AgendaKey = urd::key<tyr::planning::TemporalStorage<Kind>>;
+    using MonitorKey = urd::key<tyr::planning::MonitorStorage<Kind>>;
     using FactHandle = typename FactKey::value_type;
     using AtomHandle = typename AtomKey::value_type;
     using NumericHandle = typename NumericKey::value_type;
@@ -199,23 +200,28 @@ void expect_packed_state_identity()
     auto derived = AtomKey {};
     auto numeric = NumericKey {};
     const auto agenda = AgendaKey {};
-    const auto base = Data(facts, derived, numeric, agenda);
+    const auto monitors = MonitorKey {};
+    const auto base = Data(facts, derived, numeric, agenda, monitors);
     const auto hash = urd::Hash<Data> {};
     derived = AtomKey(some_handle<AtomHandle>());
-    const auto extended = Data(facts, derived, numeric, agenda);
+    const auto extended = Data(facts, derived, numeric, agenda, monitors);
     EXPECT_NE(base.atom_storage, extended.atom_storage);
     EXPECT_EQ(base, extended);
     EXPECT_EQ(hash(base), hash(extended));
 
     facts = FactKey(some_handle<FactHandle>());
-    const auto changed_facts = Data(facts, derived, numeric, agenda);
+    const auto changed_facts = Data(facts, derived, numeric, agenda, monitors);
     EXPECT_NE(base, changed_facts);
     numeric = NumericKey(some_handle<NumericHandle>());
-    const auto changed_numeric = Data(base.fact_storage, derived, numeric, agenda);
+    const auto changed_numeric = Data(base.fact_storage, derived, numeric, agenda, monitors);
     EXPECT_NE(base, changed_numeric);
     // A state's agenda (its running durative actions) identifies it too.
-    const auto changed_agenda = Data(base.fact_storage, derived, base.numeric_storage, AgendaKey(AgendaHandle(1)));
+    const auto changed_agenda = Data(base.fact_storage, derived, base.numeric_storage, AgendaKey(AgendaHandle(1)), monitors);
     EXPECT_NE(base, changed_agenda);
+    // Its monitors (PDDL 3: the formulas its plan has left to meet) identify it too.
+    using MonitorHandle = typename MonitorKey::value_type;
+    const auto changed_monitors = Data(base.fact_storage, derived, base.numeric_storage, agenda, MonitorKey(MonitorHandle(1)));
+    EXPECT_NE(base, changed_monitors);
 }
 
 template<TaskKind Kind>
@@ -354,7 +360,7 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
     auto labeled_builder = tyr::planning::LabeledNodeBuilder<Kind> {};
     urd::store(labeled_builder.label, tyr::tests::transition_of(repository, label));
     urd::builder_of(labeled_builder.node, registered.context().builders()) =
-        tyr::planning::NodeBuilder<Kind> { .index = {}, .state = std::move(labeled_state), .metric = 3 };
+        tyr::planning::NodeBuilder<Kind> { .index = {}, .state = std::move(labeled_state), .metric = 3, .total_cost = 3, .total_time = 0 };
     const auto labeled = tyr::planning::OwnedLabeledNodeBuilderView<Kind>(std::move(labeled_builder), &registered.context());
     static_assert(Packable<decltype(labeled)>);
     EXPECT_EQ(labeled.node(), tyr::planning::NodeBuilderView<Kind>(node));
@@ -560,8 +566,8 @@ void expect_generated_successor_deltas(tyr::planning::SuccessorGenerator<Kind>& 
             delta = std::move(builder_successor.delta);
             auto expected = tyr::planning::StateDelta {};
             tyr::planning::compute_state_delta(
-                tyr::planning::StateContext { (*tyr::tests::built_state(parent).context().task()), tyr::tests::built_state(parent), ygg::float_t { 0 } },
-                tyr::planning::StateContext { repository, *builder, ygg::float_t { 0 } },
+                tyr::planning::StateContext { (*tyr::tests::built_state(parent).context().task()), tyr::tests::built_state(parent) },
+                tyr::planning::StateContext { repository, *builder },
                 expected);
             EXPECT_EQ(delta, expected);
             if (with_parent)
@@ -669,7 +675,11 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         const auto unpacked_interned = urd::resolve(interned, *repository).state().unpack();
         EXPECT_EQ(unpacked_interned, state);
         EXPECT_EQ(unpacked_interned.pack(), packed_state);
-        const auto built = tyr::planning::NodeBuilder<Kind> { .index = {}, .state = repository->registered_state(state.pack().index()), .metric = 0 };
+        const auto built = tyr::planning::NodeBuilder<Kind> { .index = {},
+                                                              .state = repository->registered_state(state.pack().index()),
+                                                              .metric = 0,
+                                                              .total_cost = 0,
+                                                              .total_time = 0 };
         const auto unpacked_built = urd::resolve(built, *repository).state().unpack();
         EXPECT_EQ(&urd::record(unpacked_built), &urd::built(built.state));
         EXPECT_EQ(unpacked_built, state);
@@ -705,8 +715,8 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
                 builder->assign_unextended_part(parent);
                 change(*builder);
                 auto delta = tyr::planning::StateDelta {};
-                tyr::planning::compute_state_delta(tyr::planning::StateContext { *parent.context().task(), parent, ygg::float_t { 0 } },
-                                                   tyr::planning::StateContext { *repository, *builder, ygg::float_t { 0 } },
+                tyr::planning::compute_state_delta(tyr::planning::StateContext { *parent.context().task(), parent },
+                                                   tyr::planning::StateContext { *repository, *builder },
                                                    delta);
                 if (with_parent)
                 {
@@ -900,8 +910,8 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         const auto& generated = generated_successor.state;
         generated_delta = std::move(generated_successor.delta);
         auto expected_delta = tyr::planning::StateDelta {};
-        tyr::planning::compute_state_delta(tyr::planning::StateContext { (*borrowed.context().task()), tyr::tests::built_state(borrowed), ygg::float_t { 0 } },
-                                           tyr::planning::StateContext { *repository, *generated, ygg::float_t { 0 } },
+        tyr::planning::compute_state_delta(tyr::planning::StateContext { (*borrowed.context().task()), tyr::tests::built_state(borrowed) },
+                                           tyr::planning::StateContext { *repository, *generated },
                                            expected_delta);
         EXPECT_EQ(generated_delta, expected_delta);
         axioms->extend(*generated, *repository);

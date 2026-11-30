@@ -25,7 +25,8 @@ struct StorageSet<TemporalStorage<Kind>, Context>
 };
 
 /// Temporal parts, in every storage policy, packed into word sequences in the context's TemporalSet, each stored whole:
-/// a successor's projected network shares nothing to speak of with its parent's.
+/// a successor's projected network shares nothing to speak of with its parent's. Empty parts (every classical state's)
+/// are stored once, at construction: finding, storing and reading them packs nothing.
 template<TaskKind Kind, typename Tag, bool ThreadSafe>
 class StateComponentRepository<TemporalStorage<Kind>, Tag, ThreadSafe>
 {
@@ -78,10 +79,12 @@ public:
 
 private:
     /// A builder's temporal part packed into m_words: what insert_built stores and find_built looks up.
-    const urd::Store<urd::sequence<std::uint64_t>>& packed(const Unpacked& unpacked) const;
+    const TemporalWords& packed(const Unpacked& unpacked) const;
 
     typename Context::TemporalSet* m_temporals;
-    mutable urd::Store<urd::sequence<std::uint64_t>> m_words;
+    /// The handle of the empty parts.
+    Handle m_empty;
+    mutable TemporalWords m_words;
 };
 
 }

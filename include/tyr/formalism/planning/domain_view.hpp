@@ -41,13 +41,16 @@ public:
 
     auto fluent_functions() const noexcept { return self().template member<&urd::record_of<V>::fluent_functions>(); }
 
-    auto auxiliary_function() const noexcept { return self().template member<&urd::record_of<V>::auxiliary_function>(); }
+    auto auxiliary_functions() const noexcept { return self().template member<&urd::record_of<V>::auxiliary_functions>(); }
 
     auto constants() const noexcept { return self().template member<&urd::record_of<V>::constants>(); }
 
     auto actions() const noexcept { return self().template member<&urd::record_of<V>::actions>(); }
 
     auto axioms() const noexcept { return self().template member<&urd::record_of<V>::axioms>(); }
+
+    /// Its formulas over the state trajectory (PDDL 3 domain constraints).
+    auto constraints() const noexcept { return self().template member<&urd::record_of<V>::constraints>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind T>

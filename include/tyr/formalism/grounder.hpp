@@ -179,7 +179,7 @@ inline FunctionExpressionView<GroundTag> ground(FunctionExpressionView<LiftedTag
     return std::visit(
         [&]<typename Alternative>(const Alternative& arg) -> FunctionExpressionView<GroundTag>
         {
-            if constexpr (std::is_same_v<Alternative, ygg::float_t>)
+            if constexpr (std::is_same_v<Alternative, ygg::float_t> || std::is_same_v<Alternative, Duration>)
                 return arg;
             else
                 return ground(arg, context).first;

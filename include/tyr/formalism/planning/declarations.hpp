@@ -7,9 +7,11 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <memory>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <variant>
 #include <yggdrasil/formalism/builder.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
 #include <yggdrasil/formalism/row_view_concepts.hpp>
@@ -80,6 +82,35 @@ template<TaskKind T>
 using TemporalPartView = urd::index_view<TemporalPart<T>, Repository>;
 
 using TimedLiteralView = urd::index_view<TimedLiteral, Repository>;
+
+/// A record of a formula over the state trajectory read through the repository.
+template<typename R>
+using ConstraintRecordView = urd::index_view<R, Repository>;
+
+using StateConstraintView = urd::index_view<StateConstraint, Repository>;
+template<MultiConstraintOperator O>
+using MultiConstraintView = urd::index_view<MultiConstraint<O>, Repository>;
+template<QuantifiedConstraintOperator O>
+using QuantifiedConstraintView = urd::index_view<QuantifiedConstraint<O>, Repository>;
+template<UnaryConstraintOperator O>
+using UnaryConstraintView = urd::index_view<UnaryConstraint<O>, Repository>;
+template<BinaryConstraintOperator O>
+using BinaryConstraintView = urd::index_view<BinaryConstraint<O>, Repository>;
+template<BoundedConstraintOperator O>
+using BoundedConstraintView = urd::index_view<BoundedConstraint<O>, Repository>;
+template<BoundedBinaryConstraintOperator O>
+using BoundedBinaryConstraintView = urd::index_view<BoundedBinaryConstraint<O>, Repository>;
+template<IntervalConstraintOperator O>
+using IntervalConstraintView = urd::index_view<IntervalConstraint<O>, Repository>;
+template<IntervalBinaryConstraintOperator O>
+using IntervalBinaryConstraintView = urd::index_view<IntervalBinaryConstraint<O>, Repository>;
+using PreferenceConstraintView = urd::index_view<PreferenceConstraint, Repository>;
+
+/// A formula over the state trajectory read through the repository: the view of the record it holds.
+using ConstraintView = boost::mp11::mp_rename<boost::mp11::mp_transform<ConstraintRecordView, ConstraintTypes>, std::variant>;
+using ConstraintListView = urd::resolved_range<urd::flat_vector<Constraint>, Repository>;
+
+using InitialOutcomeView = urd::index_view<InitialOutcome, Repository>;
 
 using DomainView = urd::index_view<Domain, Repository>;
 

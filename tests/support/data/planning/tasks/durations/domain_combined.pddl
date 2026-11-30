@@ -1,0 +1,6 @@
+(define (domain durations_combined) (:requirements :strips :durative-actions :action-costs)
+  (:predicates (here) (there))
+  (:functions (total-cost) - number)
+  (:durative-action go :parameters () :duration (= ?duration 2)
+    :condition (at start (here))
+    :effect (and (at start (not (here))) (at end (there)) (at end (increase (total-cost) 5)))))

@@ -254,15 +254,15 @@ GroundOutcomeDistributions::Set build_ground_choices(GroundOutcomeDistributions&
     return result;
 }
 
-/// Whether two outcomes (builders of one kind of outcome, their nodes and states built) are the same: equal metrics and
-/// equal states (read through `repository`: equal content, as the search compares states, whatever their builders'
-/// representations).
+/// Whether two outcomes (builders of one kind of outcome, their nodes and states built) are the same: equal metrics,
+/// equal accumulators and equal states (read through `repository`: equal content, as the search compares states,
+/// whatever their builders' representations).
 template<TaskKind Kind, typename Outcome>
 bool same_outcome(const StateRepository<Kind>& repository, const Outcome& lhs, const Outcome& rhs)
 {
     const auto& lhs_node = urd::built(lhs.node);
     const auto& rhs_node = urd::built(rhs.node);
-    return lhs_node.metric == rhs_node.metric
+    return lhs_node.metric == rhs_node.metric && lhs_node.total_cost == rhs_node.total_cost && lhs_node.total_time == rhs_node.total_time
            && urd::equal_content(urd::resolve(urd::built(lhs_node.state), repository), urd::resolve(urd::built(rhs_node.state), repository));
 }
 
@@ -402,13 +402,13 @@ void write_successor(DeterministicOutcome<Kind>& out,
     out.written = make(distributions.picks(joint), out);
 }
 
-/// Fills a deterministic successor with `apply(builder) -> auxiliary value`, written into its state builder (not closed
+/// Fills a deterministic successor with `apply(builder) -> accumulators`, written into its state builder (not closed
 /// under the axioms), its changes to the parent those `delta` received (swapped in: the buffers circulate). Returns
 /// `scheduled()`: whether the happening fits the state's temporal network.
 template<TaskKind Kind, typename Apply, typename Scheduled>
 bool write_outcome(DeterministicOutcome<Kind>& out, StateDelta& delta, Apply apply, Scheduled scheduled)
 {
-    out.successor->auxiliary_value = apply(*out.successor->state);
+    out.successor->accumulators = apply(*out.successor->state);
     std::swap(out.successor->delta, delta);
     return scheduled();
 }
@@ -423,36 +423,29 @@ formalism::TemporalPartView<T> running_temporal_part(formalism::ActionView<T> ac
     return *part;
 }
 
-/// Whether the task's metric is (total-time): then a node's metric is the makespan of its plan so far (the latest earliest
-/// time of its happenings).
-// ponytail: only a metric that is (total-time) itself reads the makespan; time joins general metric expressions with the
-// node clock.
-template<TaskKind Kind>
-bool minimizes_total_time(const Task<Kind>& task)
-{
-    const auto metric = task.task().metric();
-    if (!metric.has_value())
-        return false;
-    const auto fexpr = metric->fexpr();
-    const auto* term = std::get_if<formalism::FunctionTermView<GroundTag, formalism::AuxiliaryTag>>(&fexpr);
-    return term != nullptr && term->function().name() == "total-time";
-}
-
-/// Fills `outcome` (an outcome's builder, of any environment) with the node of `apply(builder) -> auxiliary value`, written
+/// Fills `outcome` (an outcome's builder, of any environment) with the node of `apply(builder) -> accumulators`, written
 /// into a state builder of `node`'s repository: its node a builder of the repository's pool (a built child), its state
-/// that state builder (a built child), neither closed under the axioms nor registered (extend, applicable,
-/// insert). Returns `scheduled()`: whether the happening fits the
-/// state's temporal network (true where the task is not temporal).
+/// that state builder (a built child), neither closed under the axioms nor registered (extend, applicable, insert; its
+/// metric extend's, which reads the state closed), and its reward: the change of the task's (reward) to `node`'s state.
+/// Returns `scheduled()`: whether the happening fits the state's temporal network (true where the task is not temporal).
 template<TaskKind Kind, typename Outcome, typename Apply, typename Scheduled>
 bool build_outcome(const NodeBuilderView<Kind>& node, Outcome& outcome, Apply apply, Scheduled scheduled)
 {
     const auto& repository = node.context();
     auto state = repository.state_builder();
-    const auto auxiliary_value = apply(*state);
-    const auto metric = evaluate_successor_metric(repository, *state, auxiliary_value);
+    const auto accumulators = apply(*state);
     auto& built_node = urd::builder_of(outcome.node, repository.builders());
+    outcome.reward = 0;
+    if (const auto reward = repository.task()->reward(); reward.has_value())
+    {
+        const auto parent = node.state().unpack();
+        outcome.reward = StateBuilderView<Kind>(state.get(), &repository).numeric_storage().get(*reward) - parent.numeric_storage().get(*reward);
+    }
     built_node.state = std::move(state);
-    built_node.metric = metric;
+    built_node.metric = 0;
+    built_node.metric_fixed = true;
+    built_node.total_cost = accumulators.total_cost;
+    built_node.total_time = accumulators.total_time;
     return scheduled();
 }
 

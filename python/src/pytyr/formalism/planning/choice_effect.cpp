@@ -41,6 +41,15 @@ void bind_choice_effect(nb::module_& m, RepositoryBinding& repository)
 
     urd::python::bind_record<TimedLiteral, Repository>(m);
     python::bind_insert<TimedLiteral>(repository);
+
+    // PDDL 3's preferences (what is-violated reads) and formulas over the state trajectory, PPDDL's initial outcomes.
+    boost::mp11::mp_for_each<
+        boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_append<boost::mp11::mp_list<Preference, InitialOutcome>, ConstraintTypes>>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
 }
 
 }  // namespace tyr::formalism

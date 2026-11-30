@@ -90,7 +90,8 @@ bool register_successor_state(SuccessorGenerator<Kind>& successor_generator,
     else if (repository.find(state, repository.builders()).has_value())
         return true;
     axiom_evaluator.extend(state, repository);
-    if (successor_generator.features().temporal && !successor_generator.applicable(StateBuilderView<Kind>(&state, &repository)))
+    if ((successor_generator.features().temporal || successor_generator.features().constraints)
+        && !successor_generator.applicable(StateBuilderView<Kind>(&state, &repository)))
         return false;
     if (hint.has_value())
         repository.insert(state, repository.builders(), *hint);
@@ -420,6 +421,9 @@ private:
                 auto node = NodeBuilder<Kind>();
                 node.state = std::move(state);
                 node.metric = search_node.g_value;
+                const auto accumulators = search_accumulators(*m_task, search_node.g_value);
+                node.total_cost = accumulators.total_cost;
+                node.total_time = accumulators.total_time;
                 const auto node_view = NodeBuilderView<Kind>(&node, worker.state_repository.get());
 
                 const auto expansion_result = worker.search.prepare_expansion(
@@ -497,8 +501,7 @@ private:
         {
             const auto& transition = std::get<TransitionLabel<Kind>>(successor.label);
             auto metadata = worker.search.make_successor_metadata(worker.index, node, transition);
-            return m_execution
-                       .route(*this, worker, node, std::move(successor.state), successor.delta, successor.auxiliary_value, transition, std::move(metadata))
+            return m_execution.route(*this, worker, node, std::move(successor.state), successor.delta, successor.accumulators, transition, std::move(metadata))
                    != AcceptanceResult::TERMINAL;
         };
         worker.environment.for_each_successor(node, std::ref(route), options);
@@ -506,8 +509,9 @@ private:
 
     ygg::float_t evaluate_successor_metric(const StateRepository<Kind>& repository,
                                            const urd::builder<State<Kind>, StateRepository<Kind>>& state,
-                                           ygg::float_t auxiliary_value)
-    { return planning::evaluate_successor_metric(repository, state, auxiliary_value); }
+                                           const Accumulators& accumulators)
+    // A search's task has a number for its metric (require_search_metric).
+    { return planning::evaluate_successor_metric(repository, state, accumulators).value; }
 
     void solve(WorkerData& worker, const NodeBuilderView<Kind>& node)
     {

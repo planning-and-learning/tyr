@@ -824,7 +824,8 @@ void MatchTree<Tag>::generate(const StateContext<GroundTag>& state,
                 }
                 else if constexpr (std::is_same_v<Handle, urd::index<NumericConstraintSelectorNode<Tag>>>)
                 {
-                    const auto holds = evaluate(arg.constraint(), state);
+                    // Through the state's symbolic scope where it has one (a constraint over a duration may hold).
+                    const auto holds = is_applicable(arg.constraint(), state);
 
                     if (holds)
                         if (const auto child = arg.true_child())

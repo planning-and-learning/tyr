@@ -12,6 +12,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
+#include "tyr/planning/environments/deterministic/plans/plans.hpp"
 #include "tyr/planning/states/worker_state_index.hpp"
 #include "tyr/planning/strategies/goal.hpp"
 #include "tyr/planning/strategies/pruning.hpp"
@@ -77,6 +78,7 @@ public:
                                                  BuilderPtr target,
                                                  const StateDelta& delta,
                                                  ygg::float_t metric,
+                                                 const Accumulators& accumulators,
                                                  size_t num_workers)
     {
         const auto owner = m_dist_hash.owner(urd::resolve(*target, parent.context()), num_workers);
@@ -93,7 +95,12 @@ public:
         if (!detail::register_successor_state(*sender.successor_generator, repository, *sender.axiom_evaluator, *target, parent, delta))
             return std::nullopt;
         assert(repository.shares_storage_with(*engine.worker(owner).state_repository));
-        return PreparedTarget { owner, NodeBuilder<Kind> { .index = {}, .state = std::move(target), .metric = metric } };
+        return PreparedTarget { owner,
+                                NodeBuilder<Kind> { .index = {},
+                                                    .state = std::move(target),
+                                                    .metric = metric,
+                                                    .total_cost = accumulators.total_cost,
+                                                    .total_time = accumulators.total_time } };
     }
 
     static size_t search_node_divisor(size_t) noexcept { return 1; }
@@ -150,12 +157,18 @@ public:
                                                         BuilderPtr target,
                                                         const StateDelta& delta,
                                                         ygg::float_t metric,
+                                                        const Accumulators& accumulators,
                                                         size_t num_workers)
     {
         if (!detail::register_successor_state(*worker.successor_generator, *worker.state_repository, *worker.axiom_evaluator, *target, parent, delta))
             return std::nullopt;
         const auto state_owner = owner(target->index, num_workers);
-        return PreparedTarget { state_owner, NodeBuilder<Kind> { .index = {}, .state = std::move(target), .metric = metric } };
+        return PreparedTarget { state_owner,
+                                NodeBuilder<Kind> { .index = {},
+                                                    .state = std::move(target),
+                                                    .metric = metric,
+                                                    .total_cost = accumulators.total_cost,
+                                                    .total_time = accumulators.total_time } };
     }
 
     static size_t search_node_divisor(size_t num_workers) noexcept { return num_workers; }
@@ -524,16 +537,17 @@ public:
                            const NodeBuilderView<Kind>& source,
                            BuilderPtr target,
                            const StateDelta& delta,
-                           ygg::float_t auxiliary_value,
+                           const Accumulators& accumulators,
                            const TransitionLabel<Kind>& action,
                            Metadata metadata)
     {
-        const auto metric = engine.evaluate_successor_metric(source.context(), *target, auxiliary_value);
+        const auto metric = engine.evaluate_successor_metric(source.context(), *target, accumulators);
         const auto g_value = compute_successor_g_value(metadata.source_g_value, metric, engine.m_options->cost_mode);
         if (!std::isfinite(g_value))
             throw std::runtime_error("find_solution(...): successor path cost is not finite.");
 
-        auto target_prepared = m_state_policy.prepare_target(engine, sender, source.state().unpack(), std::move(target), delta, metric, engine.num_workers());
+        auto target_prepared =
+            m_state_policy.prepare_target(engine, sender, source.state().unpack(), std::move(target), delta, metric, accumulators, engine.num_workers());
         if (!target_prepared.has_value())
             return AcceptanceResult::DISCARDED;
         auto& prepared = *target_prepared;
@@ -854,7 +868,24 @@ private:
     urd::Store<urd::sequence<std::unique_ptr<WorkerData>>> m_workers;
 };
 
-/// Runs search policy Policy (A*, GBFS, BrFS) sequentially or, with more than one worker, in parallel; name prefixes errors.
+/// A search's result, its plan (a temporal one) given its schedule (schedule_plan) in `environment`, whose state
+/// repository holds it.
+template<TaskKind Kind>
+SearchResult<Kind> scheduled(Environment<DeterministicTag, Kind>& environment, SearchResult<Kind> result)
+{
+    if (!result.plan.has_value() || !environment.successor_generator()->features().temporal)
+        return result;
+    const auto* repository = &result.plan->context();
+    if (repository != environment.state_repository().get())
+        throw std::logic_error("find_solution(...): the plan is not in the environment's state repository.");
+    auto plan = std::move(*result.plan).release();
+    schedule_plan(environment, plan);
+    result.plan.emplace(std::move(plan), repository);
+    return result;
+}
+
+/// Runs search policy Policy (A*, GBFS, BrFS) sequentially or, with more than one worker, in parallel; name prefixes
+/// errors. A temporal plan gets its schedule.
 template<template<TaskKind, SearchKind> class Policy, TaskKind Kind>
 SearchResult<Kind> find_solution(Environment<DeterministicTag, Kind>& environment,
                                  Heuristic<Kind>& heuristic,
@@ -863,16 +894,20 @@ SearchResult<Kind> find_solution(Environment<DeterministicTag, Kind>& environmen
 {
     if (options.num_search_workers == 0)
         throw std::invalid_argument(std::string(name) + "::find_solution(...): num_search_workers must be greater than zero.");
+    require_search_metric(*environment.successor_generator()->task(), name);
 
     if (options.num_search_workers == 1)
     {
         using Search = Policy<Kind, SequentialSearch>;
-        return SearchEngine<Kind, Search, SequentialExecutionPolicy<Kind, Search>>::find_solution(environment, heuristic, options);
+        return scheduled(environment, SearchEngine<Kind, Search, SequentialExecutionPolicy<Kind, Search>>::find_solution(environment, heuristic, options));
     }
 
     using Search = Policy<Kind, ParallelSearch>;
     const auto run = [&]<typename Routing>
-    { return SearchEngine<Kind, Search, ParallelExecutionPolicy<Kind, Search, Routing>>::find_solution(environment, heuristic, options); };
+    {
+        return scheduled(environment,
+                         SearchEngine<Kind, Search, ParallelExecutionPolicy<Kind, Search, Routing>>::find_solution(environment, heuristic, options));
+    };
 
     const auto& state_repository = *environment.state_repository();
     if (state_repository.is_concurrent())

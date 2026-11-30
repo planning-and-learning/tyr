@@ -7,10 +7,12 @@
 #include "tyr/formalism/planning/planning_task.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <algorithm>
 #include <concepts>
 #include <cstddef>
 #include <fmt/format.h>
 #include <fmt/ranges.h>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <urd/format.hpp>
@@ -214,6 +216,18 @@ fmt::formatter<urd::index_view<tf::Action<T>, tf::Repository>>::format(const urd
         for (const auto choice : temporal_part->end_choices())
             out = fmt::format_to(out, " {}", choice);
         out = fmt::format_to(out, ")");
+        const auto timed_effects = temporal_part->timed_effects();
+        if (!timed_effects.empty())
+        {
+            out = fmt::format_to(out, " :timed-effect (and");
+            for (std::size_t i = 0; i < timed_effects.size(); ++i)
+                out = fmt::format_to(out,
+                                     " (:at-start {} :over-all {} :at-end {})",
+                                     temporal_part->timed_effect_start_conditions()[i],
+                                     temporal_part->timed_effect_over_all_conditions()[i],
+                                     timed_effects[i]);
+            out = fmt::format_to(out, ")");
+        }
     }
     return fmt::format_to(out, ")");
 }
@@ -252,6 +266,89 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Metric, tf::Rep
                                                                                                   fmt::format_context& context) const
 { return fmt::format_to(context.out(), "(:metric {} {})", value.optimization_direction(), value.fexpr()); }
 
+// Formulas over the state trajectory as PDDL writes them: a state formula as its derived atom, a time-bounded operator
+// with its bound before its operands, an interval operator with (interval lower upper) where it is timed.
+namespace
+{
+/// Whether an interval is the whole time line: an untimed operator.
+bool untimed(ygg::float_t lower, ygg::float_t upper) { return lower == 0 && upper == std::numeric_limits<ygg::float_t>::infinity(); }
+}  // namespace
+
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::StateConstraint, tf::Repository>>::format(const urd::index_view<tf::StateConstraint, tf::Repository>& value,
+                                                                             fmt::format_context& context) const
+{ return fmt::format_to(context.out(), "{}", value.atom()); }
+
+template<tf::MultiConstraintOperator O>
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::MultiConstraint<O>, tf::Repository>>::format(const urd::index_view<tf::MultiConstraint<O>, tf::Repository>& value,
+                                                                                fmt::format_context& context) const
+{
+    auto out = fmt::format_to(context.out(), "({}", O::keyword);
+    for (const auto operand : value.operands())
+        out = fmt::format_to(out, " {}", operand);
+    return fmt::format_to(out, ")");
+}
+
+template<tf::QuantifiedConstraintOperator O>
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::QuantifiedConstraint<O>, tf::Repository>>::format(const urd::index_view<tf::QuantifiedConstraint<O>, tf::Repository>& value,
+                                                                                     fmt::format_context& context) const
+{ return fmt::format_to(context.out(), "({} ({}) {})", O::keyword, fmt::join(value.variables(), " "), value.operand()); }
+
+template<tf::UnaryConstraintOperator O>
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::UnaryConstraint<O>, tf::Repository>>::format(const urd::index_view<tf::UnaryConstraint<O>, tf::Repository>& value,
+                                                                                fmt::format_context& context) const
+{ return fmt::format_to(context.out(), "({} {})", O::keyword, value.operand()); }
+
+template<tf::BinaryConstraintOperator O>
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::BinaryConstraint<O>, tf::Repository>>::format(const urd::index_view<tf::BinaryConstraint<O>, tf::Repository>& value,
+                                                                                 fmt::format_context& context) const
+{ return fmt::format_to(context.out(), "({} {} {})", O::keyword, value.left_operand(), value.right_operand()); }
+
+template<tf::BoundedConstraintOperator O>
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::BoundedConstraint<O>, tf::Repository>>::format(const urd::index_view<tf::BoundedConstraint<O>, tf::Repository>& value,
+                                                                                  fmt::format_context& context) const
+{ return fmt::format_to(context.out(), "({} {} {})", O::keyword, value.bound(), value.operand()); }
+
+template<tf::BoundedBinaryConstraintOperator O>
+fmt::format_context::iterator fmt::formatter<urd::index_view<tf::BoundedBinaryConstraint<O>, tf::Repository>>::format(
+    const urd::index_view<tf::BoundedBinaryConstraint<O>, tf::Repository>& value,
+    fmt::format_context& context) const
+{ return fmt::format_to(context.out(), "({} {} {} {})", O::keyword, value.bound(), value.left_operand(), value.right_operand()); }
+
+template<tf::IntervalConstraintOperator O>
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::IntervalConstraint<O>, tf::Repository>>::format(const urd::index_view<tf::IntervalConstraint<O>, tf::Repository>& value,
+                                                                                   fmt::format_context& context) const
+{
+    // hold-during writes its bounds as numbers; once and historically an interval, where they are timed.
+    if constexpr (std::same_as<O, tf::HoldDuringTag>)
+        return fmt::format_to(context.out(), "({} {} {} {})", O::keyword, value.lower(), value.upper(), value.operand());
+    else if (untimed(value.lower(), value.upper()))
+        return fmt::format_to(context.out(), "({} {})", O::keyword, value.operand());
+    else
+        return fmt::format_to(context.out(), "({} (interval {} {}) {})", O::keyword, value.lower(), value.upper(), value.operand());
+}
+
+template<tf::IntervalBinaryConstraintOperator O>
+fmt::format_context::iterator fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<O>, tf::Repository>>::format(
+    const urd::index_view<tf::IntervalBinaryConstraint<O>, tf::Repository>& value,
+    fmt::format_context& context) const
+{
+    if (untimed(value.lower(), value.upper()))
+        return fmt::format_to(context.out(), "({} {} {})", O::keyword, value.left_operand(), value.right_operand());
+    return fmt::format_to(context.out(), "({} (interval {} {}) {} {})", O::keyword, value.lower(), value.upper(), value.left_operand(), value.right_operand());
+}
+
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::PreferenceConstraint, tf::Repository>>::format(const urd::index_view<tf::PreferenceConstraint, tf::Repository>& value,
+                                                                                  fmt::format_context& context) const
+{ return fmt::format_to(context.out(), "(preference {} {})", value.preference().name(), value.operand()); }
+
 // A domain: its sections each on a line of their own, one level deeper, its predicates and functions one per line
 // another level deeper (as loki writes a domain). Its requirements are those a normalized domain may use, and those of
 // the predicates and functions it has. Equality, which tyr keeps as the static predicate =, is PDDL's own: required
@@ -272,7 +369,7 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Domain, tf::Rep
             out = fmt::format_to(out, " :derived-predicates");
         if (!value.static_functions().empty() || !value.fluent_functions().empty())
             out = fmt::format_to(out, " :numeric-fluents");
-        if (value.auxiliary_function().has_value())
+        if (std::ranges::any_of(value.auxiliary_functions(), [](const auto function) { return function.name() == "total-cost"; }))
             out = fmt::format_to(out, " :action-costs");
         out = fmt::format_to(out, ")");
         if (!value.constants().empty())
@@ -291,7 +388,9 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Domain, tf::Rep
                 out = fmt::format_to(out, "{}{}", urd::new_line(), predicate);
         }
         out = fmt::format_to(out, ")");
-        if (!value.static_functions().empty() || !value.fluent_functions().empty() || value.auxiliary_function().has_value())
+        // total-time is PDDL's own: no domain declares it.
+        const auto declared = [](const auto function) { return function.name() != "total-time"; };
+        if (!value.static_functions().empty() || !value.fluent_functions().empty() || std::ranges::any_of(value.auxiliary_functions(), declared))
         {
             out = fmt::format_to(out, "{}(:functions", urd::new_line());
             {
@@ -300,8 +399,9 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Domain, tf::Rep
                     out = fmt::format_to(out, "{}{}", urd::new_line(), function);
                 for (auto function : value.fluent_functions())
                     out = fmt::format_to(out, "{}{}", urd::new_line(), function);
-                if (const auto function = value.auxiliary_function(); function.has_value())
-                    out = fmt::format_to(out, "{}{}", urd::new_line(), function.value());
+                for (const auto function : value.auxiliary_functions())
+                    if (declared(function))
+                        out = fmt::format_to(out, "{}{}", urd::new_line(), function);
             }
             out = fmt::format_to(out, ")");
         }
@@ -348,8 +448,8 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Task<T>, tf::Re
             out = fmt::format_to(out, " {}", fterm_value);
         for (auto fterm_value : value.fluent_fterm_values())
             out = fmt::format_to(out, " {}", fterm_value);
-        if (const auto fterm_value = value.auxiliary_fterm_value(); fterm_value.has_value())
-            out = fmt::format_to(out, " {}", fterm_value.value());
+        for (const auto fterm_value : value.auxiliary_fterm_values())
+            out = fmt::format_to(out, " {}", fterm_value);
         out = fmt::format_to(out, ")");
         out = fmt::format_to(out, "{}(:goal {})", urd::new_line(), value.goal());
         if (const auto metric = value.metric(); metric.has_value())
@@ -406,6 +506,31 @@ fmt::formatter<std::pair<tf::ActionView<GroundTag>, tf::PlanFormatting>>::format
 { return fmt::format_to(context.out(), "{}", std::make_pair(value.first.row(), value.second)); }
 
 // Each family's formatter, once for each record of the family the repository stores.
+template struct fmt::formatter<urd::index_view<tf::MultiConstraint<tf::AndTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::MultiConstraint<tf::OrTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::QuantifiedConstraint<tf::ForallTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::QuantifiedConstraint<tf::ExistsTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::NotTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::AtEndTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::AlwaysTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::SometimeTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::AtMostOnceTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::NextTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::WeakNextTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::YesterdayTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::WeakYesterdayTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::BinaryConstraint<tf::SometimeAfterTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::BinaryConstraint<tf::SometimeBeforeTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::BoundedConstraint<tf::WithinTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::BoundedConstraint<tf::HoldAfterTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::BoundedBinaryConstraint<tf::AlwaysWithinTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalConstraint<tf::HoldDuringTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalConstraint<tf::OnceTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalConstraint<tf::HistoricallyTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<tf::UntilTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<tf::ReleaseTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<tf::SinceTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<tf::TriggersTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::ConjunctiveEffect<LiftedTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::ConjunctiveEffect<GroundTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::Outcome<LiftedTag>, tf::Repository>>;

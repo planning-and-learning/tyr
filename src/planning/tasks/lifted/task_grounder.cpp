@@ -66,6 +66,7 @@
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <utility>
+#include <variant>
 #include <vector>
 #include <yggdrasil/formalism/copy.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
@@ -598,8 +599,8 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     // balance an add at its end (another action may add in between). Its tasks get a binary variable per atom; synthesize
     // over start and end snap actions to get their mutex groups back.
     const auto durative = std::ranges::any_of(planning_domain.domain().actions(), [](const auto action) { return action.temporal_part().has_value(); });
-    // Likewise a timed initial literal makes atoms true whatever an invariant's balance.
-    if (options.disable_invariant_synthesis || durative || !task.timed_literals().empty())
+    // Likewise a timed initial literal or a probabilistic initial effect makes atoms true whatever an invariant's balance.
+    if (options.disable_invariant_synthesis || durative || !task.timed_literals().empty() || !task.initial_outcomes().empty())
     {
         fdr_context = std::make_shared<formalism::FDRContext>(fluent_atoms, repository);
     }
@@ -630,14 +631,22 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     }
     for (const auto fterm_value : task.fterm_values<formalism::FluentTag>())
         urd::append(ground_task->fluent_fterm_values, urd::copy(fterm_value, *repository, builder));
-    if (task.auxiliary_fterm_value().has_value())
-        urd::store(ground_task->auxiliary_fterm_value, urd::copy(task.auxiliary_fterm_value().value(), *repository, builder));
+    for (const auto fterm_value : task.auxiliary_fterm_values())
+        urd::append(ground_task->auxiliary_fterm_values, urd::copy(fterm_value, *repository, builder));
     if (task.metric())
         urd::store(ground_task->metric, urd::copy(task.metric().value(), *repository, builder));
     for (const auto axiom : task.axioms())
         urd::append(ground_task->axioms, urd::copy(axiom, *repository, builder));
     for (const auto timed_literal : task.timed_literals())
         urd::append(ground_task->timed_literals, urd::copy(timed_literal, *repository, builder));
+    for (const auto constraint : task.constraints())
+        urd::append(ground_task->constraints,
+                    std::visit([&](const auto& record) { return formalism::Constraint(urd::copy(record, *repository, builder)); }, constraint));
+    for (const auto preference : task.preferences())
+        urd::append(ground_task->preferences, urd::copy(preference, *repository, builder));
+    for (const auto outcome : task.initial_outcomes())
+        urd::append(ground_task->initial_outcomes, urd::copy(outcome, *repository, builder));
+    ground_task->goal_reward = task.goal_reward();
 
     /// --- Create FDR variables
     for (const auto variable : fdr_context->variables())

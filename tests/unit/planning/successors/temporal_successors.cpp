@@ -336,6 +336,33 @@ TEST(TyrTests, TemporalTransitionsBoundDurations)
     EXPECT_DOUBLE_EQ(metrics[2], 1);
 }
 
+/// A metric over total-cost and total-time: the start costs nothing at time 0, the end 5 at time 2, so 7.
+TEST(TyrTests, TemporalTransitionsAccumulateTotalCostAndTotalTime)
+{
+    const auto domain = task_fixture("durations/domain_combined.pddl");
+    const auto problem = task_fixture("durations/combined-1.pddl");
+    const auto metrics = run_both(domain, problem, { { START, "go" }, { END, "go" } });
+    EXPECT_EQ(metrics, (std::vector<double> { 0, 0, 7 }));
+}
+
+/// A maximized metric: a node's metric is its value (3 after gaining), its direction maximize and its cost the metric
+/// negated.
+TEST(TyrTests, TransitionsExposeAMaximizedMetric)
+{
+    const auto domain = task_fixture("maximize/domain.pddl");
+    const auto problem = task_fixture("maximize/maximize-1.pddl");
+    auto parser = formalism::Parser(domain);
+    const auto task = planning::Task<LiftedTag>::create(parser.parse_task(problem));
+    auto services = Services<LiftedTag>(task);
+    const auto initial = services.initial_node();
+    auto reached = step(services, initial, [](const Label& label) { return std::get<1>(label) == "gain"; });
+    ASSERT_TRUE(reached.has_value());
+    const auto view = view_of(reached.value(), *services.repository);
+    EXPECT_DOUBLE_EQ(view.metric(), 3);
+    EXPECT_EQ(view.direction(), formalism::OptimizationDirection::Maximize);
+    EXPECT_DOUBLE_EQ(view.cost(), -3);
+}
+
 constexpr const char* window_domain = "window/domain.pddl";  // under task_fixture
 
 constexpr const char* window_problem = "window/window-1.pddl";  // under task_fixture

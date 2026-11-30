@@ -9,8 +9,10 @@
 #include <cstdint>
 #include <fmt/format.h>
 #include <nanobind/nanobind.h>
+#include <nanobind/stl/chrono.h>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/shared_ptr.h>
+#include <nanobind/stl/vector.h>
 #include <optional>
 #include <string>
 #include <type_traits>
@@ -23,6 +25,8 @@
 #include <tyr/planning/successors/transition_label.hpp>
 #include <urd/python/bindings.hpp>
 #include <urd/python/owner.hpp>
+#include <utility>
+#include <vector>
 #include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::planning
@@ -70,25 +74,39 @@ void bind_successor_generator(nb::module_& m, const std::string& name)
             { return self.check_action_binding(urd::unpacked(node), binding); },
             "node"_a,
             "binding"_a)
-        .def("validate_action_binding", [](T& self, ActionBindingView<Kind> binding) { self.validate_action_binding(binding); }, "binding"_a);
+        .def(
+            "validate_action_binding",
+            [](T& self, ActionBindingView<Kind> binding) { self.validate_action_binding(binding); },
+            "binding"_a)
+        .def("solver",
+             &T::solver,
+             nb::rv_policy::reference_internal,
+             "The solver that checks whether a new state's constraints over durations have a schedule (applicable): its timeout, "
+             "and how many checks it ran in how long.");
 
     cls.def("ground_action", &T::ground_action, "binding"_a);
 
     if constexpr (std::is_same_v<Kind, LiftedTag>)
         cls.def("action_program", &T::action_program, nb::rv_policy::reference_internal);
 
-    // A transition's label: its binding borrowed (a lifted one valid only during the callback that receives it).
+    // A transition's label: its binding borrowed (a lifted one valid only during the callback that receives it), and its
+    // case (which side each condition over a value that depends on a duration not fixed yet takes).
     nb::class_<TransitionLabel<Kind>>(m, "TransitionLabel")
         .def(
             "__init__",
-            [](TransitionLabel<Kind>* self, TransitionKind kind, std::optional<ActionBindingView<Kind>> binding, std::uint32_t open)
-            { new (self) TransitionLabel<Kind> { kind, binding, open }; },
+            [](TransitionLabel<Kind>* self,
+               TransitionKind kind,
+               std::optional<ActionBindingView<Kind>> binding,
+               std::uint32_t open,
+               std::vector<std::uint8_t> branch) { new (self) TransitionLabel<Kind> { kind, binding, open, std::move(branch) }; },
             "kind"_a,
             "binding"_a = nb::none(),
-            "open"_a = 0)
+            "open"_a = 0,
+            "branch"_a = std::vector<std::uint8_t> {})
         .def_prop_ro("kind", [](const TransitionLabel<Kind>& self) { return self.kind; })
         .def_prop_ro("binding", [](const TransitionLabel<Kind>& self) { return self.binding; })
         .def_prop_ro("open", [](const TransitionLabel<Kind>& self) { return self.open; })
+        .def_prop_ro("branch", [](const TransitionLabel<Kind>& self) { return self.branch; })
         .def("__str__", [](const TransitionLabel<Kind>& self) { return fmt::format("{}", self); })
         .def("__repr__", [](const TransitionLabel<Kind>& self) { return fmt::format("{}", self); });
 }

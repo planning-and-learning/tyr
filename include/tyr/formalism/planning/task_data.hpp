@@ -16,6 +16,7 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/tags.hpp>
 #include <utility>
+#include <yggdrasil/core/config.hpp>
 
 namespace urd
 {
@@ -33,12 +34,21 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
     urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_atoms;
     urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_fterm_values;
     urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_fterm_values;
-    urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_fterm_value;
+    urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_fterm_values;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> goal;
     urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric;
     urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms;
     /// Timed initial literals (PDDL 2.2), by time.
     urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>> timed_literals;
+    /// The formulas over the state trajectory (PDDL 3 and :trajectory-formulas) the task adds to its domain's: its
+    /// constraints, the modal parts of its goal, and its goal preferences (each (preference name (at end condition))).
+    urd::flat_vector<::tyr::formalism::Constraint> constraints;
+    /// Its named preferences (PDDL 3), its domain's included: what (is-violated name) reads, each once.
+    urd::flat_vector<urd::index<::tyr::formalism::Preference>> preferences;
+    /// The outcomes of its probabilistic initial effects (PPDDL), by effect; none where its initial state is certain.
+    urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>> initial_outcomes;
+    /// The reward of reaching its goal (PPDDL's :goal-reward), where it has one.
+    urd::flat_optional<ygg::float_t> goal_reward;
 
     data() = default;
 
@@ -51,11 +61,15 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
          urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_atoms_,
          urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_fterm_values_,
          urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_fterm_values_,
-         urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_fterm_value_,
+         urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_fterm_values_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> goal_,
          urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric_,
          urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms_,
-         urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>> timed_literals_) :
+         urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>> timed_literals_,
+         urd::flat_vector<::tyr::formalism::Constraint> constraints_,
+         urd::flat_vector<urd::index<::tyr::formalism::Preference>> preferences_,
+         urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>> initial_outcomes_,
+         urd::flat_optional<ygg::float_t> goal_reward_) :
         index(),
         name(std::move(name_)),
         requirements(std::move(requirements_)),
@@ -66,11 +80,15 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
         fluent_atoms(std::move(fluent_atoms_)),
         static_fterm_values(std::move(static_fterm_values_)),
         fluent_fterm_values(std::move(fluent_fterm_values_)),
-        auxiliary_fterm_value(std::move(auxiliary_fterm_value_)),
+        auxiliary_fterm_values(std::move(auxiliary_fterm_values_)),
         goal(goal_),
         metric(std::move(metric_)),
         axioms(std::move(axioms_)),
-        timed_literals(std::move(timed_literals_))
+        timed_literals(std::move(timed_literals_)),
+        constraints(std::move(constraints_)),
+        preferences(std::move(preferences_)),
+        initial_outcomes(std::move(initial_outcomes_)),
+        goal_reward(std::move(goal_reward_))
     {
     }
 
@@ -91,11 +109,15 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
                            urd::field<"fluent_atoms", &data::fluent_atoms, urd::sorted, urd::unique>,
                            urd::field<"static_fterm_values", &data::static_fterm_values, urd::sorted, urd::unique>,
                            urd::field<"fluent_fterm_values", &data::fluent_fterm_values, urd::sorted, urd::unique>,
-                           urd::field<"auxiliary_fterm_value", &data::auxiliary_fterm_value>,
+                           urd::field<"auxiliary_fterm_values", &data::auxiliary_fterm_values>,
                            urd::field<"goal", &data::goal>,
                            urd::field<"metric", &data::metric>,
                            urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>,
-                           urd::field<"timed_literals", &data::timed_literals>> {};
+                           urd::field<"timed_literals", &data::timed_literals>,
+                           urd::field<"constraints", &data::constraints>,
+                           urd::field<"preferences", &data::preferences>,
+                           urd::field<"initial_outcomes", &data::initial_outcomes>,
+                           urd::field<"goal_reward", &data::goal_reward>> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
@@ -117,12 +139,21 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
     urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>> derived_atoms;
     urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_fterm_values;
     urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_fterm_values;
-    urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_fterm_value;
+    urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_fterm_values;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> goal;
     urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric;
     urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms;
     /// Timed initial literals (PDDL 2.2), by time.
     urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>> timed_literals;
+    /// The formulas over the state trajectory (PDDL 3 and :trajectory-formulas) the task adds to its domain's: its
+    /// constraints, the modal parts of its goal, and its goal preferences (each (preference name (at end condition))).
+    urd::flat_vector<::tyr::formalism::Constraint> constraints;
+    /// Its named preferences (PDDL 3), its domain's included: what (is-violated name) reads, each once.
+    urd::flat_vector<urd::index<::tyr::formalism::Preference>> preferences;
+    /// The outcomes of its probabilistic initial effects (PPDDL), by effect; none where its initial state is certain.
+    urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>> initial_outcomes;
+    /// The reward of reaching its goal (PPDDL's :goal-reward), where it has one.
+    urd::flat_optional<ygg::float_t> goal_reward;
 
     /// FDR-related
     urd::flat_vector<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>> fluent_variables;
@@ -142,11 +173,15 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
          urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>> derived_atoms_,
          urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_fterm_values_,
          urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_fterm_values_,
-         urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_fterm_value_,
+         urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::AuxiliaryTag>>> auxiliary_fterm_values_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> goal_,
          urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric_,
          urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms_,
          urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>> timed_literals_,
+         urd::flat_vector<::tyr::formalism::Constraint> constraints_,
+         urd::flat_vector<urd::index<::tyr::formalism::Preference>> preferences_,
+         urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>> initial_outcomes_,
+         urd::flat_optional<ygg::float_t> goal_reward_,
          urd::flat_vector<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>> fluent_variables_,
          urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> fluent_facts_,
          urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag>>> ground_actions_,
@@ -162,11 +197,15 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
         derived_atoms(std::move(derived_atoms_)),
         static_fterm_values(std::move(static_fterm_values_)),
         fluent_fterm_values(std::move(fluent_fterm_values_)),
-        auxiliary_fterm_value(std::move(auxiliary_fterm_value_)),
+        auxiliary_fterm_values(std::move(auxiliary_fterm_values_)),
         goal(goal_),
         metric(std::move(metric_)),
         axioms(std::move(axioms_)),
         timed_literals(std::move(timed_literals_)),
+        constraints(std::move(constraints_)),
+        preferences(std::move(preferences_)),
+        initial_outcomes(std::move(initial_outcomes_)),
+        goal_reward(std::move(goal_reward_)),
         fluent_variables(std::move(fluent_variables_)),
         fluent_facts(std::move(fluent_facts_)),
         ground_actions(std::move(ground_actions_)),
@@ -192,11 +231,15 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
                            urd::field<"derived_atoms", &data::derived_atoms, urd::sorted, urd::unique>,
                            urd::field<"static_fterm_values", &data::static_fterm_values, urd::sorted, urd::unique>,
                            urd::field<"fluent_fterm_values", &data::fluent_fterm_values, urd::sorted, urd::unique>,
-                           urd::field<"auxiliary_fterm_value", &data::auxiliary_fterm_value>,
+                           urd::field<"auxiliary_fterm_values", &data::auxiliary_fterm_values>,
                            urd::field<"goal", &data::goal>,
                            urd::field<"metric", &data::metric>,
                            urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>,
                            urd::field<"timed_literals", &data::timed_literals>,
+                           urd::field<"constraints", &data::constraints>,
+                           urd::field<"preferences", &data::preferences>,
+                           urd::field<"initial_outcomes", &data::initial_outcomes>,
+                           urd::field<"goal_reward", &data::goal_reward>,
                            urd::field<"fluent_variables", &data::fluent_variables, urd::sorted, urd::unique>,
                            urd::field<"fluent_facts", &data::fluent_facts, urd::sorted, urd::unique>,
                            urd::field<"ground_actions", &data::ground_actions, urd::sorted, urd::unique>,

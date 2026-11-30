@@ -47,6 +47,8 @@ namespace tyr::formalism
 
 void collect_parameters(ygg::float_t element, urd::Store<urd::set<ParameterIndex>>& result);
 
+void collect_parameters(Duration element, urd::Store<urd::set<ParameterIndex>>& result);
+
 void collect_parameters(TermView element, urd::Store<urd::set<ParameterIndex>>& result);
 
 template<FactKind F>
@@ -74,6 +76,8 @@ auto collect_parameters(BooleanOperatorView<LiftedTag> element);
  */
 
 inline void collect_parameters(ygg::float_t, urd::Store<urd::set<ParameterIndex>>&) {}
+
+inline void collect_parameters(Duration, urd::Store<urd::set<ParameterIndex>>&) {}
 
 inline void collect_parameters(TermView element, urd::Store<urd::set<ParameterIndex>>& result)
 {
@@ -165,6 +169,8 @@ inline auto collect_parameters(BooleanOperatorView<LiftedTag> element)
 
 inline size_t max_fterm_arity(ygg::float_t element);
 
+inline size_t max_fterm_arity(Duration element);
+
 template<FactKind F>
 size_t max_fterm_arity(FunctionTermView<LiftedTag, F> element);
 
@@ -182,6 +188,8 @@ size_t max_fterm_arity(MultiOperatorView<LiftedTag, ::tyr::formalism::Arithmetic
  */
 
 inline size_t max_fterm_arity(ygg::float_t) { return 0; }
+
+inline size_t max_fterm_arity(Duration) { return 0; }
 
 template<FactKind F>
 inline size_t max_fterm_arity(FunctionTermView<LiftedTag, F> element)

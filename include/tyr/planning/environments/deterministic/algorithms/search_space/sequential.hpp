@@ -61,8 +61,11 @@ extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeRecordL
     auto& axiom_evaluator = *environment.axiom_evaluator();
     auto& successor_generator = *environment.successor_generator();
     auto plan = PlanBuilder<DeterministicTag, Kind>();
-    urd::builder_of(plan.start_node, state_repository.builders()) =
-        urd::clone(urd::record(urd::resolve(node_trajectory.front(), std::as_const(state_repository)).unpack()));
+    // The start node's accumulators those of its path value (a search keeps no more of a node).
+    auto start = urd::data<Node<Kind>>(node_trajectory.front().state,
+                                       node_trajectory.front().metric,
+                                       search_accumulators(*successor_generator.task(), node_trajectory.front().metric));
+    urd::builder_of(plan.start_node, state_repository.builders()) = urd::clone(urd::record(urd::resolve(start, std::as_const(state_repository)).unpack()));
     plan.labeled_succ_nodes.reserve(node_trajectory.size() - 1);
 
     for (size_t i = 1; i < node_trajectory.size(); ++i)
@@ -81,7 +84,9 @@ extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeRecordL
                                            auto labeled = state_repository.insert(successor);
                                            auto& node = urd::built(labeled.node);
                                            node.metric = compute_successor_g_value(cur_view.metric(), node.metric, action_cost_mode);
-                                           if (!urd::EqualTo<> {}(urd::resolve(node, std::as_const(state_repository)).pack(), node_trajectory[i]))
+                                           // The node the search reached: its state and its path value (it keeps no more of a node).
+                                           const auto packed = urd::resolve(node, std::as_const(state_repository)).pack();
+                                           if (packed.state != node_trajectory[i].state || !urd::EqualTo<> {}(packed.metric, node_trajectory[i].metric))
                                                return true;
                                            urd::builder_of(next, state_repository.builders()) = std::move(labeled);
                                            found = true;

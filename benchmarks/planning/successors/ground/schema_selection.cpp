@@ -126,7 +126,7 @@ try
     auto generator = prepared.generator->make_worker(execution_context);
     const auto node = repository->initial_node(*evaluator);
     const auto node_state = node.state().unpack();
-    const auto context = tyr::planning::StateContext<GroundTag>(*task, node_state, node.metric());
+    const auto context = tyr::planning::StateContext<GroundTag>(*task, node_state, node.accumulators());
     auto applicable = tyr::formalism::ActionViewList<GroundTag> {};
     auto scratch = tyr::formalism::ActionViewList<GroundTag> {};
     auto expected = tyr::formalism::ActionViewList<GroundTag> {};

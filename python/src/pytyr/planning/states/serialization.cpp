@@ -25,7 +25,8 @@ void bind_state_serialization()
                                                          FactStorageBuilderView<Kind>,
                                                          AtomStorageBuilderView<Kind>,
                                                          NumericStorageBuilderView<Kind>,
-                                                         TemporalStorageBuilderView<Kind>> {});
+                                                         TemporalStorageBuilderView<Kind>,
+                                                         MonitorStorageBuilderView<Kind>> {});
 }
 
 template void bind_state_serialization<GroundTag>();

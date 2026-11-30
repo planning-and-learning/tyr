@@ -582,7 +582,7 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
         auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution);
         retained_repository = repository;
         const auto initial = tyr::tests::owned_initial_node(*repository, *axioms).pack();
-        const auto start = urd::data<tyr::planning::Node<Kind>>(initial.state, 11);
+        const auto start = urd::data<tyr::planning::Node<Kind>>(initial.state, 11, tyr::planning::Accumulators { 11, 0 });
         // The initial node is no goal node: the empty plan does not reach the goal.
         EXPECT_THROW(static_cast<void>(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start, {})),
                      std::invalid_argument);
@@ -1116,10 +1116,10 @@ std::optional<uint64_t> find_weighted_astar_seed(tyr::planning::SuccessorGenerat
         EXPECT_TRUE(generator.generate_successor(start, action, state_successor));
         state = std::move(state_successor.state);
         delta = std::move(state_successor.delta);
-        const auto auxiliary_value = state_successor.auxiliary_value;
-        if (auxiliary_value == 100)
+        const auto total_cost = state_successor.accumulators.total_cost;
+        if (total_cost == 100)
             direct.emplace(std::move(state));
-        else if (auxiliary_value == 1)
+        else if (total_cost == 1)
             via.emplace(std::move(state));
     }
     if (!direct || !via)

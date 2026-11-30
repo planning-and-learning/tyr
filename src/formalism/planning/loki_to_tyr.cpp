@@ -50,6 +50,8 @@
 
 namespace tyr::formalism
 {
+namespace lf = loki::formalism;
+
 namespace
 {
 /// A visitor made of one lambda per alternative.
@@ -59,14 +61,46 @@ struct Overloaded : Fs...
     using Fs::operator()...;
 };
 
-/// Calls `f(at_end, lower, upper, strict, e)` for each duration constraint of a durative action: (op ?duration e) or
-/// (op e ?duration), conjoined, possibly timed (at end: evaluated when the action ends; otherwise when it starts); = bounds
-/// both ways, < and > strictly (the bound itself excluded). loki splits a != into its < and > variants, so none is left.
-template<typename F>
-void for_each_duration_bound(loki::formalism::DurativeActionView action, const F& f)
+/// Whether a loki function expression reads ?duration.
+bool mentions_duration(loki::formalism::FunctionExpressionView expression)
+{
+    return std::visit(
+        [&]<typename E>(const E& part)
+        {
+            if constexpr (std::is_same_v<E, loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::DurationTag>>>)
+            {
+                return true;
+            }
+            else if constexpr (std::is_same_v<E, loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::BinaryTag>>>)
+            {
+                return mentions_duration(part.left()) || mentions_duration(part.right());
+            }
+            else if constexpr (std::is_same_v<E, loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::MultiTag>>>)
+            {
+                return std::ranges::any_of(part.args(), [](const auto arg) { return mentions_duration(arg); });
+            }
+            else if constexpr (std::is_same_v<E, loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::UnaryTag>>>)
+            {
+                return mentions_duration(part.expression());
+            }
+            else
+            {
+                return false;
+            }
+        },
+        expression);
+}
+
+/// Calls `f(at_end, lower, upper, strict, e)` for each duration constraint of a durative action that bounds ?duration by
+/// an expression without it: (op ?duration e) or (op e ?duration), conjoined, possibly timed (at end: evaluated when the
+/// action ends; otherwise when it starts); = bounds both ways, < and > strictly (the bound itself excluded). loki splits a
+/// != into its < and > variants, so none is left. Any other duration constraint (?duration in an expression, on both
+/// sides) is a numeric constraint over ?duration: `general(at_end, constraint)`.
+template<typename F, typename G>
+void for_each_duration_bound(loki::formalism::DurativeActionView action, const F& f, const G& general)
 {
     using NumericConstraint = loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::NumericConstraintTag>>;
-    using Duration = loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::DurationTag>>;
+    using DurationExpression = loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::DurationTag>>;
     using Comparator = loki::formalism::BinaryComparator;
     std::function<void(loki::formalism::ConditionView, bool)> visit = [&](loki::formalism::ConditionView condition, bool at_end)
     {
@@ -84,9 +118,14 @@ void for_each_duration_bound(loki::formalism::DurativeActionView action, const F
                 }
                 else if constexpr (std::is_same_v<C, NumericConstraint>)
                 {
-                    const auto left = std::holds_alternative<Duration>(part.left());
-                    if (!left && !std::holds_alternative<Duration>(part.right()))
-                        throw std::invalid_argument("A duration constraint that does not compare ?duration.");
+                    const auto left = std::holds_alternative<DurationExpression>(part.left());
+                    const auto right = std::holds_alternative<DurationExpression>(part.right());
+                    if ((!left && !right) || (left && mentions_duration(part.right())) || (right && mentions_duration(part.left()))
+                        || part.comparator() == Comparator::Ne)
+                    {
+                        general(at_end, part);
+                        return;
+                    }
                     const auto bound = left ? part.right() : part.left();
                     // The comparison as ?duration op bound.
                     auto comparator = part.comparator();
@@ -119,7 +158,7 @@ void for_each_duration_bound(loki::formalism::DurativeActionView action, const F
                             f(at_end, false, true, true, bound);
                             break;
                         case Comparator::Ne:
-                            throw std::logic_error("A duration constraint (!= ?duration e): loki splits it into its < and > variants.");
+                            throw std::logic_error("A duration constraint (!= ?duration e) is a general one (above).");
                     }
                 }
                 else
@@ -278,35 +317,34 @@ void LokiToTyrTranslator::prepare(loki::formalism::FunctionTermView function_exp
     prepare(function_expression.terms());
 }
 
-void LokiToTyrTranslator::prepare(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::DurationTag>> /*function_expression*/)
-{ throw std::invalid_argument("tyr does not support ?duration yet."); }
+void LokiToTyrTranslator::prepare(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::DurationTag>> /*function_expression*/) {}
 
 FunctionExpression<LiftedTag>
 LokiToTyrTranslator::translate_lifted(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::DurationTag>> /*element*/,
                                       Builder& /*builder*/,
                                       Repository& /*context*/)
-{ throw std::invalid_argument("tyr does not support ?duration yet."); }
+{ return FunctionExpression<LiftedTag>(Duration {}); }
 
 FunctionExpression<GroundTag>
 LokiToTyrTranslator::translate_grounded(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::DurationTag>> /*element*/,
                                         Builder& /*builder*/,
                                         Repository& /*context*/)
-{ throw std::invalid_argument("tyr does not support ?duration yet."); }
+{ return FunctionExpression<GroundTag>(Duration {}); }
 
-void LokiToTyrTranslator::prepare(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::IsViolatedTag>> /*function_expression*/)
-{ throw std::invalid_argument("tyr does not support is-violated yet."); }
+void LokiToTyrTranslator::prepare(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::IsViolatedTag>> /*function_expression*/) {}
 
+/// is-violated is read by a metric alone (loki checks it), whose expressions are ground.
 FunctionExpression<LiftedTag>
 LokiToTyrTranslator::translate_lifted(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::IsViolatedTag>> /*element*/,
                                       Builder& /*builder*/,
                                       Repository& /*context*/)
-{ throw std::invalid_argument("tyr does not support is-violated yet."); }
+{ throw std::logic_error("is-violated outside a metric."); }
 
 FunctionExpression<GroundTag>
-LokiToTyrTranslator::translate_grounded(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::IsViolatedTag>> /*element*/,
-                                        Builder& /*builder*/,
-                                        Repository& /*context*/)
-{ throw std::invalid_argument("tyr does not support is-violated yet."); }
+LokiToTyrTranslator::translate_grounded(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::IsViolatedTag>> element,
+                                        Builder& builder,
+                                        Repository& context)
+{ return FunctionExpression<GroundTag>(translate_preference(element.name().str(), builder, context)); }
 
 void LokiToTyrTranslator::prepare(loki::formalism::FunctionExpressionView function_expression)
 {
@@ -332,13 +370,20 @@ void LokiToTyrTranslator::prepare(loki::formalism::ConditionView condition)
                 prepare(part.left());
                 prepare(part.right());
             }
-            else if constexpr (std::is_same_v<T, loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::TimedTag>>>)
+            else if constexpr (std::is_same_v<T, loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::TimedTag>>>
+                               || std::is_same_v<T, loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::PreferenceTag>>>)
             {
+                prepare(part.condition());
+            }
+            else if constexpr (std::is_same_v<T, loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::ForallTag>>>)
+            {
+                // A universal preference's: loki leaves a hard condition conjunctive.
+                prepare(part.parameters());
                 prepare(part.condition());
             }
             else
             {
-                throw std::invalid_argument("tyr supports only conjunctive conditions of literals and numeric constraints (no preferences yet).");
+                throw std::logic_error("A condition that is no conjunction of literals, numeric constraints and preferences: loki normalizes them.");
             }
         },
         condition);
@@ -412,7 +457,14 @@ void LokiToTyrTranslator::prepare(loki::formalism::ActionView action)
 void LokiToTyrTranslator::prepare(loki::formalism::DurativeActionView action)
 {
     prepare(action.parameters());
-    for_each_duration_bound(action, [&](bool, bool, bool, bool, loki::formalism::FunctionExpressionView bound) { prepare(bound); });
+    for_each_duration_bound(
+        action,
+        [&](bool, bool, bool, bool, loki::formalism::FunctionExpressionView bound) { prepare(bound); },
+        [&](bool, loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::NumericConstraintTag>> constraint)
+        {
+            prepare(constraint.left());
+            prepare(constraint.right());
+        });
     if (action.condition().has_value())
         prepare(action.condition().value());
     if (action.effect().has_value())
@@ -430,14 +482,40 @@ void LokiToTyrTranslator::prepare(loki::formalism::AxiomView axiom)
 
 void LokiToTyrTranslator::prepare(loki::formalism::InitialFunctionValueView function_value) { prepare(function_value.function()); }
 
+void LokiToTyrTranslator::prepare(loki::formalism::ConstraintView constraint)
+{
+    std::visit(
+        [&]<typename N>(const N& node)
+        {
+            if constexpr (std::is_same_v<N, lf::EntityView<lf::Constraint<lf::StateTag>>>)
+                prepare(node.condition());
+            else if constexpr (std::is_same_v<N, lf::EntityView<lf::Constraint<lf::AndTag>>> || std::is_same_v<N, lf::EntityView<lf::Constraint<lf::OrTag>>>
+                               || std::is_same_v<N, lf::EntityView<lf::Constraint<lf::ModalTag>>>)
+            {
+                for (const auto operand : node.constraints())
+                    prepare(operand);
+            }
+            else if constexpr (std::is_same_v<N, lf::EntityView<lf::Constraint<lf::ForallTag>>>
+                               || std::is_same_v<N, lf::EntityView<lf::Constraint<lf::ExistsTag>>>)
+            {
+                prepare(node.parameters());
+                prepare(node.constraint());
+            }
+            else
+            {
+                prepare(node.constraint());
+            }
+        },
+        constraint);
+}
+
 void LokiToTyrTranslator::prepare(loki::formalism::MetricView metric) { prepare(metric.expression()); }
 
 void LokiToTyrTranslator::prepare(loki::formalism::DomainView domain)
 {
-    // What tyr does not support yet is rejected, not dropped: planned without it, a task would get wrong plans.
-    if (domain.constraints())
-        throw std::invalid_argument("tyr does not support domain constraints yet.");
     m_temporal = !domain.durative_actions().empty();
+    if (const auto constraints = domain.constraints())
+        prepare(constraints.value());
     prepare(domain.requirements());
     prepare(domain.types());
     prepare(domain.constants());
@@ -450,14 +528,11 @@ void LokiToTyrTranslator::prepare(loki::formalism::DomainView domain)
 
 void LokiToTyrTranslator::prepare(loki::formalism::TaskView problem)
 {
-    // What tyr does not support yet is rejected, not dropped: planned without it, a task would get wrong plans.
-    if (!problem.initial_effects().empty())
-        throw std::invalid_argument("tyr does not support probabilistic initial states yet.");
-    if (problem.goal_reward())
-        throw std::invalid_argument("tyr does not support a goal reward yet.");
-    if (problem.constraints())
-        throw std::invalid_argument("tyr does not support task constraints yet.");
     prepare(problem.domain());
+    if (const auto constraints = problem.constraints())
+        prepare(constraints.value());
+    for (const auto effect : problem.initial_effects())
+        prepare(loki::formalism::EffectView(effect));
     prepare(problem.requirements());
     prepare(problem.objects());
     prepare(problem.initial_literals());
@@ -796,6 +871,11 @@ urd::index<ConjunctiveCondition<LiftedTag>> LokiToTyrTranslator::translate_lifte
                     if (part.time() == *m_time)
                         add(part.condition());
                 }
+                else if constexpr (std::is_same_v<ConditionT, loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::PreferenceTag>>>
+                                   || std::is_same_v<ConditionT, loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::ForallTag>>>)
+                {
+                    // A preference (a universal one under its forall) is soft: translate_preferences.
+                }
                 else
                 {
                     throw std::logic_error("Unexpected condition.");
@@ -804,6 +884,8 @@ urd::index<ConjunctiveCondition<LiftedTag>> LokiToTyrTranslator::translate_lifte
             condition);
     };
     add(element);
+    for (const auto constraint : m_duration_constraints)
+        urd::build_member(conj_condition->numeric_constraints.emplace_back(), translate_lifted(constraint, builder, context), context);
 
     return context.insert(*conj_condition, builder).first.index();
 }
@@ -946,6 +1028,29 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
         scope.choices->push_back(context.insert(*choice, builder).first.index());
     };
 
+    // The effects of the timed effects: each of its start, over-all and end parts.
+    using EffectParts = ConditionalEffectData::mapped_type;
+
+    struct TimedEffectData
+    {
+        urd::index<ConjunctiveCondition<LiftedTag>> start;
+        urd::index<ConjunctiveCondition<LiftedTag>> over_all;
+        urd::index<ConjunctiveCondition<LiftedTag>> end;
+        EffectParts parts;
+    };
+
+    auto timed_effects_data = std::vector<TimedEffectData>();
+    const auto timed_effect_data = [&](urd::index<ConjunctiveCondition<LiftedTag>> start,
+                                       urd::index<ConjunctiveCondition<LiftedTag>> over_all,
+                                       urd::index<ConjunctiveCondition<LiftedTag>> end) -> EffectParts&
+    {
+        const auto it = std::ranges::find_if(timed_effects_data,
+                                             [&](const TimedEffectData& data) { return data.start == start && data.over_all == over_all && data.end == end; });
+        if (it != timed_effects_data.end())
+            return it->parts;
+        return timed_effects_data.emplace_back(TimedEffectData { start, over_all, end, EffectParts {} }).parts;
+    };
+
     const auto translate_effect_func = [&](loki::formalism::EffectView effect, ConditionalEffectData& ref_conditional_effect_data)
     {
         auto tmp_effect = effect;
@@ -967,10 +1072,11 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
             tmp_effect);
 
         // Of a durative action, the part under a forall is timed itself, or a when whose effect is: only the parts at the
-        // time point being translated (a when's condition at the time of its effect: one timed otherwise would have to be
-        // remembered until then).
+        // time point being translated. A when whose effect is at the end and whose condition is timed earlier too (at the
+        // start, over all) is a timed effect: its end part its condition, its earlier parts beside it (m_timed_effects).
         using TimedEffect = loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::TimedTag>>;
         using WhenEffect = loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::WhenTag>>;
+        auto timed_when = false;
         if (const auto* timed = std::get_if<TimedEffect>(&tmp_effect))
         {
             if (!m_time)
@@ -981,6 +1087,7 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
         }
         if (const auto* when = std::get_if<WhenEffect>(&tmp_effect))
         {
+            // Its effect's time: its own where it is timed, the enclosing one's otherwise.
             const auto when_effect = when->effect();
             if (const auto* timed = std::get_if<TimedEffect>(&when_effect))
             {
@@ -988,14 +1095,21 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
                     throw std::invalid_argument("A timed effect outside a durative action.");
                 if (timed->time() != *m_time)
                     return;
-                if (!timed_only_at(when->condition(), timed->time()))
-                    throw std::invalid_argument("tyr does not support a conditional effect whose condition is timed differently from its effect.");
+            }
+            if (m_time && !timed_only_at(when->condition(), *m_time))
+            {
+                if (*m_time != loki::formalism::TimeSpecifier::End || m_timed_effects == nullptr)
+                    throw std::invalid_argument("A conditional effect whose condition is timed after its effect (an effect at the start, a condition "
+                                                "over all or at the end).");
+                timed_when = true;
             }
         }
 
         ///---------- Push parameters and parse scope -------------
         m_param_map.push_parameters(universal_parameters);
         {
+            auto timed_start_condition = urd::index<ConjunctiveCondition<LiftedTag>>();
+            auto timed_over_all_condition = urd::index<ConjunctiveCondition<LiftedTag>>();
             /* 2. Parse conditional part */
             auto conjunctive_condition = std::visit(
                 [&]<typename SubEffectT>(const SubEffectT& subeffect)
@@ -1006,6 +1120,16 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
                     if constexpr (std::is_same_v<SubEffectT, loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::WhenTag>>>)
                     {
                         auto when_condition = translate_lifted(subeffect.condition(), all_parameters, builder, context);
+                        if (timed_when)
+                        {
+                            // Its parts at the start and over all, translated at those time points.
+                            const auto effect_time = *m_time;
+                            m_time = loki::formalism::TimeSpecifier::Start;
+                            timed_start_condition = translate_lifted(subeffect.condition(), all_parameters, builder, context);
+                            m_time = loki::formalism::TimeSpecifier::OverAll;
+                            timed_over_all_condition = translate_lifted(subeffect.condition(), all_parameters, builder, context);
+                            m_time = effect_time;
+                        }
 
                         tmp_effect = subeffect.effect();
 
@@ -1020,10 +1144,12 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
                 },
                 tmp_effect);
 
-            // Fetch container to store the deterministic effects of this condition (a choice has its own).
+            // Fetch container to store the deterministic effects of this condition (a choice has its own; a timed effect's
+            // are those of its three parts).
             const auto effect_data = [&]() -> auto&
             {
-                auto& data = ref_conditional_effect_data[conjunctive_condition];
+                auto& data = timed_when ? timed_effect_data(timed_start_condition, timed_over_all_condition, conjunctive_condition) :
+                                          ref_conditional_effect_data[conjunctive_condition];
                 auto& stored_universal = std::get<0>(data);
                 if (stored_universal.empty())
                     stored_universal = universal_parameters;
@@ -1038,6 +1164,12 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
             std::visit(
                 [&]<typename SubEffectT>(const SubEffectT& subeffect)
                 {
+                    if constexpr (std::is_same_v<SubEffectT, loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::OneOfTag>>>
+                                  || std::is_same_v<SubEffectT, loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::ProbabilisticTag>>>)
+                    {
+                        if (timed_when)
+                            throw std::invalid_argument("A oneof or probabilistic effect under a conditional effect whose condition is timed before its end.");
+                    }
                     if constexpr (std::is_same_v<SubEffectT, loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::OneOfTag>>>)
                     {
                         translate_choice(subeffect.effects(), universal_parameters, conjunctive_condition, urd::flat_vector<ygg::float_t>());
@@ -1094,9 +1226,9 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
     auto conditional_effect_data = ConditionalEffectData {};
     std::function<void(loki::formalism::EffectView)> translate_part = [&](loki::formalism::EffectView effect)
     {
-        if (const auto* conjunction = std::get_if<loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::AndTag>>>(&effect))
+        if (const auto* and_effect = std::get_if<loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::AndTag>>>(&effect))
         {
-            for (const auto& nested_effect : conjunction->effects())
+            for (const auto& nested_effect : and_effect->effects())
                 translate_part(nested_effect);
         }
         else if (const auto* timed = std::get_if<loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::TimedTag>>>(&effect))
@@ -1113,8 +1245,8 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
     };
     translate_part(element);
 
-    /* Instantiate conditional effects. */
-    for (const auto& [cond_conjunctive_condition, value] : conditional_effect_data)
+    /* Instantiate conditional effects (a timed one's into m_timed_effects, with its earlier parts). */
+    const auto instantiate = [&](urd::index<ConjunctiveCondition<LiftedTag>> cond_conjunctive_condition, const EffectParts& value)
     {
         const auto& [cond_effect_universal_parameters, cond_effect_fluent_literals, cond_effect_fluent_numeric_effects, cond_effect_auxiliary_numeric_effects] =
             value;
@@ -1132,9 +1264,15 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
             urd::build_member(cond_effect->variables.emplace_back(), variable, context);
         urd::build_member(cond_effect->condition, cond_conjunctive_condition, context);
         urd::build_member(cond_effect->effect, conj_effect_index, context);
-        const auto cond_effect_index = context.insert(*cond_effect, builder).first.index();
-
-        urd::build_member(output.emplace_back(), cond_effect_index, context);
+        return context.insert(*cond_effect, builder).first.index();
+    };
+    for (const auto& [cond_conjunctive_condition, value] : conditional_effect_data)
+        urd::build_member(output.emplace_back(), instantiate(cond_conjunctive_condition, value), context);
+    for (const auto& data : timed_effects_data)
+    {
+        m_timed_effects->effects.push_back(instantiate(data.end, data.parts));
+        m_timed_effects->start_conditions.push_back(data.start);
+        m_timed_effects->over_all_conditions.push_back(data.over_all);
     }
 }
 
@@ -1165,6 +1303,13 @@ urd::index<Action<LiftedTag>> LokiToTyrTranslator::translate_lifted(loki::formal
             conjunctive_condition = context.insert(*conj_cond, builder).first.index();
         }
         urd::build_member(action->condition, conjunctive_condition, context);
+        if (element.precondition().has_value())
+        {
+            auto preferences = std::vector<Constraint>();
+            translate_preferences(element.precondition().value(), false, builder, context, preferences);
+            for (const auto& preference : preferences)
+                urd::build_member(action->preferences.emplace_back(), preference, context);
+        }
 
         // 2. Translate effects
         if (element.effect().has_value())
@@ -1193,10 +1338,24 @@ urd::index<Action<LiftedTag>> LokiToTyrTranslator::translate_lifted(loki::formal
     translate_common(element.parameters(), builder, context, variables);
     urd::build_member(action->variables, variables, context);
 
-    // The condition at `time` (empty without one).
+    // The duration constraints over ?duration that are no bounds, at its start and at its end.
+    using NumericConstraint = loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::NumericConstraintTag>>;
+    auto start_duration_constraints = std::vector<NumericConstraint>();
+    auto end_duration_constraints = std::vector<NumericConstraint>();
+    for_each_duration_bound(
+        element,
+        [](bool, bool, bool, bool, loki::formalism::FunctionExpressionView) {},
+        [&](bool at_end, NumericConstraint constraint) { (at_end ? end_duration_constraints : start_duration_constraints).push_back(constraint); });
+
+    // The condition at `time` (empty without one), with the duration constraints at it.
     const auto condition_at = [&](loki::formalism::TimeSpecifier time)
     {
         m_time = time;
+        m_duration_constraints.clear();
+        if (time == loki::formalism::TimeSpecifier::Start)
+            m_duration_constraints = start_duration_constraints;
+        else if (time == loki::formalism::TimeSpecifier::End)
+            m_duration_constraints = end_duration_constraints;
         auto result = urd::index<ConjunctiveCondition<LiftedTag>>();
         if (element.condition().has_value())
         {
@@ -1205,17 +1364,25 @@ urd::index<Action<LiftedTag>> LokiToTyrTranslator::translate_lifted(loki::formal
         else
         {
             auto empty = checkout<ConjunctiveCondition<LiftedTag>>(builder);
+            if (!m_duration_constraints.empty())
+                urd::build_member(empty->variables, variables, context);
+            for (const auto constraint : m_duration_constraints)
+                urd::build_member(empty->numeric_constraints.emplace_back(), translate_lifted(constraint, builder, context), context);
             result = context.insert(*empty, builder).first.index();
         }
+        m_duration_constraints.clear();
         m_time.reset();
         return result;
     };
-    // The effects and choices at `time`.
+    // The effects and choices at `time` (at the end, the timed effects too).
+    auto timed_effects = TimedEffects();
     const auto effects_at = [&](loki::formalism::TimeSpecifier time, auto& effects, auto& choices)
     {
         m_time = time;
+        m_timed_effects = time == loki::formalism::TimeSpecifier::End ? &timed_effects : nullptr;
         if (element.effect().has_value())
             translate_lifted(element.effect().value(), variables, builder, context, effects, ChoiceScope { variables.size(), {}, &choices });
+        m_timed_effects = nullptr;
         m_time.reset();
     };
 
@@ -1224,6 +1391,22 @@ urd::index<Action<LiftedTag>> LokiToTyrTranslator::translate_lifted(loki::formal
     {
         // Its start: the action's own condition, effects and choices.
         urd::build_member(action->condition, condition_at(loki::formalism::TimeSpecifier::Start), context);
+        // Its preferences: at start and over all counted at its start, at end at its end.
+        if (element.condition().has_value())
+        {
+            const auto preferences_at = [&](loki::formalism::TimeSpecifier time, auto& out)
+            {
+                m_time = time;
+                auto preferences = std::vector<Constraint>();
+                translate_preferences(element.condition().value(), false, builder, context, preferences);
+                m_time.reset();
+                for (const auto& preference : preferences)
+                    urd::build_member(out.emplace_back(), preference, context);
+            };
+            preferences_at(loki::formalism::TimeSpecifier::Start, action->preferences);
+            preferences_at(loki::formalism::TimeSpecifier::OverAll, action->preferences);
+            preferences_at(loki::formalism::TimeSpecifier::End, action->end_preferences);
+        }
         auto start_effects = urd::flat_vector<urd::index<ConditionalEffect<LiftedTag>>>();
         auto start_choices = urd::flat_vector<urd::index<ChoiceEffect<LiftedTag>>>();
         effects_at(loki::formalism::TimeSpecifier::Start, start_effects, start_choices);
@@ -1232,23 +1415,25 @@ urd::index<Action<LiftedTag>> LokiToTyrTranslator::translate_lifted(loki::formal
 
         // Its duration, over-all condition and end.
         auto temporal_part = checkout<TemporalPart<LiftedTag>>(builder);
-        for_each_duration_bound(element,
-                                [&](bool at_end, bool lower, bool upper, bool strict, loki::formalism::FunctionExpressionView bound)
-                                {
-                                    const auto expression = translate_lifted(bound, builder, context);
-                                    if (lower)
-                                    {
-                                        auto& bounds = strict ? (at_end ? temporal_part->end_strict_min_durations : temporal_part->strict_min_durations) :
-                                                                (at_end ? temporal_part->end_min_durations : temporal_part->min_durations);
-                                        urd::build_member(bounds.emplace_back(), expression, context);
-                                    }
-                                    if (upper)
-                                    {
-                                        auto& bounds = strict ? (at_end ? temporal_part->end_strict_max_durations : temporal_part->strict_max_durations) :
-                                                                (at_end ? temporal_part->end_max_durations : temporal_part->max_durations);
-                                        urd::build_member(bounds.emplace_back(), expression, context);
-                                    }
-                                });
+        for_each_duration_bound(
+            element,
+            [&](bool at_end, bool lower, bool upper, bool strict, loki::formalism::FunctionExpressionView bound)
+            {
+                const auto expression = translate_lifted(bound, builder, context);
+                if (lower)
+                {
+                    auto& bounds = strict ? (at_end ? temporal_part->end_strict_min_durations : temporal_part->strict_min_durations) :
+                                            (at_end ? temporal_part->end_min_durations : temporal_part->min_durations);
+                    urd::build_member(bounds.emplace_back(), expression, context);
+                }
+                if (upper)
+                {
+                    auto& bounds = strict ? (at_end ? temporal_part->end_strict_max_durations : temporal_part->strict_max_durations) :
+                                            (at_end ? temporal_part->end_max_durations : temporal_part->max_durations);
+                    urd::build_member(bounds.emplace_back(), expression, context);
+                }
+            },
+            [](bool, NumericConstraint) {});
         urd::build_member(temporal_part->over_all, condition_at(loki::formalism::TimeSpecifier::OverAll), context);
         urd::build_member(temporal_part->end_condition, condition_at(loki::formalism::TimeSpecifier::End), context);
         auto end_effects = urd::flat_vector<urd::index<ConditionalEffect<LiftedTag>>>();
@@ -1256,6 +1441,9 @@ urd::index<Action<LiftedTag>> LokiToTyrTranslator::translate_lifted(loki::formal
         effects_at(loki::formalism::TimeSpecifier::End, end_effects, end_choices);
         urd::build_member(temporal_part->end_effects, end_effects, context);
         urd::build_member(temporal_part->end_choices, end_choices, context);
+        urd::build_member(temporal_part->timed_effects, timed_effects.effects, context);
+        urd::build_member(temporal_part->timed_effect_start_conditions, timed_effects.start_conditions, context);
+        urd::build_member(temporal_part->timed_effect_over_all_conditions, timed_effects.over_all_conditions, context);
         urd::build_member(action->temporal_part,
                           urd::flat_optional<urd::index<TemporalPart<LiftedTag>>>(context.insert(*temporal_part, builder).first.index()),
                           context);
@@ -1556,9 +1744,15 @@ LokiToTyrTranslator::translate_grounded(loki::formalism::ConditionView element, 
 
                                 urd::build_member(conj_condition->numeric_constraints.emplace_back(), numeric_constraint, context);
                             }
+                            else if constexpr (std::is_same_v<SubConditionT,
+                                                              loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::PreferenceTag>>>
+                                               || std::is_same_v<SubConditionT,
+                                                                 loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::ForallTag>>>)
+                            {
+                                // A goal preference is soft: the task's constraints hold it (translate_preferences).
+                            }
                             else
                             {
-                                // std::cout << std::visit([](auto&& arg) { return arg.str(); }, *part) << std::endl;
                                 throw std::logic_error("Unexpected condition.");
                             }
                         },
@@ -1583,9 +1777,13 @@ LokiToTyrTranslator::translate_grounded(loki::formalism::ConditionView element, 
 
                 return context.insert(*conj_condition, builder).first.index();
             }
+            else if constexpr (std::is_same_v<ConditionT, loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::PreferenceTag>>>
+                               || std::is_same_v<ConditionT, loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::ForallTag>>>)
+            {
+                return context.insert(*conj_condition, builder).first.index();
+            }
             else
             {
-                // std::cout << std::visit([](auto&& arg) { return arg.str(); }, *condition_ptr) << std::endl;
                 throw std::logic_error("Unexpected condition.");
             }
         },
@@ -1633,18 +1831,28 @@ PlanningDomain LokiToTyrTranslator::translate(const loki::formalism::DomainView&
     for (const auto function : element.functions())
         std::visit(Overloaded { [&](FunctionView<StaticTag> f) { urd::append(domain->static_functions, f); },
                                 [&](FunctionView<FluentTag> f) { urd::append(domain->fluent_functions, f); },
-                                [&](FunctionView<AuxiliaryTag> f)
-                                {
-                                    if (domain->auxiliary_function)
-                                        throw std::invalid_argument("tyr does not support total-cost in a temporal domain yet (total-time accumulates there).");
-                                    urd::store(domain->auxiliary_function, f);
-                                } },
+                                [&](FunctionView<AuxiliaryTag> f) { urd::append(domain->auxiliary_functions, f); } },
                    translate_common(function, builder, *context));
 
     /* Structures section */
     translate_lifted(element.actions(), builder, *context, domain->actions);
     translate_lifted(element.durative_actions(), builder, *context, domain->actions);
     translate_lifted(element.axioms(), builder, *context, domain->axioms);
+
+    /* Constraints section (PDDL 3), and the derived predicates and axioms of its and its preferences' state formulas */
+    if (const auto constraints = element.constraints())
+    {
+        auto translated = std::vector<Constraint>();
+        translate_constraints(constraints.value(), builder, *context, translated);
+        for (const auto& constraint : translated)
+            urd::build_member(domain->constraints.emplace_back(), constraint, *context);
+    }
+    for (const auto predicate : m_generated_predicates)
+        urd::build_member(domain->derived_predicates.emplace_back(), predicate, *context);
+    for (const auto axiom : m_generated_axioms)
+        urd::build_member(domain->axioms.emplace_back(), axiom, *context);
+    m_generated_predicates.clear();
+    m_generated_axioms.clear();
 
     return PlanningDomain(context->insert(*domain, builder).first, context, std::move(path));
 }
@@ -1708,11 +1916,7 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
     for (const auto fterm_value : element.initial_function_values())
         std::visit(Overloaded { [&](FunctionTermValueView<GroundTag, StaticTag> v) { urd::append(task->static_fterm_values, v); },
                                 [&](FunctionTermValueView<GroundTag, FluentTag> v) { urd::append(task->fluent_fterm_values, v); },
-                                [&](FunctionTermValueView<GroundTag, AuxiliaryTag> v)
-                                {
-                                    assert(!task->auxiliary_fterm_value);
-                                    urd::store(task->auxiliary_fterm_value, v);
-                                } },
+                                [&](FunctionTermValueView<GroundTag, AuxiliaryTag> v) { urd::append(task->auxiliary_fterm_values, v); } },
                    translate_grounded(fterm_value, builder, *task_context));
 
     /* Timed initial literals section: by time. */
@@ -1746,18 +1950,842 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
     }
 
     /* Metric section */
+    auto metric = std::optional<urd::index<Metric>>();
     if (element.metric().has_value())
     {
-        urd::build_member(task->metric.emplace(), translate_grounded(element.metric().value(), builder, *task_context), *task_context);
+        metric = translate_grounded(element.metric().value(), builder, *task_context);
+        urd::build_member(task->metric.emplace(), *metric, *task_context);
     }
     else
     {
         task->metric = std::nullopt;
     }
 
+    /* PPDDL's (reward) starts at 0 where the task gives it no initial value: the domain's (fluent where an effect
+     * changes it), or the one its metric reads (declared by a task's :rewards). */
+    {
+        const auto valued =
+            std::ranges::any_of(element.initial_function_values(), [](const auto value) { return value.function().function().name() == "reward"; });
+        auto rewards = std::vector<FunctionViewVariant>();
+        for (const auto function : domain.domain().functions<FluentTag>())
+            rewards.emplace_back(function);
+        for (const auto function : domain.domain().functions<StaticTag>())
+            rewards.emplace_back(function);
+        std::function<void(FunctionExpressionView<GroundTag>)> read = [&](FunctionExpressionView<GroundTag> expression)
+        {
+            std::visit(
+                [&]<typename E>(const E& part)
+                {
+                    if constexpr (std::same_as<E, FunctionTermView<GroundTag, StaticTag>> || std::same_as<E, FunctionTermView<GroundTag, FluentTag>>)
+                        rewards.emplace_back(part.function());
+                    else if constexpr (std::same_as<E, UnaryOperatorView<GroundTag, ArithmeticOperatorKind>>)
+                        read(part.operand());
+                    else if constexpr (std::same_as<E, BinaryOperatorView<GroundTag, ArithmeticOperatorKind>>)
+                    {
+                        read(part.left_operand());
+                        read(part.right_operand());
+                    }
+                    else if constexpr (std::same_as<E, MultiOperatorView<GroundTag, ArithmeticOperatorKind>>)
+                    {
+                        for (const auto operand : part.operands())
+                            read(operand);
+                    }
+                },
+                expression);
+        };
+        if (metric.has_value())
+            read(task_context->view(*metric).fexpr());
+        auto initialized = std::vector<std::string>();
+        for (const auto& reward : rewards)
+            std::visit(
+                [&]<FactKind F>(FunctionView<F> function)
+                {
+                    if constexpr (std::same_as<F, AuxiliaryTag>)
+                        return;
+                    else
+                    {
+                        const auto tag = std::string(std::same_as<F, StaticTag> ? "static" : "fluent");
+                        if (valued || std::string_view(function.name()) != "reward" || function.arity() != 0
+                            || std::ranges::find(initialized, tag) != initialized.end())
+                            return;
+                        initialized.push_back(tag);
+                        auto fterm = checkout<FunctionTerm<GroundTag, F>>(builder);
+                        fterm->row =
+                            to_binding(function, std::array<urd::index<Object>, 0> {}, builder, *task_context, [](urd::index<Object> object) { return object; })
+                                .first.index();
+                        auto fterm_value = checkout<FunctionTermValue<GroundTag, F>>(builder);
+                        urd::store(fterm_value->fterm, task_context->insert(*fterm, builder).first);
+                        fterm_value->value = 0;
+                        if constexpr (std::same_as<F, StaticTag>)
+                            urd::append(task->static_fterm_values, task_context->insert(*fterm_value, builder).first);
+                        else
+                            urd::append(task->fluent_fterm_values, task_context->insert(*fterm_value, builder).first);
+                    }
+                },
+                reward);
+    }
+
     /* Structures section */
     translate_lifted(element.axioms(), builder, *task_context, task->axioms);
 
+    /* PDDL 3: its domain's preferences, then its constraints and goal preferences, and their state formulas' derived
+     * predicates and axioms (the domain's are its own) */
+    for (const auto constraint : domain.domain().constraints())
+        collect_preferences(constraint);
+    for (const auto action : domain.domain().actions())
+    {
+        for (const auto constraint : action.preferences())
+            collect_preferences(constraint);
+        for (const auto constraint : action.end_preferences())
+            collect_preferences(constraint);
+    }
+    m_generated_count = domain.domain().derived_predicates().size();
+    {
+        auto translated = std::vector<Constraint>();
+        if (const auto constraints = element.constraints())
+            translate_constraints(constraints.value(), builder, *task_context, translated);
+        if (element.goal().has_value())
+            translate_preferences(element.goal().value(), true, builder, *task_context, translated);
+        for (const auto& constraint : translated)
+            urd::build_member(task->constraints.emplace_back(), constraint, *task_context);
+    }
+    for (const auto preference : m_preferences)
+        urd::build_member(task->preferences.emplace_back(), preference, *task_context);
+    for (const auto predicate : m_generated_predicates)
+        insert_task_predicate(PredicateViewVariant(task_context->view(predicate)));
+    for (const auto axiom : m_generated_axioms)
+        urd::build_member(task->axioms.emplace_back(), axiom, *task_context);
+    m_generated_predicates.clear();
+    m_generated_axioms.clear();
+
+    /* PPDDL: its probabilistic initial effects' outcomes, and its goal reward */
+    for (const auto outcome : translate_initial_outcomes(element, builder, *task_context))
+        urd::build_member(task->initial_outcomes.emplace_back(), outcome, *task_context);
+    task->goal_reward = element.goal_reward();
+
     return PlanningTask<LiftedTag>(task_context->insert(*task, builder).first, std::move(fdr_context), task_context, std::move(domain), std::move(path));
 }
+}
+
+/**
+ * PDDL 3: formulas over the state trajectory and preferences.
+ */
+
+namespace tyr::formalism
+{
+
+void LokiToTyrTranslator::collect_variables(loki::formalism::TermView term,
+                                            Builder& builder,
+                                            Repository& context,
+                                            urd::Store<urd::set<urd::index<Variable>>>& out)
+{
+    if (const auto* variable = std::get_if<loki::formalism::VariableView>(&term))
+        out.insert(translate_common(*variable, builder, context));
+}
+
+void LokiToTyrTranslator::collect_variables(loki::formalism::FunctionExpressionView expression,
+                                            Builder& builder,
+                                            Repository& context,
+                                            urd::Store<urd::set<urd::index<Variable>>>& out)
+{
+    std::visit(
+        [&]<typename E>(const E& part)
+        {
+            if constexpr (std::is_same_v<E, loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::BinaryTag>>>)
+            {
+                collect_variables(part.left(), builder, context, out);
+                collect_variables(part.right(), builder, context, out);
+            }
+            else if constexpr (std::is_same_v<E, loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::MultiTag>>>)
+            {
+                for (const auto arg : part.args())
+                    collect_variables(arg, builder, context, out);
+            }
+            else if constexpr (std::is_same_v<E, loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::UnaryTag>>>)
+            {
+                collect_variables(part.expression(), builder, context, out);
+            }
+            else if constexpr (std::is_same_v<E, loki::formalism::FunctionTermView>)
+            {
+                for (const auto term : part.terms())
+                    collect_variables(term, builder, context, out);
+            }
+        },
+        expression);
+}
+
+void LokiToTyrTranslator::collect_variables(loki::formalism::ConditionView condition,
+                                            Builder& builder,
+                                            Repository& context,
+                                            urd::Store<urd::set<urd::index<Variable>>>& out)
+{
+    std::visit(
+        [&]<typename C>(const C& part)
+        {
+            if constexpr (std::is_same_v<C, lf::EntityView<lf::Condition<lf::AndTag>>> || std::is_same_v<C, lf::EntityView<lf::Condition<lf::OrTag>>>)
+            {
+                for (const auto nested : part.conditions())
+                    collect_variables(nested, builder, context, out);
+            }
+            else if constexpr (std::is_same_v<C, lf::EntityView<lf::Condition<lf::LiteralTag>>>)
+            {
+                for (const auto term : part.literal().atom().terms())
+                    collect_variables(term, builder, context, out);
+            }
+            else if constexpr (std::is_same_v<C, lf::EntityView<lf::Condition<lf::NumericConstraintTag>>>
+                               || std::is_same_v<C, lf::EntityView<lf::Condition<lf::ImplyTag>>>)
+            {
+                collect_variables(part.left(), builder, context, out);
+                collect_variables(part.right(), builder, context, out);
+            }
+            else if constexpr (std::is_same_v<C, lf::EntityView<lf::Condition<lf::TimedTag>>> || std::is_same_v<C, lf::EntityView<lf::Condition<lf::NotTag>>>
+                               || std::is_same_v<C, lf::EntityView<lf::Condition<lf::PreferenceTag>>>)
+            {
+                collect_variables(part.condition(), builder, context, out);
+            }
+            else if constexpr (std::is_same_v<C, lf::EntityView<lf::Condition<lf::ExistsTag>>>
+                               || std::is_same_v<C, lf::EntityView<lf::Condition<lf::ForallTag>>>)
+            {
+                // Its own variables are bound inside it.
+                auto inner = urd::Store<urd::set<urd::index<Variable>>> {};
+                collect_variables(part.condition(), builder, context, inner);
+                for (const auto parameter : part.parameters())
+                    inner.erase(translate_common(parameter, builder, context));
+                for (const auto variable : inner)
+                    out.insert(variable);
+            }
+        },
+        condition);
+}
+
+urd::index<Atom<LiftedTag, DerivedTag>>
+LokiToTyrTranslator::derived_atom(PredicateView<DerivedTag> predicate, const std::vector<std::size_t>& positions, Builder& builder, Repository& context) const
+{
+    auto parameters = checkout<Parameters>(builder);
+    urd::build_member(parameters->variables, m_param_map.variables, context);
+    auto atom = checkout<Atom<LiftedTag, DerivedTag>>(builder);
+    urd::store(atom->parameters, context.insert(*parameters, builder).first);
+    urd::store(atom->predicate, predicate);
+    for (const auto position : positions)
+        urd::build_member(atom->terms.emplace_back(), Term(ParameterIndex(position)), context);
+    return context.insert(*atom, builder).first.index();
+}
+
+urd::index<Atom<LiftedTag, DerivedTag>>
+LokiToTyrTranslator::state_atom(loki::formalism::ConditionView condition, bool negated, Builder& builder, Repository& context)
+{
+    // The variables it reads, in scope order.
+    auto read = urd::Store<urd::set<urd::index<Variable>>> {};
+    collect_variables(condition, builder, context, read);
+    auto used = urd::flat_vector<urd::index<Variable>>();
+    auto positions = std::vector<std::size_t>();
+    for (std::size_t position = 0; position < m_param_map.variables.size(); ++position)
+    {
+        if (read.contains(m_param_map.variables[position]))
+        {
+            used.push_back(m_param_map.variables[position]);
+            positions.push_back(position);
+        }
+    }
+
+    auto predicate = checkout<Predicate<DerivedTag>>(builder);
+    predicate->name = fmt::format("tyr-state-{}", m_generated_count++);
+    predicate->arity = used.size();
+    const auto predicate_view = context.insert(*predicate, builder).first;
+    m_generated_predicates.push_back(predicate_view.index());
+    const auto in_scope = derived_atom(predicate_view, positions, builder, context);
+
+    // Its axioms, over the variables it reads; translated outside any durative action's time point.
+    auto scope = std::exchange(m_param_map, ParameterIndexMapping());
+    auto time = std::exchange(m_time, std::nullopt);
+    auto duration_constraints = std::exchange(m_duration_constraints, {});
+    m_param_map.push_parameters(used);
+    auto own_positions = std::vector<std::size_t>(used.size());
+    std::iota(own_positions.begin(), own_positions.end(), std::size_t { 0 });
+    const auto head = derived_atom(predicate_view, own_positions, builder, context);
+    const auto add_axiom = [&](urd::index<ConjunctiveCondition<LiftedTag>> body)
+    {
+        auto axiom = checkout<Axiom<LiftedTag>>(builder);
+        urd::build_member(axiom->variables, used, context);
+        urd::build_member(axiom->body, body, context);
+        urd::build_member(axiom->head, head, context);
+        m_generated_axioms.push_back(context.insert(*axiom, builder).first.index());
+    };
+    if (!negated)
+    {
+        add_axiom(translate_lifted(condition, used, builder, context));
+    }
+    else
+    {
+        // The negation of a conjunction: an axiom per conjunct, negated.
+        std::function<void(loki::formalism::ConditionView)> negate = [&](loki::formalism::ConditionView part)
+        {
+            std::visit(
+                [&]<typename C>(const C& node)
+                {
+                    if constexpr (std::is_same_v<C, lf::EntityView<lf::Condition<lf::AndTag>>>)
+                    {
+                        for (const auto nested : node.conditions())
+                            negate(nested);
+                    }
+                    else if constexpr (std::is_same_v<C, lf::EntityView<lf::Condition<lf::LiteralTag>>>)
+                    {
+                        auto body = checkout<ConjunctiveCondition<LiftedTag>>(builder);
+                        urd::build_member(body->variables, used, context);
+                        std::visit(
+                            [&]<FactKind F>(LiteralView<LiftedTag, F> literal)
+                            {
+                                auto negation = checkout<Literal<LiftedTag, F>>(builder);
+                                urd::store(negation->atom, literal.atom());
+                                negation->polarity = !literal.polarity();
+                                const auto inserted = context.insert(*negation, builder).first;
+                                if constexpr (std::same_as<F, StaticTag>)
+                                    urd::append(body->static_literals, inserted);
+                                else if constexpr (std::same_as<F, FluentTag>)
+                                    urd::append(body->fluent_literals, inserted);
+                                else
+                                    urd::append(body->derived_literals, inserted);
+                            },
+                            translate_lifted(node.literal(), builder, context));
+                        add_axiom(context.insert(*body, builder).first.index());
+                    }
+                    else if constexpr (std::is_same_v<C, lf::EntityView<lf::Condition<lf::NumericConstraintTag>>>)
+                    {
+                        auto body = checkout<ConjunctiveCondition<LiftedTag>>(builder);
+                        urd::build_member(body->variables, used, context);
+                        auto binary = checkout<BinaryOperator<LiftedTag, BooleanOperatorKind>>(builder);
+                        switch (node.comparator())
+                        {
+                            case lf::BinaryComparator::Eq:
+                                binary->operation = BooleanOperatorKind::Ne;
+                                break;
+                            case lf::BinaryComparator::Ne:
+                                binary->operation = BooleanOperatorKind::Eq;
+                                break;
+                            case lf::BinaryComparator::Le:
+                                binary->operation = BooleanOperatorKind::Gt;
+                                break;
+                            case lf::BinaryComparator::Lt:
+                                binary->operation = BooleanOperatorKind::Ge;
+                                break;
+                            case lf::BinaryComparator::Ge:
+                                binary->operation = BooleanOperatorKind::Lt;
+                                break;
+                            case lf::BinaryComparator::Gt:
+                                binary->operation = BooleanOperatorKind::Le;
+                                break;
+                            default:
+                                throw std::logic_error("Unexpected comparator.");
+                        }
+                        urd::build_member(binary->left_operand, translate_lifted(node.left(), builder, context), context);
+                        urd::build_member(binary->right_operand, translate_lifted(node.right(), builder, context), context);
+                        urd::build_member(body->numeric_constraints.emplace_back(), context.insert(*binary, builder).first.index(), context);
+                        add_axiom(context.insert(*body, builder).first.index());
+                    }
+                    else
+                    {
+                        throw std::logic_error("A goal description of a constraint that is no conjunction of literals and numeric constraints.");
+                    }
+                },
+                part);
+        };
+        negate(condition);
+    }
+    m_param_map = std::move(scope);
+    m_time = time;
+    m_duration_constraints = std::move(duration_constraints);
+    return in_scope;
+}
+
+urd::index<Preference> LokiToTyrTranslator::translate_preference(std::string_view name, Builder& builder, Repository& context)
+{
+    auto preference = checkout<Preference>(builder);
+    preference->name = std::string(name);
+    const auto index = context.insert(*preference, builder).first.index();
+    if (std::ranges::find(m_preference_names, name) == m_preference_names.end())
+    {
+        m_preferences.push_back(index);
+        m_preference_names.emplace_back(name);
+    }
+    return index;
+}
+
+namespace
+{
+/* A record of a formula over the state trajectory, inserted: the formula. */
+
+template<MultiConstraintOperator O>
+Constraint make_multi(const std::vector<Constraint>& operands, Builder& builder, Repository& context)
+{
+    auto record = checkout<MultiConstraint<O>>(builder);
+    for (const auto& operand : operands)
+        urd::build_member(record->operands.emplace_back(), operand, context);
+    return Constraint(context.insert(*record, builder).first.index());
+}
+
+template<QuantifiedConstraintOperator O>
+Constraint make_quantified(const urd::flat_vector<urd::index<Variable>>& variables, const Constraint& operand, Builder& builder, Repository& context)
+{
+    auto record = checkout<QuantifiedConstraint<O>>(builder);
+    urd::build_member(record->variables, variables, context);
+    urd::build_member(record->operand, operand, context);
+    return Constraint(context.insert(*record, builder).first.index());
+}
+
+template<UnaryConstraintOperator O>
+Constraint make_unary(const Constraint& operand, Builder& builder, Repository& context)
+{
+    auto record = checkout<UnaryConstraint<O>>(builder);
+    urd::build_member(record->operand, operand, context);
+    return Constraint(context.insert(*record, builder).first.index());
+}
+
+template<BinaryConstraintOperator O>
+Constraint make_binary(const Constraint& left_operand, const Constraint& right_operand, Builder& builder, Repository& context)
+{
+    auto record = checkout<BinaryConstraint<O>>(builder);
+    urd::build_member(record->left_operand, left_operand, context);
+    urd::build_member(record->right_operand, right_operand, context);
+    return Constraint(context.insert(*record, builder).first.index());
+}
+
+template<BoundedConstraintOperator O>
+Constraint make_bounded(ygg::float_t bound, const Constraint& operand, Builder& builder, Repository& context)
+{
+    auto record = checkout<BoundedConstraint<O>>(builder);
+    record->bound = bound;
+    urd::build_member(record->operand, operand, context);
+    return Constraint(context.insert(*record, builder).first.index());
+}
+
+template<BoundedBinaryConstraintOperator O>
+Constraint make_bounded_binary(ygg::float_t bound, const Constraint& left_operand, const Constraint& right_operand, Builder& builder, Repository& context)
+{
+    auto record = checkout<BoundedBinaryConstraint<O>>(builder);
+    record->bound = bound;
+    urd::build_member(record->left_operand, left_operand, context);
+    urd::build_member(record->right_operand, right_operand, context);
+    return Constraint(context.insert(*record, builder).first.index());
+}
+
+template<IntervalConstraintOperator O>
+Constraint make_interval(ygg::float_t lower, ygg::float_t upper, const Constraint& operand, Builder& builder, Repository& context)
+{
+    auto record = checkout<IntervalConstraint<O>>(builder);
+    record->lower = lower;
+    record->upper = upper;
+    urd::build_member(record->operand, operand, context);
+    return Constraint(context.insert(*record, builder).first.index());
+}
+
+template<IntervalBinaryConstraintOperator O>
+Constraint make_interval_binary(ygg::float_t lower,
+                                ygg::float_t upper,
+                                const Constraint& left_operand,
+                                const Constraint& right_operand,
+                                Builder& builder,
+                                Repository& context)
+{
+    auto record = checkout<IntervalBinaryConstraint<O>>(builder);
+    record->lower = lower;
+    record->upper = upper;
+    urd::build_member(record->left_operand, left_operand, context);
+    urd::build_member(record->right_operand, right_operand, context);
+    return Constraint(context.insert(*record, builder).first.index());
+}
+
+Constraint make_state(urd::index<Atom<LiftedTag, DerivedTag>> atom, Builder& builder, Repository& context)
+{
+    auto record = checkout<StateConstraint>(builder);
+    urd::build_member(record->atom, atom, context);
+    return Constraint(context.insert(*record, builder).first.index());
+}
+
+Constraint make_preference(urd::index<Preference> preference, const Constraint& operand, Builder& builder, Repository& context)
+{
+    auto record = checkout<PreferenceConstraint>(builder);
+    urd::build_member(record->preference, preference, context);
+    urd::build_member(record->operand, operand, context);
+    return Constraint(context.insert(*record, builder).first.index());
+}
+
+/// Whether a modal operator keeps its formula as it is while its operand at `position` holds (always, release's
+/// second operand, ...): which value of a state formula there is the common one.
+bool rests_holding(loki::formalism::ConstraintOperator operation, std::size_t position)
+{
+    using enum loki::formalism::ConstraintOperator;
+    switch (operation)
+    {
+        case Always:
+        case HoldDuring:
+        case HoldAfter:
+        case Historically:
+        case WeakYesterday:
+        case Triggers:
+            return true;
+        case Until:
+            return position == 0;
+        case Release:
+            return position == 1;
+        default:
+            return false;
+    }
+}
+
+/// The interval of an operator that takes one (interval lower upper), [0, infinity] where it is untimed.
+std::pair<ygg::float_t, ygg::float_t> interval_of(const std::vector<ygg::float_t>& numbers)
+{
+    if (numbers.size() == 2)
+        return { numbers[0], numbers[1] };
+    return { 0, std::numeric_limits<ygg::float_t>::infinity() };
+}
+}
+
+Constraint LokiToTyrTranslator::translate_constraint(loki::formalism::ConstraintView element, bool rest, Builder& builder, Repository& context)
+{
+    return std::visit(
+        [&]<typename N>(const N& node) -> Constraint
+        {
+            if constexpr (std::is_same_v<N, lf::EntityView<lf::Constraint<lf::StateTag>>>)
+            {
+                // Where the common value of the state formula is true, its atom is its negation's (holding at the
+                // uncommon bindings), negated.
+                auto state = make_state(state_atom(node.condition(), rest, builder, context), builder, context);
+                if (rest)
+                    return make_unary<NotTag>(state, builder, context);
+                return state;
+            }
+            else if constexpr (std::is_same_v<N, lf::EntityView<lf::Constraint<lf::AndTag>>> || std::is_same_v<N, lf::EntityView<lf::Constraint<lf::OrTag>>>)
+            {
+                auto operands = std::vector<Constraint>();
+                for (const auto operand : node.constraints())
+                    operands.push_back(translate_constraint(operand, rest, builder, context));
+                if constexpr (std::is_same_v<N, lf::EntityView<lf::Constraint<lf::AndTag>>>)
+                    return make_multi<AndTag>(operands, builder, context);
+                else
+                    return make_multi<OrTag>(operands, builder, context);
+            }
+            else if constexpr (std::is_same_v<N, lf::EntityView<lf::Constraint<lf::NotTag>>>)
+            {
+                return make_unary<NotTag>(translate_constraint(node.constraint(), rest, builder, context), builder, context);
+            }
+            else if constexpr (std::is_same_v<N, lf::EntityView<lf::Constraint<lf::ForallTag>>>
+                               || std::is_same_v<N, lf::EntityView<lf::Constraint<lf::ExistsTag>>>)
+            {
+                auto variables = urd::flat_vector<urd::index<Variable>>();
+                translate_common(node.parameters(), builder, context, variables);
+                m_param_map.push_parameters(variables);
+                const auto operand = translate_constraint(node.constraint(), rest, builder, context);
+                m_param_map.pop_parameters(variables);
+                if constexpr (std::is_same_v<N, lf::EntityView<lf::Constraint<lf::ForallTag>>>)
+                    return make_quantified<ForallTag>(variables, operand, builder, context);
+                else
+                    return make_quantified<ExistsTag>(variables, operand, builder, context);
+            }
+            else if constexpr (std::is_same_v<N, lf::EntityView<lf::Constraint<lf::PreferenceTag>>>)
+            {
+                const auto preference = translate_preference(node.name().str(), builder, context);
+                return make_preference(preference, translate_constraint(node.constraint(), rest, builder, context), builder, context);
+            }
+            else
+            {
+                using enum loki::formalism::ConstraintOperator;
+                const auto operation = node.operation();
+                auto numbers = std::vector<ygg::float_t>();
+                for (const auto number : node.numbers())
+                    numbers.push_back(number);
+                auto operands = std::vector<Constraint>();
+                auto position = std::size_t { 0 };
+                for (const auto operand : node.constraints())
+                {
+                    operands.push_back(translate_constraint(operand, rests_holding(operation, position), builder, context));
+                    ++position;
+                }
+                const auto [lower, upper] = interval_of(numbers);
+                switch (operation)
+                {
+                    case AtEnd:
+                        return make_unary<AtEndTag>(operands.at(0), builder, context);
+                    case Always:
+                        return make_unary<AlwaysTag>(operands.at(0), builder, context);
+                    case Sometime:
+                        return make_unary<SometimeTag>(operands.at(0), builder, context);
+                    case AtMostOnce:
+                        return make_unary<AtMostOnceTag>(operands.at(0), builder, context);
+                    case Next:
+                        return make_unary<NextTag>(operands.at(0), builder, context);
+                    case WeakNext:
+                        return make_unary<WeakNextTag>(operands.at(0), builder, context);
+                    case Yesterday:
+                        return make_unary<YesterdayTag>(operands.at(0), builder, context);
+                    case WeakYesterday:
+                        return make_unary<WeakYesterdayTag>(operands.at(0), builder, context);
+                    case SometimeAfter:
+                        return make_binary<SometimeAfterTag>(operands.at(0), operands.at(1), builder, context);
+                    case SometimeBefore:
+                        return make_binary<SometimeBeforeTag>(operands.at(0), operands.at(1), builder, context);
+                    case Within:
+                        return make_bounded<WithinTag>(numbers.at(0), operands.at(0), builder, context);
+                    case HoldAfter:
+                        return make_bounded<HoldAfterTag>(numbers.at(0), operands.at(0), builder, context);
+                    case AlwaysWithin:
+                        return make_bounded_binary<AlwaysWithinTag>(numbers.at(0), operands.at(0), operands.at(1), builder, context);
+                    case HoldDuring:
+                        return make_interval<HoldDuringTag>(numbers.at(0), numbers.at(1), operands.at(0), builder, context);
+                    case Once:
+                        return make_interval<OnceTag>(lower, upper, operands.at(0), builder, context);
+                    case Historically:
+                        return make_interval<HistoricallyTag>(lower, upper, operands.at(0), builder, context);
+                    case Until:
+                        return make_interval_binary<UntilTag>(lower, upper, operands.at(0), operands.at(1), builder, context);
+                    case Release:
+                        return make_interval_binary<ReleaseTag>(lower, upper, operands.at(0), operands.at(1), builder, context);
+                    case Since:
+                        return make_interval_binary<SinceTag>(lower, upper, operands.at(0), operands.at(1), builder, context);
+                    case Triggers:
+                        return make_interval_binary<TriggersTag>(lower, upper, operands.at(0), operands.at(1), builder, context);
+                }
+                throw std::invalid_argument("invalid loki::formalism::ConstraintOperator");
+            }
+        },
+        element);
+}
+
+void LokiToTyrTranslator::translate_constraints(loki::formalism::ConstraintView element, Builder& builder, Repository& context, std::vector<Constraint>& out)
+{
+    if (const auto* conjunction = std::get_if<loki::formalism::EntityView<loki::formalism::Constraint<loki::formalism::AndTag>>>(&element))
+    {
+        for (const auto operand : conjunction->constraints())
+            translate_constraints(operand, builder, context, out);
+        return;
+    }
+    out.push_back(translate_constraint(element, false, builder, context));
+}
+
+void LokiToTyrTranslator::translate_preferences(loki::formalism::ConditionView element,
+                                                bool at_end,
+                                                Builder& builder,
+                                                Repository& context,
+                                                std::vector<Constraint>& out)
+{
+    std::visit(
+        [&]<typename C>(const C& node)
+        {
+            if constexpr (std::is_same_v<C, lf::EntityView<lf::Condition<lf::AndTag>>>)
+            {
+                for (const auto nested : node.conditions())
+                    translate_preferences(nested, at_end, builder, context, out);
+            }
+            else if constexpr (std::is_same_v<C, lf::EntityView<lf::Condition<lf::TimedTag>>>)
+            {
+                if (m_time.has_value() && node.time() == *m_time)
+                    translate_preferences(node.condition(), at_end, builder, context, out);
+            }
+            else if constexpr (std::is_same_v<C, lf::EntityView<lf::Condition<lf::PreferenceTag>>>)
+            {
+                auto operand = make_state(state_atom(node.condition(), false, builder, context), builder, context);
+                if (at_end)
+                    operand = make_unary<AtEndTag>(operand, builder, context);
+                out.push_back(make_preference(translate_preference(node.name().str(), builder, context), operand, builder, context));
+            }
+            else if constexpr (std::is_same_v<C, lf::EntityView<lf::Condition<lf::ForallTag>>>)
+            {
+                // A universal preference: a preference per binding of its variables.
+                auto variables = urd::flat_vector<urd::index<Variable>>();
+                translate_common(node.parameters(), builder, context, variables);
+                m_param_map.push_parameters(variables);
+                auto inner = std::vector<Constraint>();
+                translate_preferences(node.condition(), at_end, builder, context, inner);
+                m_param_map.pop_parameters(variables);
+                for (const auto& operand : inner)
+                    out.push_back(make_quantified<ForallTag>(variables, operand, builder, context));
+            }
+        },
+        element);
+}
+
+void LokiToTyrTranslator::collect_preferences(ConstraintView constraint)
+{
+    std::visit(
+        [&]<typename R>(const urd::index_view<R, Repository>& node)
+        {
+            if constexpr (std::same_as<R, PreferenceConstraint>)
+            {
+                const auto preference = node.preference();
+                const auto name = std::string(preference.name());
+                if (std::ranges::find(m_preference_names, name) == m_preference_names.end())
+                {
+                    m_preferences.push_back(preference.index());
+                    m_preference_names.push_back(name);
+                }
+                collect_preferences(node.operand());
+            }
+            else if constexpr (std::same_as<R, StateConstraint>) {}
+            else if constexpr (std::same_as<R, MultiConstraint<AndTag>> || std::same_as<R, MultiConstraint<OrTag>>)
+            {
+                for (const auto operand : node.operands())
+                    collect_preferences(operand);
+            }
+            else if constexpr (std::same_as<R, BinaryConstraint<SometimeAfterTag>> || std::same_as<R, BinaryConstraint<SometimeBeforeTag>>
+                               || std::same_as<R, BoundedBinaryConstraint<AlwaysWithinTag>> || std::same_as<R, IntervalBinaryConstraint<UntilTag>>
+                               || std::same_as<R, IntervalBinaryConstraint<ReleaseTag>> || std::same_as<R, IntervalBinaryConstraint<SinceTag>>
+                               || std::same_as<R, IntervalBinaryConstraint<TriggersTag>>)
+            {
+                collect_preferences(node.left_operand());
+                collect_preferences(node.right_operand());
+            }
+            else
+            {
+                collect_preferences(node.operand());
+            }
+        },
+        constraint);
+}
+
+}
+
+namespace tyr::formalism
+{
+
+std::vector<urd::index<InitialOutcome>>
+LokiToTyrTranslator::translate_initial_outcomes(const loki::formalism::TaskView& element, Builder& builder, Repository& context)
+{
+    // A number of the initial state: a constant expression over numbers and initial function values.
+    const auto initial_value = [&](lf::FunctionTermView fterm) -> ygg::float_t
+    {
+        for (const auto value : element.initial_function_values())
+        {
+            if (value.function() != fterm)
+                continue;
+            const auto expression = value.value();
+            if (const auto* number = std::get_if<lf::EntityView<lf::FunctionExpression<lf::NumberTag>>>(&expression))
+                return number->value();
+        }
+        return std::numeric_limits<ygg::float_t>::quiet_NaN();
+    };
+    std::function<ygg::float_t(lf::FunctionExpressionView)> evaluate_initially = [&](lf::FunctionExpressionView expression) -> ygg::float_t
+    {
+        return std::visit(
+            [&]<typename E>(const E& part) -> ygg::float_t
+            {
+                if constexpr (std::is_same_v<E, lf::EntityView<lf::FunctionExpression<lf::NumberTag>>>)
+                    return part.value();
+                else if constexpr (std::is_same_v<E, lf::FunctionTermView>)
+                    return initial_value(part);
+                else if constexpr (std::is_same_v<E, lf::EntityView<lf::FunctionExpression<lf::BinaryTag>>>)
+                {
+                    const auto left = evaluate_initially(part.left());
+                    const auto right = evaluate_initially(part.right());
+                    switch (part.operation())
+                    {
+                        case lf::BinaryArithmeticOperator::Add:
+                            return left + right;
+                        case lf::BinaryArithmeticOperator::Sub:
+                            return left - right;
+                        case lf::BinaryArithmeticOperator::Mul:
+                            return left * right;
+                        case lf::BinaryArithmeticOperator::Div:
+                            return left / right;
+                    }
+                    throw std::logic_error("Unexpected operator.");
+                }
+                else if constexpr (std::is_same_v<E, lf::EntityView<lf::FunctionExpression<lf::MultiTag>>>)
+                {
+                    auto result = part.operation() == lf::MultiArithmeticOperator::Mul ? ygg::float_t { 1 } : ygg::float_t { 0 };
+                    for (const auto arg : part.args())
+                        result = part.operation() == lf::MultiArithmeticOperator::Mul ? result * evaluate_initially(arg) : result + evaluate_initially(arg);
+                    return result;
+                }
+                else if constexpr (std::is_same_v<E, lf::EntityView<lf::FunctionExpression<lf::UnaryTag>>>)
+                    return -evaluate_initially(part.expression());
+                else
+                    throw std::invalid_argument("A probabilistic initial effect's value reads ?duration or is-violated.");
+            },
+            expression);
+    };
+
+    auto result = std::vector<urd::index<InitialOutcome>>();
+    auto choice = ygg::uint_t { 0 };
+    for (const auto effect : element.initial_effects())
+    {
+        auto mass = ygg::float_t { 0 };
+        const auto add_outcome = [&](ygg::float_t probability, std::optional<lf::EffectView> outcome_effect)
+        {
+            auto outcome = checkout<InitialOutcome>(builder);
+            outcome->choice = choice;
+            outcome->probability = probability;
+            std::function<void(lf::EffectView)> add = [&](lf::EffectView current)
+            {
+                std::visit(
+                    [&]<typename T>(const T& part)
+                    {
+                        if constexpr (std::is_same_v<T, lf::EntityView<lf::Effect<lf::AndTag>>>)
+                        {
+                            for (const auto nested : part.effects())
+                                add(nested);
+                        }
+                        else if constexpr (std::is_same_v<T, lf::EntityView<lf::Effect<lf::LiteralTag>>>)
+                        {
+                            std::visit(Overloaded { [&](LiteralView<GroundTag, FluentTag> literal) { urd::append(outcome->literals, literal); },
+                                                    [](auto) { throw std::invalid_argument("A probabilistic initial effect on a derived predicate."); } },
+                                       translate_grounded(part.literal(), builder, context));
+                        }
+                        else if constexpr (std::is_same_v<T, lf::EntityView<lf::Effect<lf::NumericTag>>>)
+                        {
+                            const auto current_value = initial_value(part.function());
+                            const auto operand = evaluate_initially(part.expression());
+                            auto value = operand;
+                            switch (part.operation())
+                            {
+                                case lf::NumericEffectOperator::Assign:
+                                    value = operand;
+                                    break;
+                                case lf::NumericEffectOperator::Increase:
+                                    value = current_value + operand;
+                                    break;
+                                case lf::NumericEffectOperator::Decrease:
+                                    value = current_value - operand;
+                                    break;
+                                case lf::NumericEffectOperator::ScaleUp:
+                                    value = current_value * operand;
+                                    break;
+                                case lf::NumericEffectOperator::ScaleDown:
+                                    value = current_value / operand;
+                                    break;
+                            }
+                            std::visit(Overloaded { [&](FunctionTermView<GroundTag, FluentTag> fterm)
+                                                    {
+                                                        auto fterm_value = checkout<FunctionTermValue<GroundTag, FluentTag>>(builder);
+                                                        urd::store(fterm_value->fterm, fterm);
+                                                        fterm_value->value = value;
+                                                        urd::append(outcome->fterm_values, context.insert(*fterm_value, builder).first);
+                                                    },
+                                                    [](auto)
+                                                    { throw std::invalid_argument("A probabilistic initial effect on a function no effect changes."); } },
+                                       translate_grounded(part.function(), builder, context));
+                        }
+                        else
+                        {
+                            throw std::logic_error("A probabilistic initial effect that is no conjunction of literals and numeric effects.");
+                        }
+                    },
+                    current);
+            };
+            if (outcome_effect.has_value())
+                add(*outcome_effect);
+            result.push_back(context.insert(*outcome, builder).first.index());
+        };
+        for (const auto alternative : effect.alternatives())
+        {
+            mass += alternative.probability();
+            add_outcome(alternative.probability(), alternative.effect());
+        }
+        // The rest of the mass: nothing happens.
+        if (mass < 1 - ygg::FloatTolerance<ygg::float_t>::abs_epsilon)
+            add_outcome(1 - mass, std::nullopt);
+        ++choice;
+    }
+    return result;
+}
+
 }

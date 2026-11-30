@@ -98,7 +98,9 @@ def backtrack_plan(
     # The trajectory contains at least the goal state.
     forward_state_trajectory = list(reversed(backward_state_trajectory))
 
-    start = NodeData(forward_state_trajectory[0], search_nodes[forward_state_trajectory[0]].g_value)
+    start = NodeData(
+        forward_state_trajectory[0], search_nodes[forward_state_trajectory[0]].g_value, 0.0, 0.0, metric_fixed=True
+    )
     current_node: AnyNode = start.view(state_repository)
     labeled_succ_nodes: list[LabeledNode] = []
 
@@ -195,7 +197,11 @@ def find_solution(task: Task, environment: Environment, heuristic: Heuristic) ->
 
             succ_search_node.status = SearchNodeStatus.OPEN
             step += 1
-            queue.put((state_h_value, succ_g_value, step, NodeData(succ_state_index, succ_g_value)))
+            accumulators = succ_node.accumulators()
+            succ_packed = NodeData(
+                succ_state_index, succ_g_value, accumulators.total_cost, accumulators.total_time, metric_fixed=True
+            )
+            queue.put((state_h_value, succ_g_value, step, succ_packed))
 
     return SearchResult(SearchStatus.EXHAUSTED)
 

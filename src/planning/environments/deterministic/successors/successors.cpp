@@ -78,7 +78,7 @@ LabeledNodeBuilder<Kind> StateRepository<Kind>::insert(SuccessorBuilder<Determin
 {
     auto& written = closed(successor, "StateRepository::insert");
     auto& state = *written.state;
-    const auto metric = evaluate_successor_metric(*this, state, written.auxiliary_value);
+    const auto metric = evaluate_successor_metric(*this, state, written.accumulators);
     if (state.index.is_none())
     {
         // Stored as its changes to its parent where the parent's storage is this one.
@@ -93,7 +93,12 @@ LabeledNodeBuilder<Kind> StateRepository<Kind>::insert(SuccessorBuilder<Determin
         urd::store(labeled.label, std::get<urd::index<Transition>>(written.label));
     else
         urd::store(labeled.label, insert(std::get<TransitionLabel<Kind>>(written.label)));
-    urd::builder_of(labeled.node, builders()) = NodeBuilder<Kind> { .index = {}, .state = std::move(written.state), .metric = metric };
+    urd::builder_of(labeled.node, builders()) = NodeBuilder<Kind> { .index = {},
+                                                                    .state = std::move(written.state),
+                                                                    .metric = metric.value,
+                                                                    .total_cost = written.accumulators.total_cost,
+                                                                    .total_time = written.accumulators.total_time,
+                                                                    .metric_fixed = metric.fixed };
     return labeled;
 }
 
@@ -113,6 +118,9 @@ void keep_label(const SuccessorBuilder<DeterministicTag, Kind>& successor, Label
     auto& label = urd::builder_of(labeled.label, repository.builders());
     label.kind = transition.kind;
     label.open = transition.open;
+    label.branch.clear();
+    for (const auto side : transition.branch)
+        label.branch.push_back(side);
     label.binding.reset();
     if (!transition.binding.has_value())
         return;
@@ -137,10 +145,15 @@ LabeledNodeBuilder<Kind> SuccessorBuilder<DeterministicTag, Kind>::labeled_node(
 {
     auto& written = unconsumed(*this);
     const auto& repository = written.repository();
-    const auto metric = evaluate_successor_metric(repository, *written.state, written.auxiliary_value);
+    const auto metric = evaluate_successor_metric(repository, *written.state, written.accumulators);
     auto labeled = LabeledNodeBuilder<Kind> {};
     keep_label(written, labeled, repository);
-    urd::builder_of(labeled.node, repository.builders()) = NodeBuilder<Kind> { .index = {}, .state = std::move(written.state), .metric = metric };
+    urd::builder_of(labeled.node, repository.builders()) = NodeBuilder<Kind> { .index = {},
+                                                                               .state = std::move(written.state),
+                                                                               .metric = metric.value,
+                                                                               .total_cost = written.accumulators.total_cost,
+                                                                               .total_time = written.accumulators.total_time,
+                                                                               .metric_fixed = metric.fixed };
     return labeled;
 }
 

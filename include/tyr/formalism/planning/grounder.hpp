@@ -27,6 +27,7 @@
 #include "tyr/formalism/repository.hpp"
 
 #include <cstddef>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <urd/elements/children.hpp>
@@ -318,7 +319,8 @@ void ground_choices(LiftedChoices lifted_choices,
 
 /// Grounds the temporal part of the action binding in the context's binding: its duration, its over-all and end
 /// conditions with `ground_condition`, its end effects for each completed binding `for_each_effect_binding` puts into the
-/// context's binding with `ground_effect`, and its end choices (ground_choices). None if a condition is pruned (the action
+/// context's binding with `ground_effect`, its end choices (ground_choices), and its timed effects with their start and
+/// over-all parts. None if a condition is pruned (the action
 /// can never end).
 template<typename ForEachEffectBinding, typename GroundCondition, typename GroundEffect>
 std::optional<TemporalPartView<GroundTag>> ground_temporal_part(TemporalPartView<LiftedTag> element,
@@ -356,6 +358,22 @@ std::optional<TemporalPartView<GroundTag>> ground_temporal_part(TemporalPartView
                                         urd::append(part->end_effects, *ground_effect_or_nullopt);
                                 });
     ground_choices(element.end_choices(), context, for_each_effect_binding, ground_condition, ground_effect, part->end_choices);
+    // Each timed effect with its start and over-all parts, per completed binding: the three together, none where one is
+    // pruned.
+    const auto timed_effects = element.timed_effects();
+    for (std::ptrdiff_t i = 0; i < std::ssize(timed_effects); ++i)
+        for_each_effect_binding(timed_effects[i],
+                                [&]
+                                {
+                                    const auto start = ground_condition(element.timed_effect_start_conditions()[i]);
+                                    const auto over_all_part = ground_condition(element.timed_effect_over_all_conditions()[i]);
+                                    const auto effect = ground_effect(timed_effects[i]);
+                                    if (!start || !over_all_part || !effect)
+                                        return;
+                                    urd::append(part->timed_effects, *effect);
+                                    urd::append(part->timed_effect_start_conditions, *start);
+                                    urd::append(part->timed_effect_over_all_conditions, *over_all_part);
+                                });
     return context.destination().insert(*part, context.builder()).first;
 }
 

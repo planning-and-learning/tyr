@@ -65,6 +65,15 @@ public:
     /// The duration, over-all and end parts of a durative action; none for an instantaneous one.
     auto temporal_part() const noexcept { return self().template member<&urd::record_of<V>::temporal_part>(); }
 
+    /// Its precondition preferences counted at its application (a durative action's start), and at its end.
+    auto preferences() const noexcept
+        requires std::same_as<T, ::tyr::LiftedTag>
+    { return self().template member<&urd::record_of<V>::preferences>(); }
+
+    auto end_preferences() const noexcept
+        requires std::same_as<T, ::tyr::LiftedTag>
+    { return self().template member<&urd::record_of<V>::end_preferences>(); }
+
     auto arity() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
     { return variables().size(); }

@@ -38,6 +38,16 @@ struct builder<::tyr::planning::NumericStorage<Kind>, C>
                    std::numeric_limits<ygg::float_t>::quiet_NaN());
     }
 
+    /// Removes the value of `term`: it has none (a value that depends on a duration not fixed yet is its state's temporal
+    /// part's).
+    void unset(urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> term)
+    {
+        ::tyr::set(static_cast<ygg::uint_t>(term.value),
+                   std::numeric_limits<ygg::float_t>::quiet_NaN(),
+                   values,
+                   std::numeric_limits<ygg::float_t>::quiet_NaN());
+    }
+
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"values", &builder::values>> {}; }
 
     static constexpr auto functions() noexcept { return urd::Functions<urd::function<"set", &builder::set, urd::arg<"index">, urd::arg<"value">>> {}; }

@@ -31,10 +31,10 @@ struct ActionBindingResult
 };
 
 /// What applicability reads of a node's state: the storages of `state`, the node's state unpacked (node.state().unpack(),
-/// kept by the caller: the context borrows it), the node's metric its auxiliary value.
+/// kept by the caller: the context borrows it), and the node's accumulators.
 template<TaskKind Kind>
 StateContext<Kind> state_context_of(const NodeBuilderView<Kind>& node, const std::type_identity_t<StateBuilderView<Kind>>& state)
-{ return StateContext<Kind>(*node.context().task(), state, node.metric()); }
+{ return StateContext<Kind>(*node.context().task(), state, node.accumulators()); }
 
 /// Not of an unpacked state that goes with the call.
 template<TaskKind Kind>

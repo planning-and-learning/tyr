@@ -18,6 +18,7 @@
 #include <fmt/ranges.h>
 #include <ranges>
 #include <sstream>
+#include <string>
 #include <urd/format.hpp>
 #include <yggdrasil/core/chrono.hpp>
 #include <yggdrasil/io/iostream.hpp>
@@ -208,9 +209,11 @@ template<tyr::TaskKind Kind>
 fmt::format_context::iterator fmt::formatter<tyr::planning::TransitionLabel<Kind>>::format(const tyr::planning::TransitionLabel<Kind>& value,
                                                                                            fmt::format_context& ctx) const
 {
+    // Its case only where a condition it decides holds.
+    const auto branch = value.branch.empty() ? std::string() : fmt::format(" [case {}]", fmt::join(value.branch, " "));
     if (!value.binding.has_value())
-        return fmt::format_to(ctx.out(), "{}", tyr::planning::to_string(value.kind));
-    return fmt::format_to(ctx.out(), "{} {}", tyr::planning::to_string(value.kind), *value.binding);
+        return fmt::format_to(ctx.out(), "{}{}", tyr::planning::to_string(value.kind), branch);
+    return fmt::format_to(ctx.out(), "{} {}{}", tyr::planning::to_string(value.kind), *value.binding, branch);
 }
 
 template struct fmt::formatter<tyr::planning::TransitionLabel<::tyr::GroundTag>>;

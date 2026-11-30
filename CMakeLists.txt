@@ -218,6 +218,12 @@ if(TBB_FOUND)
     message(STATUS "Found TBB: ${TBB_DIR} (found version ${TBB_VERSION})")
 endif()
 
+# Z3 (MIT): the solver that checks the constraints over durations a state's values and conditions give.
+find_package(Z3 CONFIG REQUIRED PATHS ${CMAKE_PREFIX_PATH} NO_DEFAULT_PATH)
+if(Z3_FOUND)
+    message(STATUS "Found Z3: ${Z3_DIR} (found version ${Z3_VERSION_STRING})")
+endif()
+
 find_package(
     loki ${TYR_LOKI_REQUIRED_VERSION}
     CONFIG REQUIRED COMPONENTS parsers

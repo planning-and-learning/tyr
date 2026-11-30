@@ -1,0 +1,25 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
+#ifndef TYR_PLANNING_STATES_STORAGES_MONITOR_STORAGE_VIEW_HPP_
+#define TYR_PLANNING_STATES_STORAGES_MONITOR_STORAGE_VIEW_HPP_
+
+#include "tyr/declarations.hpp"
+#include "tyr/planning/declarations.hpp"
+#include "tyr/planning/states/storages/monitor_storage_builder.hpp"
+
+#include <urd/elements/view.hpp>
+
+/// A state's monitors (a view of its builder): its monitors' entries and its precondition preferences' violations
+/// (monitor_parts.hpp).
+template<::tyr::TaskKind Kind, typename V>
+struct urd::view_mixin<::tyr::planning::MonitorStorage<Kind>, V>
+{
+private:
+    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+
+public:
+    [[nodiscard]] decltype(auto) parts() const noexcept { return self().template member<&urd::record_of<V>::parts>(); }
+};
+
+#endif

@@ -45,6 +45,8 @@ struct PlanReconstructionPolicy;
 template<TaskKind Kind>
 class Task;
 
+class MonitorProgram;
+
 /// The tags of a state's storages, values its record holds (state_data.hpp): its fluent facts, its derived atoms and its
 /// numeric values. A storage's record holds it packed, its builder unpacked (state_storage.hpp).
 template<TaskKind Kind>
@@ -76,6 +78,16 @@ template<TaskKind Kind>
 struct TemporalStorage
 {
     static constexpr std::string_view name = "TemporalStorage";
+    /// A state's storage: stored in a pool of its state repository (StateStorageKind).
+    static constexpr bool state_storage = true;
+};
+
+/// A state's monitors: the formulas over the state trajectory its plan has left to meet, and its precondition
+/// preferences' violations (PDDL 3; empty otherwise).
+template<TaskKind Kind>
+struct MonitorStorage
+{
+    static constexpr std::string_view name = "MonitorStorage";
     /// A state's storage: stored in a pool of its state repository (StateStorageKind).
     static constexpr bool state_storage = true;
 };
@@ -113,13 +125,15 @@ struct State
 };
 
 /// What a transition (a happening) does: apply an instantaneous action, start a durative action, end an open one, or
-/// apply the next timed initial literals.
+/// apply the next timed initial literals; or (INITIAL) draw the initial state of a task whose initial state is uncertain
+/// (PPDDL's probabilistic initial effects: Environment::initial_successor).
 enum class TransitionKind : std::uint8_t
 {
     APPLY,
     START,
     END,
     TIMED_LITERAL,
+    INITIAL,
 };
 
 constexpr std::string_view to_string(TransitionKind kind)
@@ -132,6 +146,8 @@ constexpr std::string_view to_string(TransitionKind kind)
             return "start";
         case TransitionKind::END:
             return "end";
+        case TransitionKind::INITIAL:
+            return "initial";
         case TransitionKind::TIMED_LITERAL:
             return "timed literal";
     }
@@ -193,6 +209,11 @@ struct TaskFeatures
     bool oneof = false;
     bool probabilistic = false;
     bool temporal = false;
+    /// Whether an expression of its durative actions reads ?duration: then values may depend on durations not fixed yet.
+    bool durations = false;
+    /// Whether it has formulas over the state trajectory or precondition preferences (PDDL 3): its states' monitors are
+    /// stepped, and a successor whose hard formulas can no longer hold is a dead end (SuccessorGenerator::applicable).
+    bool constraints = false;
 };
 
 /// Whether environment E gives a task of these features its exact successors: the deterministic one where a transition
@@ -287,6 +308,8 @@ template<TaskKind Kind>
 using NumericStorageBuilderView = urd::borrowed_view<NumericStorage<Kind>, StateRepository<Kind>, urd::builder<NumericStorage<Kind>, StateRepository<Kind>>>;
 template<TaskKind Kind>
 using TemporalStorageBuilderView = urd::borrowed_view<TemporalStorage<Kind>, StateRepository<Kind>, urd::builder<TemporalStorage<Kind>, StateRepository<Kind>>>;
+template<TaskKind Kind>
+using MonitorStorageBuilderView = urd::borrowed_view<MonitorStorage<Kind>, StateRepository<Kind>, urd::builder<MonitorStorage<Kind>, StateRepository<Kind>>>;
 /// The successor of a transition in environment E as the environment writes it, its states neither closed under the
 /// axioms nor registered, carrying its state repository: where nature acts its record's builder (its outcomes, or in the
 /// general environment its distributions of them, built) and its repository
