@@ -54,8 +54,6 @@ struct NumberAlgebra
     Value number(ygg::float_t value) const { return value; }
 
     Value duration(DurationPosition position) const { return duration_value(position); }
-
-    Value operation(formalism::ArithmeticOperatorKind operation, Value left, Value right) const { return formalism::apply(operation, left, right); }
 };
 
 }

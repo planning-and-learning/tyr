@@ -58,26 +58,6 @@ struct Z3Solver::Impl
         return constants[position];
     }
 
-    /// An arithmetic operation on two expressions. A division asserts its divisor nonzero into `sink` (PDDL: a division
-    /// by zero is undefined, so no schedule divides by zero).
-    template<typename Sink>
-    z3::expr operation(Sink& sink, formalism::ArithmeticOperatorKind operation, const z3::expr& left, const z3::expr& right)
-    {
-        switch (operation)
-        {
-            case formalism::ArithmeticOperatorKind::Add:
-                return left + right;
-            case formalism::ArithmeticOperatorKind::Sub:
-                return left - right;
-            case formalism::ArithmeticOperatorKind::Mul:
-                return left * right;
-            case formalism::ArithmeticOperatorKind::Div:
-                sink.add(right != context.real_val(0));
-                return left / right;
-        }
-        throw std::logic_error("Z3Solver: unknown arithmetic operation.");
-    }
-
     /// 2^k as Z3's exact rational: a product of 64-bit numerals (2^62 each, then the rest), folded into one.
     z3::expr power_of_two(int k)
     {
@@ -190,7 +170,12 @@ struct Z3Solver::Impl
                     else if constexpr (std::same_as<Node, SymbolicDuration>)
                         return terms.durations[part.position.value];
                     else
-                        return operation(sink, part.operation, nodes[part.left.value], nodes[part.right.value]);
+                    {
+                        // PDDL leaves a division by zero undefined: no schedule divides by zero.
+                        if (part.operation == formalism::ArithmeticOperatorKind::Div)
+                            sink.add(nodes[part.right.value] != context.real_val(0));
+                        return formalism::apply(part.operation, nodes[part.left.value], nodes[part.right.value]);
+                    }
                 },
                 static_cast<const SymbolicNode&>(node)));
         for (const auto& constraint : program.constraints)

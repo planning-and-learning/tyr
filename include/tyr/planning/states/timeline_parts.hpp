@@ -223,17 +223,17 @@ using SymbolicNode = std::variant<SymbolicNumber, SymbolicDuration, SymbolicOper
 /// A pool of expression nodes as a builder holds it (a timeline builder's nodes, and scratch pools of them).
 using SymbolicNodes = urd::built_t<urd::flat_vector<FlatSymbolicNode>, StateSymbolRepository>;
 
-/// What an algebra over expressions of durations computes (fold): its value of a number, of a duration variable, and of
-/// an operation from its operands' values.
+/// What an algebra over expressions of durations gives (fold): its value of a number and of a duration variable; an
+/// operation computes on its operands' values as their type's operators do (formalism::apply).
 template<typename A>
-concept SymbolicAlgebra = requires(const A& algebra, ygg::float_t value, DurationPosition position, formalism::ArithmeticOperatorKind operation) {
+concept SymbolicAlgebra = requires(const A& algebra, ygg::float_t value, DurationPosition position) {
     typename A::Value;
     { algebra.number(value) } -> std::same_as<typename A::Value>;
     { algebra.duration(position) } -> std::same_as<typename A::Value>;
-    { algebra.operation(operation, std::declval<const typename A::Value&>(), std::declval<const typename A::Value&>()) } -> std::same_as<typename A::Value>;
 };
 
-/// The value `algebra` gives the expression at `node` of `nodes`: its operands' values first, then its own.
+/// The value `algebra` gives the expression at `node` of `nodes`: its operands' values first, then the operation on
+/// them (formalism::apply).
 template<SymbolicAlgebra Algebra, typename Nodes>
 typename Algebra::Value fold(const Nodes& nodes, SymbolicNodePosition node, const Algebra& algebra)
 {
@@ -245,7 +245,7 @@ typename Algebra::Value fold(const Nodes& nodes, SymbolicNodePosition node, cons
             else if constexpr (std::same_as<Node, SymbolicDuration>)
                 return algebra.duration(part.position);
             else
-                return algebra.operation(part.operation, fold(nodes, part.left, algebra), fold(nodes, part.right, algebra));
+                return formalism::apply(part.operation, fold(nodes, part.left, algebra), fold(nodes, part.right, algebra));
         },
         static_cast<const SymbolicNode&>(nodes[node.value]));
 }

@@ -27,53 +27,58 @@ namespace tyr::planning
 
 namespace
 {
-/// An expression a·d + b in at most one duration d not fixed yet (none read: `variable` none, a 0).
+/// An expression a·d + b in at most one duration d not fixed yet (none read: `variable` none, a 0), or not one (`linear`
+/// false: it reads two durations, multiplies two that read one, or divides by one or by zero, which the solver rules
+/// out). Its operators compute the form of an operation on two.
 struct Linear
 {
     std::optional<DurationPosition> variable;
     ygg::float_t a = 0;
     ygg::float_t b = 0;
+    bool linear = true;
 
     static Linear constant(ygg::float_t value) { return Linear { std::nullopt, 0, value }; }
 
     static Linear of(DurationPosition variable) { return Linear { variable, 1, 0 }; }
 
+    static Linear nonlinear() { return Linear { std::nullopt, 0, 0, false }; }
+
     [[nodiscard]] bool is_constant() const noexcept { return !variable.has_value(); }
+
+    friend Linear operator+(const Linear& left, const Linear& right) { return sum(left, right, 1); }
+
+    friend Linear operator-(const Linear& left, const Linear& right) { return sum(left, right, -1); }
+
+    friend Linear operator*(const Linear& left, const Linear& right)
+    {
+        if (!left.linear || !right.linear || (!left.is_constant() && !right.is_constant()))
+            return nonlinear();
+        if (left.is_constant())
+            return Linear { right.variable, left.b * right.a, left.b * right.b };
+        return Linear { left.variable, left.a * right.b, left.b * right.b };
+    }
+
+    friend Linear operator/(const Linear& left, const Linear& right)
+    {
+        if (!left.linear || !right.linear || !right.is_constant() || right.b == 0)
+            return nonlinear();
+        return Linear { left.variable, left.a / right.b, left.b / right.b };
+    }
+
+private:
+    /// left + sign * right.
+    static Linear sum(const Linear& left, const Linear& right, ygg::float_t sign)
+    {
+        if (!left.linear || !right.linear || (!left.is_constant() && !right.is_constant() && *left.variable != *right.variable))
+            return nonlinear();
+        return Linear { left.is_constant() ? right.variable : left.variable, left.a + (sign * right.a), left.b + (sign * right.b) };
+    }
 };
 
-/// The sum of two linear forms (their difference where `sign` is -1): linear where they read the same duration or one
-/// reads none, none where they read two.
-std::optional<Linear> sum(const Linear& left, const Linear& right, ygg::float_t sign)
-{
-    if (!left.is_constant() && !right.is_constant() && *left.variable != *right.variable)
-        return std::nullopt;
-    return Linear { left.is_constant() ? right.variable : left.variable, left.a + (sign * right.a), left.b + (sign * right.b) };
-}
-
-/// The product of two linear forms: linear where one of them is a number, none (nonlinear) otherwise.
-std::optional<Linear> product(const Linear& left, const Linear& right)
-{
-    if (left.is_constant())
-        return Linear { right.variable, left.b * right.a, left.b * right.b };
-    if (right.is_constant())
-        return Linear { left.variable, left.a * right.b, left.b * right.b };
-    return std::nullopt;
-}
-
-/// The quotient of two linear forms: linear where the divisor is a nonzero number; none otherwise (nonlinear, or a
-/// division by zero, which the solver rules out).
-std::optional<Linear> quotient(const Linear& left, const Linear& right)
-{
-    if (!right.is_constant() || right.b == 0)
-        return std::nullopt;
-    return Linear { left.variable, left.a / right.b, left.b / right.b };
-}
-
-/// The linear form of an expression in at most one duration not fixed yet (a fixed one is its number); none where it is
-/// nonlinear in one or reads several.
+/// The linear form of an expression in the durations not fixed yet (a fixed one is its number).
 struct LinearAlgebra
 {
-    using Value = std::optional<Linear>;
+    using Value = Linear;
 
     const TimelineBuilder* parts;
 
@@ -86,28 +91,10 @@ struct LinearAlgebra
             return Linear::constant(*value);
         return Linear::of(position);
     }
-
-    Value operation(formalism::ArithmeticOperatorKind operation, const Value& left, const Value& right) const
-    {
-        if (!left.has_value() || !right.has_value())
-            return std::nullopt;
-        switch (operation)
-        {
-            case formalism::ArithmeticOperatorKind::Add:
-                return sum(*left, *right, 1);
-            case formalism::ArithmeticOperatorKind::Sub:
-                return sum(*left, *right, -1);
-            case formalism::ArithmeticOperatorKind::Mul:
-                return product(*left, *right);
-            case formalism::ArithmeticOperatorKind::Div:
-                return quotient(*left, *right);
-        }
-        return std::nullopt;
-    }
 };
 
 /// The linear form of the node `node` of `parts` (LinearAlgebra).
-std::optional<Linear> linear_of(const TimelineBuilder& parts, SymbolicNodePosition node) { return fold(parts.nodes, node, LinearAlgebra { &parts }); }
+Linear linear_of(const TimelineBuilder& parts, SymbolicNodePosition node) { return fold(parts.nodes, node, LinearAlgebra { &parts }); }
 
 /// Bounds the duration `variable` by `comparator value` (formalism::bounds_of; not !=): its open action's bounds while it runs,
 /// the network between its start and end once it ended. False if inconsistent.
@@ -138,16 +125,14 @@ bool fold_symbolic_constraints(TimelineBuilder& parts)
     for (std::size_t i = 0; i < parts.constraints.size(); ++i)
     {
         const auto constraint = parts.constraints[i];
-        const auto left = linear_of(parts, constraint.left);
-        const auto right = linear_of(parts, constraint.right);
+        // left - right comparator 0: a * d + b comparator 0.
+        const auto difference = linear_of(parts, constraint.left) - linear_of(parts, constraint.right);
+        const auto a = difference.a;
+        const auto b = difference.b;
         auto keep = true;
-        if (left.has_value() && right.has_value() && (!left->variable || !right->variable || *left->variable == *right->variable))
+        if (difference.linear)
         {
-            // left - right comparator 0: a * d + b comparator 0.
-            const auto variable = left->variable.has_value() ? left->variable : right->variable;
-            const auto a = left->a - right->a;
-            const auto b = left->b - right->b;
-            if (!variable.has_value() || a == 0)
+            if (difference.is_constant() || a == 0)
             {
                 if (!formalism::apply(constraint.comparator, b, ygg::float_t { 0 }))
                     return false;
@@ -156,7 +141,7 @@ bool fold_symbolic_constraints(TimelineBuilder& parts)
             else if (constraint.comparator != formalism::BooleanOperatorKind::Ne)
             {
                 const auto comparator = a < 0 ? formalism::flipped(constraint.comparator) : constraint.comparator;
-                if (!bound_duration(parts, *variable, comparator, -b / a))
+                if (!bound_duration(parts, *difference.variable, comparator, -b / a))
                     return false;
                 keep = false;
             }

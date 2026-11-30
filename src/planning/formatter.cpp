@@ -15,6 +15,7 @@
 #include "tyr/planning/tasks/lifted/task.hpp"
 
 #include <array>
+#include <string_view>
 #include <cstddef>
 #include <fmt/format.h>
 #include <fmt/ostream.h>
@@ -93,27 +94,38 @@ fmt::format_context::iterator fmt::formatter<tyr::planning::Task<::tyr::GroundTa
 
 namespace
 {
-/// An expression's text as PDDL writes it (fold of its nodes): a number as itself, ?d<k> the duration at position k,
-/// (op left right) an operation.
+/// An expression's text as PDDL writes it: an operation (its operators) as (op left right).
 struct ExpressionText
 {
-    using Value = std::string;
+    std::string text;
 
-    Value number(ygg::float_t value) const { return fmt::format("{}", value); }
+    friend ExpressionText operator+(const ExpressionText& left, const ExpressionText& right) { return written("+", left, right); }
 
-    Value duration(tyr::planning::DurationPosition position) const { return fmt::format("?d{}", position.value); }
+    friend ExpressionText operator-(const ExpressionText& left, const ExpressionText& right) { return written("-", left, right); }
 
-    Value operation(tyr::formalism::ArithmeticOperatorKind operation, const Value& left, const Value& right) const
-    {
-        constexpr auto symbols = std::array { "+", "-", "*", "/" };
-        return fmt::format("({} {} {})", symbols.at(static_cast<std::size_t>(operation)), left, right);
-    }
+    friend ExpressionText operator*(const ExpressionText& left, const ExpressionText& right) { return written("*", left, right); }
+
+    friend ExpressionText operator/(const ExpressionText& left, const ExpressionText& right) { return written("/", left, right); }
+
+private:
+    static ExpressionText written(std::string_view symbol, const ExpressionText& left, const ExpressionText& right)
+    { return ExpressionText { fmt::format("({} {} {})", symbol, left.text, right.text) }; }
+};
+
+/// The text of an expression's leaves (fold of its nodes): a number as itself, ?d<k> the duration at position k.
+struct ExpressionTextAlgebra
+{
+    using Value = ExpressionText;
+
+    Value number(ygg::float_t value) const { return Value { fmt::format("{}", value) }; }
+
+    Value duration(tyr::planning::DurationPosition position) const { return Value { fmt::format("?d{}", position.value) }; }
 };
 }
 
 fmt::format_context::iterator fmt::formatter<tyr::planning::SymbolicExpression>::format(const tyr::planning::SymbolicExpression& value,
                                                                                         fmt::format_context& ctx) const
-{ return fmt::format_to(ctx.out(), "{}", tyr::planning::fold(value.nodes, value.root, ExpressionText {})); }
+{ return fmt::format_to(ctx.out(), "{}", tyr::planning::fold(value.nodes, value.root, ExpressionTextAlgebra {}).text); }
 
 fmt::format_context::iterator fmt::formatter<tyr::planning::Statistics>::format(const tyr::planning::Statistics& value, fmt::format_context& ctx) const
 {
