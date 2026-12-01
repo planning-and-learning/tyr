@@ -38,6 +38,8 @@
 #include "tyr/planning/nodes/node_builder.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_data.hpp"
+#include "tyr/planning/successors/schedule_recorder.hpp"
+#include "tyr/planning/successors/symbolic_scope.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/storages/policies/config.hpp"
 #include "tyr/planning/states/storages/policies/policy.hpp"
@@ -139,6 +141,7 @@ struct StateRepository<Kind>::Impl
             atom_repository(storage->context),
             numeric_repository(storage->context),
             builders(),
+            buffers(),
             formalism_builder()
         {
         }
@@ -150,6 +153,8 @@ struct StateRepository<Kind>::Impl
         /// The builders of states, successors, plans and their parts (StateRepositoryBuilderTypes), and the scratch records
         /// they are interned through.
         StateRepositoryBuilderStorage<Kind> builders;
+        /// Its symbolic scopes and schedule recorders outside a successor generator.
+        StateRepositoryBuffers buffers;
         /// The scratch through which a borrowed action binding is interned into the task's repository (insert of a
         /// transition).
         formalism::Builder formalism_builder;
@@ -228,6 +233,10 @@ StateRepositoryPtr<Kind> StateRepository<Kind>::make_worker() const
 template<TaskKind Kind>
 StateRepositoryBuilderStorage<Kind>& StateRepository<Kind>::builders() const
 { return m_impl->evaluator.builders; }
+
+template<TaskKind Kind>
+StateRepositoryBuffers& StateRepository<Kind>::buffers() const
+{ return m_impl->evaluator.buffers; }
 
 template<TaskKind Kind>
 formalism::Builder& StateRepository<Kind>::formalism_builder()
@@ -450,8 +459,8 @@ using LiftedStateRepository = StateRepository<LiftedTag>;
 
 }
 
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 18)
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 18)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 15)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 15)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 0, 12)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 2, 1)

@@ -153,29 +153,17 @@ struct Monitors
 };
 
 /// How a transition evaluates expressions that may read ?duration and values that depend on durations not fixed yet:
-/// what the happening adds to its parent's timeline (expression nodes, values written, constraints committed). A record
-/// of its state symbol repository that is never interned: its builders are checked out of a state repository's builder
-/// storage, or held by a worker (symbolic_scope_builder.hpp).
-struct SymbolicScope
-{
-    static constexpr std::string_view name = "SymbolicScope";
-};
+/// what the happening adds to its parent's timeline (expression nodes, values written, constraints committed). A worker
+/// holds one, or draws one from its state repository's buffers (symbolic_scope.hpp).
+struct SymbolicScope;
 
 /// The case a transition is applied in: the side each condition over a value that depends on a duration not fixed yet
-/// takes, and the conditions it decided (equal ones take the same side). A record of its state symbol repository that is
-/// never interned, as a symbolic scope (symbolic_cases_builder.hpp).
-struct SymbolicCases
-{
-    static constexpr std::string_view name = "SymbolicCases";
-};
+/// takes, and the conditions it decided (equal ones take the same side) (symbolic_cases.hpp).
+struct SymbolicCases;
 
 /// What the happenings of a temporal plan require of their times, recorded while it is replayed, as one timeline over all
-/// of them: the origin 0, then each happening after the plan's start in turn. A record of its state symbol repository
-/// that is never interned, as a symbolic scope (schedule_recorder_builder.hpp).
-struct ScheduleRecorder
-{
-    static constexpr std::string_view name = "ScheduleRecorder";
-};
+/// of them: the origin 0, then each happening after the plan's start in turn (schedule_recorder.hpp).
+struct ScheduleRecorder;
 
 /// The repository of what a state holds that does not depend on its task's kind (its timeline, its monitors), nested in
 /// its state repository, over the task's formalism repository (state_symbol_repository.hpp).
@@ -186,9 +174,6 @@ using TimelineBuilder = urd::builder<Timeline, StateSymbolRepository>;
 using TemporalNetworkBuilder = urd::builder<TemporalNetwork, StateSymbolRepository>;
 using FrontierBuilder = urd::builder<Frontier, StateSymbolRepository>;
 using MonitorsBuilder = urd::builder<Monitors, StateSymbolRepository>;
-using SymbolicScopeBuilder = urd::builder<SymbolicScope, StateSymbolRepository>;
-using SymbolicCasesBuilder = urd::builder<SymbolicCases, StateSymbolRepository>;
-using ScheduleRecorderBuilder = urd::builder<ScheduleRecorder, StateSymbolRepository>;
 /// A state's timeline and monitors being built (a state builder holds them), borrowed, read through the state symbol
 /// repository.
 using TimelineBuilderView = urd::borrowed_view<Timeline, StateSymbolRepository, TimelineBuilder>;

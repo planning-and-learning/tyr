@@ -12,7 +12,8 @@
 #include <cstdint>
 #include <optional>
 #include <variant>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::planning
 {
@@ -44,8 +45,8 @@ void ScheduleProgram::assign(const TimelineBuilder& timeline)
 bool ScheduleProgram::linear(SymbolicNodePosition objective) const
 {
     // The nodes bottom-up: whether each reads a duration, and whether it is linear in them.
-    auto reads = std::vector<bool>();
-    auto linear_nodes = std::vector<bool>();
+    auto reads = urd::Store<urd::sequence<bool>>();
+    auto linear_nodes = urd::Store<urd::sequence<bool>>();
     for (const auto& node : nodes)
     {
         const auto* operation = std::get_if<SymbolicOperation>(&node);
@@ -67,9 +68,9 @@ bool ScheduleProgram::linear(SymbolicNodePosition objective) const
                                   [&](const SymbolicConstraint& constraint) { return linear_nodes[constraint.left.value] && linear_nodes[constraint.right.value]; });
 }
 
-std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder& parts, Z3Solver& solver, ScheduleProgram& program)
+std::optional<urd::Store<urd::sequence<ygg::float_t>>> symbolic_witness(const TimelineBuilder& parts, Z3Solver& solver, ScheduleProgram& program)
 {
-    auto durations = std::vector<ygg::float_t>(parts.durations.size(), 0);
+    auto durations = urd::Store<urd::sequence<ygg::float_t>>(parts.durations.size(), 0);
     if (parts.constraints.empty())
     {
         // Every constraint folded into a duration's bounds: a value within each is a schedule of the comparisons.
@@ -96,7 +97,7 @@ std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder&
             return std::nullopt;
         durations = std::move(model->durations);
     }
-    auto values = std::vector<ygg::float_t>();
+    auto values = urd::Store<urd::sequence<ygg::float_t>>();
     // At the schedule every duration has its value.
     const auto at_schedule = [&](DurationPosition position) { return durations[position.value]; };
     for (const auto& value : parts.values)

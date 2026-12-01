@@ -9,7 +9,7 @@
 
 #include <urd/elements/view.hpp>
 
-/// A transition's label: its kind, its action binding, the open action it ends, and its case (SymbolicCasesBuilder).
+/// A transition's label: its kind, its action binding, the open action it ends, and its case (SymbolicCases).
 template<typename V>
 struct urd::view_mixin<::tyr::planning::Transition, V>
 {

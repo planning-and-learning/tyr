@@ -15,7 +15,8 @@
 #include <stdexcept>
 #include <string>
 #include <variant>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
 #include <z3++.h>
 
@@ -28,9 +29,9 @@ struct Z3Solver::Impl
     /// start's), and each node's expression. Refilled by each check, its buffers kept.
     struct Terms
     {
-        std::vector<z3::expr> timepoints;
-        std::vector<z3::expr> durations;
-        std::vector<z3::expr> nodes;
+        urd::Store<urd::sequence<z3::expr>> timepoints;
+        urd::Store<urd::sequence<z3::expr>> durations;
+        urd::Store<urd::sequence<z3::expr>> nodes;
 
         void clear()
         {
@@ -45,13 +46,13 @@ struct Z3Solver::Impl
     Terms terms;
     /// The constants of the timepoints and of the open durations by their positions, made once (a solver reset keeps
     /// them meaningful: each check asserts their constraints anew).
-    std::vector<z3::expr> timepoint_constants;
-    std::vector<z3::expr> duration_constants;
+    urd::Store<urd::sequence<z3::expr>> timepoint_constants;
+    urd::Store<urd::sequence<z3::expr>> duration_constants;
 
     Impl() : solver(context) {}
 
     /// The constant at `position` of `constants`, made with `prefix` where it is not yet.
-    z3::expr constant(std::vector<z3::expr>& constants, std::size_t position, const char* prefix)
+    z3::expr constant(urd::Store<urd::sequence<z3::expr>>& constants, std::size_t position, const char* prefix)
     {
         while (constants.size() <= position)
             constants.push_back(z3::expr(context, Z3_mk_fresh_const(context, prefix, context.real_sort())));

@@ -10,7 +10,8 @@
 
 #include <cstdint>
 #include <optional>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::planning
@@ -44,10 +45,10 @@ struct ScheduleProgram
     };
 
     std::uint32_t timepoints = 1;
-    std::vector<Difference> differences;
-    std::vector<Duration> durations;
+    urd::Store<urd::sequence<Difference>> differences;
+    urd::Store<urd::sequence<Duration>> durations;
     SymbolicNodes nodes;
-    std::vector<SymbolicConstraint> constraints;
+    urd::Store<urd::sequence<SymbolicConstraint>> constraints;
 
     /// The program of a timeline: its network's finite bounds, its durations (an open one's bounds its open action's),
     /// its expression nodes and constraints.
@@ -62,8 +63,8 @@ struct ScheduleProgram
 /// whether it is optimal for the objective it was asked for (true without one).
 struct ScheduleModel
 {
-    std::vector<ygg::float_t> times;
-    std::vector<ygg::float_t> durations;
+    urd::Store<urd::sequence<ygg::float_t>> times;
+    urd::Store<urd::sequence<ygg::float_t>> durations;
     bool optimal = true;
 };
 
@@ -73,7 +74,7 @@ class Z3Solver;
 /// within its bounds where its constraints folded into them, the solver's model where constraints are left (`program`
 /// the buffer it is made in). A state whose constraints decide every comparison over its values (an axiom's: Split)
 /// gives every comparison its side at it. None where no schedule meets it.
-[[nodiscard]] std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder& parts, Z3Solver& solver, ScheduleProgram& program);
+[[nodiscard]] std::optional<urd::Store<urd::sequence<ygg::float_t>>> symbolic_witness(const TimelineBuilder& parts, Z3Solver& solver, ScheduleProgram& program);
 
 }
 

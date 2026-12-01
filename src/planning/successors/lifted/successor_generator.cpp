@@ -150,17 +150,17 @@ struct SuccessorGenerator<LiftedTag>::Impl
         bool scheduled = true;
         /// The scope a transition evaluates through where values may depend on durations, the one enumeration, the
         /// monitor and applicable read through, and the solver that checks a new state's constraints over durations.
-        SymbolicScopeBuilder scope;
-        SymbolicScopeBuilder monitor_scope;
+        SymbolicScope scope;
+        SymbolicScope monitor_scope;
         /// The scope a successor's axiom conditions are decided through, and the binding they are grounded in.
-        SymbolicScopeBuilder axiom_scope;
+        SymbolicScope axiom_scope;
         urd::flat_vector<urd::index<formalism::Object>> axiom_binding;
         Z3Solver solver;
         /// The program the solver decides (a successor's timeline's).
         ScheduleProgram program;
         /// The case of the transition being generated (its scopes split through it), and the one the next takes (its
         /// sides).
-        SymbolicCasesBuilder cases;
+        SymbolicCases cases;
         std::vector<std::uint8_t> case_sides;
         /// The task's monitor program for this worker (its own builder storage and caches).
         std::unique_ptr<MonitorProgram> monitors;
@@ -1058,7 +1058,7 @@ void lifted_transition(Impl& impl,
     auto& fdr = *impl.definition->task->fdr_context();
     auto grounder = formalism::GroundingContext { evaluator.workspace.planning_builder, *impl.definition->task->repository(), evaluator.workspace.binding };
     auto* scope = state_context.symbolic();
-    const auto mark = scope != nullptr ? scope->mark() : SymbolicScopeBuilder::Mark {};
+    const auto mark = scope != nullptr ? scope->mark() : SymbolicScope::Mark {};
     const auto views = [&](std::span<const LiftedPick> picks)
     {
         evaluator.outcome_picks.clear();
@@ -1485,7 +1485,7 @@ bool SuccessorGenerator<LiftedTag>::applicable(const StateBuilderView<LiftedTag>
 
 Z3Solver& SuccessorGenerator<LiftedTag>::solver() noexcept { return m_impl->evaluator.solver; }
 
-void SuccessorGenerator<LiftedTag>::set_schedule_recorder(ScheduleRecorderBuilder* recorder) noexcept { m_impl->evaluator.stepper.set_recorder(recorder); }
+void SuccessorGenerator<LiftedTag>::set_schedule_recorder(ScheduleRecorder* recorder) noexcept { m_impl->evaluator.stepper.set_recorder(recorder); }
 
 void SuccessorGenerator<LiftedTag>::set_case(std::span<const std::uint8_t> sides) { m_impl->evaluator.case_sides.assign(sides.begin(), sides.end()); }
 

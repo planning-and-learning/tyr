@@ -342,7 +342,7 @@ successor(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node
     return out;
 }
 
-/// Writes each case of `transition` (SymbolicCasesBuilder: the side each condition over a value that depends on a duration not
+/// Writes each case of `transition` (SymbolicCases: the side each condition over a value that depends on a duration not
 /// fixed yet takes) by `write(label)`, its label's branch its sides, and calls `visit()` with each that happens (whether
 /// it could: write's answer): the leaves of the tree of the transition's decisions, depth first, the case where none holds
 /// first (the only one where it decides none). False from `visit` stops; whether every case was visited.

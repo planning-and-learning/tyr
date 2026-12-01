@@ -44,7 +44,7 @@
 #include "tyr/planning/states/static_state.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
 #include "tyr/planning/successors/monitor_program.hpp"
-#include "tyr/planning/successors/symbolic_scope_builder.hpp"
+#include "tyr/planning/successors/symbolic_scope.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
@@ -310,7 +310,7 @@ struct SymbolicEvaluation
         if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::FluentTag>>)
             return scope.parent_value(urd::record(context->timeline()), part.index(), context->numeric_storage().get(part.index()));
         else if constexpr (std::same_as<Leaf, formalism::Duration>)
-            return scope.duration();
+            return scope.duration_value();
         else if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::TotalCostTag>>)
             // Its accumulator's and the part that depends on durations not fixed yet.
             return scope.total_cost(context->accumulators().total_cost);

@@ -31,7 +31,7 @@
 #include "tyr/planning/states/monitors_builder.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
-#include "tyr/planning/successors/symbolic_cases_builder.hpp"
+#include "tyr/planning/successors/symbolic_cases.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -259,7 +259,7 @@ using MonitorBuffers = ygg::Buffers<List,
                                     std::vector<Valued<Term>>,
                                     urd::flat_vector<urd::index<f::Object>>,
                                     MonitorsBuilder,
-                                    SymbolicCasesBuilder,
+                                    SymbolicCases,
                                     TemporalNetworkBuilder>;
 
 /// A program's own state (the task's, or a worker's): the monitors it shares, its builder storage (what it draws its

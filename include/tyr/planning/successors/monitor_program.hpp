@@ -80,7 +80,7 @@ private:
 struct MonitorTime
 {
     TimelineBuilder* parts = nullptr;
-    SymbolicCasesBuilder* cases = nullptr;
+    SymbolicCases* cases = nullptr;
 };
 
 /// Steps the monitors of `successor` (a copy of the parent's) through the parent's state (closed under the axioms): the

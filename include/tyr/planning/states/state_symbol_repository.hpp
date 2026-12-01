@@ -12,15 +12,6 @@
 #include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/states/timeline_data.hpp"
 #include "tyr/planning/states/timeline_view.hpp"
-#include "tyr/planning/successors/schedule_recorder_builder.hpp"
-#include "tyr/planning/successors/schedule_recorder_data.hpp"
-#include "tyr/planning/successors/schedule_recorder_view.hpp"
-#include "tyr/planning/successors/symbolic_cases_builder.hpp"
-#include "tyr/planning/successors/symbolic_cases_data.hpp"
-#include "tyr/planning/successors/symbolic_cases_view.hpp"
-#include "tyr/planning/successors/symbolic_scope_builder.hpp"
-#include "tyr/planning/successors/symbolic_scope_data.hpp"
-#include "tyr/planning/successors/symbolic_scope_view.hpp"
 
 #include <boost/mp11.hpp>
 #include <cstddef>
@@ -38,7 +29,7 @@ namespace tyr::planning
 {
 
 /// The kinds of record a state symbol repository holds: what a state holds that does not depend on its task's kind.
-using StateSymbolTypes = boost::mp11::mp_list<Timeline, Monitors, SymbolicScope, SymbolicCases, ScheduleRecorder>;
+using StateSymbolTypes = boost::mp11::mp_list<Timeline, Monitors>;
 
 /// The timelines and monitors of a state repository's states, over its task's formalism repository (nested, read only),
 /// through which an open action's binding is read. Nested in the state repository, shared by its workers (its stores
@@ -60,7 +51,7 @@ class StateSymbolRepository :
 public:
     using SymbolTypes = StateSymbolTypes;
     /// Its stores, thread-safe: the workers of its state repository share them.
-    using Symbols = ygg::formalism::SymbolStores<true, Timeline, Monitors, SymbolicScope, SymbolicCases, ScheduleRecorder>;
+    using Symbols = ygg::formalism::SymbolStores<true, Timeline, Monitors>;
     /// The keys it resolves itself: its records'.
     using KeyTypes = boost::mp11::mp_transform<urd::key, StateSymbolTypes>;
 
@@ -108,14 +99,10 @@ void prepare_for_insert(const StateSymbolRepository& repository, urd::data<Timel
 
 /// Monitors hold no number: nothing to make canonical.
 void prepare_for_insert(const StateSymbolRepository& repository, urd::data<Monitors>& record);
-/// A symbolic scope is never interned: nothing to make canonical.
-void prepare_for_insert(const StateSymbolRepository& repository, urd::data<SymbolicScope>& record);
-void prepare_for_insert(const StateSymbolRepository& repository, urd::data<SymbolicCases>& record);
-void prepare_for_insert(const StateSymbolRepository& repository, urd::data<ScheduleRecorder>& record);
 
 }
 
 // Its part's reads, finds and inserts instantiated once, in state_symbol_repository.cpp (brokkr's include rule I7).
-YGG_FORMALISM_PART(extern, tyr::planning::StateSymbolRepository, 0, 5)
+YGG_FORMALISM_PART(extern, tyr::planning::StateSymbolRepository, 0, 2)
 
 #endif

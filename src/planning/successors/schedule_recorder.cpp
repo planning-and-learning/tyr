@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include "tyr/planning/successors/schedule_recorder_builder.hpp"
+#include "tyr/planning/successors/schedule_recorder.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
 
 #include "tyr/formalism/arithmetic_operator_utils.hpp"
@@ -20,14 +20,12 @@
 #include <optional>
 #include <span>
 #include <stdexcept>
-#include <vector>
 #include <yggdrasil/core/config.hpp>
 
 namespace planning = tyr::planning;
 namespace formalism = tyr::formalism;
 
-template<typename C>
-void urd::builder<planning::ScheduleRecorder, C>::begin(const urd::builder<planning::Timeline, C>& start)
+void planning::ScheduleRecorder::begin(const planning::TimelineBuilder& start)
 {
     urd::clear_fields(*this);
     consistent = true;
@@ -35,8 +33,7 @@ void urd::builder<planning::ScheduleRecorder, C>::begin(const urd::builder<plann
     record(start);
 }
 
-template<typename C>
-planning::DurationPosition urd::builder<planning::ScheduleRecorder, C>::duration_of(planning::Timepoint start)
+planning::DurationPosition planning::ScheduleRecorder::duration_of(planning::Timepoint start)
 {
     const auto it = std::ranges::find(timeline.durations, start, &planning::DurationVariable::start);
     if (it != timeline.durations.end())
@@ -45,8 +42,7 @@ planning::DurationPosition urd::builder<planning::ScheduleRecorder, C>::duration
     return planning::DurationPosition(static_cast<planning::DurationPosition::value_type>(timeline.durations.size() - 1));
 }
 
-template<typename C>
-planning::SymbolicNodePosition urd::builder<planning::ScheduleRecorder, C>::import_into(const urd::builder<planning::Timeline, C>& parts, planning::SymbolicNodePosition node, std::vector<planning::SymbolicNodePosition>& copied)
+planning::SymbolicNodePosition planning::ScheduleRecorder::import_into(const planning::TimelineBuilder& parts, planning::SymbolicNodePosition node, urd::Store<urd::sequence<planning::SymbolicNodePosition>>& copied)
 {
     // Its durations become the recording's: the duration starting at the same happening.
     return planning::import_expression(parts.nodes,
@@ -57,8 +53,7 @@ planning::SymbolicNodePosition urd::builder<planning::ScheduleRecorder, C>::impo
                                      [&](planning::DurationPosition position) { return duration_of(global.at(parts.durations[position.value].start.value)); });
 }
 
-template<typename C>
-void urd::builder<planning::ScheduleRecorder, C>::record(const urd::builder<planning::Timeline, C>& parts)
+void planning::ScheduleRecorder::record(const planning::TimelineBuilder& parts)
 {
         while (global.size() < parts.network.size())
         global.push_back(timeline.network.add_timepoint());
@@ -82,7 +77,7 @@ void urd::builder<planning::ScheduleRecorder, C>::record(const urd::builder<plan
             existing->max_duration = formalism::Bound::tighter_upper(existing->max_duration, open.max_duration);
         }
     }
-    auto copied = std::vector<planning::SymbolicNodePosition>(parts.nodes.size(), planning::unassigned_node);
+    auto copied = urd::Store<urd::sequence<planning::SymbolicNodePosition>>(parts.nodes.size(), planning::unassigned_node);
     for (const auto& constraint : parts.constraints)
     {
         const auto left = import_into(parts, constraint.left, copied);
@@ -91,39 +86,34 @@ void urd::builder<planning::ScheduleRecorder, C>::record(const urd::builder<plan
     }
 }
 
-template<typename C>
-void urd::builder<planning::ScheduleRecorder, C>::project(std::span<const planning::Timepoint> kept)
+void planning::ScheduleRecorder::project(std::span<const planning::Timepoint> kept)
 {
     // Each kept timepoint's global one, in their new order (not the old one's: from a copy).
-    auto projected = std::vector<planning::Timepoint>();
+    auto projected = urd::Store<urd::sequence<planning::Timepoint>>();
     for (const auto old : kept)
         projected.push_back(global.at(old.value));
     global.assign(projected.begin(), projected.end());
 }
 
-template<typename C>
-planning::SymbolicNodePosition urd::builder<planning::ScheduleRecorder, C>::import_expression(const urd::builder<planning::Timeline, C>& parts, planning::SymbolicNodePosition node)
+planning::SymbolicNodePosition planning::ScheduleRecorder::import_expression(const planning::TimelineBuilder& parts, planning::SymbolicNodePosition node)
 {
-    auto copied = std::vector<planning::SymbolicNodePosition>(parts.nodes.size(), planning::unassigned_node);
+    auto copied = urd::Store<urd::sequence<planning::SymbolicNodePosition>>(parts.nodes.size(), planning::unassigned_node);
     return import_into(parts, node, copied);
 }
 
-template<typename C>
-planning::SymbolicNodePosition urd::builder<planning::ScheduleRecorder, C>::constant(ygg::float_t value)
+planning::SymbolicNodePosition planning::ScheduleRecorder::constant(ygg::float_t value)
 {
     timeline.nodes.push_back(planning::SymbolicNumber { value });
     return planning::SymbolicNodePosition(static_cast<planning::SymbolicNodePosition::value_type>(timeline.nodes.size() - 1));
 }
 
-template<typename C>
-ygg::float_t urd::builder<planning::ScheduleRecorder, C>::value_at(const Schedule& schedule, planning::SymbolicNodePosition node) const
+ygg::float_t planning::ScheduleRecorder::value_at(const Schedule& schedule, planning::SymbolicNodePosition node) const
 {
     // At a schedule every duration has its value.
     return planning::fold(timeline.nodes, node, planning::NumberAlgebra { [&](planning::DurationPosition position) { return schedule.variables[position.value]; } });
 }
 
-template<typename C>
-typename urd::builder<planning::ScheduleRecorder, C>::Schedule urd::builder<planning::ScheduleRecorder, C>::solve(planning::Z3Solver& solver, std::optional<Objective> objective) const
+planning::ScheduleRecorder::Schedule planning::ScheduleRecorder::solve(planning::Z3Solver& solver, std::optional<Objective> objective) const
 {
     if (!consistent)
         throw std::invalid_argument("schedule: no schedule meets the plan's temporal constraints.");
@@ -134,8 +124,7 @@ typename urd::builder<planning::ScheduleRecorder, C>::Schedule urd::builder<plan
     return schedule;
 }
 
-template<typename C>
-typename urd::builder<planning::ScheduleRecorder, C>::Schedule urd::builder<planning::ScheduleRecorder, C>::earliest_schedule() const
+planning::ScheduleRecorder::Schedule planning::ScheduleRecorder::earliest_schedule() const
 {
     // The network's earliest times are a schedule (the open durations' bounds are their own: their ends are none of its
     // timepoints); an open duration takes its lower bound.
@@ -156,8 +145,7 @@ typename urd::builder<planning::ScheduleRecorder, C>::Schedule urd::builder<plan
     return schedule;
 }
 
-template<typename C>
-typename urd::builder<planning::ScheduleRecorder, C>::Schedule urd::builder<planning::ScheduleRecorder, C>::solved_schedule(planning::Z3Solver& solver, std::optional<Objective> objective) const
+planning::ScheduleRecorder::Schedule planning::ScheduleRecorder::solved_schedule(planning::Z3Solver& solver, std::optional<Objective> objective) const
 {
     auto program = planning::ScheduleProgram();
     program.assign(timeline);
@@ -171,14 +159,12 @@ typename urd::builder<planning::ScheduleRecorder, C>::Schedule urd::builder<plan
     return schedule;
 }
 
-template<typename C>
-std::vector<ygg::float_t> urd::builder<planning::ScheduleRecorder, C>::durations_by_start(std::span<const ygg::float_t> times) const
+urd::Store<urd::sequence<ygg::float_t>> planning::ScheduleRecorder::durations_by_start(std::span<const ygg::float_t> times) const
 {
-    auto durations = std::vector<ygg::float_t>(times.size(), std::numeric_limits<ygg::float_t>::quiet_NaN());
+    auto durations = urd::Store<urd::sequence<ygg::float_t>>(times.size(), std::numeric_limits<ygg::float_t>::quiet_NaN());
     for (const auto& duration : timeline.durations)
         if (duration.end != planning::open_end)
             durations[duration.start.value] = times[duration.end.value] - times[duration.start.value];
     return durations;
 }
 
-template struct urd::builder<planning::ScheduleRecorder, planning::StateSymbolRepository>;

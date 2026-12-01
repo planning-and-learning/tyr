@@ -12,7 +12,7 @@
 #include "tyr/planning/states/state_view_concepts.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/monitor_program.hpp"
-#include "tyr/planning/successors/symbolic_scope_builder.hpp"
+#include "tyr/planning/successors/symbolic_scope.hpp"
 #include "tyr/planning/successors/schedule_program.hpp"
 #include "tyr/planning/successors/z3_solver.hpp"
 
@@ -102,7 +102,7 @@ private:
     formalism::ConjunctiveConditionView<GroundTag> m_goal;
     /// The task's monitor program for this worker, made when it first checks a goal.
     mutable std::unique_ptr<MonitorProgram> m_monitors;
-    mutable SymbolicScopeBuilder m_scope;
+    mutable SymbolicScope m_scope;
     mutable TimelineBuilder m_parts;
     mutable std::shared_ptr<Z3Solver> m_solver;
     mutable ScheduleProgram m_program;

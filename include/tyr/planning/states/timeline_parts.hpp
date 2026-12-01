@@ -180,6 +180,8 @@ using SymbolicNode = std::variant<SymbolicNumber, SymbolicDuration, SymbolicOper
 
 /// A pool of expression nodes as a builder holds it (a timeline builder's nodes, and scratch pools of them).
 using SymbolicNodes = urd::built_t<urd::flat_vector<FlatSymbolicNode>, StateSymbolRepository>;
+/// A pool of nodes a worker works in (a symbolic scope's, a case's sides): the same nodes, in a list of its own.
+using SymbolicNodeList = urd::Store<urd::sequence<SymbolicNode>>;
 
 /// What an algebra over expressions of durations gives (fold): its value of a number and of a duration variable; an
 /// operation computes on its operands' values as their type's operators do (formalism::apply).
@@ -236,8 +238,8 @@ std::optional<ygg::float_t> number_of(const Nodes& nodes, SymbolicNodePosition n
 /// Makes each duration of `nodes` that `fixed(position)` gives a value that number, and each operation whose operands
 /// are numbers then its number: in place, each node after its operands, so that a node is a number exactly where every
 /// duration it reads is fixed.
-template<typename Fixed>
-void substitute(SymbolicNodes& nodes, const Fixed& fixed)
+template<typename Nodes, typename Fixed>
+void substitute(Nodes& nodes, const Fixed& fixed)
 {
     for (auto& node : nodes)
     {
@@ -260,10 +262,10 @@ void substitute(SymbolicNodes& nodes, const Fixed& fixed)
 /// each duration renamed by `duration(position)` (from `from`'s numbering of durations into `to`'s), each node of `from`
 /// imported once (`copied`: from's size, `unassigned_node` where not yet), an equal node already in `to` from `first` on
 /// reused. Not a copy of the record (urd::clone): what the expression refers to changes on the way.
-template<typename Nodes, typename Duration>
+template<typename Nodes, typename To, typename Duration>
 SymbolicNodePosition import_expression(const Nodes& from,
                                        SymbolicNodePosition node,
-                                       SymbolicNodes& to,
+                                       To& to,
                                        std::size_t first,
                                        std::span<SymbolicNodePosition> copied,
                                        const Duration& duration)
@@ -283,7 +285,7 @@ SymbolicNodePosition import_expression(const Nodes& from,
                                            import_expression(from, part.right, to, first, copied, duration) };
         },
         static_cast<const SymbolicNode&>(from[node.value]));
-    const auto kept = std::span(to).subspan(first);
+    const auto kept = std::ranges::subrange(std::ranges::next(to.begin(), static_cast<std::ptrdiff_t>(first)), to.end());
     const auto same = std::ranges::find_if(kept, [&](const SymbolicNode& each) { return each == copy; });
     if (same == kept.end())
     {

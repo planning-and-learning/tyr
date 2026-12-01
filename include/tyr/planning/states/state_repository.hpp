@@ -45,6 +45,7 @@
 #include <urd/tags.hpp>
 #include <utility>
 #include <vector>
+#include <yggdrasil/core/buffers.hpp>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/builder.hpp>
 #include <yggdrasil/formalism/keyed.hpp>
@@ -81,16 +82,17 @@ struct StateRepositoryBuilderTypes :
                              ygg::Row<formalism::ActionVariant<LiftedTag>>,
                              State<Kind>,
                              Timeline,
-                             Monitors,
-                             SymbolicScope,
-                             SymbolicCases,
-                             ScheduleRecorder>
+                             Monitors>
 {
 };
 
 /// The pools of a state repository's builders and scratch records, interned into it.
 template<TaskKind Kind>
 using StateRepositoryBuilderStorage = ygg::formalism::BasicBuilderStorage<StateRepository<Kind>, StateRepositoryBuilderTypes<Kind>>;
+
+/// A worker's scratch for evaluating in a state outside a successor generator (a metric, a plan's schedule): symbolic
+/// scopes and schedule recorders drawn empty, their buffers kept.
+using StateRepositoryBuffers = ygg::Buffers<SymbolicScope, ScheduleRecorder>;
 
 /// The stores of records of kinds Ts that workers share (yggdrasil's SymbolStores, thread-safe).
 template<typename... Ts>
@@ -200,6 +202,10 @@ public:
     /// are emptied, their buffers kept, so a state or successor written into reused ones allocates nothing once they have
     /// grown; its scratch records intern them (insert(builder, storage)). The repository must outlive its handles.
     StateRepositoryBuilderStorage<Kind>& builders() const;
+
+    /// This worker's scratch buffers (draw<SymbolicScope>(), draw<ScheduleRecorder>()): drawn empty, their buffers kept,
+    /// so evaluating in a state allocates nothing once they have grown. The repository must outlive its handles.
+    StateRepositoryBuffers& buffers() const;
 
     /// All repositories sharing this storage must be quiescent while inspecting memory usage. Its own, as the storage
     /// pools' shared sets are not reached through their parts (KeyedRepository::memory_usage<T>).

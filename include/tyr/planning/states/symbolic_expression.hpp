@@ -26,7 +26,7 @@ struct SymbolicExpression
     SymbolicNodePosition root;
 
     /// The expression at `node` of a pool of nodes, imported alone.
-    static SymbolicExpression of(const SymbolicNodes& pool, SymbolicNodePosition node);
+    static SymbolicExpression of(const SymbolicNodeList& pool, SymbolicNodePosition node);
 
     /// A number.
     static SymbolicExpression constant(ygg::float_t value);

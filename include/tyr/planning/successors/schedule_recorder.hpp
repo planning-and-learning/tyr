@@ -1,51 +1,41 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_PLANNING_SUCCESSORS_SCHEDULE_RECORDER_BUILDER_HPP_
-#define TYR_PLANNING_SUCCESSORS_SCHEDULE_RECORDER_BUILDER_HPP_
+#ifndef TYR_PLANNING_SUCCESSORS_SCHEDULE_RECORDER_HPP_
+#define TYR_PLANNING_SUCCESSORS_SCHEDULE_RECORDER_HPP_
 
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
-#include "tyr/planning/successors/schedule_recorder_data.hpp"
 
 #include <optional>
 #include <span>
-#include <urd/elements/builder.hpp>
-#include <urd/elements/children.hpp>
-#include <urd/elements/flat.hpp>
 #include <urd/elements/handle.hpp>
 #include <urd/elements/index.hpp>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::planning
 {
 class Z3Solver;
-}
 
-namespace urd
-{
-/// A plan being recorded (schedule_recorder_data.hpp): each step's timeline before the stepper projects it (its network,
+/// A plan being recorded: each step's timeline before the stepper projects it (its network,
 /// durations, open actions' bounds and constraints) recorded into one timeline over all happenings (held in place, as a
 /// state builder holds its timeline). Its schedule (solve) gives each happening a time.
-template<typename C>
-struct builder<::tyr::planning::ScheduleRecorder, C>
+struct ScheduleRecorder
 {
-    // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): its record's members.
-    urd::key<::tyr::planning::ScheduleRecorder> index;
-    urd::built_t<urd::key<::tyr::planning::Timeline>, C> timeline;
-    urd::built_t<urd::flat_vector<::tyr::planning::Timepoint>, C> global;
-    urd::built_t<bool, C> consistent;
+    // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): what it works on, read by its users.
+    TimelineBuilder timeline;
+    urd::Store<urd::sequence<Timepoint>> global;
+    bool consistent = true;
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
-    builder() { urd::clear_fields(*this); }
-
     /// Starts at a state whose timeline is `start`.
-    void begin(const urd::builder<::tyr::planning::Timeline, C>& start);
+    void begin(const ::tyr::planning::TimelineBuilder& start);
 
     /// What `parts` requires (a step's, its new happening's timepoint the network's last; or the final state's with the
     /// goal's constraints): its network's bounds, its durations and their bounds, its constraints.
-    void record(const urd::builder<::tyr::planning::Timeline, C>& parts);
+    void record(const ::tyr::planning::TimelineBuilder& parts);
 
     /// The frontier after the stepper projected it: `kept` its timepoints kept, in their new order.
     void project(std::span<const ::tyr::planning::Timepoint> kept);
@@ -58,9 +48,9 @@ struct builder<::tyr::planning::ScheduleRecorder, C>
     /// objective, its optimum attained), any schedule meeting the plan otherwise. std::invalid_argument where none exists.
     struct Schedule
     {
-        std::vector<ygg::float_t> times;
-        std::vector<ygg::float_t> durations;
-        std::vector<ygg::float_t> variables;
+        urd::Store<urd::sequence<ygg::float_t>> times;
+        urd::Store<urd::sequence<ygg::float_t>> durations;
+        urd::Store<urd::sequence<ygg::float_t>> variables;
         bool optimal = true;
     };
 
@@ -75,7 +65,7 @@ struct builder<::tyr::planning::ScheduleRecorder, C>
 
     /// The expression at `node` of `parts` (a recorded step's or the final state's timeline, its durations named by their
     /// frontier's timepoints as recorded last), as a node of the recording.
-    ::tyr::planning::SymbolicNodePosition import_expression(const urd::builder<::tyr::planning::Timeline, C>& parts, ::tyr::planning::SymbolicNodePosition node);
+    ::tyr::planning::SymbolicNodePosition import_expression(const ::tyr::planning::TimelineBuilder& parts, ::tyr::planning::SymbolicNodePosition node);
 
     /// A number, as a node of the recording.
     ::tyr::planning::SymbolicNodePosition constant(ygg::float_t value);
@@ -91,20 +81,20 @@ private:
     [[nodiscard]] Schedule solved_schedule(::tyr::planning::Z3Solver& solver, std::optional<Objective> objective) const;
 
     /// Each happening's duration by its start's timepoint (NaN where none starts there or its action did not end).
-    [[nodiscard]] std::vector<ygg::float_t> durations_by_start(std::span<const ygg::float_t> times) const;
+    [[nodiscard]] urd::Store<urd::sequence<ygg::float_t>> durations_by_start(std::span<const ygg::float_t> times) const;
 
     /// The recording's duration starting at the global timepoint `start` (added where it has none).
     ::tyr::planning::DurationPosition duration_of(::tyr::planning::Timepoint start);
 
     /// The expression at `node` of `parts` copied into the recording (`copied`: what is copied already, by node).
-    ::tyr::planning::SymbolicNodePosition import_into(const urd::builder<::tyr::planning::Timeline, C>& parts, ::tyr::planning::SymbolicNodePosition node, std::vector<::tyr::planning::SymbolicNodePosition>& copied);
+    ::tyr::planning::SymbolicNodePosition import_into(const ::tyr::planning::TimelineBuilder& parts, ::tyr::planning::SymbolicNodePosition node, urd::Store<urd::sequence<::tyr::planning::SymbolicNodePosition>>& copied);
 
 public:
     static constexpr auto fields() noexcept
     {
-        return urd::Fields<urd::field<"timeline", &builder::timeline>, urd::field<"global", &builder::global>, urd::field<"consistent", &builder::consistent>> {};
+        return urd::Fields<urd::field<"timeline", &ScheduleRecorder::timeline>, urd::field<"global", &ScheduleRecorder::global>, urd::field<"consistent", &ScheduleRecorder::consistent>> {};
     }
 };
-}  // namespace urd
+}  // namespace tyr::planning
 
 #endif

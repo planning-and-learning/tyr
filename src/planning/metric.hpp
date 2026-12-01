@@ -20,7 +20,7 @@
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/applicability.hpp"
-#include "tyr/planning/successors/symbolic_scope_builder.hpp"
+#include "tyr/planning/successors/symbolic_scope.hpp"
 #include "tyr/planning/tasks/task.hpp"
 
 #include <algorithm>
@@ -47,13 +47,13 @@ struct MetricValue
 /// The total-cost of the plan reaching the state of `context` (its accumulator's, and the part that depends on durations
 /// not fixed yet: its pending part), through `scope` (begun in the state's temporal part).
 template<TaskKind Kind>
-SymbolicNodePosition symbolic_total_cost(const StateContext<Kind>& context, SymbolicScopeBuilder& scope)
+SymbolicNodePosition symbolic_total_cost(const StateContext<Kind>& context, SymbolicScope& scope)
 { return scope.total_cost(context.accumulators().total_cost); }
 
 /// The metric's value in the state of `context` (its accumulators the plan's reaching it) as an expression over its
 /// durations, through `scope` (begun in the state's temporal part): without a metric, the total-cost.
 template<TaskKind Kind>
-SymbolicNodePosition symbolic_metric(const StateContext<Kind>& context, SymbolicScopeBuilder& scope)
+SymbolicNodePosition symbolic_metric(const StateContext<Kind>& context, SymbolicScope& scope)
 {
     const auto metric = context.task().task().metric();
     return metric ? evaluate<SymbolicNodePosition>(metric.value().fexpr(), context.with_symbolic(scope, Assume {})) : symbolic_total_cost(context, scope);
@@ -63,14 +63,14 @@ SymbolicNodePosition symbolic_metric(const StateContext<Kind>& context, Symbolic
 /// without a metric, the total-cost (each transition costing one: ActionExecutor); not fixed where it reads a value that
 /// depends on a duration not fixed yet. Canonical; std::runtime_error where it is not finite.
 template<TaskKind Kind>
-MetricValue evaluate_metric(const StateContext<Kind>& context, StateRepositoryBuilderStorage<Kind>& builders)
+MetricValue evaluate_metric(const StateContext<Kind>& context, StateRepositoryBuffers& buffers)
 {
     const auto& timeline = context.timeline();
     auto result = MetricValue {};
     if (!timeline.values().empty() || timeline.pending_total_cost().has_value())
     {
-        // A scope of the worker's builder storage (emptied, its buffers kept).
-        auto scope = ygg::formalism::checkout<SymbolicScope>(builders);
+        // A scope of the worker's buffers (emptied, its buffers kept).
+        auto scope = buffers.draw<SymbolicScope>();
         scope->begin(urd::record(timeline));
         const auto value = scope->number_of(symbolic_metric(context, *scope));
         if (!value.has_value())
@@ -102,7 +102,7 @@ template<TaskKind Kind>
 MetricValue evaluate_successor_metric(const StateRepository<Kind>& repository,
                                       const urd::builder<State<Kind>, StateRepository<Kind>>& state,
                                       const Accumulators& accumulators)
-{ return evaluate_metric(StateContext<Kind> { repository, state, accumulators }, repository.builders()); }
+{ return evaluate_metric(StateContext<Kind> { repository, state, accumulators }, repository.buffers()); }
 
 }
 

@@ -76,12 +76,12 @@ public:
 
     /// The scope symbolic evaluation goes through (none: every value is a number), and what it does with a comparison its
     /// numbers do not decide.
-    [[nodiscard]] SymbolicScopeBuilder* symbolic() const noexcept { return m_symbolic; }
+    [[nodiscard]] SymbolicScope* symbolic() const noexcept { return m_symbolic; }
 
     [[nodiscard]] const Undecided& undecided() const noexcept { return m_undecided; }
 
     /// This context evaluating through `scope`, deciding what its numbers do not as `undecided` says.
-    [[nodiscard]] StateContext with_symbolic(SymbolicScopeBuilder& scope, Undecided undecided) const
+    [[nodiscard]] StateContext with_symbolic(SymbolicScope& scope, Undecided undecided) const
     {
         auto result = *this;
         result.m_symbolic = &scope;
@@ -117,7 +117,7 @@ private:
     TimelineBuilderView m_timeline;
     MonitorsBuilderView m_monitors;
     Accumulators m_accumulators;
-    SymbolicScopeBuilder* m_symbolic;
+    SymbolicScope* m_symbolic;
     Undecided m_undecided;
 };
 

@@ -48,7 +48,7 @@ bool for_each_time_case(const Shared& shared, MonitorProgram::Impl& impl, const 
         return evaluate(clock);
     }
     auto network = impl.buffers.draw<TemporalNetworkBuilder>();
-    auto cases = impl.buffers.draw<SymbolicCasesBuilder>();
+    auto cases = impl.buffers.draw<SymbolicCases>();
     auto sides = impl.buffers.draw<std::vector<std::uint8_t>>();
     auto pending = impl.buffers.draw<std::vector<urd::handle<std::vector<std::uint8_t>>>>();
     while (true)

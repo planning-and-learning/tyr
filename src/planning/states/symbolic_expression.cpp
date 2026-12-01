@@ -9,7 +9,7 @@
 namespace tyr::planning
 {
 
-SymbolicExpression SymbolicExpression::of(const SymbolicNodes& pool, SymbolicNodePosition node)
+SymbolicExpression SymbolicExpression::of(const SymbolicNodeList& pool, SymbolicNodePosition node)
 {
     auto expression = SymbolicExpression {};
     auto copied = std::vector<SymbolicNodePosition>(pool.size(), unassigned_node);

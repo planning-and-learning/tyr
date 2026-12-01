@@ -1,61 +1,53 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_PLANNING_SUCCESSORS_SYMBOLIC_SCOPE_BUILDER_HPP_
-#define TYR_PLANNING_SUCCESSORS_SYMBOLIC_SCOPE_BUILDER_HPP_
+#ifndef TYR_PLANNING_SUCCESSORS_SYMBOLIC_SCOPE_HPP_
+#define TYR_PLANNING_SUCCESSORS_SYMBOLIC_SCOPE_HPP_
 
 #include "tyr/formalism/enums.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
-#include "tyr/planning/successors/symbolic_cases_builder.hpp"
-#include "tyr/planning/successors/symbolic_scope_data.hpp"
+#include "tyr/planning/successors/symbolic_cases.hpp"
 #include "tyr/planning/successors/undecided.hpp"
 
 #include <cstddef>
 #include <limits>
 #include <optional>
-#include <urd/elements/builder.hpp>
-#include <urd/elements/children.hpp>
-#include <urd/elements/flat.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
+#include <variant>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::planning
 {
 /// A value a symbolic scope's write() made a number again.
 inline constexpr SymbolicNodePosition written_number = SymbolicNodePosition(std::numeric_limits<SymbolicNodePosition::value_type>::max());
-}
 
-namespace urd
-{
-/// A symbolic scope being worked in (symbolic_scope_data.hpp): how a transition evaluates expressions that may read
+/// What a transition's evaluation adds to its parent's timeline, being worked in: how a transition evaluates expressions that may read
 /// ?duration and values that depend on durations not fixed yet. It reads its parent's timeline (each call that reads it
 /// takes it) and collects what the happening adds for its successor (write_into). Every value is a node of its pool,
 /// numbers too (folded where an operation's operands are numbers): number_of says whether one is a number. Pooled:
 /// begin() empties it (urd::clear_fields), its buffers kept.
-template<typename C>
-struct builder<::tyr::planning::SymbolicScope, C>
+struct SymbolicScope
 {
-    // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): its record's members.
-    urd::key<::tyr::planning::SymbolicScope> index;
-    urd::built_t<urd::flat_optional<::tyr::planning::DurationPosition>, C> variable;
-    urd::built_t<urd::flat_optional<ygg::float_t>, C> fixed;
-    urd::built_t<urd::flat_vector<::tyr::planning::FlatSymbolicNode>, C> nodes;
-    urd::built_t<urd::flat_vector<::tyr::planning::SymbolicValue>, C> written;
-    urd::built_t<urd::flat_vector<::tyr::planning::SymbolicConstraint>, C> constraints;
-    urd::built_t<urd::flat_optional<::tyr::planning::SymbolicNodePosition>, C> pending_total_cost;
+    // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): what it works on, read by its users.
+    /// What ?duration reads, as a node not pushed yet: a number where its bounds fix it, its duration variable otherwise;
+    /// none outside a durative action.
+    std::optional<std::variant<SymbolicNumber, SymbolicDuration>> duration;
+    SymbolicNodeList nodes;
+    urd::Store<urd::sequence<SymbolicValue>> written;
+    urd::Store<urd::sequence<SymbolicConstraint>> constraints;
+    std::optional<SymbolicNodePosition> pending_total_cost;
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
     /// Starts evaluating in a state whose timeline is `parent`: its nodes and total-cost's pending part, nothing written
     /// or committed yet, no ?duration. Every call that reads the parent takes the same one.
-    void begin(const urd::builder<::tyr::planning::Timeline, C>& parent);
+    void begin(const ::tyr::planning::TimelineBuilder& parent);
 
     /// What ?duration reads from now on: the duration variable `position`, its value `value` where the transition's bounds
     /// fix it (the pool then reads that number), the parent's where its bounds fix it.
-    void set_duration(const urd::builder<::tyr::planning::Timeline, C>& parent, ::tyr::planning::DurationPosition position, std::optional<ygg::float_t> value);
-
-    /// Whether ?duration has a variable (the transition starts or ends a durative action, or monitors one).
-    [[nodiscard]] bool has_duration() const noexcept { return variable.has_value(); }
+    void set_duration(const ::tyr::planning::TimelineBuilder& parent, ::tyr::planning::DurationPosition position, std::optional<ygg::float_t> value);
 
     /// A number, as a node of its pool.
     [[nodiscard]] ::tyr::planning::SymbolicNodePosition number(ygg::float_t value);
@@ -63,12 +55,13 @@ struct builder<::tyr::planning::SymbolicScope, C>
     /// The number the node `node` is; none where it reads a duration not fixed yet.
     [[nodiscard]] std::optional<ygg::float_t> number_of(::tyr::planning::SymbolicNodePosition node) const;
 
-    /// ?duration: its fixed value, or its variable (std::logic_error outside a durative action).
-    ::tyr::planning::SymbolicNodePosition duration();
+    /// The value of ?duration, as a node of its pool: its fixed value, or its variable (std::logic_error outside a durative
+    /// action).
+    ::tyr::planning::SymbolicNodePosition duration_value();
 
     /// The value of the fluent function term `fterm` in the parent: its expression where it has one, `stored` (its numeric
     /// storage's) otherwise.
-    [[nodiscard]] ::tyr::planning::SymbolicNodePosition parent_value(const urd::builder<::tyr::planning::Timeline, C>& parent, urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> fterm, ygg::float_t stored);
+    [[nodiscard]] ::tyr::planning::SymbolicNodePosition parent_value(const ::tyr::planning::TimelineBuilder& parent, urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> fterm, ygg::float_t stored);
 
     /// The operation on two values: a number where both are (folded), the other operand where one is the identity
     /// (x + 0, x - 0), a new node otherwise.
@@ -95,7 +88,7 @@ struct builder<::tyr::planning::SymbolicScope, C>
 
     /// The value `fterm` has in the successor so far: what an effect of the happening wrote, its parent's value
     /// otherwise (`stored` its numeric value so far).
-    [[nodiscard]] ::tyr::planning::SymbolicNodePosition value(const urd::builder<::tyr::planning::Timeline, C>& parent, urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> fterm, ygg::float_t stored);
+    [[nodiscard]] ::tyr::planning::SymbolicNodePosition value(const ::tyr::planning::TimelineBuilder& parent, urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> fterm, ygg::float_t stored);
 
     /// Records the value an effect gives `fterm`: the number its numeric storage holds, none where it depends on a
     /// duration not fixed yet (its expression is written into the successor's temporal part: its value then).
@@ -107,7 +100,7 @@ struct builder<::tyr::planning::SymbolicScope, C>
 
     /// Writes the expression pool, the values written and the constraints committed into a successor's temporal part (a
     /// copy of the parent's).
-    void write_into(urd::builder<::tyr::planning::Timeline, C>& successor) const;
+    void write_into(::tyr::planning::TimelineBuilder& successor) const;
 
     /// How far the scope is (its pool, the values written, the constraints committed), to go back to: a transition
     /// with several outcomes applies each from the same mark.
@@ -133,14 +126,13 @@ private:
 public:
     static constexpr auto fields() noexcept
     {
-        return urd::Fields<urd::field<"variable", &builder::variable>,
-                           urd::field<"fixed", &builder::fixed>,
-                           urd::field<"nodes", &builder::nodes>,
-                           urd::field<"written", &builder::written>,
-                           urd::field<"constraints", &builder::constraints>,
-                           urd::field<"pending_total_cost", &builder::pending_total_cost>> {};
+        return urd::Fields<urd::field<"duration", &SymbolicScope::duration>,
+                           urd::field<"nodes", &SymbolicScope::nodes>,
+                           urd::field<"written", &SymbolicScope::written>,
+                           urd::field<"constraints", &SymbolicScope::constraints>,
+                           urd::field<"pending_total_cost", &SymbolicScope::pending_total_cost>> {};
     }
 };
-}  // namespace urd
+}  // namespace tyr::planning
 
 #endif

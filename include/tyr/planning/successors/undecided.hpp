@@ -29,7 +29,7 @@ struct Assume
 /// (a conditional effect's condition, an axiom's), each side a case of the transition.
 struct Split
 {
-    SymbolicCasesBuilder* cases;
+    SymbolicCases* cases;
 };
 
 using Undecided = std::variant<Commit, Assume, Split>;

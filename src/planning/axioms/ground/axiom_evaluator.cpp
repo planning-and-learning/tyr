@@ -104,7 +104,7 @@ void AxiomEvaluator<GroundTag>::extend(urd::builder<State<GroundTag>, StateRepos
     // A value that depends on a duration not fixed yet is its value at a schedule of the state: its axiom conditions
     // over such values the successor generator decided (their sides its constraints), each the same at every schedule.
     const auto& parts = state_builder.timeline;
-    auto witness = std::optional<std::vector<ygg::float_t>> {};
+    auto witness = std::optional<urd::Store<urd::sequence<ygg::float_t>>> {};
     if (!parts.values.empty())
         witness = symbolic_witness(parts, evaluator.solver, evaluator.program);
     insert_unextended_state(StateContext<GroundTag> { repository, state_builder },

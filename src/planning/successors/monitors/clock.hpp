@@ -25,7 +25,7 @@ struct Clock
     Timepoint now;
     /// The anchors' timepoints (anchor 0: none, a template's; anchor 1: the origin).
     Timepoints* anchors = nullptr;
-    SymbolicCasesBuilder* cases = nullptr;
+    SymbolicCases* cases = nullptr;
     bool failed = false;
 
     /// Whether t_j - t_i ≤ bound.
@@ -112,7 +112,7 @@ struct Clock
 
 /// The clock of a state's monitors over `network` (its temporal part's, or a check's copy of it): the part's latest
 /// happening and anchors (a task without durative actions counts states).
-Clock clock_of(const Shared& shared, Timepoints& anchors, const TimelineBuilder* parts, TemporalNetworkBuilder* network, SymbolicCasesBuilder* cases)
+Clock clock_of(const Shared& shared, Timepoints& anchors, const TimelineBuilder* parts, TemporalNetworkBuilder* network, SymbolicCases* cases)
 {
     anchors.assign(2, Timepoint(0));
     auto clock = Clock { shared.temporal && parts != nullptr, network, Timepoint(0), &anchors, cases, false };

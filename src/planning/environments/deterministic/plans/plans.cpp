@@ -20,8 +20,8 @@
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/ground/successor_generator.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
-#include "tyr/planning/successors/symbolic_scope_builder.hpp"
-#include "tyr/planning/successors/schedule_recorder_builder.hpp"
+#include "tyr/planning/successors/symbolic_scope.hpp"
+#include "tyr/planning/successors/schedule_recorder.hpp"
 #include "tyr/planning/tasks/task.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
 
@@ -120,7 +120,7 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     const auto node_of = [&](std::size_t step) -> const NodeBuilder<Kind>&
     { return urd::built(step == 0 ? plan.start_node : urd::built(plan.labeled_succ_nodes[step - 1]).node); };
 
-    auto recorder = ygg::formalism::checkout<ScheduleRecorder>(states.builders());
+    auto recorder = states.buffers().template draw<ScheduleRecorder>();
     {
         const auto start = urd::resolve(node_of(0), std::as_const(states)).state().unpack();
         recorder->begin(urd::record(start.timeline()));
@@ -132,7 +132,7 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     {
         SuccessorGenerator<Kind>* generator;
 
-        Recording(SuccessorGenerator<Kind>& generator_, ScheduleRecorderBuilder& recorder) : generator(&generator_) { generator->set_schedule_recorder(&recorder); }
+        Recording(SuccessorGenerator<Kind>& generator_, ScheduleRecorder& recorder) : generator(&generator_) { generator->set_schedule_recorder(&recorder); }
 
         Recording(const Recording&) = delete;
         Recording& operator=(const Recording&) = delete;
@@ -162,7 +162,7 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     const auto last = urd::resolve(node_of(plan.labeled_succ_nodes.size()), std::as_const(states)).state().unpack();
     auto context = StateContext<Kind>(*states.task(), last);
     const auto& parts = urd::record(context.timeline());
-    auto scope = ygg::formalism::checkout<SymbolicScope>(states.builders());
+    auto scope = states.buffers().template draw<SymbolicScope>();
     scope->begin(parts);
     if (!is_dynamically_applicable(states.task()->task().goal(), context.with_symbolic(*scope, Commit {})))
         throw std::invalid_argument("schedule_plan: the plan does not reach the goal.");
@@ -174,7 +174,7 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     // recording, the metric what the schedule minimizes (direction-normalized).
     const auto goal = urd::resolve(node_of(plan.labeled_succ_nodes.size()), std::as_const(states));
     const auto accumulators = goal.accumulators();
-    auto expressions = ygg::formalism::checkout<SymbolicScope>(states.builders());
+    auto expressions = states.buffers().template draw<SymbolicScope>();
     expressions->begin(parts);
     const auto metric =
         goal.metric_fixed() ? expressions->number(goal.metric()) : symbolic_metric(StateContext<Kind>(*states.task(), last, accumulators), *expressions);
@@ -190,9 +190,9 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     };
     const auto metric_node = recorded(metric);
     const auto total_node = recorded(total);
-    auto objective = std::optional<ScheduleRecorderBuilder::Objective> {};
+    auto objective = std::optional<ScheduleRecorder::Objective> {};
     if (!expressions->number_of(metric).has_value())
-        objective = ScheduleRecorderBuilder::Objective { metric_node, states.task()->task().direction() != formalism::OptimizationDirection::Maximize };
+        objective = ScheduleRecorder::Objective { metric_node, states.task()->task().direction() != formalism::OptimizationDirection::Maximize };
 
     const auto schedule = recorder->solve(generator.solver(), objective);
     plan.times.clear();
