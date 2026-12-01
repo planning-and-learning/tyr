@@ -7,7 +7,7 @@
 #include "tyr/formalism/enums.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
-#include "tyr/planning/successors/symbolic_cases.hpp"
+#include "tyr/planning/successors/symbolic_cases_builder.hpp"
 #include "tyr/planning/successors/symbolic_scope_data.hpp"
 #include "tyr/planning/successors/undecided.hpp"
 

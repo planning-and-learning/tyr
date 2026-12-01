@@ -138,7 +138,7 @@ struct SuccessorGenerator<GroundTag>::Impl
         ScheduleProgram program;
         /// The case of the transition being generated (its scopes split through it), and the one the next takes (its
         /// sides).
-        SymbolicCases cases;
+        SymbolicCasesBuilder cases;
         std::vector<std::uint8_t> case_sides;
         /// The task's monitor program for this worker (its own builder storage and caches).
         std::unique_ptr<MonitorProgram> monitors;
@@ -854,7 +854,7 @@ void SuccessorGenerator<GroundTag>::set_schedule_recorder(ScheduleRecorder* reco
 
 void SuccessorGenerator<GroundTag>::set_case(std::span<const std::uint8_t> sides) { m_impl->evaluator.case_sides.assign(sides.begin(), sides.end()); }
 
-std::size_t SuccessorGenerator<GroundTag>::case_decisions() const noexcept { return m_impl->evaluator.cases.decided(); }
+std::size_t SuccessorGenerator<GroundTag>::case_decisions() const noexcept { return m_impl->evaluator.cases.decided; }
 
 urd::Store<urd::slots<std::vector<std::vector<std::uint8_t>>>>& SuccessorGenerator<GroundTag>::case_buffers() noexcept { return m_case_buffers; }
 

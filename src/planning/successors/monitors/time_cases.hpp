@@ -48,7 +48,7 @@ bool for_each_time_case(const Shared& shared, MonitorProgram::Impl& impl, const 
         return evaluate(clock);
     }
     auto network = impl.buffers.draw<TemporalNetworkBuilder>();
-    auto cases = impl.buffers.draw<SymbolicCases>();
+    auto cases = impl.buffers.draw<SymbolicCasesBuilder>();
     auto sides = impl.buffers.draw<std::vector<std::uint8_t>>();
     auto pending = impl.buffers.draw<std::vector<urd::handle<std::vector<std::uint8_t>>>>();
     while (true)
@@ -59,7 +59,7 @@ bool for_each_time_case(const Shared& shared, MonitorProgram::Impl& impl, const 
         if (evaluate(clock) && !clock.failed)
             return true;
         // The other leaves of the tree of decisions: the case's sides up to a decision past them, that decision holding.
-        for (auto last = cases->decided(); last > sides->size(); --last)
+        for (auto last = cases->decided; last > sides->size(); --last)
         {
             auto child = impl.buffers.draw<std::vector<std::uint8_t>>();
             child->assign(sides->begin(), sides->end());

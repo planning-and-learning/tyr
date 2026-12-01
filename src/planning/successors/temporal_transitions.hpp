@@ -27,7 +27,7 @@
 #include "tyr/planning/states/temporal_network_builder.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/successors/monitor_program.hpp"
-#include "tyr/planning/successors/symbolic_cases.hpp"
+#include "tyr/planning/successors/symbolic_cases_builder.hpp"
 #include "tyr/planning/successors/symbolic_scope_builder.hpp"
 #include "tyr/planning/successors/duration_constraints.hpp"
 #include "tyr/planning/successors/schedule_recorder.hpp"
@@ -417,7 +417,7 @@ bool monitor_successor(const StateContext<Kind>& parent,
                        Builder& state,
                        const Binding& binding,
                        const MonitorProgram& program,
-                       SymbolicCases& cases,
+                       SymbolicCasesBuilder& cases,
                        SuccessorBuffers& buffers,
                        TemporalStepper* stepper)
 {

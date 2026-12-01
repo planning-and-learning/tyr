@@ -82,7 +82,8 @@ struct StateRepositoryBuilderTypes :
                              State<Kind>,
                              Timeline,
                              Monitors,
-                             SymbolicScope>
+                             SymbolicScope,
+                             SymbolicCases>
 {
 };
 

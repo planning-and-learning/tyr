@@ -161,6 +161,14 @@ struct SymbolicScope
     static constexpr std::string_view name = "SymbolicScope";
 };
 
+/// The case a transition is applied in: the side each condition over a value that depends on a duration not fixed yet
+/// takes, and the conditions it decided (equal ones take the same side). A record of its state symbol repository that is
+/// never interned, as a symbolic scope (symbolic_cases_builder.hpp).
+struct SymbolicCases
+{
+    static constexpr std::string_view name = "SymbolicCases";
+};
+
 /// The repository of what a state holds that does not depend on its task's kind (its timeline, its monitors), nested in
 /// its state repository, over the task's formalism repository (state_symbol_repository.hpp).
 class StateSymbolRepository;
@@ -171,6 +179,7 @@ using TemporalNetworkBuilder = urd::builder<TemporalNetwork, StateSymbolReposito
 using FrontierBuilder = urd::builder<Frontier, StateSymbolRepository>;
 using MonitorsBuilder = urd::builder<Monitors, StateSymbolRepository>;
 using SymbolicScopeBuilder = urd::builder<SymbolicScope, StateSymbolRepository>;
+using SymbolicCasesBuilder = urd::builder<SymbolicCases, StateSymbolRepository>;
 /// A state's timeline and monitors being built (a state builder holds them), borrowed, read through the state symbol
 /// repository.
 using TimelineBuilderView = urd::borrowed_view<Timeline, StateSymbolRepository, TimelineBuilder>;

@@ -11,7 +11,7 @@
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
-#include "tyr/planning/successors/symbolic_cases.hpp"
+#include "tyr/planning/successors/symbolic_cases_builder.hpp"
 #include "tyr/planning/successors/schedule_recorder.hpp"
 #include "tyr/planning/successors/schedule_program.hpp"
 #include "tyr/planning/successors/z3_solver.hpp"
@@ -147,7 +147,7 @@ public:
     /// schedule it (schedule_plan).
     void set_schedule_recorder(ScheduleRecorder* recorder) noexcept;
 
-    /// The case the transitions it generates from now on take (SymbolicCases: the side each condition over a value
+    /// The case the transitions it generates from now on take (SymbolicCasesBuilder: the side each condition over a value
     /// that depends on a duration not fixed yet takes, in order; their labels' branch), none holding at first.
     void set_case(std::span<const std::uint8_t> sides);
 

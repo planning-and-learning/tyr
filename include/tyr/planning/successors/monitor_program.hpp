@@ -22,7 +22,6 @@
 namespace tyr::planning
 {
 
-class SymbolicCases;
 
 /// A task's formulas over the state trajectory (its domain's and its own constraints, its goal's modal parts and its
 /// goal preferences) as monitors, one per top-level conjunct: its quantifier prefix (each binding a monitor of its own,
@@ -81,7 +80,7 @@ private:
 struct MonitorTime
 {
     TimelineBuilder* parts = nullptr;
-    SymbolicCases* cases = nullptr;
+    SymbolicCasesBuilder* cases = nullptr;
 };
 
 /// Steps the monitors of `successor` (a copy of the parent's) through the parent's state (closed under the axioms): the
