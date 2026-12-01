@@ -102,7 +102,7 @@ void process_effects(Effects effects,
                     // A value that depends on a duration not fixed yet is an expression (the successor's temporal part's;
                     // its numeric storage has none).
                     const auto operand = evaluate<SymbolicNodePosition>(numeric_effect.fexpr(), state_context);
-                    const auto current = scope->value(fterm, value_so_far(successor_state_builder, state_context, fterm));
+                    const auto current = scope->value(urd::record(state_context.timeline()), fterm, value_so_far(successor_state_builder, state_context, fterm));
                     successor_state_builder.set(
                         fterm,
                         scope->write(fterm, scope->apply(numeric_effect.operation(), current, operand)));
@@ -162,7 +162,7 @@ void apply_lifted_effect(formalism::ConditionalEffectView<LiftedTag> cond_effect
             // numeric storage has none).
             const auto operand = evaluate<SymbolicNodePosition>(ground(numeric_effect.fexpr(), grounder_context), state_context);
             const auto fterm = ground(numeric_effect.fterm(), grounder_context).first.index();
-            const auto current = scope->value(fterm, value_so_far(successor_state_builder, state_context, fterm));
+            const auto current = scope->value(urd::record(state_context.timeline()), fterm, value_so_far(successor_state_builder, state_context, fterm));
             successor_state_builder.set(fterm,
                                         scope->write(fterm, scope->apply(numeric_effect.operation(), current, operand)));
             tmp_numeric_writes.push_back(fterm);

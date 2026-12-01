@@ -28,7 +28,7 @@
 #include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/successors/monitor_program.hpp"
 #include "tyr/planning/successors/symbolic_cases.hpp"
-#include "tyr/planning/successors/symbolic_scope.hpp"
+#include "tyr/planning/successors/symbolic_scope_builder.hpp"
 #include "tyr/planning/successors/duration_constraints.hpp"
 #include "tyr/planning/successors/schedule_recorder.hpp"
 
@@ -86,7 +86,7 @@ void add_reads(formalism::ConjunctiveConditionView<GroundTag> condition, Vars& v
 /// `scope` commits it as a constraint on ?duration instead.
 template<typename Bounds, typename EvaluateBound>
 std::pair<formalism::Bound, formalism::Bound>
-duration_bounds(Bounds lower, Bounds strict_lower, Bounds upper, Bounds strict_upper, EvaluateBound evaluate_bound, SymbolicScope* scope)
+duration_bounds(Bounds lower, Bounds strict_lower, Bounds upper, Bounds strict_upper, EvaluateBound evaluate_bound, SymbolicScopeBuilder* scope)
 {
     auto bounds = std::pair { formalism::Bound { 0, false }, formalism::unbounded };
     const auto add = [&](auto expressions, bool is_upper, bool strict)

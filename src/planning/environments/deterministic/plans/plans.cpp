@@ -20,7 +20,7 @@
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/ground/successor_generator.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
-#include "tyr/planning/successors/symbolic_scope.hpp"
+#include "tyr/planning/successors/symbolic_scope_builder.hpp"
 #include "tyr/planning/successors/schedule_recorder.hpp"
 #include "tyr/planning/tasks/task.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
@@ -162,36 +162,36 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     const auto last = urd::resolve(node_of(plan.labeled_succ_nodes.size()), std::as_const(states)).state().unpack();
     auto context = StateContext<Kind>(*states.task(), last);
     const auto& parts = urd::record(context.timeline());
-    auto scope = SymbolicScope();
-    scope.begin(parts);
-    if (!is_dynamically_applicable(states.task()->task().goal(), context.with_symbolic(scope, Commit {})))
+    auto scope = ygg::formalism::checkout<SymbolicScope>(states.builders());
+    scope->begin(parts);
+    if (!is_dynamically_applicable(states.task()->task().goal(), context.with_symbolic(*scope, Commit {})))
         throw std::invalid_argument("schedule_plan: the plan does not reach the goal.");
     auto with_goal = urd::clone(parts);
-    scope.write_into(with_goal);
+    scope->write_into(with_goal);
     recorder.record(with_goal);
 
     // The metric and total-cost of the node it ends in where they depend on durations not fixed yet: expressions of the
     // recording, the metric what the schedule minimizes (direction-normalized).
     const auto goal = urd::resolve(node_of(plan.labeled_succ_nodes.size()), std::as_const(states));
     const auto accumulators = goal.accumulators();
-    auto expressions = SymbolicScope();
-    expressions.begin(parts);
+    auto expressions = ygg::formalism::checkout<SymbolicScope>(states.builders());
+    expressions->begin(parts);
     const auto metric =
-        goal.metric_fixed() ? expressions.number(goal.metric()) : symbolic_metric(StateContext<Kind>(*states.task(), last, accumulators), expressions);
-    const auto total = symbolic_total_cost(StateContext<Kind>(*states.task(), last, accumulators), expressions);
+        goal.metric_fixed() ? expressions->number(goal.metric()) : symbolic_metric(StateContext<Kind>(*states.task(), last, accumulators), *expressions);
+    const auto total = symbolic_total_cost(StateContext<Kind>(*states.task(), last, accumulators), *expressions);
     auto with_expressions = urd::clone(parts);
-    expressions.write_into(with_expressions);
+    expressions->write_into(with_expressions);
     // A node of the expressions as a node of the recording: a number as its own, an expression imported.
     const auto recorded = [&](SymbolicNodePosition node)
     {
-        if (const auto value = expressions.number_of(node); value.has_value())
+        if (const auto value = expressions->number_of(node); value.has_value())
             return recorder.constant(*value);
         return recorder.import_expression(with_expressions, node);
     };
     const auto metric_node = recorded(metric);
     const auto total_node = recorded(total);
     auto objective = std::optional<ScheduleRecorder::Objective> {};
-    if (!expressions.number_of(metric).has_value())
+    if (!expressions->number_of(metric).has_value())
         objective = ScheduleRecorder::Objective { metric_node, states.task()->task().direction() != formalism::OptimizationDirection::Maximize };
 
     const auto schedule = recorder.solve(generator.solver(), objective);

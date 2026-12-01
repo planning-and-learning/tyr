@@ -10,6 +10,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <urd/elements/concepts.hpp>
+#include <urd/elements/handle.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <vector>
@@ -89,6 +91,20 @@ private:
     SymbolicNodes m_left;
     SymbolicNodes m_right;
     std::vector<SymbolicNodePosition> m_copied;
+
+public:
+    /// Its buffers, which begin() empties (urd::clear_fields: their capacity kept).
+    static constexpr auto fields() noexcept
+    {
+        return urd::Fields<urd::field<"sides", &SymbolicCases::m_sides>,
+                           urd::field<"decided", &SymbolicCases::m_decided>,
+                           urd::field<"time_decisions", &SymbolicCases::m_time_decisions>,
+                           urd::field<"decisions", &SymbolicCases::m_decisions>,
+                           urd::field<"decision_nodes", &SymbolicCases::m_decision_nodes>,
+                           urd::field<"left", &SymbolicCases::m_left>,
+                           urd::field<"right", &SymbolicCases::m_right>,
+                           urd::field<"copied", &SymbolicCases::m_copied>> {};
+    }
 };
 
 }

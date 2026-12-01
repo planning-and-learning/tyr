@@ -16,7 +16,7 @@
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/states/symbolic_expression.hpp"
-#include "tyr/planning/successors/symbolic_scope.hpp"
+#include "tyr/planning/successors/symbolic_scope_builder.hpp"
 #include "tyr/planning/successors/schedule_program.hpp"
 #include "tyr/planning/successors/z3_solver.hpp"
 #include "tyr/planning/successors/transition_data.hpp"

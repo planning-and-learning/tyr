@@ -129,10 +129,10 @@ struct SuccessorGenerator<GroundTag>::Impl
         bool scheduled = true;
         /// The scope a transition evaluates through where values may depend on durations, the one the monitor and
         /// applicable read through, and the solver that checks a new state's constraints over durations.
-        SymbolicScope scope;
-        SymbolicScope monitor_scope;
+        SymbolicScopeBuilder scope;
+        SymbolicScopeBuilder monitor_scope;
         /// The scope a successor's axiom conditions are decided through (split_axiom_conditions).
-        SymbolicScope axiom_scope;
+        SymbolicScopeBuilder axiom_scope;
         Z3Solver solver;
         /// The program the solver decides (a successor's timeline's).
         ScheduleProgram program;
@@ -186,7 +186,7 @@ struct SuccessorGenerator<GroundTag>::Impl
         {
             const auto& parts = urd::record(state_context.timeline());
             evaluator.monitor_scope.begin(parts);
-            evaluator.monitor_scope.set_duration(DurationPosition(static_cast<DurationPosition::value_type>(parts.durations.size())), std::nullopt);
+            evaluator.monitor_scope.set_duration(parts, DurationPosition(static_cast<DurationPosition::value_type>(parts.durations.size())), std::nullopt);
             state_context = state_context.with_symbolic(evaluator.monitor_scope, Assume {});
         }
         tree.generate(state_context, evaluator.applicable_actions);
@@ -498,7 +498,7 @@ bool over_all_conditions_hold(Impl& impl, const StateBuilderView<GroundTag>& sta
     for (const auto& open : parts.open)
     {
         if (scoped)
-            evaluator.monitor_scope.set_duration(open.duration, std::nullopt);
+            evaluator.monitor_scope.set_duration(parts, open.duration, std::nullopt);
         const auto action = impl.ground_action(urd::resolve(open.action, *task.repository()));
         if (!with_running_durative_action(action, [&](auto part) { return is_applicable(part.over_all(), context); }))
             return false;
@@ -533,7 +533,7 @@ bool monitor_open_actions(Impl& impl, const StateRepository<GroundTag>& reposito
         splitting = context.with_symbolic(scope, Split { &evaluator.cases });
         for (const auto& open : parts.open)
         {
-            scope.set_duration(open.duration, std::nullopt);
+            scope.set_duration(parts, open.duration, std::nullopt);
             const auto action = impl.ground_action(urd::resolve(open.action, *task.repository()));
             if (!with_running_durative_action(action, [&](auto part) { return is_applicable(part.over_all().numeric_constraints(), committing); }))
                 return false;
@@ -545,7 +545,7 @@ bool monitor_open_actions(Impl& impl, const StateRepository<GroundTag>& reposito
                                                     const auto open =
                                                         std::ranges::find_if(parts.open, [&](const OpenAction& each) { return each.start == enabled.start; });
                                                     if (scoped)
-                                                        scope.set_duration(open->duration, std::nullopt);
+                                                        scope.set_duration(parts, open->duration, std::nullopt);
                                                     return !with_running_durative_action(
                                                         impl.ground_action(urd::resolve(open->action, *task.repository())),
                                                         [&](auto part) { return is_applicable(part.timed_effect_over_all_conditions()[enabled.effect.value], splitting); });
@@ -593,7 +593,7 @@ void ground_transition(Impl& impl,
 {
     auto& evaluator = impl.evaluator;
     auto* scope = state_context.symbolic();
-    const auto mark = scope != nullptr ? scope->mark() : SymbolicScope::Mark {};
+    const auto mark = scope != nullptr ? scope->mark() : SymbolicScopeBuilder::Mark {};
     write_successor(
         out,
         node.context(),
@@ -686,7 +686,7 @@ void concrete_action_transition(Impl& impl, const NodeBuilderView<GroundTag>& no
         label.kind = TransitionKind::START;
         const auto variable = DurationPosition(static_cast<DurationPosition::value_type>(parent_parts.durations.size()));
         if (scoped)
-            scope.set_duration(variable, std::nullopt);
+            scope.set_duration(parent_parts, variable, std::nullopt);
         const auto [min_duration, max_duration] = duration_bounds(
             temporal_part.min_durations(),
             temporal_part.strict_min_durations(),
@@ -700,7 +700,7 @@ void concrete_action_transition(Impl& impl, const NodeBuilderView<GroundTag>& no
             return;
         }
         if (scoped)
-            scope.set_duration(variable, formalism::Bound::point(min_duration, max_duration));
+            scope.set_duration(parent_parts, variable, formalism::Bound::point(min_duration, max_duration));
         temporal = TemporalStepper::Kind { TransitionKind::START, 0, row.index(), min_duration, max_duration, 0 };
         add_reads(temporal_part.over_all(), happening.over_all, happening.numeric_over_all);
         // Its timed effects whose start part holds now are enabled (whether one over a value that depends on a duration
@@ -765,7 +765,7 @@ void end_transition(Generator& generator, Impl& impl, const NodeBuilderView<Grou
             scope.begin(parent_parts);
             committing = state_context.with_symbolic(scope, Commit {});
             splitting = state_context.with_symbolic(scope, Split { &evaluator.cases });
-            scope.set_duration(open_action.duration, std::nullopt);
+            scope.set_duration(parent_parts, open_action.duration, std::nullopt);
         }
         const auto [end_min, end_max] = duration_bounds(
             temporal_part.end_min_durations(),
@@ -782,7 +782,7 @@ void end_transition(Generator& generator, Impl& impl, const NodeBuilderView<Grou
             return;
         }
         if (scoped)
-            scope.set_duration(open_action.duration, formalism::Bound::point(min_duration, max_duration));
+            scope.set_duration(parent_parts, open_action.duration, formalism::Bound::point(min_duration, max_duration));
         if (!is_applicable(temporal_part.end_condition(), committing))
         {
             start_successor(out, node.context(), label);

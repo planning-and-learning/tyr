@@ -152,6 +152,15 @@ struct Monitors
     static constexpr std::string_view name = "Monitors";
 };
 
+/// How a transition evaluates expressions that may read ?duration and values that depend on durations not fixed yet:
+/// what the happening adds to its parent's timeline (expression nodes, values written, constraints committed). A record
+/// of its state symbol repository that is never interned: its builders are checked out of a state repository's builder
+/// storage, or held by a worker (symbolic_scope_builder.hpp).
+struct SymbolicScope
+{
+    static constexpr std::string_view name = "SymbolicScope";
+};
+
 /// The repository of what a state holds that does not depend on its task's kind (its timeline, its monitors), nested in
 /// its state repository, over the task's formalism repository (state_symbol_repository.hpp).
 class StateSymbolRepository;
@@ -161,6 +170,7 @@ using TimelineBuilder = urd::builder<Timeline, StateSymbolRepository>;
 using TemporalNetworkBuilder = urd::builder<TemporalNetwork, StateSymbolRepository>;
 using FrontierBuilder = urd::builder<Frontier, StateSymbolRepository>;
 using MonitorsBuilder = urd::builder<Monitors, StateSymbolRepository>;
+using SymbolicScopeBuilder = urd::builder<SymbolicScope, StateSymbolRepository>;
 /// A state's timeline and monitors being built (a state builder holds them), borrowed, read through the state symbol
 /// repository.
 using TimelineBuilderView = urd::borrowed_view<Timeline, StateSymbolRepository, TimelineBuilder>;

@@ -10,6 +10,8 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <urd/elements/concepts.hpp>
+#include <urd/elements/handle.hpp>
 #include <vector>
 #include <yggdrasil/core/config.hpp>
 
@@ -89,6 +91,15 @@ private:
     TimelineBuilder m_parts;
     std::vector<Timepoint> m_global;
     bool m_consistent = true;
+
+public:
+    /// Its recording, which begin() empties (urd::clear_fields: the buffers' capacity kept).
+    static constexpr auto fields() noexcept
+    {
+        return urd::Fields<urd::field<"parts", &ScheduleRecorder::m_parts>,
+                           urd::field<"global", &ScheduleRecorder::m_global>,
+                           urd::field<"consistent", &ScheduleRecorder::m_consistent>> {};
+    }
 };
 
 }

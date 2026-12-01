@@ -28,8 +28,7 @@ namespace tyr::planning
 
 void ScheduleRecorder::begin(const TimelineBuilder& parts)
 {
-    m_parts.clear();
-    m_global.clear();
+    urd::clear_fields(*this);
     m_consistent = true;
     m_global.push_back(Timepoint(0));
     record(parts);

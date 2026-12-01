@@ -149,10 +149,10 @@ struct SuccessorGenerator<LiftedTag>::Impl
         bool scheduled = true;
         /// The scope a transition evaluates through where values may depend on durations, the one enumeration, the
         /// monitor and applicable read through, and the solver that checks a new state's constraints over durations.
-        SymbolicScope scope;
-        SymbolicScope monitor_scope;
+        SymbolicScopeBuilder scope;
+        SymbolicScopeBuilder monitor_scope;
         /// The scope a successor's axiom conditions are decided through, and the binding they are grounded in.
-        SymbolicScope axiom_scope;
+        SymbolicScopeBuilder axiom_scope;
         urd::flat_vector<urd::index<formalism::Object>> axiom_binding;
         Z3Solver solver;
         /// The program the solver decides (a successor's timeline's).
@@ -431,7 +431,7 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(con
     {
         const auto& parts = urd::record(state_context.timeline());
         evaluator.monitor_scope.begin(parts);
-        evaluator.monitor_scope.set_duration(DurationPosition(static_cast<DurationPosition::value_type>(parts.durations.size())), std::nullopt);
+        evaluator.monitor_scope.set_duration(parts, DurationPosition(static_cast<DurationPosition::value_type>(parts.durations.size())), std::nullopt);
         state_context = state_context.with_symbolic(evaluator.monitor_scope, Assume {});
     }
     compute_action_facts(node, action, state_context);
@@ -838,7 +838,7 @@ bool lifted_over_all_holds(Impl& impl, const StateBuilderView<LiftedTag>& state)
     for (const auto& open : parts.open)
     {
         if (scoped)
-            evaluator.monitor_scope.set_duration(open.duration, std::nullopt);
+            evaluator.monitor_scope.set_duration(parts, open.duration, std::nullopt);
         const auto row = urd::resolve(open.action, *task.repository());
         set_binding(grounder.binding(), row);
         if (!with_running_durative_action(row.relation(), [&](auto part) { return is_applicable(part.over_all(), applicability_context); }))
@@ -885,7 +885,7 @@ bool lifted_monitor_open_actions(Impl& impl, const StateRepository<LiftedTag>& r
         const auto applicability_context = ApplicabilityContext { committing, grounder, *task.fdr_context() };
         for (const auto& open : parts.open)
         {
-            scope.set_duration(open.duration, std::nullopt);
+            scope.set_duration(parts, open.duration, std::nullopt);
             const auto row = urd::resolve(open.action, *task.repository());
             set_binding(grounder.binding(), row);
             if (!with_running_durative_action(row.relation(),
@@ -900,7 +900,7 @@ bool lifted_monitor_open_actions(Impl& impl, const StateRepository<LiftedTag>& r
                                                     const auto open =
                                                         std::ranges::find_if(parts.open, [&](const OpenAction& each) { return each.start == enabled.start; });
                                                     if (scoped)
-                                                        scope.set_duration(open->duration, std::nullopt);
+                                                        scope.set_duration(parts, open->duration, std::nullopt);
                                                     const auto row = urd::resolve(open->action, *task.repository());
                                                     set_enabled_binding(grounder, row, parts, enabled);
                                                     return !with_running_durative_action(
@@ -1057,7 +1057,7 @@ void lifted_transition(Impl& impl,
     auto& fdr = *impl.definition->task->fdr_context();
     auto grounder = formalism::GroundingContext { evaluator.workspace.planning_builder, *impl.definition->task->repository(), evaluator.workspace.binding };
     auto* scope = state_context.symbolic();
-    const auto mark = scope != nullptr ? scope->mark() : SymbolicScope::Mark {};
+    const auto mark = scope != nullptr ? scope->mark() : SymbolicScopeBuilder::Mark {};
     const auto views = [&](std::span<const LiftedPick> picks)
     {
         evaluator.outcome_picks.clear();
@@ -1198,7 +1198,7 @@ void lifted_action_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node
         assuming = state_context.with_symbolic(scope, Assume {});
         committing = state_context.with_symbolic(scope, Commit {});
         splitting = state_context.with_symbolic(scope, Split { &evaluator.cases });
-        scope.set_duration(DurationPosition(static_cast<DurationPosition::value_type>(parent_parts.durations.size())), std::nullopt);
+        scope.set_duration(parent_parts, DurationPosition(static_cast<DurationPosition::value_type>(parent_parts.durations.size())), std::nullopt);
     }
     impl.require_action_facts(node, action, assuming);
 
@@ -1267,7 +1267,7 @@ void lifted_action_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node
                 applicable =
                     formalism::Bound::admits(min_duration, max_duration) && can_end(impl, temporal_part, ApplicabilityContext { committing, grounder, *tools.fdr });
                 if (scoped)
-                    scope.set_duration(variable, formalism::Bound::point(min_duration, max_duration));
+                    scope.set_duration(parent_parts, variable, formalism::Bound::point(min_duration, max_duration));
                 temporal = TemporalStepper::Kind { TransitionKind::START, 0, *label.binding, min_duration, max_duration, 0 };
                 add_lifted_reads(temporal_part.over_all(), grounder, *tools.fdr, happening.over_all, happening.numeric_over_all);
                 // Its timed effects whose start part holds now are enabled, for each binding of their variables (whether one
@@ -1362,7 +1362,7 @@ void lifted_end_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node, s
         scope.begin(parent_parts);
         committing = state_context.with_symbolic(scope, Commit {});
         splitting = state_context.with_symbolic(scope, Split { &evaluator.cases });
-        scope.set_duration(open_action.duration, std::nullopt);
+        scope.set_duration(parent_parts, open_action.duration, std::nullopt);
     }
     const auto committing_context = ApplicabilityContext { committing, grounder, *tools.fdr };
     const auto applicability_context = ApplicabilityContext { splitting, grounder, *tools.fdr };
@@ -1385,7 +1385,7 @@ void lifted_end_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node, s
             return;
         }
         if (scoped)
-            scope.set_duration(open_action.duration, formalism::Bound::point(min_duration, max_duration));
+            scope.set_duration(parent_parts, open_action.duration, formalism::Bound::point(min_duration, max_duration));
         if (!is_applicable(temporal_part.end_condition(), committing_context))
         {
             start_successor(out, node.context(), label);

@@ -123,7 +123,7 @@ add_library(
     planning/successors/duration_constraints.cpp
     planning/successors/schedule_recorder.cpp
     planning/successors/symbolic_cases.cpp
-    planning/successors/symbolic_scope.cpp
+    planning/successors/symbolic_scope_builder.cpp
     planning/successors/schedule_program.cpp
     planning/successors/z3_solver.cpp
     planning/successors/monitor_program.cpp

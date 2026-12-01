@@ -24,11 +24,8 @@ namespace tyr::planning
 
 void SymbolicCases::begin(std::span<const std::uint8_t> sides)
 {
+    urd::clear_fields(*this);
     m_sides.assign(sides.begin(), sides.end());
-    m_decided = 0;
-    m_decisions.clear();
-    m_decision_nodes.clear();
-    m_time_decisions.clear();
 }
 
 void SymbolicCases::copy_side(const SymbolicNodes& nodes, SymbolicNodePosition node, SymbolicNodes& side)
