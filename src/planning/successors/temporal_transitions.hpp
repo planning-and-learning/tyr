@@ -249,38 +249,12 @@ private:
         if (kind.kind == TransitionKind::START)
         {
             parts.frontier.protect(happening, now);
-            open_action(parts, kind, now);
+            parts.open_action(kind.action, now, kind.min_duration, kind.max_duration, kind.enabled, kind.enabled_objects);
         }
         else if (kind.kind == TransitionKind::END)
-            close_action(parts, kind.open, now);
+            parts.close_action(kind.open, now);
         else if (kind.kind == TransitionKind::TIMED_LITERAL)
             parts.next_timed_literal = TimedLiteralPosition(parts.next_timed_literal.value + kind.timed_literals);
-    }
-
-    /// Opens the action a start at `now` starts: its duration, its bounds, the timed effects its start part enabled.
-    static void open_action(TimelineBuilder& parts, const Kind& kind, Timepoint now)
-    {
-        const auto duration = DurationPosition(static_cast<DurationPosition::value_type>(parts.durations.size()));
-        parts.durations.push_back(DurationVariable { now, open_end });
-        parts.open.push_back(OpenAction { kind.action, now, kind.min_duration, kind.max_duration, duration });
-        for (const auto& enabled : kind.enabled)
-        {
-            const auto first = static_cast<std::uint32_t>(parts.enabled_objects.size());
-            for (std::uint32_t i = 0; i < enabled.count; ++i)
-                parts.enabled_objects.push_back(kind.enabled_objects[enabled.first + i]);
-            parts.enabled.push_back(EnabledEffect { now, enabled.effect, first, enabled.count });
-        }
-    }
-
-    /// Closes the open action at position `open`, ended at `now`: its duration ends, its enabled timed effects go.
-    static void close_action(TimelineBuilder& parts, std::uint32_t open, Timepoint now)
-    {
-        const auto& action = parts.open[open];
-        parts.durations[action.duration.value].end = now;
-        const auto start = action.start;
-        const auto ended = std::ranges::remove_if(parts.enabled, [&](const EnabledEffect& enabled) { return enabled.start == start; });
-        parts.enabled.erase(ended.begin(), ended.end());
-        parts.open.erase(parts.open.begin() + static_cast<std::ptrdiff_t>(open));
     }
 
     /// Keeps the origin, the open actions' starts and the frontier's timepoints, numbered in a canonical order: the open
@@ -288,101 +262,18 @@ private:
     void project(TimelineBuilder& parts)
     {
         const auto& network = parts.network;
-        const auto window = [&](Timepoint t) { return std::pair(network.earliest(t), network.latest(t)); };
-        std::ranges::sort(parts.open,
-                          [&](const OpenAction& a, const OpenAction& b)
-                          {
-                              return std::tuple(a.action, a.min_duration, a.max_duration, window(a.start))
-                                     < std::tuple(b.action, b.min_duration, b.max_duration, window(b.start));
-                          });
-        parts.frontier.sort(window);
-
+        parts.sort([&](Timepoint t) { return std::pair(network.earliest(t), network.latest(t)); });
+        parts.compact_symbolic(m_buffers);
         auto timepoints = m_buffers.draw<Renumbering<Timepoint>>();
         timepoints->assign(network.size());
         const auto keep = [&](Timepoint t) { return timepoints->keep(t); };
-        compact_symbolic(parts);
         static_cast<void>(keep(Timepoint(0)));
-        for (auto& open : parts.open)
-            open.start = keep(open.start);
-        parts.frontier.renumber(keep);
-        for (auto& duration : parts.durations)
-        {
-            duration.start = keep(duration.start);
-            if (duration.end != open_end)
-                duration.end = keep(duration.end);
-        }
-        for (auto& enabled : parts.enabled)
-            enabled.start = keep(enabled.start);
+        parts.renumber_timepoints(keep);
         auto bounds = m_buffers.draw<TemporalNetworkBuilder::Bounds>();
         parts.network.project(std::span<const Timepoint>(timepoints->kept), *bounds);
         if (m_recorder != nullptr)
             m_recorder->project(std::span<const Timepoint>(timepoints->kept));
-
-        sort_enabled(parts);
-    }
-
-    /// Keeps the durations the open actions and the symbolic values and constraints read, and the expression nodes these
-    /// read (each distinct node once), numbered in the order they are first read: the open actions' durations, then the
-    /// values (by function term), the pending part of total-cost, then the constraints (each distinct one once).
-    void compact_symbolic(TimelineBuilder& parts)
-    {
-        auto kept_durations = m_buffers.draw<Renumbering<DurationPosition>>();
-        kept_durations->assign(parts.durations.size());
-        const auto keep_duration = [&](DurationPosition duration) { return kept_durations->keep(duration); };
-        for (auto& open : parts.open)
-            open.duration = keep_duration(open.duration);
-
-        auto node_map = m_buffers.draw<urd::Store<urd::sequence<SymbolicNodePosition>>>();
-        auto nodes = m_buffers.draw<SymbolicNodes>();
-        node_map->assign(parts.nodes.size(), unassigned_node);
-        // The new position of a node the state keeps, its operands first: an equal node kept already.
-        const auto copy_node = [&](SymbolicNodePosition node)
-        { return import_expression(parts.nodes, node, *nodes, 0, std::span<SymbolicNodePosition>(*node_map), keep_duration); };
-        for (auto& value : parts.values)
-            value.node = copy_node(value.node);
-        if (parts.pending_total_cost.has_value())
-            parts.pending_total_cost = copy_node(*parts.pending_total_cost);
-        auto kept = std::size_t { 0 };
-        for (std::size_t i = 0; i < parts.constraints.size(); ++i)
-        {
-            auto constraint = parts.constraints[i];
-            constraint.left = copy_node(constraint.left);
-            constraint.right = copy_node(constraint.right);
-            const auto earlier = std::span<const SymbolicConstraint>(parts.constraints).first(kept);
-            if (std::ranges::find(earlier, constraint) == earlier.end())
-                parts.constraints[kept++] = constraint;
-        }
-        parts.constraints.resize(kept);
-        parts.nodes.swap(*nodes);
-        auto durations = m_buffers.draw<urd::Store<urd::sequence<DurationVariable>>>();
-        durations->clear();
-        for (const auto old : kept_durations->kept)
-            durations->push_back(parts.durations[old.value]);
-        parts.durations.assign(durations->begin(), durations->end());
-    }
-
-    /// Orders the enabled effects by (start, effect, objects), their objects laid out in that order.
-    void sort_enabled(TimelineBuilder& parts)
-    {
-        const auto objects_of = [&](const EnabledEffect& enabled) { return std::span(parts.enabled_objects).subspan(enabled.first, enabled.count); };
-        // An object as its child holds it: its key (a timeline's objects are interned, never built).
-        const auto key = [](const auto& object) { return std::get<urd::index<formalism::Object>>(object); };
-        std::ranges::sort(parts.enabled,
-                          [&](const EnabledEffect& a, const EnabledEffect& b)
-                          {
-                              if (a.start != b.start || a.effect != b.effect)
-                                  return std::pair(a.start, a.effect) < std::pair(b.start, b.effect);
-                              return std::ranges::lexicographical_compare(objects_of(a), objects_of(b), {}, key, key);
-                          });
-        auto objects = m_buffers.draw<urd::Store<urd::sequence<urd::index<formalism::Object>>>>();
-        for (auto& enabled : parts.enabled)
-        {
-            const auto first = static_cast<std::uint32_t>(objects->size());
-            for (const auto& object : objects_of(enabled))
-                objects->push_back(key(object));
-            enabled.first = first;
-        }
-        parts.enabled_objects.assign(objects->begin(), objects->end());
+        parts.sort_enabled(m_buffers);
     }
 
     /// The lists a projection works on.

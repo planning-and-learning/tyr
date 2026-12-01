@@ -8,14 +8,23 @@
 #include "tyr/planning/states/frontier_builder.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
 #include "tyr/planning/states/timeline_data.hpp"
+#include "tyr/planning/states/renumbering.hpp"
 #include "tyr/planning/states/timeline_parts.hpp"
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
+#include <tuple>
+#include <utility>
+#include <variant>
 #include <urd/elements/builder.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
@@ -72,6 +81,136 @@ struct builder<::tyr::planning::Timeline, C>
         pending_total_cost.reset();
         enabled.clear();
         enabled_objects.clear();
+    }
+
+    /// Opens the action `action` a start at `now` starts, within [min_duration, max_duration]: its duration, and the
+    /// timed effects its start part enabled (`enabled_effects`, their objects ranges of `objects`).
+    void open_action(::tyr::planning::ActionRowKey action,
+                     ::tyr::planning::Timepoint now,
+                     ::tyr::formalism::Bound min_duration,
+                     ::tyr::formalism::Bound max_duration,
+                     std::span<const ::tyr::planning::EnabledEffect> enabled_effects,
+                     std::span<const urd::index<::tyr::formalism::Object>> objects)
+    {
+        const auto duration = ::tyr::planning::DurationPosition(static_cast<::tyr::planning::DurationPosition::value_type>(durations.size()));
+        durations.push_back(::tyr::planning::DurationVariable { now, ::tyr::planning::open_end });
+        open.push_back(::tyr::planning::OpenAction { action, now, min_duration, max_duration, duration });
+        for (const auto& effect : enabled_effects)
+        {
+            const auto first = static_cast<std::uint32_t>(enabled_objects.size());
+            for (std::uint32_t i = 0; i < effect.count; ++i)
+                enabled_objects.push_back(objects[effect.first + i]);
+            enabled.push_back(::tyr::planning::EnabledEffect { now, effect.effect, first, effect.count });
+        }
+    }
+
+    /// Closes the open action at position `position`, ended at `now`: its duration ends, its enabled timed effects go.
+    void close_action(std::uint32_t position, ::tyr::planning::Timepoint now)
+    {
+        const auto& action = open[position];
+        durations[action.duration.value].end = now;
+        const auto start = action.start;
+        const auto ended = std::ranges::remove_if(enabled, [&](const ::tyr::planning::EnabledEffect& effect) { return effect.start == start; });
+        enabled.erase(ended.begin(), ended.end());
+        open.erase(open.begin() + static_cast<std::ptrdiff_t>(position));
+    }
+
+    /// Orders its open actions by (action, bounds, start's window) and its frontier's lists (Frontier::sort), `window(t)`
+    /// a timepoint's: a canonical order before its timepoints are renumbered.
+    template<typename Window>
+    void sort(const Window& window)
+    {
+        std::ranges::sort(open,
+                          [&](const ::tyr::planning::OpenAction& a, const ::tyr::planning::OpenAction& b)
+                          {
+                              return std::tuple(a.action, a.min_duration, a.max_duration, window(a.start))
+                                     < std::tuple(b.action, b.min_duration, b.max_duration, window(b.start));
+                          });
+        frontier.sort(window);
+    }
+
+    /// Renumbers the timepoints it refers to (its open actions' starts, its frontier, its durations' ends, its enabled
+    /// effects' starts) by `keep(t)`, in that order.
+    template<typename Keep>
+    void renumber_timepoints(Keep& keep)
+    {
+        for (auto& action : open)
+            action.start = keep(action.start);
+        frontier.renumber(keep);
+        for (auto& duration : durations)
+        {
+            duration.start = keep(duration.start);
+            if (duration.end != ::tyr::planning::open_end)
+                duration.end = keep(duration.end);
+        }
+        for (auto& effect : enabled)
+            effect.start = keep(effect.start);
+    }
+
+    /// Keeps the durations its open actions and its symbolic values and constraints read, and the expression nodes these
+    /// read (each distinct node once), numbered in the order they are first read: the open actions' durations, then the
+    /// values (by function term), the pending part of total-cost, then the constraints (each distinct one once). Its
+    /// lists drawn from `buffers` (ygg::Buffers).
+    template<typename Buffers>
+    void compact_symbolic(Buffers& buffers)
+    {
+        auto kept_durations = buffers.template draw<::tyr::planning::Renumbering<::tyr::planning::DurationPosition>>();
+        kept_durations->assign(durations.size());
+        const auto keep_duration = [&](::tyr::planning::DurationPosition duration) { return kept_durations->keep(duration); };
+        for (auto& action : open)
+            action.duration = keep_duration(action.duration);
+
+        auto node_map = buffers.template draw<urd::Store<urd::sequence<::tyr::planning::SymbolicNodePosition>>>();
+        auto kept_nodes = buffers.template draw<::tyr::planning::SymbolicNodes>();
+        node_map->assign(nodes.size(), ::tyr::planning::unassigned_node);
+        // The new position of a node it keeps, its operands first: an equal node kept already.
+        const auto copy_node = [&](::tyr::planning::SymbolicNodePosition node)
+        { return ::tyr::planning::import_expression(nodes, node, *kept_nodes, 0, std::span<::tyr::planning::SymbolicNodePosition>(*node_map), keep_duration); };
+        for (auto& value : values)
+            value.node = copy_node(value.node);
+        if (pending_total_cost.has_value())
+            pending_total_cost = copy_node(*pending_total_cost);
+        auto kept = std::size_t { 0 };
+        for (std::size_t i = 0; i < constraints.size(); ++i)
+        {
+            auto constraint = constraints[i];
+            constraint.left = copy_node(constraint.left);
+            constraint.right = copy_node(constraint.right);
+            const auto earlier = std::span<const ::tyr::planning::SymbolicConstraint>(constraints).first(kept);
+            if (std::ranges::find(earlier, constraint) == earlier.end())
+                constraints[kept++] = constraint;
+        }
+        constraints.resize(kept);
+        nodes.swap(*kept_nodes);
+        auto kept_variables = buffers.template draw<urd::Store<urd::sequence<::tyr::planning::DurationVariable>>>();
+        for (const auto old : kept_durations->kept)
+            kept_variables->push_back(durations[old.value]);
+        durations.assign(kept_variables->begin(), kept_variables->end());
+    }
+
+    /// Orders its enabled effects by (start, effect, objects), their objects laid out in that order (a list of `buffers`).
+    template<typename Buffers>
+    void sort_enabled(Buffers& buffers)
+    {
+        const auto objects_of = [&](const ::tyr::planning::EnabledEffect& effect) { return std::span(enabled_objects).subspan(effect.first, effect.count); };
+        // An object as its child holds it: its key (a timeline's objects are interned, never built).
+        const auto key = [](const auto& object) { return std::get<urd::index<::tyr::formalism::Object>>(object); };
+        std::ranges::sort(enabled,
+                          [&](const ::tyr::planning::EnabledEffect& a, const ::tyr::planning::EnabledEffect& b)
+                          {
+                              if (a.start != b.start || a.effect != b.effect)
+                                  return std::pair(a.start, a.effect) < std::pair(b.start, b.effect);
+                              return std::ranges::lexicographical_compare(objects_of(a), objects_of(b), {}, key, key);
+                          });
+        auto objects = buffers.template draw<urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>>>();
+        for (auto& effect : enabled)
+        {
+            const auto first = static_cast<std::uint32_t>(objects->size());
+            for (const auto& object : objects_of(effect))
+                objects->push_back(key(object));
+            effect.first = first;
+        }
+        enabled_objects.assign(objects->begin(), objects->end());
     }
 
     /// The open action whose duration is `variable` (one still running); none where none is.
