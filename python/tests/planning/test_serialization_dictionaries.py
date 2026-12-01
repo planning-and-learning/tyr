@@ -134,7 +134,7 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     dictionaries.register_table(module.AtomStorageBuilderView, "atom_storages", "p")
     dictionaries.register_table(module.NumericStorageBuilderView, "numeric_storages", "n")
     dictionaries.register_table(planning.TimelineBuilderView, "timelines", "T")
-    dictionaries.register_table(planning.MonitorsBuilderView, "monitors", "M")
+    dictionaries.register_table(module.MonitorsBuilderView, "monitors", "M")
     dictionaries.register_table(planning.FrontierBuilderView, "frontiers", "R")
     dictionaries.register_table(planning.TemporalNetworkBuilderView, "networks", "W")
     assert dictionaries.table(state_type) == []

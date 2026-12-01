@@ -43,7 +43,7 @@ struct builder<::tyr::formalism::DurativeAction<T, ::tyr::DeterministicTag>, C>
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>>, C> timed_effects;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>>, C> timed_effect_start_conditions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>>, C> timed_effect_over_all_conditions;
-    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint>, C> end_preferences;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint<T>>, C> end_preferences;
 
     static constexpr auto fields() noexcept
     {
@@ -87,7 +87,7 @@ struct builder<::tyr::formalism::DurativeAction<T, E>, C>
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>>, C> timed_effects;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>>, C> timed_effect_start_conditions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>>, C> timed_effect_over_all_conditions;
-    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint>, C> end_preferences;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint<T>>, C> end_preferences;
 
     static constexpr auto fields() noexcept
     {

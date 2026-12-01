@@ -28,8 +28,9 @@
 namespace tyr::planning
 {
 
-/// The kinds of record a state symbol repository holds: what a state holds that does not depend on its task's kind.
-using StateSymbolTypes = boost::mp11::mp_list<Timeline, Monitors>;
+/// The kinds of record a state symbol repository holds: what a state holds besides its storages (its monitors of either
+/// kind of task).
+using StateSymbolTypes = boost::mp11::mp_list<Timeline, Monitors<LiftedTag>, Monitors<GroundTag>>;
 
 /// The timelines and monitors of a state repository's states, over its task's formalism repository (nested, read only),
 /// through which an open action's binding is read. Nested in the state repository, shared by its workers (its stores
@@ -51,7 +52,7 @@ class StateSymbolRepository :
 public:
     using SymbolTypes = StateSymbolTypes;
     /// Its stores, thread-safe: the workers of its state repository share them.
-    using Symbols = ygg::formalism::SymbolStores<true, Timeline, Monitors>;
+    using Symbols = ygg::formalism::SymbolStores<true, Timeline, Monitors<LiftedTag>, Monitors<GroundTag>>;
     /// The keys it resolves itself: its records'.
     using KeyTypes = boost::mp11::mp_transform<urd::key, StateSymbolTypes>;
 
@@ -98,11 +99,12 @@ private:
 void prepare_for_insert(const StateSymbolRepository& repository, urd::data<Timeline>& record);
 
 /// Monitors hold no number: nothing to make canonical.
-void prepare_for_insert(const StateSymbolRepository& repository, urd::data<Monitors>& record);
+void prepare_for_insert(const StateSymbolRepository& repository, urd::data<Monitors<LiftedTag>>& record);
+void prepare_for_insert(const StateSymbolRepository& repository, urd::data<Monitors<GroundTag>>& record);
 
 }
 
 // Its part's reads, finds and inserts instantiated once, in state_symbol_repository.cpp (brokkr's include rule I7).
-YGG_FORMALISM_PART(extern, tyr::planning::StateSymbolRepository, 0, 2)
+YGG_FORMALISM_PART(extern, tyr::planning::StateSymbolRepository, 0, 3)
 
 #endif

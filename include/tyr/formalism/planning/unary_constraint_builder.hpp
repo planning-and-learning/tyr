@@ -19,11 +19,11 @@ namespace urd
 {
 
 /// The builder of UnaryConstraint: its record's members, each in its built form (urd::built_t).
-template<::tyr::formalism::UnaryConstraintOperator O, typename C>
-struct builder<::tyr::formalism::UnaryConstraint<O>, C>
+template<::tyr::TaskKind T, ::tyr::formalism::UnaryConstraintOperator O, typename C>
+struct builder<::tyr::formalism::UnaryConstraint<T, O>, C>
 {
-    urd::key<::tyr::formalism::UnaryConstraint<O>> index;
-    urd::built_t<::tyr::formalism::Constraint, C> operand;
+    urd::key<::tyr::formalism::UnaryConstraint<T, O>> index;
+    urd::built_t<::tyr::formalism::Constraint<T>, C> operand;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"operand", &builder::operand>> {}; }
 };

@@ -17,16 +17,16 @@ namespace urd
 {
 
 /// An occurrence of a named preference (PDDL 3) over its formula over the state trajectory.
-template<>
-struct data<::tyr::formalism::PreferenceConstraint>
+template<::tyr::TaskKind T>
+struct data<::tyr::formalism::PreferenceConstraint<T>>
 {
-    urd::key<::tyr::formalism::PreferenceConstraint> index;
+    urd::key<::tyr::formalism::PreferenceConstraint<T>> index;
     urd::index<::tyr::formalism::Preference> preference;
-    ::tyr::formalism::Constraint operand;
+    ::tyr::formalism::Constraint<T> operand;
 
     data() = default;
 
-    data(urd::index<::tyr::formalism::Preference> preference_, ::tyr::formalism::Constraint operand_) :
+    data(urd::index<::tyr::formalism::Preference> preference_, ::tyr::formalism::Constraint<T> operand_) :
         index(),
         preference(preference_),
         operand(std::move(operand_))
@@ -43,7 +43,7 @@ struct data<::tyr::formalism::PreferenceConstraint>
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::PreferenceConstraint> key() const noexcept { return urd::key<::tyr::formalism::PreferenceConstraint>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::PreferenceConstraint<T>> key() const noexcept { return urd::key<::tyr::formalism::PreferenceConstraint<T>>(index); }
 };
 
 }  // namespace urd

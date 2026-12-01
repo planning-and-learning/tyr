@@ -58,7 +58,7 @@ public:
     [[nodiscard]] const TimelineBuilderView& timeline() const noexcept { return m_timeline; }
 
     /// Its monitors (PDDL 3).
-    [[nodiscard]] const MonitorsBuilderView& monitors() const noexcept { return m_monitors; }
+    [[nodiscard]] const MonitorsBuilderView<Kind>& monitors() const noexcept { return m_monitors; }
 
     [[nodiscard]] const Accumulators& accumulators() const noexcept { return m_accumulators; }
 
@@ -96,7 +96,7 @@ private:
                  AtomStorageBuilderView<Kind> atom_storage,
                  NumericStorageBuilderView<Kind> numeric_storage,
                  TimelineBuilderView timeline,
-                 MonitorsBuilderView monitors,
+                 MonitorsBuilderView<Kind> monitors,
                  Accumulators accumulators) :
         m_task(&task),
         m_fact_storage(fact_storage),
@@ -115,7 +115,7 @@ private:
     AtomStorageBuilderView<Kind> m_atom_storage;
     NumericStorageBuilderView<Kind> m_numeric_storage;
     TimelineBuilderView m_timeline;
-    MonitorsBuilderView m_monitors;
+    MonitorsBuilderView<Kind> m_monitors;
     Accumulators m_accumulators;
     SymbolicScope* m_symbolic;
     Undecided m_undecided;

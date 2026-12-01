@@ -111,7 +111,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
         };
 
         std::vector<AxiomConstraint> axiom_constraints;
-        /// The task's objects and constants: what an axiom constraint's variables range over.
+        /// The task's objects and constants: what an axiom constraint's variables, and a preference's quantifiers, range over.
         std::vector<urd::index<formalism::Object>> objects;
     };
 
@@ -163,7 +163,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
         SymbolicCases cases;
         std::vector<std::uint8_t> case_sides;
         /// The task's monitor program for this worker (its own builder storage and caches).
-        std::unique_ptr<MonitorProgram> monitors;
+        std::unique_ptr<MonitorProgram<LiftedTag>> monitors;
         /// The buffers it draws while it writes successors.
         SuccessorBuffers buffers;
         /// A start's enabled timed effects and their objects.
@@ -348,14 +348,11 @@ SuccessorGenerator<LiftedTag>::Impl::Definition::Definition(TaskPtr<LiftedTag> t
         };
         add(task->task().domain().axioms());
         add(task->task().axioms());
-        if (!axiom_constraints.empty())
-        {
-            for (const auto constant : task->task().domain().constants())
-                objects.push_back(constant.index());
-            for (const auto object : task->task().objects())
-                objects.push_back(object.index());
-        }
     }
+    for (const auto constant : task->task().domain().constants())
+        objects.push_back(constant.index());
+    for (const auto object : task->task().objects())
+        objects.push_back(object.index());
     for (const auto action : task->task().domain().actions())
         std::visit([&](auto record) { add_record_added_predicates(record, added_predicates); }, action.variant());
     for (const auto timed_literal : task->task().timed_literals())
@@ -539,7 +536,7 @@ Accumulators SuccessorGenerator<LiftedTag>::Impl::generate(const Source& node, B
         state_context,
         TransitionKind::APPLY,
         out_state,
-        [&](std::vector<std::uint32_t>& objects)
+        [&](urd::flat_vector<urd::index<formalism::Object>>& objects)
         {
             return borrowed_action(action,
                                    std::span<const urd::index<formalism::Object>>(evaluator.workspace.binding.data(), evaluator.workspace.binding.size()),
@@ -666,6 +663,7 @@ formalism::ActionVariantView<GroundTag> SuccessorGenerator<LiftedTag>::ground_ac
         formalism::ground(
             action,
             grounder_context,
+            m_impl->definition->objects,
             *m_impl->definition->task->fdr_context(),
             [&](auto effect, auto&& apply)
             {
@@ -1106,7 +1104,7 @@ void lifted_transition(Impl& impl,
                             state_context,
                             label.kind,
                             state,
-                            [&](std::vector<std::uint32_t>& objects)
+                            [&](urd::flat_vector<urd::index<formalism::Object>>& objects)
                             {
                                 if (label.binding.has_value())
                                     return label_action(*impl.definition->task, label, objects);

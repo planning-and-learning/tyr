@@ -294,8 +294,9 @@ private:
 /// Steps the monitors of a successor being written (`state`: the parent's storages, the transition's effects applied,
 /// before its happening joins the temporal network) through the parent's state (`parent`, closed under the axioms), and
 /// counts the violations of the precondition preferences of the action the transition of kind `kind` applies, starts or
-/// ends: `binding(objects) -> std::optional<action>` names it, its binding's objects written into `objects` (asked only
-/// where the task has precondition preferences). In a temporal task (`stepper`), the happening is after the parent's or
+/// ends: `binding(objects) -> std::optional<action>` names it (an action of the task's kind: a lifted one with its
+/// binding's objects written into `objects`, a ground one with its preferences ground and none written; asked only where
+/// the task has precondition preferences). In a temporal task (`stepper`), the happening is after the parent's or
 /// at its time (the case's side; then the parent is no state of the trajectory: PDDL 3 reads one state per time, and the
 /// monitors stay as they are). False where the successor is a dead end: a hard formula over the state trajectory can no
 /// longer hold, or the transition's case cannot meet what the formulas require of the time. A task without formulas and
@@ -305,7 +306,7 @@ bool monitor_successor(const StateContext<Kind>& parent,
                        TransitionKind kind,
                        Builder& state,
                        const Binding& binding,
-                       const MonitorProgram& program,
+                       const MonitorProgram<Kind>& program,
                        SymbolicCases& cases,
                        SuccessorBuffers& buffers,
                        TemporalStepper* stepper)
@@ -330,8 +331,9 @@ bool monitor_successor(const StateContext<Kind>& parent,
     }
     if (kind == TransitionKind::TIMED_LITERAL)
         return true;
-    auto objects = buffers.draw<std::vector<std::uint32_t>>();
+    auto objects = buffers.draw<urd::flat_vector<urd::index<formalism::Object>>>();
     const auto action = binding(*objects);
+    const auto bound = std::span<const urd::index<formalism::Object>>(objects->begin(), objects->end());
     if (!action.has_value())
         return true;
     // Its precondition preferences where it applies or starts; a durative action's at its end where it ends.
@@ -342,11 +344,11 @@ bool monitor_successor(const StateContext<Kind>& parent,
             {
                 if (kind == TransitionKind::END)
                 {
-                    count_preference_violations(parent, concrete.end_preferences(), *objects, state.monitors, program);
+                    count_preference_violations(parent, concrete.end_preferences(), bound, state.monitors, program);
                     return;
                 }
             }
-            count_preference_violations(parent, formalism::instantaneous_of(concrete).preferences(), *objects, state.monitors, program);
+            count_preference_violations(parent, formalism::instantaneous_of(concrete).preferences(), bound, state.monitors, program);
         },
         action->variant());
     return true;
@@ -354,7 +356,8 @@ bool monitor_successor(const StateContext<Kind>& parent,
 
 /// The action or durative action a label's interned binding names, its objects (its parameters') written into `objects`.
 template<TaskKind Kind>
-std::optional<formalism::ActionVariantView<LiftedTag>> label_action(const Task<Kind>& task, const urd::data<Transition>& label, std::vector<std::uint32_t>& objects)
+std::optional<formalism::ActionVariantView<LiftedTag>>
+label_action(const Task<Kind>& task, const urd::data<Transition>& label, urd::flat_vector<urd::index<formalism::Object>>& objects)
 {
     if (!label.binding.has_value())
         return std::nullopt;
@@ -362,7 +365,7 @@ std::optional<formalism::ActionVariantView<LiftedTag>> label_action(const Task<K
     const auto action = row.relation();
     const auto values = row.template get<urd::index<formalism::Object>>();
     for (std::size_t i = 0; i < action.arity() && i < std::ranges::size(values); ++i)
-        objects.push_back(static_cast<std::uint32_t>(values[i].value));
+        objects.push_back(values[i]);
     return action;
 }
 
@@ -370,14 +373,14 @@ std::optional<formalism::ActionVariantView<LiftedTag>> label_action(const Task<K
 /// objects (its parameters') written into `objects`.
 template<std::ranges::sized_range Objects>
 std::optional<formalism::ActionVariantView<LiftedTag>>
-borrowed_action(formalism::ActionVariantView<LiftedTag> action, const Objects& binding, std::vector<std::uint32_t>& objects)
+borrowed_action(formalism::ActionVariantView<LiftedTag> action, const Objects& binding, urd::flat_vector<urd::index<formalism::Object>>& objects)
 {
     auto position = std::size_t { 0 };
     for (const auto object : binding)
     {
         if (position++ == action.arity())
             break;
-        objects.push_back(static_cast<std::uint32_t>(object.value));
+        objects.push_back(urd::index<formalism::Object>(object));
     }
     return action;
 }
@@ -438,7 +441,7 @@ void timed_literal_transition(Evaluator& evaluator, const NodeBuilderView<Kind>&
                                               state_context,
                                               TransitionKind::TIMED_LITERAL,
                                               state,
-                                              [](std::vector<std::uint32_t>&) { return std::optional<formalism::ActionVariantView<LiftedTag>>(); },
+                                              [](urd::flat_vector<urd::index<formalism::Object>>&) { return std::optional<formalism::ActionVariantView<Kind>>(); },
                                               *evaluator.monitors,
                                               evaluator.cases,
                                               evaluator.buffers,

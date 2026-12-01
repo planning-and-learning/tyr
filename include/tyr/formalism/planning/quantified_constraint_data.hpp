@@ -17,16 +17,16 @@ namespace urd
 {
 
 /// A quantifier of a formula over the state trajectory (forall, exists): its variables over its operand.
-template<::tyr::formalism::QuantifiedConstraintOperator O>
-struct data<::tyr::formalism::QuantifiedConstraint<O>>
+template<::tyr::TaskKind T, ::tyr::formalism::QuantifiedConstraintOperator O>
+struct data<::tyr::formalism::QuantifiedConstraint<T, O>>
 {
-    urd::key<::tyr::formalism::QuantifiedConstraint<O>> index;
+    urd::key<::tyr::formalism::QuantifiedConstraint<T, O>> index;
     urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables;
-    ::tyr::formalism::Constraint operand;
+    ::tyr::formalism::Constraint<T> operand;
 
     data() = default;
 
-    data(urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables_, ::tyr::formalism::Constraint operand_) :
+    data(urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables_, ::tyr::formalism::Constraint<T> operand_) :
         index(),
         variables(std::move(variables_)),
         operand(std::move(operand_))
@@ -43,8 +43,8 @@ struct data<::tyr::formalism::QuantifiedConstraint<O>>
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::QuantifiedConstraint<O>> key() const noexcept
-    { return urd::key<::tyr::formalism::QuantifiedConstraint<O>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::QuantifiedConstraint<T, O>> key() const noexcept
+    { return urd::key<::tyr::formalism::QuantifiedConstraint<T, O>>(index); }
 };
 
 }  // namespace urd

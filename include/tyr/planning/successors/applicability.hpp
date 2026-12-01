@@ -274,15 +274,13 @@ ygg::float_t evaluate(formalism::PreferenceView element, const StateContext<Kind
 
 /// An expression's number in a state: its leaves read from the state (evaluate), its operations applied.
 template<TaskKind Kind>
-struct NumericEvaluation
+struct NumericEvaluation : formalism::OperatorAlgebra
 {
     using Value = ygg::float_t;
 
     const StateContext<Kind>* context;
 
     Value number(ygg::float_t value) const { return value; }
-
-    Value operation(formalism::ArithmeticOperatorKind operation, Value left, Value right) const { return formalism::apply(operation, left, right); }
 
     template<typename Leaf>
     Value leaf(const Leaf& part) const
@@ -331,7 +329,7 @@ Value evaluate(formalism::FunctionExpressionView<GroundTag> element, const State
     }
     else
     {
-        auto algebra = NumericEvaluation<Kind> { &context };
+        auto algebra = NumericEvaluation<Kind> { {}, &context };
         return formalism::fold<GroundTag>(element, algebra);
     }
 }

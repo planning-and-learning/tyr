@@ -61,14 +61,33 @@ nanobind_add_module(
 target_link_libraries(_pytyr PRIVATE tyr::core TBB::tbb)
 target_include_directories(_pytyr PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 # The bindings of one directory bind types of one family and share most of their instantiations: batched, they compile
-# them once (brokkr's template rules, rule 11). formalism and formalism/planning exceed the heaviest translation unit
-# merged whole, so they are batched by at most 6 sources.
+# them once (brokkr's template rules, rule 11).
 brokkr_unity_directories(_pytyr ENABLED ${TYR_UNITY_BUILD} DIRECTORIES pytyr/formalism/datalog)
-brokkr_unity_directories(_pytyr ENABLED ${TYR_UNITY_BUILD} BATCH_SIZE 6 DIRECTORIES pytyr/formalism pytyr/formalism/planning)
-# The conversions (explicit instantiations), the serialization hooks and the actions (every environment's actions and
-# durative actions): compiled alone, each the heaviest of its directory.
-set_source_files_properties(pytyr/formalism/conversions.cpp pytyr/formalism/serialization.cpp pytyr/formalism/planning/action.cpp
-                            PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+# formalism and formalism/planning exceed the heaviest translation unit merged whole: batched by family, so that a batch
+# instantiates only what its family shares. A source in no batch compiles alone: the conversions, the serialization
+# hooks, the actions, the constraints, the rows and the task, each the heaviest of its directory.
+if(TYR_UNITY_BUILD)
+    set_source_files_properties(pytyr/formalism/atom.cpp pytyr/formalism/literal.cpp pytyr/formalism/function_term.cpp
+                                pytyr/formalism/function_term_value.cpp pytyr/formalism/parameter.cpp pytyr/formalism/bound.cpp
+                                pytyr/formalism/duration.cpp pytyr/formalism/bindings.cpp pytyr/formalism/module.cpp
+                                pytyr/formalism/planning.cpp
+                                PROPERTIES UNITY_GROUP pytyr_formalism_terms)
+    set_source_files_properties(pytyr/formalism/unary_operator.cpp pytyr/formalism/binary_operator.cpp pytyr/formalism/multi_operator.cpp
+                                pytyr/formalism/numeric_effect.cpp pytyr/formalism/conjunctive_condition.cpp
+                                PROPERTIES UNITY_GROUP pytyr_formalism_expressions)
+    set_source_files_properties(pytyr/formalism/planning/object.cpp pytyr/formalism/planning/variable.cpp pytyr/formalism/planning/parameters.cpp
+                                pytyr/formalism/planning/predicate.cpp pytyr/formalism/planning/function.cpp
+                                PROPERTIES UNITY_GROUP pytyr_formalism_planning_symbols)
+    set_source_files_properties(pytyr/formalism/planning/choice_effect.cpp pytyr/formalism/planning/conditional_effect.cpp
+                                pytyr/formalism/planning/conjunctive_effect.cpp pytyr/formalism/planning/axiom.cpp
+                                PROPERTIES UNITY_GROUP pytyr_formalism_planning_effects)
+    set_source_files_properties(pytyr/formalism/planning/fdr_fact.cpp pytyr/formalism/planning/fdr_variable.cpp
+                                pytyr/formalism/planning/invariant.cpp pytyr/formalism/planning/invariants.cpp
+                                PROPERTIES UNITY_GROUP pytyr_formalism_planning_invariants)
+    set_source_files_properties(pytyr/formalism/planning/domain.cpp pytyr/formalism/planning/domains.cpp pytyr/formalism/planning/metric.cpp
+                                pytyr/formalism/planning/parser.cpp pytyr/formalism/planning/bindings.cpp
+                                PROPERTIES UNITY_GROUP pytyr_formalism_planning_problems)
+endif()
 # The bindings are the build's heaviest translation units: where memory is tight, cap how many compile at once
 # (-DTYR_PYTHON_COMPILE_JOBS=6 at -j12 lowers the peak memory by about 3 GB for 10 s more), so that they do not take
 # every parallel slot at the same time.

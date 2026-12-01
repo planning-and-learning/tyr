@@ -47,7 +47,7 @@ struct data<::tyr::formalism::Domain>
     urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>>> general_durative_actions;
     urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms;
     /// Its formulas over the state trajectory (PDDL 3 domain constraints), each task's beside its own.
-    urd::flat_vector<::tyr::formalism::Constraint> constraints;
+    urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>> constraints;
 
     data() = default;
 
@@ -71,7 +71,7 @@ struct data<::tyr::formalism::Domain>
          urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>> probabilistic_durative_actions_,
          urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>>> general_durative_actions_,
          urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms_,
-         urd::flat_vector<::tyr::formalism::Constraint> constraints_) :
+         urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>> constraints_) :
         index(),
         name(std::move(name_)),
         requirements(std::move(requirements_)),

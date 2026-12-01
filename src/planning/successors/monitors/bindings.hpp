@@ -42,61 +42,71 @@ std::size_t for_each_group(std::span<const Valued<Truth>> bindings, std::size_t 
 /// The value of a quantifier prefix from `level` on, over its tracked `bindings` (sorted, equal below `level`): at a
 /// universal level the conjunction, at an existential one the disjunction, of each object's value there (a group's, or
 /// `untracked` for the objects without a tracked binding).
-Truth prefix_truth(const std::vector<bool>& forall, std::span<const Valued<Truth>> bindings, std::size_t level, Truth untracked, std::size_t objects)
+Truth prefix_truth(std::span<const std::uint8_t> universal, std::span<const Valued<Truth>> bindings, std::size_t level, Truth untracked, std::size_t objects)
 {
-    if (level == forall.size())
+    if (level == universal.size())
         return bindings.empty() ? untracked : bindings.front().value;
-    const auto universal = forall[level];
-    const auto combine = universal ? conjunction : disjunction;
-    auto value = universal ? Truth::TRUE : Truth::FALSE;
+    const auto all = universal[level] != 0;
+    const auto combine = all ? conjunction : disjunction;
+    auto value = all ? Truth::TRUE : Truth::FALSE;
     const auto groups = for_each_group(bindings,
                                        level,
                                        [&](std::span<const Valued<Truth>> group)
-                                       { value = combine(value, prefix_truth(forall, group, level + 1, untracked, objects)); });
+                                       { value = combine(value, prefix_truth(universal, group, level + 1, untracked, objects)); });
     if (groups < objects)
-        value = combine(value, prefix_truth(forall, {}, level + 1, untracked, objects));
+        value = combine(value, prefix_truth(universal, {}, level + 1, untracked, objects));
     return value;
 }
 
 /// How many bindings of the levels below `depth` (a preference's quantifiers) have a prefix value from `depth` on that is
 /// false: a preference's violations. The objects without a tracked binding at a level count together.
 ygg::float_t
-violated_bindings(const std::vector<bool>& forall, std::span<const Valued<Truth>> bindings, std::size_t level, std::size_t depth, Truth untracked, std::size_t objects)
+violated_bindings(std::span<const std::uint8_t> universal, std::span<const Valued<Truth>> bindings, std::size_t level, std::size_t depth, Truth untracked, std::size_t objects)
 {
     if (level == depth)
-        return prefix_truth(forall, bindings, level, untracked, objects) == Truth::FALSE ? 1 : 0;
+        return prefix_truth(universal, bindings, level, untracked, objects) == Truth::FALSE ? 1 : 0;
     auto count = ygg::float_t { 0 };
     const auto groups = for_each_group(bindings,
                                        level,
                                        [&](std::span<const Valued<Truth>> group)
-                                       { count += violated_bindings(forall, group, level + 1, depth, untracked, objects); });
+                                       { count += violated_bindings(universal, group, level + 1, depth, untracked, objects); });
     if (groups < objects)
-        count += static_cast<ygg::float_t>(objects - groups) * violated_bindings(forall, {}, level + 1, depth, untracked, objects);
+        count += static_cast<ygg::float_t>(objects - groups) * violated_bindings(universal, {}, level + 1, depth, untracked, objects);
     return count;
 }
 
 /// The values of the state formulas in a state (closed under the axioms): a derived atom grounded in a binding of its
-/// monitor's quantifiers (formalism::try_ground) and looked up among the state's derived atoms.
+/// monitor's quantifiers (formalism::try_ground; a ground one as it is) and looked up among the state's derived atoms.
 template<TaskKind Kind>
 class Leaves
 {
 public:
-    Leaves(const StateContext<Kind>& state, const Shared& shared, MonitorProgram::Impl& impl) : m_state(&state), m_shared(&shared), m_impl(&impl) {}
-
-    bool holds(f::AtomView<LiftedTag, f::DerivedTag> atom, std::span<const std::uint32_t> binding) const
+    Leaves(const StateContext<Kind>& state, const Shared<Kind>& shared, typename MonitorProgram<Kind>::Impl& impl) :
+        m_state(&state),
+        m_shared(&shared),
+        m_impl(&impl)
     {
-        auto grounding = m_impl->buffers.draw<urd::flat_vector<urd::index<f::Object>>>();
-        for (const auto object : binding)
-            grounding->push_back(urd::index<f::Object>(object));
-        auto context = f::GroundingContext<f::Builder, f::Repository>(m_impl->builders, *m_shared->task, *grounding);
-        const auto ground = f::try_ground(atom, context);
-        return ground.has_value() && m_state->atom_storage().test(ground->index());
+    }
+
+    bool holds(f::AtomView<Kind, f::DerivedTag> atom, std::span<const std::uint32_t> binding) const
+    {
+        if constexpr (std::same_as<Kind, GroundTag>)
+            return m_state->atom_storage().test(atom.index());
+        else
+        {
+            auto grounding = m_impl->buffers.template draw<urd::flat_vector<urd::index<f::Object>>>();
+            for (const auto object : binding)
+                grounding->push_back(urd::index<f::Object>(object));
+            auto context = f::GroundingContext<f::Builder, f::Repository>(m_impl->builders, *m_shared->task, *grounding);
+            const auto ground = f::try_ground(atom, context);
+            return ground.has_value() && m_state->atom_storage().test(ground->index());
+        }
     }
 
     /// A state formula's value in a binding.
-    LeafValue of(std::span<const std::uint32_t> binding) const
+    LeafValue<Kind> of(std::span<const std::uint32_t> binding) const
     {
-        return LeafValue { [](const void* leaves, f::AtomView<LiftedTag, f::DerivedTag> atom, std::span<const std::uint32_t> values)
+        return LeafValue<Kind> { [](const void* leaves, f::AtomView<Kind, f::DerivedTag> atom, std::span<const std::uint32_t> values)
                            { return static_cast<const Leaves*>(leaves)->holds(atom, values); },
                            this,
                            binding };
@@ -104,9 +114,9 @@ public:
 
     /// Appends to `bindings` each binding of a monitor's quantifiers some state formula of which holds in the state (its
     /// candidates matched against the state's derived atoms): the others step as the monitor's default does.
-    void candidates(const Monitor& monitor, List& bindings) const
+    void candidates(const Monitor<Kind>& monitor, List& bindings) const
     {
-        auto partial = m_impl->buffers.draw<List>();
+        auto partial = m_impl->buffers.template draw<List>();
         for (const auto index : m_state->atom_storage().atoms())
         {
             const auto atom = m_shared->task->view(index);
@@ -116,7 +126,7 @@ public:
             {
                 if (candidate.predicate != predicate)
                     continue;
-                partial->assign(monitor.forall.size(), no_slot);
+                partial->assign(monitor.width(), no_slot);
                 auto consistent = true;
                 for (std::size_t i = 0; i < candidate.slots.size() && consistent; ++i)
                 {
@@ -148,58 +158,56 @@ private:
         }
         for (const auto object : m_shared->objects)
         {
-            partial[slot] = object;
+            partial[slot] = static_cast<std::uint32_t>(object.value);
             expand(slot + 1, partial, bindings);
         }
         partial[slot] = no_slot;
     }
 
     const StateContext<Kind>* m_state;
-    const Shared* m_shared;
-    MonitorProgram::Impl* m_impl;
+    const Shared<Kind>* m_shared;
+    typename MonitorProgram<Kind>::Impl* m_impl;
 };
 
-/// The value of each binding of a monitor (number `index` of `parts`; a precondition preference has none there) that it
+/// The value of each binding of a monitor (its entries among `parts`; a precondition preference has none there) that it
 /// evaluates on its own by `evaluate(step, term)`, by binding, into `values`: its tracked bindings (their formulas) and
 /// its candidates (the default's), each once; returns its default's value (each other binding's, no state formula
 /// holding; its one binding's for a monitor without quantifiers). The terms' anchors are `anchors`'.
 template<typename Value, TaskKind Kind, typename Evaluate>
 Value evaluate_monitor(const Leaves<Kind>& leaves,
-                       const MonitorsBuilder& parts,
-                       std::uint32_t index,
-                       const Monitor& monitor,
-                       const Shared& shared,
-                       MonitorProgram::Impl& impl,
+                       const MonitorsBuilder<Kind>& parts,
+                       const Monitor<Kind>& monitor,
+                       const Shared<Kind>& shared,
+                       typename MonitorProgram<Kind>::Impl& impl,
                        Clock& clock,
                        Anchors& anchors,
                        Evaluate evaluate,
                        std::vector<Valued<Value>>& values)
 {
-    auto bindings = impl.buffers.draw<List>();
-    auto terms = impl.buffers.draw<std::vector<Term>>();
-    auto order = impl.buffers.draw<List>();
-    auto reader = Step(shared, impl, clock, anchors, 0, LeafValue {});
+    auto bindings = impl.buffers.template draw<List>();
+    auto terms = impl.buffers.template draw<std::vector<Term<Kind>>>();
+    auto order = impl.buffers.template draw<List>();
+    auto reader = Step<Kind>(shared, impl, clock, anchors, 0, LeafValue<Kind> {});
     auto fallback = reader.term(monitor.initial, monitor.anchors);
-    const auto stored = [&](const MonitorEntry& entry)
-    { return reader.term(entry.formula, std::span(parts.anchors).subspan(entry.anchors_first, entry.anchors_count)); };
+    const auto stored = [&](const MonitorEntry<Kind>& entry) { return reader.term(entry.formula, std::span<const Anchor>(entry.anchors)); };
     for (const auto& entry : parts.entries)
     {
-        if (entry.monitor != MonitorPosition(index))
+        if (entry.monitor != monitor.record.index())
             continue;
         if (entry.tracked == 0)
         {
             fallback = stored(entry);
             continue;
         }
-        for (const auto& object : std::span(parts.objects).subspan(entry.first, entry.count))
-            bindings->push_back(std::get<urd::index<formalism::Object>>(object).value);
+        for (const auto object : entry.binding)
+            bindings->push_back(object.value);
         terms->push_back(stored(entry));
     }
     values.clear();
-    const auto width = static_cast<std::uint32_t>(monitor.forall.size());
+    const auto width = static_cast<std::uint32_t>(monitor.width());
     if (width == 0)
     {
-        auto step = Step(shared, impl, clock, anchors, 0, leaves.of({}));
+        auto step = Step<Kind>(shared, impl, clock, anchors, 0, leaves.of({}));
         return evaluate(step, fallback);
     }
     const auto tracked = terms->size();
@@ -223,34 +231,49 @@ Value evaluate_monitor(const Leaves<Kind>& leaves,
                  order->end());
     for (const auto i : *order)
     {
-        auto step = Step(shared, impl, clock, anchors, width, leaves.of(binding(i)));
+        auto step = Step<Kind>(shared, impl, clock, anchors, width, leaves.of(binding(i)));
         values.push_back(Valued<Value> { binding(i), evaluate(step, (*terms)[i]) });
     }
-    auto rest = Step(shared, impl, clock, anchors, width, LeafValue {});
+    auto rest = Step<Kind>(shared, impl, clock, anchors, width, LeafValue<Kind> {});
     return evaluate(rest, fallback);
 }
 
-/// Calls `visit(index, monitor, values, fallback) -> bool` for each monitor of `state` (evaluate_monitor; the terms'
-/// anchors `anchors'`, valid until the next monitor): whether none returned false.
+/// Calls `visit(monitor, values, fallback) -> bool` for each monitor of `state` (evaluate_monitor; the terms' anchors
+/// `anchors'`, valid until the next monitor): whether none returned false.
 template<typename Value, TaskKind Kind, typename Evaluate, typename Visit>
-bool for_each_monitor(const StateContext<Kind>& state, const Shared& shared, MonitorProgram::Impl& impl, Clock& clock, Anchors& anchors, Evaluate evaluate, Visit visit)
+bool for_each_monitor(const StateContext<Kind>& state,
+                      const Shared<Kind>& shared,
+                      typename MonitorProgram<Kind>::Impl& impl,
+                      Clock& clock,
+                      Anchors& anchors,
+                      Evaluate evaluate,
+                      Visit visit)
 {
     const auto leaves = Leaves<Kind>(state, shared, impl);
-    auto values = impl.buffers.draw<std::vector<Valued<Value>>>();
-    for (std::uint32_t index = 0; index < shared.monitors.size(); ++index)
+    auto values = impl.buffers.template draw<std::vector<Valued<Value>>>();
+    for (const auto& monitor : shared.monitors)
     {
         anchors.clear();
-        const auto& monitor = shared.monitors[index];
-        const auto fallback = evaluate_monitor<Value>(leaves, urd::record(state.monitors()), index, monitor, shared, impl, clock, anchors, evaluate, *values);
-        if (!visit(index, monitor, std::span<const Valued<Value>>(*values), fallback))
+        const auto fallback = evaluate_monitor<Value>(leaves, urd::record(state.monitors()), monitor, shared, impl, clock, anchors, evaluate, *values);
+        if (!visit(monitor, std::span<const Valued<Value>>(*values), fallback))
             return false;
     }
     return true;
 }
 
 /// The value of a monitor's quantifier prefix (prefix_truth).
-Truth prefix_value(const Shared& shared, const Monitor& monitor, std::span<const Valued<Truth>> values, Truth fallback)
-{ return prefix_truth(monitor.forall, values, 0, fallback, shared.objects.size()); }
+template<TaskKind Kind>
+Truth prefix_value(const Shared<Kind>& shared, const Monitor<Kind>& monitor, std::span<const Valued<Truth>> values, Truth fallback)
+{ return prefix_truth(monitor.universal(), values, 0, fallback, shared.objects.size()); }
+
+/// The violations of a soft monitor's preference: those of its bindings outside the preference whose prefix value is
+/// false, each for as many occurrences as it stands for.
+template<TaskKind Kind>
+ygg::float_t violations_of(const Shared<Kind>& shared, const Monitor<Kind>& monitor, std::span<const Valued<Truth>> values, Truth fallback)
+{
+    return static_cast<ygg::float_t>(monitor.record.multiplicity())
+           * violated_bindings(monitor.universal(), values, 0, monitor.record.depth(), fallback, shared.objects.size());
+}
 
 }
 

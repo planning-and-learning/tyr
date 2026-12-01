@@ -148,6 +148,11 @@ public:
         requires std::same_as<Kind, ::tyr::GroundTag>
     { return self().template member<&urd::record_of<V>::ground_axioms>(); }
 
+    /// Its formulas over the state trajectory ground: quantifiers expanded, state formulas ground atoms.
+    auto ground_constraints() const noexcept
+        requires std::same_as<Kind, ::tyr::GroundTag>
+    { return self().template member<&urd::record_of<V>::ground_constraints>(); }
+
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind T>
     auto atoms() const noexcept

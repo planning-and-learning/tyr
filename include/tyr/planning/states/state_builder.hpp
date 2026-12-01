@@ -80,7 +80,7 @@ struct builder<::tyr::planning::State<Kind>, C>
     urd::built_t<urd::key<::tyr::planning::AtomStorage<Kind>>, C> atom_storage;
     urd::built_t<urd::key<::tyr::planning::NumericStorage<Kind>>, C> numeric_storage;
     urd::built_t<urd::key<::tyr::planning::Timeline>, C> timeline;
-    urd::built_t<urd::key<::tyr::planning::Monitors>, C> monitors;
+    urd::built_t<urd::key<::tyr::planning::Monitors<Kind>>, C> monitors;
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 

@@ -90,7 +90,7 @@ Task<LiftedTag>::Task(formalism::PlanningTask<LiftedTag> task) :
     m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.fdr_context().get(), m_repository)),
     m_static_state(m_task.task()),
     m_reward(reward_of(m_task.task())),
-    m_monitors(std::make_shared<MonitorProgram>(*this))
+    m_monitors(std::make_shared<MonitorProgram<LiftedTag>>(*this))
 {
 }
 
@@ -106,7 +106,7 @@ Task<GroundTag>::Task(formalism::PlanningTask<GroundTag> task) :
     m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.fdr_context().get(), m_repository)),
     m_static_state(m_task.task()),
     m_reward(reward_of(m_task.task())),
-    m_monitors(std::make_shared<MonitorProgram>(*this))
+    m_monitors(std::make_shared<MonitorProgram<GroundTag>>(*this))
 {
 }
 

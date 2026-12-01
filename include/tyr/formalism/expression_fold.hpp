@@ -5,6 +5,7 @@
 #define TYR_FORMALISM_EXPRESSION_FOLD_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/arithmetic_operator_utils.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
@@ -26,7 +27,7 @@ namespace tyr::formalism
 /// ?duration or is-violated, algebra.operation(op, left, right) for an arithmetic operation of its operands' values. A
 /// unary minus is 0 - x; an operation on several operands applies left to right. The right operand is folded before the
 /// left (a deterministic order: lifted evaluation grounds the terms it reads).
-template<TaskKind T, typename Algebra>
+template<TaskKind T, ArithmeticAlgebra Algebra>
 typename Algebra::Value fold(FunctionExpressionView<T> expression, Algebra& algebra)
 {
     using Value = typename Algebra::Value;

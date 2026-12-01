@@ -14,8 +14,8 @@
 
 namespace urd
 {
-template<::tyr::formalism::MultiConstraintOperator O, typename V>
-struct view_mixin<::tyr::formalism::MultiConstraint<O>, V>
+template<::tyr::TaskKind T, ::tyr::formalism::MultiConstraintOperator O, typename V>
+struct view_mixin<::tyr::formalism::MultiConstraint<T, O>, V>
 {
 private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
@@ -26,10 +26,10 @@ public:
 }  // namespace urd
 
 /// As PDDL writes it.
-template<tyr::formalism::MultiConstraintOperator O>
-struct fmt::formatter<urd::index_view<tyr::formalism::MultiConstraint<O>, tyr::formalism::Repository>> : ygg::without_format_spec
+template<tyr::TaskKind T, tyr::formalism::MultiConstraintOperator O>
+struct fmt::formatter<urd::index_view<tyr::formalism::MultiConstraint<T, O>, tyr::formalism::Repository>> : ygg::without_format_spec
 {
-    fmt::format_context::iterator format(const urd::index_view<tyr::formalism::MultiConstraint<O>, tyr::formalism::Repository>& value,
+    fmt::format_context::iterator format(const urd::index_view<tyr::formalism::MultiConstraint<T, O>, tyr::formalism::Repository>& value,
                                          fmt::format_context& context) const;
 };
 

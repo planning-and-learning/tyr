@@ -102,7 +102,7 @@ void check_runtime_serialization()
     dictionaries.template register_table<tyr::planning::AtomStorageBuilderView<Kind>>("atom_storages", "a");
     dictionaries.template register_table<tyr::planning::NumericStorageBuilderView<Kind>>("numeric_storages", "v");
     dictionaries.template register_table<tyr::planning::TimelineBuilderView>("timelines", "T");
-    dictionaries.template register_table<tyr::planning::MonitorsBuilderView>("monitors", "M");
+    dictionaries.template register_table<tyr::planning::MonitorsBuilderView<Kind>>("monitors", "M");
     dictionaries.template register_table<urd::borrowed_view<tyr::planning::Frontier, tyr::planning::StateSymbolRepository, tyr::planning::FrontierBuilder>>("frontiers", "R");
     dictionaries.template register_table<urd::borrowed_view<tyr::planning::TemporalNetwork, tyr::planning::StateSymbolRepository, tyr::planning::TemporalNetworkBuilder>>("networks", "W");
     EXPECT_TRUE(dictionaries.template table<tyr::planning::StateBuilderView<Kind>>().empty());

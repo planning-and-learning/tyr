@@ -1376,7 +1376,7 @@ urd::index<Action<LiftedTag, E>> LokiToTyrTranslator::translate_action(loki::for
         action->condition = conjunctive_condition;
         if (element.precondition().has_value())
         {
-            auto preferences = std::vector<Constraint>();
+            auto preferences = std::vector<Constraint<LiftedTag>>();
             translate_preferences(element.precondition().value(), false, builder, context, preferences);
             for (const auto& preference : preferences)
                 action->preferences.emplace_back() = preference;
@@ -1484,7 +1484,7 @@ LokiToTyrTranslator::translate_durative_action(loki::formalism::DurativeActionVi
             const auto preferences_at = [&](loki::formalism::TimeSpecifier time, auto& out)
             {
                 m_time = time;
-                auto preferences = std::vector<Constraint>();
+                auto preferences = std::vector<Constraint<LiftedTag>>();
                 translate_preferences(element.condition().value(), false, builder, context, preferences);
                 m_time.reset();
                 for (const auto& preference : preferences)
@@ -1506,7 +1506,7 @@ LokiToTyrTranslator::translate_durative_action(loki::formalism::DurativeActionVi
         if (element.condition().has_value())
         {
             m_time = loki::formalism::TimeSpecifier::End;
-            auto preferences = std::vector<Constraint>();
+            auto preferences = std::vector<Constraint<LiftedTag>>();
             translate_preferences(element.condition().value(), false, builder, context, preferences);
             m_time.reset();
             for (const auto& preference : preferences)
@@ -1954,7 +1954,7 @@ PlanningDomain LokiToTyrTranslator::translate(const loki::formalism::DomainView&
     /* Constraints section (PDDL 3), and the derived predicates and axioms of its and its preferences' state formulas */
     if (const auto constraints = element.constraints())
     {
-        auto translated = std::vector<Constraint>();
+        auto translated = std::vector<Constraint<LiftedTag>>();
         translate_constraints(constraints.value(), builder, *context, translated);
         for (const auto& constraint : translated)
             domain->constraints.emplace_back() = constraint;
@@ -2164,7 +2164,7 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
                              });
     m_generated_count = domain.domain().derived_predicates().size();
     {
-        auto translated = std::vector<Constraint>();
+        auto translated = std::vector<Constraint<LiftedTag>>();
         if (const auto constraints = element.constraints())
             translate_constraints(constraints.value(), builder, *task_context, translated);
         if (element.goal().has_value())
@@ -2416,98 +2416,98 @@ namespace
 /* A record of a formula over the state trajectory, inserted: the formula. */
 
 template<MultiConstraintOperator O>
-Constraint make_multi(const std::vector<Constraint>& operands, Builder& builder, Repository& context)
+Constraint<LiftedTag> make_multi(const std::vector<Constraint<LiftedTag>>& operands, Builder& builder, Repository& context)
 {
-    auto record = checkout<MultiConstraint<O>>(builder);
+    auto record = checkout<MultiConstraint<LiftedTag, O>>(builder);
     for (const auto& operand : operands)
         record->operands.emplace_back() = operand;
-    return Constraint(context.insert(*record, builder).first.index());
+    return Constraint<LiftedTag>(context.insert(*record, builder).first.index());
 }
 
 template<QuantifiedConstraintOperator O>
-Constraint make_quantified(const urd::flat_vector<urd::index<Variable>>& variables, const Constraint& operand, Builder& builder, Repository& context)
+Constraint<LiftedTag> make_quantified(const urd::flat_vector<urd::index<Variable>>& variables, const Constraint<LiftedTag>& operand, Builder& builder, Repository& context)
 {
-    auto record = checkout<QuantifiedConstraint<O>>(builder);
+    auto record = checkout<QuantifiedConstraint<LiftedTag, O>>(builder);
     record->variables = variables;
     record->operand = operand;
-    return Constraint(context.insert(*record, builder).first.index());
+    return Constraint<LiftedTag>(context.insert(*record, builder).first.index());
 }
 
 template<UnaryConstraintOperator O>
-Constraint make_unary(const Constraint& operand, Builder& builder, Repository& context)
+Constraint<LiftedTag> make_unary(const Constraint<LiftedTag>& operand, Builder& builder, Repository& context)
 {
-    auto record = checkout<UnaryConstraint<O>>(builder);
+    auto record = checkout<UnaryConstraint<LiftedTag, O>>(builder);
     record->operand = operand;
-    return Constraint(context.insert(*record, builder).first.index());
+    return Constraint<LiftedTag>(context.insert(*record, builder).first.index());
 }
 
 template<BinaryConstraintOperator O>
-Constraint make_binary(const Constraint& left_operand, const Constraint& right_operand, Builder& builder, Repository& context)
+Constraint<LiftedTag> make_binary(const Constraint<LiftedTag>& left_operand, const Constraint<LiftedTag>& right_operand, Builder& builder, Repository& context)
 {
-    auto record = checkout<BinaryConstraint<O>>(builder);
+    auto record = checkout<BinaryConstraint<LiftedTag, O>>(builder);
     record->left_operand = left_operand;
     record->right_operand = right_operand;
-    return Constraint(context.insert(*record, builder).first.index());
+    return Constraint<LiftedTag>(context.insert(*record, builder).first.index());
 }
 
 template<BoundedConstraintOperator O>
-Constraint make_bounded(ygg::float_t bound, const Constraint& operand, Builder& builder, Repository& context)
+Constraint<LiftedTag> make_bounded(ygg::float_t bound, const Constraint<LiftedTag>& operand, Builder& builder, Repository& context)
 {
-    auto record = checkout<BoundedConstraint<O>>(builder);
+    auto record = checkout<BoundedConstraint<LiftedTag, O>>(builder);
     record->bound = bound;
     record->operand = operand;
-    return Constraint(context.insert(*record, builder).first.index());
+    return Constraint<LiftedTag>(context.insert(*record, builder).first.index());
 }
 
 template<BoundedBinaryConstraintOperator O>
-Constraint make_bounded_binary(ygg::float_t bound, const Constraint& left_operand, const Constraint& right_operand, Builder& builder, Repository& context)
+Constraint<LiftedTag> make_bounded_binary(ygg::float_t bound, const Constraint<LiftedTag>& left_operand, const Constraint<LiftedTag>& right_operand, Builder& builder, Repository& context)
 {
-    auto record = checkout<BoundedBinaryConstraint<O>>(builder);
+    auto record = checkout<BoundedBinaryConstraint<LiftedTag, O>>(builder);
     record->bound = bound;
     record->left_operand = left_operand;
     record->right_operand = right_operand;
-    return Constraint(context.insert(*record, builder).first.index());
+    return Constraint<LiftedTag>(context.insert(*record, builder).first.index());
 }
 
 template<IntervalConstraintOperator O>
-Constraint make_interval(ygg::float_t lower, ygg::float_t upper, const Constraint& operand, Builder& builder, Repository& context)
+Constraint<LiftedTag> make_interval(ygg::float_t lower, ygg::float_t upper, const Constraint<LiftedTag>& operand, Builder& builder, Repository& context)
 {
-    auto record = checkout<IntervalConstraint<O>>(builder);
+    auto record = checkout<IntervalConstraint<LiftedTag, O>>(builder);
     record->lower = lower;
     record->upper = upper;
     record->operand = operand;
-    return Constraint(context.insert(*record, builder).first.index());
+    return Constraint<LiftedTag>(context.insert(*record, builder).first.index());
 }
 
 template<IntervalBinaryConstraintOperator O>
-Constraint make_interval_binary(ygg::float_t lower,
+Constraint<LiftedTag> make_interval_binary(ygg::float_t lower,
                                 ygg::float_t upper,
-                                const Constraint& left_operand,
-                                const Constraint& right_operand,
+                                const Constraint<LiftedTag>& left_operand,
+                                const Constraint<LiftedTag>& right_operand,
                                 Builder& builder,
                                 Repository& context)
 {
-    auto record = checkout<IntervalBinaryConstraint<O>>(builder);
+    auto record = checkout<IntervalBinaryConstraint<LiftedTag, O>>(builder);
     record->lower = lower;
     record->upper = upper;
     record->left_operand = left_operand;
     record->right_operand = right_operand;
-    return Constraint(context.insert(*record, builder).first.index());
+    return Constraint<LiftedTag>(context.insert(*record, builder).first.index());
 }
 
-Constraint make_state(urd::index<Atom<LiftedTag, DerivedTag>> atom, Builder& builder, Repository& context)
+Constraint<LiftedTag> make_state(urd::index<Atom<LiftedTag, DerivedTag>> atom, Builder& builder, Repository& context)
 {
-    auto record = checkout<StateConstraint>(builder);
+    auto record = checkout<StateConstraint<LiftedTag>>(builder);
     record->atom = atom;
-    return Constraint(context.insert(*record, builder).first.index());
+    return Constraint<LiftedTag>(context.insert(*record, builder).first.index());
 }
 
-Constraint make_preference(urd::index<Preference> preference, const Constraint& operand, Builder& builder, Repository& context)
+Constraint<LiftedTag> make_preference(urd::index<Preference> preference, const Constraint<LiftedTag>& operand, Builder& builder, Repository& context)
 {
-    auto record = checkout<PreferenceConstraint>(builder);
+    auto record = checkout<PreferenceConstraint<LiftedTag>>(builder);
     record->preference = preference;
     record->operand = operand;
-    return Constraint(context.insert(*record, builder).first.index());
+    return Constraint<LiftedTag>(context.insert(*record, builder).first.index());
 }
 
 /// Whether a modal operator keeps its formula as it is while its operand at `position` holds (always, release's
@@ -2542,10 +2542,10 @@ std::pair<ygg::float_t, ygg::float_t> interval_of(const std::vector<ygg::float_t
 }
 }
 
-Constraint LokiToTyrTranslator::translate_constraint(loki::formalism::ConstraintView element, bool rest, Builder& builder, Repository& context)
+Constraint<LiftedTag> LokiToTyrTranslator::translate_constraint(loki::formalism::ConstraintView element, bool rest, Builder& builder, Repository& context)
 {
     return std::visit(
-        [&]<typename N>(const N& node) -> Constraint
+        [&]<typename N>(const N& node) -> Constraint<LiftedTag>
         {
             if constexpr (std::is_same_v<N, lf::EntityView<lf::Constraint<lf::StateTag>>>)
             {
@@ -2558,7 +2558,7 @@ Constraint LokiToTyrTranslator::translate_constraint(loki::formalism::Constraint
             }
             else if constexpr (std::is_same_v<N, lf::EntityView<lf::Constraint<lf::AndTag>>> || std::is_same_v<N, lf::EntityView<lf::Constraint<lf::OrTag>>>)
             {
-                auto operands = std::vector<Constraint>();
+                auto operands = std::vector<Constraint<LiftedTag>>();
                 for (const auto operand : node.constraints())
                     operands.push_back(translate_constraint(operand, rest, builder, context));
                 if constexpr (std::is_same_v<N, lf::EntityView<lf::Constraint<lf::AndTag>>>)
@@ -2595,7 +2595,7 @@ Constraint LokiToTyrTranslator::translate_constraint(loki::formalism::Constraint
                 auto numbers = std::vector<ygg::float_t>();
                 for (const auto number : node.numbers())
                     numbers.push_back(number);
-                auto operands = std::vector<Constraint>();
+                auto operands = std::vector<Constraint<LiftedTag>>();
                 auto position = std::size_t { 0 };
                 for (const auto operand : node.constraints())
                 {
@@ -2652,7 +2652,7 @@ Constraint LokiToTyrTranslator::translate_constraint(loki::formalism::Constraint
         element);
 }
 
-void LokiToTyrTranslator::translate_constraints(loki::formalism::ConstraintView element, Builder& builder, Repository& context, std::vector<Constraint>& out)
+void LokiToTyrTranslator::translate_constraints(loki::formalism::ConstraintView element, Builder& builder, Repository& context, std::vector<Constraint<LiftedTag>>& out)
 {
     if (const auto* conjunction = std::get_if<loki::formalism::EntityView<loki::formalism::Constraint<loki::formalism::AndTag>>>(&element))
     {
@@ -2667,7 +2667,7 @@ void LokiToTyrTranslator::translate_preferences(loki::formalism::ConditionView e
                                                 bool at_end,
                                                 Builder& builder,
                                                 Repository& context,
-                                                std::vector<Constraint>& out)
+                                                std::vector<Constraint<LiftedTag>>& out)
 {
     std::visit(
         [&]<typename C>(const C& node)
@@ -2695,7 +2695,7 @@ void LokiToTyrTranslator::translate_preferences(loki::formalism::ConditionView e
                 auto variables = urd::flat_vector<urd::index<Variable>>();
                 translate_common(node.parameters(), builder, context, variables);
                 m_param_map.push_parameters(variables);
-                auto inner = std::vector<Constraint>();
+                auto inner = std::vector<Constraint<LiftedTag>>();
                 translate_preferences(node.condition(), at_end, builder, context, inner);
                 m_param_map.pop_parameters(variables);
                 for (const auto& operand : inner)
@@ -2705,12 +2705,12 @@ void LokiToTyrTranslator::translate_preferences(loki::formalism::ConditionView e
         element);
 }
 
-void LokiToTyrTranslator::collect_preferences(ConstraintView constraint)
+void LokiToTyrTranslator::collect_preferences(ConstraintView<LiftedTag> constraint)
 {
     std::visit(
         [&]<typename R>(const urd::index_view<R, Repository>& node)
         {
-            if constexpr (std::same_as<R, PreferenceConstraint>)
+            if constexpr (std::same_as<R, PreferenceConstraint<LiftedTag>>)
             {
                 const auto preference = node.preference();
                 const auto name = std::string(preference.name());
@@ -2721,16 +2721,16 @@ void LokiToTyrTranslator::collect_preferences(ConstraintView constraint)
                 }
                 collect_preferences(node.operand());
             }
-            else if constexpr (std::same_as<R, StateConstraint>) {}
-            else if constexpr (std::same_as<R, MultiConstraint<AndTag>> || std::same_as<R, MultiConstraint<OrTag>>)
+            else if constexpr (std::same_as<R, StateConstraint<LiftedTag>>) {}
+            else if constexpr (std::same_as<R, MultiConstraint<LiftedTag, AndTag>> || std::same_as<R, MultiConstraint<LiftedTag, OrTag>>)
             {
                 for (const auto operand : node.operands())
                     collect_preferences(operand);
             }
-            else if constexpr (std::same_as<R, BinaryConstraint<SometimeAfterTag>> || std::same_as<R, BinaryConstraint<SometimeBeforeTag>>
-                               || std::same_as<R, BoundedBinaryConstraint<AlwaysWithinTag>> || std::same_as<R, IntervalBinaryConstraint<UntilTag>>
-                               || std::same_as<R, IntervalBinaryConstraint<ReleaseTag>> || std::same_as<R, IntervalBinaryConstraint<SinceTag>>
-                               || std::same_as<R, IntervalBinaryConstraint<TriggersTag>>)
+            else if constexpr (std::same_as<R, BinaryConstraint<LiftedTag, SometimeAfterTag>> || std::same_as<R, BinaryConstraint<LiftedTag, SometimeBeforeTag>>
+                               || std::same_as<R, BoundedBinaryConstraint<LiftedTag, AlwaysWithinTag>> || std::same_as<R, IntervalBinaryConstraint<LiftedTag, UntilTag>>
+                               || std::same_as<R, IntervalBinaryConstraint<LiftedTag, ReleaseTag>> || std::same_as<R, IntervalBinaryConstraint<LiftedTag, SinceTag>>
+                               || std::same_as<R, IntervalBinaryConstraint<LiftedTag, TriggersTag>>)
             {
                 collect_preferences(node.left_operand());
                 collect_preferences(node.right_operand());

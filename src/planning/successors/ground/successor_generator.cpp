@@ -141,7 +141,7 @@ struct SuccessorGenerator<GroundTag>::Impl
         SymbolicCases cases;
         std::vector<std::uint8_t> case_sides;
         /// The task's monitor program for this worker (its own builder storage and caches).
-        std::unique_ptr<MonitorProgram> monitors;
+        std::unique_ptr<MonitorProgram<GroundTag>> monitors;
         /// The buffers it draws while it writes successors.
         SuccessorBuffers buffers;
         /// A start's enabled timed effects; an end's (those its start enabled).
@@ -272,11 +272,7 @@ struct SuccessorGenerator<GroundTag>::Impl
             state_context,
             TransitionKind::APPLY,
             out_state,
-            [&](std::vector<std::uint32_t>& objects)
-            {
-                const auto row = formalism::row_of(action);
-                return borrowed_action(row.relation(), row.template get<urd::index<formalism::Object>>(), objects);
-            },
+            [&](urd::flat_vector<urd::index<formalism::Object>>& /*objects*/) { return std::optional(action); },
             *evaluator.monitors,
             evaluator.cases,
             evaluator.buffers,
@@ -626,7 +622,12 @@ void ground_transition(Impl& impl,
                             state_context,
                             label.kind,
                             state,
-                            [&](std::vector<std::uint32_t>& objects) { return label_action(*impl.definition->task, label, objects); },
+                            [&](urd::flat_vector<urd::index<formalism::Object>>& /*objects*/)
+                            {
+                                if (!label.binding.has_value())
+                                    return std::optional<formalism::ActionVariantView<GroundTag>>();
+                                return std::optional(impl.ground_action(urd::resolve(label.binding.value(), *impl.definition->task->repository())));
+                            },
                             *evaluator.monitors,
                             evaluator.cases,
                             evaluator.buffers,

@@ -210,7 +210,7 @@ TEST(TyrTests, ParserTranslatesConstraintsAndPreferences)
     EXPECT_EQ(task.task().constraints().size(), 5);
     EXPECT_EQ(task.task().preferences().size(), 4);
     for (const auto constraint : domain.constraints())
-        EXPECT_FALSE(std::holds_alternative<tyr::formalism::MultiConstraintView<tyr::formalism::AndTag>>(constraint));
+        EXPECT_FALSE((std::holds_alternative<tyr::formalism::MultiConstraintView<LiftedTag, tyr::formalism::AndTag>>(constraint)));
     EXPECT_TRUE(task.task().metric().has_value());
 }
 

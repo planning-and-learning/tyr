@@ -110,7 +110,7 @@ planning::SymbolicNodePosition planning::ScheduleRecorder::constant(ygg::float_t
 ygg::float_t planning::ScheduleRecorder::value_at(const Schedule& schedule, planning::SymbolicNodePosition node) const
 {
     // At a schedule every duration has its value.
-    return planning::fold(timeline.nodes, node, planning::NumberAlgebra { [&](planning::DurationPosition position) { return schedule.variables[position.value]; } });
+    return planning::fold(timeline.nodes, node, planning::NumberAlgebra { {}, [&](planning::DurationPosition position) { return schedule.variables[position.value]; } });
 }
 
 planning::ScheduleRecorder::Schedule planning::ScheduleRecorder::solve(planning::Z3Solver& solver, std::optional<Objective> objective) const

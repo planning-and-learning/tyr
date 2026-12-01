@@ -17,15 +17,15 @@ namespace urd
 {
 
 /// A connective of formulas over the state trajectory (and, or) over its operands.
-template<::tyr::formalism::MultiConstraintOperator O>
-struct data<::tyr::formalism::MultiConstraint<O>>
+template<::tyr::TaskKind T, ::tyr::formalism::MultiConstraintOperator O>
+struct data<::tyr::formalism::MultiConstraint<T, O>>
 {
-    urd::key<::tyr::formalism::MultiConstraint<O>> index;
-    urd::flat_vector<::tyr::formalism::Constraint> operands;
+    urd::key<::tyr::formalism::MultiConstraint<T, O>> index;
+    urd::flat_vector<::tyr::formalism::Constraint<T>> operands;
 
     data() = default;
 
-    explicit data(urd::flat_vector<::tyr::formalism::Constraint> operands_) : index(), operands(std::move(operands_)) {}
+    explicit data(urd::flat_vector<::tyr::formalism::Constraint<T>> operands_) : index(), operands(std::move(operands_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;
@@ -37,7 +37,7 @@ struct data<::tyr::formalism::MultiConstraint<O>>
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::MultiConstraint<O>> key() const noexcept { return urd::key<::tyr::formalism::MultiConstraint<O>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::MultiConstraint<T, O>> key() const noexcept { return urd::key<::tyr::formalism::MultiConstraint<T, O>>(index); }
 };
 
 }  // namespace urd

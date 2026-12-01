@@ -5,7 +5,7 @@
 #define TYR_FORMALISM_BUILT_INSERT_INSTANTIATIONS_HPP_
 
 // Interning a builder of the formalism (Repository::insert(builder, Builder&)) instantiates the interning of every type
-// below it, so the library instantiates it once per builder type (src/formalism/repository_symbols_*.cpp); the sources
+// below it, so the library instantiates it once per builder type (src/formalism/repository_<group>.cpp); the sources
 // that intern builders include this opt-in list of those instantiations (brokkr's template rule T3; about 0.25 GB per
 // includer, so not every user of the repository includes it).
 
@@ -29,7 +29,7 @@
 // NOLINTEND(cppcoreguidelines-macro-usage)
 
 #ifndef TYR_HEADER_INSTANTIATION
-YGG_FORMALISM_BUILT_INSERTS(extern, tyr::formalism::Builder, 0, 136)
+YGG_FORMALISM_BUILT_INSERTS(extern, tyr::formalism::Builder, 0, 163)
 TYR_FORMALISM_BINDING_VIEW_INSERT(extern)
 #endif
 

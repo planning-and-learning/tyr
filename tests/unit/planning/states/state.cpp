@@ -191,7 +191,7 @@ void expect_packed_state_identity()
     using AtomKey = urd::key<tyr::planning::AtomStorage<Kind>>;
     using NumericKey = urd::key<tyr::planning::NumericStorage<Kind>>;
     using AgendaKey = urd::key<tyr::planning::Timeline>;
-    using MonitorKey = urd::key<tyr::planning::Monitors>;
+    using MonitorKey = urd::key<tyr::planning::Monitors<Kind>>;
     using FactHandle = typename FactKey::value_type;
     using AtomHandle = typename AtomKey::value_type;
     using NumericHandle = typename NumericKey::value_type;

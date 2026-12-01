@@ -19,12 +19,12 @@ namespace urd
 {
 
 /// The builder of BoundedConstraint: its record's members, each in its built form (urd::built_t).
-template<::tyr::formalism::BoundedConstraintOperator O, typename C>
-struct builder<::tyr::formalism::BoundedConstraint<O>, C>
+template<::tyr::TaskKind T, ::tyr::formalism::BoundedConstraintOperator O, typename C>
+struct builder<::tyr::formalism::BoundedConstraint<T, O>, C>
 {
-    urd::key<::tyr::formalism::BoundedConstraint<O>> index;
+    urd::key<::tyr::formalism::BoundedConstraint<T, O>> index;
     urd::built_t<ygg::float_t, C> bound;
-    urd::built_t<::tyr::formalism::Constraint, C> operand;
+    urd::built_t<::tyr::formalism::Constraint<T>, C> operand;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"bound", &builder::bound>, urd::field<"operand", &builder::operand>> {}; }
 };

@@ -10,6 +10,7 @@
 #include <concepts>
 #include <limits>
 #include <stdexcept>
+#include <yggdrasil/core/config.hpp>
 
 namespace tyr::formalism
 {
@@ -48,6 +49,24 @@ inline T apply(ArithmeticOperatorKind op, const T& lhs, const T& rhs)
     }
     throw std::invalid_argument("invalid ArithmeticOperatorKind");
 }
+
+/// What every reading of an arithmetic expression computes in (a fold: formalism::fold over a function expression,
+/// planning::fold over a pool of symbolic nodes): its values (Value), a number's, and an operation's on its operands'.
+/// Each fold adds the hook of its leaves (a function term's, ?duration's; a duration variable's).
+template<typename A>
+concept ArithmeticAlgebra = requires(const A& algebra, ygg::float_t value, ArithmeticOperatorKind op, const typename A::Value& operand) {
+    typename A::Value;
+    { algebra.number(value) } -> std::same_as<typename A::Value>;
+    { algebra.operation(op, operand, operand) } -> std::same_as<typename A::Value>;
+};
+
+/// The operations of an algebra whose values compute them with their own operators (apply): a base of such algebras.
+struct OperatorAlgebra
+{
+    template<typename V>
+    V operation(ArithmeticOperatorKind op, const V& left, const V& right) const
+    { return apply(op, left, right); }
+};
 
 }
 

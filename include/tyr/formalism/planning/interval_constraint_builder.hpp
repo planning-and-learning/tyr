@@ -19,13 +19,13 @@ namespace urd
 {
 
 /// The builder of IntervalConstraint: its record's members, each in its built form (urd::built_t).
-template<::tyr::formalism::IntervalConstraintOperator O, typename C>
-struct builder<::tyr::formalism::IntervalConstraint<O>, C>
+template<::tyr::TaskKind T, ::tyr::formalism::IntervalConstraintOperator O, typename C>
+struct builder<::tyr::formalism::IntervalConstraint<T, O>, C>
 {
-    urd::key<::tyr::formalism::IntervalConstraint<O>> index;
+    urd::key<::tyr::formalism::IntervalConstraint<T, O>> index;
     urd::built_t<ygg::float_t, C> lower;
     urd::built_t<ygg::float_t, C> upper;
-    urd::built_t<::tyr::formalism::Constraint, C> operand;
+    urd::built_t<::tyr::formalism::Constraint<T>, C> operand;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"lower", &builder::lower>, urd::field<"upper", &builder::upper>, urd::field<"operand", &builder::operand>> {}; }

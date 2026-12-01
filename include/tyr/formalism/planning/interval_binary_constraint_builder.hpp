@@ -19,14 +19,14 @@ namespace urd
 {
 
 /// The builder of IntervalBinaryConstraint: its record's members, each in its built form (urd::built_t).
-template<::tyr::formalism::IntervalBinaryConstraintOperator O, typename C>
-struct builder<::tyr::formalism::IntervalBinaryConstraint<O>, C>
+template<::tyr::TaskKind T, ::tyr::formalism::IntervalBinaryConstraintOperator O, typename C>
+struct builder<::tyr::formalism::IntervalBinaryConstraint<T, O>, C>
 {
-    urd::key<::tyr::formalism::IntervalBinaryConstraint<O>> index;
+    urd::key<::tyr::formalism::IntervalBinaryConstraint<T, O>> index;
     urd::built_t<ygg::float_t, C> lower;
     urd::built_t<ygg::float_t, C> upper;
-    urd::built_t<::tyr::formalism::Constraint, C> left_operand;
-    urd::built_t<::tyr::formalism::Constraint, C> right_operand;
+    urd::built_t<::tyr::formalism::Constraint<T>, C> left_operand;
+    urd::built_t<::tyr::formalism::Constraint<T>, C> right_operand;
 
     static constexpr auto fields() noexcept
     {

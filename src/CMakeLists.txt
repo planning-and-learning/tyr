@@ -22,6 +22,7 @@ add_library(
     formalism/datalog/analysis/listeners.cpp
     formalism/datalog/analysis/program_domains.cpp
     formalism/datalog/analysis/stratification.cpp
+    formalism/planning/analysis/constraint_domains.cpp
     formalism/planning/analysis/task_domains.cpp
     formalism/planning/analysis/domains_translation.cpp
 
@@ -29,10 +30,14 @@ add_library(
     formalism/grounder.cpp
     formalism/repository.cpp
     formalism/repository_builder.cpp
-    formalism/repository_symbols_0.cpp
-    formalism/repository_symbols_1.cpp
-    formalism/repository_symbols_2.cpp
-    formalism/repository_symbols_3.cpp
+    formalism/repository_terms.cpp
+    formalism/repository_expressions.cpp
+    formalism/repository_actions_lifted.cpp
+    formalism/repository_actions_ground.cpp
+    formalism/repository_constraints_lifted.cpp
+    formalism/repository_constraints_ground.cpp
+    formalism/repository_tasks.cpp
+    formalism/repository_datalog.cpp
     formalism/variable_dependency_graph.cpp
     formalism/datalog/formatter.cpp
     formalism/datalog/grounder.cpp
@@ -48,6 +53,7 @@ add_library(
     formalism/planning/invariants/synthesis.cpp
     formalism/planning/formatter.cpp
     formalism/planning/grounder.cpp
+    formalism/planning/monitors/compilation.cpp
     formalism/planning/fdr_context.cpp
     formalism/planning/loki_to_tyr.cpp
     formalism/planning/parser.cpp
@@ -139,8 +145,8 @@ add_library(
 add_library(tyr::core ALIAS core)
 
 # The sources of each directory listed share most of their instantiations: batched, they compile them once (brokkr's
-# template rules, rule 11), each batch below the heaviest translation unit of the build. formalism/planning exceeds it
-# merged whole and is batched by three; planning/lifted exceeds it in any batch.
+# template rules, rule 11), each batch below the heaviest translation unit of the build. planning/lifted exceeds it in
+# any batch.
 brokkr_unity_directories(
     core
     ENABLED ${TYR_UNITY_BUILD}
@@ -170,15 +176,26 @@ brokkr_unity_directories(
         planning/successors/ground
         planning/tasks
 )
-brokkr_unity_directories(core ENABLED ${TYR_UNITY_BUILD} BATCH_SIZE 3 DIRECTORIES formalism/planning)
+# formalism/planning exceeds it merged whole: batched by family, its parsing and its grounding; the formatter compiles
+# alone.
+if(TYR_UNITY_BUILD)
+    set_source_files_properties(formalism/planning/loki_to_tyr.cpp formalism/planning/parser.cpp PROPERTIES UNITY_GROUP formalism_planning_parsing)
+    set_source_files_properties(formalism/planning/grounder.cpp formalism/planning/fdr_context.cpp formalism/planning/planning_task.cpp
+                                formalism/planning/monitors/compilation.cpp
+                                PROPERTIES UNITY_GROUP formalism_planning_grounding)
+endif()
 # The repository's members, instantiated in their own source: the heaviest of the library's, alone.
 set_source_files_properties(
     formalism/repository.cpp
     formalism/repository_builder.cpp
-    formalism/repository_symbols_0.cpp
-    formalism/repository_symbols_1.cpp
-    formalism/repository_symbols_2.cpp
-    formalism/repository_symbols_3.cpp
+    formalism/repository_terms.cpp
+    formalism/repository_expressions.cpp
+    formalism/repository_actions_lifted.cpp
+    formalism/repository_actions_ground.cpp
+    formalism/repository_constraints_lifted.cpp
+    formalism/repository_constraints_ground.cpp
+    formalism/repository_tasks.cpp
+    formalism/repository_datalog.cpp
     # Z3's headers, in the one source that solves: alone too.
     planning/successors/schedule_program.cpp
     planning/successors/z3_solver.cpp

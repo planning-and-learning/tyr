@@ -44,7 +44,9 @@ void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<T
             number->value = canonical(number->value);
 }
 
-void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<Monitors>& /*record*/) {}
+void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<Monitors<LiftedTag>>& /*record*/) {}
+
+void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<Monitors<GroundTag>>& /*record*/) {}
 
 auto StateSymbolRepository::own_parts() const -> OwnParts<false> { return { { *this, m_impl->symbols } }; }
 
@@ -52,4 +54,4 @@ auto StateSymbolRepository::own_parts() -> OwnParts<true> { return { { *this, m_
 
 }
 
-YGG_FORMALISM_PART(, tyr::planning::StateSymbolRepository, 0, 2)
+YGG_FORMALISM_PART(, tyr::planning::StateSymbolRepository, 0, 3)

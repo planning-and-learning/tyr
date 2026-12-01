@@ -18,18 +18,18 @@ namespace urd
 
 /// A modal operator over two formulas over the state trajectory and an interval of time (until, release, since, triggers):
 /// lower and upper (untimed: [0, infinity]).
-template<::tyr::formalism::IntervalBinaryConstraintOperator O>
-struct data<::tyr::formalism::IntervalBinaryConstraint<O>>
+template<::tyr::TaskKind T, ::tyr::formalism::IntervalBinaryConstraintOperator O>
+struct data<::tyr::formalism::IntervalBinaryConstraint<T, O>>
 {
-    urd::key<::tyr::formalism::IntervalBinaryConstraint<O>> index;
+    urd::key<::tyr::formalism::IntervalBinaryConstraint<T, O>> index;
     ygg::float_t lower = 0;
     ygg::float_t upper = 0;
-    ::tyr::formalism::Constraint left_operand;
-    ::tyr::formalism::Constraint right_operand;
+    ::tyr::formalism::Constraint<T> left_operand;
+    ::tyr::formalism::Constraint<T> right_operand;
 
     data() = default;
 
-    data(ygg::float_t lower_, ygg::float_t upper_, ::tyr::formalism::Constraint left_operand_, ::tyr::formalism::Constraint right_operand_) :
+    data(ygg::float_t lower_, ygg::float_t upper_, ::tyr::formalism::Constraint<T> left_operand_, ::tyr::formalism::Constraint<T> right_operand_) :
         index(),
         lower(lower_),
         upper(upper_),
@@ -54,8 +54,8 @@ struct data<::tyr::formalism::IntervalBinaryConstraint<O>>
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::IntervalBinaryConstraint<O>> key() const noexcept
-    { return urd::key<::tyr::formalism::IntervalBinaryConstraint<O>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::IntervalBinaryConstraint<T, O>> key() const noexcept
+    { return urd::key<::tyr::formalism::IntervalBinaryConstraint<T, O>>(index); }
 };
 
 }  // namespace urd

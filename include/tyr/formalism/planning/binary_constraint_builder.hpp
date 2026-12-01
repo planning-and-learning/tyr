@@ -19,12 +19,12 @@ namespace urd
 {
 
 /// The builder of BinaryConstraint: its record's members, each in its built form (urd::built_t).
-template<::tyr::formalism::BinaryConstraintOperator O, typename C>
-struct builder<::tyr::formalism::BinaryConstraint<O>, C>
+template<::tyr::TaskKind T, ::tyr::formalism::BinaryConstraintOperator O, typename C>
+struct builder<::tyr::formalism::BinaryConstraint<T, O>, C>
 {
-    urd::key<::tyr::formalism::BinaryConstraint<O>> index;
-    urd::built_t<::tyr::formalism::Constraint, C> left_operand;
-    urd::built_t<::tyr::formalism::Constraint, C> right_operand;
+    urd::key<::tyr::formalism::BinaryConstraint<T, O>> index;
+    urd::built_t<::tyr::formalism::Constraint<T>, C> left_operand;
+    urd::built_t<::tyr::formalism::Constraint<T>, C> right_operand;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"left_operand", &builder::left_operand>, urd::field<"right_operand", &builder::right_operand>> {}; }

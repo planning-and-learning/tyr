@@ -14,8 +14,8 @@
 
 namespace urd
 {
-template<typename V>
-struct view_mixin<::tyr::formalism::PreferenceConstraint, V>
+template<::tyr::TaskKind T, typename V>
+struct view_mixin<::tyr::formalism::PreferenceConstraint<T>, V>
 {
 private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
@@ -28,10 +28,10 @@ public:
 }  // namespace urd
 
 /// As PDDL writes it.
-template<>
-struct fmt::formatter<urd::index_view<tyr::formalism::PreferenceConstraint, tyr::formalism::Repository>> : ygg::without_format_spec
+template<tyr::TaskKind T>
+struct fmt::formatter<urd::index_view<tyr::formalism::PreferenceConstraint<T>, tyr::formalism::Repository>> : ygg::without_format_spec
 {
-    fmt::format_context::iterator format(const urd::index_view<tyr::formalism::PreferenceConstraint, tyr::formalism::Repository>& value,
+    fmt::format_context::iterator format(const urd::index_view<tyr::formalism::PreferenceConstraint<T>, tyr::formalism::Repository>& value,
                                          fmt::format_context& context) const;
 };
 

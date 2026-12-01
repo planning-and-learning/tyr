@@ -19,12 +19,12 @@ namespace urd
 {
 
 /// The builder of QuantifiedConstraint: its record's members, each in its built form (urd::built_t).
-template<::tyr::formalism::QuantifiedConstraintOperator O, typename C>
-struct builder<::tyr::formalism::QuantifiedConstraint<O>, C>
+template<::tyr::TaskKind T, ::tyr::formalism::QuantifiedConstraintOperator O, typename C>
+struct builder<::tyr::formalism::QuantifiedConstraint<T, O>, C>
 {
-    urd::key<::tyr::formalism::QuantifiedConstraint<O>> index;
+    urd::key<::tyr::formalism::QuantifiedConstraint<T, O>> index;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Variable>>, C> variables;
-    urd::built_t<::tyr::formalism::Constraint, C> operand;
+    urd::built_t<::tyr::formalism::Constraint<T>, C> operand;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"variables", &builder::variables>, urd::field<"operand", &builder::operand>> {}; }
 };

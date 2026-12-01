@@ -52,7 +52,7 @@ struct builder<::tyr::formalism::Task<::tyr::LiftedTag>, C>
     urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::Metric>>, C> metric;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, C> axioms;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>>, C> timed_literals;
-    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint>, C> constraints;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>>, C> constraints;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Preference>>, C> preferences;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>>, C> initial_outcomes;
     urd::built_t<urd::flat_optional<ygg::float_t>, C> goal_reward;
@@ -100,7 +100,7 @@ struct builder<::tyr::formalism::Task<::tyr::GroundTag>, C>
     urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::Metric>>, C> metric;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, C> axioms;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>>, C> timed_literals;
-    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint>, C> constraints;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>>, C> constraints;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Preference>>, C> preferences;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>>, C> initial_outcomes;
     urd::built_t<urd::flat_optional<ygg::float_t>, C> goal_reward;
@@ -116,6 +116,7 @@ struct builder<::tyr::formalism::Task<::tyr::GroundTag>, C>
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, C> probabilistic_ground_durative_actions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>>, C> general_ground_durative_actions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>>, C> ground_axioms;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint<::tyr::GroundTag>>, C> ground_constraints;
 
     static constexpr auto fields() noexcept
     {
@@ -149,7 +150,8 @@ struct builder<::tyr::formalism::Task<::tyr::GroundTag>, C>
                            urd::field<"nondeterministic_ground_durative_actions", &builder::nondeterministic_ground_durative_actions>,
                            urd::field<"probabilistic_ground_durative_actions", &builder::probabilistic_ground_durative_actions>,
                            urd::field<"general_ground_durative_actions", &builder::general_ground_durative_actions>,
-                           urd::field<"ground_axioms", &builder::ground_axioms>> {};
+                           urd::field<"ground_axioms", &builder::ground_axioms>,
+                           urd::field<"ground_constraints", &builder::ground_constraints>> {};
     }
 };
 

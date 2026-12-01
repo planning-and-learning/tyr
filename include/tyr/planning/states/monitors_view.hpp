@@ -9,19 +9,15 @@
 
 #include <urd/elements/view.hpp>
 
-/// Monitors read: their entries, objects, anchors and preference violations.
-template<typename V>
-struct urd::view_mixin<::tyr::planning::Monitors, V>
+/// Monitors read: their entries and preference violations.
+template<::tyr::TaskKind Kind, typename V>
+struct urd::view_mixin<::tyr::planning::Monitors<Kind>, V>
 {
 private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
     [[nodiscard]] decltype(auto) entries() const noexcept { return self().template member<&urd::record_of<V>::entries>(); }
-
-    [[nodiscard]] decltype(auto) objects() const noexcept { return self().template member<&urd::record_of<V>::objects>(); }
-
-    [[nodiscard]] decltype(auto) anchors() const noexcept { return self().template member<&urd::record_of<V>::anchors>(); }
 
     [[nodiscard]] decltype(auto) counts() const noexcept { return self().template member<&urd::record_of<V>::counts>(); }
 };

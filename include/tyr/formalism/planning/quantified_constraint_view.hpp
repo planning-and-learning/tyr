@@ -14,8 +14,8 @@
 
 namespace urd
 {
-template<::tyr::formalism::QuantifiedConstraintOperator O, typename V>
-struct view_mixin<::tyr::formalism::QuantifiedConstraint<O>, V>
+template<::tyr::TaskKind T, ::tyr::formalism::QuantifiedConstraintOperator O, typename V>
+struct view_mixin<::tyr::formalism::QuantifiedConstraint<T, O>, V>
 {
 private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
@@ -28,10 +28,10 @@ public:
 }  // namespace urd
 
 /// As PDDL writes it.
-template<tyr::formalism::QuantifiedConstraintOperator O>
-struct fmt::formatter<urd::index_view<tyr::formalism::QuantifiedConstraint<O>, tyr::formalism::Repository>> : ygg::without_format_spec
+template<tyr::TaskKind T, tyr::formalism::QuantifiedConstraintOperator O>
+struct fmt::formatter<urd::index_view<tyr::formalism::QuantifiedConstraint<T, O>, tyr::formalism::Repository>> : ygg::without_format_spec
 {
-    fmt::format_context::iterator format(const urd::index_view<tyr::formalism::QuantifiedConstraint<O>, tyr::formalism::Repository>& value,
+    fmt::format_context::iterator format(const urd::index_view<tyr::formalism::QuantifiedConstraint<T, O>, tyr::formalism::Repository>& value,
                                          fmt::format_context& context) const;
 };
 

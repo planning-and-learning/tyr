@@ -171,15 +171,13 @@ inline ygg::float_t evaluate(formalism::Duration, const ApplicabilityContext&) {
 
 /// An expression's number in a state of a lifted task: its function terms grounded and read (evaluate), its operations
 /// applied (formalism::fold: the right operand first, so that grounding is deterministic).
-struct LiftedEvaluation
+struct LiftedEvaluation : formalism::OperatorAlgebra
 {
     using Value = ygg::float_t;
 
     const ApplicabilityContext* context;
 
     Value number(ygg::float_t value) const { return value; }
-
-    Value operation(formalism::ArithmeticOperatorKind operation, Value left, Value right) const { return formalism::apply(operation, left, right); }
 
     template<typename Leaf>
     Value leaf(const Leaf& part) const
@@ -188,7 +186,7 @@ struct LiftedEvaluation
 
 inline ygg::float_t evaluate(formalism::FunctionExpressionView<LiftedTag> element, const ApplicabilityContext& context)
 {
-    auto algebra = LiftedEvaluation { &context };
+    auto algebra = LiftedEvaluation { {}, &context };
     return formalism::fold<LiftedTag>(element, algebra);
 }
 

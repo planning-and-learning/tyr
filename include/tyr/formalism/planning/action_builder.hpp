@@ -40,7 +40,7 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTa
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Variable>>, C> variables;
     urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>, C> condition;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>>, C> effects;
-    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint>, C> preferences;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>>, C> preferences;
 
     static constexpr auto fields() noexcept
     {
@@ -76,7 +76,7 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag, E>, C>
     urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>, C> condition;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>>, C> effects;
     urd::built_t<urd::flat_vector<::tyr::formalism::Choice<::tyr::LiftedTag, E>>, C> choices;
-    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint>, C> preferences;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>>, C> preferences;
 
     static constexpr auto fields() noexcept
     {
@@ -110,12 +110,14 @@ struct builder<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTa
     urd::built_t<urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>, C> row;
     urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>, C> condition;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>>, C> effects;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint<::tyr::GroundTag>>, C> preferences;
 
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"row", &builder::row>,
                            urd::field<"condition", &builder::condition>,
-                           urd::field<"effects", &builder::effects>> {};
+                           urd::field<"effects", &builder::effects>,
+                           urd::field<"preferences", &builder::preferences>> {};
     }
 };
 
@@ -128,13 +130,15 @@ struct builder<::tyr::formalism::Action<::tyr::GroundTag, E>, C>
     urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>, C> condition;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>>, C> effects;
     urd::built_t<urd::flat_vector<::tyr::formalism::Choice<::tyr::GroundTag, E>>, C> choices;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint<::tyr::GroundTag>>, C> preferences;
 
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"row", &builder::row>,
                            urd::field<"condition", &builder::condition>,
                            urd::field<"effects", &builder::effects>,
-                           urd::field<"choices", &builder::choices>> {};
+                           urd::field<"choices", &builder::choices>,
+                           urd::field<"preferences", &builder::preferences>> {};
     }
 };
 }  // namespace urd

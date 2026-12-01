@@ -81,31 +81,23 @@ void bind_transition(nb::module_& m)
     expression.def("number", &SymbolicExpression::number, "Its value where it reads no duration, else None.")
         .def("__str__", [](const SymbolicExpression& expression) { return fmt::format("{}", expression); })
         .def("__repr__", [](const SymbolicExpression& expression) { return fmt::format("{}", expression); });
-    // A state's monitors (a state's monitor storage's parts, PDDL 3): each monitor's entry that left its initial formula
-    // (a formula of the task's MonitorProgram: Task.monitor_formula writes it; a tracked binding's objects in `objects`),
-    // and the precondition preferences' violations so far.
-    auto monitor_entry = nb::class_<MonitorEntry>(m, "MonitorEntry");
-    urd::python::bind_fields(monitor_entry);
+    // How often a state's plan violated a precondition preference (a part of its monitors, of either kind).
     auto preference_count = nb::class_<PreferenceCount>(m, "PreferenceCount");
     urd::python::bind_fields(preference_count);
-    // A state's timeline and monitors (records of its state symbol repository, kind-free: bound once), and the temporal
-    // network and frontier a timeline holds in place: records, builders and the views of a state builder's.
+    // A state's timeline (a record of its state symbol repository, kind-free: bound once; its monitors are bound with the
+    // storages of their kind, bind_states), and the temporal network and frontier a timeline holds in place: records,
+    // builders and the views of a state builder's.
     urd::python::bind_index<Timeline>(m);
-    urd::python::bind_index<Monitors>(m);
     urd::python::bind_data<TemporalNetwork>(m);
     urd::python::bind_data<Frontier>(m);
     urd::python::bind_data<Timeline>(m);
-    urd::python::bind_data<Monitors>(m);
     urd::python::bind_builder<TemporalNetwork, StateSymbolRepository>(m);
     urd::python::bind_builder<Frontier, StateSymbolRepository>(m);
     urd::python::bind_builder<Timeline, StateSymbolRepository>(m);
-    urd::python::bind_builder<Monitors, StateSymbolRepository>(m);
     urd::python::bind_view<urd::borrowed_view<TemporalNetwork, StateSymbolRepository, TemporalNetworkBuilder>>(m);
     urd::python::bind_view<urd::borrowed_view<Frontier, StateSymbolRepository, FrontierBuilder>>(m);
     urd::python::bind_view<TimelineBuilderView>(m);
-    urd::python::bind_view<MonitorsBuilderView>(m);
     ygg::python::bind_serialization(boost::mp11::mp_list<TimelineBuilderView,
-                                                         MonitorsBuilderView,
                                                          urd::borrowed_view<TemporalNetwork, StateSymbolRepository, TemporalNetworkBuilder>,
                                                          urd::borrowed_view<Frontier, StateSymbolRepository, FrontierBuilder>> {});
     urd::python::bind_index<Transition>(m);

@@ -113,7 +113,7 @@ private:
 };
 
 /// The text of an expression's leaves (fold of its nodes): a number as itself, ?d<k> the duration at position k.
-struct ExpressionTextAlgebra
+struct ExpressionTextAlgebra : tyr::formalism::OperatorAlgebra
 {
     using Value = ExpressionText;
 

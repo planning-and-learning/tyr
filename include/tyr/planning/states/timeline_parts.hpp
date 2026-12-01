@@ -186,14 +186,12 @@ using SymbolicNodeList = urd::Store<urd::sequence<SymbolicNode>>;
 /// What an algebra over expressions of durations gives (fold): its value of a number and of a duration variable; an
 /// operation computes on its operands' values as their type's operators do (formalism::apply).
 template<typename A>
-concept SymbolicAlgebra = requires(const A& algebra, ygg::float_t value, DurationPosition position) {
-    typename A::Value;
-    { algebra.number(value) } -> std::same_as<typename A::Value>;
+concept SymbolicAlgebra = formalism::ArithmeticAlgebra<A> && requires(const A& algebra, DurationPosition position) {
     { algebra.duration(position) } -> std::same_as<typename A::Value>;
 };
 
-/// The value `algebra` gives the expression at `node` of `nodes`: its operands' values first, then the operation on
-/// them (formalism::apply).
+/// The value `algebra` gives the expression at `node` of `nodes`: its operands' values first, then the algebra's
+/// operation on them.
 template<SymbolicAlgebra Algebra, typename Nodes>
 typename Algebra::Value fold(const Nodes& nodes, SymbolicNodePosition node, const Algebra& algebra)
 {
@@ -205,15 +203,15 @@ typename Algebra::Value fold(const Nodes& nodes, SymbolicNodePosition node, cons
             else if constexpr (std::same_as<Node, SymbolicDuration>)
                 return algebra.duration(part.position);
             else
-                return formalism::apply(part.operation, fold(nodes, part.left, algebra), fold(nodes, part.right, algebra));
+                return algebra.operation(part.operation, fold(nodes, part.left, algebra), fold(nodes, part.right, algebra));
         },
         static_cast<const SymbolicNode&>(nodes[node.value]));
 }
 
 /// An expression's number at a schedule, where every duration has its value (`duration_value(position)`). Folded over a
-/// pool: fold(nodes, node, NumberAlgebra { lookup }).
+/// pool: fold(nodes, node, NumberAlgebra { {}, lookup }).
 template<typename Duration>
-struct NumberAlgebra
+struct NumberAlgebra : formalism::OperatorAlgebra
 {
     using Value = ygg::float_t;
 

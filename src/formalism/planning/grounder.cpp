@@ -3,7 +3,36 @@
 
 #include "tyr/formalism/planning/grounder.hpp"
 
+#include "tyr/formalism/atom_builder.hpp"
+#include "tyr/formalism/built_insert_instantiations.hpp"
+#include "tyr/formalism/planning/binary_constraint_builder.hpp"
+#include "tyr/formalism/planning/binary_constraint_view.hpp"
+#include "tyr/formalism/planning/bounded_binary_constraint_builder.hpp"
+#include "tyr/formalism/planning/bounded_binary_constraint_view.hpp"
+#include "tyr/formalism/planning/bounded_constraint_builder.hpp"
+#include "tyr/formalism/planning/bounded_constraint_view.hpp"
+#include "tyr/formalism/planning/interval_binary_constraint_builder.hpp"
+#include "tyr/formalism/planning/interval_binary_constraint_view.hpp"
+#include "tyr/formalism/planning/interval_constraint_builder.hpp"
+#include "tyr/formalism/planning/interval_constraint_view.hpp"
+#include "tyr/formalism/planning/multi_constraint_builder.hpp"
+#include "tyr/formalism/planning/multi_constraint_view.hpp"
+#include "tyr/formalism/planning/preference_constraint_builder.hpp"
+#include "tyr/formalism/planning/preference_constraint_view.hpp"
+#include "tyr/formalism/planning/quantified_constraint_builder.hpp"
+#include "tyr/formalism/planning/quantified_constraint_view.hpp"
+#include "tyr/formalism/planning/state_constraint_builder.hpp"
+#include "tyr/formalism/planning/state_constraint_view.hpp"
+#include "tyr/formalism/planning/unary_constraint_builder.hpp"
+#include "tyr/formalism/planning/unary_constraint_view.hpp"
 #include "tyr/formalism/repository.hpp"
+
+#include <boost/mp11/algorithm.hpp>
+#include <concepts>
+#include <cstdint>
+#include <span>
+#include <urd/elements/children.hpp>
+#include <variant>
 
 namespace tyr::formalism
 {
@@ -120,5 +149,179 @@ ground(AxiomView<LiftedTag> element, GroundingContext<Builder, Repository>& cont
 
     return result;
 }
+
+namespace
+{
+/// The record a ground builder writes, interned, as the formula it is.
+template<typename R>
+Constraint<GroundTag> interned(urd::handle<urd::builder<R, Repository>>& record, GroundingContext<Builder, Repository>& context)
+{ return Constraint<GroundTag>(context.destination().insert(*record, context.builder()).first.index()); }
+
+/// Calls `instance()` once for each assignment of `objects` to `count` variables appended to the context's binding (in
+/// lexicographic order of their positions in `objects`; none where there are variables but no objects), the binding
+/// restored after.
+template<typename Instance>
+void for_each_instance(GroundingContext<Builder, Repository>& context, std::size_t count, std::span<const urd::index<Object>> objects, Instance instance)
+{
+    auto& binding = context.binding();
+    const auto base = binding.size();
+    if (count > 0 && objects.empty())
+        return;
+    auto positions = std::vector<std::size_t>(count, 0);
+    binding.resize(base + count);
+    while (true)
+    {
+        for (std::size_t i = 0; i < count; ++i)
+            binding[base + i] = objects[positions[i]];
+        instance();
+        auto i = count;
+        while (i > 0 && ++positions[i - 1] == objects.size())
+            positions[--i] = 0;
+        if (i == 0)
+            break;
+    }
+    binding.resize(base);
+}
+
+using Objects = std::span<const urd::index<Object>>;
+using Context = GroundingContext<Builder, Repository>;
+
+Constraint<GroundTag> ground_record(StateConstraintView<LiftedTag> record, Context& context, Objects /*objects*/)
+{
+    auto ground_record = checkout<StateConstraint<GroundTag>>(context.builder());
+    ground_record->atom = ground(record.atom(), context).first;
+    return interned(ground_record, context);
+}
+
+template<MultiConstraintOperator O>
+Constraint<GroundTag> ground_record(MultiConstraintView<LiftedTag, O> record, Context& context, Objects objects)
+{
+    auto ground_record = checkout<MultiConstraint<GroundTag, O>>(context.builder());
+    for (const auto operand : record.operands())
+        ground_record->operands.emplace_back() = ground(operand, context, objects);
+    return interned(ground_record, context);
+}
+
+/// A universal quantifier as the conjunction of its instances, an existential one as their disjunction.
+template<QuantifiedConstraintOperator O>
+Constraint<GroundTag> ground_record(QuantifiedConstraintView<LiftedTag, O> record, Context& context, Objects objects)
+{
+    using Connective = std::conditional_t<std::same_as<O, ForallTag>, AndTag, OrTag>;
+    auto ground_record = checkout<MultiConstraint<GroundTag, Connective>>(context.builder());
+    for_each_instance(context, record.variables().size(), objects, [&] { ground_record->operands.emplace_back() = ground(record.operand(), context, objects); });
+    return interned(ground_record, context);
+}
+
+template<UnaryConstraintOperator O>
+Constraint<GroundTag> ground_record(UnaryConstraintView<LiftedTag, O> record, Context& context, Objects objects)
+{
+    auto ground_record = checkout<UnaryConstraint<GroundTag, O>>(context.builder());
+    ground_record->operand = ground(record.operand(), context, objects);
+    return interned(ground_record, context);
+}
+
+template<BinaryConstraintOperator O>
+Constraint<GroundTag> ground_record(BinaryConstraintView<LiftedTag, O> record, Context& context, Objects objects)
+{
+    auto ground_record = checkout<BinaryConstraint<GroundTag, O>>(context.builder());
+    ground_record->left_operand = ground(record.left_operand(), context, objects);
+    ground_record->right_operand = ground(record.right_operand(), context, objects);
+    return interned(ground_record, context);
+}
+
+template<BoundedConstraintOperator O>
+Constraint<GroundTag> ground_record(BoundedConstraintView<LiftedTag, O> record, Context& context, Objects objects)
+{
+    auto ground_record = checkout<BoundedConstraint<GroundTag, O>>(context.builder());
+    ground_record->bound = record.bound();
+    ground_record->operand = ground(record.operand(), context, objects);
+    return interned(ground_record, context);
+}
+
+template<BoundedBinaryConstraintOperator O>
+Constraint<GroundTag> ground_record(BoundedBinaryConstraintView<LiftedTag, O> record, Context& context, Objects objects)
+{
+    auto ground_record = checkout<BoundedBinaryConstraint<GroundTag, O>>(context.builder());
+    ground_record->bound = record.bound();
+    ground_record->left_operand = ground(record.left_operand(), context, objects);
+    ground_record->right_operand = ground(record.right_operand(), context, objects);
+    return interned(ground_record, context);
+}
+
+template<IntervalConstraintOperator O>
+Constraint<GroundTag> ground_record(IntervalConstraintView<LiftedTag, O> record, Context& context, Objects objects)
+{
+    auto ground_record = checkout<IntervalConstraint<GroundTag, O>>(context.builder());
+    ground_record->lower = record.lower();
+    ground_record->upper = record.upper();
+    ground_record->operand = ground(record.operand(), context, objects);
+    return interned(ground_record, context);
+}
+
+template<IntervalBinaryConstraintOperator O>
+Constraint<GroundTag> ground_record(IntervalBinaryConstraintView<LiftedTag, O> record, Context& context, Objects objects)
+{
+    auto ground_record = checkout<IntervalBinaryConstraint<GroundTag, O>>(context.builder());
+    ground_record->lower = record.lower();
+    ground_record->upper = record.upper();
+    ground_record->left_operand = ground(record.left_operand(), context, objects);
+    ground_record->right_operand = ground(record.right_operand(), context, objects);
+    return interned(ground_record, context);
+}
+
+Constraint<GroundTag> ground_record(PreferenceConstraintView<LiftedTag> record, Context& context, Objects objects)
+{
+    auto ground_record = checkout<PreferenceConstraint<GroundTag>>(context.builder());
+    ground_record->preference = record.preference();
+    ground_record->operand = ground(record.operand(), context, objects);
+    return interned(ground_record, context);
+}
+}  // namespace
+
+Constraint<LiftedTag>
+substitute(ConstraintView<LiftedTag> element, std::uint32_t first, std::span<const urd::index<Object>> objects, Builder& builder, Repository& repository)
+{
+    const auto count = static_cast<std::uint32_t>(objects.size());
+    return std::visit(
+        [&]<typename R>(const urd::index_view<R, Repository>& record) -> Constraint<LiftedTag>
+        {
+            auto built = checkout<R>(builder);
+            urd::build_from(record,
+                            *built,
+                            [&]<typename C>(const urd::index_view<C, Repository>& child) -> urd::index_view<C, Repository>
+                            {
+                                if constexpr (boost::mp11::mp_contains<ConstraintTypes<LiftedTag>, C>::value)
+                                    return repository.view(cista::get<urd::index<C>>(substitute(child, first, objects, builder, repository)));
+                                else if constexpr (std::same_as<C, Atom<LiftedTag, DerivedTag>>)
+                                {
+                                    auto atom = checkout<Atom<LiftedTag, DerivedTag>>(builder);
+                                    urd::build_from(child, *atom);
+                                    atom->terms.clear();
+                                    for (const auto term : child.terms())
+                                        std::visit(
+                                            [&]<typename T>(const T& value)
+                                            {
+                                                if constexpr (!std::same_as<T, ParameterPosition>)
+                                                    atom->terms.emplace_back(value.index());
+                                                else if (value.value < first)
+                                                    atom->terms.emplace_back(value);
+                                                else if (value.value < first + count)
+                                                    atom->terms.emplace_back(objects[value.value - first]);
+                                                else
+                                                    atom->terms.emplace_back(ParameterPosition(value.value - count));
+                                            },
+                                            term);
+                                    return repository.insert(*atom, builder).first;
+                                }
+                                else
+                                    return child;
+                            });
+            return Constraint<LiftedTag>(repository.insert(*built, builder).first.index());
+        },
+        element);
+}
+
+Constraint<GroundTag> ground(ConstraintView<LiftedTag> element, GroundingContext<Builder, Repository>& context, std::span<const urd::index<Object>> objects)
+{ return std::visit([&](const auto& record) { return ground_record(record, context, objects); }, element); }
 
 }

@@ -17,17 +17,17 @@ namespace urd
 {
 
 /// A modal operator over two formulas over the state trajectory and a time bound (always-within).
-template<::tyr::formalism::BoundedBinaryConstraintOperator O>
-struct data<::tyr::formalism::BoundedBinaryConstraint<O>>
+template<::tyr::TaskKind T, ::tyr::formalism::BoundedBinaryConstraintOperator O>
+struct data<::tyr::formalism::BoundedBinaryConstraint<T, O>>
 {
-    urd::key<::tyr::formalism::BoundedBinaryConstraint<O>> index;
+    urd::key<::tyr::formalism::BoundedBinaryConstraint<T, O>> index;
     ygg::float_t bound = 0;
-    ::tyr::formalism::Constraint left_operand;
-    ::tyr::formalism::Constraint right_operand;
+    ::tyr::formalism::Constraint<T> left_operand;
+    ::tyr::formalism::Constraint<T> right_operand;
 
     data() = default;
 
-    data(ygg::float_t bound_, ::tyr::formalism::Constraint left_operand_, ::tyr::formalism::Constraint right_operand_) :
+    data(ygg::float_t bound_, ::tyr::formalism::Constraint<T> left_operand_, ::tyr::formalism::Constraint<T> right_operand_) :
         index(),
         bound(bound_),
         left_operand(std::move(left_operand_)),
@@ -49,8 +49,8 @@ struct data<::tyr::formalism::BoundedBinaryConstraint<O>>
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::BoundedBinaryConstraint<O>> key() const noexcept
-    { return urd::key<::tyr::formalism::BoundedBinaryConstraint<O>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::BoundedBinaryConstraint<T, O>> key() const noexcept
+    { return urd::key<::tyr::formalism::BoundedBinaryConstraint<T, O>>(index); }
 };
 
 }  // namespace urd

@@ -42,7 +42,7 @@ struct data<::tyr::formalism::DurativeAction<T, ::tyr::DeterministicTag>>
     urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>> timed_effects;
     urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>> timed_effect_start_conditions;
     urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>> timed_effect_over_all_conditions;
-    urd::flat_vector<::tyr::formalism::Constraint> end_preferences;
+    urd::flat_vector<::tyr::formalism::Constraint<T>> end_preferences;
 
     data() = default;
 
@@ -61,7 +61,7 @@ struct data<::tyr::formalism::DurativeAction<T, ::tyr::DeterministicTag>>
          urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>> timed_effects_,
          urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>> timed_effect_start_conditions_,
          urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>> timed_effect_over_all_conditions_,
-         urd::flat_vector<::tyr::formalism::Constraint> end_preferences_) :
+         urd::flat_vector<::tyr::formalism::Constraint<T>> end_preferences_) :
         index(),
         start(std::move(start_)),
         min_durations(std::move(min_durations_)),
@@ -139,7 +139,7 @@ struct data<::tyr::formalism::DurativeAction<T, E>>
     urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>> timed_effects;
     urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>> timed_effect_start_conditions;
     urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>> timed_effect_over_all_conditions;
-    urd::flat_vector<::tyr::formalism::Constraint> end_preferences;
+    urd::flat_vector<::tyr::formalism::Constraint<T>> end_preferences;
 
     data() = default;
 
@@ -159,7 +159,7 @@ struct data<::tyr::formalism::DurativeAction<T, E>>
          urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>> timed_effects_,
          urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>> timed_effect_start_conditions_,
          urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>> timed_effect_over_all_conditions_,
-         urd::flat_vector<::tyr::formalism::Constraint> end_preferences_) :
+         urd::flat_vector<::tyr::formalism::Constraint<T>> end_preferences_) :
         index(),
         start(std::move(start_)),
         min_durations(std::move(min_durations_)),

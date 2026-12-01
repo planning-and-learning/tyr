@@ -19,12 +19,12 @@ namespace urd
 {
 
 /// The builder of PreferenceConstraint: its record's members, each in its built form (urd::built_t).
-template<typename C>
-struct builder<::tyr::formalism::PreferenceConstraint, C>
+template<::tyr::TaskKind T, typename C>
+struct builder<::tyr::formalism::PreferenceConstraint<T>, C>
 {
-    urd::key<::tyr::formalism::PreferenceConstraint> index;
+    urd::key<::tyr::formalism::PreferenceConstraint<T>> index;
     urd::built_t<urd::index<::tyr::formalism::Preference>, C> preference;
-    urd::built_t<::tyr::formalism::Constraint, C> operand;
+    urd::built_t<::tyr::formalism::Constraint<T>, C> operand;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"preference", &builder::preference>, urd::field<"operand", &builder::operand>> {}; }
 };

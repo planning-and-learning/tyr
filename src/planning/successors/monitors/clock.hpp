@@ -111,11 +111,11 @@ struct Clock
 };
 
 /// The clock of a state's monitors over `network` (its temporal part's, or a check's copy of it): the part's latest
-/// happening and anchors (a task without durative actions counts states).
-Clock clock_of(const Shared& shared, Timepoints& anchors, const TimelineBuilder* parts, TemporalNetworkBuilder* network, SymbolicCases* cases)
+/// happening and anchors (a task without durative actions, `temporal` false, counts states).
+Clock clock_of(bool temporal, Timepoints& anchors, const TimelineBuilder* parts, TemporalNetworkBuilder* network, SymbolicCases* cases)
 {
     anchors.assign(2, Timepoint(0));
-    auto clock = Clock { shared.temporal && parts != nullptr, network, Timepoint(0), &anchors, cases, false };
+    auto clock = Clock { temporal && parts != nullptr, network, Timepoint(0), &anchors, cases, false };
     if (!clock.temporal)
         return clock;
     clock.now = parts->frontier.latest;

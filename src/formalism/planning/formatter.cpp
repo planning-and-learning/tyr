@@ -328,14 +328,15 @@ namespace
 bool untimed(ygg::float_t lower, ygg::float_t upper) { return lower == 0 && upper == std::numeric_limits<ygg::float_t>::infinity(); }
 }  // namespace
 
+template<tyr::TaskKind T>
 fmt::format_context::iterator
-fmt::formatter<urd::index_view<tf::StateConstraint, tf::Repository>>::format(const urd::index_view<tf::StateConstraint, tf::Repository>& value,
+fmt::formatter<urd::index_view<tf::StateConstraint<T>, tf::Repository>>::format(const urd::index_view<tf::StateConstraint<T>, tf::Repository>& value,
                                                                              fmt::format_context& context) const
 { return fmt::format_to(context.out(), "{}", value.atom()); }
 
-template<tf::MultiConstraintOperator O>
+template<tyr::TaskKind T, tf::MultiConstraintOperator O>
 fmt::format_context::iterator
-fmt::formatter<urd::index_view<tf::MultiConstraint<O>, tf::Repository>>::format(const urd::index_view<tf::MultiConstraint<O>, tf::Repository>& value,
+fmt::formatter<urd::index_view<tf::MultiConstraint<T, O>, tf::Repository>>::format(const urd::index_view<tf::MultiConstraint<T, O>, tf::Repository>& value,
                                                                                 fmt::format_context& context) const
 {
     auto out = fmt::format_to(context.out(), "({}", O::keyword);
@@ -344,39 +345,39 @@ fmt::formatter<urd::index_view<tf::MultiConstraint<O>, tf::Repository>>::format(
     return fmt::format_to(out, ")");
 }
 
-template<tf::QuantifiedConstraintOperator O>
+template<tyr::TaskKind T, tf::QuantifiedConstraintOperator O>
 fmt::format_context::iterator
-fmt::formatter<urd::index_view<tf::QuantifiedConstraint<O>, tf::Repository>>::format(const urd::index_view<tf::QuantifiedConstraint<O>, tf::Repository>& value,
+fmt::formatter<urd::index_view<tf::QuantifiedConstraint<T, O>, tf::Repository>>::format(const urd::index_view<tf::QuantifiedConstraint<T, O>, tf::Repository>& value,
                                                                                      fmt::format_context& context) const
 { return fmt::format_to(context.out(), "({} ({}) {})", O::keyword, fmt::join(value.variables(), " "), value.operand()); }
 
-template<tf::UnaryConstraintOperator O>
+template<tyr::TaskKind T, tf::UnaryConstraintOperator O>
 fmt::format_context::iterator
-fmt::formatter<urd::index_view<tf::UnaryConstraint<O>, tf::Repository>>::format(const urd::index_view<tf::UnaryConstraint<O>, tf::Repository>& value,
+fmt::formatter<urd::index_view<tf::UnaryConstraint<T, O>, tf::Repository>>::format(const urd::index_view<tf::UnaryConstraint<T, O>, tf::Repository>& value,
                                                                                 fmt::format_context& context) const
 { return fmt::format_to(context.out(), "({} {})", O::keyword, value.operand()); }
 
-template<tf::BinaryConstraintOperator O>
+template<tyr::TaskKind T, tf::BinaryConstraintOperator O>
 fmt::format_context::iterator
-fmt::formatter<urd::index_view<tf::BinaryConstraint<O>, tf::Repository>>::format(const urd::index_view<tf::BinaryConstraint<O>, tf::Repository>& value,
+fmt::formatter<urd::index_view<tf::BinaryConstraint<T, O>, tf::Repository>>::format(const urd::index_view<tf::BinaryConstraint<T, O>, tf::Repository>& value,
                                                                                  fmt::format_context& context) const
 { return fmt::format_to(context.out(), "({} {} {})", O::keyword, value.left_operand(), value.right_operand()); }
 
-template<tf::BoundedConstraintOperator O>
+template<tyr::TaskKind T, tf::BoundedConstraintOperator O>
 fmt::format_context::iterator
-fmt::formatter<urd::index_view<tf::BoundedConstraint<O>, tf::Repository>>::format(const urd::index_view<tf::BoundedConstraint<O>, tf::Repository>& value,
+fmt::formatter<urd::index_view<tf::BoundedConstraint<T, O>, tf::Repository>>::format(const urd::index_view<tf::BoundedConstraint<T, O>, tf::Repository>& value,
                                                                                   fmt::format_context& context) const
 { return fmt::format_to(context.out(), "({} {} {})", O::keyword, value.bound(), value.operand()); }
 
-template<tf::BoundedBinaryConstraintOperator O>
-fmt::format_context::iterator fmt::formatter<urd::index_view<tf::BoundedBinaryConstraint<O>, tf::Repository>>::format(
-    const urd::index_view<tf::BoundedBinaryConstraint<O>, tf::Repository>& value,
+template<tyr::TaskKind T, tf::BoundedBinaryConstraintOperator O>
+fmt::format_context::iterator fmt::formatter<urd::index_view<tf::BoundedBinaryConstraint<T, O>, tf::Repository>>::format(
+    const urd::index_view<tf::BoundedBinaryConstraint<T, O>, tf::Repository>& value,
     fmt::format_context& context) const
 { return fmt::format_to(context.out(), "({} {} {} {})", O::keyword, value.bound(), value.left_operand(), value.right_operand()); }
 
-template<tf::IntervalConstraintOperator O>
+template<tyr::TaskKind T, tf::IntervalConstraintOperator O>
 fmt::format_context::iterator
-fmt::formatter<urd::index_view<tf::IntervalConstraint<O>, tf::Repository>>::format(const urd::index_view<tf::IntervalConstraint<O>, tf::Repository>& value,
+fmt::formatter<urd::index_view<tf::IntervalConstraint<T, O>, tf::Repository>>::format(const urd::index_view<tf::IntervalConstraint<T, O>, tf::Repository>& value,
                                                                                    fmt::format_context& context) const
 {
     // hold-during writes its bounds as numbers; once and historically an interval, where they are timed.
@@ -388,9 +389,9 @@ fmt::formatter<urd::index_view<tf::IntervalConstraint<O>, tf::Repository>>::form
         return fmt::format_to(context.out(), "({} (interval {} {}) {})", O::keyword, value.lower(), value.upper(), value.operand());
 }
 
-template<tf::IntervalBinaryConstraintOperator O>
-fmt::format_context::iterator fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<O>, tf::Repository>>::format(
-    const urd::index_view<tf::IntervalBinaryConstraint<O>, tf::Repository>& value,
+template<tyr::TaskKind T, tf::IntervalBinaryConstraintOperator O>
+fmt::format_context::iterator fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<T, O>, tf::Repository>>::format(
+    const urd::index_view<tf::IntervalBinaryConstraint<T, O>, tf::Repository>& value,
     fmt::format_context& context) const
 {
     if (untimed(value.lower(), value.upper()))
@@ -398,8 +399,9 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::IntervalBinaryC
     return fmt::format_to(context.out(), "({} (interval {} {}) {} {})", O::keyword, value.lower(), value.upper(), value.left_operand(), value.right_operand());
 }
 
+template<tyr::TaskKind T>
 fmt::format_context::iterator
-fmt::formatter<urd::index_view<tf::PreferenceConstraint, tf::Repository>>::format(const urd::index_view<tf::PreferenceConstraint, tf::Repository>& value,
+fmt::formatter<urd::index_view<tf::PreferenceConstraint<T>, tf::Repository>>::format(const urd::index_view<tf::PreferenceConstraint<T>, tf::Repository>& value,
                                                                                   fmt::format_context& context) const
 { return fmt::format_to(context.out(), "(preference {} {})", value.preference().name(), value.operand()); }
 
@@ -558,31 +560,58 @@ fmt::formatter<std::pair<tf::ActionVariantView<GroundTag>, tf::PlanFormatting>>:
 { return fmt::format_to(context.out(), "{}", std::make_pair(tf::row_of(value.first), value.second)); }
 
 // Each family's formatter, once for each record of the family the repository stores.
-template struct fmt::formatter<urd::index_view<tf::MultiConstraint<tf::AndTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::MultiConstraint<tf::OrTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::QuantifiedConstraint<tf::ForallTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::QuantifiedConstraint<tf::ExistsTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::NotTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::AtEndTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::AlwaysTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::SometimeTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::AtMostOnceTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::NextTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::WeakNextTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::YesterdayTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<tf::WeakYesterdayTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::BinaryConstraint<tf::SometimeAfterTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::BinaryConstraint<tf::SometimeBeforeTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::BoundedConstraint<tf::WithinTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::BoundedConstraint<tf::HoldAfterTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::BoundedBinaryConstraint<tf::AlwaysWithinTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::IntervalConstraint<tf::HoldDuringTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::IntervalConstraint<tf::OnceTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::IntervalConstraint<tf::HistoricallyTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<tf::UntilTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<tf::ReleaseTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<tf::SinceTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<tf::TriggersTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::StateConstraint<LiftedTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::MultiConstraint<LiftedTag, tf::AndTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::MultiConstraint<LiftedTag, tf::OrTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::QuantifiedConstraint<LiftedTag, tf::ForallTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::QuantifiedConstraint<LiftedTag, tf::ExistsTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<LiftedTag, tf::NotTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<LiftedTag, tf::AtEndTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<LiftedTag, tf::AlwaysTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<LiftedTag, tf::SometimeTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<LiftedTag, tf::AtMostOnceTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<LiftedTag, tf::NextTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<LiftedTag, tf::WeakNextTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<LiftedTag, tf::YesterdayTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<LiftedTag, tf::WeakYesterdayTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::BinaryConstraint<LiftedTag, tf::SometimeAfterTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::BinaryConstraint<LiftedTag, tf::SometimeBeforeTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::BoundedConstraint<LiftedTag, tf::WithinTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::BoundedConstraint<LiftedTag, tf::HoldAfterTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::BoundedBinaryConstraint<LiftedTag, tf::AlwaysWithinTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalConstraint<LiftedTag, tf::HoldDuringTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalConstraint<LiftedTag, tf::OnceTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalConstraint<LiftedTag, tf::HistoricallyTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<LiftedTag, tf::UntilTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<LiftedTag, tf::ReleaseTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<LiftedTag, tf::SinceTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<LiftedTag, tf::TriggersTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::PreferenceConstraint<LiftedTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::StateConstraint<GroundTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::MultiConstraint<GroundTag, tf::AndTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::MultiConstraint<GroundTag, tf::OrTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<GroundTag, tf::NotTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<GroundTag, tf::AtEndTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<GroundTag, tf::AlwaysTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<GroundTag, tf::SometimeTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<GroundTag, tf::AtMostOnceTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<GroundTag, tf::NextTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<GroundTag, tf::WeakNextTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<GroundTag, tf::YesterdayTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::UnaryConstraint<GroundTag, tf::WeakYesterdayTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::BinaryConstraint<GroundTag, tf::SometimeAfterTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::BinaryConstraint<GroundTag, tf::SometimeBeforeTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::BoundedConstraint<GroundTag, tf::WithinTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::BoundedConstraint<GroundTag, tf::HoldAfterTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::BoundedBinaryConstraint<GroundTag, tf::AlwaysWithinTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalConstraint<GroundTag, tf::HoldDuringTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalConstraint<GroundTag, tf::OnceTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalConstraint<GroundTag, tf::HistoricallyTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<GroundTag, tf::UntilTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<GroundTag, tf::ReleaseTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<GroundTag, tf::SinceTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::IntervalBinaryConstraint<GroundTag, tf::TriggersTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::PreferenceConstraint<GroundTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::ConjunctiveEffect<LiftedTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::ConjunctiveEffect<GroundTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::ConditionalEffect<LiftedTag>, tf::Repository>>;

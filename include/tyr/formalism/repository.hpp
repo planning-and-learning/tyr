@@ -101,6 +101,9 @@
 #include "tyr/formalism/planning/invariant_builder.hpp"
 #include "tyr/formalism/planning/invariant_data.hpp"
 #include "tyr/formalism/planning/invariant_view.hpp"
+#include "tyr/formalism/planning/monitor_builder.hpp"
+#include "tyr/formalism/planning/monitor_data.hpp"
+#include "tyr/formalism/planning/monitor_view.hpp"
 #include "tyr/formalism/planning/metric_builder.hpp"
 #include "tyr/formalism/planning/metric_data.hpp"
 #include "tyr/formalism/planning/metric_view.hpp"
@@ -171,6 +174,6 @@ using ygg::formalism::checkout;
 // Its reads, finds and inserts instantiated once, in src/formalism/repository*.cpp (brokkr's include rule I7): a file
 // that reads records through the repository completes none of its stores. Its builder's members need no declaration
 // here: their definitions (yggdrasil/formalism/builder_impl.hpp) are seen only by the sources that instantiate them.
-YGG_FORMALISM_REPOSITORY(extern, tyr::formalism::Repository, 126, 10)
+YGG_FORMALISM_REPOSITORY(extern, tyr::formalism::Repository, 153, 10)
 
 #endif

@@ -20,16 +20,19 @@
 namespace tyr::formalism
 {
 
-/// PDDL 3's preferences (what is-violated reads) and formulas over the state trajectory.
+/// PDDL 3's preferences (what is-violated reads), the formulas over the state trajectory of lifted tasks and their
+/// monitors (the ground tasks' in ground_constraint.cpp).
 void bind_constraint(nb::module_& m, RepositoryBinding& repository)
 {
     boost::mp11::mp_for_each<
-        boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_append<boost::mp11::mp_list<Preference>, ConstraintTypes>>>(
+        boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_append<boost::mp11::mp_list<Preference>, ConstraintTypes<LiftedTag>>>>(
         [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
         {
             urd::python::bind_record<K, Repository>(m);
             python::bind_insert<K>(repository);
         });
+    urd::python::bind_record<Monitor<LiftedTag>, Repository>(m);
+    python::bind_insert<Monitor<LiftedTag>>(repository);
 }
 
 }  // namespace tyr::formalism

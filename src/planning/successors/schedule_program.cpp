@@ -101,7 +101,7 @@ std::optional<urd::Store<urd::sequence<ygg::float_t>>> symbolic_witness(const Ti
     // At the schedule every duration has its value.
     const auto at_schedule = [&](DurationPosition position) { return durations[position.value]; };
     for (const auto& value : parts.values)
-        values.push_back(fold(parts.nodes, value.node, NumberAlgebra { at_schedule }));
+        values.push_back(fold(parts.nodes, value.node, NumberAlgebra { {}, at_schedule }));
     return values;
 }
 

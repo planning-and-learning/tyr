@@ -19,11 +19,11 @@ namespace urd
 {
 
 /// The builder of MultiConstraint: its record's members, each in its built form (urd::built_t).
-template<::tyr::formalism::MultiConstraintOperator O, typename C>
-struct builder<::tyr::formalism::MultiConstraint<O>, C>
+template<::tyr::TaskKind T, ::tyr::formalism::MultiConstraintOperator O, typename C>
+struct builder<::tyr::formalism::MultiConstraint<T, O>, C>
 {
-    urd::key<::tyr::formalism::MultiConstraint<O>> index;
-    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint>, C> operands;
+    urd::key<::tyr::formalism::MultiConstraint<T, O>> index;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint<T>>, C> operands;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"operands", &builder::operands>> {}; }
 };

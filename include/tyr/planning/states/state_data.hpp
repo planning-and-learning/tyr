@@ -40,7 +40,7 @@ struct data<::tyr::planning::State<Kind>>
     urd::key<::tyr::planning::AtomStorage<Kind>> atom_storage;
     urd::key<::tyr::planning::NumericStorage<Kind>> numeric_storage;
     urd::key<::tyr::planning::Timeline> timeline;
-    urd::key<::tyr::planning::Monitors> monitors;
+    urd::key<::tyr::planning::Monitors<Kind>> monitors;
 
     data() = default;
 
@@ -48,7 +48,7 @@ struct data<::tyr::planning::State<Kind>>
          urd::key<::tyr::planning::AtomStorage<Kind>> atom_storage_,
          urd::key<::tyr::planning::NumericStorage<Kind>> numeric_storage_,
          urd::key<::tyr::planning::Timeline> timeline_,
-         urd::key<::tyr::planning::Monitors> monitors_) :
+         urd::key<::tyr::planning::Monitors<Kind>> monitors_) :
         index(),
         fact_storage(fact_storage_),
         atom_storage(atom_storage_),

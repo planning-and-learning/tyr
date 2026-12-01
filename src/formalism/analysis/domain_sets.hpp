@@ -126,18 +126,22 @@ TmpPredicateDomainMap<T> initialize_predicate_domain_sets(formalism::PredicateLi
     return predicate_domain_sets;
 }
 
+/// Adds a ground atom's objects to its predicate's domains, each at its position.
+template<formalism::FactKind T>
+void insert_into_predicate_domain_sets(formalism::AtomView<GroundTag, T> atom, TmpPredicateDomainMap<T>& predicate_domain_sets)
+{
+    auto& variable_domains = predicate_domain_sets.at(atom.predicate().index());
+
+    auto pos = size_t { 0 };
+    for (const auto object : atom.row().template resolve<formalism::Object>())
+        variable_domains[pos++].objects.insert(object.index());
+}
+
 template<formalism::FactKind T>
 void insert_into_predicate_domain_sets(formalism::AtomListView<GroundTag, T> atoms, TmpPredicateDomainMap<T>& predicate_domain_sets)
 {
     for (const auto atom : atoms)
-    {
-        const auto predicate = atom.predicate();
-        auto& variable_domains = predicate_domain_sets.at(predicate.index());
-
-        auto pos = size_t { 0 };
-        for (const auto object : atom.row().template resolve<formalism::Object>())
-            variable_domains[pos++].objects.insert(object.index());
-    }
+        insert_into_predicate_domain_sets(atom, predicate_domain_sets);
 }
 
 template<formalism::FactKind T>
@@ -152,23 +156,27 @@ TmpFunctionDomainMap<T> initialize_function_domain_sets(formalism::FunctionListV
     return function_domain_sets;
 }
 
+/// Adds a ground function term value's objects to its function's domains, each at its position.
+template<formalism::FactKind T>
+void insert_into_function_domain_sets(formalism::FunctionTermValueView<GroundTag, T> term_value, TmpFunctionDomainMap<T>& function_domain_sets)
+{
+    const auto fterm = term_value.fterm();
+    // A function the domain does not declare (PPDDL's (reward), which a task's :rewards provides) bounds no variable.
+    const auto found = function_domain_sets.find(fterm.function().index());
+    if (found == function_domain_sets.end())
+        return;
+    auto& variable_domains = found->second;
+
+    auto pos = size_t { 0 };
+    for (const auto object : fterm.row().template resolve<formalism::Object>())
+        variable_domains[pos++].objects.insert(object.index());
+}
+
 template<formalism::FactKind T>
 void insert_into_function_domain_sets(formalism::FunctionTermValueListView<GroundTag, T> fterm_values, TmpFunctionDomainMap<T>& function_domain_sets)
 {
     for (const auto term_value : fterm_values)
-    {
-        const auto fterm = term_value.fterm();
-        const auto function = fterm.function();
-        // A function the domain does not declare (PPDDL's (reward), which a task's :rewards provides) bounds no variable.
-        const auto found = function_domain_sets.find(function.index());
-        if (found == function_domain_sets.end())
-            continue;
-        auto& variable_domains = found->second;
-
-        auto pos = size_t { 0 };
-        for (const auto object : fterm.row().template resolve<formalism::Object>())
-            variable_domains[pos++].objects.insert(object.index());
-    }
+        insert_into_function_domain_sets(term_value, function_domain_sets);
 }
 
 template<typename Fn>

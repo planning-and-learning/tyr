@@ -72,7 +72,7 @@ formalism task's repository afterwards.
             .def("instantiate_ground_task", &Task<LiftedTag>::instantiate_ground_task, "execution_context"_a, "options"_a = GroundTaskInstantiationOptions())
             .def(
                 "monitor_formula",
-                [](const Task<LiftedTag>& self, const formalism::Constraint& formula) { return self.monitors().formula(formula); },
+                [](const Task<LiftedTag>& self, const formalism::Constraint<LiftedTag>& formula) { return self.monitors().formula(formula); },
                 "formula"_a,
                 "A formula of its monitors (a MonitorEntry's), written as a formula over the state trajectory.")
             .def(

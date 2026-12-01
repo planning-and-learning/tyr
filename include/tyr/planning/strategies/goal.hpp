@@ -106,7 +106,7 @@ private:
     TaskPtr<Kind> m_task;
     formalism::ConjunctiveConditionView<GroundTag> m_goal;
     /// The task's monitor program for this worker.
-    std::unique_ptr<MonitorProgram> m_monitors;
+    std::unique_ptr<MonitorProgram<Kind>> m_monitors;
     SymbolicScope m_scope;
     TimelineBuilder m_parts;
     Z3Solver m_solver;

@@ -82,7 +82,7 @@ struct StateRepositoryBuilderTypes :
                              ygg::Row<formalism::ActionVariant<LiftedTag>>,
                              State<Kind>,
                              Timeline,
-                             Monitors>
+                             Monitors<Kind>>
 {
 };
 

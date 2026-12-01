@@ -17,16 +17,16 @@ namespace urd
 {
 
 /// A modal operator over two formulas over the state trajectory (sometime-after, sometime-before).
-template<::tyr::formalism::BinaryConstraintOperator O>
-struct data<::tyr::formalism::BinaryConstraint<O>>
+template<::tyr::TaskKind T, ::tyr::formalism::BinaryConstraintOperator O>
+struct data<::tyr::formalism::BinaryConstraint<T, O>>
 {
-    urd::key<::tyr::formalism::BinaryConstraint<O>> index;
-    ::tyr::formalism::Constraint left_operand;
-    ::tyr::formalism::Constraint right_operand;
+    urd::key<::tyr::formalism::BinaryConstraint<T, O>> index;
+    ::tyr::formalism::Constraint<T> left_operand;
+    ::tyr::formalism::Constraint<T> right_operand;
 
     data() = default;
 
-    data(::tyr::formalism::Constraint left_operand_, ::tyr::formalism::Constraint right_operand_) :
+    data(::tyr::formalism::Constraint<T> left_operand_, ::tyr::formalism::Constraint<T> right_operand_) :
         index(),
         left_operand(std::move(left_operand_)),
         right_operand(std::move(right_operand_))
@@ -44,7 +44,7 @@ struct data<::tyr::formalism::BinaryConstraint<O>>
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::BinaryConstraint<O>> key() const noexcept { return urd::key<::tyr::formalism::BinaryConstraint<O>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::BinaryConstraint<T, O>> key() const noexcept { return urd::key<::tyr::formalism::BinaryConstraint<T, O>>(index); }
 };
 
 }  // namespace urd

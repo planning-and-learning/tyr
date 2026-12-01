@@ -395,18 +395,18 @@ private:
 
     /// A formula over the state trajectory. `rest` says which value of its state formulas keeps a formula as it is
     /// (holding, under always): their atoms are then defined by the negations, so that they hold rarely.
-    Constraint translate_constraint(loki::formalism::ConstraintView element, bool rest, Builder& builder, Repository& context);
+    Constraint<LiftedTag> translate_constraint(loki::formalism::ConstraintView element, bool rest, Builder& builder, Repository& context);
 
     /// Appends each node of a constraint to `out`, a top-level conjunction split into its conjuncts.
-    void translate_constraints(loki::formalism::ConstraintView element, Builder& builder, Repository& context, std::vector<Constraint>& out);
+    void translate_constraints(loki::formalism::ConstraintView element, Builder& builder, Repository& context, std::vector<Constraint<LiftedTag>>& out);
 
     /// Appends the preferences of a condition (a precondition's, at the time being translated: m_time; or the goal's,
-    /// `at_end`: each (preference name (at end condition))) to `out`, each a PreferenceConstraint, under a
+    /// `at_end`: each (preference name (at end condition))) to `out`, each a PreferenceConstraint<LiftedTag>, under a
     /// forall QuantifiedConstraint for a universal one.
-    void translate_preferences(loki::formalism::ConditionView element, bool at_end, Builder& builder, Repository& context, std::vector<Constraint>& out);
+    void translate_preferences(loki::formalism::ConditionView element, bool at_end, Builder& builder, Repository& context, std::vector<Constraint<LiftedTag>>& out);
 
     /// The task's preferences: those of its domain (its constraints' and its actions'), then its own.
-    void collect_preferences(ConstraintView constraint);
+    void collect_preferences(ConstraintView<LiftedTag> constraint);
 
     /// The outcomes of a task's probabilistic initial effects (PPDDL), each effect's (`choice`) in turn, an outcome that sets
     /// nothing for the mass its outcomes leave; their values computed in the task's initial state.

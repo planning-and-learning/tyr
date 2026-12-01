@@ -18,15 +18,15 @@ namespace urd
 
 /// A modal operator over one formula over the state trajectory (not, at end, always, sometime, at-most-once, next, weak-next,
 /// yesterday, weak-yesterday).
-template<::tyr::formalism::UnaryConstraintOperator O>
-struct data<::tyr::formalism::UnaryConstraint<O>>
+template<::tyr::TaskKind T, ::tyr::formalism::UnaryConstraintOperator O>
+struct data<::tyr::formalism::UnaryConstraint<T, O>>
 {
-    urd::key<::tyr::formalism::UnaryConstraint<O>> index;
-    ::tyr::formalism::Constraint operand;
+    urd::key<::tyr::formalism::UnaryConstraint<T, O>> index;
+    ::tyr::formalism::Constraint<T> operand;
 
     data() = default;
 
-    explicit data(::tyr::formalism::Constraint operand_) : index(), operand(std::move(operand_)) {}
+    explicit data(::tyr::formalism::Constraint<T> operand_) : index(), operand(std::move(operand_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;
@@ -38,7 +38,7 @@ struct data<::tyr::formalism::UnaryConstraint<O>>
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::UnaryConstraint<O>> key() const noexcept { return urd::key<::tyr::formalism::UnaryConstraint<O>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::UnaryConstraint<T, O>> key() const noexcept { return urd::key<::tyr::formalism::UnaryConstraint<T, O>>(index); }
 };
 
 }  // namespace urd

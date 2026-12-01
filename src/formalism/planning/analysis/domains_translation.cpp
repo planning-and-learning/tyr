@@ -106,6 +106,18 @@ ConditionalEffectDomainViewMap<C> to_conditional_effect_domain_view_map(const Co
 }
 
 template<typename C>
+ConstraintDomainViewMap<C> to_constraint_domain_view_map(const ConstraintDomainMap& domains, const C& context)
+{
+    auto result = ConstraintDomainViewMap<C> {};
+    result.reserve(domains.size());
+
+    for (const auto& [variable, domain] : domains)
+        result.emplace(urd::resolve(variable, context), to_variable_domain_view(domain, context));
+
+    return result;
+}
+
+template<typename C>
 ActionDomainViewMap<C> to_action_domain_view_map(const ActionDomainMap& domains, const C& context)
 {
     auto result = ActionDomainViewMap<C> {};
@@ -119,6 +131,7 @@ ActionDomainViewMap<C> to_action_domain_view_map(const ActionDomainMap& domains,
                            ActionDomainViewData<C> {
                                to_conjunctive_condition_domain_view(domain.payload.precondition_domain, context),
                                to_conditional_effect_domain_view_map(domain.payload.effect_domains, context),
+                               to_constraint_domain_view_map(domain.payload.preference_domains, context),
                            },
                        });
     }
@@ -140,6 +153,7 @@ TaskVariableDomainsView compute_variable_domain_views(const TaskVariableDomains&
         to_simple_scoped_domain_view_map<formalism::Function<formalism::FluentTag>, C>(domains.fluent_function_domains, repository),
         to_action_domain_view_map<C>(domains.action_domains, repository),
         to_scoped_domain_view_map<formalism::Axiom<LiftedTag>, C>(domains.axiom_domains, repository),
+        to_constraint_domain_view_map<C>(domains.constraint_domains, repository),
     };
 }
 

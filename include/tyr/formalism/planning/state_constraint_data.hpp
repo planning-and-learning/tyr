@@ -19,15 +19,15 @@ namespace urd
 
 /// A state formula of a formula over the state trajectory: the derived atom whose axioms define its goal description (over
 /// the variables of the quantifiers above it, by their position: outermost first).
-template<>
-struct data<::tyr::formalism::StateConstraint>
+template<::tyr::TaskKind T>
+struct data<::tyr::formalism::StateConstraint<T>>
 {
-    urd::key<::tyr::formalism::StateConstraint> index;
-    urd::index<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>> atom;
+    urd::key<::tyr::formalism::StateConstraint<T>> index;
+    urd::index<::tyr::formalism::Atom<T, ::tyr::formalism::DerivedTag>> atom;
 
     data() = default;
 
-    explicit data(urd::index<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>> atom_) : index(), atom(atom_) {}
+    explicit data(urd::index<::tyr::formalism::Atom<T, ::tyr::formalism::DerivedTag>> atom_) : index(), atom(atom_) {}
 
     static constexpr bool copyable() noexcept
     {
@@ -39,7 +39,7 @@ struct data<::tyr::formalism::StateConstraint>
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::StateConstraint> key() const noexcept { return urd::key<::tyr::formalism::StateConstraint>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::StateConstraint<T>> key() const noexcept { return urd::key<::tyr::formalism::StateConstraint<T>>(index); }
 };
 
 }  // namespace urd

@@ -14,6 +14,7 @@
 #include <string_view>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat.hpp>
+#include <urd/elements/index.hpp>
 #include <urd/format.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -22,24 +23,22 @@
 namespace tyr::planning
 {
 
-/// The state of one monitor of a task's formulas over the state trajectory (MonitorProgram): the formula `formula` (a
-/// constraint record of the program's: the formula left to hold from the state on, its past operators' memory in it)
-/// with the anchors of its operators that have one, `anchors_count` of the Monitors' anchors from `anchors_first` in the
-/// order the operators occur in it (MonitorProgram: 0 an operator as written, 1 an instance of it, k >= 2 a window
-/// anchored at the temporal network's anchor k), of the binding of its quantifiers `count` objects of
-/// the Monitors' objects from `first` (a tracked binding), or, `tracked` 0, the formula
-/// every binding not tracked has (the monitor's alone where it quantifies nothing). An entry is kept only where its
-/// formula differs from what it would be otherwise: a tracked binding's from its monitor's default, the default from
-/// the monitor's initial formula.
+/// The state of one monitor of a task's formulas over the state trajectory (a formalism::Monitor of a task of kind Kind,
+/// MonitorProgram): the formula `formula` (a constraint record of the program's: the formula left to hold from the state
+/// on, its past operators' memory in it) with the anchors of its operators that have one, in the order the operators
+/// occur in it (MonitorProgram: 0 an operator as written, 1 an instance of it, k >= 2 a window anchored at the temporal
+/// network's anchor k), of the binding of its quantifiers `binding` (a tracked binding), or, `tracked` 0, the formula
+/// every binding not tracked has (the monitor's alone where it quantifies nothing, as a ground one). An entry is kept only
+/// where its formula differs from what it would be otherwise: a tracked binding's from its monitor's default, the default
+/// from the monitor's formula.
+template<TaskKind Kind>
 struct MonitorEntry
 {
-    MonitorPosition monitor;
+    urd::index<formalism::Monitor<Kind>> monitor;
     std::uint32_t tracked = 0;
-    formalism::Constraint formula;
-    std::uint32_t anchors_first = 0;
-    std::uint32_t anchors_count = 0;
-    std::uint32_t first = 0;
-    std::uint32_t count = 0;
+    formalism::Constraint<Kind> formula;
+    urd::flat_vector<Anchor> anchors;
+    urd::flat_vector<urd::index<formalism::Object>> binding;
 
     friend bool operator==(const MonitorEntry&, const MonitorEntry&) = default;
 
@@ -50,10 +49,8 @@ struct MonitorEntry
         return urd::Fields<urd::field<"monitor", &MonitorEntry::monitor>,
                            urd::field<"tracked", &MonitorEntry::tracked>,
                            urd::field<"formula", &MonitorEntry::formula>,
-                           urd::field<"anchors_first", &MonitorEntry::anchors_first>,
-                           urd::field<"anchors_count", &MonitorEntry::anchors_count>,
-                           urd::field<"first", &MonitorEntry::first>,
-                           urd::field<"count", &MonitorEntry::count>> {};
+                           urd::field<"anchors", &MonitorEntry::anchors>,
+                           urd::field<"binding", &MonitorEntry::binding>> {};
     }
 
     static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
@@ -61,11 +58,11 @@ struct MonitorEntry
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<MonitorEntry>(); }
 };
 
-/// How often the plan reaching a state violated a precondition preference (by its position among the task's
-/// preferences): counted at each application that violated it (each binding of a universal one).
+/// How often the plan reaching a state violated a precondition preference: counted at each application that violated it
+/// (each binding of a universal one).
 struct PreferenceCount
 {
-    PreferencePosition preference;
+    urd::index<formalism::Preference> preference;
     std::uint32_t count = 0;
 
     friend bool operator==(const PreferenceCount&, const PreferenceCount&) = default;

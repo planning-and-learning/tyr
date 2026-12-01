@@ -18,17 +18,17 @@ namespace urd
 
 /// A modal operator over one formula over the state trajectory and an interval of time (hold-during, once, historically):
 /// lower and upper (infinity: unbounded; once and historically untimed over [0, infinity]).
-template<::tyr::formalism::IntervalConstraintOperator O>
-struct data<::tyr::formalism::IntervalConstraint<O>>
+template<::tyr::TaskKind T, ::tyr::formalism::IntervalConstraintOperator O>
+struct data<::tyr::formalism::IntervalConstraint<T, O>>
 {
-    urd::key<::tyr::formalism::IntervalConstraint<O>> index;
+    urd::key<::tyr::formalism::IntervalConstraint<T, O>> index;
     ygg::float_t lower = 0;
     ygg::float_t upper = 0;
-    ::tyr::formalism::Constraint operand;
+    ::tyr::formalism::Constraint<T> operand;
 
     data() = default;
 
-    data(ygg::float_t lower_, ygg::float_t upper_, ::tyr::formalism::Constraint operand_) : index(), lower(lower_), upper(upper_), operand(std::move(operand_))
+    data(ygg::float_t lower_, ygg::float_t upper_, ::tyr::formalism::Constraint<T> operand_) : index(), lower(lower_), upper(upper_), operand(std::move(operand_))
     {
     }
 
@@ -43,7 +43,7 @@ struct data<::tyr::formalism::IntervalConstraint<O>>
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::IntervalConstraint<O>> key() const noexcept { return urd::key<::tyr::formalism::IntervalConstraint<O>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::IntervalConstraint<T, O>> key() const noexcept { return urd::key<::tyr::formalism::IntervalConstraint<T, O>>(index); }
 };
 
 }  // namespace urd

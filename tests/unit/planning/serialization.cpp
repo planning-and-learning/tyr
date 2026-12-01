@@ -103,7 +103,8 @@ TEST(TyrSerialization, TaskTagsPreserveSerializationFields)
                                                         "nondeterministic_ground_durative_actions",
                                                         "probabilistic_ground_durative_actions",
                                                         "general_ground_durative_actions",
-                                                        "ground_axioms" }));
+                                                        "ground_axioms",
+                                                        "ground_constraints" }));
     EXPECT_EQ(ygg::serialization::fields<tyr::formalism::PlanningTask<LiftedTag>>(), (urd::Store<urd::sequence<std::string>> { "task", "domain", "path" }));
     EXPECT_EQ(ygg::serialization::fields<tyr::formalism::PlanningTask<GroundTag>>(), (urd::Store<urd::sequence<std::string>> { "task", "domain", "path" }));
 }

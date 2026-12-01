@@ -27,6 +27,7 @@ struct TaskVariableDomainsView
     FunctionDomainViewMap<formalism::FluentTag, C> fluent_function_domains;
     ActionDomainViewMap<C> action_domains;
     AxiomDomainViewMap<C> axiom_domains;
+    ConstraintDomainViewMap<C> constraint_domains;
 
     static constexpr std::string_view name = "TaskVariableDomainsView";
 
@@ -38,7 +39,8 @@ struct TaskVariableDomainsView
                            urd::field<"static_function_domains", &TaskVariableDomainsView::static_function_domains>,
                            urd::field<"fluent_function_domains", &TaskVariableDomainsView::fluent_function_domains>,
                            urd::field<"action_domains", &TaskVariableDomainsView::action_domains>,
-                           urd::field<"axiom_domains", &TaskVariableDomainsView::axiom_domains>> {};
+                           urd::field<"axiom_domains", &TaskVariableDomainsView::axiom_domains>,
+                           urd::field<"constraint_domains", &TaskVariableDomainsView::constraint_domains>> {};
     }
 };
 

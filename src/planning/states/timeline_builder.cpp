@@ -73,7 +73,7 @@ private:
 
 /// The linear form of an expression in the durations not fixed yet (a fixed one is its number).
 template<typename C>
-struct LinearAlgebra
+struct LinearAlgebra : formalism::OperatorAlgebra
 {
     using Value = Linear;
 
@@ -139,7 +139,7 @@ bool urd::builder<planning::Timeline, C>::bound_duration(planning::DurationPosit
 template<typename C>
 bool urd::builder<planning::Timeline, C>::fold_constraints()
 {
-    const auto linear_of = [&](planning::SymbolicNodePosition node) { return planning::fold(nodes, node, planning::LinearAlgebra<C> { this }); };
+    const auto linear_of = [&](planning::SymbolicNodePosition node) { return planning::fold(nodes, node, planning::LinearAlgebra<C> { {}, this }); };
     auto kept = std::size_t { 0 };
     for (std::size_t i = 0; i < constraints.size(); ++i)
     {
