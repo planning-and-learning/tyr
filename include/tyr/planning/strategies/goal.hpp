@@ -11,7 +11,6 @@
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/state_view_concepts.hpp"
 #include "tyr/planning/successors/applicability.hpp"
-#include "tyr/planning/monitors/monitor_program.hpp"
 #include "tyr/planning/successors/symbolic_scope.hpp"
 #include "tyr/planning/successors/schedule_program.hpp"
 #include "tyr/planning/successors/z3_solver.hpp"
@@ -20,7 +19,6 @@
 #include <utility>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/core/config.hpp>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::planning
 {
@@ -52,19 +50,16 @@ protected:
     GoalStrategy& operator=(GoalStrategy&&) = default;
 };
 
-/// Whether a state reaches the task's goal (and its hard formulas over the state trajectory hold, and some schedule meets
-/// its constraints over durations). Not thread-safe: a check works in the instance's own monitor program, scope and
-/// solver, so each worker has its own (make_worker), called serially.
+/// Whether a state reaches the task's goal (and some schedule meets its constraints over durations). Not thread-safe: a
+/// check works in the instance's own scope and solver, so each worker has its own (make_worker), called serially.
 template<TaskKind Kind, typename V = StateBuilderView<Kind>>
 class ConjunctiveGoalStrategy : public GoalStrategy<Kind, V>
 {
 public:
-    /// The goal of `task`, its hard formulas over the state trajectory checked with `monitors` (the task's program, used by
-    /// this worker only).
-    ConjunctiveGoalStrategy(TaskPtr<Kind> task, MonitorProgramPtr<Kind> monitors) :
+    /// The goal of `task`, checked with this worker's scope and solver.
+    explicit ConjunctiveGoalStrategy(TaskPtr<Kind> task) :
         m_task(std::move(task)),
         m_goal(m_task->task().goal()),
-        m_monitors(std::move(monitors)),
         m_scope(),
         m_parts(),
         m_solver(),
@@ -72,12 +67,9 @@ public:
     {
     }
 
-    static std::shared_ptr<ConjunctiveGoalStrategy<Kind, V>> create(TaskPtr<Kind> task, MonitorProgramPtr<Kind> monitors)
-    { return std::make_shared<ConjunctiveGoalStrategy<Kind, V>>(std::move(task), std::move(monitors)); }
+    static std::shared_ptr<ConjunctiveGoalStrategy<Kind, V>> create(TaskPtr<Kind> task) { return std::make_shared<ConjunctiveGoalStrategy<Kind, V>>(std::move(task)); }
 
-    /// A worker with its own worker of the monitor program (on its own execution context).
-    [[nodiscard]] GoalStrategyPtr<Kind, V> make_worker(urd::index<Worker>) const override
-    { return create(m_task, m_monitors->make_worker(ygg::ExecutionContext::create(1))); }
+    [[nodiscard]] GoalStrategyPtr<Kind, V> make_worker(urd::index<Worker>) const override { return create(m_task); }
 
     bool is_static_goal_satisfied(const Task<Kind>& task) override { return is_statically_applicable(m_goal, task.static_state()); }
 
@@ -89,9 +81,6 @@ private:
     [[nodiscard]] bool satisfies(const V& seed_state, const V& state)
     {
         auto state_context = StateContext { *seed_state.context().task(), state };
-        // Its hard formulas over the state trajectory hold where the plan ends here (PDDL 3).
-        if (!monitors_accept(state_context, *m_monitors))
-            return false;
         const auto& parts = urd::record(state_context.timeline());
         if (parts.values.empty())
             return is_dynamically_applicable(m_goal, state_context);
@@ -110,7 +99,6 @@ private:
 
     TaskPtr<Kind> m_task;
     formalism::ConjunctiveConditionView<GroundTag> m_goal;
-    MonitorProgramPtr<Kind> m_monitors;
     SymbolicScope m_scope;
     TimelineBuilder m_parts;
     Z3Solver m_solver;

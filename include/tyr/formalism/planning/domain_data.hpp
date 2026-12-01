@@ -46,8 +46,6 @@ struct data<::tyr::formalism::Domain>
     urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>> probabilistic_durative_actions;
     urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>>> general_durative_actions;
     urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms;
-    /// Its formulas over the state trajectory (PDDL 3 domain constraints), each task's beside its own.
-    urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>> constraints;
 
     data() = default;
 
@@ -70,8 +68,7 @@ struct data<::tyr::formalism::Domain>
          urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>>> nondeterministic_durative_actions_,
          urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>> probabilistic_durative_actions_,
          urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>>> general_durative_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms_,
-         urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>> constraints_) :
+         urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms_) :
         index(),
         name(std::move(name_)),
         requirements(std::move(requirements_)),
@@ -92,8 +89,7 @@ struct data<::tyr::formalism::Domain>
         nondeterministic_durative_actions(std::move(nondeterministic_durative_actions_)),
         probabilistic_durative_actions(std::move(probabilistic_durative_actions_)),
         general_durative_actions(std::move(general_durative_actions_)),
-        axioms(std::move(axioms_)),
-        constraints(std::move(constraints_))
+        axioms(std::move(axioms_))
     {
     }
 
@@ -124,8 +120,7 @@ struct data<::tyr::formalism::Domain>
                            urd::field<"nondeterministic_durative_actions", &data::nondeterministic_durative_actions, urd::sorted, urd::unique>,
                            urd::field<"probabilistic_durative_actions", &data::probabilistic_durative_actions, urd::sorted, urd::unique>,
                            urd::field<"general_durative_actions", &data::general_durative_actions, urd::sorted, urd::unique>,
-                           urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>,
-                           urd::field<"constraints", &data::constraints>> {};
+                           urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }

@@ -24,8 +24,7 @@ void bind_state_serialization()
                                                          SharedStateBuilderView<Kind>,
                                                          FactStorageBuilderView<Kind>,
                                                          AtomStorageBuilderView<Kind>,
-                                                         NumericStorageBuilderView<Kind>,
-                                                         MonitorsBuilderView<Kind>> {});
+                                                         NumericStorageBuilderView<Kind>> {});
 }
 
 template void bind_state_serialization<GroundTag>();

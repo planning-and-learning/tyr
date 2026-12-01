@@ -81,12 +81,8 @@ void bind_transition(nb::module_& m)
     expression.def("number", &SymbolicExpression::number, "Its value where it reads no duration, else None.")
         .def("__str__", [](const SymbolicExpression& expression) { return fmt::format("{}", expression); })
         .def("__repr__", [](const SymbolicExpression& expression) { return fmt::format("{}", expression); });
-    // How often a state's plan violated a precondition preference (a part of its monitors, of either kind).
-    auto preference_count = nb::class_<PreferenceCount>(m, "PreferenceCount");
-    urd::python::bind_fields(preference_count);
-    // A state's timeline (a record of its state symbol repository, kind-free: bound once; its monitors are bound with the
-    // storages of their kind, bind_states), and the temporal network and frontier a timeline holds in place: records,
-    // builders and the views of a state builder's.
+    // A state's timeline (a record of its state symbol repository, kind-free: bound once), and the temporal network and
+    // frontier a timeline holds in place: records, builders and the views of a state builder's.
     urd::python::bind_index<Timeline>(m);
     urd::python::bind_data<TemporalNetwork>(m);
     urd::python::bind_data<Frontier>(m);

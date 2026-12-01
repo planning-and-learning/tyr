@@ -9,7 +9,7 @@
 
 #include <urd/elements/view.hpp>
 
-/// A frontier read: its lists of entries, and its latest happening.
+/// A frontier read: its lists of entries.
 template<typename V>
 struct urd::view_mixin<::tyr::planning::Frontier, V>
 {
@@ -26,11 +26,6 @@ public:
     [[nodiscard]] decltype(auto) numeric_writers() const noexcept { return self().template member<&urd::record_of<V>::numeric_writers>(); }
 
     [[nodiscard]] decltype(auto) numeric_readers() const noexcept { return self().template member<&urd::record_of<V>::numeric_readers>(); }
-
-    [[nodiscard]] decltype(auto) anchors() const noexcept { return self().template member<&urd::record_of<V>::anchors>(); }
-
-    [[nodiscard]] decltype(auto) latest() const noexcept { return self().template member<&urd::record_of<V>::latest>(); }
-
 };
 
 #endif

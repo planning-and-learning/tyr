@@ -21,9 +21,7 @@
 namespace urd
 {
 
-/// A deterministic action: its name, parameters, precondition, conditional effects (no choices of nature) and its precondition preferences (PDDL 3), each a PreferenceConstraint
-/// (under a forall QuantifiedConstraint for a universal one) over a state formula whose atom reads the action's parameters
-/// first: counted where an application violates them (a durative action's at start and over all ones at its start).
+/// A deterministic action: its name, parameters, precondition and conditional effects (no choices of nature).
 template<>
 struct data<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>
 {
@@ -34,7 +32,6 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>
     urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition;
     urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>> effects;
-    urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>> preferences;
 
     data() = default;
 
@@ -43,16 +40,14 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>
          ygg::uint_t original_arity_,
          urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition_,
-         urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>> effects_,
-         urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>> preferences_) :
+         urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>> effects_) :
         index(),
         name(std::move(name_)),
         original_name(std::move(original_name_)),
         original_arity(std::move(original_arity_)),
         variables(std::move(variables_)),
         condition(std::move(condition_)),
-        effects(std::move(effects_)),
-        preferences(std::move(preferences_))
+        effects(std::move(effects_))
     {
     }
 
@@ -69,8 +64,7 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>
                            urd::field<"original_arity", &data::original_arity>,
                            urd::field<"variables", &data::variables>,
                            urd::field<"condition", &data::condition>,
-                           urd::field<"effects", &data::effects, urd::sorted, urd::unique>,
-                           urd::field<"preferences", &data::preferences>> {};
+                           urd::field<"effects", &data::effects, urd::sorted, urd::unique>> {};
     }
 
     static constexpr auto identifying_members() noexcept
@@ -79,8 +73,7 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>
                             &data::variables,
                             &data::original_arity,
                             &data::condition,
-                            &data::effects,
-                            &data::preferences> {};
+                            &data::effects> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
@@ -88,10 +81,8 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>
     [[nodiscard]] urd::key<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>> key() const noexcept { return urd::key<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>(index); }
 };
 
-/// An action whose effects need environment E: its name, parameters, precondition, conditional effects, the choices of
-/// nature of E (none for a deterministic one) and its precondition preferences (PDDL 3), each a PreferenceConstraint
-/// (under a forall QuantifiedConstraint for a universal one) over a state formula whose atom reads the action's parameters
-/// first: counted where an application violates them (a durative action's at start and over all ones at its start).
+/// An action whose effects need environment E: its name, parameters, precondition, conditional effects and the choices of
+/// nature of E (none for a deterministic one).
 template<::tyr::NatureEnvironment E>
 struct data<::tyr::formalism::Action<::tyr::LiftedTag, E>>
 {
@@ -103,7 +94,6 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, E>>
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition;
     urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>> effects;
     urd::flat_vector<::tyr::formalism::Choice<::tyr::LiftedTag, E>> choices;
-    urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>> preferences;
 
     data() = default;
 
@@ -113,8 +103,7 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, E>>
          urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition_,
          urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>> effects_,
-         urd::flat_vector<::tyr::formalism::Choice<::tyr::LiftedTag, E>> choices_,
-         urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>> preferences_) :
+         urd::flat_vector<::tyr::formalism::Choice<::tyr::LiftedTag, E>> choices_) :
         index(),
         name(std::move(name_)),
         original_name(std::move(original_name_)),
@@ -122,8 +111,7 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, E>>
         variables(std::move(variables_)),
         condition(std::move(condition_)),
         effects(std::move(effects_)),
-        choices(std::move(choices_)),
-        preferences(std::move(preferences_))
+        choices(std::move(choices_))
     {
     }
 
@@ -141,8 +129,7 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, E>>
                            urd::field<"variables", &data::variables>,
                            urd::field<"condition", &data::condition>,
                            urd::field<"effects", &data::effects, urd::sorted, urd::unique>,
-                           urd::field<"choices", &data::choices>,
-                           urd::field<"preferences", &data::preferences>> {};
+                           urd::field<"choices", &data::choices>> {};
     }
 
     static constexpr auto identifying_members() noexcept
@@ -152,8 +139,7 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, E>>
                             &data::original_arity,
                             &data::condition,
                             &data::effects,
-                            &data::choices,
-                            &data::preferences> {};
+                            &data::choices> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
@@ -170,19 +156,16 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>
     urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>> row;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition;
     urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>> effects;
-    urd::flat_vector<::tyr::formalism::Constraint<::tyr::GroundTag>> preferences;
 
     data() = default;
 
     data(urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>> row_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition_,
-         urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>> effects_,
-         urd::flat_vector<::tyr::formalism::Constraint<::tyr::GroundTag>> preferences_) :
+         urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>> effects_) :
         index(),
         row(std::move(row_)),
         condition(std::move(condition_)),
-        effects(std::move(effects_)),
-        preferences(std::move(preferences_))
+        effects(std::move(effects_))
     {
     }
 
@@ -196,8 +179,7 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>
     {
         return urd::Fields<urd::field<"row", &data::row>,
                            urd::field<"condition", &data::condition>,
-                           urd::field<"effects", &data::effects, urd::sorted, urd::unique>,
-                           urd::field<"preferences", &data::preferences>> {};
+                           urd::field<"effects", &data::effects, urd::sorted, urd::unique>> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
@@ -206,7 +188,7 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>
 };
 
 /// A ground action whose effects need environment E: its binding (row), condition, effects and choices, one per binding of
-/// each lifted choice's variables, and its precondition preferences ground under its binding. Its effects are part of it: the row binds only the variables that are not an effect's.
+/// each lifted choice's variables. Its effects are part of it: the row binds only the variables that are not an effect's.
 template<::tyr::NatureEnvironment E>
 struct data<::tyr::formalism::Action<::tyr::GroundTag, E>>
 {
@@ -215,21 +197,18 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, E>>
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition;
     urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>> effects;
     urd::flat_vector<::tyr::formalism::Choice<::tyr::GroundTag, E>> choices;
-    urd::flat_vector<::tyr::formalism::Constraint<::tyr::GroundTag>> preferences;
 
     data() = default;
 
     data(urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>> row_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition_,
          urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>> effects_,
-         urd::flat_vector<::tyr::formalism::Choice<::tyr::GroundTag, E>> choices_,
-         urd::flat_vector<::tyr::formalism::Constraint<::tyr::GroundTag>> preferences_) :
+         urd::flat_vector<::tyr::formalism::Choice<::tyr::GroundTag, E>> choices_) :
         index(),
         row(std::move(row_)),
         condition(std::move(condition_)),
         effects(std::move(effects_)),
-        choices(std::move(choices_)),
-        preferences(std::move(preferences_))
+        choices(std::move(choices_))
     {
     }
 
@@ -244,8 +223,7 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, E>>
         return urd::Fields<urd::field<"row", &data::row>,
                            urd::field<"condition", &data::condition>,
                            urd::field<"effects", &data::effects, urd::sorted, urd::unique>,
-                           urd::field<"choices", &data::choices>,
-                           urd::field<"preferences", &data::preferences>> {};
+                           urd::field<"choices", &data::choices>> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }

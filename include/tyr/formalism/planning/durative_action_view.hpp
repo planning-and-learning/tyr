@@ -62,9 +62,6 @@ public:
 
     auto timed_effect_over_all_conditions() const noexcept { return self().template member<&urd::record_of<V>::timed_effect_over_all_conditions>(); }
 
-    /// Its preferences at its end (PDDL 3: a preference of its end condition), each a violation where it fails (a ground
-    /// durative action's ground under its binding).
-    auto end_preferences() const noexcept { return self().template member<&urd::record_of<V>::end_preferences>(); }
 };
 }  // namespace urd
 

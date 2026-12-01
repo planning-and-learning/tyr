@@ -40,11 +40,6 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
     urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms;
     /// Timed initial literals (PDDL 2.2), by time.
     urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>> timed_literals;
-    /// The formulas over the state trajectory (PDDL 3 and :trajectory-formulas) the task adds to its domain's: its
-    /// constraints, the modal parts of its goal, and its goal preferences (each (preference name (at end condition))).
-    urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>> constraints;
-    /// Its named preferences (PDDL 3), its domain's included: what (is-violated name) reads, each once.
-    urd::flat_vector<urd::index<::tyr::formalism::Preference>> preferences;
     /// The outcomes of its probabilistic initial effects (PPDDL), by effect; none where its initial state is certain.
     urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>> initial_outcomes;
     /// The reward of reaching its goal (PPDDL's :goal-reward), where it has one.
@@ -66,8 +61,6 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
          urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric_,
          urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms_,
          urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>> timed_literals_,
-         urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>> constraints_,
-         urd::flat_vector<urd::index<::tyr::formalism::Preference>> preferences_,
          urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>> initial_outcomes_,
          urd::flat_optional<ygg::float_t> goal_reward_) :
         index(),
@@ -85,8 +78,6 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
         metric(std::move(metric_)),
         axioms(std::move(axioms_)),
         timed_literals(std::move(timed_literals_)),
-        constraints(std::move(constraints_)),
-        preferences(std::move(preferences_)),
         initial_outcomes(std::move(initial_outcomes_)),
         goal_reward(std::move(goal_reward_))
     {
@@ -114,8 +105,6 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
                            urd::field<"metric", &data::metric>,
                            urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>,
                            urd::field<"timed_literals", &data::timed_literals>,
-                           urd::field<"constraints", &data::constraints>,
-                           urd::field<"preferences", &data::preferences>,
                            urd::field<"initial_outcomes", &data::initial_outcomes>,
                            urd::field<"goal_reward", &data::goal_reward>> {};
     }
@@ -145,11 +134,6 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
     urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms;
     /// Timed initial literals (PDDL 2.2), by time.
     urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>> timed_literals;
-    /// The formulas over the state trajectory (PDDL 3 and :trajectory-formulas) the task adds to its domain's: its
-    /// constraints, the modal parts of its goal, and its goal preferences (each (preference name (at end condition))).
-    urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>> constraints;
-    /// Its named preferences (PDDL 3), its domain's included: what (is-violated name) reads, each once.
-    urd::flat_vector<urd::index<::tyr::formalism::Preference>> preferences;
     /// The outcomes of its probabilistic initial effects (PPDDL), by effect; none where its initial state is certain.
     urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>> initial_outcomes;
     /// The reward of reaching its goal (PPDDL's :goal-reward), where it has one.
@@ -171,9 +155,6 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
     urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>> probabilistic_ground_durative_actions;
     urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>> general_ground_durative_actions;
     urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>> ground_axioms;
-    /// Its formulas over the state trajectory ground (beside `constraints` as written): its quantifiers expanded over the
-    /// objects, its state formulas ground atoms.
-    urd::flat_vector<::tyr::formalism::Constraint<::tyr::GroundTag>> ground_constraints;
 
     data() = default;
 
@@ -192,8 +173,6 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
          urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric_,
          urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms_,
          urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>> timed_literals_,
-         urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>> constraints_,
-         urd::flat_vector<urd::index<::tyr::formalism::Preference>> preferences_,
          urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>> initial_outcomes_,
          urd::flat_optional<ygg::float_t> goal_reward_,
          urd::flat_vector<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>> fluent_variables_,
@@ -207,8 +186,7 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
          urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>>> nondeterministic_ground_durative_actions_,
          urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>> probabilistic_ground_durative_actions_,
          urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>> general_ground_durative_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>> ground_axioms_,
-         urd::flat_vector<::tyr::formalism::Constraint<::tyr::GroundTag>> ground_constraints_) :
+         urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>> ground_axioms_) :
         index(),
         name(std::move(name_)),
         requirements(std::move(requirements_)),
@@ -225,8 +203,6 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
         metric(std::move(metric_)),
         axioms(std::move(axioms_)),
         timed_literals(std::move(timed_literals_)),
-        constraints(std::move(constraints_)),
-        preferences(std::move(preferences_)),
         initial_outcomes(std::move(initial_outcomes_)),
         goal_reward(std::move(goal_reward_)),
         fluent_variables(std::move(fluent_variables_)),
@@ -240,8 +216,7 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
         nondeterministic_ground_durative_actions(std::move(nondeterministic_ground_durative_actions_)),
         probabilistic_ground_durative_actions(std::move(probabilistic_ground_durative_actions_)),
         general_ground_durative_actions(std::move(general_ground_durative_actions_)),
-        ground_axioms(std::move(ground_axioms_)),
-        ground_constraints(std::move(ground_constraints_))
+        ground_axioms(std::move(ground_axioms_))
     {
     }
 
@@ -268,8 +243,6 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
                            urd::field<"metric", &data::metric>,
                            urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>,
                            urd::field<"timed_literals", &data::timed_literals>,
-                           urd::field<"constraints", &data::constraints>,
-                           urd::field<"preferences", &data::preferences>,
                            urd::field<"initial_outcomes", &data::initial_outcomes>,
                            urd::field<"goal_reward", &data::goal_reward>,
                            urd::field<"fluent_variables", &data::fluent_variables, urd::sorted, urd::unique>,
@@ -283,8 +256,7 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
                            urd::field<"nondeterministic_ground_durative_actions", &data::nondeterministic_ground_durative_actions, urd::sorted, urd::unique>,
                            urd::field<"probabilistic_ground_durative_actions", &data::probabilistic_ground_durative_actions, urd::sorted, urd::unique>,
                            urd::field<"general_ground_durative_actions", &data::general_ground_durative_actions, urd::sorted, urd::unique>,
-                           urd::field<"ground_axioms", &data::ground_axioms, urd::sorted, urd::unique>,
-                           urd::field<"ground_constraints", &data::ground_constraints>> {};
+                           urd::field<"ground_axioms", &data::ground_axioms, urd::sorted, urd::unique>> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }

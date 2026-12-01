@@ -127,7 +127,7 @@ struct StateRepository<Kind>::Impl
         ygg::uint_t identity;
         StateStorageContext<Kind, StateStoragePolicyTag, true> context;
         typename StateRepository<Kind>::Symbols records;
-        /// Its states' timelines and monitors.
+        /// Its states' timelines.
         std::shared_ptr<StateSymbolRepository> symbols;
     };
 
@@ -459,8 +459,8 @@ using LiftedStateRepository = StateRepository<LiftedTag>;
 
 }
 
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 15)
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 15)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 14)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 14)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 0, 12)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 2, 1)

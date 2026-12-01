@@ -7,7 +7,6 @@
 #include "pytyr/formalism/conversions.hpp"
 #include "pytyr/module.hpp"
 #include "pytyr/planning/axioms/axiom_evaluator.hpp"
-#include "pytyr/planning/monitors/monitor_program.hpp"
 #include "pytyr/planning/heuristics/heuristics.hpp"
 #include "pytyr/planning/module.hpp"
 #include "pytyr/planning/nodes/nodes.hpp"
@@ -76,7 +75,6 @@ void bind_kind_definitions(nb::module_& m)
     bind_states<Kind>(m);
     bind_successors<Kind>(m);
     bind_axiom_evaluator<Kind>(m, "AxiomEvaluator");
-    bind_monitor_program<Kind>(m, "MonitorProgram");
     bind_state_repository<Kind>(m, "StateRepository");
     bind_nodes<Kind>(m);
     bind_successor_generator<Kind>(m, "SuccessorGenerator");

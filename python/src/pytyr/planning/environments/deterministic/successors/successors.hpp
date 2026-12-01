@@ -18,7 +18,6 @@
 #include <stdexcept>
 #include <tyr/planning/axioms/axiom_evaluator.hpp>
 #include <tyr/planning/declarations.hpp>
-#include <tyr/planning/monitors/monitor_program.hpp>
 #include <tyr/planning/environments/deterministic/environment.hpp>
 #include <tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp>
 #include <tyr/planning/environments/deterministic/plans/plan_view.hpp>
@@ -58,16 +57,14 @@ void bind_deterministic_environment(nb::module_& m)
             "consumed: its state becomes the node's.");
 
     nb::class_<E>(m, "Environment")
-        .def(nb::init<SuccessorGeneratorPtr<Kind>, StateRepositoryPtr<Kind>, AxiomEvaluatorPtr<Kind>, MonitorProgramPtr<Kind>>(),
+        .def(nb::init<SuccessorGeneratorPtr<Kind>, StateRepositoryPtr<Kind>, AxiomEvaluatorPtr<Kind>>(),
              "successor_generator"_a,
              "state_repository"_a,
              "axiom_evaluator"_a,
-             "monitors"_a,
              "Raises ValueError unless the task fits the deterministic environment (no oneof and no probabilistic effects).")
         .def("successor_generator", &E::successor_generator)
         .def("state_repository", &E::state_repository)
         .def("axiom_evaluator", &E::axiom_evaluator)
-        .def("monitors", &E::monitors)
         .def(
             "successors",
             [](E& self, const NodeForm<Kind>& node, bool insert) { return self.successors(urd::unpacked(node), insert); },

@@ -82,14 +82,12 @@ class GroundSuccessors:
         generator: planning.ground.SuccessorGenerator,
         repository: planning.ground.StateRepository,
         axiom_evaluator: planning.ground.AxiomEvaluator,
-        monitors: planning.ground.MonitorProgram,
     ) -> None:
-        """Compose over a generator, its state repository, axiom evaluator and monitor program."""
+        """Compose over a generator, its state repository and axiom evaluator."""
         self.generator = generator
         self.repository = repository
         self.axiom_evaluator = axiom_evaluator
-        self.monitors = monitors
-        self.environment = planning.ground.deterministic.Environment(generator, repository, axiom_evaluator, monitors)
+        self.environment = planning.ground.deterministic.Environment(generator, repository, axiom_evaluator)
 
     def initial_node(self) -> GroundNode:
         """The initial node."""
@@ -102,7 +100,7 @@ class GroundSuccessors:
         """
         self.repository.find(successor)
         self.axiom_evaluator.extend(successor)
-        if not self.generator.applicable(successor, self.monitors):
+        if not self.generator.applicable(successor):
             return None
         return self.repository.insert(successor)
 
@@ -184,14 +182,12 @@ class LiftedSuccessors:
         generator: planning.lifted.SuccessorGenerator,
         repository: planning.lifted.StateRepository,
         axiom_evaluator: planning.lifted.AxiomEvaluator,
-        monitors: planning.lifted.MonitorProgram,
     ) -> None:
-        """Compose over a generator, its state repository, axiom evaluator and monitor program."""
+        """Compose over a generator, its state repository and axiom evaluator."""
         self.generator = generator
         self.repository = repository
         self.axiom_evaluator = axiom_evaluator
-        self.monitors = monitors
-        self.environment = planning.lifted.deterministic.Environment(generator, repository, axiom_evaluator, monitors)
+        self.environment = planning.lifted.deterministic.Environment(generator, repository, axiom_evaluator)
 
     def initial_node(self) -> LiftedNode:
         """The initial node."""
@@ -204,7 +200,7 @@ class LiftedSuccessors:
         """
         self.repository.find(successor)
         self.axiom_evaluator.extend(successor)
-        if not self.generator.applicable(successor, self.monitors):
+        if not self.generator.applicable(successor):
             return None
         return self.repository.insert(successor)
 
@@ -298,31 +294,19 @@ def make_gripper_tasks() -> tuple[planning.ground.Task, planning.lifted.Task]:
 
 def make_components_ground(
     task: planning.ground.Task, *, concurrent: bool = False
-) -> tuple[
-    planning.ground.StateRepository,
-    planning.ground.AxiomEvaluator,
-    planning.ground.MonitorProgram,
-    planning.ground.SuccessorGenerator,
-]:
+) -> tuple[planning.ground.StateRepository, planning.ground.AxiomEvaluator, planning.ground.SuccessorGenerator]:
     execution_context = ExecutionContext(1)
     axiom_evaluator = planning.ground.AxiomEvaluator(task, execution_context)
-    monitors = planning.ground.MonitorProgram(task, execution_context)
     state_repository = planning.ground.StateRepository(task, concurrent=concurrent)
     successor_generator = planning.ground.SuccessorGenerator(task, execution_context)
-    return state_repository, axiom_evaluator, monitors, successor_generator
+    return state_repository, axiom_evaluator, successor_generator
 
 
 def make_components_lifted(
     task: planning.lifted.Task, *, concurrent: bool = False
-) -> tuple[
-    planning.lifted.StateRepository,
-    planning.lifted.AxiomEvaluator,
-    planning.lifted.MonitorProgram,
-    planning.lifted.SuccessorGenerator,
-]:
+) -> tuple[planning.lifted.StateRepository, planning.lifted.AxiomEvaluator, planning.lifted.SuccessorGenerator]:
     execution_context = ExecutionContext(1)
     axiom_evaluator = planning.lifted.AxiomEvaluator(task, execution_context)
-    monitors = planning.lifted.MonitorProgram(task, execution_context)
     state_repository = planning.lifted.StateRepository(task, concurrent=concurrent)
     successor_generator = planning.lifted.SuccessorGenerator(task, execution_context)
-    return state_repository, axiom_evaluator, monitors, successor_generator
+    return state_repository, axiom_evaluator, successor_generator

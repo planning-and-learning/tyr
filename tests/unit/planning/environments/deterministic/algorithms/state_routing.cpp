@@ -47,7 +47,6 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
-    auto monitors = tyr::planning::MonitorProgram<Kind>::create(task, execution_context);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
 
@@ -161,7 +160,7 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     auto remote_state = repository->state_builder();
     auto delta = tyr::planning::StateDelta {};
     auto remote_state_successor = tyr::tests::successor_into<Kind>(*repository, std::move(remote_state));
-    EXPECT_TRUE(generator->generate_successor(initial, action, *monitors, remote_state_successor));
+    EXPECT_TRUE(generator->generate_successor(initial, action, remote_state_successor));
     remote_state = std::move(remote_state_successor.state);
     delta = std::move(remote_state_successor.delta);
     const auto remote_accumulators = remote_state_successor.accumulators;
@@ -175,13 +174,13 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     local.state_repository = repository.get();
     local.parent = initial.state().unpack();
     local.label = tyr::tests::transition_of(*repository, action);
-    EXPECT_TRUE(generator->generate_successor(initial, action, *monitors, local));
+    EXPECT_TRUE(generator->generate_successor(initial, action, local));
     repository->find(local);
     axiom_evaluator->extend(local);
     auto local_labeled = repository->insert(local);
     const auto local_node = tyr::planning::OwnedNodeBuilderView<Kind>(std::move(urd::built(local_labeled.node)), repository.get());
 
-    const auto compatibility_node = tyr::tests::get_successor_node(*generator, initial, action, *repository, *axiom_evaluator, *monitors);
+    const auto compatibility_node = tyr::tests::get_successor_node(*generator, initial, action, *repository, *axiom_evaluator);
     EXPECT_EQ(local_node, compatibility_node);
     const auto source_states_after_local_registration = repository->template size<::tyr::planning::State<Kind>>();
 

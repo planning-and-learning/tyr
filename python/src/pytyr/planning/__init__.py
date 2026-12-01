@@ -15,7 +15,6 @@ from pytyr._pytyr.planning import (
     FrontierEntry as FrontierEntry,
     OpenAction as OpenAction,
     ParallelSearchMode as ParallelSearchMode,
-    PreferenceCount as PreferenceCount,
     ProgressStatistics as ProgressStatistics,
     SearchBudget as SearchBudget,
     SearchStatus as SearchStatus,

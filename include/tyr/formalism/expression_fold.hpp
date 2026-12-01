@@ -14,7 +14,6 @@
 #include "tyr/formalism/planning/metric_binary_operator_view.hpp"
 #include "tyr/formalism/planning/metric_multi_operator_view.hpp"
 #include "tyr/formalism/planning/metric_unary_operator_view.hpp"
-#include "tyr/formalism/preference_view.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
 
 #include <concepts>
@@ -23,7 +22,7 @@
 #include <yggdrasil/core/config.hpp>
 
 // The two traversals of a function expression and of a metric's: fold (its value, as an algebra computes it) and
-// for_each_leaf (its numbers, function terms, ?duration, and a metric's accumulators and is-violated, in order). Every
+// for_each_leaf (its numbers, function terms, ?duration, and a metric's accumulators, in order). Every
 // reading of an expression is one of them.
 
 namespace tyr::formalism
@@ -93,7 +92,7 @@ void for_each_leaf(FunctionExpressionView<T> expression, const Visit& visit)
 }
 
 /// The value `algebra` gives a metric's `expression`, as fold does a function expression's: algebra.leaf(view) for a
-/// function term, an accumulator's term or is-violated.
+/// function term or an accumulator's term.
 template<ArithmeticAlgebra Algebra>
 typename Algebra::Value fold(MetricExpressionView expression, Algebra& algebra)
 {
@@ -128,7 +127,7 @@ typename Algebra::Value fold(MetricExpressionView expression, Algebra& algebra)
         expression);
 }
 
-/// Calls `visit(leaf)` with each number, function term, accumulator's term and is-violated of a metric's `expression`,
+/// Calls `visit(leaf)` with each number, function term and accumulator's term of a metric's `expression`,
 /// left to right.
 template<typename Visit>
 void for_each_leaf(MetricExpressionView expression, const Visit& visit)

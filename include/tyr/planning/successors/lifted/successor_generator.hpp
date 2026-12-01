@@ -88,15 +88,15 @@ public:
     /// happening within the state's temporal network (generate_successor of an environment where nature acts gives the
     /// same). Nodes from it, into builders or registered: tyr/planning/environments/successors/successors.hpp.
     template<formalism::ActionRowViewConcept Binding>
-    bool generate_successor(const Source& node, Binding binding, const MonitorProgram<LiftedTag>& monitors, SuccessorBuilder<DeterministicTag, LiftedTag>& out);
+    bool generate_successor(const Source& node, Binding binding, SuccessorBuilder<DeterministicTag, LiftedTag>& out);
 
     /// The deterministic successor of ending the open durative action at position `open` among the node's (false if its
     /// end condition does not hold, or it cannot be scheduled).
-    bool generate_end_successor(const Source& node, std::uint32_t open, const MonitorProgram<LiftedTag>& monitors, SuccessorBuilder<DeterministicTag, LiftedTag>& out);
+    bool generate_end_successor(const Source& node, std::uint32_t open, SuccessorBuilder<DeterministicTag, LiftedTag>& out);
 
     /// The deterministic successor of the next timed initial literals (false once all happened, or if they cannot be
     /// scheduled).
-    bool generate_timed_literal_successor(const Source& node, const MonitorProgram<LiftedTag>& monitors, SuccessorBuilder<DeterministicTag, LiftedTag>& out);
+    bool generate_timed_literal_successor(const Source& node, SuccessorBuilder<DeterministicTag, LiftedTag>& out);
 
     // Lookup
     // Successors with outcomes, over happenings: applying an instantaneous action binding, starting a durative one, ending an
@@ -108,16 +108,16 @@ public:
     // joint outcome, or whose outcomes all fail, has no distributions (it is not applicable).
 
     template<NatureEnvironment E, formalism::ActionRowViewConcept Binding>
-    void generate_successor(const Source& node, Binding binding, const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<E, LiftedTag>, StateRepository<LiftedTag>>& out);
+    void generate_successor(const Source& node, Binding binding, urd::builder<Successor<E, LiftedTag>, StateRepository<LiftedTag>>& out);
 
     /// The successor of ending the open durative action at position `open` among the node's (no distributions if its end
     /// condition does not hold, or it cannot be scheduled).
     template<NatureEnvironment E>
-    void generate_end_successor(const Source& node, std::uint32_t open, const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<E, LiftedTag>, StateRepository<LiftedTag>>& out);
+    void generate_end_successor(const Source& node, std::uint32_t open, urd::builder<Successor<E, LiftedTag>, StateRepository<LiftedTag>>& out);
 
     /// The successor of the next timed initial literals (no distributions once all happened, or if they cannot be scheduled).
     template<NatureEnvironment E>
-    void generate_timed_literal_successor(const Source& node, const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<E, LiftedTag>, StateRepository<LiftedTag>>& out);
+    void generate_timed_literal_successor(const Source& node, urd::builder<Successor<E, LiftedTag>, StateRepository<LiftedTag>>& out);
 
     [[nodiscard]] SuccessorGeneratorPtr<LiftedTag> make_worker(ygg::ExecutionContextPtr execution_context) const;
 
@@ -133,11 +133,11 @@ public:
     /// durative action's over-all condition holds in its state; where nature acts, an outcome in which one fails is
     /// marked failed and dropped, and whether any is left. Otherwise always (where nature acts: whether it has outcomes).
     template<GeneratedSuccessor<LiftedTag> S>
-    [[nodiscard]] bool applicable(S& successor, const MonitorProgram<LiftedTag>& monitors);
+    [[nodiscard]] bool applicable(S& successor);
 
     /// Whether every open durative action's over-all condition holds in `state`, which is closed under the axioms: what
     /// applicable checks of a successor's states; true where no action is open.
-    [[nodiscard]] bool applicable(const StateBuilderView<LiftedTag>& state, const MonitorProgram<LiftedTag>& monitors);
+    [[nodiscard]] bool applicable(const StateBuilderView<LiftedTag>& state);
 
     /// The solver that checks whether a new state's constraints over durations have a schedule (applicable): its timeout,
     /// and how many checks it ran in how long.

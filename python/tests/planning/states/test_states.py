@@ -10,7 +10,7 @@ from pytyr import formalism, planning
 
 
 def _check_state_reads_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, monitors, _ = make_components_ground(task)
+    state_repository, axiom_evaluator, _ = make_components_ground(task)
     state = state_repository.initial_state(axiom_evaluator)
 
     static_atoms = state.static_atoms()
@@ -32,7 +32,7 @@ def _check_state_reads_ground(task: planning.ground.Task) -> None:
 
 
 def _check_state_reads_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, monitors, _ = make_components_lifted(task)
+    state_repository, axiom_evaluator, _ = make_components_lifted(task)
     state = state_repository.initial_state(axiom_evaluator)
 
     static_atoms = state.static_atoms()
@@ -54,7 +54,7 @@ def _check_state_reads_lifted(task: planning.lifted.Task) -> None:
 
 
 def _check_packed_state_roundtrip_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_ground(task)
+    state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
     state = state_repository.initial_state(axiom_evaluator)
     state_index = state.pack().index()
     state_text = str(state)
@@ -82,7 +82,7 @@ def _check_packed_state_roundtrip_ground(task: planning.ground.Task) -> None:
 
 
 def _check_packed_state_roundtrip_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_lifted(task)
+    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
     state = state_repository.initial_state(axiom_evaluator)
     state_index = state.pack().index()
     state_text = str(state)
@@ -110,7 +110,7 @@ def _check_packed_state_roundtrip_lifted(task: planning.lifted.Task) -> None:
 
 
 def _check_create_state_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, monitors, _ = make_components_ground(task)
+    state_repository, axiom_evaluator, _ = make_components_ground(task)
 
     assert state_repository.num_states() == 0
     assert state_repository.memory_usage() >= 0
@@ -139,7 +139,7 @@ def _check_create_state_ground(task: planning.ground.Task) -> None:
 
 
 def _check_create_state_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, monitors, _ = make_components_lifted(task)
+    state_repository, axiom_evaluator, _ = make_components_lifted(task)
 
     assert state_repository.num_states() == 0
     assert state_repository.memory_usage() >= 0

@@ -72,12 +72,7 @@ public:
     /// Timed initial literals (PDDL 2.2), by time.
     auto timed_literals() const noexcept { return self().template member<&urd::record_of<V>::timed_literals>(); }
 
-    /// Its formulas over the state trajectory beside its domain's: its constraints, its goal's modal parts and its goal
-    /// preferences.
-    auto constraints() const noexcept { return self().template member<&urd::record_of<V>::constraints>(); }
 
-    /// Its named preferences, its domain's included: what (is-violated name) reads.
-    auto preferences() const noexcept { return self().template member<&urd::record_of<V>::preferences>(); }
 
     /// The outcomes of its probabilistic initial effects (PPDDL), by effect.
     auto initial_outcomes() const noexcept { return self().template member<&urd::record_of<V>::initial_outcomes>(); }
@@ -147,11 +142,6 @@ public:
     auto ground_axioms() const noexcept
         requires std::same_as<Kind, ::tyr::GroundTag>
     { return self().template member<&urd::record_of<V>::ground_axioms>(); }
-
-    /// Its formulas over the state trajectory ground: quantifiers expanded, state formulas ground atoms.
-    auto ground_constraints() const noexcept
-        requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::ground_constraints>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind T>

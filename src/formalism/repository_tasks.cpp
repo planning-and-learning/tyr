@@ -15,9 +15,9 @@
 #include <yggdrasil/formalism/repository_impl.hpp>
 #include <yggdrasil/formalism/repository_instantiations.hpp>
 
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ProblemTypes>>::value == 141, "repository_tasks.cpp: its first family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::DatalogTypes>>::value == 149, "repository_tasks.cpp: the next family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ProblemTypes>>::value == 88, "repository_tasks.cpp: its first family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::DatalogTypes>>::value == 96, "repository_tasks.cpp: the next family moved");
 
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 141, 149)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 141, 149)
-YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 141, 149)
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 88, 96)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 88, 96)
+YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 88, 96)

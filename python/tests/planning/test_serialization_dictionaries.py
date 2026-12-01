@@ -98,20 +98,18 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
         task = instantiated.task
         repository = ground.StateRepository(task)
         evaluator = ground.AxiomEvaluator(task, execution)
-        monitors = ground.MonitorProgram(task, execution)
         generator = ground.SuccessorGenerator(task, execution)
         result = ground.deterministic.brfs.find_solution(
-            ground.deterministic.Environment(generator, repository, evaluator, monitors), ground.deterministic.brfs.Options()
+            ground.deterministic.Environment(generator, repository, evaluator), ground.deterministic.brfs.Options()
         )
         state_type = ground.StateBuilderView
         node_type = ground.NodeBuilderView
     else:
         repository = lifted.StateRepository(task)
         evaluator = lifted.AxiomEvaluator(task, execution)
-        monitors = lifted.MonitorProgram(task, execution)
         generator = lifted.SuccessorGenerator(task, execution)
         result = lifted.deterministic.brfs.find_solution(
-            lifted.deterministic.Environment(generator, repository, evaluator, monitors), lifted.deterministic.brfs.Options()
+            lifted.deterministic.Environment(generator, repository, evaluator), lifted.deterministic.brfs.Options()
         )
         state_type = lifted.StateBuilderView
         node_type = lifted.NodeBuilderView
@@ -136,7 +134,6 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     dictionaries.register_table(module.AtomStorageBuilderView, "atom_storages", "p")
     dictionaries.register_table(module.NumericStorageBuilderView, "numeric_storages", "n")
     dictionaries.register_table(planning.TimelineBuilderView, "timelines", "T")
-    dictionaries.register_table(module.MonitorsBuilderView, "monitors", "M")
     dictionaries.register_table(planning.FrontierBuilderView, "frontiers", "R")
     dictionaries.register_table(planning.TemporalNetworkBuilderView, "networks", "W")
     assert dictionaries.table(state_type) == []
@@ -161,7 +158,7 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     assert dictionaries.serialize(start) == "v0"
     states = _rows(dictionaries.table(state_type))
     assert len(states) == 2
-    assert list(states[0]) == ["fact_storage", "atom_storage", "numeric_storage", "timeline", "monitors"]
+    assert list(states[0]) == ["fact_storage", "atom_storage", "numeric_storage", "timeline"]
     assert states[0]["fact_storage"] != states[1]["fact_storage"]
     assert states[0]["numeric_storage"] != states[1]["numeric_storage"]
     # The start state's derived atom and numeric value 3, the goal state's none and 2.

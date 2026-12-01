@@ -17,8 +17,8 @@ from pytyr import planning
 
 
 def _check_packed_nodes_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_ground(task)
-    successors = GroundSuccessors(successor_generator, state_repository, axiom_evaluator, monitors)
+    state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
+    successors = GroundSuccessors(successor_generator, state_repository, axiom_evaluator)
     initial_node = successors.initial_node()
     successor = successors.labeled_successor_nodes(initial_node)[0]
     record = planning.ground.NodeData(
@@ -67,8 +67,8 @@ def _check_packed_nodes_ground(task: planning.ground.Task) -> None:
 
 
 def _check_packed_nodes_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_lifted(task)
-    successors = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator, monitors)
+    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
+    successors = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator)
     initial_node = successors.initial_node()
     successor = successors.labeled_successor_nodes(initial_node)[0]
     record = planning.lifted.NodeData(
@@ -117,8 +117,8 @@ def _check_packed_nodes_lifted(task: planning.lifted.Task) -> None:
 
 
 def _check_packed_node_keeps_its_state_repository_alive_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_ground(task)
-    initial_node = GroundSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).initial_node()
+    state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
+    initial_node = GroundSuccessors(successor_generator, state_repository, axiom_evaluator).initial_node()
     plan = planning.ground.deterministic.PlanBuilder(start_node=initial_node, labeled_succ_nodes=[]).view(
         state_repository
     )
@@ -130,8 +130,8 @@ def _check_packed_node_keeps_its_state_repository_alive_ground(task: planning.gr
 
 
 def _check_packed_node_keeps_its_state_repository_alive_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_lifted(task)
-    initial_node = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).initial_node()
+    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
+    initial_node = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).initial_node()
     plan = planning.lifted.deterministic.PlanBuilder(start_node=initial_node, labeled_succ_nodes=[]).view(
         state_repository
     )
@@ -143,9 +143,9 @@ def _check_packed_node_keeps_its_state_repository_alive_lifted(task: planning.li
 
 
 def _first_successor_label_ground(task: planning.ground.Task, *, packed: bool) -> tuple[object, str]:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_ground(task)
-    initial_node = GroundSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).initial_node()
-    labeled = GroundSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(
+    state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
+    initial_node = GroundSuccessors(successor_generator, state_repository, axiom_evaluator).initial_node()
+    labeled = GroundSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
         initial_node
     )[0]
     plan = planning.ground.deterministic.PlanBuilder(start_node=initial_node, labeled_succ_nodes=[labeled]).view(
@@ -156,9 +156,9 @@ def _first_successor_label_ground(task: planning.ground.Task, *, packed: bool) -
 
 
 def _first_successor_label_lifted(task: planning.lifted.Task, *, packed: bool) -> tuple[object, str]:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_lifted(task)
-    initial_node = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).initial_node()
-    labeled = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(
+    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
+    initial_node = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).initial_node()
+    labeled = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
         initial_node
     )[0]
     plan = planning.lifted.deterministic.PlanBuilder(start_node=initial_node, labeled_succ_nodes=[labeled]).view(
@@ -169,7 +169,7 @@ def _first_successor_label_lifted(task: planning.lifted.Task, *, packed: bool) -
 
 
 def _check_node_equality_and_hash_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, monitors, _ = make_components_ground(task)
+    state_repository, axiom_evaluator, _ = make_components_ground(task)
     state = state_repository.initial_state(axiom_evaluator)
 
     first_node = planning.ground.NodeData(state.pack().index(), 1.0, 1.0, 0.0, metric_fixed=True).view(state_repository)
@@ -186,7 +186,7 @@ def _check_node_equality_and_hash_ground(task: planning.ground.Task) -> None:
 
 
 def _check_node_equality_and_hash_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, monitors, _ = make_components_lifted(task)
+    state_repository, axiom_evaluator, _ = make_components_lifted(task)
     state = state_repository.initial_state(axiom_evaluator)
 
     first_node = planning.lifted.NodeData(state.pack().index(), 1.0, 1.0, 0.0, metric_fixed=True).view(state_repository)
@@ -203,17 +203,17 @@ def _check_node_equality_and_hash_lifted(task: planning.lifted.Task) -> None:
 
 
 def _check_labeled_node_plan_construction_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_ground(task)
-    start_node = GroundSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).initial_node()
+    state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
+    start_node = GroundSuccessors(successor_generator, state_repository, axiom_evaluator).initial_node()
     labeled_successor_nodes = GroundSuccessors(
-        successor_generator, state_repository, axiom_evaluator, monitors
+        successor_generator, state_repository, axiom_evaluator
     ).labeled_successor_nodes(start_node)
 
     assert labeled_successor_nodes
     first_labeled_successor = labeled_successor_nodes[0]
     assert type(first_labeled_successor.label()) is planning.ground.Transition
     label = first_labeled_successor.label()
-    assert GroundSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).successor_node(
+    assert GroundSuccessors(successor_generator, state_repository, axiom_evaluator).successor_node(
         start_node, label
     ) == node_of(first_labeled_successor)
 
@@ -236,17 +236,17 @@ def _check_labeled_node_plan_construction_ground(task: planning.ground.Task) -> 
 
 
 def _check_labeled_node_plan_construction_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_lifted(task)
-    start_node = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).initial_node()
+    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
+    start_node = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).initial_node()
     labeled_successor_nodes = LiftedSuccessors(
-        successor_generator, state_repository, axiom_evaluator, monitors
+        successor_generator, state_repository, axiom_evaluator
     ).labeled_successor_nodes(start_node)
 
     assert labeled_successor_nodes
     first_labeled_successor = labeled_successor_nodes[0]
     assert type(first_labeled_successor.label()) is planning.lifted.Transition
     label = first_labeled_successor.label()
-    assert LiftedSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).successor_node(
+    assert LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).successor_node(
         start_node, label
     ) == node_of(first_labeled_successor)
 

@@ -117,7 +117,7 @@ struct PlanReconstructionPolicy<ParallelSearch>
                                            {
                                                repository.find(successor);
                                                axiom_evaluator.extend(successor);
-                                               if (!generator.applicable(successor, *environment.monitors()))
+                                               if (!generator.applicable(successor))
                                                    return true;
                                                const auto labeled = repository.insert(successor);
                                                const auto& node = urd::built(labeled.node);

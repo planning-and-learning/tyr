@@ -44,7 +44,6 @@
 #include "tyr/planning/successors/action_executor.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/ground/match_tree/match_tree.hpp"
-#include "tyr/planning/monitors/monitor_program.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/task_utils.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
@@ -140,8 +139,6 @@ struct SuccessorGenerator<GroundTag>::Impl
         /// sides).
         SymbolicCases cases;
         std::vector<std::uint8_t> case_sides;
-        /// The monitor program the call being made steps (its caller's: MonitorsInUse); none between calls.
-        const MonitorProgram<GroundTag>* monitors = nullptr;
         /// The buffers it draws while it writes successors.
         SuccessorBuffers buffers;
         /// A start's enabled timed effects; an end's (those its start enabled).
@@ -268,15 +265,7 @@ struct SuccessorGenerator<GroundTag>::Impl
         const auto source_state = node.state().unpack();
         const auto state_context = state_context_of(node, source_state);
         const auto accumulators = evaluator.executor.apply_action_unregistered(state_context, action, out_state, out_delta);
-        evaluator.scheduled = monitor_successor(
-            state_context,
-            TransitionKind::APPLY,
-            out_state,
-            [&](urd::flat_vector<urd::index<formalism::Object>>& /*objects*/) { return std::optional(action); },
-            *evaluator.monitors,
-            evaluator.cases,
-            evaluator.buffers,
-            nullptr);
+        evaluator.scheduled = true;
         return accumulators;
     }
 
@@ -320,7 +309,6 @@ SuccessorGenerator<GroundTag>::Impl::Evaluator::Evaluator(const Definition& defi
 {
     for (const auto& [schema, tree] : definition.schema_match_tree_prototypes)
         schema_match_trees.emplace(schema, tree->make_worker());
-    stepper.set_ordered(has_constraints(*definition.task));
 }
 
 SuccessorGenerator<GroundTag>::SuccessorGenerator(TaskPtr<GroundTag> task, const ygg::ExecutionContextPtr& execution_context) :
@@ -616,27 +604,12 @@ void ground_transition(Impl& impl,
                     happening.writes.clear();
                     happening.numeric_writes.clear();
                     evaluator.executor.fired_writes(happening.writes, happening.numeric_writes);
-                    evaluator.scheduled =
-                        monitor_successor(
-                            state_context,
-                            label.kind,
-                            state,
-                            [&](urd::flat_vector<urd::index<formalism::Object>>& /*objects*/)
-                            {
-                                if (!label.binding.has_value())
-                                    return std::optional<formalism::ActionVariantView<GroundTag>>();
-                                return std::optional(impl.ground_action(urd::resolve(label.binding.value(), *impl.definition->task->repository())));
-                            },
-                            *evaluator.monitors,
-                            evaluator.cases,
-                            evaluator.buffers,
-                            impl.definition->temporal ? &evaluator.stepper : nullptr)
-                        && (!impl.definition->temporal
-                            || evaluator.stepper.add(state.timeline,
-                                                     happening,
-                                                     temporal,
-                                                     accumulators,
-                                                     [&](TimelineBuilder& parts) { return monitor_open_actions(impl, node.context(), state, parts); }));
+                    evaluator.scheduled = !impl.definition->temporal
+                                          || evaluator.stepper.add(state.timeline,
+                                                                   happening,
+                                                                   temporal,
+                                                                   accumulators,
+                                                                   [&](TimelineBuilder& parts) { return monitor_open_actions(impl, node.context(), state, parts); });
                     return accumulators;
                 },
                 outcome,
@@ -840,12 +813,12 @@ inline auto writing(StateDelta& delta)
 }
 }
 
-bool SuccessorGenerator<GroundTag>::applicable(const StateBuilderView<GroundTag>& state, const MonitorProgram<GroundTag>& monitors)
+bool SuccessorGenerator<GroundTag>::applicable(const StateBuilderView<GroundTag>& state)
 {
-    // Nothing to check where the task has neither durative actions nor trajectory constraints.
-    if (!m_impl->definition->temporal && monitors.empty())
+    // Nothing to check where the task has no durative actions.
+    if (!m_impl->definition->temporal)
         return true;
-    return over_all_conditions_hold(*m_impl, state) && monitors_viable(StateContext<GroundTag>(*state.context().task(), state), monitors);
+    return over_all_conditions_hold(*m_impl, state);
 }
 
 Z3Solver& SuccessorGenerator<GroundTag>::solver() noexcept { return m_impl->evaluator.solver; }
@@ -861,9 +834,8 @@ urd::Store<urd::slots<std::vector<std::vector<std::uint8_t>>>>& SuccessorGenerat
 SuccessorBuffers& SuccessorGenerator<GroundTag>::buffers() noexcept { return m_impl->evaluator.buffers; }
 
 template<formalism::ActionRowViewConcept Binding>
-bool SuccessorGenerator<GroundTag>::generate_successor(const Source& node, Binding binding, const MonitorProgram<GroundTag>& monitors, SuccessorBuilder<DeterministicTag, GroundTag>& out)
+bool SuccessorGenerator<GroundTag>::generate_successor(const Source& node, Binding binding, SuccessorBuilder<DeterministicTag, GroundTag>& out)
 {
-    const auto in_use = MonitorsInUse<GroundTag>(m_impl->evaluator.monitors, monitors);
     validate_task(m_impl->definition->task, node);
     const auto action = m_impl->ground_action_of(binding);
     if (!m_impl->definition->temporal)
@@ -876,18 +848,16 @@ bool SuccessorGenerator<GroundTag>::generate_successor(const Source& node, Bindi
     return written.written;
 }
 
-bool SuccessorGenerator<GroundTag>::generate_end_successor(const Source& node, std::uint32_t open, const MonitorProgram<GroundTag>& monitors, SuccessorBuilder<DeterministicTag, GroundTag>& out)
+bool SuccessorGenerator<GroundTag>::generate_end_successor(const Source& node, std::uint32_t open, SuccessorBuilder<DeterministicTag, GroundTag>& out)
 {
-    const auto in_use = MonitorsInUse<GroundTag>(m_impl->evaluator.monitors, monitors);
     validate_task(m_impl->definition->task, node);
     auto written = DeterministicOutcome<GroundTag> { &out, false };
     end_transition(*this, *m_impl, node, open, writing(m_impl->evaluator.successor_delta), written);
     return written.written;
 }
 
-bool SuccessorGenerator<GroundTag>::generate_timed_literal_successor(const Source& node, const MonitorProgram<GroundTag>& monitors, SuccessorBuilder<DeterministicTag, GroundTag>& out)
+bool SuccessorGenerator<GroundTag>::generate_timed_literal_successor(const Source& node, SuccessorBuilder<DeterministicTag, GroundTag>& out)
 {
-    const auto in_use = MonitorsInUse<GroundTag>(m_impl->evaluator.monitors, monitors);
     validate_task(m_impl->definition->task, node);
     m_impl->evaluator.cases.begin(m_impl->evaluator.case_sides);
     auto written = DeterministicOutcome<GroundTag> { &out, false };
@@ -903,9 +873,8 @@ bool SuccessorGenerator<GroundTag>::generate_timed_literal_successor(const Sourc
 template<NatureEnvironment E, formalism::ActionRowViewConcept Binding>
 void SuccessorGenerator<GroundTag>::generate_successor(const Source& node,
                                                        Binding binding,
-                                                       const MonitorProgram<GroundTag>& monitors, urd::builder<Successor<E, GroundTag>, StateRepository<GroundTag>>& out)
+                                                       urd::builder<Successor<E, GroundTag>, StateRepository<GroundTag>>& out)
 {
-    const auto in_use = MonitorsInUse<GroundTag>(m_impl->evaluator.monitors, monitors);
     validate_task(m_impl->definition->task, node);
     action_transition(*m_impl, node, m_impl->ground_action_of(binding), building(node), out);
 }
@@ -913,17 +882,15 @@ void SuccessorGenerator<GroundTag>::generate_successor(const Source& node,
 template<NatureEnvironment E>
 void SuccessorGenerator<GroundTag>::generate_end_successor(const Source& node,
                                                            std::uint32_t open,
-                                                           const MonitorProgram<GroundTag>& monitors, urd::builder<Successor<E, GroundTag>, StateRepository<GroundTag>>& out)
+                                                           urd::builder<Successor<E, GroundTag>, StateRepository<GroundTag>>& out)
 {
-    const auto in_use = MonitorsInUse<GroundTag>(m_impl->evaluator.monitors, monitors);
     validate_task(m_impl->definition->task, node);
     end_transition(*this, *m_impl, node, open, building(node), out);
 }
 
 template<NatureEnvironment E>
-void SuccessorGenerator<GroundTag>::generate_timed_literal_successor(const Source& node, const MonitorProgram<GroundTag>& monitors, urd::builder<Successor<E, GroundTag>, StateRepository<GroundTag>>& out)
+void SuccessorGenerator<GroundTag>::generate_timed_literal_successor(const Source& node, urd::builder<Successor<E, GroundTag>, StateRepository<GroundTag>>& out)
 {
-    const auto in_use = MonitorsInUse<GroundTag>(m_impl->evaluator.monitors, monitors);
     validate_task(m_impl->definition->task, node);
     m_impl->evaluator.cases.begin(m_impl->evaluator.case_sides);
     timed_literal_transition(
@@ -937,55 +904,55 @@ void SuccessorGenerator<GroundTag>::generate_timed_literal_successor(const Sourc
 template ActionBindingStatus SuccessorGenerator<GroundTag>::check_action_binding(const Source& node, formalism::ActionRowView binding);
 template ActionBindingStatus SuccessorGenerator<GroundTag>::check_action_binding(const Source& node, formalism::ActionRowBuilderView binding);
 template bool
-SuccessorGenerator<GroundTag>::generate_successor(const Source& node, formalism::ActionRowView binding, const MonitorProgram<GroundTag>& monitors, SuccessorBuilder<DeterministicTag, GroundTag>& out);
+SuccessorGenerator<GroundTag>::generate_successor(const Source& node, formalism::ActionRowView binding, SuccessorBuilder<DeterministicTag, GroundTag>& out);
 template bool SuccessorGenerator<GroundTag>::generate_successor(const Source& node,
                                                                 formalism::ActionRowBuilderView binding,
-                                                                const MonitorProgram<GroundTag>& monitors, SuccessorBuilder<DeterministicTag, GroundTag>& out);
+                                                                SuccessorBuilder<DeterministicTag, GroundTag>& out);
 
 template void SuccessorGenerator<GroundTag>::generate_successor<NondeterministicTag, formalism::ActionRowView>(
     const Source& node,
     formalism::ActionRowView binding,
-    const MonitorProgram<GroundTag>& monitors, urd::builder<Successor<NondeterministicTag, GroundTag>, StateRepository<GroundTag>>& out);
+    urd::builder<Successor<NondeterministicTag, GroundTag>, StateRepository<GroundTag>>& out);
 template void SuccessorGenerator<GroundTag>::generate_successor<NondeterministicTag, formalism::ActionRowBuilderView>(
     const Source& node,
     formalism::ActionRowBuilderView binding,
-    const MonitorProgram<GroundTag>& monitors, urd::builder<Successor<NondeterministicTag, GroundTag>, StateRepository<GroundTag>>& out);
+    urd::builder<Successor<NondeterministicTag, GroundTag>, StateRepository<GroundTag>>& out);
 template void SuccessorGenerator<GroundTag>::generate_end_successor<NondeterministicTag>(
     const Source& node,
     std::uint32_t open,
-    const MonitorProgram<GroundTag>& monitors, urd::builder<Successor<NondeterministicTag, GroundTag>, StateRepository<GroundTag>>& out);
+    urd::builder<Successor<NondeterministicTag, GroundTag>, StateRepository<GroundTag>>& out);
 template void SuccessorGenerator<GroundTag>::generate_timed_literal_successor<NondeterministicTag>(
     const Source& node,
-    const MonitorProgram<GroundTag>& monitors, urd::builder<Successor<NondeterministicTag, GroundTag>, StateRepository<GroundTag>>& out);
+    urd::builder<Successor<NondeterministicTag, GroundTag>, StateRepository<GroundTag>>& out);
 template void SuccessorGenerator<GroundTag>::generate_successor<ProbabilisticTag, formalism::ActionRowView>(
     const Source& node,
     formalism::ActionRowView binding,
-    const MonitorProgram<GroundTag>& monitors, urd::builder<Successor<ProbabilisticTag, GroundTag>, StateRepository<GroundTag>>& out);
+    urd::builder<Successor<ProbabilisticTag, GroundTag>, StateRepository<GroundTag>>& out);
 template void SuccessorGenerator<GroundTag>::generate_successor<ProbabilisticTag, formalism::ActionRowBuilderView>(
     const Source& node,
     formalism::ActionRowBuilderView binding,
-    const MonitorProgram<GroundTag>& monitors, urd::builder<Successor<ProbabilisticTag, GroundTag>, StateRepository<GroundTag>>& out);
+    urd::builder<Successor<ProbabilisticTag, GroundTag>, StateRepository<GroundTag>>& out);
 template void
 SuccessorGenerator<GroundTag>::generate_end_successor<ProbabilisticTag>(const Source& node,
                                                                         std::uint32_t open,
-                                                                        const MonitorProgram<GroundTag>& monitors, urd::builder<Successor<ProbabilisticTag, GroundTag>, StateRepository<GroundTag>>& out);
+                                                                        urd::builder<Successor<ProbabilisticTag, GroundTag>, StateRepository<GroundTag>>& out);
 template void SuccessorGenerator<GroundTag>::generate_timed_literal_successor<ProbabilisticTag>(
     const Source& node,
-    const MonitorProgram<GroundTag>& monitors, urd::builder<Successor<ProbabilisticTag, GroundTag>, StateRepository<GroundTag>>& out);
+    urd::builder<Successor<ProbabilisticTag, GroundTag>, StateRepository<GroundTag>>& out);
 template void SuccessorGenerator<GroundTag>::generate_successor<GeneralTag, formalism::ActionRowView>(
     const Source& node,
     formalism::ActionRowView binding,
-    const MonitorProgram<GroundTag>& monitors, urd::builder<Successor<GeneralTag, GroundTag>, StateRepository<GroundTag>>& out);
+    urd::builder<Successor<GeneralTag, GroundTag>, StateRepository<GroundTag>>& out);
 template void SuccessorGenerator<GroundTag>::generate_successor<GeneralTag, formalism::ActionRowBuilderView>(
     const Source& node,
     formalism::ActionRowBuilderView binding,
-    const MonitorProgram<GroundTag>& monitors, urd::builder<Successor<GeneralTag, GroundTag>, StateRepository<GroundTag>>& out);
+    urd::builder<Successor<GeneralTag, GroundTag>, StateRepository<GroundTag>>& out);
 template void
 SuccessorGenerator<GroundTag>::generate_end_successor<GeneralTag>(const Source& node,
                                                                   std::uint32_t open,
-                                                                  const MonitorProgram<GroundTag>& monitors, urd::builder<Successor<GeneralTag, GroundTag>, StateRepository<GroundTag>>& out);
+                                                                  urd::builder<Successor<GeneralTag, GroundTag>, StateRepository<GroundTag>>& out);
 template void
 SuccessorGenerator<GroundTag>::generate_timed_literal_successor<GeneralTag>(const Source& node,
-                                                                            const MonitorProgram<GroundTag>& monitors, urd::builder<Successor<GeneralTag, GroundTag>, StateRepository<GroundTag>>& out);
+                                                                            urd::builder<Successor<GeneralTag, GroundTag>, StateRepository<GroundTag>>& out);
 
 }

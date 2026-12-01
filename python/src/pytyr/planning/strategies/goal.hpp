@@ -11,7 +11,6 @@
 #include <nanobind/trampoline.h>
 #include <string>
 #include <tyr/planning/declarations.hpp>
-#include <tyr/planning/monitors/monitor_program.hpp>
 #include <tyr/planning/states/state_view.hpp>
 #include <tyr/planning/strategies/goal.hpp>
 #include <tyr/planning/tasks/task.hpp>
@@ -62,7 +61,7 @@ void bind_conjunctive_goal_strategy(nb::module_& m, const std::string& name)
     using T = ConjunctiveGoalStrategy<Kind>;
 
     nb::class_<T, GoalStrategy<Kind>>(m, name.c_str())  //
-        .def(nb::init<TaskPtr<Kind>, MonitorProgramPtr<Kind>>(), "task"_a, "monitors"_a);
+        .def(nb::init<TaskPtr<Kind>>(), "task"_a);
 }
 
 template<TaskKind Kind>

@@ -170,7 +170,7 @@ std::vector<OwnedLabeledNodeBuilderView<Kind>> Environment<DeterministicTag, Kin
                            if (insert)
                                repository.find(successor);
                            axiom_evaluator.extend(successor);
-                           if (!generator.applicable(successor, *m_monitors))
+                           if (!generator.applicable(successor))
                                return;
                            if (insert)
                                result.emplace_back(repository.insert(successor), &repository);

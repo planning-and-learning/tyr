@@ -64,9 +64,6 @@ public:
         requires ::tyr::NatureEnvironment<E>
     { return self().template member<&urd::record_of<V>::choices>(); }
 
-    /// Its precondition preferences, counted at its application (a durative action's start: its end's are the durative
-    /// action's, DurativeAction::end_preferences); a ground action's ground under its binding.
-    auto preferences() const noexcept { return self().template member<&urd::record_of<V>::preferences>(); }
 
 
     auto arity() const noexcept

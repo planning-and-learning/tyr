@@ -29,10 +29,6 @@ using ConjunctiveConditionDomain = SimpleScopedDomain<formalism::ConjunctiveCond
 using ConjunctiveEffectDomain = SimpleScopedDomain<formalism::ConjunctiveEffect<LiftedTag>>;
 
 /// Defined in variable_domains.hpp, so that the sources including this header complete none of their maps.
-/// The domains of the variables that quantifiers bind in formulas over the state trajectory (constraints, preferences),
-/// by variable: a variable names its binder (loki uniquifies them: TranslatorOptions::uniquify_constraint_variables).
-using ConstraintDomainMap = urd::Store<urd::map<urd::index<formalism::Variable>, VariableDomain>>;
-
 struct ConditionalEffectDomainData;
 struct ActionDomainData;
 struct TaskVariableDomains;
@@ -51,9 +47,6 @@ using ActionDomainMap = urd::Store<urd::map<urd::index<formalism::ActionVariant<
 
 template<typename C>
 using AxiomDomainViewMap = ScopedDomainViewMap<formalism::Axiom<LiftedTag>, C>;
-
-template<typename C>
-using ConstraintDomainViewMap = urd::Store<urd::map<urd::index_view<formalism::Variable, C>, VariableDomainView<C>>>;
 
 template<typename C>
 using ConjunctiveConditionDomainView = SimpleScopedDomainView<formalism::ConjunctiveCondition<LiftedTag>, C>;
@@ -87,15 +80,13 @@ struct ActionDomainViewData
 {
     ConjunctiveConditionDomainView<C> precondition_domain;
     ConditionalEffectDomainViewMap<C> effect_domains;
-    ConstraintDomainViewMap<C> preference_domains;
 
     static constexpr std::string_view name = "ActionDomainViewData";
 
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"precondition_domain", &ActionDomainViewData::precondition_domain>,
-                           urd::field<"effect_domains", &ActionDomainViewData::effect_domains>,
-                           urd::field<"preference_domains", &ActionDomainViewData::preference_domains>> {};
+                           urd::field<"effect_domains", &ActionDomainViewData::effect_domains>> {};
     }
 };
 

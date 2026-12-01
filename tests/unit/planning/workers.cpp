@@ -54,13 +54,11 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
 
     auto source_context = ygg::ExecutionContext::create(1);
     auto source_axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, source_context);
-    auto source_monitors = tyr::planning::MonitorProgram<Kind>::create(task, source_context);
     auto source_state_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto source = tyr::planning::SuccessorGenerator<Kind>::create(task, source_context);
 
     auto worker_context = ygg::ExecutionContext::create(1);
     auto worker_axiom_evaluator = source_axiom_evaluator->make_worker(worker_context);
-    auto worker_monitors = source_monitors->make_worker(worker_context);
     auto worker_state_repository = source_state_repository->make_worker();
     auto worker = source->make_worker(worker_context);
     ASSERT_NE(worker_axiom_evaluator, nullptr);
@@ -68,7 +66,6 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
     ASSERT_NE(worker, nullptr);
     auto nested_context = ygg::ExecutionContext::create(1);
     auto nested_axiom_evaluator = worker_axiom_evaluator->make_worker(nested_context);
-    auto nested_monitors = worker_monitors->make_worker(nested_context);
     auto nested_state_repository = worker_state_repository->make_worker();
     auto nested = worker->make_worker(nested_context);
     ASSERT_NE(nested_axiom_evaluator, nullptr);
@@ -121,10 +118,10 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
 
     auto worker_successors_future =
         std::async(std::launch::async,
-                   [&] { return tyr::tests::get_labeled_successor_nodes(*worker, worker_initial, {}, *worker_state_repository, *worker_axiom_evaluator, *worker_monitors); });
+                   [&] { return tyr::tests::get_labeled_successor_nodes(*worker, worker_initial, {}, *worker_state_repository, *worker_axiom_evaluator); });
     auto nested_successors_future =
         std::async(std::launch::async,
-                   [&] { return tyr::tests::get_labeled_successor_nodes(*nested, nested_initial, {}, *nested_state_repository, *nested_axiom_evaluator, *nested_monitors); });
+                   [&] { return tyr::tests::get_labeled_successor_nodes(*nested, nested_initial, {}, *nested_state_repository, *nested_axiom_evaluator); });
     const auto worker_successors = worker_successors_future.get();
     const auto nested_successors = nested_successors_future.get();
 
@@ -141,7 +138,7 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
         EXPECT_EQ(indices.size(), variables.size());
     }
 
-    const auto source_successors = tyr::tests::get_labeled_successor_nodes(*source, source_initial, {}, *source_state_repository, *source_axiom_evaluator, *source_monitors);
+    const auto source_successors = tyr::tests::get_labeled_successor_nodes(*source, source_initial, {}, *source_state_repository, *source_axiom_evaluator);
     if constexpr (std::same_as<Kind, LiftedTag>)
     {
         EXPECT_EQ(task->fdr_context()->variables().size(), worker_fdr_variable_count);
@@ -180,7 +177,7 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_NE(pruning.get(), pruning_worker.get());
     EXPECT_FALSE(pruning_worker->should_prune_state(tyr::tests::built_state(worker_initial)));
 
-    auto conjunctive_goal = tyr::planning::ConjunctiveGoalStrategy<Kind>::create(task, tyr::planning::MonitorProgram<Kind>::create(task, ygg::ExecutionContext::create(1)));
+    auto conjunctive_goal = tyr::planning::ConjunctiveGoalStrategy<Kind>::create(task);
     auto conjunctive_goal_worker = conjunctive_goal->make_worker(worker_index);
     ASSERT_NE(conjunctive_goal_worker, nullptr);
     EXPECT_NE(conjunctive_goal.get(), conjunctive_goal_worker.get());
@@ -244,14 +241,12 @@ void expect_shared_worker_cohort(const tyr::planning::TaskPtr<Kind>& task)
 {
     auto source_context = ygg::ExecutionContext::create(1);
     auto source_axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, source_context);
-    auto source_monitors = tyr::planning::MonitorProgram<Kind>::create(task, source_context);
     auto source_repository = tyr::planning::StateRepository<Kind>::create(task, true);
     auto other_owner_repository = tyr::planning::StateRepository<Kind>::create(task, true);
     auto other_owner_worker_repository = other_owner_repository->make_worker();
     auto source = tyr::planning::SuccessorGenerator<Kind>::create(task, source_context);
     auto worker_context = ygg::ExecutionContext::create(1);
     auto worker_axiom_evaluator = source_axiom_evaluator->make_worker(worker_context);
-    auto worker_monitors = source_monitors->make_worker(worker_context);
     auto worker_repository = source_repository->make_worker();
     auto worker = source->make_worker(worker_context);
     ASSERT_NE(worker_axiom_evaluator, nullptr);
@@ -314,13 +309,13 @@ void expect_shared_worker_cohort(const tyr::planning::TaskPtr<Kind>& task)
                                    [&]
                                    {
                                        successor_start.arrive_and_wait();
-                                       return tyr::tests::get_successor_node(*source, first_initial, action, *source_repository, *source_axiom_evaluator, *source_monitors);
+                                       return tyr::tests::get_successor_node(*source, first_initial, action, *source_repository, *source_axiom_evaluator);
                                    });
     auto second_future = std::async(std::launch::async,
                                     [&]
                                     {
                                         successor_start.arrive_and_wait();
-                                        return tyr::tests::get_successor_node(*worker, second_initial, action, *worker_repository, *worker_axiom_evaluator, *worker_monitors);
+                                        return tyr::tests::get_successor_node(*worker, second_initial, action, *worker_repository, *worker_axiom_evaluator);
                                     });
     const auto first_successor = first_future.get();
     const auto second_successor = second_future.get();

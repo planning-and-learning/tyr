@@ -81,8 +81,6 @@ public:
 
     auto axioms() const noexcept { return self().template member<&urd::record_of<V>::axioms>(); }
 
-    /// Its formulas over the state trajectory (PDDL 3 domain constraints).
-    auto constraints() const noexcept { return self().template member<&urd::record_of<V>::constraints>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind T>

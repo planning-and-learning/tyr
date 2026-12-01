@@ -15,10 +15,10 @@ from pytyr import planning
 
 
 def _check_packed_plans_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, monitors, generator = make_components_ground(task)
-    node = GroundSuccessors(generator, state_repository, axiom_evaluator, monitors).initial_node()
-    first = GroundSuccessors(generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(node)[0]
-    second = GroundSuccessors(generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(first.node())[0]
+    state_repository, axiom_evaluator, generator = make_components_ground(task)
+    node = GroundSuccessors(generator, state_repository, axiom_evaluator).initial_node()
+    first = GroundSuccessors(generator, state_repository, axiom_evaluator).labeled_successor_nodes(node)[0]
+    second = GroundSuccessors(generator, state_repository, axiom_evaluator).labeled_successor_nodes(first.node())[0]
     step_lists: tuple[list[GroundLabeledNode], ...] = ([], [first, second])
     for steps in step_lists:
         expected = [(step.label(), step.node().state().unpack().pack(), step.node().metric()) for step in steps]
@@ -39,10 +39,10 @@ def _check_packed_plans_ground(task: planning.ground.Task) -> None:
 
 
 def _check_packed_plans_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, monitors, generator = make_components_lifted(task)
-    node = LiftedSuccessors(generator, state_repository, axiom_evaluator, monitors).initial_node()
-    first = LiftedSuccessors(generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(node)[0]
-    second = LiftedSuccessors(generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(first.node())[0]
+    state_repository, axiom_evaluator, generator = make_components_lifted(task)
+    node = LiftedSuccessors(generator, state_repository, axiom_evaluator).initial_node()
+    first = LiftedSuccessors(generator, state_repository, axiom_evaluator).labeled_successor_nodes(node)[0]
+    second = LiftedSuccessors(generator, state_repository, axiom_evaluator).labeled_successor_nodes(first.node())[0]
     step_lists: tuple[list[LiftedLabeledNode], ...] = ([], [first, second])
     for steps in step_lists:
         expected = [(step.label(), step.node().state().unpack().pack(), step.node().metric()) for step in steps]

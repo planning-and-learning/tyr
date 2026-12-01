@@ -30,10 +30,9 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
     execution = ExecutionContext(1)
     repository = module.StateRepository(task)
     evaluator = module.AxiomEvaluator(task, execution)
-    monitors = module.MonitorProgram(task, execution)
     generator = module.SuccessorGenerator(task, execution)
-    deterministic_environment = module.deterministic.Environment(generator, repository, evaluator, monitors)
-    nondeterministic_environment = module.nondeterministic.Environment(generator, repository, evaluator, monitors)
+    deterministic_environment = module.deterministic.Environment(generator, repository, evaluator)
+    nondeterministic_environment = module.nondeterministic.Environment(generator, repository, evaluator)
     deterministic: list[Reached] = []
     nondeterministic: list[Reached] = []
     not_applicable = 0
@@ -44,7 +43,7 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
         nonlocal not_applicable
         repository.find(successor)
         evaluator.extend(successor)
-        if not generator.applicable(successor, monitors):
+        if not generator.applicable(successor):
             not_applicable += 1
             return
         labeled = repository.insert(successor)
@@ -59,7 +58,7 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
     ) -> None:
         repository.find(successor)
         evaluator.extend(successor)
-        if not generator.applicable(successor, monitors):
+        if not generator.applicable(successor):
             return
         kept = repository.insert(successor).view()
         outcomes = kept.outcomes()

@@ -65,7 +65,6 @@ def register_tables(module: ModuleType, dictionaries: Dictionaries) -> None:
     dictionaries.register_table(module.AtomStorageBuilderView, "atom_storages", "a")
     dictionaries.register_table(module.NumericStorageBuilderView, "numeric_storages", "n")
     dictionaries.register_table(planning.TimelineBuilderView, "timelines", "T")
-    dictionaries.register_table(planning.MonitorsBuilderView, "monitors", "M")
     dictionaries.register_table(planning.FrontierBuilderView, "frontiers", "R")
     dictionaries.register_table(planning.TemporalNetworkBuilderView, "networks", "W")
 
@@ -74,7 +73,6 @@ def serialized_initial_successors(module: ModuleType, task: ground.Task | lifted
     execution = ExecutionContext(1)
     repository = module.StateRepository(task)
     evaluator = module.AxiomEvaluator(task, execution)
-    monitors = module.MonitorProgram(task, execution)
     generator = module.SuccessorGenerator(task, execution)
     node = repository.initial_node(evaluator)
     dictionaries = Dictionaries()
@@ -85,10 +83,10 @@ def serialized_initial_successors(module: ModuleType, task: ground.Task | lifted
     def keep(successor: ground.general.SuccessorBuilder | lifted.general.SuccessorBuilder) -> None:
         # The axiom step, without interning: a transition whose outcomes all fail there is not applicable.
         evaluator.extend(successor)
-        if generator.applicable(successor, monitors):
+        if generator.applicable(successor):
             successors.append(successor.view().clone())
 
-    module.general.Environment(generator, repository, evaluator, monitors).for_each_successor(node, keep)
+    module.general.Environment(generator, repository, evaluator).for_each_successor(node, keep)
     serialized = [dictionaries.serialize(successor) for successor in successors]
     return {"successors": serialized, "tables": dictionaries.tables()}
 

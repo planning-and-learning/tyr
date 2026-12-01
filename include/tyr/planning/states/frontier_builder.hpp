@@ -71,17 +71,13 @@ struct builder<::tyr::planning::Frontier, C>
     Entries over_all;
     Entries numeric_writers;
     Entries numeric_readers;
-    Entries anchors;
-    /// The latest happening, where the states follow in time; the origin otherwise.
-    ::tyr::planning::Timepoint latest;
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
     builder() { clear(); }
 
     [[nodiscard]] bool empty() const noexcept
     {
-        return writers.empty() && readers.empty() && over_all.empty() && numeric_writers.empty() && numeric_readers.empty() && anchors.empty()
-               && latest == Timepoint(0);
+        return writers.empty() && readers.empty() && over_all.empty() && numeric_writers.empty() && numeric_readers.empty();
     }
 
     void clear()
@@ -91,8 +87,6 @@ struct builder<::tyr::planning::Frontier, C>
         over_all.clear();
         numeric_writers.clear();
         numeric_readers.clear();
-        anchors.clear();
-        latest = Timepoint(0);
     }
 
     /// Orders the new timepoint `now` of `happening` in `network`: epsilon after each frontier timepoint it interferes with
@@ -131,15 +125,6 @@ struct builder<::tyr::planning::Frontier, C>
             if (contains(happening.numeric_over_all, writer.variable) && !network.constrain(now, writer.timepoint, ::tyr::formalism::Bound { 0, false }))
                 return false;
         return true;
-    }
-
-    /// Orders `now` after the latest happening (the states follow in time), or at its time where `simultaneous` (then the
-    /// state before it is no state of the trajectory: PDDL 3 reads one state per time). False if inconsistent.
-    [[nodiscard]] bool follow(Network& network, Timepoint now, bool simultaneous) const
-    {
-        if (simultaneous)
-            return network.constrain_between(latest, now, ::tyr::formalism::Bound { 0, false }, ::tyr::formalism::Bound { 0, false });
-        return network.constrain(now, latest, ::tyr::formalism::Bound { 0, true });
     }
 
     /// Ends the protection of the open action that started at `start`: its over-all variables are no longer protected.
@@ -188,14 +173,13 @@ struct builder<::tyr::planning::Frontier, C>
                               { return std::tuple(a.variable, window(a.timepoint)) < std::tuple(b.variable, window(b.timepoint)); });
     }
 
-    /// Renumbers each timepoint it keeps by `keep(timepoint)` (lists in their order, then the latest), then drops duplicates.
+    /// Renumbers each timepoint it keeps by `keep(timepoint)` (lists in their order), then drops duplicates.
     template<typename Keep>
     void renumber(Keep& keep)
     {
         for (auto* entries : lists())
             for (auto& entry : *entries)
                 entry.timepoint = keep(entry.timepoint);
-        latest = keep(latest);
         for (auto* entries : lists())
         {
             std::ranges::sort(*entries);
@@ -209,9 +193,7 @@ struct builder<::tyr::planning::Frontier, C>
                            urd::field<"readers", &builder::readers>,
                            urd::field<"over_all", &builder::over_all>,
                            urd::field<"numeric_writers", &builder::numeric_writers>,
-                           urd::field<"numeric_readers", &builder::numeric_readers>,
-                           urd::field<"anchors", &builder::anchors>,
-                           urd::field<"latest", &builder::latest>> {};
+                           urd::field<"numeric_readers", &builder::numeric_readers>> {};
     }
 
 private:
@@ -231,7 +213,7 @@ private:
     }
 
     /// The lists in their canonical order (as they are numbered and packed).
-    std::array<Entries*, 6> lists() noexcept { return { &writers, &readers, &over_all, &numeric_writers, &numeric_readers, &anchors }; }
+    std::array<Entries*, 5> lists() noexcept { return { &writers, &readers, &over_all, &numeric_writers, &numeric_readers }; }
 };
 
 

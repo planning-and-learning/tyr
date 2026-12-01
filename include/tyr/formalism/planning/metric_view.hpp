@@ -43,14 +43,6 @@ public:
         return reads;
     }
 
-    /// Whether its expression reads is-violated: its preferences' violations, known only where a plan ends.
-    [[nodiscard]] bool reads_preferences() const
-    {
-        auto reads = false;
-        ::tyr::formalism::for_each_leaf(fexpr(), [&]<typename Leaf>(const Leaf&) { reads = reads || std::same_as<Leaf, ::tyr::formalism::PreferenceView>; });
-        return reads;
-    }
-
     /// Whether it is an accumulator alone: exactly total-cost or total-time.
     [[nodiscard]] bool is_accumulator() const
     {

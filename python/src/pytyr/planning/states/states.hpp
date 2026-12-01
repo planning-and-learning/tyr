@@ -35,7 +35,7 @@
 namespace tyr::planning
 {
 
-/// The state records, their storages and their monitors (S4): records, builders and views.
+/// The state records and their storages (S4): records, builders and views.
 template<TaskKind Kind>
 void bind_states(nb::module_& m)
 {
@@ -51,15 +51,6 @@ void bind_states(nb::module_& m)
     urd::python::bind_view<FactStorageBuilderView<Kind>>(m);
     urd::python::bind_view<AtomStorageBuilderView<Kind>>(m);
     urd::python::bind_view<NumericStorageBuilderView<Kind>>(m);
-    // Its monitors (a record of the state symbol repository, of this kind): each monitor's entry that left its initial
-    // formula (a constraint record of the task's repository, viewed through the state; with its anchors and a tracked
-    // binding's objects), and the precondition preferences' violations so far.
-    auto monitor_entry = nb::class_<MonitorEntry<Kind>>(m, "MonitorEntry");
-    urd::python::bind_fields(monitor_entry);
-    urd::python::bind_index<Monitors<Kind>>(m);
-    urd::python::bind_data<Monitors<Kind>>(m);
-    urd::python::bind_builder<Monitors<Kind>, StateSymbolRepository>(m);
-    urd::python::bind_view<MonitorsBuilderView<Kind>>(m);
     urd::python::bind_record<State<Kind>, StateRepository<Kind>>(m);
     // Its builder's view, and the view of a state held as a record of its own, not interned: the forms a node's state
     // takes (urd::child).

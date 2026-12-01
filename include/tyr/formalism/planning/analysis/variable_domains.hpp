@@ -29,21 +29,18 @@ struct ConditionalEffectDomainData
     }
 };
 
-/// An action's domains: its precondition's, its conditional effects', and those of the variables its precondition
-/// preferences quantify (a durative action's start and end preferences).
+/// An action's domains: its precondition's and its conditional effects'.
 struct ActionDomainData
 {
     ConjunctiveConditionDomain precondition_domain;
     ConditionalEffectDomainMap effect_domains;
-    ConstraintDomainMap preference_domains;
 
     static constexpr std::string_view name = "ActionDomainData";
 
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"precondition_domain", &ActionDomainData::precondition_domain>,
-                           urd::field<"effect_domains", &ActionDomainData::effect_domains>,
-                           urd::field<"preference_domains", &ActionDomainData::preference_domains>> {};
+                           urd::field<"effect_domains", &ActionDomainData::effect_domains>> {};
     }
 };
 
@@ -56,8 +53,6 @@ struct TaskVariableDomains
     FunctionDomainMap<formalism::FluentTag> fluent_function_domains;
     ActionDomainMap action_domains;
     AxiomDomainMap axiom_domains;
-    /// The variables the quantifiers of the domain's and the task's constraints bind.
-    ConstraintDomainMap constraint_domains;
 
     static constexpr std::string_view name = "TaskVariableDomains";
 
@@ -69,8 +64,7 @@ struct TaskVariableDomains
                            urd::field<"static_function_domains", &TaskVariableDomains::static_function_domains>,
                            urd::field<"fluent_function_domains", &TaskVariableDomains::fluent_function_domains>,
                            urd::field<"action_domains", &TaskVariableDomains::action_domains>,
-                           urd::field<"axiom_domains", &TaskVariableDomains::axiom_domains>,
-                           urd::field<"constraint_domains", &TaskVariableDomains::constraint_domains>> {};
+                           urd::field<"axiom_domains", &TaskVariableDomains::axiom_domains>> {};
     }
 };
 

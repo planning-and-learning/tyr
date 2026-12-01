@@ -10,7 +10,6 @@
 #include "planning/parser.hpp"
 #include "planning/successors/initial_successor_tables.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
-#include "tyr/planning/monitors/monitor_program.hpp"
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/environment.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
@@ -132,9 +131,8 @@ boost::json::value serialized_initial_successors(const planning::TaskPtr<Kind>& 
 {
     auto repository = planning::StateRepository<Kind>::create(task);
     auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task, execution_context);
-    auto monitors = planning::MonitorProgram<Kind>::create(task, execution_context);
     auto generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
-    auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, repository, axiom_evaluator, monitors);
+    auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, repository, axiom_evaluator);
     const auto initial = repository->initial_node(*axiom_evaluator);
     auto dictionaries = ygg::serialization::Dictionaries {};
     register_initial_successor_tables<Kind>(dictionaries);
@@ -145,7 +143,7 @@ boost::json::value serialized_initial_successors(const planning::TaskPtr<Kind>& 
     {
         // The axiom step, without interning: a transition whose outcomes all fail there is not applicable.
         axiom_evaluator->extend(successor);
-        if (generator->applicable(successor, *monitors))
+        if (generator->applicable(successor))
             successors.emplace_back(urd::clone(successor.builder), repository.get());
     };
     environment.for_each_successor(initial, keep);
@@ -164,9 +162,8 @@ void expect_no_allocations_after_warmup(const planning::TaskPtr<Kind>& task, con
         return;
     auto repository = planning::StateRepository<Kind>::create(task);
     auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task, execution_context);
-    auto monitors = planning::MonitorProgram<Kind>::create(task, execution_context);
     auto generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
-    auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, repository, axiom_evaluator, monitors);
+    auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, repository, axiom_evaluator);
     const auto initial = repository->initial_node(*axiom_evaluator);
     const auto visit = [](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& /*successor*/) {};
     const auto expand = [&] { return environment.for_each_successor(initial, visit); };

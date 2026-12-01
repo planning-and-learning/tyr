@@ -29,7 +29,7 @@
 // NOLINTEND(cppcoreguidelines-macro-usage)
 
 #ifndef TYR_HEADER_INSTANTIATION
-YGG_FORMALISM_BUILT_INSERTS(extern, tyr::formalism::Builder, 0, 163)
+YGG_FORMALISM_BUILT_INSERTS(extern, tyr::formalism::Builder, 0, 111)
 TYR_FORMALISM_BINDING_VIEW_INSERT(extern)
 #endif
 

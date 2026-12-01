@@ -43,7 +43,6 @@ struct builder<::tyr::formalism::DurativeAction<T, ::tyr::DeterministicTag>, C>
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>>, C> timed_effects;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>>, C> timed_effect_start_conditions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>>, C> timed_effect_over_all_conditions;
-    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint<T>>, C> end_preferences;
 
     static constexpr auto fields() noexcept
     {
@@ -61,8 +60,7 @@ struct builder<::tyr::formalism::DurativeAction<T, ::tyr::DeterministicTag>, C>
                            urd::field<"end_effects", &builder::end_effects>,
                            urd::field<"timed_effects", &builder::timed_effects>,
                            urd::field<"timed_effect_start_conditions", &builder::timed_effect_start_conditions>,
-                           urd::field<"timed_effect_over_all_conditions", &builder::timed_effect_over_all_conditions>,
-                           urd::field<"end_preferences", &builder::end_preferences>> {};
+                           urd::field<"timed_effect_over_all_conditions", &builder::timed_effect_over_all_conditions>> {};
     }
 };
 
@@ -87,7 +85,6 @@ struct builder<::tyr::formalism::DurativeAction<T, E>, C>
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>>, C> timed_effects;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>>, C> timed_effect_start_conditions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConjunctiveCondition<T>>>, C> timed_effect_over_all_conditions;
-    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint<T>>, C> end_preferences;
 
     static constexpr auto fields() noexcept
     {
@@ -106,8 +103,7 @@ struct builder<::tyr::formalism::DurativeAction<T, E>, C>
                            urd::field<"end_choices", &builder::end_choices>,
                            urd::field<"timed_effects", &builder::timed_effects>,
                            urd::field<"timed_effect_start_conditions", &builder::timed_effect_start_conditions>,
-                           urd::field<"timed_effect_over_all_conditions", &builder::timed_effect_over_all_conditions>,
-                           urd::field<"end_preferences", &builder::end_preferences>> {};
+                           urd::field<"timed_effect_over_all_conditions", &builder::timed_effect_over_all_conditions>> {};
     }
 };
 }  // namespace urd

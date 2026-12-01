@@ -46,9 +46,6 @@ struct PlanReconstructionPolicy;
 template<TaskKind Kind>
 class Task;
 
-template<TaskKind Kind>
-class MonitorProgram;
-
 /// The tags of a state's storages, values its record holds (state_data.hpp): its fluent facts, its derived atoms and its
 /// numeric values. A storage's record holds it packed, its builder unpacked (state_storage.hpp).
 template<TaskKind Kind>
@@ -75,7 +72,7 @@ struct NumericStorage
     static constexpr bool state_storage = true;
 };
 
-/// Positions within a state's timeline and monitors, and within what they refer to, each a number of its own type
+/// Positions within a state's timeline, and within what they refer to, each a number of its own type
 /// (ygg::UnsignedInteger: no index, nothing resolves it), so that what a number counts is in its type.
 /// A timepoint of a timeline's temporal network (0: the origin).
 struct Timepoint : ygg::UnsignedInteger<Timepoint>
@@ -91,13 +88,6 @@ struct DurationPosition : ygg::UnsignedInteger<DurationPosition>
 
 /// An expression node, by its position in a timeline's nodes (each after its operands).
 struct SymbolicNodePosition : ygg::UnsignedInteger<SymbolicNodePosition>
-{
-    using UnsignedInteger::UnsignedInteger;
-};
-
-/// A monitor window's anchor, by its number (0: an operator as written, 1: an instance of it, k >= 2: a window
-/// anchored at the timeline's anchor k).
-struct Anchor : ygg::UnsignedInteger<Anchor>
 {
     using UnsignedInteger::UnsignedInteger;
 };
@@ -134,15 +124,6 @@ struct Frontier
     static constexpr std::string_view name = "Frontier";
 };
 
-/// A state's monitors (of a task of kind Kind): the formulas over the state trajectory its plan has left to meet, and its
-/// precondition preferences' violations (PDDL 3; empty otherwise). A record of its state symbol repository, as a timeline
-/// is.
-template<TaskKind Kind>
-struct Monitors
-{
-    static constexpr std::string_view name = "Monitors";
-};
-
 /// How a transition evaluates expressions that may read ?duration and values that depend on durations not fixed yet:
 /// what the happening adds to its parent's timeline (expression nodes, values written, constraints committed). A worker
 /// holds one, or draws one from its state repository's buffers (symbolic_scope.hpp).
@@ -156,21 +137,16 @@ struct SymbolicCases;
 /// of them: the origin 0, then each happening after the plan's start in turn (schedule_recorder.hpp).
 struct ScheduleRecorder;
 
-/// The repository of what a state holds besides its storages (its timeline, its monitors of either kind), nested in its
+/// The repository of what a state holds besides its storages (its timeline), nested in its
 /// state repository, over the task's formalism repository (state_symbol_repository.hpp).
 class StateSymbolRepository;
 
-/// The builders of a timeline, its network and frontier, and monitors: read through the state symbol repository.
+/// The builders of a timeline, its network and frontier: read through the state symbol repository.
 using TimelineBuilder = urd::builder<Timeline, StateSymbolRepository>;
 using TemporalNetworkBuilder = urd::builder<TemporalNetwork, StateSymbolRepository>;
 using FrontierBuilder = urd::builder<Frontier, StateSymbolRepository>;
-template<TaskKind Kind>
-using MonitorsBuilder = urd::builder<Monitors<Kind>, StateSymbolRepository>;
-/// A state's timeline and monitors being built (a state builder holds them), borrowed, read through the state symbol
-/// repository.
+/// A state's timeline being built (a state builder holds it), borrowed, read through the state symbol repository.
 using TimelineBuilderView = urd::borrowed_view<Timeline, StateSymbolRepository, TimelineBuilder>;
-template<TaskKind Kind>
-using MonitorsBuilderView = urd::borrowed_view<Monitors<Kind>, StateSymbolRepository, MonitorsBuilder<Kind>>;
 
 /// A state's storage S packed: a key, its handle in the pool of its component repository (state_storage.hpp).
 template<TaskKind Kind>
@@ -421,9 +397,6 @@ template<TaskKind Kind>
 class AxiomEvaluator;
 template<TaskKind Kind>
 using AxiomEvaluatorPtr = std::shared_ptr<AxiomEvaluator<Kind>>;
-
-template<TaskKind Kind>
-using MonitorProgramPtr = std::shared_ptr<MonitorProgram<Kind>>;
 
 /// A state builder held by its handle, from its repository's builder storage (StateRepository::state_builder), to which it goes back
 /// with the handle: what a successor is written into, and what a node holds its state as.

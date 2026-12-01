@@ -57,7 +57,7 @@ namespace tyr::planning
 {
 
 /// The storages of a state, each once: its fluent facts, derived atoms and numeric values. The state repository's keys and
-/// pools of them follow this list; its timeline and monitors are records of the state symbol repository it nests.
+/// pools of them follow this list; its timeline is a record of the state symbol repository it nests.
 template<TaskKind Kind>
 using StateStorageTypes = boost::mp11::mp_list<FactStorage<Kind>, AtomStorage<Kind>, NumericStorage<Kind>>;
 
@@ -81,8 +81,7 @@ struct StateRepositoryBuilderTypes :
                              Transition,
                              ygg::Row<formalism::ActionVariant<LiftedTag>>,
                              State<Kind>,
-                             Timeline,
-                             Monitors<Kind>>
+                             Timeline>
 {
 };
 

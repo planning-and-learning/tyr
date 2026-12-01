@@ -30,7 +30,6 @@ def _services(module: ModuleType, task: ground.Task | lifted.Task):  # noqa: ANN
         module.SuccessorGenerator(task, execution),
         module.StateRepository(task),
         module.AxiomEvaluator(task, execution),
-        module.MonitorProgram(task, execution),
     )
 
 

@@ -13,11 +13,11 @@ from pytyr import planning
 
 
 def _check_repr_matches_str_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_ground(task)
+    state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
     state = state_repository.initial_state(axiom_evaluator)
     record = planning.ground.NodeData(state.pack().index(), 0.0, 0.0, 0.0, metric_fixed=True)
     node = record.view(state_repository)
-    labeled_node = GroundSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(
+    labeled_node = GroundSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
         node
     )[0]
     plan = planning.ground.deterministic.PlanBuilder(start_node=record, labeled_succ_nodes=[]).view(state_repository)
@@ -31,11 +31,11 @@ def _check_repr_matches_str_ground(task: planning.ground.Task) -> None:
 
 
 def _check_repr_matches_str_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_lifted(task)
+    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
     state = state_repository.initial_state(axiom_evaluator)
     record = planning.lifted.NodeData(state.pack().index(), 0.0, 0.0, 0.0, metric_fixed=True)
     node = record.view(state_repository)
-    labeled_node = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(
+    labeled_node = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
         node
     )[0]
     plan = planning.lifted.deterministic.PlanBuilder(start_node=record, labeled_succ_nodes=[]).view(state_repository)

@@ -8,7 +8,6 @@
 #include "tyr/formalism/planning/parser.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
-#include "tyr/planning/monitors/monitor_program.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/environment.hpp"
@@ -65,10 +64,9 @@ std::vector<Summary> initial_successors(const planning::TaskPtr<Kind>& task)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
     auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task, execution_context);
-    auto monitors = planning::MonitorProgram<Kind>::create(task, execution_context);
     auto state_repository = planning::StateRepository<Kind>::create(task);
     auto generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
-    auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, state_repository, axiom_evaluator, monitors);
+    auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, state_repository, axiom_evaluator);
     const auto initial_node = state_repository->initial_node(*axiom_evaluator);
 
     auto result = std::vector<Summary> {};
@@ -108,7 +106,7 @@ std::vector<Summary> initial_successors(const planning::TaskPtr<Kind>& task)
                                        const auto built = summarize(urd::resolve(std::as_const(successor.builder), std::as_const(*state_repository)));
                                        state_repository->find(successor);
                                        axiom_evaluator->extend(successor);
-                                       EXPECT_TRUE(generator->applicable(successor, *monitors));
+                                       EXPECT_TRUE(generator->applicable(successor));
                                        const auto interned = state_repository->insert(successor);
                                        summarize(urd::resolve(interned.builder, std::as_const(*state_repository)));
                                        EXPECT_EQ(result[result.size() - 2], result.back());
@@ -215,8 +213,7 @@ bool fits(const planning::TaskPtr<LiftedTag>& task)
     {
         static_cast<void>(planning::Environment<E, LiftedTag>(planning::SuccessorGenerator<LiftedTag>::create(task, execution_context),
                                                               planning::StateRepository<LiftedTag>::create(task),
-                                                              planning::AxiomEvaluator<LiftedTag>::create(task, execution_context),
-                                                              planning::MonitorProgram<LiftedTag>::create(task, execution_context)));
+                                                              planning::AxiomEvaluator<LiftedTag>::create(task, execution_context)));
         return true;
     }
     catch (const std::invalid_argument&)
@@ -275,7 +272,6 @@ struct Components
 {
     ygg::ExecutionContextPtr execution_context;
     planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
-    planning::MonitorProgramPtr<Kind> monitors;
     planning::StateRepositoryPtr<Kind> state_repository;
     planning::SuccessorGeneratorPtr<Kind> generator;
     planning::OwnedNodeBuilderView<Kind> initial_node;
@@ -283,7 +279,6 @@ struct Components
     explicit Components(const planning::TaskPtr<Kind>& task) :
         execution_context(ygg::ExecutionContext::create(1)),
         axiom_evaluator(planning::AxiomEvaluator<Kind>::create(task, execution_context)),
-        monitors(planning::MonitorProgram<Kind>::create(task, execution_context)),
         state_repository(planning::StateRepository<Kind>::create(task)),
         generator(planning::SuccessorGenerator<Kind>::create(task, execution_context)),
         initial_node(state_repository->initial_node(*axiom_evaluator))
@@ -293,7 +288,7 @@ struct Components
     /// Environment E over them.
     template<tyr::EnvironmentTag E>
     [[nodiscard]] planning::Environment<E, Kind> environment() const
-    { return planning::Environment<E, Kind>(generator, state_repository, axiom_evaluator, monitors); }
+    { return planning::Environment<E, Kind>(generator, state_repository, axiom_evaluator); }
 };
 
 /// The registered states of the successors of a classical task's initial node agree across the environments: a
@@ -314,7 +309,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
         EXPECT_TRUE(transition.binding.has_value());
         c.state_repository->find(successor);
         c.axiom_evaluator->extend(successor);
-        EXPECT_TRUE(c.generator->applicable(successor, *c.monitors));
+        EXPECT_TRUE(c.generator->applicable(successor));
         const auto labeled = c.state_repository->insert(successor);
         deterministic.push_back(urd::built(urd::built(labeled.node).state).index);
     };
@@ -378,7 +373,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     EXPECT_FALSE(deterministic_environment.for_each_successor(c.initial_node,
                                                               [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
                                                               {
-                                                                  EXPECT_THROW(static_cast<void>(c.generator->applicable(successor, *c.monitors)), std::logic_error);
+                                                                  EXPECT_THROW(static_cast<void>(c.generator->applicable(successor)), std::logic_error);
                                                                   EXPECT_THROW(static_cast<void>(c.state_repository->insert(successor)), std::logic_error);
                                                                   return false;
                                                               }));
@@ -391,7 +386,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
         {
             c.state_repository->find(successor);
             c.axiom_evaluator->extend(successor);
-            EXPECT_TRUE(c.generator->applicable(successor, *c.monitors));
+            EXPECT_TRUE(c.generator->applicable(successor));
             const auto interned = c.state_repository->insert(successor);
             EXPECT_EQ(interned.builder.distributions.size(), 1);
             const auto& outcomes = urd::built(interned.builder.distributions.front()).outcomes;

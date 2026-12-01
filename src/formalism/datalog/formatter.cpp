@@ -100,11 +100,6 @@ template<typename Out>
 Out write(Out out, tf::Duration value)
 { return fmt::format_to(out, "{}", value); }
 
-/// (is-violated name) of a metric's function expression.
-template<typename Out, typename C>
-Out write(Out out, const urd::index_view<tf::Preference, C>& value)
-{ return fmt::format_to(out, "(is-violated {})", value.name()); }
-
 /// A function expression or a term: the alternative it holds.
 template<typename Out, typename... Alternatives>
 Out write(Out out, const std::variant<Alternatives...>& value)

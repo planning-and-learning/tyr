@@ -210,12 +210,6 @@ struct NumericEffect
     static constexpr std::string_view name = urd::joined_name<"NumericEffect", T::name, F::name>;
 };
 
-/// A named preference (PDDL 3): what (is-violated name) counts the violations of, wherever a preference of its name
-/// occurs (a precondition, the goal, a constraint).
-struct Preference
-{
-    static constexpr std::string_view name = "Preference";
-};
 
 /// A function expression of an action, an axiom or a goal: a number, an arithmetic operator, a static or fluent function
 /// term, or ?duration. Stored as it is, not interned; read through a repository as its namespace's FunctionExpressionView.
@@ -247,9 +241,8 @@ struct MetricMultiOperator
     static constexpr std::string_view name = "MetricMultiOperator";
 };
 
-/// A metric's expression (ground): a number, an arithmetic operator of its own, a static or fluent function term, an
-/// accumulator's term (total-cost, total-time) or is-violated of a preference. Only a metric reads the accumulators and
-/// is-violated. Stored as it is, not interned; read through a repository as a MetricExpressionView.
+/// A metric's expression (ground): a number, an arithmetic operator of its own, a static or fluent function term, or an
+/// accumulator's term (total-cost, total-time). Only a metric reads the accumulators. Stored as it is, not interned; read through a repository as a MetricExpressionView.
 using MetricExpression = urd::flat_variant<ygg::float_t,
                                            urd::index<MetricUnaryOperator>,
                                            urd::index<MetricBinaryOperator>,
@@ -257,8 +250,7 @@ using MetricExpression = urd::flat_variant<ygg::float_t,
                                            urd::index<FunctionTerm<GroundTag, StaticTag>>,
                                            urd::index<FunctionTerm<GroundTag, FluentTag>>,
                                            urd::index<FunctionTerm<GroundTag, TotalCostTag>>,
-                                           urd::index<FunctionTerm<GroundTag, TotalTimeTag>>,
-                                           urd::index<Preference>>;
+                                           urd::index<FunctionTerm<GroundTag, TotalTimeTag>>>;
 using MetricExpressionList = urd::flat_vector<MetricExpression>;
 
 struct PositiveTag
@@ -371,307 +363,6 @@ struct TimedLiteral
     static constexpr std::string_view name = "TimedLiteral";
 };
 
-/* The operators of formulas over the state trajectory (PDDL 3 constraints and :trajectory-formulas): each its name and
-   its PDDL keyword. */
-
-struct AndTag
-{
-    static constexpr std::string_view name = "And";
-    static constexpr std::string_view keyword = "and";
-};
-
-struct OrTag
-{
-    static constexpr std::string_view name = "Or";
-    static constexpr std::string_view keyword = "or";
-};
-
-struct ForallTag
-{
-    static constexpr std::string_view name = "Forall";
-    static constexpr std::string_view keyword = "forall";
-};
-
-struct ExistsTag
-{
-    static constexpr std::string_view name = "Exists";
-    static constexpr std::string_view keyword = "exists";
-};
-
-struct NotTag
-{
-    static constexpr std::string_view name = "Not";
-    static constexpr std::string_view keyword = "not";
-};
-
-struct AtEndTag
-{
-    static constexpr std::string_view name = "AtEnd";
-    static constexpr std::string_view keyword = "at end";
-};
-
-struct AlwaysTag
-{
-    static constexpr std::string_view name = "Always";
-    static constexpr std::string_view keyword = "always";
-};
-
-struct SometimeTag
-{
-    static constexpr std::string_view name = "Sometime";
-    static constexpr std::string_view keyword = "sometime";
-};
-
-struct AtMostOnceTag
-{
-    static constexpr std::string_view name = "AtMostOnce";
-    static constexpr std::string_view keyword = "at-most-once";
-};
-
-struct NextTag
-{
-    static constexpr std::string_view name = "Next";
-    static constexpr std::string_view keyword = "next";
-};
-
-struct WeakNextTag
-{
-    static constexpr std::string_view name = "WeakNext";
-    static constexpr std::string_view keyword = "weak-next";
-};
-
-struct YesterdayTag
-{
-    static constexpr std::string_view name = "Yesterday";
-    static constexpr std::string_view keyword = "yesterday";
-};
-
-struct WeakYesterdayTag
-{
-    static constexpr std::string_view name = "WeakYesterday";
-    static constexpr std::string_view keyword = "weak-yesterday";
-};
-
-struct SometimeAfterTag
-{
-    static constexpr std::string_view name = "SometimeAfter";
-    static constexpr std::string_view keyword = "sometime-after";
-};
-
-struct SometimeBeforeTag
-{
-    static constexpr std::string_view name = "SometimeBefore";
-    static constexpr std::string_view keyword = "sometime-before";
-};
-
-struct WithinTag
-{
-    static constexpr std::string_view name = "Within";
-    static constexpr std::string_view keyword = "within";
-};
-
-struct HoldAfterTag
-{
-    static constexpr std::string_view name = "HoldAfter";
-    static constexpr std::string_view keyword = "hold-after";
-};
-
-struct AlwaysWithinTag
-{
-    static constexpr std::string_view name = "AlwaysWithin";
-    static constexpr std::string_view keyword = "always-within";
-};
-
-struct HoldDuringTag
-{
-    static constexpr std::string_view name = "HoldDuring";
-    static constexpr std::string_view keyword = "hold-during";
-};
-
-struct OnceTag
-{
-    static constexpr std::string_view name = "Once";
-    static constexpr std::string_view keyword = "once";
-};
-
-struct HistoricallyTag
-{
-    static constexpr std::string_view name = "Historically";
-    static constexpr std::string_view keyword = "historically";
-};
-
-struct UntilTag
-{
-    static constexpr std::string_view name = "Until";
-    static constexpr std::string_view keyword = "until";
-};
-
-struct ReleaseTag
-{
-    static constexpr std::string_view name = "Release";
-    static constexpr std::string_view keyword = "release";
-};
-
-struct SinceTag
-{
-    static constexpr std::string_view name = "Since";
-    static constexpr std::string_view keyword = "since";
-};
-
-struct TriggersTag
-{
-    static constexpr std::string_view name = "Triggers";
-    static constexpr std::string_view keyword = "triggers";
-};
-
-/// A connective over formulas over the state trajectory.
-template<typename O>
-concept MultiConstraintOperator = std::same_as<O, AndTag> || std::same_as<O, OrTag>;
-
-/// A quantifier over a formula over the state trajectory.
-template<typename O>
-concept QuantifiedConstraintOperator = std::same_as<O, ForallTag> || std::same_as<O, ExistsTag>;
-
-/// A modal operator over one formula over the state trajectory.
-template<typename O>
-concept UnaryConstraintOperator =
-    std::same_as<O, NotTag> || std::same_as<O, AtEndTag> || std::same_as<O, AlwaysTag> || std::same_as<O, SometimeTag> || std::same_as<O, AtMostOnceTag>
-    || std::same_as<O, NextTag> || std::same_as<O, WeakNextTag> || std::same_as<O, YesterdayTag> || std::same_as<O, WeakYesterdayTag>;
-
-/// A modal operator over two formulas over the state trajectory.
-template<typename O>
-concept BinaryConstraintOperator = std::same_as<O, SometimeAfterTag> || std::same_as<O, SometimeBeforeTag>;
-
-/// A modal operator over one formula over the state trajectory and a time bound.
-template<typename O>
-concept BoundedConstraintOperator = std::same_as<O, WithinTag> || std::same_as<O, HoldAfterTag>;
-
-/// A modal operator over two formulas over the state trajectory and a time bound.
-template<typename O>
-concept BoundedBinaryConstraintOperator = std::same_as<O, AlwaysWithinTag>;
-
-/// A modal operator over one formula over the state trajectory and an interval of time.
-template<typename O>
-concept IntervalConstraintOperator = std::same_as<O, HoldDuringTag> || std::same_as<O, OnceTag> || std::same_as<O, HistoricallyTag>;
-
-/// A modal operator over two formulas over the state trajectory and an interval of time.
-template<typename O>
-concept IntervalBinaryConstraintOperator =
-    std::same_as<O, UntilTag> || std::same_as<O, ReleaseTag> || std::same_as<O, SinceTag> || std::same_as<O, TriggersTag>;
-
-/// A state formula of a formula over the state trajectory: a derived atom.
-template<TaskKind T>
-struct StateConstraint
-{
-    static constexpr std::string_view name = urd::joined_name<"StateConstraint", T::name>;
-};
-
-/// A connective over formulas over the state trajectory.
-template<TaskKind T, MultiConstraintOperator O>
-struct MultiConstraint
-{
-    static constexpr std::string_view name = urd::joined_name<"MultiConstraint", T::name, O::name>;
-};
-
-/// A quantifier over a formula over the state trajectory.
-template<TaskKind T, QuantifiedConstraintOperator O>
-struct QuantifiedConstraint
-{
-    static constexpr std::string_view name = urd::joined_name<"QuantifiedConstraint", T::name, O::name>;
-};
-
-/// A modal operator over one formula over the state trajectory.
-template<TaskKind T, UnaryConstraintOperator O>
-struct UnaryConstraint
-{
-    static constexpr std::string_view name = urd::joined_name<"UnaryConstraint", T::name, O::name>;
-};
-
-/// A modal operator over two formulas over the state trajectory.
-template<TaskKind T, BinaryConstraintOperator O>
-struct BinaryConstraint
-{
-    static constexpr std::string_view name = urd::joined_name<"BinaryConstraint", T::name, O::name>;
-};
-
-/// A modal operator over one formula over the state trajectory and a time bound.
-template<TaskKind T, BoundedConstraintOperator O>
-struct BoundedConstraint
-{
-    static constexpr std::string_view name = urd::joined_name<"BoundedConstraint", T::name, O::name>;
-};
-
-/// A modal operator over two formulas over the state trajectory and a time bound.
-template<TaskKind T, BoundedBinaryConstraintOperator O>
-struct BoundedBinaryConstraint
-{
-    static constexpr std::string_view name = urd::joined_name<"BoundedBinaryConstraint", T::name, O::name>;
-};
-
-/// A modal operator over one formula over the state trajectory and an interval of time.
-template<TaskKind T, IntervalConstraintOperator O>
-struct IntervalConstraint
-{
-    static constexpr std::string_view name = urd::joined_name<"IntervalConstraint", T::name, O::name>;
-};
-
-/// A modal operator over two formulas over the state trajectory and an interval of time.
-template<TaskKind T, IntervalBinaryConstraintOperator O>
-struct IntervalBinaryConstraint
-{
-    static constexpr std::string_view name = urd::joined_name<"IntervalBinaryConstraint", T::name, O::name>;
-};
-
-/// An occurrence of a named preference over a formula over the state trajectory.
-template<TaskKind T>
-struct PreferenceConstraint
-{
-    static constexpr std::string_view name = urd::joined_name<"PreferenceConstraint", T::name>;
-};
-
-/// The records of formulas over the state trajectory of a task of kind T without quantifiers, one per operator (a ground
-/// task's: grounding expands its quantifiers).
-template<TaskKind T>
-using QuantifierFreeConstraintTypes = boost::mp11::mp_list<StateConstraint<T>,
-                                                           MultiConstraint<T, AndTag>,
-                                                           MultiConstraint<T, OrTag>,
-                                                           UnaryConstraint<T, NotTag>,
-                                                           UnaryConstraint<T, AtEndTag>,
-                                                           UnaryConstraint<T, AlwaysTag>,
-                                                           UnaryConstraint<T, SometimeTag>,
-                                                           UnaryConstraint<T, AtMostOnceTag>,
-                                                           UnaryConstraint<T, NextTag>,
-                                                           UnaryConstraint<T, WeakNextTag>,
-                                                           UnaryConstraint<T, YesterdayTag>,
-                                                           UnaryConstraint<T, WeakYesterdayTag>,
-                                                           BinaryConstraint<T, SometimeAfterTag>,
-                                                           BinaryConstraint<T, SometimeBeforeTag>,
-                                                           BoundedConstraint<T, WithinTag>,
-                                                           BoundedConstraint<T, HoldAfterTag>,
-                                                           BoundedBinaryConstraint<T, AlwaysWithinTag>,
-                                                           IntervalConstraint<T, HoldDuringTag>,
-                                                           IntervalConstraint<T, OnceTag>,
-                                                           IntervalConstraint<T, HistoricallyTag>,
-                                                           IntervalBinaryConstraint<T, UntilTag>,
-                                                           IntervalBinaryConstraint<T, ReleaseTag>,
-                                                           IntervalBinaryConstraint<T, SinceTag>,
-                                                           IntervalBinaryConstraint<T, TriggersTag>,
-                                                           PreferenceConstraint<T>>;
-
-/// The records of formulas over the state trajectory of a task of kind T, one per operator: a lifted task's quantify,
-/// a ground task's do not.
-template<TaskKind T>
-using ConstraintTypes = std::conditional_t<std::same_as<T, LiftedTag>,
-                                           boost::mp11::mp_insert_c<QuantifierFreeConstraintTypes<T>,
-                                                                    3,
-                                                                    QuantifiedConstraint<T, ForallTag>,
-                                                                    QuantifiedConstraint<T, ExistsTag>>,
-                                           QuantifierFreeConstraintTypes<T>>;
-
-/// A formula over the state trajectory of a task of kind T (PDDL 3 constraints and :trajectory-formulas): the index of
-/// its record.
-template<TaskKind T>
-using Constraint = boost::mp11::mp_apply<urd::flat_variant, boost::mp11::mp_transform<urd::index, ConstraintTypes<T>>>;
 
 /// One outcome of a probabilistic initial effect (PPDDL): the fluent literals and values it sets in the initial state,
 /// with its probability.
@@ -757,14 +448,6 @@ struct Invariant
     static constexpr std::string_view name = "Invariant";
 };
 
-/// A monitor of the formulas over the state trajectory of a task of kind T: one conjunct of them, or one occurrence of a
-/// preference, with its quantifier prefix (monitors/compilation.hpp).
-template<TaskKind T>
-struct Monitor
-{
-    static constexpr std::string_view name = urd::joined_name<"Monitor", T::name>;
-};
-
 template<FactKind T>
 struct FDRFact
 {
@@ -811,23 +494,11 @@ template<TaskKind T>
 using FunctionTermValueTypes = boost::mp11::mp_list<FunctionTermValue<T, StaticTag>, FunctionTermValue<T, FluentTag>, FunctionTermValue<T, TotalCostTag>>;
 using FDRVariableTypes = boost::mp11::mp_transform<FDRVariable, boost::mp11::mp_list<FluentTag>>;
 using InvariantTypes = boost::mp11::mp_list<Invariant>;
-using MonitorTypes = boost::mp11::mp_list<Monitor<LiftedTag>, Monitor<GroundTag>>;
 template<TaskKind T>
 using ArithmeticExpressionTypes =
     boost::mp11::mp_list<UnaryOperator<T, ArithmeticOperatorKind>, BinaryOperator<T, ArithmeticOperatorKind>, MultiOperator<T, ArithmeticOperatorKind>>;
 template<TaskKind T>
 using BooleanExpressionTypes = boost::mp11::mp_list<BinaryOperator<T, BooleanOperatorKind>>;
-
-/// The records a formula over the state trajectory of a task of kind T is made of: its operators, its state formulas'
-/// conditions and what these hold (literals, atoms, function terms, numeric expressions and constraints).
-template<TaskKind T>
-using FormulaRecordTypes = boost::mp11::mp_append<ConstraintTypes<T>,
-                                                  boost::mp11::mp_list<ConjunctiveCondition<T>>,
-                                                  LiteralTypes<T>,
-                                                  AtomTypes<T>,
-                                                  FunctionTermTypes<T>,
-                                                  ArithmeticExpressionTypes<T>,
-                                                  BooleanExpressionTypes<T>>;
 
 using MetricExpressionTypes = boost::mp11::mp_list<MetricUnaryOperator, MetricBinaryOperator, MetricMultiOperator>;
 
@@ -847,7 +518,6 @@ using ControlTypes = boost::mp11::mp_list<ConditionalEffect<LiftedTag>,
                                           ConjunctiveEffect<LiftedTag>,
                                           ConjunctiveEffect<GroundTag>,
                                           TimedLiteral,
-                                          Preference,
                                           InitialOutcome,
                                           ActionVariant<LiftedTag>,
                                           ActionVariant<GroundTag>,
@@ -883,14 +553,11 @@ using SymbolRepositoryTypes = boost::mp11::mp_append<CoreTypes,
                                                      OperatorEffectTypes,
                                                      ControlTypes,
                                                      EnvironmentActionTypes,
-                                                     ConstraintTypes<LiftedTag>,
-                                                     ConstraintTypes<GroundTag>,
                                                      ProblemTypes,
                                                      FDRVariableTypes,
                                                      InvariantTypes,
                                                      ConditionTypes,
-                                                     DatalogTypes,
-                                                     MonitorTypes>;
+                                                     DatalogTypes>;
 
 using RelationRepositoryTypes = boost::mp11::mp_append<PredicateTypes, FunctionTypes, StructureTypes, boost::mp11::mp_list<Rule<LiftedTag>>>;
 using BuilderTypes = boost::mp11::mp_append<SymbolRepositoryTypes, boost::mp11::mp_transform<ygg::Row, RelationRepositoryTypes>>;
@@ -1021,9 +688,6 @@ using VariableView = urd::index_view<Variable, Repository>;
 using ParametersView = urd::index_view<Parameters, Repository>;
 using VariableViewList = urd::Store<urd::sequence<VariableView>>;
 
-/// A preference read through the repository: what (is-violated name) reads.
-using PreferenceView = urd::index_view<Preference, Repository>;
-
 /// A function expression read through the repository: the number, ?duration, or the view of the record, it holds.
 template<TaskKind T>
 using FunctionExpressionView = std::variant<ygg::float_t,
@@ -1046,8 +710,7 @@ using MetricExpressionView = std::variant<ygg::float_t,
                                           FunctionTermView<GroundTag, StaticTag>,
                                           FunctionTermView<GroundTag, FluentTag>,
                                           FunctionTermView<GroundTag, TotalCostTag>,
-                                          FunctionTermView<GroundTag, TotalTimeTag>,
-                                          PreferenceView>;
+                                          FunctionTermView<GroundTag, TotalTimeTag>>;
 
 class VariableDependencyGraph;
 

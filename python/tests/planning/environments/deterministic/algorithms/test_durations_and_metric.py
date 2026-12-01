@@ -25,10 +25,7 @@ def _environment(domain: Path, problem: Path) -> lifted.deterministic.Environmen
     task = _task(domain, problem)
     execution = ExecutionContext(1)
     return lifted.deterministic.Environment(
-        lifted.SuccessorGenerator(task, execution),
-        lifted.StateRepository(task),
-        lifted.AxiomEvaluator(task, execution),
-        lifted.MonitorProgram(task, execution),
+        lifted.SuccessorGenerator(task, execution), lifted.StateRepository(task), lifted.AxiomEvaluator(task, execution)
     )
 
 
@@ -39,10 +36,7 @@ def _ground_environment(domain: Path, problem: Path) -> ground.deterministic.Env
     execution = ExecutionContext(1)
     task = lifted_task.instantiate_ground_task(execution, lifted.GroundTaskInstantiationOptions()).task
     return ground.deterministic.Environment(
-        ground.SuccessorGenerator(task, execution),
-        ground.StateRepository(task),
-        ground.AxiomEvaluator(task, execution),
-        ground.MonitorProgram(task, execution),
+        ground.SuccessorGenerator(task, execution), ground.StateRepository(task), ground.AxiomEvaluator(task, execution)
     )
 
 
@@ -54,7 +48,7 @@ def _replays(environment: lifted.deterministic.Environment, plan: lifted.determi
         assert successor is not None
         environment.state_repository().find(successor)
         environment.axiom_evaluator().extend(successor)
-        if not environment.successor_generator().applicable(successor, environment.monitors()):
+        if not environment.successor_generator().applicable(successor):
             return False
         reached = environment.state_repository().insert(successor).node()
         if reached.state().unpack().pack() != step.node().state().unpack().pack():
@@ -240,7 +234,7 @@ def test_a_cost_over_a_duration_is_an_expression_and_a_plan_costs_it_at_its_sche
     node = end.node()
     assert not node.metric_fixed()
     assert node.total_cost_expression().number() is None
-    assert node.metric_expression(environment.monitors()).number() is None
+    assert node.metric_expression().number() is None
     assert "?d" in str(node.total_cost_expression())
     with pytest.raises(ValueError, match="durations"):
         node.cost()

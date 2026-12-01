@@ -9,7 +9,6 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/storages/atom_storage_view.hpp"
 #include "tyr/planning/states/storages/fact_storage_view.hpp"
-#include "tyr/planning/states/monitors_view.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/states/storages/numeric_storage_view.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
@@ -36,7 +35,7 @@ public:
     /// From the view of a state's builder (registered or being built): its storages, through its getters.
     template<urd::BuilderView V>
     StateContext(const Task<Kind>& task, const V& state, Accumulators accumulators = {}) :
-        StateContext(task, state.fact_storage(), state.atom_storage(), state.numeric_storage(), state.timeline(), state.monitors(), accumulators)
+        StateContext(task, state.fact_storage(), state.atom_storage(), state.numeric_storage(), state.timeline(), accumulators)
     {
     }
 
@@ -56,9 +55,6 @@ public:
 
     /// Its timeline: its open durative actions, its temporal network, its values over durations not fixed yet.
     [[nodiscard]] const TimelineBuilderView& timeline() const noexcept { return m_timeline; }
-
-    /// Its monitors (PDDL 3).
-    [[nodiscard]] const MonitorsBuilderView<Kind>& monitors() const noexcept { return m_monitors; }
 
     [[nodiscard]] const Accumulators& accumulators() const noexcept { return m_accumulators; }
 
@@ -95,14 +91,12 @@ private:
                  AtomStorageBuilderView<Kind> atom_storage,
                  NumericStorageBuilderView<Kind> numeric_storage,
                  TimelineBuilderView timeline,
-                 MonitorsBuilderView<Kind> monitors,
                  Accumulators accumulators) :
         m_task(&task),
         m_fact_storage(fact_storage),
         m_atom_storage(atom_storage),
         m_numeric_storage(numeric_storage),
         m_timeline(timeline),
-        m_monitors(monitors),
         m_accumulators(accumulators),
         m_symbolic(nullptr),
         m_undecided(Commit {})
@@ -114,7 +108,6 @@ private:
     AtomStorageBuilderView<Kind> m_atom_storage;
     NumericStorageBuilderView<Kind> m_numeric_storage;
     TimelineBuilderView m_timeline;
-    MonitorsBuilderView<Kind> m_monitors;
     Accumulators m_accumulators;
     SymbolicScope* m_symbolic;
     Undecided m_undecided;

@@ -68,8 +68,6 @@ TEST(TyrSerialization, TaskTagsPreserveSerializationFields)
                                                         "metric",
                                                         "axioms",
                                                         "timed_literals",
-                                                        "constraints",
-                                                        "preferences",
                                                         "initial_outcomes",
                                                         "goal_reward" }));
     EXPECT_EQ(ygg::serialization::fields<tyr::formalism::TaskView<GroundTag>>(),
@@ -88,8 +86,6 @@ TEST(TyrSerialization, TaskTagsPreserveSerializationFields)
                                                         "metric",
                                                         "axioms",
                                                         "timed_literals",
-                                                        "constraints",
-                                                        "preferences",
                                                         "initial_outcomes",
                                                         "goal_reward",
                                                         "fluent_variables",
@@ -103,8 +99,7 @@ TEST(TyrSerialization, TaskTagsPreserveSerializationFields)
                                                         "nondeterministic_ground_durative_actions",
                                                         "probabilistic_ground_durative_actions",
                                                         "general_ground_durative_actions",
-                                                        "ground_axioms",
-                                                        "ground_constraints" }));
+                                                        "ground_axioms" }));
     EXPECT_EQ(ygg::serialization::fields<tyr::formalism::PlanningTask<LiftedTag>>(), (urd::Store<urd::sequence<std::string>> { "task", "domain", "path" }));
     EXPECT_EQ(ygg::serialization::fields<tyr::formalism::PlanningTask<GroundTag>>(), (urd::Store<urd::sequence<std::string>> { "task", "domain", "path" }));
 }

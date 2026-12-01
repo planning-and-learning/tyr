@@ -12,7 +12,6 @@
 #include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
 #include "tyr/formalism/planning/initial_outcome_view.hpp"
-#include "tyr/formalism/planning/multi_constraint_view.hpp"
 #include "tyr/formalism/planning/planning_domain.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/planning/durative_action_view.hpp"
@@ -193,25 +192,16 @@ TEST(TyrTests, ParserTranslatesProbabilisticEffectsIntoChoices)
         EXPECT_NEAR(sum, 1.0, 1e-9);
 }
 
-/// PDDL 3: a domain's and a task's constraints are kept (a top-level conjunction split into its conjuncts), each goal
-/// description a derived atom of its own (with its axioms), the goal preferences as constraints, the precondition
-/// preference on its action, the named preferences on the task, and is-violated in the metric.
-TEST(TyrTests, ParserTranslatesConstraintsAndPreferences)
+/// PDDL 3's formulas over the state trajectory and preferences are not supported: a task that has them is rejected.
+TEST(TyrTests, ParserRejectsConstraintsAndPreferences)
 {
     const auto fixture = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/tasks/pddl3";
-    auto parser = tyr::formalism::Parser(fixture / "domain_basic.pddl");
-    const auto task = parser.parse_task(fixture / "basic-1.pddl");
-    const auto domain = parser.domain().domain();
-    EXPECT_EQ(domain.constraints().size(), 3);
-    auto preconditions = std::size_t { 0 };
-    tyr::formalism::for_each_action(domain, [&](auto action) { preconditions += action.preferences().size(); });
-    EXPECT_EQ(preconditions, 1);
-    // Its three constraints, then its two goal preferences (each (preference name (at end condition))).
-    EXPECT_EQ(task.task().constraints().size(), 5);
-    EXPECT_EQ(task.task().preferences().size(), 4);
-    for (const auto constraint : domain.constraints())
-        EXPECT_FALSE((std::holds_alternative<tyr::formalism::MultiConstraintView<LiftedTag, tyr::formalism::AndTag>>(constraint)));
-    EXPECT_TRUE(task.task().metric().has_value());
+    EXPECT_THROW(
+        {
+            auto parser = tyr::formalism::Parser(fixture / "domain_basic.pddl");
+            static_cast<void>(parser.parse_task(fixture / "basic-1.pddl"));
+        },
+        std::invalid_argument);
 }
 
 /// PPDDL: a task's probabilistic initial effects are its initial outcomes (each effect's, their probabilities summing to

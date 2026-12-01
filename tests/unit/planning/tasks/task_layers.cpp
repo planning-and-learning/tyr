@@ -43,11 +43,10 @@ TEST(TyrPlanningTaskTest, TasksOfOneFormalismTaskWriteIntoTheirOwnLayers)
 
     auto context = ygg::ExecutionContext::create(1);
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(first, context);
-    auto monitors = tyr::planning::MonitorProgram<LiftedTag>::create(first, context);
     auto state_repository = tyr::planning::StateRepository<LiftedTag>::create(first);
     auto successor_generator = tyr::planning::SuccessorGenerator<LiftedTag>::create(first, context);
     const auto initial = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
-    ASSERT_FALSE(tyr::tests::get_labeled_successor_nodes(*successor_generator, initial, {}, *state_repository, *axiom_evaluator, *monitors).empty());
+    ASSERT_FALSE(tyr::tests::get_labeled_successor_nodes(*successor_generator, initial, {}, *state_repository, *axiom_evaluator).empty());
 
     EXPECT_GT(first->fdr_context()->variables().size(), frozen_variables);
     EXPECT_EQ(second->fdr_context()->variables().size(), frozen_variables);

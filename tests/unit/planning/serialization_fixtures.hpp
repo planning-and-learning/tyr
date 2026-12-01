@@ -77,10 +77,9 @@ std::pair<tyr::planning::StateRepositoryPtr<Kind>, tyr::planning::OwnedPlanBuild
     auto execution = ygg::ExecutionContext::create(1);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
     auto evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution);
-    auto monitors = tyr::planning::MonitorProgram<Kind>::create(task, execution);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution);
     const auto initial = tyr::tests::owned_initial_node(*repository, *evaluator);
-    const auto successors = tyr::tests::get_labeled_successor_nodes(*generator, initial, {}, *repository, *evaluator, *monitors);
+    const auto successors = tyr::tests::get_labeled_successor_nodes(*generator, initial, {}, *repository, *evaluator);
     if (successors.size() != 1)
         throw std::runtime_error("Serialization fixture requires one successor");
     const auto step = tyr::tests::labeled_record<Kind>(*repository, successors.front());
@@ -103,7 +102,6 @@ void check_runtime_serialization()
     dictionaries.template register_table<tyr::planning::AtomStorageBuilderView<Kind>>("atom_storages", "a");
     dictionaries.template register_table<tyr::planning::NumericStorageBuilderView<Kind>>("numeric_storages", "v");
     dictionaries.template register_table<tyr::planning::TimelineBuilderView>("timelines", "T");
-    dictionaries.template register_table<tyr::planning::MonitorsBuilderView<Kind>>("monitors", "M");
     dictionaries.template register_table<urd::borrowed_view<tyr::planning::Frontier, tyr::planning::StateSymbolRepository, tyr::planning::FrontierBuilder>>("frontiers", "R");
     dictionaries.template register_table<urd::borrowed_view<tyr::planning::TemporalNetwork, tyr::planning::StateSymbolRepository, tyr::planning::TemporalNetworkBuilder>>("networks", "W");
     EXPECT_TRUE(dictionaries.template table<tyr::planning::StateBuilderView<Kind>>().empty());
@@ -120,12 +118,11 @@ void check_runtime_serialization()
     for (const auto& state : states)
     {
         const auto& row = state.as_object();
-        EXPECT_EQ(row.size(), 5);
+        EXPECT_EQ(row.size(), 4);
         EXPECT_TRUE(row.at("fact_storage").is_string());
         EXPECT_TRUE(row.at("atom_storage").is_string());
         EXPECT_TRUE(row.at("numeric_storage").is_string());
         EXPECT_TRUE(row.at("timeline").is_string());
-        EXPECT_TRUE(row.at("monitors").is_string());
     }
     EXPECT_FALSE(dictionaries.template table<tyr::planning::FactStorageBuilderView<Kind>>().empty());
     EXPECT_FALSE(dictionaries.template table<tyr::planning::NumericStorageBuilderView<Kind>>().empty());

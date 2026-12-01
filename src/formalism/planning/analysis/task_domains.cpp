@@ -3,7 +3,6 @@
 
 #include "../../analysis/domain_sets.hpp"
 #include "../../analysis/static_literal_compatibility.hpp"
-#include "constraint_domains.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/analysis/declarations.hpp"
 #include "tyr/formalism/atom_data.hpp"
@@ -184,7 +183,6 @@ ActionDomainMap to_action_domain_map(TmpActionDomainMap& domains)
                                    to_variable_domain_list(action_domain.precondition_domain.payload),
                                },
                                std::move(effect_domains),
-                               ConstraintDomainMap {},
                            },
                        });
     }
@@ -535,26 +533,6 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
         apply_policy(axiom.head(), lift_policy);
     }
 
-    ///--- Step 4.5: The domains of the variables the quantifiers of the domain's and the task's constraints bind
-    /// (constraint_domains.hpp): read from the predicate domains, complete now, and the static atoms.
-
-    auto static_atoms = StaticAtomSet {};
-    for (const auto atom : task.atoms<formalism::StaticTag>())
-    {
-        auto objects = std::vector<urd::index<formalism::Object>>();
-        for (const auto object : atom.row().template resolve<formalism::Object>())
-            objects.push_back(object.index());
-        static_atoms.emplace(atom.predicate().index(), std::move(objects));
-    }
-    const auto facts = ConstraintFacts {
-        static_predicate_domain_sets, fluent_predicate_domain_sets, derived_predicate_domain_sets, static_atoms, universe,
-    };
-    auto constraint_domains = ConstraintDomainMap {};
-    for (const auto constraint : task.domain().constraints())
-        insert_constraint_domains(constraint, 0, facts, constraint_domains);
-    for (const auto constraint : task.constraints())
-        insert_constraint_domains(constraint, 0, facts, constraint_domains);
-
     ///--- Step 5: Convert internal sets to public domain wrapper types.
 
     auto static_predicate_domains = to_predicate_domain_map(static_predicate_domain_sets);
@@ -565,23 +543,6 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
     auto action_domains = to_action_domain_map(action_domain_sets);
     auto axiom_domains = to_axiom_domain_map(axiom_domain_sets);
 
-    // An action's precondition preferences (a durative action's start's and end's): their free variables its parameters.
-    for (const auto action : task.domain().actions())
-    {
-        auto& preference_domains = action_domains.at(action.index()).payload.preference_domains;
-        const auto arity = static_cast<std::uint32_t>(action.arity());
-        std::visit(
-            [&]<typename V>(V concrete)
-            {
-                for (const auto preference : formalism::instantaneous_of(concrete).preferences())
-                    insert_constraint_domains(preference, arity, facts, preference_domains);
-                if constexpr (formalism::is_durative_action_record<typename urd::view_kind<V>::type>)
-                    for (const auto preference : concrete.end_preferences())
-                        insert_constraint_domains(preference, arity, facts, preference_domains);
-            },
-            action.variant());
-    }
-
     return TaskVariableDomains {
         std::move(static_predicate_domains),
         std::move(fluent_predicate_domains),
@@ -590,7 +551,6 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
         std::move(fluent_function_domains),
         std::move(action_domains),
         std::move(axiom_domains),
-        std::move(constraint_domains),
     };
 }
 

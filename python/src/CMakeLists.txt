@@ -65,7 +65,7 @@ target_include_directories(_pytyr PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 brokkr_unity_directories(_pytyr ENABLED ${TYR_UNITY_BUILD} DIRECTORIES pytyr/formalism/datalog)
 # formalism and formalism/planning exceed the heaviest translation unit merged whole: batched by family, so that a batch
 # instantiates only what its family shares. A source in no batch compiles alone: the conversions, the serialization
-# hooks, the actions, the constraints, the rows and the task, each the heaviest of its directory.
+# hooks, the actions, the rows and the task, each the heaviest of its directory.
 if(TYR_UNITY_BUILD)
     set_source_files_properties(pytyr/formalism/atom.cpp pytyr/formalism/literal.cpp pytyr/formalism/function_term.cpp
                                 pytyr/formalism/function_term_value.cpp pytyr/formalism/parameter.cpp pytyr/formalism/bound.cpp

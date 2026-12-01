@@ -94,7 +94,7 @@ public:
             target = std::move(receiver_target);
         }
 
-        if (!detail::register_successor_state(*sender.successor_generator, repository, *sender.axiom_evaluator, *sender.monitors, *target, parent, delta))
+        if (!detail::register_successor_state(*sender.successor_generator, repository, *sender.axiom_evaluator, *target, parent, delta))
             return std::nullopt;
         assert(repository.shares_storage_with(*engine.worker(owner).state_repository));
         return PreparedTarget { owner,
@@ -162,7 +162,7 @@ public:
                                                         const Accumulators& accumulators,
                                                         size_t num_workers)
     {
-        if (!detail::register_successor_state(*worker.successor_generator, *worker.state_repository, *worker.axiom_evaluator, *worker.monitors, *target, parent, delta))
+        if (!detail::register_successor_state(*worker.successor_generator, *worker.state_repository, *worker.axiom_evaluator, *target, parent, delta))
             return std::nullopt;
         const auto state_owner = owner(target->index, num_workers);
         return PreparedTarget { state_owner,
@@ -736,7 +736,6 @@ class WorkerPolicy<ParallelSearch, Kind, SearchPolicy, ExecutionPolicy, WorkerDa
 public:
     WorkerPolicy(StateRepository<Kind>& state_repository,
                  AxiomEvaluator<Kind>& axiom_evaluator,
-                 MonitorProgram<Kind>& monitors,
                  SuccessorGenerator<Kind>& successor_generator,
                  Heuristic<Kind>& heuristic,
                  const OptionsT<SearchPolicy>& options,
@@ -755,13 +754,12 @@ public:
         m_workers.reserve(num_workers);
 
         auto pruning_strategy = options.pruning_strategy ? options.pruning_strategy : PruningStrategy<Kind>::create();
-        auto goal_strategy = options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(state_repository.task(), borrowed(monitors));
+        auto goal_strategy = options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(state_repository.task());
         const auto num_datalog_threads = axiom_evaluator.execution_context()->get_num_threads();
         auto root_state_repository = uses_owner_repositories ? m_owner_state_repositories.front() : borrowed(state_repository);
         m_workers.push_back(std::make_unique<WorkerData>(urd::index<Worker>(0),
                                                          std::move(root_state_repository),
                                                          borrowed(axiom_evaluator),
-                                                         borrowed(monitors),
                                                          borrowed(successor_generator),
                                                          borrowed(heuristic),
                                                          num_workers,
@@ -776,7 +774,6 @@ public:
             auto execution_context = ygg::ExecutionContext::create(num_datalog_threads);
             auto worker_state_repository = uses_owner_repositories ? m_owner_state_repositories[i] : state_repository.make_worker();
             auto worker_axiom_evaluator = axiom_evaluator.make_worker(execution_context);
-            auto worker_monitors = monitors.make_worker(execution_context);
             auto worker_successor_generator = successor_generator.make_worker(execution_context);
             auto worker_heuristic = heuristic.make_worker(execution_context);
             if (!worker_state_repository)
@@ -797,7 +794,6 @@ public:
             m_workers.push_back(std::make_unique<WorkerData>(index,
                                                              std::move(worker_state_repository),
                                                              std::move(worker_axiom_evaluator),
-                                                             std::move(worker_monitors),
                                                              std::move(worker_successor_generator),
                                                              std::move(worker_heuristic),
                                                              num_workers,

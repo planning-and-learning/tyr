@@ -12,7 +12,6 @@
 #include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
-#include "tyr/planning/monitors/monitor_program.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
 #include "tyr/planning/environments/successors/environment.hpp"
@@ -70,19 +69,16 @@ namespace
 /// The fit checks of environment E, made once by its constructor: the services are of one task, and the environment
 /// gives that task its exact successors (supports).
 template<EnvironmentTag E, TaskKind Kind>
-void require(const SuccessorGeneratorPtr<Kind>& generator,
-             const StateRepositoryPtr<Kind>& repository,
-             const AxiomEvaluatorPtr<Kind>& axiom_evaluator,
-             const MonitorProgramPtr<Kind>& monitors)
+void require(const SuccessorGeneratorPtr<Kind>& generator, const StateRepositoryPtr<Kind>& repository, const AxiomEvaluatorPtr<Kind>& axiom_evaluator)
 {
-    if (!generator || !repository || !axiom_evaluator || !monitors)
-        throw std::invalid_argument(fmt::format(
-            "Environment: the {} environment is made from a successor generator, a state repository, an axiom evaluator and a monitor program.",
-            environment_name<E>()));
-    if (repository->task() != generator->task() || axiom_evaluator->task() != generator->task() || monitors->task() != generator->task())
-        throw std::invalid_argument(fmt::format(
-            "Environment: the {} environment's successor generator, state repository, axiom evaluator and monitor program are not of one task.",
-            environment_name<E>()));
+    if (!generator || !repository || !axiom_evaluator)
+        throw std::invalid_argument(
+            fmt::format("Environment: the {} environment is made from a successor generator, a state repository and an axiom evaluator.",
+                        environment_name<E>()));
+    if (repository->task() != generator->task() || axiom_evaluator->task() != generator->task())
+        throw std::invalid_argument(
+            fmt::format("Environment: the {} environment's successor generator, state repository and axiom evaluator are not of one task.",
+                        environment_name<E>()));
     const auto task = generator->task()->task();
     if (!supports<E, Kind>(task))
     {
@@ -196,9 +192,9 @@ bool enumerate(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>&
 /// Whether `outcome`, its state closed under the axioms (a builder of `repository`), is valid: every open durative
 /// action's over-all condition holds in it. Marks it failed otherwise.
 template<TaskKind Kind, typename Outcome>
-bool check_over_all(SuccessorGenerator<Kind>& generator, const MonitorProgram<Kind>& monitors, const StateRepository<Kind>& repository, Outcome& outcome)
+bool check_over_all(SuccessorGenerator<Kind>& generator, const StateRepository<Kind>& repository, Outcome& outcome)
 {
-    if (!generator.applicable(urd::resolve(urd::built(urd::built(outcome.node).state), repository), monitors))
+    if (!generator.applicable(urd::resolve(urd::built(urd::built(outcome.node).state), repository)))
     {
         outcome.failed = true;
         return false;
@@ -242,7 +238,7 @@ namespace
 {
 /// Writes into `out` the successor of `node` by `transition` in environment E; whether the transition can happen.
 template<EnvironmentTag E, TaskKind Kind>
-bool write(const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>& transition, SuccessorGenerator<Kind>& generator, const MonitorProgram<Kind>& monitors, SuccessorBuilder<E, Kind>& out)
+bool write(const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>& transition, SuccessorGenerator<Kind>& generator, SuccessorBuilder<E, Kind>& out)
 {
     if (transition.kind == TransitionKind::INITIAL)
         throw std::invalid_argument("successor: the initial distribution follows no node (Environment::initial_successor).");
@@ -250,27 +246,27 @@ bool write(const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>& trans
     if constexpr (std::same_as<E, DeterministicTag>)
     {
         if (transition.kind == TransitionKind::APPLY || transition.kind == TransitionKind::START)
-            return generator.generate_successor(node, binding_of<Kind>(transition), monitors, out);
+            return generator.generate_successor(node, binding_of<Kind>(transition), out);
         else if (transition.kind == TransitionKind::END)
-            return generator.generate_end_successor(node, transition.open, monitors, out);
+            return generator.generate_end_successor(node, transition.open, out);
         else
-            return generator.generate_timed_literal_successor(node, monitors, out);
+            return generator.generate_timed_literal_successor(node, out);
     }
     else
     {
         if (transition.kind == TransitionKind::APPLY || transition.kind == TransitionKind::START)
-            generator.template generate_successor<E>(node, binding_of<Kind>(transition), monitors, out.builder);
+            generator.template generate_successor<E>(node, binding_of<Kind>(transition), out.builder);
         else if (transition.kind == TransitionKind::END)
-            generator.template generate_end_successor<E>(node, transition.open, monitors, out.builder);
+            generator.template generate_end_successor<E>(node, transition.open, out.builder);
         else
-            generator.template generate_timed_literal_successor<E>(node, monitors, out.builder);
+            generator.template generate_timed_literal_successor<E>(node, out.builder);
         return has_outcomes(out.builder);
     }
 }
 
 /// Writes into `out` the successor of `node` by the stored transition `transition`; whether it can happen.
 template<EnvironmentTag E, TaskKind Kind>
-bool write(const NodeBuilderView<Kind>& node, const TransitionView<Kind>& transition, SuccessorGenerator<Kind>& generator, const MonitorProgram<Kind>& monitors, SuccessorBuilder<E, Kind>& out)
+bool write(const NodeBuilderView<Kind>& node, const TransitionView<Kind>& transition, SuccessorGenerator<Kind>& generator, SuccessorBuilder<E, Kind>& out)
 {
     const auto kind = transition.kind();
     auto sides = std::vector<std::uint8_t>();
@@ -285,17 +281,17 @@ bool write(const NodeBuilderView<Kind>& node, const TransitionView<Kind>& transi
         const auto row = urd::resolve(binding->index(), *generator.task()->repository());
         if constexpr (std::same_as<E, DeterministicTag>)
         {
-            return generator.generate_successor(node, row, monitors, out);
+            return generator.generate_successor(node, row, out);
         }
         else
         {
-            generator.template generate_successor<E>(node, row, monitors, out.builder);
+            generator.template generate_successor<E>(node, row, out.builder);
             return has_outcomes(out.builder);
         }
     }
     else
     {
-        return write<E>(node, TransitionLabel<Kind> { kind, std::nullopt, transition.open(), std::move(sides) }, generator, monitors, out);
+        return write<E>(node, TransitionLabel<Kind> { kind, std::nullopt, transition.open(), std::move(sides) }, generator, out);
     }
 }
 
@@ -303,24 +299,23 @@ bool write(const NodeBuilderView<Kind>& node, const TransitionView<Kind>& transi
 /// builder of `repository`'s pool, its parent the node's state, its label `transition`).
 template<EnvironmentTag E, TaskKind Kind, typename Transition>
 SuccessorBuilder<E, Kind>
-successor(SuccessorGenerator<Kind>& generator, const MonitorProgram<Kind>& monitors, const NodeBuilderView<Kind>& node, const Transition& transition, StateRepository<Kind>& repository);
+successor(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node, const Transition& transition, StateRepository<Kind>& repository);
 
 /// A labeled node's label: a stored one (a label of the labeled node's own is stored first: StateRepository::insert).
 template<EnvironmentTag E, TaskKind Kind>
 SuccessorBuilder<E, Kind> successor(SuccessorGenerator<Kind>& generator,
-                                    const MonitorProgram<Kind>& monitors,
                                     const NodeBuilderView<Kind>& node,
                                     const TransitionChildView<Kind>& transition,
                                     StateRepository<Kind>& repository)
 {
     if (!std::holds_alternative<TransitionView<Kind>>(transition.form()))
         throw std::invalid_argument("successor: the transition is a labeled node's own, not stored: insert it first (StateRepository::insert).");
-    return successor<E, Kind, TransitionView<Kind>>(generator, monitors, node, std::get<TransitionView<Kind>>(transition.form()), repository);
+    return successor<E, Kind, TransitionView<Kind>>(generator, node, std::get<TransitionView<Kind>>(transition.form()), repository);
 }
 
 template<EnvironmentTag E, TaskKind Kind, typename Transition>
 SuccessorBuilder<E, Kind>
-successor(SuccessorGenerator<Kind>& generator, const MonitorProgram<Kind>& monitors, const NodeBuilderView<Kind>& node, const Transition& transition, StateRepository<Kind>& repository)
+successor(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node, const Transition& transition, StateRepository<Kind>& repository)
 {
     check_repository(repository, node);
     auto out = SuccessorBuilder<E, Kind> {};
@@ -338,7 +333,7 @@ successor(SuccessorGenerator<Kind>& generator, const MonitorProgram<Kind>& monit
     {
         out.state_repository = &repository;
     }
-    const auto happens = write<E>(node, transition, generator, monitors, out);
+    const auto happens = write<E>(node, transition, generator, out);
     if constexpr (std::same_as<E, DeterministicTag>)
     {
         if (!happens)
@@ -400,7 +395,6 @@ bool for_each_case(SuccessorGenerator<Kind>& generator, const TransitionLabel<Ki
 /// Calls `callback` with the successor of each transition of `node` that `options` let through and that can happen.
 template<EnvironmentTag E, TaskKind Kind>
 bool for_each_successor(SuccessorGenerator<Kind>& generator,
-                        const MonitorProgram<Kind>& monitors,
                         const NodeBuilderView<Kind>& node,
                         const std::function<bool(SuccessorBuilder<E, Kind>&)>& callback,
                         const SuccessorOptions<Kind>& options)
@@ -428,7 +422,7 @@ bool for_each_successor(SuccessorGenerator<Kind>& generator,
                     written.parent = parent;
                     written.label = labeled;
                     written.closed = false;
-                    return write<E>(node, labeled, generator, monitors, written);
+                    return write<E>(node, labeled, generator, written);
                 },
                 [&] { return callback(written); });
         };
@@ -452,7 +446,7 @@ bool for_each_successor(SuccessorGenerator<Kind>& generator,
                 [&](const TransitionLabel<Kind>& labeled)
                 {
                     written.closed = false;
-                    return write<E>(node, labeled, generator, monitors, written);
+                    return write<E>(node, labeled, generator, written);
                 },
                 [&] { return callback(written); });
         };
@@ -468,7 +462,6 @@ std::vector<OwnedSuccessorBuilderView<E, Kind>> successors(SuccessorGenerator<Ki
                                                            const NodeBuilderView<Kind>& node,
                                                            StateRepository<Kind>& repository,
                                                            AxiomEvaluator<Kind>& axiom_evaluator,
-                                                           const MonitorProgram<Kind>& monitors,
                                                            bool insert)
 {
     check_repository(repository, node);
@@ -478,7 +471,7 @@ std::vector<OwnedSuccessorBuilderView<E, Kind>> successors(SuccessorGenerator<Ki
         if (insert)
             repository.find(successor);
         axiom_evaluator.extend(successor);
-        if (!generator.applicable(successor, monitors))
+        if (!generator.applicable(successor))
             return true;
         if (insert)
             result.emplace_back(repository.insert(successor).builder, &repository);
@@ -486,7 +479,7 @@ std::vector<OwnedSuccessorBuilderView<E, Kind>> successors(SuccessorGenerator<Ki
             result.emplace_back(urd::take(successor.builder), &repository);
         return true;
     };
-    for_each_successor<E>(generator, monitors, node, std::function<bool(SuccessorBuilder<E, Kind>&)>(std::cref(expand)), SuccessorOptions<Kind> {});
+    for_each_successor<E>(generator, node, std::function<bool(SuccessorBuilder<E, Kind>&)>(std::cref(expand)), SuccessorOptions<Kind> {});
     return result;
 }
 }
@@ -538,7 +531,7 @@ void AxiomEvaluator<Kind>::extend(S& successor)
                                      if (state.index.is_none())
                                          extend(state, repository);
                                  });
-    // An outcome's metric reads its state closed under the axioms (is-violated reads its monitors' state formulas).
+    // An outcome's metric reads its state closed under the axioms.
     if constexpr (!std::same_as<S, SuccessorBuilder<DeterministicTag, Kind>>)
         detail::for_each_outcome<typename detail::environment_of<S>::type, Kind>(
             successor.builder,
@@ -558,13 +551,13 @@ namespace
 {
 /// Whether the transition that gave `successor` can happen (SuccessorGenerator::applicable, alike in both kinds).
 template<TaskKind Kind, GeneratedSuccessor<Kind> S>
-bool successor_applicable(SuccessorGenerator<Kind>& generator, const MonitorProgram<Kind>& monitors, S& successor)
+bool successor_applicable(SuccessorGenerator<Kind>& generator, S& successor)
 {
     require_closed(successor, "SuccessorGenerator::applicable");
     const auto& repository = successor.repository();
     if constexpr (std::same_as<S, SuccessorBuilder<DeterministicTag, Kind>>)
     {
-        return generator.applicable(StateBuilderView<Kind>(successor.state.get(), &repository), monitors);
+        return generator.applicable(StateBuilderView<Kind>(successor.state.get(), &repository));
     }
     else
     {
@@ -572,7 +565,7 @@ bool successor_applicable(SuccessorGenerator<Kind>& generator, const MonitorProg
         detail::for_each_outcome<typename detail::environment_of<S>::type, Kind>(successor.builder,
                                                                                  [&](auto& outcome)
                                                                                  {
-                                                                                     if (detail::check_over_all(generator, monitors, repository, outcome))
+                                                                                     if (detail::check_over_all(generator, repository, outcome))
                                                                                          any_valid = true;
                                                                                  });
         if (!any_valid)
@@ -584,12 +577,12 @@ bool successor_applicable(SuccessorGenerator<Kind>& generator, const MonitorProg
 }
 
 template<GeneratedSuccessor<GroundTag> S>
-bool SuccessorGenerator<GroundTag>::applicable(S& successor, const MonitorProgram<GroundTag>& monitors)
-{ return detail::successor_applicable<GroundTag>(*this, monitors, successor); }
+bool SuccessorGenerator<GroundTag>::applicable(S& successor)
+{ return detail::successor_applicable<GroundTag>(*this, successor); }
 
 template<GeneratedSuccessor<LiftedTag> S>
-bool SuccessorGenerator<LiftedTag>::applicable(S& successor, const MonitorProgram<LiftedTag>& monitors)
-{ return detail::successor_applicable<LiftedTag>(*this, monitors, successor); }
+bool SuccessorGenerator<LiftedTag>::applicable(S& successor)
+{ return detail::successor_applicable<LiftedTag>(*this, successor); }
 
 template<TaskKind Kind>
 template<GeneratedSuccessor<Kind> S>
@@ -668,13 +661,11 @@ SuccessorBuilder<E, Kind> StateRepository<Kind>::insert(SuccessorBuilder<E, Kind
 template<TaskKind Kind>
 Environment<DeterministicTag, Kind>::Environment(SuccessorGeneratorPtr<Kind> successor_generator,
                                                  StateRepositoryPtr<Kind> state_repository,
-                                                 AxiomEvaluatorPtr<Kind> axiom_evaluator,
-                                                 MonitorProgramPtr<Kind> monitors) :
+                                                 AxiomEvaluatorPtr<Kind> axiom_evaluator) :
     m_successor_generator(std::move(successor_generator)),
     m_state_repository(std::move(state_repository)),
-    m_axiom_evaluator(std::move(axiom_evaluator)),
-    m_monitors(std::move(monitors))
-{ detail::require<DeterministicTag>(m_successor_generator, m_state_repository, m_axiom_evaluator, m_monitors); }
+    m_axiom_evaluator(std::move(axiom_evaluator))
+{ detail::require<DeterministicTag>(m_successor_generator, m_state_repository, m_axiom_evaluator); }
 
 template<TaskKind Kind>
 bool Environment<DeterministicTag, Kind>::enumerate(const NodeBuilderView<Kind>& node,
@@ -682,24 +673,22 @@ bool Environment<DeterministicTag, Kind>::enumerate(const NodeBuilderView<Kind>&
                                                     const SuccessorOptions<Kind>& options)
 {
     check_repository(*m_state_repository, node);
-    return detail::for_each_successor<DeterministicTag>(*m_successor_generator, *m_monitors, node, visit, options);
+    return detail::for_each_successor<DeterministicTag>(*m_successor_generator, node, visit, options);
 }
 
 template<TaskKind Kind>
 template<typename Transition>
 SuccessorBuilder<DeterministicTag, Kind> Environment<DeterministicTag, Kind>::successor(const NodeBuilderView<Kind>& node, const Transition& transition)
-{ return detail::successor<DeterministicTag>(*m_successor_generator, *m_monitors, node, transition, *m_state_repository); }
+{ return detail::successor<DeterministicTag>(*m_successor_generator, node, transition, *m_state_repository); }
 
 template<NatureEnvironment E, TaskKind Kind>
 Environment<E, Kind>::Environment(SuccessorGeneratorPtr<Kind> successor_generator,
                                   StateRepositoryPtr<Kind> state_repository,
-                                  AxiomEvaluatorPtr<Kind> axiom_evaluator,
-                                  MonitorProgramPtr<Kind> monitors) :
+                                  AxiomEvaluatorPtr<Kind> axiom_evaluator) :
     m_successor_generator(std::move(successor_generator)),
     m_state_repository(std::move(state_repository)),
-    m_axiom_evaluator(std::move(axiom_evaluator)),
-    m_monitors(std::move(monitors))
-{ detail::require<E>(m_successor_generator, m_state_repository, m_axiom_evaluator, m_monitors); }
+    m_axiom_evaluator(std::move(axiom_evaluator))
+{ detail::require<E>(m_successor_generator, m_state_repository, m_axiom_evaluator); }
 
 template<NatureEnvironment E, TaskKind Kind>
 SuccessorBuilder<E, Kind> Environment<E, Kind>::initial_successor()
@@ -779,7 +768,7 @@ SuccessorBuilder<E, Kind> Environment<E, Kind>::initial_successor()
 
 template<NatureEnvironment E, TaskKind Kind>
 std::vector<OwnedSuccessorBuilderView<E, Kind>> Environment<E, Kind>::successors(const NodeBuilderView<Kind>& node, bool insert)
-{ return detail::successors<E>(*m_successor_generator, node, *m_state_repository, *m_axiom_evaluator, *m_monitors, insert); }
+{ return detail::successors<E>(*m_successor_generator, node, *m_state_repository, *m_axiom_evaluator, insert); }
 
 template<NatureEnvironment E, TaskKind Kind>
 bool Environment<E, Kind>::enumerate(const NodeBuilderView<Kind>& node,
@@ -787,37 +776,37 @@ bool Environment<E, Kind>::enumerate(const NodeBuilderView<Kind>& node,
                                      const SuccessorOptions<Kind>& options)
 {
     check_repository(*m_state_repository, node);
-    return detail::for_each_successor<E>(*m_successor_generator, *m_monitors, node, visit, options);
+    return detail::for_each_successor<E>(*m_successor_generator, node, visit, options);
 }
 
 template<NatureEnvironment E, TaskKind Kind>
 template<typename Transition>
 SuccessorBuilder<E, Kind> Environment<E, Kind>::successor(const NodeBuilderView<Kind>& node, const Transition& transition)
-{ return detail::successor<E>(*m_successor_generator, *m_monitors, node, transition, *m_state_repository); }
+{ return detail::successor<E>(*m_successor_generator, node, transition, *m_state_repository); }
 
 template void AxiomEvaluator<GroundTag>::extend<SuccessorBuilder<DeterministicTag, GroundTag>>(SuccessorBuilder<DeterministicTag, GroundTag>&);
-template bool SuccessorGenerator<GroundTag>::applicable<SuccessorBuilder<DeterministicTag, GroundTag>>(SuccessorBuilder<DeterministicTag, GroundTag>&, const MonitorProgram<GroundTag>&);
+template bool SuccessorGenerator<GroundTag>::applicable<SuccessorBuilder<DeterministicTag, GroundTag>>(SuccessorBuilder<DeterministicTag, GroundTag>&);
 template void StateRepository<GroundTag>::find<SuccessorBuilder<DeterministicTag, GroundTag>>(SuccessorBuilder<DeterministicTag, GroundTag>&);
 template void AxiomEvaluator<GroundTag>::extend<SuccessorBuilder<NondeterministicTag, GroundTag>>(SuccessorBuilder<NondeterministicTag, GroundTag>&);
-template bool SuccessorGenerator<GroundTag>::applicable<SuccessorBuilder<NondeterministicTag, GroundTag>>(SuccessorBuilder<NondeterministicTag, GroundTag>&, const MonitorProgram<GroundTag>&);
+template bool SuccessorGenerator<GroundTag>::applicable<SuccessorBuilder<NondeterministicTag, GroundTag>>(SuccessorBuilder<NondeterministicTag, GroundTag>&);
 template void StateRepository<GroundTag>::find<SuccessorBuilder<NondeterministicTag, GroundTag>>(SuccessorBuilder<NondeterministicTag, GroundTag>&);
 template void AxiomEvaluator<GroundTag>::extend<SuccessorBuilder<ProbabilisticTag, GroundTag>>(SuccessorBuilder<ProbabilisticTag, GroundTag>&);
-template bool SuccessorGenerator<GroundTag>::applicable<SuccessorBuilder<ProbabilisticTag, GroundTag>>(SuccessorBuilder<ProbabilisticTag, GroundTag>&, const MonitorProgram<GroundTag>&);
+template bool SuccessorGenerator<GroundTag>::applicable<SuccessorBuilder<ProbabilisticTag, GroundTag>>(SuccessorBuilder<ProbabilisticTag, GroundTag>&);
 template void StateRepository<GroundTag>::find<SuccessorBuilder<ProbabilisticTag, GroundTag>>(SuccessorBuilder<ProbabilisticTag, GroundTag>&);
 template void AxiomEvaluator<GroundTag>::extend<SuccessorBuilder<GeneralTag, GroundTag>>(SuccessorBuilder<GeneralTag, GroundTag>&);
-template bool SuccessorGenerator<GroundTag>::applicable<SuccessorBuilder<GeneralTag, GroundTag>>(SuccessorBuilder<GeneralTag, GroundTag>&, const MonitorProgram<GroundTag>&);
+template bool SuccessorGenerator<GroundTag>::applicable<SuccessorBuilder<GeneralTag, GroundTag>>(SuccessorBuilder<GeneralTag, GroundTag>&);
 template void StateRepository<GroundTag>::find<SuccessorBuilder<GeneralTag, GroundTag>>(SuccessorBuilder<GeneralTag, GroundTag>&);
 template void AxiomEvaluator<LiftedTag>::extend<SuccessorBuilder<DeterministicTag, LiftedTag>>(SuccessorBuilder<DeterministicTag, LiftedTag>&);
-template bool SuccessorGenerator<LiftedTag>::applicable<SuccessorBuilder<DeterministicTag, LiftedTag>>(SuccessorBuilder<DeterministicTag, LiftedTag>&, const MonitorProgram<LiftedTag>&);
+template bool SuccessorGenerator<LiftedTag>::applicable<SuccessorBuilder<DeterministicTag, LiftedTag>>(SuccessorBuilder<DeterministicTag, LiftedTag>&);
 template void StateRepository<LiftedTag>::find<SuccessorBuilder<DeterministicTag, LiftedTag>>(SuccessorBuilder<DeterministicTag, LiftedTag>&);
 template void AxiomEvaluator<LiftedTag>::extend<SuccessorBuilder<NondeterministicTag, LiftedTag>>(SuccessorBuilder<NondeterministicTag, LiftedTag>&);
-template bool SuccessorGenerator<LiftedTag>::applicable<SuccessorBuilder<NondeterministicTag, LiftedTag>>(SuccessorBuilder<NondeterministicTag, LiftedTag>&, const MonitorProgram<LiftedTag>&);
+template bool SuccessorGenerator<LiftedTag>::applicable<SuccessorBuilder<NondeterministicTag, LiftedTag>>(SuccessorBuilder<NondeterministicTag, LiftedTag>&);
 template void StateRepository<LiftedTag>::find<SuccessorBuilder<NondeterministicTag, LiftedTag>>(SuccessorBuilder<NondeterministicTag, LiftedTag>&);
 template void AxiomEvaluator<LiftedTag>::extend<SuccessorBuilder<ProbabilisticTag, LiftedTag>>(SuccessorBuilder<ProbabilisticTag, LiftedTag>&);
-template bool SuccessorGenerator<LiftedTag>::applicable<SuccessorBuilder<ProbabilisticTag, LiftedTag>>(SuccessorBuilder<ProbabilisticTag, LiftedTag>&, const MonitorProgram<LiftedTag>&);
+template bool SuccessorGenerator<LiftedTag>::applicable<SuccessorBuilder<ProbabilisticTag, LiftedTag>>(SuccessorBuilder<ProbabilisticTag, LiftedTag>&);
 template void StateRepository<LiftedTag>::find<SuccessorBuilder<ProbabilisticTag, LiftedTag>>(SuccessorBuilder<ProbabilisticTag, LiftedTag>&);
 template void AxiomEvaluator<LiftedTag>::extend<SuccessorBuilder<GeneralTag, LiftedTag>>(SuccessorBuilder<GeneralTag, LiftedTag>&);
-template bool SuccessorGenerator<LiftedTag>::applicable<SuccessorBuilder<GeneralTag, LiftedTag>>(SuccessorBuilder<GeneralTag, LiftedTag>&, const MonitorProgram<LiftedTag>&);
+template bool SuccessorGenerator<LiftedTag>::applicable<SuccessorBuilder<GeneralTag, LiftedTag>>(SuccessorBuilder<GeneralTag, LiftedTag>&);
 template void StateRepository<LiftedTag>::find<SuccessorBuilder<GeneralTag, LiftedTag>>(SuccessorBuilder<GeneralTag, LiftedTag>&);
 
 template SuccessorBuilder<NondeterministicTag, GroundTag>

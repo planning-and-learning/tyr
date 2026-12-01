@@ -8,5 +8,5 @@
 
 #include <boost/preprocessor/repetition/repeat_from_to.hpp>
 
-static_assert(boost::mp11::mp_size<tyr::python::FormalismKinds>::value == 156, "conversions_*.cpp: the kinds' count");
-BOOST_PP_REPEAT_FROM_TO(0, 78, URD_PYTHON_CONVERSIONS_AT, (, tyr::formalism::Repository, tyr::python::FormalismKinds))
+static_assert(boost::mp11::mp_size<tyr::python::FormalismKinds>::value == 101, "conversions_*.cpp: the kinds' count");
+BOOST_PP_REPEAT_FROM_TO(0, 50, URD_PYTHON_CONVERSIONS_AT, (, tyr::formalism::Repository, tyr::python::FormalismKinds))

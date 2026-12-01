@@ -126,7 +126,6 @@ private:
     void prepare(loki::formalism::DomainView domain);
     void prepare(loki::formalism::InitialFunctionValueView function_value);
     void prepare(loki::formalism::MetricView metric);
-    void prepare(loki::formalism::ConstraintView constraint);
     void prepare(loki::formalism::TaskView problem);
 
     /**
@@ -347,7 +346,7 @@ private:
     FunctionExpression<GroundTag> translate_grounded(loki::formalism::FunctionExpressionView element, Builder& builder, Repository& context);
 
     /**
-     * Metric translation: a metric's expression (ground), the only one that reads the accumulators and is-violated.
+     * Metric translation: a metric's expression (ground), the only one that reads the accumulators.
      */
 
     MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::NumberTag>> element, Builder& builder, Repository& context);
@@ -378,42 +377,6 @@ private:
 
     urd::index<Metric> translate_grounded(loki::formalism::MetricView element, Builder& builder, Repository& context);
 
-    /**
-     * PDDL 3: formulas over the state trajectory and preferences. Each goal description in them (a conjunction of literals
-     * and numeric constraints: loki lifts its disjunctions and existentials out) is a state formula over the variables in
-     * scope: its conjunctive condition, as an action's precondition is.
-     */
-
-    /// The preferences of the task being translated, each name once (a name is the preference: is-violated reads it).
-    std::vector<urd::index<Preference>> m_preferences;
-    std::vector<std::string> m_preference_names;
-
-    /// A goal description's state formula: its conjunctive condition over the variables in scope, read outside any durative
-    /// action's time point.
-    urd::index<ConjunctiveCondition<LiftedTag>> state_condition(loki::formalism::ConditionView condition, Builder& builder, Repository& context);
-
-    /// A goal description's negation as state formulas: the disjunction of the state formulas of its conjuncts, each
-    /// negated (one where it has one conjunct).
-    Constraint<LiftedTag> negated_state(loki::formalism::ConditionView condition, Builder& builder, Repository& context);
-
-    /// A preference of `name`, interned, recorded among the task's (m_preferences).
-    urd::index<Preference> translate_preference(std::string_view name, Builder& builder, Repository& context);
-
-    /// A formula over the state trajectory. `rest` says which value of its state formulas keeps a formula as it is
-    /// (holding, under always): they are then the negations of their negations' state formulas (negated_state), so that
-    /// these hold rarely.
-    Constraint<LiftedTag> translate_constraint(loki::formalism::ConstraintView element, bool rest, Builder& builder, Repository& context);
-
-    /// Appends each node of a constraint to `out`, a top-level conjunction split into its conjuncts.
-    void translate_constraints(loki::formalism::ConstraintView element, Builder& builder, Repository& context, std::vector<Constraint<LiftedTag>>& out);
-
-    /// Appends the preferences of a condition (a precondition's, at the time being translated: m_time; or the goal's,
-    /// `at_end`: each (preference name (at end condition))) to `out`, each a PreferenceConstraint<LiftedTag>, under a
-    /// forall QuantifiedConstraint for a universal one.
-    void translate_preferences(loki::formalism::ConditionView element, bool at_end, Builder& builder, Repository& context, std::vector<Constraint<LiftedTag>>& out);
-
-    /// The task's preferences: those of its domain (its constraints' and its actions'), then its own.
-    void collect_preferences(ConstraintView<LiftedTag> constraint);
 
     /// The outcomes of a task's probabilistic initial effects (PPDDL), each effect's (`choice`) in turn, an outcome that sets
     /// nothing for the mass its outcomes leave; their values computed in the task's initial state.

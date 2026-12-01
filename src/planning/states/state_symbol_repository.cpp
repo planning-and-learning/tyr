@@ -14,7 +14,7 @@
 namespace tyr::planning
 {
 
-/// Its stores: its timelines and monitors.
+/// Its stores: its timelines.
 struct StateSymbolRepository::Impl
 {
     Symbols symbols;
@@ -44,14 +44,10 @@ void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<T
             number->value = canonical(number->value);
 }
 
-void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<Monitors<LiftedTag>>& /*record*/) {}
-
-void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<Monitors<GroundTag>>& /*record*/) {}
-
 auto StateSymbolRepository::own_parts() const -> OwnParts<false> { return { { *this, m_impl->symbols } }; }
 
 auto StateSymbolRepository::own_parts() -> OwnParts<true> { return { { *this, m_impl->symbols } }; }
 
 }
 
-YGG_FORMALISM_PART(, tyr::planning::StateSymbolRepository, 0, 3)
+YGG_FORMALISM_PART(, tyr::planning::StateSymbolRepository, 0, 1)

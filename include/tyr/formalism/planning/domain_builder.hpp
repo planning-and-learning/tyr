@@ -50,7 +50,6 @@ struct builder<::tyr::formalism::Domain, C>
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>>, C> probabilistic_durative_actions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>>>, C> general_durative_actions;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, C> axioms;
-    urd::built_t<urd::flat_vector<::tyr::formalism::Constraint<::tyr::LiftedTag>>, C> constraints;
 
     static constexpr auto fields() noexcept
     {
@@ -73,8 +72,7 @@ struct builder<::tyr::formalism::Domain, C>
                            urd::field<"nondeterministic_durative_actions", &builder::nondeterministic_durative_actions>,
                            urd::field<"probabilistic_durative_actions", &builder::probabilistic_durative_actions>,
                            urd::field<"general_durative_actions", &builder::general_durative_actions>,
-                           urd::field<"axioms", &builder::axioms>,
-                           urd::field<"constraints", &builder::constraints>> {};
+                           urd::field<"axioms", &builder::axioms>> {};
     }
 };
 

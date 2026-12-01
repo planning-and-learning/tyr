@@ -60,14 +60,14 @@ replay(Environment<DeterministicTag, Kind>& environment, const urd::data<Node<Ki
             throw std::invalid_argument("replay_plan: a step of the plan cannot happen in the state it is applied in.");
         states.find(successor);
         axioms.extend(successor);
-        if (!generator.applicable(successor, *environment.monitors()))
+        if (!generator.applicable(successor))
             throw std::invalid_argument("replay_plan: a step of the plan violates an open durative action's over-all condition.");
         urd::builder_of(plan.labeled_succ_nodes.emplace_back(), states.builders()) = states.insert(successor);
     }
     // The plan reaches the goal, as a search checks it (ConjunctiveGoalStrategy).
     const auto& start = urd::built(urd::built(plan.start_node).state);
     const auto& last = urd::built(urd::built(plan.labeled_succ_nodes.empty() ? plan.start_node : urd::built(plan.labeled_succ_nodes.back()).node).state);
-    auto goal = ConjunctiveGoalStrategy<Kind>(states.task(), environment.monitors());
+    auto goal = ConjunctiveGoalStrategy<Kind>(states.task());
     if (!goal.is_dynamic_goal_satisfied(StateBuilderView<Kind>(&start, &states), StateBuilderView<Kind>(&last, &states)))
         throw std::invalid_argument("replay_plan: the plan does not reach the goal.");
     schedule_plan(environment, plan);
@@ -153,7 +153,7 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
                 throw std::invalid_argument("schedule_plan: a step of the plan cannot happen in the state it starts from.");
             states.find(successor);
             axioms.extend(successor);
-            if (!generator.applicable(successor, *environment.monitors()))
+            if (!generator.applicable(successor))
                 throw std::invalid_argument("schedule_plan: a step of the plan violates an open durative action's over-all condition.");
         }
     }
@@ -176,11 +176,9 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     const auto accumulators = goal.accumulators();
     auto expressions = states.buffers().template draw<SymbolicScope>();
     expressions->begin(parts);
-    const auto goal_context = StateContext<Kind>(*states.task(), last, accumulators);
-    const auto metric = goal.metric_fixed() ?
-                            expressions->number(goal.metric()) :
-                            symbolic_metric(goal_context, *expressions, metric_violations(goal_context, *environment.monitors()));
-    const auto total = symbolic_total_cost(goal_context, *expressions);
+    const auto metric =
+        goal.metric_fixed() ? expressions->number(goal.metric()) : symbolic_metric(StateContext<Kind>(*states.task(), last, accumulators), *expressions);
+    const auto total = symbolic_total_cost(StateContext<Kind>(*states.task(), last, accumulators), *expressions);
     auto with_expressions = urd::clone(parts);
     expressions->write_into(with_expressions);
     // A node of the expressions as a node of the recording: a number as its own, an expression imported.

@@ -39,11 +39,6 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Object, tf::Rep
                                                                                                   fmt::format_context& context) const
 { return fmt::format_to(context.out(), "{}", value.name()); }
 
-fmt::format_context::iterator
-fmt::formatter<urd::index_view<tf::Preference, tf::Repository>>::format(const urd::index_view<tf::Preference, tf::Repository>& value,
-                                                                        fmt::format_context& context) const
-{ return fmt::format_to(context.out(), "(is-violated {})", value.name()); }
-
 fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Variable, tf::Repository>>::format(const urd::index_view<tf::Variable, tf::Repository>& value,
                                                                                                     fmt::format_context& context) const
 { return fmt::format_to(context.out(), "{}", value.name()); }

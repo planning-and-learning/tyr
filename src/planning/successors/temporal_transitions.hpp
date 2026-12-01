@@ -25,7 +25,6 @@
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
-#include "tyr/planning/monitors/monitor_program.hpp"
 #include "tyr/planning/successors/symbolic_cases.hpp"
 #include "tyr/planning/successors/symbolic_scope.hpp"
 #include "tyr/planning/successors/schedule_recorder.hpp"
@@ -48,32 +47,6 @@
 
 namespace tyr::planning
 {
-
-/// The monitor program a generator's call steps (its caller's, passed as an axiom evaluator is to an environment's
-/// steps): set for the call's duration, restored after.
-template<TaskKind Kind>
-class MonitorsInUse
-{
-public:
-    MonitorsInUse(const MonitorProgram<Kind>*& in_use, const MonitorProgram<Kind>& monitors) : m_in_use(in_use), m_previous(std::exchange(in_use, &monitors)) {}
-
-    MonitorsInUse(const MonitorsInUse&) = delete;
-    MonitorsInUse& operator=(const MonitorsInUse&) = delete;
-    MonitorsInUse(MonitorsInUse&&) = delete;
-    MonitorsInUse& operator=(MonitorsInUse&&) = delete;
-
-    ~MonitorsInUse() { m_in_use = m_previous; }
-
-private:
-    const MonitorProgram<Kind>*& m_in_use;
-    const MonitorProgram<Kind>* m_previous;
-};
-
-/// Whether a task has formulas over the state trajectory: its transitions keep their happenings ordered (the monitors
-/// read the states in time order).
-template<TaskKind Kind>
-bool has_constraints(const Task<Kind>& task)
-{ return !task.task().domain().constraints().empty() || !task.task().constraints().empty(); }
 
 /// The fluent function terms a ground function expression reads.
 template<typename Out>
@@ -216,13 +189,11 @@ public:
         const auto now = network.add_timepoint();
         if (!parts.frontier.order(network, happening, now))
             return false;  // after what it interferes with
-        if (m_ordered && !parts.frontier.follow(network, now, m_simultaneous))
-            return false;  // the states follow in time (PDDL 3)
         if (!bound(parts, kind, now))
             return false;  // an end's duration, a timed literal's time
         record(parts, happening, kind, now);
         if (!monitor(parts))
-            return false;  // over-all conditions, formulas over the state trajectory
+            return false;  // over-all conditions
         if (!parts.fold_constraints())
             return false;  // the duration constraints the network can hold
         parts.fold_fixed_durations();  // the durations fixed since: numbers
@@ -236,14 +207,6 @@ public:
 
     /// Records each happening it adds into `recorder` (none: nothing recorded), a plan's replay to schedule it.
     void set_recorder(ScheduleRecorder* recorder) noexcept { m_recorder = recorder; }
-
-    /// Whether the states follow in time (a task with formulas over the state trajectory): each happening at the latest
-    /// one or after it, the latest kept on the frontier (Frontier::latest).
-    void set_ordered(bool ordered) noexcept { m_ordered = ordered; }
-
-    /// Whether the next happening it adds is at the time of the latest one (else after it), where the states follow in
-    /// time.
-    void set_simultaneous(bool simultaneous) noexcept { m_simultaneous = simultaneous; }
 
 private:
     /// The bounds `kind` puts on the new timepoint `now`: an end's duration (its open action's bounds, tightened by its
@@ -270,8 +233,6 @@ private:
         if (kind.kind == TransitionKind::END)
             parts.frontier.release(parts.open[kind.open].start);
         parts.frontier.record(happening, now);
-        if (m_ordered)
-            parts.frontier.latest = now;
         if (kind.kind == TransitionKind::START)
         {
             parts.frontier.protect(happening, now);
@@ -313,90 +274,7 @@ private:
 
     ProjectionBuffers m_buffers;
     ScheduleRecorder* m_recorder = nullptr;
-    bool m_ordered = false;
-    bool m_simultaneous = false;
 };
-
-/// Steps the monitors of a successor being written (`state`: the parent's storages, the transition's effects applied,
-/// before its happening joins the temporal network) through the parent's state (`parent`, closed under the axioms), and
-/// counts the violations of the precondition preferences of the action the transition of kind `kind` applies, starts or
-/// ends: `binding(objects) -> std::optional<action>` names it (an action of the task's kind: a lifted one with its
-/// binding's objects written into `objects`, a ground one with its preferences ground and none written; asked only where
-/// the task has precondition preferences). In a temporal task (`stepper`), the happening is after the parent's or
-/// at its time (the case's side; then the parent is no state of the trajectory: PDDL 3 reads one state per time, and the
-/// monitors stay as they are). False where the successor is a dead end: a hard formula over the state trajectory can no
-/// longer hold, or the transition's case cannot meet what the formulas require of the time. A task without formulas and
-/// preferences steps nothing.
-template<TaskKind Kind, typename Builder, typename Binding>
-bool monitor_successor(const StateContext<Kind>& parent,
-                       TransitionKind kind,
-                       Builder& state,
-                       const Binding& binding,
-                       const MonitorProgram<Kind>& program,
-                       SymbolicCases& cases,
-                       SuccessorBuffers& buffers,
-                       TemporalStepper* stepper)
-{
-    if (program.empty())
-        return true;
-    if (program.has_monitors())
-    {
-        auto simultaneous = false;
-        if (stepper != nullptr)
-        {
-            constexpr auto none = Timepoint(std::numeric_limits<Timepoint::value_type>::max());
-            simultaneous = cases.decide(none, none, 0, false);
-            stepper->set_simultaneous(simultaneous);
-        }
-        if (!simultaneous
-            && !step_monitors(parent,
-                              state.monitors,
-                              program,
-                              MonitorTime { stepper != nullptr ? &state.timeline : nullptr, &cases }))
-            return false;
-    }
-    if (kind == TransitionKind::TIMED_LITERAL)
-        return true;
-    auto objects = buffers.draw<urd::flat_vector<urd::index<formalism::Object>>>();
-    const auto action = binding(*objects);
-    const auto bound = std::span<const urd::index<formalism::Object>>(objects->begin(), objects->end());
-    if (!action.has_value())
-        return true;
-    // Its precondition preferences where it applies or starts; a durative action's at its end where it ends.
-    count_preference_violations(parent, *action, kind == TransitionKind::END, bound, state.monitors, program);
-    return true;
-}
-
-/// The action or durative action a label's interned binding names, its objects (its parameters') written into `objects`.
-template<TaskKind Kind>
-std::optional<formalism::ActionVariantView<LiftedTag>>
-label_action(const Task<Kind>& task, const urd::data<Transition>& label, urd::flat_vector<urd::index<formalism::Object>>& objects)
-{
-    if (!label.binding.has_value())
-        return std::nullopt;
-    const auto row = urd::resolve(label.binding.value(), *task.repository());
-    const auto action = row.relation();
-    const auto values = row.template get<urd::index<formalism::Object>>();
-    for (std::size_t i = 0; i < action.arity() && i < std::ranges::size(values); ++i)
-        objects.push_back(values[i]);
-    return action;
-}
-
-/// The action or durative action of a binding (an action row's, or a lifted binding applied borrowed: its objects), its
-/// objects (its parameters') written into `objects`.
-template<std::ranges::sized_range Objects>
-std::optional<formalism::ActionVariantView<LiftedTag>>
-borrowed_action(formalism::ActionVariantView<LiftedTag> action, const Objects& binding, urd::flat_vector<urd::index<formalism::Object>>& objects)
-{
-    auto position = std::size_t { 0 };
-    for (const auto object : binding)
-    {
-        if (position++ == action.arity())
-            break;
-        objects.push_back(urd::index<formalism::Object>(object));
-    }
-    return action;
-}
 
 /// The successor of the next timed initial literals (those of the earliest time not yet reached; none if all happened):
 /// one happening at their fixed time, its writes their FDR variables; failed where it does not fit the temporal network
@@ -450,20 +328,11 @@ void timed_literal_transition(Evaluator& evaluator, const NodeBuilderView<Kind>&
                     happening.clear();
                     apply_timed_literals(timed_literals, begin, end, state, state_context, fdr, happening);
                     compute_state_delta(state_context, StateContext<Kind> { node.context(), state }, evaluator.successor_delta);
-                    evaluator.scheduled = monitor_successor(
-                                              state_context,
-                                              TransitionKind::TIMED_LITERAL,
-                                              state,
-                                              [](urd::flat_vector<urd::index<formalism::Object>>&) { return std::optional<formalism::ActionVariantView<Kind>>(); },
-                                              *evaluator.monitors,
-                                              evaluator.cases,
-                                              evaluator.buffers,
-                                              &evaluator.stepper)
-                                          && evaluator.stepper.add(state.timeline,
-                                                                   happening,
-                                                                   temporal,
-                                                                   accumulators,
-                                                                   [&](TimelineBuilder& parts) { return monitor(state, parts); });
+                    evaluator.scheduled = evaluator.stepper.add(state.timeline,
+                                                                happening,
+                                                                temporal,
+                                                                accumulators,
+                                                                [&](TimelineBuilder& parts) { return monitor(state, parts); });
                     return accumulators;
                 },
                 outcome,

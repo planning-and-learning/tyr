@@ -46,16 +46,9 @@ Requirements
        and one with ``>``).
    * - ``:timed-initial-literals``
      - Supported: a predicate that only timed initial literals change is fluent.
-   * - ``:constraints``, ``:trajectory-formulas``
-     - Supported: domain and task constraints and a goal's modal parts (PDDL 3.0: ``at end``, ``always``, ``sometime``,
-       ``within``, ``at-most-once``, ``sometime-after``, ``sometime-before``, ``always-within``, ``hold-during``,
-       ``hold-after``), nested in any way with the future and past operators of ``:trajectory-formulas`` (``next``,
-       ``weak-next``, ``until``, ``release``, ``yesterday``, ``weak-yesterday``, ``since``, ``triggers``, ``once``,
-       ``historically``, each with an interval), ``and``, ``or``, ``not``, ``forall`` and ``exists``.
-   * - ``:preferences``
-     - Supported: precondition preferences (of an action, at a durative action's start, over all and at its end), goal
-       preferences and constraint preferences, named and anonymous, universal ones per binding; ``is-violated`` in the
-       metric.
+   * - ``:constraints``, ``:trajectory-formulas``, ``:preferences``
+     - Not supported (PDDL 3): a task with constraints, a goal's modal parts, preferences or ``is-violated`` is rejected
+       (``ValueError``).
    * - ``:rewards``, ``:mdp``
      - Supported: the ``(reward)`` fluent is an ordinary numeric fluent, an outcome's reward its change; the goal reward
        is the task's (``goal_reward``); probabilistic initial states are the initial distribution
@@ -112,7 +105,7 @@ a cost to minimize (``cost()``: the metric, negated under ``maximize``).
 An action cost may depend on a duration not fixed yet: the part of ``total-cost`` it adds is an expression its state
 holds (``Timeline.pending_total_cost``; a number in the accumulator once the durations it reads are fixed). A node
 exposes its total-cost and its metric as expressions over its state's durations (``total_cost_expression()``,
-``metric_expression(monitors)``; ``metric_fixed()`` whether the metric is a number). A plan's metric and total-cost are then
+``metric_expression()``; ``metric_fixed()`` whether the metric is a number). A plan's metric and total-cost are then
 their values at its schedule, which minimizes the metric (direction-normalized) where Z3's Optimize decides that exactly
 (linear constraints and metric, an optimum attained: ``Plan.schedule_optimal()``); otherwise the schedule is one meeting
 the plan, not proven optimal.
@@ -120,48 +113,6 @@ the plan, not proven optimal.
 The search algorithms minimize one number per state: they reject a ``maximize`` task, a metric that combines an
 accumulator with more (``ValueError``), and a node whose metric depends on durations not fixed yet when they reach it
 (``ValueError``; ``Node.metric_fixed``).
-
-Formulas over the state trajectory
-----------------------------------
-
-A task's formulas over the state trajectory (its domain's and its own constraints, its goal's modal parts, and each goal
-preference as ``(preference name (at end condition))``) are kept as they are (``Task.constraints()``,
-``Domain.constraints()``: a record per operator, by its shape: ``StateConstraint``, ``MultiConstraintAnd``,
-``QuantifiedConstraintForall``, ``UnaryConstraintAlways``, ``BinaryConstraintSometimeAfter``,
-``BoundedConstraintWithin``, ``BoundedBinaryConstraintAlwaysWithin``, ``IntervalConstraintHoldDuring``,
-``IntervalBinaryConstraintUntil``, ``PreferenceConstraint`` and the others of these shapes; each goal description a
-derived atom, its axioms the task's). They are monitored state by state, one monitor per top-level conjunct, without
-automata built up front and without a product of them: a monitor's state is its formula progressed through the states so
-far (with simplification), itself a constraint record inserted into the task's repository when a state first reaches it
-(``Task.monitor_formula``): each operator progresses by its own rule, and its record's ``anchor`` marks an instance of
-it (a window anchored at a timepoint, a past operator's memory entry beside the operator). A monitor with quantifiers in front of its formula is never grounded: a binding is tracked
-only once its formula left the one every other binding has (sparse), the bindings a state touches are those a derived
-atom of the formula holds of, and whether the formula holds counts the others from the number of objects. Quantifiers
-inside a formula's temporal operators are expanded as progression reaches them.
-
-A state's monitors are part of its identity (``monitors()``: ``Monitors``, empty in every state of a
-task without constraints and precondition preferences). A successor's monitors are its parent's stepped through the
-parent's state. A node is a goal node where the goal holds and every hard formula holds if the plan ends there; a
-successor whose hard formula can no longer hold is a dead end: it is not generated (where nature acts: its outcome
-fails; ``SuccessorGenerator.applicable``). Time is the number of states in a task without durative actions (a window
-counts states) and the temporal network's in a temporal one. There the trajectory has one state per time, as in PDDL 3
-(Gerevini & Long 2005: the state after all happenings at a time): a transition's happening is either at its parent's
-time (the parent is then no state of the trajectory, its monitors stay as they are) or strictly after it, and both are
-cases of the transition. A condition a window puts on the time of a state is decided by the network, or else splits the
-transition into its cases (its label's ``branch``), each constraining the network; a transition decides a condition
-once, whichever of its outcomes reads it. A window under a future operator is anchored at the timepoint it opens at (an
-``ANCHOR`` role of the temporal part). A goal's check and a preference's count try every case of the conditions the
-network leaves open on a copy of it: a goal where every hard formula holds in some schedule, the count of the schedule
-with the fewest violations. A state of a temporal task is not checked for a dead end beyond its transition (a happening
-at its time may still follow).
-
-Preferences count their violations (``Node.preference_violations(monitors)``, by preference: ``Task.preferences()``):
-a precondition preference each application that violates it (each binding of a universal one), a goal or constraint
-preference where it does not hold if the plan ends at the node. ``is-violated`` in the metric reads them: a node's metric
-that reads it is not fixed (``metric_fixed()``), its value ``metric_expression(monitors)``. The monitor program
-(``MonitorProgram``, made from the task as an axiom evaluator is) steps the formulas over the state trajectory: an
-environment and a goal strategy take it, and the readers above. The search algorithms reject a metric that reads
-``is-violated`` (``ValueError``): it is no path cost.
 
 Environments
 ------------
@@ -199,7 +150,7 @@ heuristics (``add``, ``max``, ``FF``) and ``LM-cut`` reject one, as their relaxa
 action or timed initial literal.
 
 Nodes carry what solvers read: their state (its fluent facts, derived atoms, numeric values, temporal part with its
-durations, and monitors), their metric with its direction and cost, their accumulators, and, where they depend on
+durations), their metric with its direction and cost, their accumulators, and, where they depend on
 durations not fixed yet, their metric and total-cost as expressions; an outcome where nature acts carries its
 probability and its reward (the change of ``(reward)``, PPDDL). A task whose initial state is uncertain (PPDDL's
 probabilistic initial effects) has an initial distribution in the environments where nature acts

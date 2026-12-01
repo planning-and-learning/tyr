@@ -37,8 +37,6 @@ void bind_planning_formalism(nb::module_& m)
     bind_numeric_effect(m, repository);
     bind_conjunctive_effect(m, repository);
     bind_choice_effect(m, repository);
-    bind_constraint(m, repository);
-    bind_ground_constraint(m, repository);
     bind_conditional_effect(m, repository);
     bind_action(m, repository);
     bind_axiom(m, repository);

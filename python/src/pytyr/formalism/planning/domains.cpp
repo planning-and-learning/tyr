@@ -64,8 +64,7 @@ void bind_action_domain_view(nb::module_& m, const char* name)
     auto cls = nb::class_<T>(m, name)
                    .def_ro("element", &T::element)
                    .def_prop_ro("precondition_domain", [](const T& self) -> const auto& { return self.payload.precondition_domain; })
-                   .def_prop_ro("effect_domains", [](const T& self) -> const auto& { return self.payload.effect_domains; })
-                   .def_prop_ro("preference_domains", [](const T& self) -> const auto& { return self.payload.preference_domains; });
+                   .def_prop_ro("effect_domains", [](const T& self) -> const auto& { return self.payload.effect_domains; });
     ygg::add_print(cls);
 }
 
@@ -80,8 +79,7 @@ void bind_task_variable_domains_view(nb::module_& m, const char* name)
                    .def_ro("static_function_domains", &T::static_function_domains)
                    .def_ro("fluent_function_domains", &T::fluent_function_domains)
                    .def_ro("action_domains", &T::action_domains)
-                   .def_ro("axiom_domains", &T::axiom_domains)
-                   .def_ro("constraint_domains", &T::constraint_domains);
+                   .def_ro("axiom_domains", &T::axiom_domains);
     ygg::add_print(cls);
 }
 

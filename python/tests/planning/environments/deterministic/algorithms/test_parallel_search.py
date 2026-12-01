@@ -89,7 +89,7 @@ def _check_parallel_search_ground(task: planning.ground.Task) -> None:
         def on_solved(self, plan: planning.ground.deterministic.PlanBuilderView) -> None:
             self.solved = True
 
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_ground(task, concurrent=True)
+    state_repository, axiom_evaluator, successor_generator = make_components_ground(task, concurrent=True)
     event_handler = EventHandler()
     options = planning.ground.deterministic.gbfs_lazy.Options()
     options.event_handler = event_handler
@@ -97,7 +97,7 @@ def _check_parallel_search_ground(task: planning.ground.Task) -> None:
     options.collect_destination_lock_statistics = True
 
     result = planning.ground.deterministic.gbfs_lazy.find_solution(
-        planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors),
+        planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
         planning.ground.BlindHeuristic(),
         options,
     )
@@ -116,7 +116,7 @@ def _check_parallel_search_ground(task: planning.ground.Task) -> None:
     brfs_options = planning.ground.deterministic.brfs.Options()
     brfs_options.num_search_workers = 2
     brfs_result = planning.ground.deterministic.brfs.find_solution(
-        planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors),
+        planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
         brfs_options,
     )
     assert brfs_result.status == planning.SearchStatus.SOLVED
@@ -129,7 +129,7 @@ def _check_parallel_search_ground(task: planning.ground.Task) -> None:
     for mode in (planning.ParallelSearchMode.SYNCHRONOUS, planning.ParallelSearchMode.ASYNCHRONOUS):
         astar_options.parallel_search_mode = mode
         astar_result = planning.ground.deterministic.astar_eager.find_solution(
-            planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors),
+            planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
             planning.ground.BlindHeuristic(),
             astar_options,
         )
@@ -162,7 +162,7 @@ def _check_parallel_search_lifted(task: planning.lifted.Task) -> None:
         def on_solved(self, plan: planning.lifted.deterministic.PlanBuilderView) -> None:
             self.solved = True
 
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_lifted(task, concurrent=True)
+    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task, concurrent=True)
     event_handler = EventHandler()
     options = planning.lifted.deterministic.gbfs_lazy.Options()
     options.event_handler = event_handler
@@ -170,7 +170,7 @@ def _check_parallel_search_lifted(task: planning.lifted.Task) -> None:
     options.collect_destination_lock_statistics = True
 
     result = planning.lifted.deterministic.gbfs_lazy.find_solution(
-        planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors),
+        planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
         planning.lifted.BlindHeuristic(),
         options,
     )
@@ -189,7 +189,7 @@ def _check_parallel_search_lifted(task: planning.lifted.Task) -> None:
     brfs_options = planning.lifted.deterministic.brfs.Options()
     brfs_options.num_search_workers = 2
     brfs_result = planning.lifted.deterministic.brfs.find_solution(
-        planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors),
+        planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
         brfs_options,
     )
     assert brfs_result.status == planning.SearchStatus.SOLVED
@@ -202,7 +202,7 @@ def _check_parallel_search_lifted(task: planning.lifted.Task) -> None:
     for mode in (planning.ParallelSearchMode.SYNCHRONOUS, planning.ParallelSearchMode.ASYNCHRONOUS):
         astar_options.parallel_search_mode = mode
         astar_result = planning.lifted.deterministic.astar_eager.find_solution(
-            planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors),
+            planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
             planning.lifted.BlindHeuristic(),
             astar_options,
         )
@@ -226,13 +226,13 @@ def _check_null_python_heuristic_workers_ground(task: planning.ground.Task) -> N
         def make_worker(self, _execution_context: ExecutionContext) -> None:
             return None
 
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_ground(task)
+    state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
     options = planning.ground.deterministic.astar_eager.Options()
     options.num_search_workers = 2
 
     with pytest.raises(ValueError, match="heuristic does not support worker construction"):
         planning.ground.deterministic.astar_eager.find_solution(
-            planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors),
+            planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
             NullWorkerHeuristic(),
             options,
         )
@@ -254,20 +254,20 @@ def _check_null_python_heuristic_workers_lifted(task: planning.lifted.Task) -> N
         def make_worker(self, _execution_context: ExecutionContext) -> None:
             return None
 
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_lifted(task)
+    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
     options = planning.lifted.deterministic.astar_eager.Options()
     options.num_search_workers = 2
 
     with pytest.raises(ValueError, match="heuristic does not support worker construction"):
         planning.lifted.deterministic.astar_eager.find_solution(
-            planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors),
+            planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
             NullWorkerHeuristic(),
             options,
         )
 
 
 def _check_python_goal_and_pruning_workers_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_ground(task, concurrent=True)
+    state_repository, axiom_evaluator, successor_generator = make_components_ground(task, concurrent=True)
     initial_state = state_repository.initial_state(axiom_evaluator)
     fluent_variables = [fact.variable() for fact in initial_state.fluent_facts()]
     factory_indices: dict[str, list[tuple[type[object], int]]] = {"goal": [], "pruning": []}
@@ -339,7 +339,7 @@ def _check_python_goal_and_pruning_workers_ground(task: planning.ground.Task) ->
     options.pruning_strategy = PythonPruningStrategy()
 
     result = planning.ground.deterministic.brfs.find_solution(
-        planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors), options
+        planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator), options
     )
 
     assert result.status == planning.SearchStatus.EXHAUSTED
@@ -355,7 +355,7 @@ def _check_python_goal_and_pruning_workers_ground(task: planning.ground.Task) ->
 
 
 def _check_python_goal_and_pruning_workers_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_lifted(task, concurrent=True)
+    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task, concurrent=True)
     initial_state = state_repository.initial_state(axiom_evaluator)
     fluent_variables = [fact.variable() for fact in initial_state.fluent_facts()]
     factory_indices: dict[str, list[tuple[type[object], int]]] = {"goal": [], "pruning": []}
@@ -427,7 +427,7 @@ def _check_python_goal_and_pruning_workers_lifted(task: planning.lifted.Task) ->
     options.pruning_strategy = PythonPruningStrategy()
 
     result = planning.lifted.deterministic.brfs.find_solution(
-        planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors), options
+        planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator), options
     )
 
     assert result.status == planning.SearchStatus.EXHAUSTED
@@ -463,7 +463,7 @@ def _check_missing_or_null_python_strategy_workers_ground(task: planning.ground.
         def make_worker(self, _worker_index: planning.WorkerIndex) -> None:
             return None
 
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_ground(task)
+    state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
     cases = (
         ("goal_strategy", MissingWorkerGoalStrategy(), "goal strategy does not support worker construction"),
         (
@@ -479,7 +479,7 @@ def _check_missing_or_null_python_strategy_workers_ground(task: planning.ground.
         setattr(options, field, strategy)
         with pytest.raises(ValueError, match=error):
             planning.ground.deterministic.brfs.find_solution(
-                planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors),
+                planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
                 options,
             )
 
@@ -505,7 +505,7 @@ def _check_missing_or_null_python_strategy_workers_lifted(task: planning.lifted.
         def make_worker(self, _worker_index: planning.WorkerIndex) -> None:
             return None
 
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_lifted(task)
+    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
     cases = (
         ("goal_strategy", MissingWorkerGoalStrategy(), "goal strategy does not support worker construction"),
         (
@@ -521,7 +521,7 @@ def _check_missing_or_null_python_strategy_workers_lifted(task: planning.lifted.
         setattr(options, field, strategy)
         with pytest.raises(ValueError, match=error):
             planning.lifted.deterministic.brfs.find_solution(
-                planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors),
+                planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
                 options,
             )
 

@@ -31,7 +31,7 @@ try
                 options.search_budget.max_time = std::chrono::seconds(*max_time);
             options.use_preferred_actions = !program.get<bool>("--disable-preferred-actions");
             auto environment =
-                planning::Environment<tyr::DeterministicTag, Kind>(search.successor_generator, search.state_repository, search.axiom_evaluator, search.monitors);
+                planning::Environment<tyr::DeterministicTag, Kind>(search.successor_generator, search.state_repository, search.axiom_evaluator);
             return planning::gbfs_lazy::find_solution(environment, *search.heuristic, options);
         },
         true);

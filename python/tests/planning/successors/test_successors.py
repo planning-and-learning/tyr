@@ -63,8 +63,8 @@ def _continue_callback(_successor: object) -> bool:
 
 
 def _check_action_binding_api_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_ground(task)
-    successors = GroundSuccessors(successor_generator, state_repository, axiom_evaluator, monitors)
+    state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
+    successors = GroundSuccessors(successor_generator, state_repository, axiom_evaluator)
     start_node = successors.initial_node()
 
     transitions = successors.applicable_transitions(start_node)
@@ -91,8 +91,8 @@ def _check_action_binding_api_ground(task: planning.ground.Task) -> None:
 
 
 def _check_action_binding_api_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_lifted(task)
-    successors = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator, monitors)
+    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
+    successors = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator)
     start_node = successors.initial_node()
 
     transitions = successors.applicable_transitions(start_node)
@@ -119,10 +119,10 @@ def _check_action_binding_api_lifted(task: planning.lifted.Task) -> None:
 
 
 def _check_action_schema_successors_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_ground(task)
+    state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
     actions = list(task.task().domain().actions())
-    initial_node = GroundSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).initial_node()
-    successors_of = GroundSuccessors(successor_generator, state_repository, axiom_evaluator, monitors)
+    initial_node = GroundSuccessors(successor_generator, state_repository, axiom_evaluator).initial_node()
+    successors_of = GroundSuccessors(successor_generator, state_repository, axiom_evaluator)
     pick = next(
         transition
         for transition in successors_of.applicable_transitions(initial_node)
@@ -132,10 +132,10 @@ def _check_action_schema_successors_ground(task: planning.ground.Task) -> None:
 
     for node in (initial_node, picked_node):
         all_successors = GroundSuccessors(
-            successor_generator, state_repository, axiom_evaluator, monitors
+            successor_generator, state_repository, axiom_evaluator
         ).labeled_successor_nodes(node)
         all_transitions = successors_of.applicable_transitions(node)
-        successors = GroundSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(
+        successors = GroundSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
             node
         )
         packed = [node_of(successor).pack() for successor in successors]
@@ -148,7 +148,7 @@ def _check_action_schema_successors_ground(task: planning.ground.Task) -> None:
         ] == [(successor.label(), successor.node()) for successor in all_successors]
         packed_nodes = [
             successor.pack()
-            for successor in GroundSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).successor_nodes(
+            for successor in GroundSuccessors(successor_generator, state_repository, axiom_evaluator).successor_nodes(
                 node
             )
         ]
@@ -156,25 +156,25 @@ def _check_action_schema_successors_ground(task: planning.ground.Task) -> None:
             successor.node() for successor in all_successors
         ]
         assert Counter(
-            GroundSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).successor_nodes(node)
+            GroundSuccessors(successor_generator, state_repository, axiom_evaluator).successor_nodes(node)
         ) == Counter(successor.node() for successor in all_successors)
         for action in actions:
             kept = {transition for transition in all_transitions if relation_of(transition) == action}
             expected = {
                 successor.label(): successor.node() for successor in all_successors if successor.label() in kept
             }
-            selected = GroundSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(
+            selected = GroundSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
                 node, action=action
             )
             assert {successor.label(): successor.node() for successor in selected} == expected
             assert set(successors_of.applicable_transitions(node, action)) == kept
             assert Counter(
-                GroundSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).successor_nodes(
+                GroundSuccessors(successor_generator, state_repository, axiom_evaluator).successor_nodes(
                     node, action=action
                 )
             ) == Counter(expected.values())
             successors = GroundSuccessors(
-                successor_generator, state_repository, axiom_evaluator, monitors
+                successor_generator, state_repository, axiom_evaluator
             ).labeled_successor_nodes(node, action=action)
             packed = [node_of(successor).pack() for successor in successors]
             packed_plan = planning.ground.deterministic.PlanBuilder(
@@ -187,7 +187,7 @@ def _check_action_schema_successors_ground(task: planning.ground.Task) -> None:
             packed_nodes = [
                 successor.pack()
                 for successor in GroundSuccessors(
-                    successor_generator, state_repository, axiom_evaluator, monitors
+                    successor_generator, state_repository, axiom_evaluator
                 ).successor_nodes(node, action=action)
             ]
             assert Counter(successor.view(state_repository).unpack() for successor in packed_nodes) == Counter(
@@ -198,10 +198,10 @@ def _check_action_schema_successors_ground(task: planning.ground.Task) -> None:
 
 
 def _check_action_schema_successors_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, monitors, successor_generator = make_components_lifted(task)
+    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
     actions = list(task.task().domain().actions())
-    initial_node = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).initial_node()
-    successors_of = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator, monitors)
+    initial_node = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).initial_node()
+    successors_of = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator)
     pick = next(
         transition
         for transition in successors_of.applicable_transitions(initial_node)
@@ -211,10 +211,10 @@ def _check_action_schema_successors_lifted(task: planning.lifted.Task) -> None:
 
     for node in (initial_node, picked_node):
         all_successors = LiftedSuccessors(
-            successor_generator, state_repository, axiom_evaluator, monitors
+            successor_generator, state_repository, axiom_evaluator
         ).labeled_successor_nodes(node)
         all_transitions = successors_of.applicable_transitions(node)
-        successors = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(
+        successors = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
             node
         )
         packed = [node_of(successor).pack() for successor in successors]
@@ -227,7 +227,7 @@ def _check_action_schema_successors_lifted(task: planning.lifted.Task) -> None:
         ] == [(successor.label(), successor.node()) for successor in all_successors]
         packed_nodes = [
             successor.pack()
-            for successor in LiftedSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).successor_nodes(
+            for successor in LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).successor_nodes(
                 node
             )
         ]
@@ -235,25 +235,25 @@ def _check_action_schema_successors_lifted(task: planning.lifted.Task) -> None:
             successor.node() for successor in all_successors
         ]
         assert Counter(
-            LiftedSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).successor_nodes(node)
+            LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).successor_nodes(node)
         ) == Counter(successor.node() for successor in all_successors)
         for action in actions:
             kept = {transition for transition in all_transitions if relation_of(transition) == action}
             expected = {
                 successor.label(): successor.node() for successor in all_successors if successor.label() in kept
             }
-            selected = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(
+            selected = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
                 node, action=action
             )
             assert {successor.label(): successor.node() for successor in selected} == expected
             assert set(successors_of.applicable_transitions(node, action)) == kept
             assert Counter(
-                LiftedSuccessors(successor_generator, state_repository, axiom_evaluator, monitors).successor_nodes(
+                LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).successor_nodes(
                     node, action=action
                 )
             ) == Counter(expected.values())
             successors = LiftedSuccessors(
-                successor_generator, state_repository, axiom_evaluator, monitors
+                successor_generator, state_repository, axiom_evaluator
             ).labeled_successor_nodes(node, action=action)
             packed = [node_of(successor).pack() for successor in successors]
             packed_plan = planning.lifted.deterministic.PlanBuilder(
@@ -266,7 +266,7 @@ def _check_action_schema_successors_lifted(task: planning.lifted.Task) -> None:
             packed_nodes = [
                 successor.pack()
                 for successor in LiftedSuccessors(
-                    successor_generator, state_repository, axiom_evaluator, monitors
+                    successor_generator, state_repository, axiom_evaluator
                 ).successor_nodes(node, action=action)
             ]
             assert Counter(successor.view(state_repository).unpack() for successor in packed_nodes) == Counter(
@@ -285,16 +285,16 @@ def _check_unlabeled_successor_callbacks_ground(
 ) -> None:
     if action is None:
         _check_callback_visits(
-            GroundSuccessors(generator, state_repository, axiom_evaluator, monitors).successor_nodes(node),
-            lambda callback: GroundSuccessors(generator, state_repository, axiom_evaluator, monitors).for_each_successor_node(
+            GroundSuccessors(generator, state_repository, axiom_evaluator).successor_nodes(node),
+            lambda callback: GroundSuccessors(generator, state_repository, axiom_evaluator).for_each_successor_node(
                 node, callback
             ),
             lambda successor: successor,
         )
     else:
         _check_callback_visits(
-            GroundSuccessors(generator, state_repository, axiom_evaluator, monitors).successor_nodes(node, action=action),
-            lambda callback: GroundSuccessors(generator, state_repository, axiom_evaluator, monitors).for_each_successor_node(
+            GroundSuccessors(generator, state_repository, axiom_evaluator).successor_nodes(node, action=action),
+            lambda callback: GroundSuccessors(generator, state_repository, axiom_evaluator).for_each_successor_node(
                 node, callback, action=action
             ),
             lambda successor: successor,
@@ -310,16 +310,16 @@ def _check_unlabeled_successor_callbacks_lifted(
 ) -> None:
     if action is None:
         _check_callback_visits(
-            LiftedSuccessors(generator, state_repository, axiom_evaluator, monitors).successor_nodes(node),
-            lambda callback: LiftedSuccessors(generator, state_repository, axiom_evaluator, monitors).for_each_successor_node(
+            LiftedSuccessors(generator, state_repository, axiom_evaluator).successor_nodes(node),
+            lambda callback: LiftedSuccessors(generator, state_repository, axiom_evaluator).for_each_successor_node(
                 node, callback
             ),
             lambda successor: successor,
         )
     else:
         _check_callback_visits(
-            LiftedSuccessors(generator, state_repository, axiom_evaluator, monitors).successor_nodes(node, action=action),
-            lambda callback: LiftedSuccessors(generator, state_repository, axiom_evaluator, monitors).for_each_successor_node(
+            LiftedSuccessors(generator, state_repository, axiom_evaluator).successor_nodes(node, action=action),
+            lambda callback: LiftedSuccessors(generator, state_repository, axiom_evaluator).for_each_successor_node(
                 node, callback, action=action
             ),
             lambda successor: successor,
@@ -335,17 +335,17 @@ def _check_labeled_successor_callbacks_ground(
 ) -> None:
     if action is None:
         _check_callback_visits(
-            GroundSuccessors(generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(node),
+            GroundSuccessors(generator, state_repository, axiom_evaluator).labeled_successor_nodes(node),
             lambda callback: GroundSuccessors(
-                generator, state_repository, axiom_evaluator, monitors
+                generator, state_repository, axiom_evaluator
             ).for_each_labeled_successor_node(node, callback),
             lambda successor: (successor.label(), successor.node()),
         )
     else:
         _check_callback_visits(
-            GroundSuccessors(generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(node, action=action),
+            GroundSuccessors(generator, state_repository, axiom_evaluator).labeled_successor_nodes(node, action=action),
             lambda callback: GroundSuccessors(
-                generator, state_repository, axiom_evaluator, monitors
+                generator, state_repository, axiom_evaluator
             ).for_each_labeled_successor_node(node, callback, action=action),
             lambda successor: (successor.label(), successor.node()),
         )
@@ -360,31 +360,31 @@ def _check_labeled_successor_callbacks_lifted(
 ) -> None:
     if action is None:
         _check_callback_visits(
-            LiftedSuccessors(generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(node),
+            LiftedSuccessors(generator, state_repository, axiom_evaluator).labeled_successor_nodes(node),
             lambda callback: LiftedSuccessors(
-                generator, state_repository, axiom_evaluator, monitors
+                generator, state_repository, axiom_evaluator
             ).for_each_labeled_successor_node(node, callback),
             lambda successor: (successor.label(), successor.node()),
         )
     else:
         _check_callback_visits(
-            LiftedSuccessors(generator, state_repository, axiom_evaluator, monitors).labeled_successor_nodes(node, action=action),
+            LiftedSuccessors(generator, state_repository, axiom_evaluator).labeled_successor_nodes(node, action=action),
             lambda callback: LiftedSuccessors(
-                generator, state_repository, axiom_evaluator, monitors
+                generator, state_repository, axiom_evaluator
             ).for_each_labeled_successor_node(node, callback, action=action),
             lambda successor: (successor.label(), successor.node()),
         )
 
 
 def _check_successor_callbacks_ground(task: planning.ground.Task, *, labeled: bool) -> None:
-    state_repository, axiom_evaluator, monitors, generator = make_components_ground(task)
-    node = GroundSuccessors(generator, state_repository, axiom_evaluator, monitors).initial_node()
+    state_repository, axiom_evaluator, generator = make_components_ground(task)
+    node = GroundSuccessors(generator, state_repository, axiom_evaluator).initial_node()
     check = _check_labeled_successor_callbacks_ground if labeled else _check_unlabeled_successor_callbacks_ground
 
     for action in [None, *task.task().domain().actions()]:
         check(generator, node, action, state_repository, axiom_evaluator)
 
-    successors = GroundSuccessors(generator, state_repository, axiom_evaluator, monitors)
+    successors = GroundSuccessors(generator, state_repository, axiom_evaluator)
     visit = successors.for_each_labeled_successor_node if labeled else successors.for_each_successor_node
     with pytest.raises(RuntimeError, match="callback failure"):
         visit(node, _fail_callback)
@@ -392,14 +392,14 @@ def _check_successor_callbacks_ground(task: planning.ground.Task, *, labeled: bo
 
 
 def _check_successor_callbacks_lifted(task: planning.lifted.Task, *, labeled: bool) -> None:
-    state_repository, axiom_evaluator, monitors, generator = make_components_lifted(task)
-    node = LiftedSuccessors(generator, state_repository, axiom_evaluator, monitors).initial_node()
+    state_repository, axiom_evaluator, generator = make_components_lifted(task)
+    node = LiftedSuccessors(generator, state_repository, axiom_evaluator).initial_node()
     check = _check_labeled_successor_callbacks_lifted if labeled else _check_unlabeled_successor_callbacks_lifted
 
     for action in [None, *task.task().domain().actions()]:
         check(generator, node, action, state_repository, axiom_evaluator)
 
-    successors = LiftedSuccessors(generator, state_repository, axiom_evaluator, monitors)
+    successors = LiftedSuccessors(generator, state_repository, axiom_evaluator)
     visit = successors.for_each_labeled_successor_node if labeled else successors.for_each_successor_node
     with pytest.raises(RuntimeError, match="callback failure"):
         visit(node, _fail_callback)
@@ -409,9 +409,9 @@ def _check_successor_callbacks_lifted(task: planning.lifted.Task, *, labeled: bo
 def _collect_successor_callback_values_ground(
     task: planning.ground.Task, *, labeled: bool
 ) -> tuple[list[object], list[str]]:
-    state_repository, axiom_evaluator, monitors, generator = make_components_ground(task)
-    node = GroundSuccessors(generator, state_repository, axiom_evaluator, monitors).initial_node()
-    successors = GroundSuccessors(generator, state_repository, axiom_evaluator, monitors)
+    state_repository, axiom_evaluator, generator = make_components_ground(task)
+    node = GroundSuccessors(generator, state_repository, axiom_evaluator).initial_node()
+    successors = GroundSuccessors(generator, state_repository, axiom_evaluator)
     visit = successors.for_each_labeled_successor_node if labeled else successors.for_each_successor_node
     seen: list[object] = []
 
@@ -426,9 +426,9 @@ def _collect_successor_callback_values_ground(
 def _collect_successor_callback_values_lifted(
     task: planning.lifted.Task, *, labeled: bool
 ) -> tuple[list[object], list[str]]:
-    state_repository, axiom_evaluator, monitors, generator = make_components_lifted(task)
-    node = LiftedSuccessors(generator, state_repository, axiom_evaluator, monitors).initial_node()
-    successors = LiftedSuccessors(generator, state_repository, axiom_evaluator, monitors)
+    state_repository, axiom_evaluator, generator = make_components_lifted(task)
+    node = LiftedSuccessors(generator, state_repository, axiom_evaluator).initial_node()
+    successors = LiftedSuccessors(generator, state_repository, axiom_evaluator)
     visit = successors.for_each_labeled_successor_node if labeled else successors.for_each_successor_node
     seen: list[object] = []
 

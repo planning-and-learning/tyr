@@ -71,7 +71,6 @@ void expect_effect_validity_successors(const tyr::planning::TaskPtr<Kind>& task)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
-    auto monitors = tyr::planning::MonitorProgram<Kind>::create(task, execution_context);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     const auto initial_node = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
@@ -83,11 +82,11 @@ void expect_effect_validity_successors(const tyr::planning::TaskPtr<Kind>& task)
         return result;
     };
     const auto num_action_bindings = count_action_bindings();
-    const auto successor_nodes = tyr::tests::get_successor_nodes(*successor_generator, initial_node, {}, *state_repository, *axiom_evaluator, *monitors);
+    const auto successor_nodes = tyr::tests::get_successor_nodes(*successor_generator, initial_node, {}, *state_repository, *axiom_evaluator);
 
     EXPECT_EQ(count_action_bindings(), num_action_bindings);
 
-    const auto successors = tyr::tests::get_labeled_successor_nodes(*successor_generator, initial_node, {}, *state_repository, *axiom_evaluator, *monitors);
+    const auto successors = tyr::tests::get_labeled_successor_nodes(*successor_generator, initial_node, {}, *state_repository, *axiom_evaluator);
 
     ASSERT_EQ(successor_nodes.size(), successors.size());
     for (size_t i = 0; i < successors.size(); ++i)
@@ -118,7 +117,6 @@ void expect_pairwise_conditional_effect_successor(const tyr::planning::TaskPtr<K
 {
     auto execution_context = ygg::ExecutionContext::create(1);
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
-    auto monitors = tyr::planning::MonitorProgram<Kind>::create(task, execution_context);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     const auto initial_node = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
@@ -127,7 +125,7 @@ void expect_pairwise_conditional_effect_successor(const tyr::planning::TaskPtr<K
     ASSERT_EQ(bindings.size(), 1);
     EXPECT_EQ(tyr::formalism::effects_of(successor_generator->ground_action(bindings.front())).size(), 1);
 
-    const auto successor = tyr::tests::get_successor_node(*successor_generator, initial_node, bindings.front(), *state_repository, *axiom_evaluator, *monitors);
+    const auto successor = tyr::tests::get_successor_node(*successor_generator, initial_node, bindings.front(), *state_repository, *axiom_evaluator);
     EXPECT_TRUE(has_marked_object(tyr::tests::built_state(successor), "b"));
     EXPECT_FALSE(has_marked_object(tyr::tests::built_state(successor), "c"));
 }
@@ -203,7 +201,6 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesRefreshDerivedPredicatesAc
     ASSERT_TRUE(task->task().has_axioms());
     auto execution_context = ygg::ExecutionContext::create(1);
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(task, execution_context);
-    auto monitors = tyr::planning::MonitorProgram<LiftedTag>::create(task, execution_context);
     auto state_repository = tyr::planning::StateRepository<LiftedTag>::create(task);
     auto source = tyr::planning::SuccessorGenerator<LiftedTag>::create(task, execution_context);
     auto worker = source->make_worker(ygg::ExecutionContext::create(1));
@@ -220,7 +217,7 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesRefreshDerivedPredicatesAc
     const auto bindings = tyr::tests::get_applicable_action_bindings(*source, initial_node, {});
     ASSERT_EQ(bindings.size(), 1);
     ASSERT_EQ(bindings.front().relation().name().str(), "enable");
-    const auto enabled_node = tyr::tests::get_successor_node(*source, initial_node, bindings.front(), *state_repository, *axiom_evaluator, *monitors);
+    const auto enabled_node = tyr::tests::get_successor_node(*source, initial_node, bindings.front(), *state_repository, *axiom_evaluator);
 
     for (const auto& source_node :
          std::array<tyr::planning::NodeBuilderView<tyr::LiftedTag>, 5> { initial_node, initial_node, enabled_node, enabled_node, initial_node })
@@ -238,7 +235,7 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesRefreshDerivedPredicatesAc
                                                                                          node,
                                                                                          { .action = action, .accept = {}, .stop = {} },
                                                                                          *state_repository,
-                                                                                         *axiom_evaluator, *monitors);
+                                                                                         *axiom_evaluator);
                 EXPECT_EQ(selected_bindings.size(), expected_count);
                 EXPECT_EQ(selected_successors.size(), expected_count);
                 for (const auto binding : selected_bindings)
