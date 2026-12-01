@@ -154,6 +154,7 @@ public:
         if (!detail::register_successor_state(*worker.successor_generator,
                                               *worker.state_repository,
                                               *worker.axiom_evaluator,
+                                              *worker.monitors,
                                               *target,
                                               source.state().unpack(),
                                               delta))
@@ -222,6 +223,7 @@ class WorkerPolicy<SequentialSearch, Kind, SearchPolicy, ExecutionPolicy, Worker
 public:
     WorkerPolicy(StateRepository<Kind>& state_repository,
                  AxiomEvaluator<Kind>& axiom_evaluator,
+                 MonitorProgram<Kind>& monitors,
                  SuccessorGenerator<Kind>& successor_generator,
                  Heuristic<Kind>& heuristic,
                  const OptionsT<SearchPolicy>& options,
@@ -229,12 +231,13 @@ public:
         m_worker(urd::index<Worker>(0),
                  borrowed(state_repository),
                  borrowed(axiom_evaluator),
+                 borrowed(monitors),
                  borrowed(successor_generator),
                  borrowed(heuristic),
                  1,
                  options,
                  options.pruning_strategy ? options.pruning_strategy : PruningStrategy<Kind>::create(),
-                 options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(state_repository.task()),
+                 options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(state_repository.task(), borrowed(monitors)),
                  make_worker_event_handler(event_handler, urd::index<Worker>(0)))
     {
     }

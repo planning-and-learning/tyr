@@ -24,7 +24,10 @@ def _environment() -> lifted.deterministic.Environment:
     task = _task()
     execution = ExecutionContext(1)
     return lifted.deterministic.Environment(
-        lifted.SuccessorGenerator(task, execution), lifted.StateRepository(task), lifted.AxiomEvaluator(task, execution)
+        lifted.SuccessorGenerator(task, execution),
+        lifted.StateRepository(task),
+        lifted.AxiomEvaluator(task, execution),
+        lifted.MonitorProgram(task, execution),
     )
 
 
@@ -36,7 +39,7 @@ def _replays(environment: lifted.deterministic.Environment, plan: lifted.determi
         assert successor is not None
         environment.state_repository().find(successor)
         environment.axiom_evaluator().extend(successor)
-        if not environment.successor_generator().applicable(successor):
+        if not environment.successor_generator().applicable(successor, environment.monitors()):
             return False
         reached = environment.state_repository().insert(successor).node()
         if reached.state().unpack().pack() != step.node().state().unpack().pack():

@@ -5,6 +5,7 @@
 #include "pytyr/formalism/conversions.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
@@ -18,8 +19,15 @@
 namespace tyr::formalism
 {
 
+/// A metric and its expression's operators (MetricUnaryOperator, MetricBinaryOperator, MetricMultiOperator).
 void bind_metric(nb::module_& m, RepositoryBinding& repository)
 {
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity, MetricExpressionTypes>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
     urd::python::bind_record<Metric, Repository>(m);
     python::bind_insert<Metric>(repository);
 }

@@ -32,7 +32,10 @@ def _task(module: ModuleType, domain: Path, problem: Path) -> ground.Task | lift
 def _environment(module: ModuleType, task: ground.Task | lifted.Task):  # noqa: ANN202
     execution = ExecutionContext(1)
     return module.deterministic.Environment(
-        module.SuccessorGenerator(task, execution), module.StateRepository(task), module.AxiomEvaluator(task, execution)
+        module.SuccessorGenerator(task, execution),
+        module.StateRepository(task),
+        module.AxiomEvaluator(task, execution),
+        module.MonitorProgram(task, execution),
     )
 
 
@@ -40,10 +43,10 @@ Node = ground.OwnedNodeBuilderView | lifted.OwnedNodeBuilderView
 Successor = ground.deterministic.OwnedLabeledNodeBuilderView | lifted.deterministic.OwnedLabeledNodeBuilderView
 
 
-def _violations(task: ground.Task | lifted.Task, node: Node) -> dict[str, float]:
+def _violations(task: ground.Task | lifted.Task, node: Node, monitors: ground.MonitorProgram | lifted.MonitorProgram) -> dict[str, float]:
     """A node's violations by preference name."""
     names = [str(preference.name()) for preference in task.task().preferences()]
-    return dict(zip(names, node.preference_violations(), strict=True))
+    return dict(zip(names, node.preference_violations(monitors), strict=True))
 
 
 def _picked(successor: Successor) -> str:
@@ -58,7 +61,6 @@ def test_pddl3_constraints_and_preferences_are_monitored(module: ModuleType) -> 
     universal goal preference all-held violated twice), b unheld (hold-b, weighted 2).
     """
     task = _task(module, TASKS / "pddl3/domain_basic.pddl", TASKS / "pddl3/basic-1.pddl")
-    assert task.monitor_count() > 0
     assert sorted(str(preference.name()) for preference in task.task().preferences()) == [
         "all-held",
         "careful",
@@ -66,18 +68,22 @@ def test_pddl3_constraints_and_preferences_are_monitored(module: ModuleType) -> 
         "tidy",
     ]
     environment = _environment(module, task)
+    monitors = environment.monitors()
+    assert len(monitors) > 0
     initial = environment.state_repository().initial_node(environment.axiom_evaluator())
-    assert _violations(task, initial) == {"all-held": 3, "careful": 0, "hold-b": 1, "tidy": 0}
-    assert initial.metric() == 2 * 1 + 3
+    assert _violations(task, initial, monitors) == {"all-held": 3, "careful": 0, "hold-b": 1, "tidy": 0}
+    # The metric reads is-violated: decided where the plan ends, through the monitor program.
+    assert not initial.metric_fixed()
+    assert initial.metric_expression(monitors).number() == 2 * 1 + 3
     successors = environment.successors(initial)
     labels = sorted(_picked(successor) for successor in successors)
     assert len(labels) == 2
     assert not any(re.search(r"\bb\b", label) for label in labels)
     (held_a,) = [successor.node() for successor in successors if re.search(r"\ba\b", _picked(successor))]
-    assert _violations(task, held_a) == {"all-held": 2, "careful": 0, "hold-b": 1, "tidy": 0}
-    assert held_a.metric() == 2 * 1 + 2
+    assert _violations(task, held_a, monitors) == {"all-held": 2, "careful": 0, "hold-b": 1, "tidy": 0}
+    assert held_a.metric_expression(monitors).number() == 2 * 1 + 2
     assert len(held_a.state().unpack().monitors().entries()) > 0
-    goal = module.ConjunctiveGoalStrategy(task)
+    goal = module.ConjunctiveGoalStrategy(task, monitors)
     assert goal.is_dynamic_goal_satisfied(initial.state().unpack(), held_a.state().unpack())
     with pytest.raises(ValueError, match="is-violated"):
         module.deterministic.astar_eager.find_solution(
@@ -89,15 +95,16 @@ def test_pddl3_constraints_and_preferences_are_monitored(module: ModuleType) -> 
 def test_trajectory_formulas_are_monitored(module: ModuleType) -> None:
     """The trajectory_formulas task of loki: nested future and past operators, intervals, quantifiers, a modal goal."""
     task = _task(module, TASKS / "pddl3/domain_trajectory.pddl", TASKS / "pddl3/trajectory-1.pddl")
-    assert task.monitor_count() >= 9
     environment = _environment(module, task)
+    assert len(environment.monitors()) >= 9
     initial = environment.state_repository().initial_node(environment.axiom_evaluator())
     frontier = [initial]
     for _ in range(3):
         frontier = [successor.node() for node in frontier for successor in environment.successors(node)]
     for node in frontier:
         for entry in node.state().unpack().monitors().entries():
-            assert task.monitor_formula(entry.formula)
+            # A progressed formula is a record of the task's repository: viewed through the state, printed as PDDL.
+            assert str(entry.formula).startswith("(")
 
 
 @pytest.mark.parametrize("module", [lifted, ground])
@@ -149,8 +156,8 @@ def test_an_ipc2006_constraints_task_has_monitored_successors() -> None:
     """IPC-2006 trucks-time-constraints: deadlines (within) over a temporal task's deliveries."""
     task_files = fetch_task("temporal/tests/ipc2006-trucks-time-constraints/test-1.pddl")
     task = _lifted_task(task_files.domain_path, task_files.task_path)
-    assert task.monitor_count() == 3
     environment = _environment(lifted, task)
+    assert len(environment.monitors()) == 3
     initial = environment.state_repository().initial_node(environment.axiom_evaluator())
     successors = environment.successors(initial)
     assert successors

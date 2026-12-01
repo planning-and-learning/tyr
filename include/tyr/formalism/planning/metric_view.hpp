@@ -33,7 +33,7 @@ public:
     [[nodiscard]] bool reads_accumulators() const
     {
         auto reads = false;
-        ::tyr::formalism::for_each_leaf<::tyr::GroundTag>(
+        ::tyr::formalism::for_each_leaf(
             fexpr(),
             [&]<typename Leaf>(const Leaf&)
             {
@@ -47,8 +47,7 @@ public:
     [[nodiscard]] bool reads_preferences() const
     {
         auto reads = false;
-        ::tyr::formalism::for_each_leaf<::tyr::GroundTag>(fexpr(),
-                                                          [&]<typename Leaf>(const Leaf&) { reads = reads || std::same_as<Leaf, ::tyr::formalism::PreferenceView>; });
+        ::tyr::formalism::for_each_leaf(fexpr(), [&]<typename Leaf>(const Leaf&) { reads = reads || std::same_as<Leaf, ::tyr::formalism::PreferenceView>; });
         return reads;
     }
 

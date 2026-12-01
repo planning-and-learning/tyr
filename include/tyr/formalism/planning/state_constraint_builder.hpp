@@ -23,9 +23,9 @@ template<::tyr::TaskKind T, typename C>
 struct builder<::tyr::formalism::StateConstraint<T>, C>
 {
     urd::key<::tyr::formalism::StateConstraint<T>> index;
-    urd::built_t<urd::index<::tyr::formalism::Atom<T, ::tyr::formalism::DerivedTag>>, C> atom;
+    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<T>>, C> condition;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"atom", &builder::atom>> {}; }
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"condition", &builder::condition>> {}; }
 };
 
 }  // namespace urd

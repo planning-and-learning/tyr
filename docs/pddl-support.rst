@@ -112,7 +112,7 @@ a cost to minimize (``cost()``: the metric, negated under ``maximize``).
 An action cost may depend on a duration not fixed yet: the part of ``total-cost`` it adds is an expression its state
 holds (``Timeline.pending_total_cost``; a number in the accumulator once the durations it reads are fixed). A node
 exposes its total-cost and its metric as expressions over its state's durations (``total_cost_expression()``,
-``metric_expression()``; ``metric_fixed()`` whether the metric is a number). A plan's metric and total-cost are then
+``metric_expression(monitors)``; ``metric_fixed()`` whether the metric is a number). A plan's metric and total-cost are then
 their values at its schedule, which minimizes the metric (direction-normalized) where Z3's Optimize decides that exactly
 (linear constraints and metric, an optimum attained: ``Plan.schedule_optimal()``); otherwise the schedule is one meeting
 the plan, not proven optimal.
@@ -155,10 +155,13 @@ network leaves open on a copy of it: a goal where every hard formula holds in so
 with the fewest violations. A state of a temporal task is not checked for a dead end beyond its transition (a happening
 at its time may still follow).
 
-Preferences count their violations (``Node.preference_violations()``, by preference: ``Task.preferences()``): a
-precondition preference each application that violates it (each binding of a universal one), a goal or constraint
-preference where it does not hold if the plan ends at the node. ``is-violated`` in the metric reads them. The search
-algorithms reject a metric that reads ``is-violated`` (``ValueError``): it is no path cost.
+Preferences count their violations (``Node.preference_violations(monitors)``, by preference: ``Task.preferences()``):
+a precondition preference each application that violates it (each binding of a universal one), a goal or constraint
+preference where it does not hold if the plan ends at the node. ``is-violated`` in the metric reads them: a node's metric
+that reads it is not fixed (``metric_fixed()``), its value ``metric_expression(monitors)``. The monitor program
+(``MonitorProgram``, made from the task as an axiom evaluator is) steps the formulas over the state trajectory: an
+environment and a goal strategy take it, and the readers above. The search algorithms reject a metric that reads
+``is-violated`` (``ValueError``): it is no path cost.
 
 Environments
 ------------

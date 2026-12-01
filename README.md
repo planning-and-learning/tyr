@@ -52,6 +52,7 @@ task = lifted.Task(parser.parse_task("problem.pddl", parser_options))
 execution_context = ExecutionContext(1)
 
 axiom_evaluator = lifted.AxiomEvaluator(task, execution_context)
+monitors = lifted.MonitorProgram(task, execution_context)  # formulas over the state trajectory (PDDL 3)
 state_repository = lifted.StateRepository(task)
 successor_generator = lifted.SuccessorGenerator(task, execution_context)
 
@@ -61,7 +62,7 @@ initial_node = state_repository.initial_node(axiom_evaluator)
 ### Simple
 
 An environment says what nature does once a transition is chosen. Each is a class built from the successor generator,
-the state repository and the axiom evaluator; building one checks that the task fits it (`ValueError` otherwise). It
+the state repository, the axiom evaluator and the monitor program; building one checks that the task fits it (`ValueError` otherwise). It
 generates (`successors`, `for_each_successor`, `successor`) and has its successor types; everything else is done by the
 objects it was built from.
 
@@ -78,10 +79,10 @@ registered in the state repository and the labels interned; with `insert=False` 
 
 ```py
 # A task without oneof and probabilistic effects fits all four.
-deterministic = lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator)
-nondeterministic = lifted.nondeterministic.Environment(successor_generator, state_repository, axiom_evaluator)
-probabilistic = lifted.probabilistic.Environment(successor_generator, state_repository, axiom_evaluator)
-general = lifted.general.Environment(successor_generator, state_repository, axiom_evaluator)
+deterministic = lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors)
+nondeterministic = lifted.nondeterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors)
+probabilistic = lifted.probabilistic.Environment(successor_generator, state_repository, axiom_evaluator, monitors)
+general = lifted.general.Environment(successor_generator, state_repository, axiom_evaluator, monitors)
 
 for labeled_node in deterministic.successors(initial_node):
     label, node = labeled_node.label(), labeled_node.node()
@@ -115,7 +116,7 @@ labeled_nodes = []
 def visit_interned(successor: lifted.deterministic.SuccessorBuilder) -> None:
     state_repository.find(successor)  # the lookup
     axiom_evaluator.extend(successor)  # the axiom step, unless found
-    if successor_generator.applicable(successor):
+    if successor_generator.applicable(successor, monitors):
         labeled_nodes.append(state_repository.insert(successor))  # a labeled node: its node and its label
 
 
@@ -126,7 +127,7 @@ own_labeled_nodes = []
 
 def visit(successor: lifted.deterministic.SuccessorBuilder) -> None:
     axiom_evaluator.extend(successor)
-    if successor_generator.applicable(successor):
+    if successor_generator.applicable(successor, monitors):
         own_labeled_nodes.append(successor.labeled_node())  # without interning: its state and label its own
 
 
@@ -141,7 +142,7 @@ interned = []
 def visit_outcomes(successor: lifted.nondeterministic.SuccessorBuilder) -> None:
     state_repository.find(successor)
     axiom_evaluator.extend(successor)
-    if successor_generator.applicable(successor):
+    if successor_generator.applicable(successor, monitors):
         interned.append(state_repository.insert(successor))  # its outcomes and its label
 
 
@@ -163,6 +164,7 @@ auto task = Task<Kind>::create(parser.parse_task("problem.pddl"));
 auto execution_context = ygg::ExecutionContext::create(1);
 
 auto axiom_evaluator = AxiomEvaluator<Kind>::create(task, execution_context);
+auto monitors = MonitorProgram<Kind>::create(task, execution_context);
 auto state_repository = StateRepository<Kind>::create(task);
 auto successor_generator = SuccessorGenerator<Kind>::create(task, execution_context);
 
@@ -177,10 +179,10 @@ The environments are `Environment<E, Kind>` with `E` one of `DeterministicTag`, 
 
 ```cpp
 // A task without oneof and probabilistic effects fits all four.
-auto deterministic = Environment<DeterministicTag, Kind>(successor_generator, state_repository, axiom_evaluator);
-auto nondeterministic = Environment<NondeterministicTag, Kind>(successor_generator, state_repository, axiom_evaluator);
-auto probabilistic = Environment<ProbabilisticTag, Kind>(successor_generator, state_repository, axiom_evaluator);
-auto general = Environment<GeneralTag, Kind>(successor_generator, state_repository, axiom_evaluator);
+auto deterministic = Environment<DeterministicTag, Kind>(successor_generator, state_repository, axiom_evaluator, monitors);
+auto nondeterministic = Environment<NondeterministicTag, Kind>(successor_generator, state_repository, axiom_evaluator, monitors);
+auto probabilistic = Environment<ProbabilisticTag, Kind>(successor_generator, state_repository, axiom_evaluator, monitors);
+auto general = Environment<GeneralTag, Kind>(successor_generator, state_repository, axiom_evaluator, monitors);
 
 for (const auto& labeled_node : deterministic.successors(root))
 {
@@ -213,7 +215,7 @@ deterministic.for_each_successor(root,
                                  {
                                      state_repository->find(successor);   // the lookup
                                      axiom_evaluator->extend(successor);  // the axiom step, unless found
-                                     if (successor_generator->applicable(successor))
+                                     if (successor_generator->applicable(successor, *monitors))
                                          labeled_nodes.push_back(state_repository->insert(successor));  // a labeled node: its node and its label
                                  });
 
@@ -222,7 +224,7 @@ deterministic.for_each_successor(root,
                                  [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
                                  {
                                      axiom_evaluator->extend(successor);
-                                     if (successor_generator->applicable(successor))
+                                     if (successor_generator->applicable(successor, *monitors))
                                          own_labeled_nodes.push_back(successor.labeled_node());  // without interning: its state and label its own
                                  });
 
@@ -235,7 +237,7 @@ nondeterministic.for_each_successor(root,
                                     {
                                         state_repository->find(successor);
                                         axiom_evaluator->extend(successor);
-                                        if (successor_generator->applicable(successor))
+                                        if (successor_generator->applicable(successor, *monitors))
                                             interned.push_back(state_repository->insert(successor));  // its outcomes and its label
                                     });
 ```

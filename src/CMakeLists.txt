@@ -108,6 +108,7 @@ add_library(
     planning/tasks/lifted/task_grounder.cpp
 
     planning/programs/lifted/action.cpp
+    planning/programs/lifted/state_formula.cpp
     planning/programs/lifted/axiom.cpp
     planning/programs/common.cpp
     planning/programs/lifted/rpg.cpp
@@ -134,7 +135,7 @@ add_library(
     planning/successors/symbolic_scope.cpp
     planning/successors/schedule_program.cpp
     planning/successors/z3_solver.cpp
-    planning/successors/monitor_program.cpp
+    planning/monitors/monitor_program.cpp
     planning/tasks/task.cpp
     planning/nodes/nodes.cpp
     planning/environments/successors/successors.cpp
@@ -201,7 +202,7 @@ set_source_files_properties(
     planning/successors/z3_solver.cpp
     # The monitor program, whose program state holds the types of its own source (its anonymous namespace), and which
     # shares no instantiations with its directory's: alone too.
-    planning/successors/monitor_program.cpp
+    planning/monitors/monitor_program.cpp
     PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON
 )
 set_target_properties(core PROPERTIES OUTPUT_NAME tyr_core)

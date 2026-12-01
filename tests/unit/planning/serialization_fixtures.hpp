@@ -77,9 +77,10 @@ std::pair<tyr::planning::StateRepositoryPtr<Kind>, tyr::planning::OwnedPlanBuild
     auto execution = ygg::ExecutionContext::create(1);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
     auto evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution);
+    auto monitors = tyr::planning::MonitorProgram<Kind>::create(task, execution);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution);
     const auto initial = tyr::tests::owned_initial_node(*repository, *evaluator);
-    const auto successors = tyr::tests::get_labeled_successor_nodes(*generator, initial, {}, *repository, *evaluator);
+    const auto successors = tyr::tests::get_labeled_successor_nodes(*generator, initial, {}, *repository, *evaluator, *monitors);
     if (successors.size() != 1)
         throw std::runtime_error("Serialization fixture requires one successor");
     const auto step = tyr::tests::labeled_record<Kind>(*repository, successors.front());

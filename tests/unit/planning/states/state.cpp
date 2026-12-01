@@ -548,6 +548,7 @@ template<TaskKind Kind>
 void expect_generated_successor_deltas(tyr::planning::SuccessorGenerator<Kind>& generator,
                                        tyr::planning::StateRepository<Kind>& repository,
                                        tyr::planning::AxiomEvaluator<Kind>& axioms,
+                                       const tyr::planning::MonitorProgram<Kind>& monitors,
                                        const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& parent)
 {
     const auto bindings = tyr::tests::get_applicable_action_bindings(generator, parent, {});
@@ -559,7 +560,7 @@ void expect_generated_successor_deltas(tyr::planning::SuccessorGenerator<Kind>& 
             auto builder = repository.state_builder();
             auto delta = tyr::planning::StateDelta {};
             auto builder_successor = tyr::tests::successor_into<Kind>(repository, std::move(builder));
-            EXPECT_TRUE(generator.generate_successor(parent, binding, builder_successor));
+            EXPECT_TRUE(generator.generate_successor(parent, binding, monitors, builder_successor));
             builder = std::move(builder_successor.state);
             delta = std::move(builder_successor.delta);
             auto expected = tyr::planning::StateDelta {};
@@ -589,6 +590,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
     SCOPED_TRACE(concurrent ? "concurrent storage" : "sequential storage");
     const auto context = ygg::ExecutionContext::create(1);
     auto axioms = tyr::planning::AxiomEvaluator<Kind>::create(task, context);
+    auto monitors = tyr::planning::MonitorProgram<Kind>::create(task, context);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, context);
     auto repository = tyr::planning::StateRepository<Kind>::create(task, concurrent);
     {
@@ -608,7 +610,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
     }
 
     const auto initial = tyr::tests::owned_initial_node(*repository, *axioms);
-    const auto successors = tyr::tests::get_labeled_successor_nodes(*generator, initial, {}, *repository, *axioms);
+    const auto successors = tyr::tests::get_labeled_successor_nodes(*generator, initial, {}, *repository, *axioms, *monitors);
     ASSERT_EQ(successors.size(), 2);
     const auto cheap =
         std::ranges::find_if(successors, [](const auto& next) { return tyr::tests::label_binding(next.label()).relation().name().str() == "cheap"; });
@@ -755,8 +757,8 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         }
     };
     expect_delta_registration(tyr::tests::built_state(cheap->node()));
-    expect_generated_successor_deltas(*generator, *repository, *axioms, initial);
-    expect_generated_successor_deltas(*generator, *repository, *axioms, urd::built_view(cheap->node()));
+    expect_generated_successor_deltas(*generator, *repository, *axioms, *monitors, initial);
+    expect_generated_successor_deltas(*generator, *repository, *axioms, *monitors, urd::built_view(cheap->node()));
 
     const auto bindings = tyr::tests::get_applicable_action_bindings(*generator, urd::built_view(cheap->node()), {});
     const auto raise = std::ranges::find_if(bindings, [](const auto binding) { return binding.relation().name().str() == "raise"; });
@@ -766,10 +768,11 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
     const auto raised = [&]
     {
         if (!concurrent)
-            return tyr::tests::get_successor_node(*generator, urd::built_view(cheap->node()), *raise, *repository, *axioms);
+            return tyr::tests::get_successor_node(*generator, urd::built_view(cheap->node()), *raise, *repository, *axioms, *monitors);
 
         const auto worker_context = ygg::ExecutionContext::create(1);
         auto worker_axioms = axioms->make_worker(worker_context);
+        auto worker_monitors = monitors->make_worker(worker_context);
         auto worker_generator = generator->make_worker(worker_context);
         auto worker_repository = repository->make_worker();
         // Both threads generate the successor of the root's node many times at once, each into its own repository: a
@@ -783,8 +786,8 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
                        {
                            start.arrive_and_wait();
                            for (auto round = 1; round < rounds; ++round)
-                               static_cast<void>(tyr::tests::get_successor_node(*generator, urd::built_view(cheap->node()), *raise, *repository, *axioms));
-                           return tyr::tests::get_successor_node(*generator, urd::built_view(cheap->node()), *raise, *repository, *axioms);
+                               static_cast<void>(tyr::tests::get_successor_node(*generator, urd::built_view(cheap->node()), *raise, *repository, *axioms, *monitors));
+                           return tyr::tests::get_successor_node(*generator, urd::built_view(cheap->node()), *raise, *repository, *axioms, *monitors);
                        });
         auto second = std::async(
             std::launch::async,
@@ -793,8 +796,8 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
                 start.arrive_and_wait();
                 for (auto round = 1; round < rounds; ++round)
                     static_cast<void>(
-                        tyr::tests::get_successor_node(*worker_generator, urd::built_view(cheap->node()), *raise, *worker_repository, *worker_axioms));
-                return tyr::tests::get_successor_node(*worker_generator, urd::built_view(cheap->node()), *raise, *worker_repository, *worker_axioms);
+                        tyr::tests::get_successor_node(*worker_generator, urd::built_view(cheap->node()), *raise, *worker_repository, *worker_axioms, *worker_monitors));
+                return tyr::tests::get_successor_node(*worker_generator, urd::built_view(cheap->node()), *raise, *worker_repository, *worker_axioms, *worker_monitors);
             });
         auto first_node = first.get();
         const auto second_node = second.get();
@@ -823,17 +826,17 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
                                            tyr::tests::built_state(expected).template fterm_index_values<::tyr::formalism::FluentTag>()));
         };
         auto unregistered = tyr::tests::Unregistered<Kind> { repository.get() };
-        const auto successor = tyr::tests::get_successor_node(*generator, borrowed, *raise, unregistered, *axioms);
+        const auto successor = tyr::tests::get_successor_node(*generator, borrowed, *raise, unregistered, *axioms, *monitors);
         static_assert(std::same_as<decltype(successor), const tyr::planning::OwnedNodeBuilderView<Kind>>);
         expect_same_node(successor, raised);
         EXPECT_TRUE(tyr::tests::built_state(successor).pack().index().is_none());
         if constexpr (std::same_as<Kind, GroundTag>)
-            expect_same_node(tyr::tests::get_successor_node(*generator, borrowed, *raise, unregistered, *axioms), raised);
+            expect_same_node(tyr::tests::get_successor_node(*generator, borrowed, *raise, unregistered, *axioms, *monitors), raised);
 
         auto reference_repository = tyr::planning::StateRepository<Kind>::create(task);
-        const auto expected = tyr::tests::get_labeled_successor_nodes(*generator, urd::built_view(cheap->node()), {}, *reference_repository, *axioms);
-        const auto labeled = tyr::tests::get_labeled_successor_nodes(*generator, borrowed, {}, unregistered, *axioms);
-        const auto nodes = tyr::tests::get_successor_nodes(*generator, borrowed, {}, unregistered, *axioms);
+        const auto expected = tyr::tests::get_labeled_successor_nodes(*generator, urd::built_view(cheap->node()), {}, *reference_repository, *axioms, *monitors);
+        const auto labeled = tyr::tests::get_labeled_successor_nodes(*generator, borrowed, {}, unregistered, *axioms, *monitors);
+        const auto nodes = tyr::tests::get_successor_nodes(*generator, borrowed, {}, unregistered, *axioms, *monitors);
         static_assert(std::same_as<decltype(labeled), const tyr::tests::OwnedLabeledNodeBuilderViewList<Kind>>);
         static_assert(std::same_as<decltype(nodes), const tyr::tests::OwnedNodeBuilderViewList<Kind>>);
         ASSERT_EQ(labeled.size(), 2);
@@ -849,8 +852,8 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         }
         const auto retained = std::ranges::find_if(labeled, [&](const auto& node) { return tyr::tests::label_binding(node.label()) == *raise; });
         ASSERT_NE(retained, labeled.end());
-        const auto grandchildren = tyr::tests::get_labeled_successor_nodes(*generator, urd::built_view(retained->node()), {}, unregistered, *axioms);
-        const auto expected_grandchildren = tyr::tests::get_labeled_successor_nodes(*generator, raised, {}, *reference_repository, *axioms);
+        const auto grandchildren = tyr::tests::get_labeled_successor_nodes(*generator, urd::built_view(retained->node()), {}, unregistered, *axioms, *monitors);
+        const auto expected_grandchildren = tyr::tests::get_labeled_successor_nodes(*generator, raised, {}, *reference_repository, *axioms, *monitors);
         ASSERT_EQ(grandchildren.size(), expected_grandchildren.size());
         for (size_t i = 0; i < grandchildren.size(); ++i)
         {
@@ -869,7 +872,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
             borrowed,
             {},
             unregistered,
-            *axioms,
+            *axioms, *monitors,
             [&](const auto& next)
             {
                 static_assert(std::same_as<std::remove_cvref_t<decltype(next)>, tyr::planning::OwnedLabeledNodeBuilderView<Kind>>);
@@ -883,7 +886,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
                                                          borrowed,
                                                          {},
                                                          unregistered,
-                                                         *axioms,
+                                                         *axioms, *monitors,
                                                          [&](const auto& next)
                                                          {
                                                              static_assert(
@@ -897,14 +900,14 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         expect_same_node(borrowed, cheap->node());
 
         const auto raised_packed = tyr::planning::OwnedNodeRecordView<Kind>(raised.pack(), repository.get());
-        EXPECT_EQ(tyr::tests::get_packed_successor_node(*generator, borrowed, *raise, *repository, *axioms), raised_packed);
+        EXPECT_EQ(tyr::tests::get_packed_successor_node(*generator, borrowed, *raise, *repository, *axioms, *monitors), raised_packed);
         if constexpr (std::same_as<Kind, GroundTag>)
         {
-            EXPECT_EQ(tyr::tests::get_packed_successor_node(*generator, borrowed, *raise, *repository, *axioms), raised_packed);
+            EXPECT_EQ(tyr::tests::get_packed_successor_node(*generator, borrowed, *raise, *repository, *axioms, *monitors), raised_packed);
         }
         auto generated_delta = tyr::planning::StateDelta {};
         auto generated_successor = tyr::tests::successor_into<Kind>(*repository, repository->state_builder());
-        EXPECT_TRUE(generator->generate_successor(borrowed, *raise, generated_successor));
+        EXPECT_TRUE(generator->generate_successor(borrowed, *raise, *monitors, generated_successor));
         const auto& generated = generated_successor.state;
         generated_delta = std::move(generated_successor.delta);
         auto expected_delta = tyr::planning::StateDelta {};
@@ -954,7 +957,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
     EXPECT_EQ(tyr::tests::built_state(empty_plan.start_node()).pack(), tyr::tests::built_state(raised).pack());
     EXPECT_EQ(empty_plan.goal_node().metric(), raised.metric());
 
-    const auto disabled = tyr::tests::get_successor_node(*generator, raised, *disable, *repository, *axioms);
+    const auto disabled = tyr::tests::get_successor_node(*generator, raised, *disable, *repository, *axioms, *monitors);
     EXPECT_NE(tyr::tests::built_state(disabled), tyr::tests::built_state(raised));
     EXPECT_NE(tyr::tests::built_state(disabled), tyr::tests::built_state(initial));
     EXPECT_TRUE(derived_names(tyr::tests::built_state(disabled)).empty());
@@ -971,6 +974,7 @@ void expect_exact_successor_deltas(const tyr::planning::TaskPtr<Kind>& task, boo
     SCOPED_TRACE(concurrent ? "concurrent storage" : "sequential storage");
     const auto context = ygg::ExecutionContext::create(1);
     auto axioms = tyr::planning::AxiomEvaluator<Kind>::create(task, context);
+    auto monitors = tyr::planning::MonitorProgram<Kind>::create(task, context);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, context);
     auto repository = tyr::planning::StateRepository<Kind>::create(task, concurrent);
 
@@ -981,8 +985,8 @@ void expect_exact_successor_deltas(const tyr::planning::TaskPtr<Kind>& task, boo
         auto next = urd::Store<urd::sequence<tyr::planning::OwnedNodeBuilderView<Kind>>> {};
         for (const auto& node : layer)
         {
-            expect_generated_successor_deltas(*generator, *repository, *axioms, node);
-            for (auto& successor : tyr::tests::get_successor_nodes(*generator, node, {}, *repository, *axioms))
+            expect_generated_successor_deltas(*generator, *repository, *axioms, *monitors, node);
+            for (auto& successor : tyr::tests::get_successor_nodes(*generator, node, {}, *repository, *axioms, *monitors))
                 next.push_back(std::move(successor));
         }
         layer = std::move(next);

@@ -1,10 +1,10 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_SRC_PLANNING_SUCCESSORS_MONITORS_SHARED_HPP_
-#define TYR_SRC_PLANNING_SUCCESSORS_MONITORS_SHARED_HPP_
+#ifndef TYR_SRC_PLANNING_MONITORS_SHARED_HPP_
+#define TYR_SRC_PLANNING_MONITORS_SHARED_HPP_
 
-#include "tyr/planning/successors/monitor_program.hpp"
+#include "tyr/planning/monitors/monitor_program.hpp"
 
 #include "tyr/formalism/atom_builder.hpp"
 #include "tyr/formalism/atom_view.hpp"
@@ -33,7 +33,10 @@
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/monitors_builder.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
+#include "tyr/planning/programs/lifted/state_formula.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
+#include "tyr/planning/successors/applicability_lifted.hpp"
+#include "tyr/planning/tasks/task_utils.hpp"
 #include "tyr/planning/successors/symbolic_cases.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -58,6 +61,7 @@
 #include <variant>
 #include <vector>
 #include <yggdrasil/core/buffers.hpp>
+#include <yggdrasil/execution/declarations.hpp>
 
 // The data the monitors share: formulas, windows, monitors, the shared program and a program's own state.
 // Private to monitor_program.cpp (one translation unit, its anonymous namespace).
@@ -182,20 +186,19 @@ inline Truth conjunction(Truth left, Truth right) { return std::min(left, right)
 /// Three-valued (Kleene) or: true if either is, false if both are, unknown otherwise.
 inline Truth disjunction(Truth left, Truth right) { return std::max(left, right); }
 
-/// A derived atom whose groundings that hold make a binding of a monitor's quantifiers one to step on its own: its
-/// predicate and, for each of its terms, the quantifier slot it reads (none: an object, or a quantifier's inside).
+/// A state formula of a lifted monitor whose bindings that hold make a binding of its quantifiers one to step on its own:
+/// the head predicate of its rule in the state formula program (StateFormulaProgram), whose atoms in a state are those
+/// bindings, and the positions they read (the monitor's free variables first, then its prefix slots).
 struct Candidate
 {
-    std::uint32_t predicate = 0;
-    List slots;
-
-    friend bool operator==(const Candidate&, const Candidate&) = default;
+    urd::index<f::Predicate<f::DerivedTag>> predicate;
+    std::vector<std::uint32_t> positions;
 };
 
 /// A monitor as a program steps it: its record (formalism::monitor::compile_monitors) and what the program reads of it,
 /// its formula with the anchors of its operators (a window of a future operator not below another is read from the
-/// origin, 1, in a task with durative actions), and the candidates of its state formulas (none for a ground one: it has
-/// no quantifier prefix).
+/// origin, 1, in a task with durative actions), and the candidates of its state formulas (none for one without a
+/// quantifier prefix, as a ground one).
 template<TaskKind Kind>
 struct Monitor
 {
@@ -203,14 +206,21 @@ struct Monitor
     Formula<Kind> initial;
     Anchors anchors;
     std::vector<Candidate> candidates;
+    /// Whether each slot of its quantifier prefix is universal: its record's, copied once (a record's view reads that
+    /// member by value, a copy per call).
+    std::vector<std::uint8_t> prefix;
 
-    [[nodiscard]] std::span<const std::uint8_t> universal() const { return std::span<const std::uint8_t>(record.universal().begin(), record.universal().end()); }
-    [[nodiscard]] std::size_t width() const { return record.universal().size(); }
+    [[nodiscard]] std::span<const std::uint8_t> universal() const { return prefix; }
+    /// Its free variables (an action's parameters for its precondition preferences): bound before its prefix.
+    [[nodiscard]] std::size_t free() const { return record.width(); }
+    /// The slots of its quantifier prefix.
+    [[nodiscard]] std::size_t slots() const { return prefix.size(); }
     [[nodiscard]] bool soft() const { return record.preference().has_value(); }
 };
 
-/// What the task's program and its workers share: the monitors and the repository of progressed formulas (a layer over
-/// the task's, which stays as it is: its records are read, the progressed ones inserted here, under the store's locks).
+/// What the task's program and its workers share: the monitors and the repository of their formulas (the task's: the
+/// compiled and progressed ones inserted there, under its stores' locks, as the search's ground records are; the state
+/// symbol repository nests it, so that a state's entries resolve them).
 template<TaskKind Kind>
 struct Shared
 {
@@ -221,8 +231,15 @@ struct Shared
     std::vector<urd::index<f::Object>> objects;
     /// A preference's position among the task's.
     std::map<urd::index<f::Preference>, std::uint32_t> preference_positions;
-    f::RepositoryPtr task;
-    std::shared_ptr<f::Repository> formulas;
+    TaskPtr<Kind> task;
+    /// The task's FDR context: a lifted state formula's fluent literals are read through it.
+    f::FDRContextPtr fdr;
+    std::shared_ptr<f::Repository> repository;
+    /// The program of the state formulas of the lifted monitors with a prefix (none in a ground task).
+    std::unique_ptr<StateFormulaProgram> program;
+    /// The monitors of each lifted action's precondition preferences, over its parameters (a durative action's at its end
+    /// apart: `true`).
+    std::map<std::pair<urd::index<f::ActionVariant<LiftedTag>>, bool>, std::vector<Monitor<Kind>>> action_monitors;
     /// The constants: the empty conjunction and the empty disjunction.
     Formula<Kind> top;
     Formula<Kind> bottom;
@@ -278,7 +295,8 @@ using MonitorBuffers = ygg::Buffers<List,
                                     TemporalNetworkBuilder>;
 
 /// A program's own state (the task's, or a worker's): the monitors it shares, its builder storage (what it draws its
-/// records from), its buffers and the lock its callers take.
+/// records from), its buffers, the lock its callers take, and its execution context and workspace of the state formula
+/// program (as an axiom evaluator's of its program).
 template<TaskKind Kind>
 struct MonitorProgram<Kind>::Impl
 {
@@ -286,6 +304,9 @@ struct MonitorProgram<Kind>::Impl
     f::Builder builders;
     MonitorBuffers<Kind> buffers;
     std::mutex lock;
+    /// What its state formula program runs on (the shared program's; none without one).
+    ygg::ExecutionContextPtr execution_context;
+    std::unique_ptr<datalog::ProgramWorkspace<LiftedTag>> workspace;
 };
 
 }

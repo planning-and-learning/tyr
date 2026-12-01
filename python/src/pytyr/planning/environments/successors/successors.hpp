@@ -18,6 +18,7 @@
 #include <span>
 #include <tyr/planning/axioms/axiom_evaluator.hpp>
 #include <tyr/planning/declarations.hpp>
+#include <tyr/planning/monitors/monitor_program.hpp>
 #include <tyr/planning/environments/general/successors/successor_view.hpp>
 #include <tyr/planning/environments/successors/environment.hpp>
 #include <tyr/planning/environments/successors/successor_view.hpp>
@@ -101,14 +102,16 @@ void bind_nature_environment(nb::module_& m)
             "Its record's builder read through its state repository: its label and its outcomes.");
 
     nb::class_<Env>(m, "Environment")
-        .def(nb::init<SuccessorGeneratorPtr<Kind>, StateRepositoryPtr<Kind>, AxiomEvaluatorPtr<Kind>>(),
+        .def(nb::init<SuccessorGeneratorPtr<Kind>, StateRepositoryPtr<Kind>, AxiomEvaluatorPtr<Kind>, MonitorProgramPtr<Kind>>(),
              "successor_generator"_a,
              "state_repository"_a,
              "axiom_evaluator"_a,
+             "monitors"_a,
              "Raises ValueError unless the environment gives the task its exact successors.")
         .def("successor_generator", &Env::successor_generator)
         .def("state_repository", &Env::state_repository)
         .def("axiom_evaluator", &Env::axiom_evaluator)
+        .def("monitors", &Env::monitors)
         .def(
             "successors",
             [](Env& self, const NodeForm<Kind>& node, bool insert) { return self.successors(urd::unpacked(node), insert); },

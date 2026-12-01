@@ -138,11 +138,12 @@ TEST(TyrPlanningGroundStateTest, FluentAtomMembershipDistinguishesMutexValues)
     const auto task = lifted->instantiate_ground_task(*execution_context).task;
     ASSERT_TRUE(task);
     auto axioms = tyr::planning::AxiomEvaluator<tyr::GroundTag>::create(task, execution_context);
+    auto monitors = tyr::planning::MonitorProgram<tyr::GroundTag>::create(task, execution_context);
     auto repository = tyr::planning::StateRepository<tyr::GroundTag>::create(task);
     auto generator = tyr::planning::SuccessorGenerator<tyr::GroundTag>::create(task, execution_context);
     const auto initial = repository->share(repository->initial_state(*axioms));
     const auto successors =
-        tyr::tests::get_labeled_successor_nodes(*generator, tyr::tests::node_of_state<tyr::GroundTag>(initial, 0), {}, *repository, *axioms);
+        tyr::tests::get_labeled_successor_nodes(*generator, tyr::tests::node_of_state<tyr::GroundTag>(initial, 0), {}, *repository, *axioms, *monitors);
     ASSERT_EQ(successors.size(), 1);
     const auto target = tyr::tests::built_state(successors[0].node());
     const auto source_atom = *initial.atoms<tyr::formalism::FluentTag>().begin();

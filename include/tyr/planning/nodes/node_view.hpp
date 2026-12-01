@@ -25,7 +25,7 @@ namespace tyr::planning
 /// The metric's value in `state` reached with `accumulators`, as an expression over its durations (a number where it
 /// reads no value that depends on a duration not fixed yet).
 template<TaskKind Kind>
-SymbolicExpression metric_expression(const StateBuilderView<Kind>& state, const Accumulators& accumulators);
+SymbolicExpression metric_expression(const StateBuilderView<Kind>& state, const Accumulators& accumulators, const MonitorProgram<Kind>& monitors);
 
 /// The total-cost of the plan reaching `state` with `accumulators`: its accumulator's and the part its state holds that
 /// depends on durations not fixed yet, as an expression over its durations.
@@ -33,9 +33,10 @@ template<TaskKind Kind>
 SymbolicExpression total_cost_expression(const StateBuilderView<Kind>& state, const Accumulators& accumulators);
 
 /// The violations of each of the task's preferences (by position: Task.task().preferences()) if the plan ends in `state`
-/// (closed under the axioms), reached with `accumulators`: what (is-violated name) reads (PDDL 3).
+/// (closed under the axioms), reached with `accumulators`, its formulas over the state trajectory stepped by `monitors`:
+/// what (is-violated name) reads (PDDL 3).
 template<TaskKind Kind>
-std::vector<ygg::float_t> preference_violations(const StateBuilderView<Kind>& state, const Accumulators& accumulators);
+std::vector<ygg::float_t> preference_violations(const StateBuilderView<Kind>& state, const Accumulators& accumulators, const MonitorProgram<Kind>& monitors);
 }
 
 /// A search node: its state (a packed node reads it as its StateView; a node's builder as its state builder's view),
@@ -57,14 +58,15 @@ public:
 
     [[nodiscard]] auto total_time() const noexcept { return self().template member<&urd::record_of<V>::total_time>(); }
 
-    /// Whether its metric is a number (false where it depends on a duration not fixed yet: metric_expression gives it).
+    /// Whether its metric is a number (false where it depends on a duration not fixed yet or reads is-violated, the plan's
+    /// violations, decided where it ends: metric_expression gives it).
     [[nodiscard]] auto metric_fixed() const noexcept { return self().template member<&urd::record_of<V>::metric_fixed>(); }
 
     /// Its metric as an expression over its state's durations (a number where metric_fixed).
-    [[nodiscard]] ::tyr::planning::SymbolicExpression metric_expression() const
+    [[nodiscard]] ::tyr::planning::SymbolicExpression metric_expression(const ::tyr::planning::MonitorProgram<Kind>& monitors) const
     {
         const auto state = self().state().unpack();
-        return ::tyr::planning::metric_expression<Kind>(state, accumulators());
+        return ::tyr::planning::metric_expression<Kind>(state, accumulators(), monitors);
     }
 
     /// Its total-cost as an expression over its state's durations: its accumulator's (total_cost) and the part that
@@ -76,22 +78,22 @@ public:
     }
 
     /// The violations of each of the task's preferences if its plan ends at it (PDDL 3: what is-violated reads), by
-    /// preference; its state's monitors (monitor_storage) hold its formulas over the state trajectory.
-    [[nodiscard]] std::vector<ygg::float_t> preference_violations() const
+    /// preference; its state's monitors hold its formulas over the state trajectory, `monitors` steps them.
+    [[nodiscard]] std::vector<ygg::float_t> preference_violations(const ::tyr::planning::MonitorProgram<Kind>& monitors) const
     {
         const auto state = self().state().unpack();
-        return ::tyr::planning::preference_violations<Kind>(state, accumulators());
+        return ::tyr::planning::preference_violations<Kind>(state, accumulators(), monitors);
     }
 
     /// What its plan accumulated (total-cost, total-time), which its successors continue.
     [[nodiscard]] ::tyr::planning::Accumulators accumulators() const noexcept { return ::tyr::planning::Accumulators { total_cost(), total_time() }; }
 
     /// Its metric as a cost to minimize: the metric under minimize, its negation under maximize. std::domain_error where
-    /// the metric depends on a duration not fixed yet (metric_expression gives it).
+    /// the metric is not fixed (metric_fixed; metric_expression gives it).
     [[nodiscard]] ygg::float_t cost() const
     {
         if (!metric_fixed())
-            throw std::domain_error("Node::cost(): the metric depends on durations not fixed yet (metric_expression gives it).");
+            throw std::domain_error("Node::cost(): the metric depends on durations not fixed yet or reads is-violated (metric_expression gives it).");
         return ::tyr::formalism::normalized_cost(self().context().task()->task().direction(), metric());
     }
 
@@ -110,9 +112,9 @@ public:
         constexpr auto read = urd::Functions<urd::function<"unpack", &view_mixin::unpack>,
                                              urd::function<"accumulators", &view_mixin::accumulators>,
                                              urd::function<"cost", &view_mixin::cost>,
-                                             urd::function<"metric_expression", &view_mixin::metric_expression>,
+                                             urd::function<"metric_expression", &view_mixin::metric_expression, urd::arg<"monitors">>,
                                              urd::function<"total_cost_expression", &view_mixin::total_cost_expression>,
-                                             urd::function<"preference_violations", &view_mixin::preference_violations>> {};
+                                             urd::function<"preference_violations", &view_mixin::preference_violations, urd::arg<"monitors">>> {};
         if constexpr (urd::Builder<urd::record_of<V>>)
             return urd::Functions<urd::function<"pack", &view_mixin::pack>> {} + read;
         else

@@ -19,6 +19,8 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
+    auto width() const noexcept { return self().template member<&urd::record_of<V>::width>(); }
+
     auto universal() const noexcept { return self().template member<&urd::record_of<V>::universal>(); }
 
     auto preference() const noexcept { return self().template member<&urd::record_of<V>::preference>(); }

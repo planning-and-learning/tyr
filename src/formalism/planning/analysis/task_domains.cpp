@@ -536,13 +536,24 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
     }
 
     ///--- Step 4.5: The domains of the variables the quantifiers of the domain's and the task's constraints bind
-    /// (constraint_domains.hpp): read from the derived predicate domains, complete now.
+    /// (constraint_domains.hpp): read from the predicate domains, complete now, and the static atoms.
 
+    auto static_atoms = StaticAtomSet {};
+    for (const auto atom : task.atoms<formalism::StaticTag>())
+    {
+        auto objects = std::vector<urd::index<formalism::Object>>();
+        for (const auto object : atom.row().template resolve<formalism::Object>())
+            objects.push_back(object.index());
+        static_atoms.emplace(atom.predicate().index(), std::move(objects));
+    }
+    const auto facts = ConstraintFacts {
+        static_predicate_domain_sets, fluent_predicate_domain_sets, derived_predicate_domain_sets, static_atoms, universe,
+    };
     auto constraint_domains = ConstraintDomainMap {};
     for (const auto constraint : task.domain().constraints())
-        insert_constraint_domains(constraint, 0, derived_predicate_domain_sets, universe, constraint_domains);
+        insert_constraint_domains(constraint, 0, facts, constraint_domains);
     for (const auto constraint : task.constraints())
-        insert_constraint_domains(constraint, 0, derived_predicate_domain_sets, universe, constraint_domains);
+        insert_constraint_domains(constraint, 0, facts, constraint_domains);
 
     ///--- Step 5: Convert internal sets to public domain wrapper types.
 
@@ -563,10 +574,10 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
             [&]<typename V>(V concrete)
             {
                 for (const auto preference : formalism::instantaneous_of(concrete).preferences())
-                    insert_constraint_domains(preference, arity, derived_predicate_domain_sets, universe, preference_domains);
+                    insert_constraint_domains(preference, arity, facts, preference_domains);
                 if constexpr (formalism::is_durative_action_record<typename urd::view_kind<V>::type>)
                     for (const auto preference : concrete.end_preferences())
-                        insert_constraint_domains(preference, arity, derived_predicate_domain_sets, universe, preference_domains);
+                        insert_constraint_domains(preference, arity, facts, preference_domains);
             },
             action.variant());
     }

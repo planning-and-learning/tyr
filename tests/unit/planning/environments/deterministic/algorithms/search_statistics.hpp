@@ -7,6 +7,7 @@
 #include "planning/parser.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
+#include "tyr/planning/monitors/monitor_program.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
 #include "tyr/planning/successors/ground/successor_generator.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
@@ -201,6 +202,7 @@ struct SearchContext
     planning::TaskPtr<Kind> task;
     planning::StateRepositoryPtr<Kind> state_repository;
     planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
+    planning::MonitorProgramPtr<Kind> monitors;
     planning::SuccessorGeneratorPtr<Kind> successor_generator;
     std::shared_ptr<planning::Environment<tyr::DeterministicTag, Kind>> environment;
 };
@@ -218,12 +220,13 @@ SearchContext<Kind> create_search_context(const std::filesystem::path& domain_fi
         task = lifted_task->instantiate_ground_task(*execution_context).task;
 
     auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto monitors = planning::MonitorProgram<Kind>::create(task, execution_context);
     auto state_repository = planning::StateRepository<Kind>::create(task);
     auto successor_generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
 
-    auto environment = std::make_shared<planning::Environment<tyr::DeterministicTag, Kind>>(successor_generator, state_repository, axiom_evaluator);
-    return SearchContext<Kind> { std::move(execution_context),   std::move(task),       std::move(state_repository), std::move(axiom_evaluator),
-                                 std::move(successor_generator), std::move(environment) };
+    auto environment = std::make_shared<planning::Environment<tyr::DeterministicTag, Kind>>(successor_generator, state_repository, axiom_evaluator, monitors);
+    return SearchContext<Kind> { std::move(execution_context), std::move(task),     std::move(state_repository), std::move(axiom_evaluator),
+                                 std::move(monitors),          std::move(successor_generator), std::move(environment) };
 }
 
 template<TaskKind Kind>

@@ -8,7 +8,6 @@
 #include "tyr/formalism/planning/planning_task.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/repository.hpp"
-#include "tyr/planning/successors/monitor_program.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 
 #include <boost/mp11.hpp>
@@ -27,16 +26,7 @@ void bind_ground_task(nb::module_& m)
                     .def("formalism_task", &Task<GroundTag>::formalism_task, nb::rv_policy::reference_internal)
                     .def("repository", &Task<GroundTag>::repository)
                     .def("task", &Task<GroundTag>::task)
-                    .def("fdr_context", &Task<GroundTag>::fdr_context, nb::rv_policy::reference_internal)
-                    .def(
-                        "monitor_formula",
-                        [](const Task<GroundTag>& self, const formalism::Constraint<GroundTag>& formula) { return self.monitors().formula(formula); },
-                        nb::arg("formula"),
-                        "A formula of its monitors (a MonitorEntry's), written as a formula over the state trajectory.")
-                    .def(
-                        "monitor_count",
-                        [](const Task<GroundTag>& self) { return self.monitors().size(); },
-                        "How many monitors its formulas over the state trajectory are (one per top-level conjunct).");
+                    .def("fdr_context", &Task<GroundTag>::fdr_context, nb::rv_policy::reference_internal);
     ygg::add_print(task);
     ygg::python::bind_serialization(boost::mp11::mp_list<Task<GroundTag>> {});
 }

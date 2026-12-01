@@ -13,13 +13,13 @@
 #include <yggdrasil/formalism/repository_impl.hpp>
 #include <yggdrasil/formalism/repository_instantiations.hpp>
 
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ConstraintTypes<tyr::LiftedTag>>>::value == 86, "repository_constraints_lifted.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ConstraintTypes<tyr::GroundTag>>>::value == 113, "repository_constraints_lifted.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ConstraintTypes<tyr::LiftedTag>>>::value == 89, "repository_constraints_lifted.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ConstraintTypes<tyr::GroundTag>>>::value == 116, "repository_constraints_lifted.cpp: a family moved");
 
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 86, 113)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 86, 113)
-YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 86, 113)
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::Monitor<tyr::LiftedTag>>::value == 151, "repository_constraints_lifted.cpp: the monitors moved");
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 151, 152)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 151, 152)
-YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 151, 152)
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 89, 116)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 89, 116)
+YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 89, 116)
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::Monitor<tyr::LiftedTag>>::value == 154, "repository_constraints_lifted.cpp: the monitors moved");
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 154, 155)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 154, 155)
+YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 154, 155)

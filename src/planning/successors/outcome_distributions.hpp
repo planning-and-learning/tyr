@@ -4,7 +4,7 @@
 #ifndef TYR_SRC_PLANNING_OUTCOME_DISTRIBUTIONS_HPP_
 #define TYR_SRC_PLANNING_OUTCOME_DISTRIBUTIONS_HPP_
 
-#include "../metric.hpp"
+#include "../nodes/metric.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"

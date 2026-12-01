@@ -17,6 +17,7 @@
 #include <string>
 #include <type_traits>
 #include <tyr/planning/declarations.hpp>
+#include <tyr/planning/monitors/monitor_program.hpp>
 #include <tyr/planning/environments/deterministic/successors/successor_builder.hpp>
 #include <tyr/planning/environments/successors/successors.hpp>
 #include <tyr/planning/nodes/node_view.hpp>
@@ -45,20 +46,24 @@ void bind_successor_generator(nb::module_& m, const std::string& name)
     cls.def(nb::new_(&T::create), "task"_a, "execution_context"_a)
         .def(
             "applicable",
-            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor) { return self.applicable(successor); },
-            "successor"_a)
-        .def(
-            "applicable",
-            [](T& self, SuccessorBuilder<NondeterministicTag, Kind>& successor) { return self.applicable(successor); },
-            "successor"_a)
-        .def(
-            "applicable",
-            [](T& self, SuccessorBuilder<ProbabilisticTag, Kind>& successor) { return self.applicable(successor); },
-            "successor"_a)
-        .def(
-            "applicable",
-            [](T& self, SuccessorBuilder<GeneralTag, Kind>& successor) { return self.applicable(successor); },
+            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor, const MonitorProgram<Kind>& monitors) { return self.applicable(successor, monitors); },
             "successor"_a,
+            "monitors"_a)
+        .def(
+            "applicable",
+            [](T& self, SuccessorBuilder<NondeterministicTag, Kind>& successor, const MonitorProgram<Kind>& monitors) { return self.applicable(successor, monitors); },
+            "successor"_a,
+            "monitors"_a)
+        .def(
+            "applicable",
+            [](T& self, SuccessorBuilder<ProbabilisticTag, Kind>& successor, const MonitorProgram<Kind>& monitors) { return self.applicable(successor, monitors); },
+            "successor"_a,
+            "monitors"_a)
+        .def(
+            "applicable",
+            [](T& self, SuccessorBuilder<GeneralTag, Kind>& successor, const MonitorProgram<Kind>& monitors) { return self.applicable(successor, monitors); },
+            "successor"_a,
+            "monitors"_a,
             "Whether the transition that gave a successor can happen, its states closed under the axioms (RuntimeError "
             "otherwise): in a temporal task whether every open durative action's over-all condition holds; where nature acts "
             "the failed outcomes are dropped.")

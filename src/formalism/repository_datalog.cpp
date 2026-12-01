@@ -15,12 +15,12 @@
 #include <yggdrasil/formalism/repository_impl.hpp>
 #include <yggdrasil/formalism/repository_instantiations.hpp>
 
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::DatalogTypes>>::value == 146, "repository_datalog.cpp: its first family moved");
-static_assert(boost::mp11::mp_size<tyr::formalism::Builder::Types>::value == 163, "repository_datalog.cpp: the builder's types moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::DatalogTypes>>::value == 149, "repository_datalog.cpp: its first family moved");
+static_assert(boost::mp11::mp_size<tyr::formalism::Builder::Types>::value == 166, "repository_datalog.cpp: the builder's types moved");
 
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 146, 151)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 146, 151)
-YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 146, 151)
-static_assert(boost::mp11::mp_find<tyr::formalism::Builder::Types, ygg::Row<tyr::formalism::Rule<tyr::LiftedTag>>>::value == 162, "repository_datalog.cpp: the rows moved");
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 162, 163)
-YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 162, 163)
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 149, 154)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 149, 154)
+YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 149, 154)
+static_assert(boost::mp11::mp_find<tyr::formalism::Builder::Types, ygg::Row<tyr::formalism::Rule<tyr::LiftedTag>>>::value == 165, "repository_datalog.cpp: the rows moved");
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 165, 166)
+YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 165, 166)

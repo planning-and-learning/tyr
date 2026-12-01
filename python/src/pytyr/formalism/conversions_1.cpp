@@ -8,4 +8,4 @@
 
 #include <boost/preprocessor/repetition/repeat_from_to.hpp>
 
-BOOST_PP_REPEAT_FROM_TO(76, 153, URD_PYTHON_CONVERSIONS_AT, (, tyr::formalism::Repository, tyr::python::FormalismKinds))
+BOOST_PP_REPEAT_FROM_TO(78, 156, URD_PYTHON_CONVERSIONS_AT, (, tyr::formalism::Repository, tyr::python::FormalismKinds))

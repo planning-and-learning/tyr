@@ -161,6 +161,7 @@ class Context:
     task: Any
     state_repository: Any
     axiom_evaluator: Any
+    monitors: Any
     successor_generator: Any
 
 
@@ -193,7 +194,7 @@ def environment_of(
 ) -> ground_planning.deterministic.Environment | lifted_planning.deterministic.Environment:
     """The deterministic environment over the context's services, as the searches take it."""
     return planning_module(context).deterministic.Environment(
-        context.successor_generator, context.state_repository, context.axiom_evaluator
+        context.successor_generator, context.state_repository, context.axiom_evaluator, context.monitors
     )
 
 
@@ -203,18 +204,20 @@ def make_context(kind: TaskKind, domain_file: Path, task_file: Path) -> Context:
 
     if kind == "lifted":
         axiom_evaluator = lifted_planning.AxiomEvaluator(lifted_task, execution_context)
+        monitors = lifted_planning.MonitorProgram(lifted_task, execution_context)
         state_repository = lifted_planning.StateRepository(lifted_task)
         successor_generator = lifted_planning.SuccessorGenerator(lifted_task, execution_context)
-        return Context(kind, execution_context, lifted_task, state_repository, axiom_evaluator, successor_generator)
+        return Context(kind, execution_context, lifted_task, state_repository, axiom_evaluator, monitors, successor_generator)
 
     instantiation = lifted_task.instantiate_ground_task(
         execution_context, lifted_planning.GroundTaskInstantiationOptions()
     )
     task = instantiation.task
     axiom_evaluator = ground_planning.AxiomEvaluator(task, execution_context)
+    monitors = ground_planning.MonitorProgram(task, execution_context)
     state_repository = ground_planning.StateRepository(task)
     successor_generator = ground_planning.SuccessorGenerator(task, execution_context)
-    return Context(kind, execution_context, task, state_repository, axiom_evaluator, successor_generator)
+    return Context(kind, execution_context, task, state_repository, axiom_evaluator, monitors, successor_generator)
 
 
 def cost_mode_of(suffix: CostSuffix | None) -> CostMode:

@@ -23,10 +23,15 @@ namespace tyr::formalism::monitor
 template<TaskKind T>
 MonitorViewList<T> compile_monitors(TaskView<T> task, Repository& repository);
 
-/// The monitors of the formulas `constraints` as compile_monitors(task) makes them, their quantifiers ranging over
-/// `objects` (a task's constants and objects), interned into `repository` with `builder`'s records.
+/// The monitors of the formulas `constraints` as compile_monitors(task) makes them, after `width` free variables (an
+/// action's parameters for its precondition preferences; their prefixes' slots after them), their quantifiers ranging
+/// over `objects` (a task's constants and objects), interned into `repository` with `builder`'s records.
 template<TaskKind T>
-MonitorViewList<T> compile_monitors(std::span<const ConstraintView<T>> constraints, std::span<const urd::index<Object>> objects, Builder& builder, Repository& repository);
+MonitorViewList<T> compile_monitors(std::span<const ConstraintView<T>> constraints,
+                                    ygg::uint_t width,
+                                    std::span<const urd::index<Object>> objects,
+                                    Builder& builder,
+                                    Repository& repository);
 }
 
 #endif

@@ -13,41 +13,41 @@
 #include <yggdrasil/formalism/repository_impl.hpp>
 #include <yggdrasil/formalism/repository_instantiations.hpp>
 
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::ConditionalEffect<tyr::LiftedTag>>::value == 45, "repository_actions_lifted.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::ConjunctiveEffect<tyr::LiftedTag>>::value == 47, "repository_actions_lifted.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::ActionVariant<tyr::LiftedTag>>::value == 52, "repository_actions_lifted.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::Axiom<tyr::LiftedTag>>::value == 54, "repository_actions_lifted.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::OutcomeTypes<tyr::LiftedTag>>>::value == 56, "repository_actions_lifted.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ChoiceTypes<tyr::LiftedTag>>>::value == 62, "repository_actions_lifted.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::DurativeActionTypes<tyr::LiftedTag>>>::value == 70, "repository_actions_lifted.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ActionTypes<tyr::LiftedTag>>>::value == 78, "repository_actions_lifted.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::StateConstraint<tyr::LiftedTag>>::value == 86, "repository_actions_lifted.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::ConditionalEffect<tyr::LiftedTag>>::value == 48, "repository_actions_lifted.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::ConjunctiveEffect<tyr::LiftedTag>>::value == 50, "repository_actions_lifted.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::ActionVariant<tyr::LiftedTag>>::value == 55, "repository_actions_lifted.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::Axiom<tyr::LiftedTag>>::value == 57, "repository_actions_lifted.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::OutcomeTypes<tyr::LiftedTag>>>::value == 59, "repository_actions_lifted.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ChoiceTypes<tyr::LiftedTag>>>::value == 65, "repository_actions_lifted.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::DurativeActionTypes<tyr::LiftedTag>>>::value == 73, "repository_actions_lifted.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ActionTypes<tyr::LiftedTag>>>::value == 81, "repository_actions_lifted.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::StateConstraint<tyr::LiftedTag>>::value == 89, "repository_actions_lifted.cpp: a family moved");
 
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 45, 46)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 45, 46)
-YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 45, 46)
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 47, 48)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 47, 48)
-YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 47, 48)
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 52, 53)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 52, 53)
-YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 52, 53)
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 54, 55)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 54, 55)
-YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 54, 55)
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 56, 59)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 56, 59)
-YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 56, 59)
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 62, 66)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 62, 66)
-YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 62, 66)
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 70, 74)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 70, 74)
-YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 70, 74)
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 78, 82)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 78, 82)
-YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 78, 82)
-static_assert(boost::mp11::mp_find<tyr::formalism::Builder::Types, ygg::Row<tyr::formalism::ActionVariant<tyr::LiftedTag>>>::value == 160, "repository_actions_lifted.cpp: the rows moved");
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 160, 162)
-YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 160, 162)
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 48, 49)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 48, 49)
+YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 48, 49)
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 50, 51)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 50, 51)
+YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 50, 51)
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 55, 56)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 55, 56)
+YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 55, 56)
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 57, 58)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 57, 58)
+YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 57, 58)
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 59, 62)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 59, 62)
+YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 59, 62)
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 65, 69)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 65, 69)
+YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 65, 69)
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 73, 77)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 73, 77)
+YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 73, 77)
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 81, 85)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 81, 85)
+YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 81, 85)
+static_assert(boost::mp11::mp_find<tyr::formalism::Builder::Types, ygg::Row<tyr::formalism::ActionVariant<tyr::LiftedTag>>>::value == 163, "repository_actions_lifted.cpp: the rows moved");
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 163, 165)
+YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 163, 165)
 TYR_FORMALISM_BINDING_VIEW_INSERT()

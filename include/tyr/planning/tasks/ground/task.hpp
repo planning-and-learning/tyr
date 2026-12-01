@@ -46,9 +46,6 @@ public:
 
     [[nodiscard]] const StaticState& static_state() const noexcept { return m_static_state; }
 
-    /// Its formulas over the state trajectory and precondition preferences as monitors (PDDL 3; empty without them).
-    [[nodiscard]] MonitorProgram<GroundTag>& monitors() const noexcept { return *m_monitors; }
-
     /// The ground function term (reward) of PPDDL, where it has an initial value: an outcome's reward is its change.
     [[nodiscard]] std::optional<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>> reward() const noexcept { return m_reward; }
 
@@ -59,8 +56,6 @@ private:
 
     StaticState m_static_state;
     std::optional<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>> m_reward;
-    /// Last: it reads the task (its repository and records) when made.
-    std::shared_ptr<MonitorProgram<GroundTag>> m_monitors;
 };
 
 /// A ground task is serialized as the formalism task it was made from (pyyggdrasil.serialization).

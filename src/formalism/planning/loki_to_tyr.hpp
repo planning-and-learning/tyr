@@ -346,6 +346,24 @@ private:
 
     FunctionExpression<GroundTag> translate_grounded(loki::formalism::FunctionExpressionView element, Builder& builder, Repository& context);
 
+    /**
+     * Metric translation: a metric's expression (ground), the only one that reads the accumulators and is-violated.
+     */
+
+    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::NumberTag>> element, Builder& builder, Repository& context);
+
+    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::BinaryTag>> element, Builder& builder, Repository& context);
+
+    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::MultiTag>> element, Builder& builder, Repository& context);
+
+    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::UnaryTag>> element, Builder& builder, Repository& context);
+
+    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::DurationTag>> element, Builder& builder, Repository& context);
+
+    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::IsViolatedTag>> element, Builder& builder, Repository& context);
+
+    MetricExpression translate_metric(loki::formalism::FunctionExpressionView element, Builder& builder, Repository& context);
+
     GroundFunctionTermViewVariant translate_grounded(loki::formalism::FunctionTermView element, Builder& builder, Repository& context);
 
     GroundFunctionTermValueViewVariant translate_grounded(loki::formalism::InitialFunctionValueView element, Builder& builder, Repository& context);
@@ -361,40 +379,29 @@ private:
     urd::index<Metric> translate_grounded(loki::formalism::MetricView element, Builder& builder, Repository& context);
 
     /**
-     * PDDL 3: formulas over the state trajectory and preferences. Each goal description in them becomes a derived
-     * predicate of its own (tyr-state-<k>) over the variables it reads, whose axioms define it (or its negation); its
-     * atom over the variables in scope is the formula's state node. They and their axioms go to the domain's or the
-     * task's (m_generated_predicates, m_generated_axioms).
+     * PDDL 3: formulas over the state trajectory and preferences. Each goal description in them (a conjunction of literals
+     * and numeric constraints: loki lifts its disjunctions and existentials out) is a state formula over the variables in
+     * scope: its conjunctive condition, as an action's precondition is.
      */
 
-    std::vector<urd::index<Predicate<DerivedTag>>> m_generated_predicates;
-    std::vector<urd::index<Axiom<LiftedTag>>> m_generated_axioms;
-    std::size_t m_generated_count = 0;
     /// The preferences of the task being translated, each name once (a name is the preference: is-violated reads it).
     std::vector<urd::index<Preference>> m_preferences;
     std::vector<std::string> m_preference_names;
 
-    void collect_variables(loki::formalism::TermView term, Builder& builder, Repository& context, urd::Store<urd::set<urd::index<Variable>>>& out);
-    void collect_variables(loki::formalism::FunctionExpressionView expression,
-                           Builder& builder,
-                           Repository& context,
-                           urd::Store<urd::set<urd::index<Variable>>>& out);
-    void collect_variables(loki::formalism::ConditionView condition, Builder& builder, Repository& context, urd::Store<urd::set<urd::index<Variable>>>& out);
+    /// A goal description's state formula: its conjunctive condition over the variables in scope, read outside any durative
+    /// action's time point.
+    urd::index<ConjunctiveCondition<LiftedTag>> state_condition(loki::formalism::ConditionView condition, Builder& builder, Repository& context);
 
-    /// The lifted derived atom of `predicate` over the parameters at `positions` of the variables in scope.
-    urd::index<Atom<LiftedTag, DerivedTag>>
-    derived_atom(PredicateView<DerivedTag> predicate, const std::vector<std::size_t>& positions, Builder& builder, Repository& context) const;
-
-    /// The state node's atom of a goal description (a conjunction of literals and numeric constraints) over the variables
-    /// in scope: a new derived predicate over those it reads, defined by axioms of the condition (with `negated`, of its
-    /// negation: one per conjunct negated).
-    urd::index<Atom<LiftedTag, DerivedTag>> state_atom(loki::formalism::ConditionView condition, bool negated, Builder& builder, Repository& context);
+    /// A goal description's negation as state formulas: the disjunction of the state formulas of its conjuncts, each
+    /// negated (one where it has one conjunct).
+    Constraint<LiftedTag> negated_state(loki::formalism::ConditionView condition, Builder& builder, Repository& context);
 
     /// A preference of `name`, interned, recorded among the task's (m_preferences).
     urd::index<Preference> translate_preference(std::string_view name, Builder& builder, Repository& context);
 
     /// A formula over the state trajectory. `rest` says which value of its state formulas keeps a formula as it is
-    /// (holding, under always): their atoms are then defined by the negations, so that they hold rarely.
+    /// (holding, under always): they are then the negations of their negations' state formulas (negated_state), so that
+    /// these hold rarely.
     Constraint<LiftedTag> translate_constraint(loki::formalism::ConstraintView element, bool rest, Builder& builder, Repository& context);
 
     /// Appends each node of a constraint to `out`, a top-level conjunction split into its conjuncts.

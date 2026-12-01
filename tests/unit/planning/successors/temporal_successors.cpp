@@ -7,6 +7,7 @@
 #include "tyr/formalism/planning/parser.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
+#include "tyr/planning/monitors/monitor_program.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/environment.hpp"
@@ -98,6 +99,7 @@ struct Services
 {
     ygg::ExecutionContextPtr execution_context;
     planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
+    planning::MonitorProgramPtr<Kind> monitors;
     planning::StateRepositoryPtr<Kind> repository;
     planning::SuccessorGeneratorPtr<Kind> generator;
     planning::Environment<tyr::DeterministicTag, Kind> deterministic;
@@ -106,10 +108,11 @@ struct Services
     explicit Services(const planning::TaskPtr<Kind>& task) :
         execution_context(ygg::ExecutionContext::create(1)),
         axiom_evaluator(planning::AxiomEvaluator<Kind>::create(task, execution_context)),
+        monitors(planning::MonitorProgram<Kind>::create(task, execution_context)),
         repository(planning::StateRepository<Kind>::create(task)),
         generator(planning::SuccessorGenerator<Kind>::create(task, execution_context)),
-        deterministic(generator, repository, axiom_evaluator),
-        general(generator, repository, axiom_evaluator)
+        deterministic(generator, repository, axiom_evaluator, monitors),
+        general(generator, repository, axiom_evaluator, monitors)
     {
     }
 
@@ -128,7 +131,7 @@ void for_each_registered_successor(Services<Kind>& services, const planning::Nod
                                             // The axiom step: a transition whose outcomes all fail there is not applicable.
                                             services.repository->find(successor);
                                             services.axiom_evaluator->extend(successor);
-                                            if (!services.generator->applicable(successor))
+                                            if (!services.generator->applicable(successor, *services.monitors))
                                                 return true;
                                             auto interned = services.repository->insert(successor);
                                             return callback(interned);
@@ -424,7 +427,7 @@ std::pair<std::vector<Reached>, std::vector<Label>> deterministic_successors(Ser
             const auto label = Label { transition.kind, name, transition.open };
             services.repository->find(successor);
             services.axiom_evaluator->extend(successor);
-            if (!services.generator->applicable(successor))
+            if (!services.generator->applicable(successor, *services.monitors))
             {
                 failed.push_back(label);
                 return;

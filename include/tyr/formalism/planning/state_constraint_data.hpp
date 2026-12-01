@@ -17,17 +17,18 @@
 namespace urd
 {
 
-/// A state formula of a formula over the state trajectory: the derived atom whose axioms define its goal description (over
-/// the variables of the quantifiers above it, by their position: outermost first).
+/// A state formula of a formula over the state trajectory: a conjunctive condition, read at one time, over the variables
+/// of the quantifiers above it (by their position: outermost first; an action's parameters first in its preferences), as
+/// an action's precondition is over its parameters. A ground one's fluent part is FDR facts.
 template<::tyr::TaskKind T>
 struct data<::tyr::formalism::StateConstraint<T>>
 {
     urd::key<::tyr::formalism::StateConstraint<T>> index;
-    urd::index<::tyr::formalism::Atom<T, ::tyr::formalism::DerivedTag>> atom;
+    urd::index<::tyr::formalism::ConjunctiveCondition<T>> condition;
 
     data() = default;
 
-    explicit data(urd::index<::tyr::formalism::Atom<T, ::tyr::formalism::DerivedTag>> atom_) : index(), atom(atom_) {}
+    explicit data(urd::index<::tyr::formalism::ConjunctiveCondition<T>> condition_) : index(), condition(condition_) {}
 
     static constexpr bool copyable() noexcept
     {
@@ -35,7 +36,7 @@ struct data<::tyr::formalism::StateConstraint<T>>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"atom", &data::atom>> {}; }
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"condition", &data::condition>> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 

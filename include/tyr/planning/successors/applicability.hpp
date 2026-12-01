@@ -43,7 +43,6 @@
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/static_state.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
-#include "tyr/planning/successors/monitor_program.hpp"
 #include "tyr/planning/successors/symbolic_scope.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -87,17 +86,7 @@ template<TaskKind Kind>
 ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const StateContext<Kind>& context);
 
 template<TaskKind Kind>
-ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalCostTag> element, const StateContext<Kind>& context);
-
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag> element, const StateContext<Kind>& context);
-
-template<TaskKind Kind>
 ygg::float_t evaluate(formalism::Duration element, const StateContext<Kind>& context);
-
-/// (is-violated name): the violations of the preference if the plan ends in the state (closed under the axioms).
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::PreferenceView element, const StateContext<Kind>& context);
 
 /// The value of an expression in a state as Value: a number (ygg::float_t; ?duration none, NaN), or, through the
 /// context's symbolic scope (which it must have), a node of its pool (a number node where it reads no duration): ?duration and the values that depend on durations not
@@ -249,28 +238,10 @@ template<TaskKind Kind>
 ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const StateContext<Kind>& context)
 { return context.numeric_storage().get(element.index()); }
 
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalCostTag> /*element*/, const StateContext<Kind>& context)
-{ return context.accumulators().total_cost; }
-
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag> /*element*/, const StateContext<Kind>& context)
-{ return context.accumulators().total_time; }
-
 /// ?duration has no number without a symbolic scope (a transition of a durative action gives it one).
 template<TaskKind Kind>
 ygg::float_t evaluate(formalism::Duration, const StateContext<Kind>&)
 { return std::numeric_limits<ygg::float_t>::quiet_NaN(); }
-
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::PreferenceView element, const StateContext<Kind>& context)
-{
-    const auto preferences = context.task().task().preferences();
-    for (std::size_t position = 0; position < preferences.size(); ++position)
-        if (std::string_view(preferences[position].name()) == std::string_view(element.name()))
-            return preference_violations(context, context.task().monitors()).at(position);
-    return 0;
-}
 
 /// An expression's number in a state: its leaves read from the state (evaluate), its operations applied.
 template<TaskKind Kind>
@@ -288,7 +259,7 @@ struct NumericEvaluation : formalism::OperatorAlgebra
 };
 
 /// An expression's value in a state where values may depend on durations not fixed yet (its scope: context.symbolic()):
-/// the node of the scope's pool it is (a number node where it reads no duration). ?duration, fluent terms and total-cost read through the scope.
+/// the node of the scope's pool it is (a number node where it reads no duration). ?duration and fluent terms read through the scope.
 template<TaskKind Kind>
 struct SymbolicEvaluation
 {
@@ -309,11 +280,6 @@ struct SymbolicEvaluation
             return scope.parent_value(urd::record(context->timeline()), part.index(), context->numeric_storage().get(part.index()));
         else if constexpr (std::same_as<Leaf, formalism::Duration>)
             return scope.duration_value();
-        else if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::TotalCostTag>>)
-            // Its accumulator's and the part that depends on durations not fixed yet.
-            return scope.total_cost(context->accumulators().total_cost);
-        else if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag>>)
-            return number(context->accumulators().total_time);
         else
             return number(evaluate(part, *context));
     }
@@ -658,12 +624,6 @@ extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, for
 
 extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const StateContext<LiftedTag>& context);
 extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const StateContext<GroundTag>& context);
-
-extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalCostTag> element, const StateContext<LiftedTag>& context);
-extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalCostTag> element, const StateContext<GroundTag>& context);
-
-extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag> element, const StateContext<LiftedTag>& context);
-extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag> element, const StateContext<GroundTag>& context);
 
 extern template ygg::float_t evaluate(formalism::Duration element, const StateContext<LiftedTag>& context);
 extern template ygg::float_t evaluate(formalism::Duration element, const StateContext<GroundTag>& context);

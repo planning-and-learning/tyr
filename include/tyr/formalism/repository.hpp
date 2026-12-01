@@ -107,6 +107,15 @@
 #include "tyr/formalism/planning/metric_builder.hpp"
 #include "tyr/formalism/planning/metric_data.hpp"
 #include "tyr/formalism/planning/metric_view.hpp"
+#include "tyr/formalism/planning/metric_binary_operator_builder.hpp"
+#include "tyr/formalism/planning/metric_binary_operator_data.hpp"
+#include "tyr/formalism/planning/metric_binary_operator_view.hpp"
+#include "tyr/formalism/planning/metric_multi_operator_builder.hpp"
+#include "tyr/formalism/planning/metric_multi_operator_data.hpp"
+#include "tyr/formalism/planning/metric_multi_operator_view.hpp"
+#include "tyr/formalism/planning/metric_unary_operator_builder.hpp"
+#include "tyr/formalism/planning/metric_unary_operator_data.hpp"
+#include "tyr/formalism/planning/metric_unary_operator_view.hpp"
 #include "tyr/formalism/planning/multi_constraint_builder.hpp"
 #include "tyr/formalism/planning/multi_constraint_data.hpp"
 #include "tyr/formalism/planning/multi_constraint_view.hpp"
@@ -174,6 +183,6 @@ using ygg::formalism::checkout;
 // Its reads, finds and inserts instantiated once, in src/formalism/repository*.cpp (brokkr's include rule I7): a file
 // that reads records through the repository completes none of its stores. Its builder's members need no declaration
 // here: their definitions (yggdrasil/formalism/builder_impl.hpp) are seen only by the sources that instantiate them.
-YGG_FORMALISM_REPOSITORY(extern, tyr::formalism::Repository, 153, 10)
+YGG_FORMALISM_REPOSITORY(extern, tyr::formalism::Repository, 156, 10)
 
 #endif

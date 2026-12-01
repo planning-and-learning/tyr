@@ -21,6 +21,6 @@ static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr:
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 0, 33)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 0, 33)
 YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 0, 33)
-static_assert(boost::mp11::mp_find<tyr::formalism::Builder::Types, ygg::Row<tyr::formalism::Predicate<tyr::formalism::StaticTag>>>::value == 153, "repository_terms.cpp: the rows moved");
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 153, 160)
-YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 153, 160)
+static_assert(boost::mp11::mp_find<tyr::formalism::Builder::Types, ygg::Row<tyr::formalism::Predicate<tyr::formalism::StaticTag>>>::value == 156, "repository_terms.cpp: the rows moved");
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 156, 163)
+YGG_FORMALISM_BUILT_INSERTS(, tyr::formalism::Builder, 156, 163)

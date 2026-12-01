@@ -88,12 +88,6 @@ template<formalism::FactKind T>
 ygg::ClosedInterval<ygg::float_t> evaluate(formalism::FunctionTermView<GroundTag, T> element, const FactSets& fact_sets)
 { return value(fact_sets.template get<T>(), element.row().index()); }
 
-inline ygg::ClosedInterval<ygg::float_t> evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalCostTag>, const FactSets&)
-{ throw std::logic_error("total-cost is not stored in datalog fact sets."); }
-
-inline ygg::ClosedInterval<ygg::float_t> evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag>, const FactSets&)
-{ throw std::logic_error("total-time is not stored in datalog fact sets."); }
-
 inline ygg::ClosedInterval<ygg::float_t> evaluate(formalism::FunctionExpressionView<GroundTag> element, const FactSets& fact_sets)
 {
     return formalism::evaluate_numeric_expression(element, [&](const auto term) { return evaluate(term, fact_sets); });

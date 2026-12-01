@@ -10,6 +10,7 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
+#include "tyr/planning/monitors/monitor_program.hpp"
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/node_concepts.hpp"
@@ -106,12 +107,13 @@ planning::SuccessorBuilder<tyr::DeterministicTag, Kind> successor_into(const pla
     return successor;
 }
 
-/// The deterministic environment over the three services, shared (a search or a solver takes it).
+/// The deterministic environment over the four services, shared (a search or a solver takes it).
 template<TaskKind Kind>
 std::shared_ptr<planning::Environment<tyr::DeterministicTag, Kind>> deterministic_environment(const planning::SuccessorGeneratorPtr<Kind>& generator,
                                                                                                    const planning::StateRepositoryPtr<Kind>& repository,
-                                                                                                   const planning::AxiomEvaluatorPtr<Kind>& axiom_evaluator)
-{ return std::make_shared<planning::Environment<tyr::DeterministicTag, Kind>>(generator, repository, axiom_evaluator); }
+                                                                                                   const planning::AxiomEvaluatorPtr<Kind>& axiom_evaluator,
+                                                                                                   const planning::MonitorProgramPtr<Kind>& monitors)
+{ return std::make_shared<planning::Environment<tyr::DeterministicTag, Kind>>(generator, repository, axiom_evaluator, monitors); }
 
 /// The action binding a labeled node's label (a transition) applies or starts.
 template<typename Label>
@@ -222,13 +224,14 @@ planning::NodeBuilder<Kind> successor_builder(planning::SuccessorGenerator<Kind>
                                               Binding binding,
                                               planning::StateRepository<Kind>& repository,
                                               planning::AxiomEvaluator<Kind>& axiom_evaluator,
+                                              const planning::MonitorProgram<Kind>& monitors,
                                               planning::StateDelta& delta)
 {
     auto successor = planning::SuccessorBuilder<tyr::DeterministicTag, Kind> {};
     successor.state = repository.state_builder();
     successor.state_repository = &repository;
     successor.parent = node.state().unpack();
-    if (!generator.generate_successor(node, binding, successor))
+    if (!generator.generate_successor(node, binding, monitors, successor))
         throw std::invalid_argument("successor: the transition cannot happen.");
     // Its state registered (as its changes to its parent), its label not: a node, which keeps no label.
     repository.find(successor);
@@ -253,13 +256,14 @@ planning::NodeBuilder<Kind> successor_builder(planning::SuccessorGenerator<Kind>
                                               Binding binding,
                                               const Unregistered<Kind>& storage,
                                               planning::AxiomEvaluator<Kind>& axiom_evaluator,
+                                              const planning::MonitorProgram<Kind>& monitors,
                                               planning::StateDelta& delta)
 {
     auto successor = planning::SuccessorBuilder<tyr::DeterministicTag, Kind> {};
     successor.state = storage.repository->state_builder();
     successor.state_repository = storage.repository;
     successor.parent = node.state().unpack();
-    if (!generator.generate_successor(node, binding, successor))
+    if (!generator.generate_successor(node, binding, monitors, successor))
         throw std::invalid_argument("successor: the transition cannot happen.");
     axiom_evaluator.extend(successor);
     auto labeled = successor.labeled_node();
@@ -273,12 +277,13 @@ planning::OwnedNodeBuilderView<Kind> get_successor_node(planning::SuccessorGener
                                                         const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
                                                         Binding binding,
                                                         Storage& storage,
-                                                        planning::AxiomEvaluator<Kind>& axiom_evaluator)
+                                                        planning::AxiomEvaluator<Kind>& axiom_evaluator,
+                                                        const planning::MonitorProgram<Kind>& monitors)
 {
     validate_storage(generator, storage, axiom_evaluator);
     validate_binding(generator, binding);
     auto delta = planning::StateDelta {};
-    return planning::OwnedNodeBuilderView<Kind>(successor_builder(generator, node, binding, storage, axiom_evaluator, delta), &repository_of<Kind>(storage));
+    return planning::OwnedNodeBuilderView<Kind>(successor_builder(generator, node, binding, storage, axiom_evaluator, monitors, delta), &repository_of<Kind>(storage));
 }
 
 /// Like get_successor_node, labeled by `binding`, interned.
@@ -287,14 +292,15 @@ planning::OwnedLabeledNodeBuilderView<Kind> get_labeled_successor_node(planning:
                                                                        const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
                                                                        Binding binding,
                                                                        Storage& storage,
-                                                                       planning::AxiomEvaluator<Kind>& axiom_evaluator)
+                                                                       planning::AxiomEvaluator<Kind>& axiom_evaluator,
+                                                                       const planning::MonitorProgram<Kind>& monitors)
 {
     validate_storage(generator, storage, axiom_evaluator);
     validate_binding(generator, binding);
     auto delta = planning::StateDelta {};
     auto labeled = planning::LabeledNodeBuilder<Kind> {};
     labeled.label = transition_of(repository_of<Kind>(storage), binding);
-    urd::builder_of(labeled.node, repository_of<Kind>(storage).builders()) = successor_builder(generator, node, binding, storage, axiom_evaluator, delta);
+    urd::builder_of(labeled.node, repository_of<Kind>(storage).builders()) = successor_builder(generator, node, binding, storage, axiom_evaluator, monitors, delta);
     return planning::OwnedLabeledNodeBuilderView<Kind>(std::move(labeled), &repository_of<Kind>(storage));
 }
 
@@ -303,8 +309,9 @@ planning::OwnedNodeRecordView<Kind> get_packed_successor_node(planning::Successo
                                                               const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
                                                               Binding binding,
                                                               planning::StateRepository<Kind>& repository,
-                                                              planning::AxiomEvaluator<Kind>& axiom_evaluator)
-{ return planning::OwnedNodeRecordView<Kind>(get_successor_node(generator, node, binding, repository, axiom_evaluator).pack(), &repository); }
+                                                              planning::AxiomEvaluator<Kind>& axiom_evaluator,
+                                                              const planning::MonitorProgram<Kind>& monitors)
+{ return planning::OwnedNodeRecordView<Kind>(get_successor_node(generator, node, binding, repository, axiom_evaluator, monitors).pack(), &repository); }
 
 /// Calls `callback` with the successor (an OwnedNodeBuilderView) of each applicable binding `filter` reports.
 template<TaskKind Kind, typename Storage, typename Callback>
@@ -313,6 +320,7 @@ bool for_each_successor_node(planning::SuccessorGenerator<Kind>& generator,
                              const planning::ActionBindingFilter<Kind>& filter,
                              Storage& storage,
                              planning::AxiomEvaluator<Kind>& axiom_evaluator,
+                             const planning::MonitorProgram<Kind>& monitors,
                              const Callback& callback)
 {
     validate_storage(generator, storage, axiom_evaluator);
@@ -322,7 +330,7 @@ bool for_each_successor_node(planning::SuccessorGenerator<Kind>& generator,
         filter,
         [&](planning::ActionBindingView<Kind> binding)
         {
-            return callback(planning::OwnedNodeBuilderView<Kind>(successor_builder(generator, node, binding, storage, axiom_evaluator, delta),
+            return callback(planning::OwnedNodeBuilderView<Kind>(successor_builder(generator, node, binding, storage, axiom_evaluator, monitors, delta),
                                                                  &repository_of<Kind>(storage)));
         });
 }
@@ -334,6 +342,7 @@ bool for_each_labeled_successor_node(planning::SuccessorGenerator<Kind>& generat
                                      const planning::ActionBindingFilter<Kind>& filter,
                                      Storage& storage,
                                      planning::AxiomEvaluator<Kind>& axiom_evaluator,
+                                     const planning::MonitorProgram<Kind>& monitors,
                                      const Callback& callback)
 {
     validate_storage(generator, storage, axiom_evaluator);
@@ -345,7 +354,7 @@ bool for_each_labeled_successor_node(planning::SuccessorGenerator<Kind>& generat
                                                             auto labeled = planning::LabeledNodeBuilder<Kind> {};
                                                             labeled.label = transition_of(repository_of<Kind>(storage), borrowed);
                                                             urd::builder_of(labeled.node, repository_of<Kind>(storage).builders()) =
-                                                                successor_builder(generator, node, borrowed, storage, axiom_evaluator, delta);
+                                                                successor_builder(generator, node, borrowed, storage, axiom_evaluator, monitors, delta);
                                                             return callback(
                                                                 planning::OwnedLabeledNodeBuilderView<Kind>(std::move(labeled), &repository_of<Kind>(storage)));
                                                         });
@@ -357,6 +366,7 @@ void get_successor_nodes(planning::SuccessorGenerator<Kind>& generator,
                          const planning::ActionBindingFilter<Kind>& filter,
                          Storage& storage,
                          planning::AxiomEvaluator<Kind>& axiom_evaluator,
+                         const planning::MonitorProgram<Kind>& monitors,
                          OwnedNodeBuilderViewList<Kind>& out_nodes)
 {
     out_nodes.clear();
@@ -365,6 +375,7 @@ void get_successor_nodes(planning::SuccessorGenerator<Kind>& generator,
                             filter,
                             storage,
                             axiom_evaluator,
+                            monitors,
                             [&](planning::OwnedNodeBuilderView<Kind> successor)
                             {
                                 out_nodes.push_back(std::move(successor));
@@ -377,10 +388,11 @@ OwnedNodeBuilderViewList<Kind> get_successor_nodes(planning::SuccessorGenerator<
                                                    const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
                                                    const planning::ActionBindingFilter<Kind>& filter,
                                                    Storage& storage,
-                                                   planning::AxiomEvaluator<Kind>& axiom_evaluator)
+                                                   planning::AxiomEvaluator<Kind>& axiom_evaluator,
+                                                   const planning::MonitorProgram<Kind>& monitors)
 {
     auto result = OwnedNodeBuilderViewList<Kind> {};
-    get_successor_nodes(generator, node, filter, storage, axiom_evaluator, result);
+    get_successor_nodes(generator, node, filter, storage, axiom_evaluator, monitors, result);
     return result;
 }
 
@@ -390,6 +402,7 @@ void get_labeled_successor_nodes(planning::SuccessorGenerator<Kind>& generator,
                                  const planning::ActionBindingFilter<Kind>& filter,
                                  Storage& storage,
                                  planning::AxiomEvaluator<Kind>& axiom_evaluator,
+                                 const planning::MonitorProgram<Kind>& monitors,
                                  OwnedLabeledNodeBuilderViewList<Kind>& out_nodes)
 {
     out_nodes.clear();
@@ -398,6 +411,7 @@ void get_labeled_successor_nodes(planning::SuccessorGenerator<Kind>& generator,
                                     filter,
                                     storage,
                                     axiom_evaluator,
+                                    monitors,
                                     [&](planning::OwnedLabeledNodeBuilderView<Kind> successor)
                                     {
                                         out_nodes.push_back(std::move(successor));
@@ -410,10 +424,11 @@ OwnedLabeledNodeBuilderViewList<Kind> get_labeled_successor_nodes(planning::Succ
                                                                   const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
                                                                   const planning::ActionBindingFilter<Kind>& filter,
                                                                   Storage& storage,
-                                                                  planning::AxiomEvaluator<Kind>& axiom_evaluator)
+                                                                  planning::AxiomEvaluator<Kind>& axiom_evaluator,
+                                                                  const planning::MonitorProgram<Kind>& monitors)
 {
     auto result = OwnedLabeledNodeBuilderViewList<Kind> {};
-    get_labeled_successor_nodes(generator, node, filter, storage, axiom_evaluator, result);
+    get_labeled_successor_nodes(generator, node, filter, storage, axiom_evaluator, monitors, result);
     return result;
 }
 
@@ -422,7 +437,8 @@ OwnedNodeRecordViewList<Kind> get_packed_successor_nodes(planning::SuccessorGene
                                                          const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
                                                          const planning::ActionBindingFilter<Kind>& filter,
                                                          planning::StateRepository<Kind>& repository,
-                                                         planning::AxiomEvaluator<Kind>& axiom_evaluator)
+                                                         planning::AxiomEvaluator<Kind>& axiom_evaluator,
+                                                         const planning::MonitorProgram<Kind>& monitors)
 {
     auto result = OwnedNodeRecordViewList<Kind> {};
     for_each_successor_node(generator,
@@ -430,6 +446,7 @@ OwnedNodeRecordViewList<Kind> get_packed_successor_nodes(planning::SuccessorGene
                             filter,
                             repository,
                             axiom_evaluator,
+                            monitors,
                             [&](const planning::OwnedNodeBuilderView<Kind>& successor)
                             {
                                 result.emplace_back(successor.pack(), &repository);
@@ -443,7 +460,8 @@ OwnedLabeledNodeRecordViewList<Kind> get_packed_labeled_successor_nodes(planning
                                                                         const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
                                                                         const planning::ActionBindingFilter<Kind>& filter,
                                                                         planning::StateRepository<Kind>& repository,
-                                                                        planning::AxiomEvaluator<Kind>& axiom_evaluator)
+                                                                        planning::AxiomEvaluator<Kind>& axiom_evaluator,
+                                                                        const planning::MonitorProgram<Kind>& monitors)
 {
     auto result = OwnedLabeledNodeRecordViewList<Kind> {};
     for_each_labeled_successor_node(generator,
@@ -451,6 +469,7 @@ OwnedLabeledNodeRecordViewList<Kind> get_packed_labeled_successor_nodes(planning
                                     filter,
                                     repository,
                                     axiom_evaluator,
+                                    monitors,
                                     [&](const planning::OwnedLabeledNodeBuilderView<Kind>& successor)
                                     {
                                         result.emplace_back(labeled_record<Kind>(repository, successor), &repository);

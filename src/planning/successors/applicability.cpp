@@ -21,11 +21,6 @@ template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism:
 template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const StateContext<LiftedTag>& context);
 template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const StateContext<GroundTag>& context);
 
-template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalCostTag> element, const StateContext<LiftedTag>& context);
-template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalCostTag> element, const StateContext<GroundTag>& context);
-template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag> element, const StateContext<LiftedTag>& context);
-template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag> element, const StateContext<GroundTag>& context);
-
 template ygg::float_t evaluate(formalism::Duration element, const StateContext<LiftedTag>& context);
 template ygg::float_t evaluate(formalism::Duration element, const StateContext<GroundTag>& context);
 

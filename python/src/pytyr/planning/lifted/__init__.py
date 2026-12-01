@@ -25,6 +25,7 @@ from pytyr._pytyr.planning.lifted import (
     LMCutHeuristic as LMCutHeuristic,
     MaxRPGHeuristic as MaxRPGHeuristic,
     MonitorEntry as MonitorEntry,
+    MonitorProgram as MonitorProgram,
     MonitorsBuilder as MonitorsBuilder,
     MonitorsBuilderView as MonitorsBuilderView,
     MonitorsData as MonitorsData,

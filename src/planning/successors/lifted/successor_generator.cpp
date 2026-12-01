@@ -6,7 +6,7 @@
 #include "tyr/formalism/expression_fold.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
 
-#include "../../metric.hpp"
+#include "../../nodes/metric.hpp"
 #include "../outcome_distributions.hpp"
 #include "../temporal_transitions.hpp"
 #include "effect_atom_index.hpp"
@@ -29,7 +29,7 @@
 #include "tyr/planning/successors/action_executor.hpp"
 #include "tyr/planning/successors/applicability_lifted.hpp"
 #include "tyr/planning/successors/ground/match_tree/match_tree.hpp"
-#include "tyr/planning/successors/monitor_program.hpp"
+#include "tyr/planning/monitors/monitor_program.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 #include "tyr/planning/tasks/task_utils.hpp"
@@ -111,7 +111,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
         };
 
         std::vector<AxiomConstraint> axiom_constraints;
-        /// The task's objects and constants: what an axiom constraint's variables, and a preference's quantifiers, range over.
+        /// The task's objects and constants: what an axiom constraint's variables range over.
         std::vector<urd::index<formalism::Object>> objects;
     };
 
@@ -162,8 +162,8 @@ struct SuccessorGenerator<LiftedTag>::Impl
         /// sides).
         SymbolicCases cases;
         std::vector<std::uint8_t> case_sides;
-        /// The task's monitor program for this worker (its own builder storage and caches).
-        std::unique_ptr<MonitorProgram<LiftedTag>> monitors;
+        /// The monitor program the call being made steps (its caller's: MonitorsInUse); none between calls.
+        const MonitorProgram<LiftedTag>* monitors = nullptr;
         /// The buffers it draws while it writes successors.
         SuccessorBuffers buffers;
         /// A start's enabled timed effects and their objects.
@@ -348,11 +348,14 @@ SuccessorGenerator<LiftedTag>::Impl::Definition::Definition(TaskPtr<LiftedTag> t
         };
         add(task->task().domain().axioms());
         add(task->task().axioms());
+        if (!axiom_constraints.empty())
+        {
+            for (const auto constant : task->task().domain().constants())
+                objects.push_back(constant.index());
+            for (const auto object : task->task().objects())
+                objects.push_back(object.index());
+        }
     }
-    for (const auto constant : task->task().domain().constants())
-        objects.push_back(constant.index());
-    for (const auto object : task->task().objects())
-        objects.push_back(object.index());
     for (const auto action : task->task().domain().actions())
         std::visit([&](auto record) { add_record_added_predicates(record, added_predicates); }, action.variant());
     for (const auto timed_literal : task->task().timed_literals())
@@ -378,8 +381,7 @@ SuccessorGenerator<LiftedTag>::Impl::Evaluator::Evaluator(const Definition& defi
                                   SchemaEvaluator { schema.program,
                                                     &schema.inputs,
                                                     datalog::create_schedulers(schema.strata, schema.listeners, schema.program.context(), schema.program) });
-    stepper.set_ordered(definition.task->monitors().has_monitors());
-    monitors = definition.task->monitors().make_worker();
+    stepper.set_ordered(has_constraints(*definition.task));
 }
 
 void SuccessorGenerator<LiftedTag>::Impl::compute_action_facts(const Source& node,
@@ -663,7 +665,7 @@ formalism::ActionVariantView<GroundTag> SuccessorGenerator<LiftedTag>::ground_ac
         formalism::ground(
             action,
             grounder_context,
-            m_impl->definition->objects,
+            m_impl->definition->task->formalism_task().variable_domains().action_domains.at(action.index()).payload.preference_domains,
             *m_impl->definition->task->fdr_context(),
             [&](auto effect, auto&& apply)
             {
@@ -1473,12 +1475,12 @@ inline auto writing(StateDelta& delta)
 }
 }
 
-bool SuccessorGenerator<LiftedTag>::applicable(const StateBuilderView<LiftedTag>& state)
+bool SuccessorGenerator<LiftedTag>::applicable(const StateBuilderView<LiftedTag>& state, const MonitorProgram<LiftedTag>& monitors)
 {
     // Nothing to check where the task has neither durative actions nor trajectory constraints.
-    if (!m_impl->definition->temporal && m_impl->evaluator.monitors->empty())
+    if (!m_impl->definition->temporal && monitors.empty())
         return true;
-    return lifted_over_all_holds(*m_impl, state) && monitors_viable(StateContext<LiftedTag>(*state.context().task(), state), *m_impl->evaluator.monitors);
+    return lifted_over_all_holds(*m_impl, state) && monitors_viable(StateContext<LiftedTag>(*state.context().task(), state), monitors);
 }
 
 Z3Solver& SuccessorGenerator<LiftedTag>::solver() noexcept { return m_impl->evaluator.solver; }
@@ -1494,8 +1496,9 @@ urd::Store<urd::slots<std::vector<std::vector<std::uint8_t>>>>& SuccessorGenerat
 SuccessorBuffers& SuccessorGenerator<LiftedTag>::buffers() noexcept { return m_impl->evaluator.buffers; }
 
 template<formalism::ActionRowViewConcept Binding>
-bool SuccessorGenerator<LiftedTag>::generate_successor(const Source& node, Binding binding, SuccessorBuilder<DeterministicTag, LiftedTag>& out)
+bool SuccessorGenerator<LiftedTag>::generate_successor(const Source& node, Binding binding, const MonitorProgram<LiftedTag>& monitors, SuccessorBuilder<DeterministicTag, LiftedTag>& out)
 {
+    const auto in_use = MonitorsInUse<LiftedTag>(m_impl->evaluator.monitors, monitors);
     validate_task(m_impl->definition->task, node);
     if (!m_impl->definition->temporal)
     {
@@ -1507,16 +1510,18 @@ bool SuccessorGenerator<LiftedTag>::generate_successor(const Source& node, Bindi
     return written.written;
 }
 
-bool SuccessorGenerator<LiftedTag>::generate_end_successor(const Source& node, std::uint32_t open, SuccessorBuilder<DeterministicTag, LiftedTag>& out)
+bool SuccessorGenerator<LiftedTag>::generate_end_successor(const Source& node, std::uint32_t open, const MonitorProgram<LiftedTag>& monitors, SuccessorBuilder<DeterministicTag, LiftedTag>& out)
 {
+    const auto in_use = MonitorsInUse<LiftedTag>(m_impl->evaluator.monitors, monitors);
     validate_task(m_impl->definition->task, node);
     auto written = DeterministicOutcome<LiftedTag> { &out, false };
     lifted_end_transition(*m_impl, node, open, writing(m_impl->evaluator.successor_delta), written);
     return written.written;
 }
 
-bool SuccessorGenerator<LiftedTag>::generate_timed_literal_successor(const Source& node, SuccessorBuilder<DeterministicTag, LiftedTag>& out)
+bool SuccessorGenerator<LiftedTag>::generate_timed_literal_successor(const Source& node, const MonitorProgram<LiftedTag>& monitors, SuccessorBuilder<DeterministicTag, LiftedTag>& out)
 {
+    const auto in_use = MonitorsInUse<LiftedTag>(m_impl->evaluator.monitors, monitors);
     validate_task(m_impl->definition->task, node);
     m_impl->evaluator.cases.begin(m_impl->evaluator.case_sides);
     auto written = DeterministicOutcome<LiftedTag> { &out, false };
@@ -1532,8 +1537,9 @@ bool SuccessorGenerator<LiftedTag>::generate_timed_literal_successor(const Sourc
 template<NatureEnvironment E, formalism::ActionRowViewConcept Binding>
 void SuccessorGenerator<LiftedTag>::generate_successor(const Source& node,
                                                        Binding binding,
-                                                       urd::builder<Successor<E, LiftedTag>, StateRepository<LiftedTag>>& out)
+                                                       const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<E, LiftedTag>, StateRepository<LiftedTag>>& out)
 {
+    const auto in_use = MonitorsInUse<LiftedTag>(m_impl->evaluator.monitors, monitors);
     validate_task(m_impl->definition->task, node);
     lifted_action_transition(*m_impl, node, binding, building(node), out);
 }
@@ -1541,15 +1547,17 @@ void SuccessorGenerator<LiftedTag>::generate_successor(const Source& node,
 template<NatureEnvironment E>
 void SuccessorGenerator<LiftedTag>::generate_end_successor(const Source& node,
                                                            std::uint32_t open,
-                                                           urd::builder<Successor<E, LiftedTag>, StateRepository<LiftedTag>>& out)
+                                                           const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<E, LiftedTag>, StateRepository<LiftedTag>>& out)
 {
+    const auto in_use = MonitorsInUse<LiftedTag>(m_impl->evaluator.monitors, monitors);
     validate_task(m_impl->definition->task, node);
     lifted_end_transition(*m_impl, node, open, building(node), out);
 }
 
 template<NatureEnvironment E>
-void SuccessorGenerator<LiftedTag>::generate_timed_literal_successor(const Source& node, urd::builder<Successor<E, LiftedTag>, StateRepository<LiftedTag>>& out)
+void SuccessorGenerator<LiftedTag>::generate_timed_literal_successor(const Source& node, const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<E, LiftedTag>, StateRepository<LiftedTag>>& out)
 {
+    const auto in_use = MonitorsInUse<LiftedTag>(m_impl->evaluator.monitors, monitors);
     validate_task(m_impl->definition->task, node);
     m_impl->evaluator.cases.begin(m_impl->evaluator.case_sides);
     timed_literal_transition(
@@ -1563,55 +1571,55 @@ void SuccessorGenerator<LiftedTag>::generate_timed_literal_successor(const Sourc
 template ActionBindingStatus SuccessorGenerator<LiftedTag>::check_action_binding(const Source& node, formalism::ActionRowView binding);
 template ActionBindingStatus SuccessorGenerator<LiftedTag>::check_action_binding(const Source& node, formalism::ActionRowBuilderView binding);
 template bool
-SuccessorGenerator<LiftedTag>::generate_successor(const Source& node, formalism::ActionRowView binding, SuccessorBuilder<DeterministicTag, LiftedTag>& out);
+SuccessorGenerator<LiftedTag>::generate_successor(const Source& node, formalism::ActionRowView binding, const MonitorProgram<LiftedTag>& monitors, SuccessorBuilder<DeterministicTag, LiftedTag>& out);
 template bool SuccessorGenerator<LiftedTag>::generate_successor(const Source& node,
                                                                 formalism::ActionRowBuilderView binding,
-                                                                SuccessorBuilder<DeterministicTag, LiftedTag>& out);
+                                                                const MonitorProgram<LiftedTag>& monitors, SuccessorBuilder<DeterministicTag, LiftedTag>& out);
 
 template void SuccessorGenerator<LiftedTag>::generate_successor<NondeterministicTag, formalism::ActionRowView>(
     const Source& node,
     formalism::ActionRowView binding,
-    urd::builder<Successor<NondeterministicTag, LiftedTag>, StateRepository<LiftedTag>>& out);
+    const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<NondeterministicTag, LiftedTag>, StateRepository<LiftedTag>>& out);
 template void SuccessorGenerator<LiftedTag>::generate_successor<NondeterministicTag, formalism::ActionRowBuilderView>(
     const Source& node,
     formalism::ActionRowBuilderView binding,
-    urd::builder<Successor<NondeterministicTag, LiftedTag>, StateRepository<LiftedTag>>& out);
+    const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<NondeterministicTag, LiftedTag>, StateRepository<LiftedTag>>& out);
 template void SuccessorGenerator<LiftedTag>::generate_end_successor<NondeterministicTag>(
     const Source& node,
     std::uint32_t open,
-    urd::builder<Successor<NondeterministicTag, LiftedTag>, StateRepository<LiftedTag>>& out);
+    const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<NondeterministicTag, LiftedTag>, StateRepository<LiftedTag>>& out);
 template void SuccessorGenerator<LiftedTag>::generate_timed_literal_successor<NondeterministicTag>(
     const Source& node,
-    urd::builder<Successor<NondeterministicTag, LiftedTag>, StateRepository<LiftedTag>>& out);
+    const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<NondeterministicTag, LiftedTag>, StateRepository<LiftedTag>>& out);
 template void SuccessorGenerator<LiftedTag>::generate_successor<ProbabilisticTag, formalism::ActionRowView>(
     const Source& node,
     formalism::ActionRowView binding,
-    urd::builder<Successor<ProbabilisticTag, LiftedTag>, StateRepository<LiftedTag>>& out);
+    const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<ProbabilisticTag, LiftedTag>, StateRepository<LiftedTag>>& out);
 template void SuccessorGenerator<LiftedTag>::generate_successor<ProbabilisticTag, formalism::ActionRowBuilderView>(
     const Source& node,
     formalism::ActionRowBuilderView binding,
-    urd::builder<Successor<ProbabilisticTag, LiftedTag>, StateRepository<LiftedTag>>& out);
+    const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<ProbabilisticTag, LiftedTag>, StateRepository<LiftedTag>>& out);
 template void
 SuccessorGenerator<LiftedTag>::generate_end_successor<ProbabilisticTag>(const Source& node,
                                                                         std::uint32_t open,
-                                                                        urd::builder<Successor<ProbabilisticTag, LiftedTag>, StateRepository<LiftedTag>>& out);
+                                                                        const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<ProbabilisticTag, LiftedTag>, StateRepository<LiftedTag>>& out);
 template void SuccessorGenerator<LiftedTag>::generate_timed_literal_successor<ProbabilisticTag>(
     const Source& node,
-    urd::builder<Successor<ProbabilisticTag, LiftedTag>, StateRepository<LiftedTag>>& out);
+    const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<ProbabilisticTag, LiftedTag>, StateRepository<LiftedTag>>& out);
 template void SuccessorGenerator<LiftedTag>::generate_successor<GeneralTag, formalism::ActionRowView>(
     const Source& node,
     formalism::ActionRowView binding,
-    urd::builder<Successor<GeneralTag, LiftedTag>, StateRepository<LiftedTag>>& out);
+    const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<GeneralTag, LiftedTag>, StateRepository<LiftedTag>>& out);
 template void SuccessorGenerator<LiftedTag>::generate_successor<GeneralTag, formalism::ActionRowBuilderView>(
     const Source& node,
     formalism::ActionRowBuilderView binding,
-    urd::builder<Successor<GeneralTag, LiftedTag>, StateRepository<LiftedTag>>& out);
+    const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<GeneralTag, LiftedTag>, StateRepository<LiftedTag>>& out);
 template void
 SuccessorGenerator<LiftedTag>::generate_end_successor<GeneralTag>(const Source& node,
                                                                   std::uint32_t open,
-                                                                  urd::builder<Successor<GeneralTag, LiftedTag>, StateRepository<LiftedTag>>& out);
+                                                                  const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<GeneralTag, LiftedTag>, StateRepository<LiftedTag>>& out);
 template void
 SuccessorGenerator<LiftedTag>::generate_timed_literal_successor<GeneralTag>(const Source& node,
-                                                                            urd::builder<Successor<GeneralTag, LiftedTag>, StateRepository<LiftedTag>>& out);
+                                                                            const MonitorProgram<LiftedTag>& monitors, urd::builder<Successor<GeneralTag, LiftedTag>, StateRepository<LiftedTag>>& out);
 
 }

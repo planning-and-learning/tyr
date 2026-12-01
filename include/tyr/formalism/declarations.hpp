@@ -217,30 +217,49 @@ struct Preference
     static constexpr std::string_view name = "Preference";
 };
 
-/// A function expression: a number, an arithmetic operator, a function term (ground ones also the accumulators' terms: total-cost, total-time),
-/// ?duration, or (ground ones, a metric's) is-violated of a preference.
-/// Stored as it is, not interned; read through a repository as its namespace's FunctionExpressionView.
+/// A function expression of an action, an axiom or a goal: a number, an arithmetic operator, a static or fluent function
+/// term, or ?duration. Stored as it is, not interned; read through a repository as its namespace's FunctionExpressionView.
 template<TaskKind T>
-using FunctionExpression = std::conditional_t<std::same_as<T, GroundTag>,
-                                              urd::flat_variant<ygg::float_t,
-                                                                urd::index<UnaryOperator<T, ArithmeticOperatorKind>>,
-                                                                urd::index<BinaryOperator<T, ArithmeticOperatorKind>>,
-                                                                urd::index<MultiOperator<T, ArithmeticOperatorKind>>,
-                                                                urd::index<FunctionTerm<T, StaticTag>>,
-                                                                urd::index<FunctionTerm<T, FluentTag>>,
-                                                                urd::index<FunctionTerm<T, TotalCostTag>>,
-                                                                urd::index<FunctionTerm<T, TotalTimeTag>>,
-                                                                Duration,
-                                                                urd::index<Preference>>,
-                                              urd::flat_variant<ygg::float_t,
-                                                                urd::index<UnaryOperator<T, ArithmeticOperatorKind>>,
-                                                                urd::index<BinaryOperator<T, ArithmeticOperatorKind>>,
-                                                                urd::index<MultiOperator<T, ArithmeticOperatorKind>>,
-                                                                urd::index<FunctionTerm<T, StaticTag>>,
-                                                                urd::index<FunctionTerm<T, FluentTag>>,
-                                                                Duration>>;
+using FunctionExpression = urd::flat_variant<ygg::float_t,
+                                             urd::index<UnaryOperator<T, ArithmeticOperatorKind>>,
+                                             urd::index<BinaryOperator<T, ArithmeticOperatorKind>>,
+                                             urd::index<MultiOperator<T, ArithmeticOperatorKind>>,
+                                             urd::index<FunctionTerm<T, StaticTag>>,
+                                             urd::index<FunctionTerm<T, FluentTag>>,
+                                             Duration>;
 template<TaskKind T>
 using FunctionExpressionList = urd::flat_vector<FunctionExpression<T>>;
+
+/// The arithmetic operators of a metric's expression, as UnaryOperator, BinaryOperator and MultiOperator are an action's:
+/// their operands are metric expressions.
+struct MetricUnaryOperator
+{
+    static constexpr std::string_view name = "MetricUnaryOperator";
+};
+
+struct MetricBinaryOperator
+{
+    static constexpr std::string_view name = "MetricBinaryOperator";
+};
+
+struct MetricMultiOperator
+{
+    static constexpr std::string_view name = "MetricMultiOperator";
+};
+
+/// A metric's expression (ground): a number, an arithmetic operator of its own, a static or fluent function term, an
+/// accumulator's term (total-cost, total-time) or is-violated of a preference. Only a metric reads the accumulators and
+/// is-violated. Stored as it is, not interned; read through a repository as a MetricExpressionView.
+using MetricExpression = urd::flat_variant<ygg::float_t,
+                                           urd::index<MetricUnaryOperator>,
+                                           urd::index<MetricBinaryOperator>,
+                                           urd::index<MetricMultiOperator>,
+                                           urd::index<FunctionTerm<GroundTag, StaticTag>>,
+                                           urd::index<FunctionTerm<GroundTag, FluentTag>>,
+                                           urd::index<FunctionTerm<GroundTag, TotalCostTag>>,
+                                           urd::index<FunctionTerm<GroundTag, TotalTimeTag>>,
+                                           urd::index<Preference>>;
+using MetricExpressionList = urd::flat_vector<MetricExpression>;
 
 struct PositiveTag
 {
@@ -799,8 +818,24 @@ using ArithmeticExpressionTypes =
 template<TaskKind T>
 using BooleanExpressionTypes = boost::mp11::mp_list<BinaryOperator<T, BooleanOperatorKind>>;
 
-using ExpressionTypes = boost::mp11::
-    mp_append<ArithmeticExpressionTypes<LiftedTag>, BooleanExpressionTypes<LiftedTag>, ArithmeticExpressionTypes<GroundTag>, BooleanExpressionTypes<GroundTag>>;
+/// The records a formula over the state trajectory of a task of kind T is made of: its operators, its state formulas'
+/// conditions and what these hold (literals, atoms, function terms, numeric expressions and constraints).
+template<TaskKind T>
+using FormulaRecordTypes = boost::mp11::mp_append<ConstraintTypes<T>,
+                                                  boost::mp11::mp_list<ConjunctiveCondition<T>>,
+                                                  LiteralTypes<T>,
+                                                  AtomTypes<T>,
+                                                  FunctionTermTypes<T>,
+                                                  ArithmeticExpressionTypes<T>,
+                                                  BooleanExpressionTypes<T>>;
+
+using MetricExpressionTypes = boost::mp11::mp_list<MetricUnaryOperator, MetricBinaryOperator, MetricMultiOperator>;
+
+using ExpressionTypes = boost::mp11::mp_append<ArithmeticExpressionTypes<LiftedTag>,
+                                               BooleanExpressionTypes<LiftedTag>,
+                                               ArithmeticExpressionTypes<GroundTag>,
+                                               BooleanExpressionTypes<GroundTag>,
+                                               MetricExpressionTypes>;
 
 template<TaskKind T>
 using NumericEffectTypes = boost::mp11::mp_list<NumericEffect<T, FluentTag>, NumericEffect<T, TotalCostTag>>;
@@ -991,24 +1026,28 @@ using PreferenceView = urd::index_view<Preference, Repository>;
 
 /// A function expression read through the repository: the number, ?duration, or the view of the record, it holds.
 template<TaskKind T>
-using FunctionExpressionView = std::conditional_t<std::same_as<T, GroundTag>,
-                                                  std::variant<ygg::float_t,
-                                                               UnaryOperatorView<T, ArithmeticOperatorKind>,
-                                                               BinaryOperatorView<T, ArithmeticOperatorKind>,
-                                                               MultiOperatorView<T, ArithmeticOperatorKind>,
-                                                               FunctionTermView<T, StaticTag>,
-                                                               FunctionTermView<T, FluentTag>,
-                                                               FunctionTermView<T, TotalCostTag>,
-                                                               FunctionTermView<T, TotalTimeTag>,
-                                                               Duration,
-                                                               PreferenceView>,
-                                                  std::variant<ygg::float_t,
-                                                               UnaryOperatorView<T, ArithmeticOperatorKind>,
-                                                               BinaryOperatorView<T, ArithmeticOperatorKind>,
-                                                               MultiOperatorView<T, ArithmeticOperatorKind>,
-                                                               FunctionTermView<T, StaticTag>,
-                                                               FunctionTermView<T, FluentTag>,
-                                                               Duration>>;
+using FunctionExpressionView = std::variant<ygg::float_t,
+                                            UnaryOperatorView<T, ArithmeticOperatorKind>,
+                                            BinaryOperatorView<T, ArithmeticOperatorKind>,
+                                            MultiOperatorView<T, ArithmeticOperatorKind>,
+                                            FunctionTermView<T, StaticTag>,
+                                            FunctionTermView<T, FluentTag>,
+                                            Duration>;
+
+using MetricUnaryOperatorView = urd::index_view<MetricUnaryOperator, Repository>;
+using MetricBinaryOperatorView = urd::index_view<MetricBinaryOperator, Repository>;
+using MetricMultiOperatorView = urd::index_view<MetricMultiOperator, Repository>;
+
+/// A metric's expression read through the repository: the number, or the view of the record, it holds.
+using MetricExpressionView = std::variant<ygg::float_t,
+                                          MetricUnaryOperatorView,
+                                          MetricBinaryOperatorView,
+                                          MetricMultiOperatorView,
+                                          FunctionTermView<GroundTag, StaticTag>,
+                                          FunctionTermView<GroundTag, FluentTag>,
+                                          FunctionTermView<GroundTag, TotalCostTag>,
+                                          FunctionTermView<GroundTag, TotalTimeTag>,
+                                          PreferenceView>;
 
 class VariableDependencyGraph;
 

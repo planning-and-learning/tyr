@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_SRC_PLANNING_SUCCESSORS_MONITORS_PROGRESSION_HPP_
-#define TYR_SRC_PLANNING_SUCCESSORS_MONITORS_PROGRESSION_HPP_
+#ifndef TYR_SRC_PLANNING_MONITORS_PROGRESSION_HPP_
+#define TYR_SRC_PLANNING_MONITORS_PROGRESSION_HPP_
 
 #include "clock.hpp"
 
@@ -15,15 +15,15 @@ namespace tyr::planning
 namespace
 {
 
-/// A state formula's value in a binding (`holds`), or where none holds (`holds` none).
+/// A state formula's value in a binding (`holds`: its condition holds in the state), or where none holds (`holds` none).
 template<TaskKind Kind>
 struct LeafValue
 {
-    bool (*holds)(const void* leaves, f::AtomView<Kind, f::DerivedTag> atom, std::span<const std::uint32_t> binding) = nullptr;
+    bool (*holds)(const void* leaves, f::ConjunctiveConditionView<Kind> condition, std::span<const std::uint32_t> binding) = nullptr;
     const void* leaves = nullptr;
     std::span<const std::uint32_t> binding;
 
-    bool operator()(f::AtomView<Kind, f::DerivedTag> atom) const { return holds != nullptr && holds(leaves, atom, binding); }
+    bool operator()(f::ConjunctiveConditionView<Kind> condition) const { return holds != nullptr && holds(leaves, condition, binding); }
 };
 
 template<TaskKind Kind, typename O>
@@ -62,7 +62,7 @@ public:
     { return lhs.formula == rhs.formula && std::ranges::equal(anchors(lhs), anchors(rhs)); }
 
     [[nodiscard]] f::ConstraintView<Kind> view(const Formula& formula) const
-    { return visit([&](const auto& index) -> f::ConstraintView<Kind> { return m_shared->formulas->view(index); }, formula); }
+    { return visit([&](const auto& index) -> f::ConstraintView<Kind> { return m_shared->repository->view(index); }, formula); }
 
     static Formula formula_of(const f::ConstraintView<Kind>& view)
     { return std::visit([](const auto& record) { return Formula(record.index()); }, view); }
@@ -107,7 +107,7 @@ public:
      */
 
     Advanced advance(const f::StateConstraintView<Kind>& view, std::uint32_t& /*cursor*/)
-    { return { m_leaf(view.atom()) ? top() : bottom(), Term { Formula(view.index()), 0, 0 } }; }
+    { return { m_leaf(view.condition()) ? top() : bottom(), Term { Formula(view.index()), 0, 0 } }; }
 
     template<f::MultiConstraintOperator O>
     Advanced advance(const f::MultiConstraintView<Kind, O>& view, std::uint32_t& cursor)
@@ -144,7 +144,7 @@ public:
             binding->clear();
             for (const auto object : *choice)
                 binding->push_back(objects[object]);
-            const auto advanced = advance(Term { f::substitute(view.operand(), m_width, std::span<const urd::index<f::Object>>(binding->begin(), binding->end()), m_impl->builders, *m_shared->formulas), first, count });
+            const auto advanced = advance(Term { f::substitute(view.operand(), m_width, std::span<const urd::index<f::Object>>(binding->begin(), binding->end()), m_impl->builders, *m_shared->repository), first, count });
             nows->push_back(advanced.now);
             kepts->push_back(advanced.kept);
             auto position = std::size_t { 0 };
@@ -286,7 +286,7 @@ public:
     Formula make(const Args&... args)
     {
         auto record = urd::data<R>(args...);
-        return Formula(m_shared->formulas->insert(record).first.index());
+        return Formula(m_shared->repository->insert(record).first.index());
     }
 
     /// A term of the record of R made of `args`: its own anchor `anchor` where it has one, then its operands' anchors.
@@ -318,7 +318,7 @@ public:
             if (const auto* same_kind = cista::get_if<urd::index<f::MultiConstraint<Kind, O>>>(operand.formula))
             {
                 auto cursor = operand.first;
-                for (const auto child : m_shared->formulas->view(*same_kind).operands())
+                for (const auto child : m_shared->repository->view(*same_kind).operands())
                 {
                     const auto count = slots(child);
                     flat->push_back(Term { formula_of(child), cursor, count });
@@ -350,7 +350,7 @@ public:
                 m_anchors->push_back(value);
             }
         }
-        const auto formula = Formula(m_shared->formulas->insert(*record, m_impl->builders).first.index());
+        const auto formula = Formula(m_shared->repository->insert(*record, m_impl->builders).first.index());
         return Term { formula, first, static_cast<std::uint32_t>(m_anchors->size()) - first };
     }
 
@@ -367,7 +367,7 @@ public:
         if (operand.formula == m_shared->top || operand.formula == m_shared->bottom)
             return operand.formula == m_shared->top ? bottom() : top();
         if (const auto* negated = cista::get_if<urd::index<f::UnaryConstraint<Kind, f::NotTag>>>(operand.formula))
-            return Term { formula_of(m_shared->formulas->view(*negated).operand()), operand.first, operand.count };
+            return Term { formula_of(m_shared->repository->view(*negated).operand()), operand.first, operand.count };
         return Term { make<f::UnaryConstraint<Kind, f::NotTag>>(operand.formula), operand.first, operand.count };
     }
 

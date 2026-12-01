@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_PLANNING_SUCCESSORS_MONITOR_PROGRAM_HPP_
-#define TYR_PLANNING_SUCCESSORS_MONITOR_PROGRAM_HPP_
+#ifndef TYR_PLANNING_MONITORS_MONITOR_PROGRAM_HPP_
+#define TYR_PLANNING_MONITORS_MONITOR_PROGRAM_HPP_
 
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
@@ -15,14 +15,13 @@
 #include <memory>
 #include <optional>
 #include <span>
-#include <string>
 #include <vector>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/core/config.hpp>
+#include <yggdrasil/execution/declarations.hpp>
 
 namespace tyr::planning
 {
-
 
 /// The formulas over the state trajectory of a task of kind Kind (its domain's and its own constraints, its goal's modal
 /// parts and its goal preferences; a ground task's ground) as its monitors (formalism::monitor::compile_monitors), one per
@@ -30,23 +29,29 @@ namespace tyr::planning
 /// common formula: sparse, and never grounded; a ground monitor has none), the preference it is an occurrence of (soft)
 /// or none (hard), and its formula, progressed state by state. A formula is a constraint record of
 /// the task's repository, a progressed one inserted there when a state reaches it (formula progression with
-/// simplification, no automaton made up front): each operator progresses by its own rule (its record's anchor marks an
-/// instance of it: a window anchored, a past operator's memory entry). A state formula is a derived atom (its axioms the
-/// task's). Time is the step count in a task without durative actions (a window shifts by one per state) and the
+/// simplification, no automaton made up front), so that a state's monitor entries resolve their formulas through it as
+/// its other parts do: each operator progresses by its own rule (its record's anchor marks an instance of it: a window
+/// anchored, a past operator's memory entry). A state formula is a conjunctive condition, the bindings for which it holds
+/// a Datalog program's (StateFormulaProgram). Time is the step count in a task without durative actions (a window shifts by one per state) and the
 /// temporal network's otherwise (a window's anchor a timepoint; a condition on it a case of the transition where the
-/// network does not decide it). The task's program and its workers' (make_worker) share the monitors; each program has
-/// its own builder storage, which the buffers of a step are drawn from, and its callers take its lock (the task's own
-/// is read by whoever has no worker of its own: a metric, a node's violations).
+/// network does not decide it). Not the task's: passed to what steps or reads the monitors, as an axiom evaluator is (an
+/// environment, a search's workers, a goal strategy, a metric reading is-violated). A program and its workers
+/// (make_worker) share the monitors; each has its own builder storage and workspace, which a step's buffers are drawn
+/// from, and its callers take its lock.
 template<TaskKind Kind>
 class MonitorProgram
 {
 public:
-    explicit MonitorProgram(const Task<Kind>& task);
+    /// The program of `task`'s monitors, shared (an environment, a search and a goal strategy keep it alive, as an axiom
+    /// evaluator), its state formula program run on `execution_context`.
+    [[nodiscard]] static MonitorProgramPtr<Kind> create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context);
     ~MonitorProgram();
 
-    /// A program for a worker: the same monitors, its own builder storage.
-    [[nodiscard]] std::unique_ptr<MonitorProgram> make_worker() const;
+    /// A program for a worker: the same monitors, its own builder storage and workspace, run on `execution_context`.
+    [[nodiscard]] MonitorProgramPtr<Kind> make_worker(ygg::ExecutionContextPtr execution_context) const;
 
+    [[nodiscard]] const TaskPtr<Kind>& task() const noexcept;
+    [[nodiscard]] const ygg::ExecutionContextPtr& execution_context() const noexcept;
 
     MonitorProgram(const MonitorProgram&) = delete;
     MonitorProgram& operator=(const MonitorProgram&) = delete;
@@ -61,9 +66,6 @@ public:
 
     /// Its monitors.
     [[nodiscard]] std::size_t size() const noexcept;
-
-    /// A formula of a monitor (a MonitorEntry's), written as PDDL writes it.
-    [[nodiscard]] std::string formula(const formalism::Constraint<Kind>& formula) const;
 
     struct Impl;
 
@@ -91,11 +93,13 @@ struct MonitorTime
 template<TaskKind Kind>
 bool step_monitors(const StateContext<Kind>& parent, MonitorsBuilder<Kind>& successor, const MonitorProgram<Kind>& program, MonitorTime time = {});
 
-/// Counts into `successor` the violations of `preferences` (an action's precondition preferences) by its application
-/// with `binding` (its parameters' objects; none for a ground action's, ground under it) in `state`.
+/// Counts into `successor` the violations of the precondition preferences of `action` (a durative action's at its end
+/// where `end`) by its application with `binding` (its parameters' objects; none for a ground action, whose preferences
+/// are ground under it) in `state`.
 template<TaskKind Kind>
 void count_preference_violations(const StateContext<Kind>& state,
-                                 formalism::ConstraintListView<Kind> preferences,
+                                 formalism::ActionVariantView<Kind> action,
+                                 bool end,
                                  std::span<const urd::index<formalism::Object>> binding,
                                  MonitorsBuilder<Kind>& successor,
                                  const MonitorProgram<Kind>& program);

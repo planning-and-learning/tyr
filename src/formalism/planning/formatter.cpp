@@ -320,6 +320,26 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Metric, tf::Rep
                                                                                                   fmt::format_context& context) const
 { return fmt::format_to(context.out(), "(:metric {} {})", value.optimization_direction(), value.fexpr()); }
 
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::MetricUnaryOperator, tf::Repository>>::format(const urd::index_view<tf::MetricUnaryOperator, tf::Repository>& value,
+                                                                                 fmt::format_context& context) const
+{ return fmt::format_to(context.out(), "({} {})", value.operation(), value.operand()); }
+
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::MetricBinaryOperator, tf::Repository>>::format(const urd::index_view<tf::MetricBinaryOperator, tf::Repository>& value,
+                                                                                  fmt::format_context& context) const
+{ return fmt::format_to(context.out(), "({} {} {})", value.operation(), value.left_operand(), value.right_operand()); }
+
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::MetricMultiOperator, tf::Repository>>::format(const urd::index_view<tf::MetricMultiOperator, tf::Repository>& value,
+                                                                                 fmt::format_context& context) const
+{
+    auto out = fmt::format_to(context.out(), "({}", value.operation());
+    for (auto argument : value.operands())
+        out = fmt::format_to(out, " {}", argument);
+    return fmt::format_to(out, ")");
+}
+
 // Formulas over the state trajectory as PDDL writes them: a state formula as its derived atom, a time-bounded operator
 // with its bound before its operands, an interval operator with (interval lower upper) where it is timed.
 namespace
@@ -332,7 +352,7 @@ template<tyr::TaskKind T>
 fmt::format_context::iterator
 fmt::formatter<urd::index_view<tf::StateConstraint<T>, tf::Repository>>::format(const urd::index_view<tf::StateConstraint<T>, tf::Repository>& value,
                                                                              fmt::format_context& context) const
-{ return fmt::format_to(context.out(), "{}", value.atom()); }
+{ return fmt::format_to(context.out(), "{}", value.condition()); }
 
 template<tyr::TaskKind T, tf::MultiConstraintOperator O>
 fmt::format_context::iterator

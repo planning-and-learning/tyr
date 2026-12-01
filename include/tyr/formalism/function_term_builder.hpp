@@ -12,14 +12,10 @@
 #include "tyr/formalism/function_term_view.hpp"
 #include "tyr/formalism/parameters_builder.hpp"
 
-#include <concepts>
-#include <type_traits>
 #include <urd/elements/builder.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
-#include <variant>
-#include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
 #include <yggdrasil/formalism/row_builder.hpp>
 
@@ -50,31 +46,5 @@ struct builder<::tyr::formalism::FunctionTerm<::tyr::GroundTag, F>, C>
 };
 
 }  // namespace urd
-
-namespace tyr::formalism
-{
-
-/// A function expression as a builder holds it (FunctionExpression built): a number, ?duration, or an operator or a
-/// function term as a child (built, or interned).
-template<TaskKind T, typename C>
-using BuiltFunctionExpression = std::conditional_t<std::same_as<T, GroundTag>,
-                                                   std::variant<ygg::float_t,
-                                                                urd::child<UnaryOperator<T, ArithmeticOperatorKind>, C>,
-                                                                urd::child<BinaryOperator<T, ArithmeticOperatorKind>, C>,
-                                                                urd::child<MultiOperator<T, ArithmeticOperatorKind>, C>,
-                                                                urd::child<FunctionTerm<T, StaticTag>, C>,
-                                                                urd::child<FunctionTerm<T, FluentTag>, C>,
-                                                                urd::child<FunctionTerm<T, TotalCostTag>, C>,
-                                                                urd::child<FunctionTerm<T, TotalTimeTag>, C>,
-                                                                Duration>,
-                                                   std::variant<ygg::float_t,
-                                                                urd::child<UnaryOperator<T, ArithmeticOperatorKind>, C>,
-                                                                urd::child<BinaryOperator<T, ArithmeticOperatorKind>, C>,
-                                                                urd::child<MultiOperator<T, ArithmeticOperatorKind>, C>,
-                                                                urd::child<FunctionTerm<T, StaticTag>, C>,
-                                                                urd::child<FunctionTerm<T, FluentTag>, C>,
-                                                                Duration>>;
-
-}  // namespace tyr::formalism
 
 #endif

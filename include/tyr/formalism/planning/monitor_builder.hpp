@@ -24,6 +24,7 @@ template<::tyr::TaskKind T, typename C>
 struct builder<::tyr::formalism::Monitor<T>, C>
 {
     urd::key<::tyr::formalism::Monitor<T>> index;
+    urd::built_t<ygg::uint_t, C> width;
     urd::built_t<urd::flat_vector<std::uint8_t>, C> universal;
     urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::Preference>>, C> preference;
     urd::built_t<ygg::uint_t, C> depth;
@@ -32,7 +33,8 @@ struct builder<::tyr::formalism::Monitor<T>, C>
 
     static constexpr auto fields() noexcept
     {
-        return urd::Fields<urd::field<"universal", &builder::universal>,
+        return urd::Fields<urd::field<"width", &builder::width>,
+                           urd::field<"universal", &builder::universal>,
                            urd::field<"preference", &builder::preference>,
                            urd::field<"depth", &builder::depth>,
                            urd::field<"multiplicity", &builder::multiplicity>,

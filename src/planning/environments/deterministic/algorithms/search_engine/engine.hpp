@@ -4,7 +4,7 @@
 #ifndef TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_ENGINE_HPP_
 #define TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_ENGINE_HPP_
 
-#include "../../../../metric.hpp"
+#include "../../../../nodes/metric.hpp"
 #include "../repository_statistics.hpp"
 #include "concepts.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
@@ -76,6 +76,7 @@ template<TaskKind Kind>
 bool register_successor_state(SuccessorGenerator<Kind>& successor_generator,
                               StateRepository<Kind>& repository,
                               AxiomEvaluator<Kind>& axiom_evaluator,
+                              const MonitorProgram<Kind>& monitors,
                               urd::builder<State<Kind>, StateRepository<Kind>>& state,
                               const StateBuilderView<Kind>& parent,
                               const StateDelta& delta)
@@ -90,7 +91,7 @@ bool register_successor_state(SuccessorGenerator<Kind>& successor_generator,
     else if (repository.find(state, repository.builders()).has_value())
         return true;
     axiom_evaluator.extend(state, repository);
-    if (!successor_generator.applicable(StateBuilderView<Kind>(&state, &repository)))
+    if (!successor_generator.applicable(StateBuilderView<Kind>(&state, &repository), monitors))
         return false;
     if (hint.has_value())
         repository.insert(state, repository.builders(), *hint);
@@ -139,6 +140,7 @@ public:
         WorkerData(urd::index<Worker> index_,
                    StateRepositoryPtr<Kind> state_repository_,
                    AxiomEvaluatorPtr<Kind> axiom_evaluator_,
+                   MonitorProgramPtr<Kind> monitors_,
                    SuccessorGeneratorPtr<Kind> successor_generator_,
                    HeuristicPtr<Kind> heuristic_,
                    size_t num_state_owners_,
@@ -150,15 +152,16 @@ public:
             num_state_owners(num_state_owners_),
             state_repository(std::move(state_repository_)),
             axiom_evaluator(std::move(axiom_evaluator_)),
+            monitors(std::move(monitors_)),
             successor_generator(std::move(successor_generator_)),
-            environment(successor_generator, state_repository, axiom_evaluator),
+            environment(successor_generator, state_repository, axiom_evaluator, monitors),
             heuristic(std::move(heuristic_)),
             search(*heuristic, options),
             rng(options.random_seed + static_cast<ygg::uint_t>(index.value)),
             pruning_strategy(std::move(pruning_strategy_)),
             goal_strategy(std::move(goal_strategy_)),
             event_handler(std::move(event_handler_))
-        { assert(num_state_owners > 0 && state_repository && axiom_evaluator && successor_generator && heuristic); }
+        { assert(num_state_owners > 0 && state_repository && axiom_evaluator && monitors && successor_generator && heuristic); }
 
         urd::index<State<Kind>> search_node_index(urd::index<State<Kind>> state) const noexcept
         { return ExecutionPolicy::search_node_index(state, index, num_state_owners); }
@@ -173,6 +176,7 @@ public:
         StateRepositoryPtr<Kind> state_repository;
         urd::Store<urd::sequence<StateRepositoryPtr<Kind>>> registration_repositories;
         AxiomEvaluatorPtr<Kind> axiom_evaluator;
+        MonitorProgramPtr<Kind> monitors;
         SuccessorGeneratorPtr<Kind> successor_generator;
         /// The worker's deterministic environment over its services: what generates its nodes' successors.
         Environment<DeterministicTag, Kind> environment;
@@ -199,6 +203,7 @@ public:
         return SearchEngine(task,
                             *environment.state_repository(),
                             *environment.axiom_evaluator(),
+                            *environment.monitors(),
                             *environment.successor_generator(),
                             heuristic,
                             options,
@@ -273,6 +278,7 @@ private:
     SearchEngine(Task<Kind>& task,
                  StateRepository<Kind>& state_repository,
                  AxiomEvaluator<Kind>& axiom_evaluator,
+                 MonitorProgram<Kind>& monitors,
                  SuccessorGenerator<Kind>& successor_generator,
                  Heuristic<Kind>& heuristic,
                  const Options& options,
@@ -284,7 +290,7 @@ private:
         m_start_node(tyr::planning::normalize_start_node(task, state_repository, axiom_evaluator, options.start_node)),
         m_start_node_repository(&state_repository),
         m_execution(options.random_seed),
-        m_workers(state_repository, axiom_evaluator, successor_generator, heuristic, options, m_event_handler)
+        m_workers(state_repository, axiom_evaluator, monitors, successor_generator, heuristic, options, m_event_handler)
     {
     }
 

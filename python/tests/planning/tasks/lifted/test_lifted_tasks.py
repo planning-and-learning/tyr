@@ -30,6 +30,7 @@ def test_lifted_tasks_of_one_formalism_task_write_into_their_own_layers() -> Non
 
     execution_context = ExecutionContext(1)
     axiom_evaluator = planning.lifted.AxiomEvaluator(first, execution_context)
+    monitors = planning.lifted.MonitorProgram(first, execution_context)
     state_repository = planning.lifted.StateRepository(first)
     successor_generator = planning.lifted.SuccessorGenerator(first, execution_context)
     initial = state_repository.initial_node(axiom_evaluator)
@@ -42,7 +43,7 @@ def test_lifted_tasks_of_one_formalism_task_write_into_their_own_layers() -> Non
         successors.append(state_repository.insert(successor).node())
 
     planning.lifted.deterministic.Environment(
-        successor_generator, state_repository, axiom_evaluator
+        successor_generator, state_repository, axiom_evaluator, monitors
     ).for_each_successor(initial, visit)
     assert successors
 

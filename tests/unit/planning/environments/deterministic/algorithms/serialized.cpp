@@ -57,6 +57,7 @@ struct GroundSearchContext
     tyr::planning::TaskPtr<GroundTag> task;
     tyr::planning::StateRepositoryPtr<GroundTag> state_repository;
     tyr::planning::AxiomEvaluatorPtr<GroundTag> axiom_evaluator;
+    tyr::planning::MonitorProgramPtr<GroundTag> monitors;
     tyr::planning::SuccessorGeneratorPtr<GroundTag> successor_generator;
 };
 
@@ -69,10 +70,11 @@ GroundSearchContext create_gripper_context()
     auto execution_context = ygg::ExecutionContext::create(1);
     auto task = tyr::planning::Task<LiftedTag>(make_test_parser(domain_file).parse_task(task_file)).instantiate_ground_task(*execution_context).task;
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<GroundTag>::create(task, execution_context);
+    auto monitors = tyr::planning::MonitorProgram<GroundTag>::create(task, execution_context);
     auto state_repository = tyr::planning::StateRepository<GroundTag>::create(task);
     auto successor_generator = tyr::planning::SuccessorGenerator<GroundTag>::create(task, execution_context);
 
-    return GroundSearchContext { std::move(task), std::move(state_repository), std::move(axiom_evaluator), std::move(successor_generator) };
+    return GroundSearchContext { std::move(task), std::move(state_repository), std::move(axiom_evaluator), std::move(monitors), std::move(successor_generator) };
 }
 
 GroundSearchContext make_worker_context(const GroundSearchContext& source)
@@ -81,6 +83,7 @@ GroundSearchContext make_worker_context(const GroundSearchContext& source)
     return GroundSearchContext { source.task,
                                  source.state_repository->make_worker(),
                                  source.axiom_evaluator->make_worker(execution_context),
+                                 source.monitors->make_worker(execution_context),
                                  source.successor_generator->make_worker(execution_context) };
 }
 
@@ -452,7 +455,7 @@ TEST(TyrPlanningSerialized, BorrowsNoncopyableReaderAndCopiesEachCustomPayload)
     auto context = create_gripper_context();
     const auto start = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto successors =
-        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, start, {}, *context.state_repository, *context.axiom_evaluator);
+        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, start, {}, *context.state_repository, *context.axiom_evaluator, *context.monitors);
     const auto successor = std::ranges::find_if(successors, [&](const auto& candidate) { return candidate.node().state() != start.state(); });
     ASSERT_NE(successor, successors.end());
 
@@ -548,7 +551,7 @@ TEST(TyrPlanningSerialized, ZeroSubsearchesUsesDefaultStartAndReturnsExhaustedPa
 {
     auto context = create_gripper_context();
     auto solver = tyr::planning::brfs::Solver<GroundTag> {
-        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator, context.monitors),
         {}
     };
     solver.options.search_budget.max_time = std::chrono::steady_clock::duration::zero();
@@ -579,7 +582,7 @@ TEST(TyrPlanningSerialized, ZeroSubsearchesReturnsSolvedForSatisfiedStart)
 {
     auto context = create_gripper_context();
     auto solver = tyr::planning::brfs::Solver<GroundTag> {
-        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator, context.monitors),
         {}
     };
     auto options = tyr::planning::serialized::Options<GroundTag> {};
@@ -599,7 +602,7 @@ TEST(TyrPlanningSerialized, ZeroSubsearchesReturnsUnsolvableForStaticGoal)
 {
     auto context = create_gripper_context();
     auto solver = tyr::planning::brfs::Solver<GroundTag> {
-        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator, context.monitors),
         {}
     };
     auto options = tyr::planning::serialized::Options<GroundTag> {};
@@ -621,7 +624,7 @@ TEST(TyrPlanningSerialized, ZeroSubsearchesMaterializesCompatibleForeignStart)
     auto foreign = make_worker_context(context);
     const auto foreign_start = tyr::tests::packed_initial_node(*foreign.state_repository, *foreign.axiom_evaluator, 7);
     auto solver = tyr::planning::brfs::Solver<GroundTag> {
-        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator, context.monitors),
         {}
     };
     auto options = tyr::planning::serialized::Options<GroundTag> {};
@@ -643,7 +646,7 @@ TEST(TyrPlanningSerialized, RejectsStartFromDifferentTaskBeforeZeroSubsearchShor
     auto context = create_gripper_context();
     auto other_context = create_gripper_context();
     auto solver = tyr::planning::brfs::Solver<GroundTag> {
-        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator, context.monitors),
         {}
     };
     auto options = tyr::planning::serialized::Options<GroundTag> {};
@@ -659,7 +662,7 @@ TEST(TyrPlanningSerialized, RejectsNaNStartMetricBeforeZeroSubsearchShortcut)
 {
     auto context = create_gripper_context();
     auto solver = tyr::planning::brfs::Solver<GroundTag> {
-        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator, context.monitors),
         {}
     };
     auto options = tyr::planning::serialized::Options<GroundTag> {};
@@ -676,7 +679,7 @@ TEST(TyrPlanningSerialized, RejectsNonFiniteSubplanMetrics)
     auto context = create_gripper_context();
     const auto start = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto successors =
-        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, start, {}, *context.state_repository, *context.axiom_evaluator);
+        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, start, {}, *context.state_repository, *context.axiom_evaluator, *context.monitors);
     ASSERT_FALSE(successors.empty());
 
     auto sub_result = tyr::planning::SearchResult<GroundTag> {};
@@ -699,7 +702,7 @@ TEST(TyrPlanningSerialized, ExpiredBudgetDoesNotStartSubsearch)
 {
     auto context = create_gripper_context();
     auto solver = tyr::planning::brfs::Solver<GroundTag> {
-        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator, context.monitors),
         {}
     };
     solver.options.search_budget.max_time = std::chrono::steady_clock::duration::zero();
@@ -722,7 +725,7 @@ TEST(TyrPlanningSerialized, SlowSubsearchStartDoesNotRegrantNestedBudget)
 {
     auto context = create_gripper_context();
     auto solver = tyr::planning::brfs::Solver<GroundTag> {
-        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator, context.monitors),
         {}
     };
     auto options = tyr::planning::serialized::Options<GroundTag> {};
@@ -746,7 +749,7 @@ TEST(TyrPlanningSerialized, SlowArityStartDoesNotRegrantNestedBudget)
 {
     auto context = create_gripper_context();
     auto brfs_solver = tyr::planning::brfs::Solver<GroundTag> {
-        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator, context.monitors),
         {}
     };
     auto event_handler = std::make_shared<RecordingIwEventHandler>();
@@ -768,7 +771,7 @@ TEST(TyrPlanningSerialized, IwDeadlineStopsBeforeStartingAnotherWidth)
 {
     auto context = create_gripper_context();
     auto brfs_solver = tyr::planning::brfs::Solver<GroundTag> {
-        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator, context.monitors),
         {}
     };
     brfs_solver.options.pruning_strategy = std::make_shared<AlwaysPruningStrategy>();
@@ -793,7 +796,7 @@ TEST(TyrPlanningSerialized, SiwUsesUnderlyingBrfsBudgetBeforeStartingIw)
     auto brfs_options = tyr::planning::brfs::Options<GroundTag> {};
     brfs_options.search_budget.max_time = std::chrono::steady_clock::duration::zero();
     auto brfs_solver = tyr::planning::brfs::Solver<GroundTag> {
-        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
+        tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator, context.monitors),
         brfs_options
     };
     auto iw_solver = tyr::planning::iw::Solver<GroundTag> { std::move(brfs_solver), 1, {} };
@@ -814,7 +817,7 @@ TEST(TyrPlanningSerialized, FinalGoalUsesNormalizedStartAsStableSeed)
     auto context = create_gripper_context();
     const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto successors =
-        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
+        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator, *context.monitors);
     const auto successor_it = std::ranges::find_if(successors, [&](const auto& successor) { return successor.node().state() != initial_node.state(); });
     ASSERT_NE(successor_it, successors.end());
 
@@ -851,11 +854,11 @@ TEST(TyrPlanningSerialized, BrfsWrapperMatchesDirectBrfs)
     auto direct_options = tyr::planning::brfs::Options<GroundTag> {};
     direct_options.event_handler = tyr::planning::brfs::DefaultEventHandler<GroundTag>::create();
     const auto direct_result = tyr::planning::brfs::find_solution(
-        *tyr::tests::deterministic_environment(direct_context.successor_generator, direct_context.state_repository, direct_context.axiom_evaluator),
+        *tyr::tests::deterministic_environment(direct_context.successor_generator, direct_context.state_repository, direct_context.axiom_evaluator, direct_context.monitors),
         direct_options);
 
     auto brfs_solver = tyr::planning::brfs::Solver<GroundTag> {
-        tyr::tests::deterministic_environment(serialized_context.successor_generator, serialized_context.state_repository, serialized_context.axiom_evaluator),
+        tyr::tests::deterministic_environment(serialized_context.successor_generator, serialized_context.state_repository, serialized_context.axiom_evaluator, serialized_context.monitors),
         tyr::planning::brfs::Options<GroundTag> {}
     };
     brfs_solver.options.event_handler = tyr::planning::brfs::DefaultEventHandler<GroundTag>::create();
@@ -864,7 +867,7 @@ TEST(TyrPlanningSerialized, BrfsWrapperMatchesDirectBrfs)
     const auto event_handler = tyr::planning::serialized::DefaultEventHandler<GroundTag>::create();
     serialized_options.event_handler = event_handler;
     serialized_options.subgoal_strategy = tyr::planning::SerializedGoalStrategy<GroundTag>::create(serialized_context.task);
-    serialized_options.goal_strategy = tyr::planning::ConjunctiveGoalStrategy<GroundTag>::create(serialized_context.task);
+    serialized_options.goal_strategy = tyr::planning::ConjunctiveGoalStrategy<GroundTag>::create(serialized_context.task, serialized_context.monitors);
 
     auto serialized_solver = tyr::planning::serialized::Solver<GroundTag, decltype(brfs_solver)> { std::move(brfs_solver), serialized_options };
     const auto serialized_result = serialized_solver.solve();
@@ -891,7 +894,7 @@ TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)
                                             start_node,
                                             {},
                                             *context.state_repository,
-                                            *context.axiom_evaluator,
+                                            *context.axiom_evaluator, *context.monitors,
                                             labeled_succ_nodes);
     ASSERT_FALSE(labeled_succ_nodes.empty());
 
@@ -969,7 +972,7 @@ TEST(TyrPlanningSerialized, DetectsCycleUsingCanonicalSubplanStateIdentity)
     auto context = create_gripper_context();
     const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto successors =
-        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
+        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator, *context.monitors);
     const auto successor_it =
         std::ranges::find_if(successors,
                              [&](const auto& successor)

@@ -128,6 +128,7 @@ struct SearchContext
     ygg::ExecutionContextPtr execution_context;
     tyr::planning::StateRepositoryPtr<Kind> repository;
     tyr::planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
+    tyr::planning::MonitorProgramPtr<Kind> monitors;
     tyr::planning::SuccessorGeneratorPtr<Kind> successor_generator;
     std::shared_ptr<tyr::planning::Environment<tyr::DeterministicTag, Kind>> environment;
 };
@@ -137,10 +138,11 @@ SearchContext<Kind> make_search_context(const tyr::planning::TaskPtr<Kind>& task
 {
     auto execution_context = ygg::ExecutionContext::create(num_datalog_threads);
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto monitors = tyr::planning::MonitorProgram<Kind>::create(task, execution_context);
     auto repository = tyr::planning::StateRepository<Kind>::create(task, concurrent);
     auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
-    auto environment = std::make_shared<tyr::planning::Environment<tyr::DeterministicTag, Kind>>(successor_generator, repository, axiom_evaluator);
-    return { std::move(execution_context), std::move(repository), std::move(axiom_evaluator), std::move(successor_generator), std::move(environment) };
+    auto environment = std::make_shared<tyr::planning::Environment<tyr::DeterministicTag, Kind>>(successor_generator, repository, axiom_evaluator, monitors);
+    return { std::move(execution_context), std::move(repository), std::move(axiom_evaluator), std::move(monitors), std::move(successor_generator), std::move(environment) };
 }
 
 template<TaskKind Kind>
@@ -778,7 +780,7 @@ void expect_root_inclusive_state_limits(const tyr::planning::TaskPtr<Kind>& task
 
     auto context = make_search_context(task);
     const auto initial = tyr::tests::owned_initial_node(*context.repository, *context.axiom_evaluator);
-    auto successors = tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial, {}, *context.repository, *context.axiom_evaluator);
+    auto successors = tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial, {}, *context.repository, *context.axiom_evaluator, *context.monitors);
     ASSERT_EQ(successors.size(), 1);
     auto options = tyr::planning::brfs::Options<Kind> {};
     options.search_budget.max_num_states = 2;
@@ -1063,7 +1065,7 @@ void expect_pending_astar_improvement_is_coalesced(const tyr::planning::TaskPtr<
     const auto start = tyr::tests::owned_initial_node(*probe.repository, *probe.axiom_evaluator);
     auto expensive = std::optional<tyr::planning::NodeBuilderView<Kind>> {};
     auto cheap = std::optional<tyr::planning::NodeBuilderView<Kind>> {};
-    const auto start_successors = tyr::tests::get_labeled_successor_nodes(*probe.successor_generator, start, {}, *probe.repository, *probe.axiom_evaluator);
+    const auto start_successors = tyr::tests::get_labeled_successor_nodes(*probe.successor_generator, start, {}, *probe.repository, *probe.axiom_evaluator, *probe.monitors);
     for (const auto& successor : start_successors)
     {
         if (is_at_location(tyr::tests::built_state(successor.node()), *task->repository(), "expensive"))
@@ -1074,7 +1076,7 @@ void expect_pending_astar_improvement_is_coalesced(const tyr::planning::TaskPtr<
     ASSERT_TRUE(expensive);
     ASSERT_TRUE(cheap);
     const auto cheap_successors =
-        tyr::tests::get_labeled_successor_nodes(*probe.successor_generator, cheap.value(), {}, *probe.repository, *probe.axiom_evaluator);
+        tyr::tests::get_labeled_successor_nodes(*probe.successor_generator, cheap.value(), {}, *probe.repository, *probe.axiom_evaluator, *probe.monitors);
     const auto cheap_wait = std::ranges::find_if(cheap_successors,
                                                  [&](const auto& successor)
                                                  { return is_at_location(tyr::tests::built_state(successor.node()), *task->repository(), "cheap-wait"); });
@@ -1155,7 +1157,7 @@ TEST(TyrPlanningSearchEngineTest, DuplicateDetectionPrecedesParallelAStarHeurist
         make_test_parser(fixture_root / "parallel_search_edge_cases_domain.pddl").parse_task(fixture_root / "parallel_search_diamond.pddl"));
     auto probe = make_search_context(task);
     const auto start = tyr::tests::owned_initial_node(*probe.repository, *probe.axiom_evaluator);
-    const auto successors = tyr::tests::get_labeled_successor_nodes(*probe.successor_generator, start, {}, *probe.repository, *probe.axiom_evaluator);
+    const auto successors = tyr::tests::get_labeled_successor_nodes(*probe.successor_generator, start, {}, *probe.repository, *probe.axiom_evaluator, *probe.monitors);
     ASSERT_EQ(successors.size(), 2);
 
     auto seed = std::optional<uint64_t> {};
@@ -1538,12 +1540,12 @@ void expect_plan_replays(const SearchContext<Kind>& context, const tyr::planning
         ASSERT_NE(successor.state, nullptr);
         repository.find(successor);
         context.axiom_evaluator->extend(successor);
-        ASSERT_TRUE(context.successor_generator->applicable(successor));
+        ASSERT_TRUE(context.successor_generator->applicable(successor, *context.monitors));
         const auto reached = repository.insert(successor);
         EXPECT_EQ(urd::built(urd::built(reached.node).state).index, tyr::tests::built_state(labeled_node.node()).pack().index());
         node = tyr::tests::packed<Kind>(labeled_node.node());
     }
-    auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(repository.task());
+    auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(repository.task(), context.monitors);
     EXPECT_TRUE(goal.is_dynamic_goal_satisfied(tyr::tests::built_state(plan.start_node()), tyr::tests::built_state(plan.goal_node())));
 }
 

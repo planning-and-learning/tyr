@@ -25,7 +25,7 @@
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
-#include "tyr/planning/successors/monitor_program.hpp"
+#include "tyr/planning/monitors/monitor_program.hpp"
 #include "tyr/planning/successors/symbolic_cases.hpp"
 #include "tyr/planning/successors/symbolic_scope.hpp"
 #include "tyr/planning/successors/schedule_recorder.hpp"
@@ -48,6 +48,32 @@
 
 namespace tyr::planning
 {
+
+/// The monitor program a generator's call steps (its caller's, passed as an axiom evaluator is to an environment's
+/// steps): set for the call's duration, restored after.
+template<TaskKind Kind>
+class MonitorsInUse
+{
+public:
+    MonitorsInUse(const MonitorProgram<Kind>*& in_use, const MonitorProgram<Kind>& monitors) : m_in_use(in_use), m_previous(std::exchange(in_use, &monitors)) {}
+
+    MonitorsInUse(const MonitorsInUse&) = delete;
+    MonitorsInUse& operator=(const MonitorsInUse&) = delete;
+    MonitorsInUse(MonitorsInUse&&) = delete;
+    MonitorsInUse& operator=(MonitorsInUse&&) = delete;
+
+    ~MonitorsInUse() { m_in_use = m_previous; }
+
+private:
+    const MonitorProgram<Kind>*& m_in_use;
+    const MonitorProgram<Kind>* m_previous;
+};
+
+/// Whether a task has formulas over the state trajectory: its transitions keep their happenings ordered (the monitors
+/// read the states in time order).
+template<TaskKind Kind>
+bool has_constraints(const Task<Kind>& task)
+{ return !task.task().domain().constraints().empty() || !task.task().constraints().empty(); }
 
 /// The fluent function terms a ground function expression reads.
 template<typename Out>
@@ -337,20 +363,7 @@ bool monitor_successor(const StateContext<Kind>& parent,
     if (!action.has_value())
         return true;
     // Its precondition preferences where it applies or starts; a durative action's at its end where it ends.
-    std::visit(
-        [&]<typename V>(V concrete)
-        {
-            if constexpr (formalism::is_durative_action_record<typename urd::view_kind<V>::type>)
-            {
-                if (kind == TransitionKind::END)
-                {
-                    count_preference_violations(parent, concrete.end_preferences(), bound, state.monitors, program);
-                    return;
-                }
-            }
-            count_preference_violations(parent, formalism::instantaneous_of(concrete).preferences(), bound, state.monitors, program);
-        },
-        action->variant());
+    count_preference_violations(parent, *action, kind == TransitionKind::END, bound, state.monitors, program);
     return true;
 }
 

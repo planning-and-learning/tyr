@@ -77,7 +77,7 @@ extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeRecordL
                                        {
                                            state_repository.find(successor);
                                            axiom_evaluator.extend(successor);
-                                           if (!successor_generator.applicable(successor))
+                                           if (!successor_generator.applicable(successor, *environment.monitors()))
                                                return true;
                                            auto labeled = state_repository.insert(successor);
                                            auto& node = urd::built(labeled.node);

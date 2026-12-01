@@ -19,6 +19,7 @@
 #include <tyr/formalism/planning/parser.hpp>
 #include <tyr/formalism/repository.hpp>
 #include <tyr/planning/axioms/axiom_evaluator.hpp>
+#include <tyr/planning/monitors/monitor_program.hpp>
 #include <tyr/planning/environments/deterministic/algorithms/utils.hpp>
 #include <tyr/planning/heuristics/blind.hpp>
 #include <tyr/planning/heuristics/goal_count.hpp>
@@ -90,6 +91,7 @@ struct Search
     planning::TaskPtr<Kind> task;
     std::shared_ptr<ygg::ExecutionContext> execution_context;
     planning::AxiomEvaluatorPtr<Kind> axiom_evaluator {};
+    planning::MonitorProgramPtr<Kind> monitors {};
     planning::StateRepositoryPtr<Kind> state_repository {};
     planning::SuccessorGeneratorPtr<Kind> successor_generator {};
     planning::HeuristicPtr<Kind> heuristic {};
@@ -218,6 +220,7 @@ int run_search(const Arguments& arguments,
 {
     auto search = Search<Kind> { std::move(task), std::move(execution_context) };
     search.axiom_evaluator = planning::AxiomEvaluator<Kind>::create(search.task, search.execution_context);
+    search.monitors = planning::MonitorProgram<Kind>::create(search.task, search.execution_context);
     search.state_repository = planning::StateRepository<Kind>::create(search.task, arguments.state_repository_mode == "shared");
     search.successor_generator = planning::SuccessorGenerator<Kind>::create(search.task, search.execution_context);
     search.heuristic = make_heuristic(arguments, search);

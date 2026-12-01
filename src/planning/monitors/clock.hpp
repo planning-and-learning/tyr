@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_SRC_PLANNING_SUCCESSORS_MONITORS_CLOCK_HPP_
-#define TYR_SRC_PLANNING_SUCCESSORS_MONITORS_CLOCK_HPP_
+#ifndef TYR_SRC_PLANNING_MONITORS_CLOCK_HPP_
+#define TYR_SRC_PLANNING_MONITORS_CLOCK_HPP_
 
 #include "shared.hpp"
 

@@ -45,8 +45,8 @@ def _check_lazy_gbfs_relaxed_plan_requests_ground(task: planning.ground.Task) ->
                 return self.plan
 
         heuristic = RelaxedPlanHeuristic(plan)
-        state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
-        environment = planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator)
+        state_repository, axiom_evaluator, monitors, successor_generator = make_components_ground(task)
+        environment = planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors)
         result = planning.ground.deterministic.gbfs_lazy.find_solution(
             environment, heuristic, planning.ground.deterministic.gbfs_lazy.Options()
         )
@@ -82,8 +82,8 @@ def _check_lazy_gbfs_relaxed_plan_requests_lifted(task: planning.lifted.Task) ->
                 return self.plan
 
         heuristic = RelaxedPlanHeuristic(plan)
-        state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
-        environment = planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator)
+        state_repository, axiom_evaluator, monitors, successor_generator = make_components_lifted(task)
+        environment = planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors)
         result = planning.lifted.deterministic.gbfs_lazy.find_solution(
             environment, heuristic, planning.lifted.deterministic.gbfs_lazy.Options()
         )

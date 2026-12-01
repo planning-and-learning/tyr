@@ -37,15 +37,16 @@ def _summaries(module: ModuleType, task: ground.Task | lifted.Task) -> list[Summ
     execution = ExecutionContext(1)
     repository = module.StateRepository(task)
     evaluator = module.AxiomEvaluator(task, execution)
+    monitors = module.MonitorProgram(task, execution)
     generator = module.SuccessorGenerator(task, execution)
     result: list[Summary] = []
-    environment = module.general.Environment(generator, repository, evaluator)
+    environment = module.general.Environment(generator, repository, evaluator, monitors)
 
     def collect(successor: ground.general.SuccessorBuilder | lifted.general.SuccessorBuilder) -> None:
         distributions = len(successor.view().distributions())
         repository.find(successor)
         evaluator.extend(successor)
-        assert generator.applicable(successor)
+        assert generator.applicable(successor, monitors)
         summary = _summary(repository.insert(successor).view())  # its label stored: written alike ground and lifted
         assert len(summary[1]) == distributions
         result.append(summary)
@@ -75,8 +76,9 @@ def _environment_outcomes(environment: ModuleType, module: ModuleType, task: gro
     execution = ExecutionContext(1)
     repository = module.StateRepository(task)
     evaluator = module.AxiomEvaluator(task, execution)
+    monitors = module.MonitorProgram(task, execution)
     generator = module.SuccessorGenerator(task, execution)
-    successors = environment.Environment(generator, repository, evaluator).successors(
+    successors = environment.Environment(generator, repository, evaluator, monitors).successors(
         repository.initial_node(evaluator)
     )
     return sorted(len(successor.outcomes()) for successor in successors)
@@ -95,11 +97,12 @@ def test_environments_follow_a_tasks_effects() -> None:
         generator = lifted.SuccessorGenerator(task, execution)
         repository = lifted.StateRepository(task)
         evaluator = lifted.AxiomEvaluator(task, execution)
-        fitting.Environment(generator, repository, evaluator)
-        lifted.general.Environment(generator, repository, evaluator)
+        monitors = lifted.MonitorProgram(task, execution)
+        fitting.Environment(generator, repository, evaluator, monitors)
+        lifted.general.Environment(generator, repository, evaluator, monitors)
         for unfit in (lifted.deterministic, other):
             with pytest.raises(ValueError, match="environment"):
-                unfit.Environment(generator, repository, evaluator)
+                unfit.Environment(generator, repository, evaluator, monitors)
 
     # An adversary's outcomes: several where a oneof fires, alike ground and lifted.
     outcomes = _environment_outcomes(lifted.nondeterministic, lifted, oneof)
@@ -112,8 +115,9 @@ def test_environments_follow_a_tasks_effects() -> None:
     # Chance's outcomes: their probabilities sum to 1.
     repository = lifted.StateRepository(probabilistic)
     evaluator = lifted.AxiomEvaluator(probabilistic, execution)
+    monitors = lifted.MonitorProgram(probabilistic, execution)
     generator = lifted.SuccessorGenerator(probabilistic, execution)
-    successors = lifted.probabilistic.Environment(generator, repository, evaluator).successors(
+    successors = lifted.probabilistic.Environment(generator, repository, evaluator, monitors).successors(
         repository.initial_node(evaluator)
     )
     assert successors

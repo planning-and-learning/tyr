@@ -20,6 +20,7 @@ from pytyr._pytyr.planning.ground import (
     LMCutHeuristic as LMCutHeuristic,
     MaxRPGHeuristic as MaxRPGHeuristic,
     MonitorEntry as MonitorEntry,
+    MonitorProgram as MonitorProgram,
     MonitorsBuilder as MonitorsBuilder,
     MonitorsBuilderView as MonitorsBuilderView,
     MonitorsData as MonitorsData,

@@ -21,11 +21,11 @@ struct data<::tyr::formalism::Metric>
 {
     urd::key<::tyr::formalism::Metric> index;
     ::tyr::formalism::OptimizationDirection optimization_direction = ::tyr::formalism::OptimizationDirection::Minimize;
-    ::tyr::formalism::FunctionExpression<::tyr::GroundTag> fexpr;
+    ::tyr::formalism::MetricExpression fexpr;
 
     data() = default;
 
-    data(::tyr::formalism::OptimizationDirection optimization_direction_, ::tyr::formalism::FunctionExpression<::tyr::GroundTag> fexpr_) :
+    data(::tyr::formalism::OptimizationDirection optimization_direction_, ::tyr::formalism::MetricExpression fexpr_) :
         index(),
         optimization_direction(optimization_direction_),
         fexpr(std::move(fexpr_))

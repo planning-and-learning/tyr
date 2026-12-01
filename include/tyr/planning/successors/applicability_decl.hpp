@@ -89,7 +89,6 @@ public:
         return result;
     }
 
-
 private:
     StateContext(const Task<Kind>& task,
                  FactStorageBuilderView<Kind> fact_storage,

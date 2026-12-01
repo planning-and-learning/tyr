@@ -48,9 +48,6 @@ void collect_fterms(ygg::float_t element, urd::Store<urd::set<FunctionTermView<T
 template<TaskKind T, FactKind F>
 void collect_fterms(Duration element, urd::Store<urd::set<FunctionTermView<T, F>>>& result);
 
-template<TaskKind T, FactKind F>
-void collect_fterms(PreferenceView element, urd::Store<urd::set<FunctionTermView<T, F>>>& result);
-
 template<TaskKind T, FactKind F1, FactKind F2>
 void collect_fterms(FunctionTermView<T, F1> element, urd::Store<urd::set<FunctionTermView<T, F2>>>& result);
 
@@ -80,12 +77,6 @@ inline void collect_fterms(ygg::float_t, urd::Store<urd::set<FunctionTermView<T,
 
 template<TaskKind T, FactKind F>
 inline void collect_fterms(Duration, urd::Store<urd::set<FunctionTermView<T, F>>>&)
-{
-}
-
-/// is-violated reads no function term.
-template<TaskKind T, FactKind F>
-inline void collect_fterms(PreferenceView, urd::Store<urd::set<FunctionTermView<T, F>>>&)
 {
 }
 

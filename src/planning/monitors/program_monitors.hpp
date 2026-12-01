@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_SRC_PLANNING_SUCCESSORS_MONITORS_PROGRAM_MONITORS_HPP_
-#define TYR_SRC_PLANNING_SUCCESSORS_MONITORS_PROGRAM_MONITORS_HPP_
+#ifndef TYR_SRC_PLANNING_MONITORS_PROGRAM_MONITORS_HPP_
+#define TYR_SRC_PLANNING_MONITORS_PROGRAM_MONITORS_HPP_
 
 #include "time_cases.hpp"
 
@@ -13,7 +13,7 @@
 #include <vector>
 
 // What a program reads of a task's monitors (formalism::monitor::compile_monitors): their formulas' anchors and the
-// candidates of their state formulas. Private to monitor_program.cpp (one translation unit, its anonymous namespace).
+// rules of the state formula program over their state formulas (their candidates). Private to monitor_program.cpp (one translation unit, its anonymous namespace).
 
 namespace tyr::planning
 {
@@ -44,42 +44,26 @@ void initial_anchors(const f::ConstraintView<Kind>& view, bool temporal, bool ne
         view);
 }
 
-/// Appends to `out` the candidates of the state formulas of a lifted monitor's formula (`width` the slots of its prefix),
-/// each once; a ground monitor has none (it has no prefix).
-template<TaskKind Kind>
-void collect_candidates(const f::ConstraintView<Kind>& view, std::size_t width, std::vector<Candidate>& out)
-{
-    std::visit(
-        [&]<typename R>(const urd::index_view<R, f::Repository>& record)
-        {
-            if constexpr (std::same_as<R, f::StateConstraint<LiftedTag>>)
-            {
-                auto candidate = Candidate { static_cast<std::uint32_t>(record.atom().predicate().index().value), {} };
-                for (const auto term : record.atom().terms())
-                {
-                    const auto* parameter = std::get_if<f::ParameterPosition>(&term);
-                    candidate.slots.push_back(parameter != nullptr && parameter->value < width ? parameter->value : no_slot);
-                }
-                if (std::ranges::find(out, candidate) == out.end())
-                    out.push_back(std::move(candidate));
-            }
-            urd::for_each_child<f::ConstraintTypes<Kind>, R>(record, [&](const auto& child) { collect_candidates<Kind>(child, width, out); });
-        },
-        view);
-}
-
-/// A monitor as the program steps it: its record, its formula with its initial anchors, its candidates.
+/// A monitor as the program steps it: its record, its formula with its initial anchors (its candidates: assign_candidates).
 template<TaskKind Kind>
 Monitor<Kind> program_monitor(const Shared<Kind>& shared, f::MonitorView<Kind> record)
 {
     const auto formula = record.formula();
-    auto monitor = Monitor<Kind> { record, Step<Kind>::formula_of(formula), {}, {} };
+    const auto universal = record.universal();
+    auto monitor = Monitor<Kind> { record, Step<Kind>::formula_of(formula), {}, {}, std::vector<std::uint8_t>(universal.begin(), universal.end()) };
     initial_anchors<Kind>(formula, shared.temporal, false, monitor.anchors);
-    if (monitor.width() > 0)
-        collect_candidates<Kind>(formula, monitor.width(), monitor.candidates);
     return monitor;
 }
 
+/// Gives each monitor of `monitors` the rules of the state formula program over its state formulas: its candidates.
+template<TaskKind Kind>
+void assign_candidates(const StateFormulaProgram& program, std::vector<Monitor<Kind>>& monitors)
+{
+    for (auto& monitor : monitors)
+        for (const auto& [predicate, candidate] : program.candidates())
+            if (candidate.monitor == monitor.record.index())
+                monitor.candidates.push_back(Candidate { predicate, candidate.positions });
+}
 }
 
 }

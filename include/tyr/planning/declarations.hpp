@@ -422,6 +422,9 @@ class AxiomEvaluator;
 template<TaskKind Kind>
 using AxiomEvaluatorPtr = std::shared_ptr<AxiomEvaluator<Kind>>;
 
+template<TaskKind Kind>
+using MonitorProgramPtr = std::shared_ptr<MonitorProgram<Kind>>;
+
 /// A state builder held by its handle, from its repository's builder storage (StateRepository::state_builder), to which it goes back
 /// with the handle: what a successor is written into, and what a node holds its state as.
 template<TaskKind Kind>

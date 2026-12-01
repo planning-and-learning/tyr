@@ -34,7 +34,10 @@ class Environment<DeterministicTag, Kind>
 public:
     /// Over the three services, each kept alive. Throws std::invalid_argument, naming the environment and the feature,
     /// unless the environment gives the task its exact successors (supports), or where the services are not of one task.
-    Environment(SuccessorGeneratorPtr<Kind> successor_generator, StateRepositoryPtr<Kind> state_repository, AxiomEvaluatorPtr<Kind> axiom_evaluator);
+    Environment(SuccessorGeneratorPtr<Kind> successor_generator,
+                StateRepositoryPtr<Kind> state_repository,
+                AxiomEvaluatorPtr<Kind> axiom_evaluator,
+                MonitorProgramPtr<Kind> monitors);
 
     /// Every step at once: the successors of `node` (of the repository) that can happen, as labeled nodes, their states
     /// closed under the axioms. With `insert` (the default) the states are registered and the labels interned; without,
@@ -79,6 +82,9 @@ public:
 
     [[nodiscard]] const AxiomEvaluatorPtr<Kind>& axiom_evaluator() const noexcept { return m_axiom_evaluator; }
 
+    /// The monitor program its transitions step (formulas over the state trajectory, precondition preferences).
+    [[nodiscard]] const MonitorProgramPtr<Kind>& monitors() const noexcept { return m_monitors; }
+
 private:
     bool enumerate(const NodeBuilderView<Kind>& node,
                    const std::function<bool(SuccessorBuilder<DeterministicTag, Kind>&)>& visit,
@@ -87,6 +93,7 @@ private:
     SuccessorGeneratorPtr<Kind> m_successor_generator;
     StateRepositoryPtr<Kind> m_state_repository;
     AxiomEvaluatorPtr<Kind> m_axiom_evaluator;
+    MonitorProgramPtr<Kind> m_monitors;
 };
 
 }

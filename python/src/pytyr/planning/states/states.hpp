@@ -52,7 +52,7 @@ void bind_states(nb::module_& m)
     urd::python::bind_view<AtomStorageBuilderView<Kind>>(m);
     urd::python::bind_view<NumericStorageBuilderView<Kind>>(m);
     // Its monitors (a record of the state symbol repository, of this kind): each monitor's entry that left its initial
-    // formula (a formula of the task's MonitorProgram: Task.monitor_formula writes it; with its anchors and a tracked
+    // formula (a constraint record of the task's repository, viewed through the state; with its anchors and a tracked
     // binding's objects), and the precondition preferences' violations so far.
     auto monitor_entry = nb::class_<MonitorEntry<Kind>>(m, "MonitorEntry");
     urd::python::bind_fields(monitor_entry);

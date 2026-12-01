@@ -87,6 +87,7 @@ void expect_schema_queries_match_filtered_successors()
     }();
     ASSERT_TRUE(task);
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto monitors = tyr::planning::MonitorProgram<Kind>::create(task, execution_context);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto source = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     auto worker = source->make_worker(ygg::ExecutionContext::create(1));
@@ -239,7 +240,7 @@ void expect_schema_queries_match_filtered_successors()
                                                     initial_node,
                                                     {},
                                                     callback_storage,
-                                                    *axiom_evaluator,
+                                                    *axiom_evaluator, *monitors,
                                                     [&](const auto& successor)
                                                     {
                                                         static_assert(
@@ -266,7 +267,7 @@ void expect_schema_queries_match_filtered_successors()
     {
         EXPECT_EQ(state_repository->template size<::tyr::planning::State<Kind>>(), states_before_streaming);
     }
-    const auto expected_packed = tyr::tests::get_packed_successor_nodes(*source, initial_node, {}, *state_repository, *axiom_evaluator);
+    const auto expected_packed = tyr::tests::get_packed_successor_nodes(*source, initial_node, {}, *state_repository, *axiom_evaluator, *monitors);
     if constexpr (Building)
     {
         ASSERT_EQ(streamed_states.size(), expected_packed.size());
@@ -282,7 +283,7 @@ void expect_schema_queries_match_filtered_successors()
         const auto recycled_builder = state_repository->state_builder();
         EXPECT_EQ(&recycled_builder->numeric_storage.values, successor_storage);
     }
-    const auto all_successors = tyr::tests::get_labeled_successor_nodes(*source, registered_initial, {}, *state_repository, *axiom_evaluator);
+    const auto all_successors = tyr::tests::get_labeled_successor_nodes(*source, registered_initial, {}, *state_repository, *axiom_evaluator, *monitors);
     const auto num_states = state_repository->template size<::tyr::planning::State<Kind>>();
     const auto all_bindings = tyr::tests::get_applicable_action_bindings(*source, initial_node, {});
     EXPECT_EQ(all_bindings, tyr::tests::get_applicable_action_bindings(*source, registered_initial, {}));
@@ -291,8 +292,8 @@ void expect_schema_queries_match_filtered_successors()
     {
         auto expected = tyr::tests::successor_into<Kind>(*state_repository, state_repository->state_builder());
         auto actual = tyr::tests::successor_into<Kind>(*state_repository, state_repository->state_builder());
-        EXPECT_TRUE(source->generate_successor(initial_node, binding, actual));
-        EXPECT_TRUE(source->generate_successor(registered_initial, binding, expected));
+        EXPECT_TRUE(source->generate_successor(initial_node, binding, *monitors, actual));
+        EXPECT_TRUE(source->generate_successor(registered_initial, binding, *monitors, expected));
         EXPECT_EQ(actual.accumulators, expected.accumulators);
         EXPECT_EQ(actual.delta, expected.delta);
         const auto actual_view = urd::resolve(*actual.state, *state_repository);
@@ -331,27 +332,27 @@ void expect_schema_queries_match_filtered_successors()
                                                                                             initial_node,
                                                                                             { .action = action, .accept = {}, .stop = {} },
                                                                                             list_storage,
-                                                                                            *axiom_evaluator),
+                                                                                            *axiom_evaluator, *monitors),
                                                     expected_successors,
                                                     same_successor));
             EXPECT_TRUE(std::ranges::is_permutation(
-                tyr::tests::get_successor_nodes(*generator, initial_node, { .action = action, .accept = {}, .stop = {} }, list_storage, *axiom_evaluator),
+                tyr::tests::get_successor_nodes(*generator, initial_node, { .action = action, .accept = {}, .stop = {} }, list_storage, *axiom_evaluator, *monitors),
                 expected_nodes,
                 same_node));
             EXPECT_TRUE(std::ranges::is_permutation(
                 tyr::tests::get_applicable_action_bindings(*generator, initial_node, { .action = action, .accept = {}, .stop = {} }),
                 expected_bindings));
 
-            auto successors = tyr::tests::get_labeled_successor_nodes(*source, initial_node, {}, list_storage, *axiom_evaluator);
-            auto nodes = tyr::tests::get_successor_nodes(*source, initial_node, {}, list_storage, *axiom_evaluator);
+            auto successors = tyr::tests::get_labeled_successor_nodes(*source, initial_node, {}, list_storage, *axiom_evaluator, *monitors);
+            auto nodes = tyr::tests::get_successor_nodes(*source, initial_node, {}, list_storage, *axiom_evaluator, *monitors);
             auto bindings = all_bindings;
             tyr::tests::get_labeled_successor_nodes(*generator,
                                                     initial_node,
                                                     { .action = action, .accept = {}, .stop = {} },
                                                     list_storage,
-                                                    *axiom_evaluator,
+                                                    *axiom_evaluator, *monitors,
                                                     successors);
-            tyr::tests::get_successor_nodes(*generator, initial_node, { .action = action, .accept = {}, .stop = {} }, list_storage, *axiom_evaluator, nodes);
+            tyr::tests::get_successor_nodes(*generator, initial_node, { .action = action, .accept = {}, .stop = {} }, list_storage, *axiom_evaluator, *monitors, nodes);
             tyr::tests::get_applicable_action_bindings(*generator, initial_node, { .action = action, .accept = {}, .stop = {} }, bindings);
             EXPECT_TRUE(std::ranges::is_permutation(successors, expected_successors, same_successor));
             EXPECT_TRUE(std::ranges::is_permutation(nodes, expected_nodes, same_node));
@@ -363,7 +364,7 @@ void expect_schema_queries_match_filtered_successors()
                 initial_node,
                 { .action = action, .accept = {}, .stop = {} },
                 callback_storage,
-                *axiom_evaluator,
+                *axiom_evaluator, *monitors,
                 [&](const auto& successor)
                 {
                     static_assert(std::same_as<std::remove_cvref_t<decltype(successor)>, tyr::planning::OwnedLabeledNodeBuilderView<Kind>>);
@@ -376,7 +377,7 @@ void expect_schema_queries_match_filtered_successors()
                                                           initial_node,
                                                           { .action = action, .accept = {}, .stop = {} },
                                                           callback_storage,
-                                                          *axiom_evaluator,
+                                                          *axiom_evaluator, *monitors,
                                                           [&](const auto& successor)
                                                           {
                                                               EXPECT_TRUE(same_node(successor, nodes.at(schema_streamed++)));
@@ -394,7 +395,7 @@ void expect_schema_queries_match_filtered_successors()
                 [&](auto binding)
                 {
                     callback_bindings.push_back(binding);
-                    callback_successors.push_back(tyr::tests::get_labeled_successor_node(*generator, initial_node, binding, next_storage(), *axiom_evaluator));
+                    callback_successors.push_back(tyr::tests::get_labeled_successor_node(*generator, initial_node, binding, next_storage(), *axiom_evaluator, *monitors));
                     return true;
                 }));
             EXPECT_EQ(callback_bindings, bindings);
@@ -414,7 +415,7 @@ void expect_schema_queries_match_filtered_successors()
                   .stop = [] { return false; } },
                 [&](tyr::planning::ActionBindingView<Kind> binding)
                 {
-                    callback_successors.push_back(tyr::tests::get_labeled_successor_node(*generator, initial_node, binding, next_storage(), *axiom_evaluator));
+                    callback_successors.push_back(tyr::tests::get_labeled_successor_node(*generator, initial_node, binding, next_storage(), *axiom_evaluator, *monitors));
                     const auto retained = tyr::tests::interned_binding<Kind>(*generator, binding);
                     callback_bindings.push_back(retained);
                     return true;
@@ -499,12 +500,12 @@ void expect_schema_queries_match_filtered_successors()
                 EXPECT_EQ(callback_bindings.front(), bindings.front());
             }
 
-            auto packed_successors = tyr::tests::get_packed_labeled_successor_nodes(*generator, initial_node, {}, *state_repository, *axiom_evaluator);
+            auto packed_successors = tyr::tests::get_packed_labeled_successor_nodes(*generator, initial_node, {}, *state_repository, *axiom_evaluator, *monitors);
             packed_successors = tyr::tests::get_packed_labeled_successor_nodes(*generator,
                                                                                initial_node,
                                                                                { .action = action, .accept = {}, .stop = {} },
                                                                                *state_repository,
-                                                                               *axiom_evaluator);
+                                                                               *axiom_evaluator, *monitors);
             EXPECT_TRUE(std::ranges::equal(packed_successors,
                                            successors,
                                            [&](const auto& packed, const auto& unpacked) { return same_successor(tyr::tests::unpacked(packed), unpacked); }));
@@ -512,7 +513,7 @@ void expect_schema_queries_match_filtered_successors()
                                                                   initial_node,
                                                                   { .action = action, .accept = {}, .stop = {} },
                                                                   *state_repository,
-                                                                  *axiom_evaluator);
+                                                                  *axiom_evaluator, *monitors);
             EXPECT_TRUE(std::ranges::equal(packed_nodes,
                                            nodes,
                                            [&](const auto& packed, const auto& unpacked) { return same_node(tyr::tests::unpacked(packed), unpacked); }));
@@ -551,7 +552,7 @@ void expect_schema_queries_match_filtered_successors()
                                                                   object_repository.view(offer(*offered_alias, ObjectIndices(aliased_indices))));
                 EXPECT_EQ(rejected.status, tyr::planning::ActionBindingStatus::INAPPLICABLE);
                 EXPECT_FALSE(rejected.binding);
-                callback_successors.push_back(tyr::tests::get_labeled_successor_node(*generator, initial_node, binding, next_storage(), *axiom_evaluator));
+                callback_successors.push_back(tyr::tests::get_labeled_successor_node(*generator, initial_node, binding, next_storage(), *axiom_evaluator, *monitors));
                 return true;
             }));
         EXPECT_TRUE(std::ranges::equal(callback_successors, all_successors, same_successor));
@@ -580,20 +581,20 @@ void expect_schema_queries_match_filtered_successors()
                     tyr::tests::try_get_applicable_action_binding(*generator, initial_node, object_repository.view(offer(*offered_valid, ObjectIndices {})));
                 EXPECT_EQ(offered.status, tyr::planning::ActionBindingStatus::APPLICABLE);
                 // All single-binding paths must leave the outer enumeration's borrowed tuple intact.
-                static_cast<void>(tyr::tests::get_successor_node(*generator, initial_node, other, next_storage(), *axiom_evaluator));
+                static_cast<void>(tyr::tests::get_successor_node(*generator, initial_node, other, next_storage(), *axiom_evaluator, *monitors));
                 auto unregistered_successor = tyr::tests::successor_into<Kind>(*state_repository, state_repository->state_builder());
-                static_cast<void>(generator->generate_successor(initial_node, other, unregistered_successor));
-                static_cast<void>(tyr::tests::get_packed_successor_node(*generator, initial_node, other, *state_repository, *axiom_evaluator));
+                static_cast<void>(generator->generate_successor(initial_node, other, *monitors, unregistered_successor));
+                static_cast<void>(tyr::tests::get_packed_successor_node(*generator, initial_node, other, *state_repository, *axiom_evaluator, *monitors));
                 EXPECT_EQ(tyr::planning::action_of(binding), action);
                 EXPECT_TRUE(std::ranges::equal(binding.values(), saved));
-                callback_successors.push_back(tyr::tests::get_labeled_successor_node(*generator, initial_node, binding, next_storage(), *axiom_evaluator));
+                callback_successors.push_back(tyr::tests::get_labeled_successor_node(*generator, initial_node, binding, next_storage(), *axiom_evaluator, *monitors));
                 EXPECT_EQ(tyr::tests::interned_binding<Kind>(*generator, binding), retained);
                 return true;
             }));
         EXPECT_TRUE(saw_nullary);
         EXPECT_TRUE(std::ranges::equal(callback_successors, all_successors, same_successor));
         EXPECT_TRUE(std::ranges::is_permutation(tyr::tests::get_applicable_action_bindings(*generator, initial_node, {}), all_bindings));
-        EXPECT_TRUE(std::ranges::is_permutation(tyr::tests::get_labeled_successor_nodes(*generator, initial_node, {}, list_storage, *axiom_evaluator),
+        EXPECT_TRUE(std::ranges::is_permutation(tyr::tests::get_labeled_successor_nodes(*generator, initial_node, {}, list_storage, *axiom_evaluator, *monitors),
                                                 all_successors,
                                                 same_successor));
     }
@@ -604,6 +605,7 @@ void expect_schema_queries_match_filtered_successors()
         {
             const auto fresh_task = make_lifted_task();
             auto fresh_axioms = tyr::planning::AxiomEvaluator<Kind>::create(fresh_task, execution_context);
+            auto fresh_monitors = tyr::planning::MonitorProgram<Kind>::create(fresh_task, execution_context);
             auto fresh_repository = tyr::planning::StateRepository<Kind>::create(fresh_task);
             auto fresh_generator = tyr::planning::SuccessorGenerator<Kind>::create(fresh_task, execution_context);
             const auto node = tyr::tests::owned_initial_node(*fresh_repository, *fresh_axioms);
@@ -631,7 +633,7 @@ void expect_schema_queries_match_filtered_successors()
             {
                 EXPECT_EQ(fresh_generator->check_action_binding(borrowed_node, binding), tyr::planning::ActionBindingStatus::APPLICABLE);
                 EXPECT_EQ(count_action_bindings(fresh_task), 0);
-                static_cast<void>(tyr::tests::get_successor_node(*fresh_generator, borrowed_node, binding, scratch, *fresh_axioms));
+                static_cast<void>(tyr::tests::get_successor_node(*fresh_generator, borrowed_node, binding, scratch, *fresh_axioms, *fresh_monitors));
                 EXPECT_EQ(count_action_bindings(fresh_task), 0);
                 return true;
             };
@@ -712,19 +714,19 @@ void expect_schema_queries_match_filtered_successors()
     {
         const auto borrowed_foreign = foreign_task->repository()->view(foreign_built);
         EXPECT_THROW(source->validate_action_binding(borrowed_foreign), std::invalid_argument);
-        EXPECT_THROW(tyr::tests::get_successor_node(*source, initial_node, borrowed_foreign, callback_storage, *axiom_evaluator), std::invalid_argument);
+        EXPECT_THROW(tyr::tests::get_successor_node(*source, initial_node, borrowed_foreign, callback_storage, *axiom_evaluator, *monitors), std::invalid_argument);
         auto malformed = urd::builder<ygg::Row<tyr::formalism::ActionVariant<LiftedTag>>, tyr::formalism::Repository> {};
         malformed.relation = *offered_alias;
         const auto borrowed_malformed = task->repository()->view(malformed);
         EXPECT_THROW(source->validate_action_binding(borrowed_malformed), std::invalid_argument);
-        EXPECT_THROW(tyr::tests::get_successor_node(*source, initial_node, borrowed_malformed, callback_storage, *axiom_evaluator), std::invalid_argument);
+        EXPECT_THROW(tyr::tests::get_successor_node(*source, initial_node, borrowed_malformed, callback_storage, *axiom_evaluator, *monitors), std::invalid_argument);
         malformed.values.push_back(invalid_indices[0].value);
         malformed.values.push_back(invalid_indices[1].value);
         EXPECT_THROW(source->validate_action_binding(borrowed_malformed), std::invalid_argument);
         // No relation (the empty child): no action schema of the source repository.
         malformed.relation = decltype(malformed.relation) {};
         EXPECT_THROW(source->validate_action_binding(borrowed_malformed), std::invalid_argument);
-        EXPECT_THROW(tyr::tests::get_successor_node(*source, initial_node, borrowed_malformed, callback_storage, *axiom_evaluator), std::invalid_argument);
+        EXPECT_THROW(tyr::tests::get_successor_node(*source, initial_node, borrowed_malformed, callback_storage, *axiom_evaluator, *monitors), std::invalid_argument);
     }
     EXPECT_THROW(source->for_each_applicable_action_binding(initial_node, { .action = foreign_action, .accept = {}, .stop = {} }, [](auto) { return true; }),
                  std::invalid_argument);
@@ -738,10 +740,10 @@ void expect_schema_queries_match_filtered_successors()
     EXPECT_THROW(tyr::tests::get_applicable_action_bindings(*source, initial_node, { .action = foreign_action, .accept = {}, .stop = {} }),
                  std::invalid_argument);
     EXPECT_THROW(source->check_action_binding(initial_node, object_repository.view(offer(foreign_action, ObjectIndices {}))), std::invalid_argument);
-    EXPECT_THROW(tyr::tests::get_successor_nodes(*source, initial_node, { .action = foreign_action, .accept = {}, .stop = {} }, list_storage, *axiom_evaluator),
+    EXPECT_THROW(tyr::tests::get_successor_nodes(*source, initial_node, { .action = foreign_action, .accept = {}, .stop = {} }, list_storage, *axiom_evaluator, *monitors),
                  std::invalid_argument);
     EXPECT_THROW(
-        tyr::tests::get_labeled_successor_nodes(*source, initial_node, { .action = foreign_action, .accept = {}, .stop = {} }, list_storage, *axiom_evaluator),
+        tyr::tests::get_labeled_successor_nodes(*source, initial_node, { .action = foreign_action, .accept = {}, .stop = {} }, list_storage, *axiom_evaluator, *monitors),
         std::invalid_argument);
     const auto foreign_same_kind = [&]
     {
@@ -759,10 +761,10 @@ void expect_schema_queries_match_filtered_successors()
     EXPECT_THROW(tyr::tests::try_get_applicable_action_binding(*source, foreign_node, object_repository.view(offer(*offered_valid, ObjectIndices {}))),
                  std::invalid_argument);
     EXPECT_EQ(count_action_bindings(task), bindings_before_foreign);
-    EXPECT_THROW(tyr::tests::get_successor_nodes(*source, foreign_node, {}, unregistered_storage, *axiom_evaluator), std::invalid_argument);
+    EXPECT_THROW(tyr::tests::get_successor_nodes(*source, foreign_node, {}, unregistered_storage, *axiom_evaluator, *monitors), std::invalid_argument);
     ASSERT_FALSE(all_bindings.empty());
     auto out = tyr::tests::successor_into<Kind>(*state_repository, state_repository->state_builder());
-    EXPECT_THROW(source->generate_successor(foreign_node, all_bindings.front(), out), std::invalid_argument);
+    EXPECT_THROW(source->generate_successor(foreign_node, all_bindings.front(), *monitors, out), std::invalid_argument);
 }
 
 }  // namespace tyr::tests

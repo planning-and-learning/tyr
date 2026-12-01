@@ -8,7 +8,6 @@
 #include "tyr/formalism/planning/planning_task.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/repository.hpp"
-#include "tyr/planning/successors/monitor_program.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 #include "tyr/planning/tasks/lifted/task_grounder.hpp"
@@ -69,16 +68,7 @@ formalism task's repository afterwards.
             .def("repository", &Task<LiftedTag>::repository)
             .def("task", &Task<LiftedTag>::task)
             .def("fdr_context", &Task<LiftedTag>::fdr_context, nb::rv_policy::reference_internal)
-            .def("instantiate_ground_task", &Task<LiftedTag>::instantiate_ground_task, "execution_context"_a, "options"_a = GroundTaskInstantiationOptions())
-            .def(
-                "monitor_formula",
-                [](const Task<LiftedTag>& self, const formalism::Constraint<LiftedTag>& formula) { return self.monitors().formula(formula); },
-                "formula"_a,
-                "A formula of its monitors (a MonitorEntry's), written as a formula over the state trajectory.")
-            .def(
-                "monitor_count",
-                [](const Task<LiftedTag>& self) { return self.monitors().size(); },
-                "How many monitors its formulas over the state trajectory are (one per top-level conjunct).");
+            .def("instantiate_ground_task", &Task<LiftedTag>::instantiate_ground_task, "execution_context"_a, "options"_a = GroundTaskInstantiationOptions());
     ygg::add_print(task);
     ygg::python::bind_serialization(boost::mp11::mp_list<Task<LiftedTag>> {});
 }

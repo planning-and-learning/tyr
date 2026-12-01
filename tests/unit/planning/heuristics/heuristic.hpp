@@ -101,6 +101,7 @@ struct HeuristicContext
     tyr::planning::TaskPtr<Kind> task;
     tyr::planning::StateRepositoryPtr<Kind> state_repository;
     tyr::planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
+    tyr::planning::MonitorProgramPtr<Kind> monitors;
     tyr::planning::SuccessorGeneratorPtr<Kind> successor_generator;
 };
 
@@ -116,14 +117,12 @@ HeuristicContext<Kind> create_heuristic_context(const tyr::planning::TaskPtr<Lif
         task = lifted_task->instantiate_ground_task(*execution_context).task;
 
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto monitors = tyr::planning::MonitorProgram<Kind>::create(task, execution_context);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
 
-    return HeuristicContext<Kind> { std::move(execution_context),
-                                    std::move(task),
-                                    std::move(state_repository),
-                                    std::move(axiom_evaluator),
-                                    std::move(successor_generator) };
+    return HeuristicContext<Kind> { std::move(execution_context), std::move(task),     std::move(state_repository), std::move(axiom_evaluator),
+                                    std::move(monitors),          std::move(successor_generator) };
 }
 
 template<TaskKind Kind>
@@ -150,7 +149,7 @@ void expect_relaxed_plan_reset_after_dead_end()
     EXPECT_FALSE(heuristic->relaxed_plan()->empty());
 
     const auto successors =
-        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
+        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator, *context.monitors);
     const auto dead_end =
         std::ranges::find_if(successors,
                              [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "consume"; });
@@ -169,7 +168,7 @@ void expect_builtin_set_goal_reconfigures_evaluator()
     EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 1);
 
     const auto successors =
-        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
+        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator, *context.monitors);
     const auto achieve =
         std::ranges::find_if(successors,
                              [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "achieve"; });
@@ -186,7 +185,7 @@ void expect_worker_snapshots_configured_goal()
     auto heuristic = Heuristic<Kind>::create(context.task, context.execution_context);
     const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto successors =
-        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
+        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator, *context.monitors);
     const auto achieve =
         std::ranges::find_if(successors,
                              [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "achieve"; });
@@ -214,7 +213,7 @@ void expect_worker_has_independent_relaxed_plan()
     EXPECT_TRUE(worker->relaxed_plan()->empty());
 
     const auto successors =
-        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
+        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator, *context.monitors);
     const auto dead_end =
         std::ranges::find_if(successors,
                              [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "consume"; });
@@ -247,7 +246,7 @@ void expect_alternating_states_replace_previous_model()
     auto heuristic = Heuristic<Kind>::create(context.task, context.execution_context);
     const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto successors =
-        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
+        tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator, *context.monitors);
     const auto dead_end =
         std::ranges::find_if(successors,
                              [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "consume"; });

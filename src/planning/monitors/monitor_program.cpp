@@ -1,9 +1,9 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include "tyr/planning/successors/monitor_program.hpp"
+#include "tyr/planning/monitors/monitor_program.hpp"
 
-#include "monitors/program_monitors.hpp"
+#include "program_monitors.hpp"
 
 #include <memory>
 #include <mutex>
@@ -14,13 +14,26 @@
 namespace tyr::planning
 {
 
-template<TaskKind Kind>
-MonitorProgram<Kind>::MonitorProgram(const Task<Kind>& task) : m_impl(std::make_unique<Impl>())
+namespace
 {
+/// The workspace of a program's state formula program: none where no monitor has candidates.
+template<TaskKind Kind>
+std::unique_ptr<datalog::ProgramWorkspace<LiftedTag>> state_formula_workspace(const Shared<Kind>& shared)
+{
+    if (shared.program == nullptr || shared.program->candidates().empty())
+        return nullptr;
+    return std::make_unique<datalog::ProgramWorkspace<LiftedTag>>(shared.program->datalog_program());
+}
+}
+
+template<TaskKind Kind>
+MonitorProgramPtr<Kind> MonitorProgram<Kind>::create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context)
+{
+    auto impl = std::make_unique<Impl>();
     auto shared = std::make_shared<Shared<Kind>>();
-    shared->task = task.repository();
-    shared->formulas = std::make_shared<f::Repository>(shared->task.get());
-    const auto view = task.task();
+    shared->fdr = task->fdr_context();
+    shared->repository = task->repository();
+    const auto view = task->task();
     const auto domain = view.domain();
     shared->temporal = !view.timed_literals().empty() || f::has_durative_actions(domain);
     f::for_each_action(domain, [&](auto action) { shared->precondition_preferences = shared->precondition_preferences || !action.preferences().empty(); });
@@ -40,12 +53,52 @@ MonitorProgram<Kind>::MonitorProgram(const Task<Kind>& task) : m_impl(std::make_
     // The constants: the empty conjunction and disjunction.
     auto clock = Clock {};
     auto anchors = Anchors();
-    auto step = Step<Kind>(*shared, *m_impl, clock, anchors, 0, LeafValue<Kind> {});
+    auto step = Step<Kind>(*shared, *impl, clock, anchors, 0, LeafValue<Kind> {});
     shared->top = step.template junction<false>({}).formula;
     shared->bottom = step.template junction<true>({}).formula;
-    for (const auto record : f::monitor::compile_monitors<Kind>(view, *shared->formulas))
+    for (const auto record : f::monitor::compile_monitors<Kind>(view, *shared->repository))
         shared->monitors.push_back(program_monitor(*shared, record));
-    m_impl->shared = std::move(shared);
+    if constexpr (std::same_as<Kind, LiftedTag>)
+    {
+        // Each action's precondition preferences as monitors over its parameters, compiled once; then the state formula
+        // program over every monitor's state formulas.
+        auto records = std::vector<f::MonitorView<LiftedTag>>();
+        for (const auto& monitor : shared->monitors)
+            records.push_back(monitor.record);
+        for (const auto action : domain.actions())
+        {
+            const auto add = [&](f::ConstraintListView<LiftedTag> preferences, bool end)
+            {
+                if (preferences.empty())
+                    return;
+                const auto constraints = std::vector<f::ConstraintView<LiftedTag>>(preferences.begin(), preferences.end());
+                auto& monitors = shared->action_monitors[std::pair(action.index(), end)];
+                for (const auto record :
+                     f::monitor::compile_monitors<LiftedTag>(constraints, action.arity(), shared->objects, impl->builders, *shared->repository))
+                {
+                    monitors.push_back(program_monitor(*shared, record));
+                    records.push_back(record);
+                }
+            };
+            std::visit(
+                [&]<typename V>(V concrete)
+                {
+                    add(f::instantaneous_of(concrete).preferences(), false);
+                    if constexpr (f::is_durative_action_record<typename urd::view_kind<V>::type>)
+                        add(concrete.end_preferences(), true);
+                },
+                action.variant());
+        }
+        shared->program = std::make_unique<StateFormulaProgram>(task->formalism_task(), records);
+        assign_candidates(*shared->program, shared->monitors);
+        for (auto& [key, monitors] : shared->action_monitors)
+            assign_candidates(*shared->program, monitors);
+    }
+    shared->task = std::move(task);
+    impl->execution_context = std::move(execution_context);
+    impl->workspace = state_formula_workspace(*shared);
+    impl->shared = std::move(shared);
+    return MonitorProgramPtr<Kind>(new MonitorProgram(std::move(impl)));
 }
 
 template<TaskKind Kind>
@@ -57,12 +110,22 @@ template<TaskKind Kind>
 MonitorProgram<Kind>::~MonitorProgram() = default;
 
 template<TaskKind Kind>
-std::unique_ptr<MonitorProgram<Kind>> MonitorProgram<Kind>::make_worker() const
+MonitorProgramPtr<Kind> MonitorProgram<Kind>::make_worker(ygg::ExecutionContextPtr execution_context) const
 {
     auto impl = std::make_unique<Impl>();
     impl->shared = m_impl->shared;
-    return std::unique_ptr<MonitorProgram>(new MonitorProgram(std::move(impl)));
+    impl->execution_context = std::move(execution_context);
+    impl->workspace = state_formula_workspace(*impl->shared);
+    return MonitorProgramPtr<Kind>(new MonitorProgram(std::move(impl)));
 }
+
+template<TaskKind Kind>
+const TaskPtr<Kind>& MonitorProgram<Kind>::task() const noexcept
+{ return m_impl->shared->task; }
+
+template<TaskKind Kind>
+const ygg::ExecutionContextPtr& MonitorProgram<Kind>::execution_context() const noexcept
+{ return m_impl->execution_context; }
 
 template<TaskKind Kind>
 bool MonitorProgram<Kind>::empty() const noexcept
@@ -75,10 +138,6 @@ bool MonitorProgram<Kind>::has_monitors() const noexcept
 template<TaskKind Kind>
 std::size_t MonitorProgram<Kind>::size() const noexcept
 { return m_impl->shared->monitors.size(); }
-
-template<TaskKind Kind>
-std::string MonitorProgram<Kind>::formula(const formalism::Constraint<Kind>& formula) const
-{ return visit([&](const auto& index) { return fmt::format("{}", m_impl->shared->formulas->view(index)); }, formula); }
 
 template<TaskKind Kind>
 bool step_monitors(const StateContext<Kind>& parent, MonitorsBuilder<Kind>& successor, const MonitorProgram<Kind>& program, MonitorTime time)
@@ -142,15 +201,47 @@ bool step_monitors(const StateContext<Kind>& parent, MonitorsBuilder<Kind>& succ
 
 template<TaskKind Kind>
 void count_preference_violations(const StateContext<Kind>& state,
-                                 formalism::ConstraintListView<Kind> preferences,
+                                 formalism::ActionVariantView<Kind> action,
+                                 bool end,
                                  std::span<const urd::index<formalism::Object>> binding,
                                  MonitorsBuilder<Kind>& successor,
                                  const MonitorProgram<Kind>& program)
 {
-    if (preferences.empty())
-        return;
     auto& impl = program.impl();
     const auto& shared = *impl.shared;
+    // A precondition preference ((forall (vars) (preference name formula))) over the action's parameters (bound to its
+    // objects; a ground action's ground already) as monitors of the state: a violation per binding of its variables where
+    // its formula is false.
+    auto ground_monitors = std::vector<Monitor<Kind>>();
+    const std::vector<Monitor<Kind>>* monitors = nullptr;
+    if constexpr (std::same_as<Kind, LiftedTag>)
+    {
+        const auto found = shared.action_monitors.find(std::pair(action.index(), end));
+        if (found == shared.action_monitors.end())
+            return;
+        monitors = &found->second;
+    }
+    else
+    {
+        const auto preferences = std::visit(
+            [&]<typename V>(V concrete) -> f::ConstraintListView<GroundTag>
+            {
+                if constexpr (f::is_durative_action_record<typename urd::view_kind<V>::type>)
+                {
+                    if (end)
+                        return concrete.end_preferences();
+                }
+                return f::instantaneous_of(concrete).preferences();
+            },
+            action.variant());
+        if (preferences.empty())
+            return;
+        const auto constraints = std::vector<f::ConstraintView<GroundTag>>(preferences.begin(), preferences.end());
+        const auto lock = std::lock_guard(impl.lock);
+        for (const auto record : f::monitor::compile_monitors<GroundTag>(constraints, 0, shared.objects, impl.builders, *shared.repository))
+            ground_monitors.push_back(program_monitor(shared, record));
+        monitors = &ground_monitors;
+    }
     const auto lock = std::lock_guard(impl.lock);
     const auto leaves = Leaves<Kind>(state, shared, impl);
     auto timepoints = impl.buffers.template draw<Timepoints>();
@@ -158,29 +249,20 @@ void count_preference_violations(const StateContext<Kind>& state,
     auto clock = clock_of(shared.temporal, *timepoints, nullptr, nullptr, nullptr);
     auto none = impl.buffers.template draw<MonitorsBuilder<Kind>>();
     auto values = impl.buffers.template draw<std::vector<Valued<Truth>>>();
-    // A precondition preference ((forall (vars) (preference name formula))) over the action's parameters (bound to its
-    // objects; a ground action's ground already) as monitors of the state: a violation per binding of its variables where
-    // its formula is false.
-    auto constraints = impl.buffers.template draw<std::vector<f::ConstraintView<Kind>>>();
-    for (const auto preference : preferences)
-    {
-        if constexpr (std::same_as<Kind, LiftedTag>)
-            constraints->push_back(urd::resolve(f::substitute(preference, 0, binding, impl.builders, *shared.formulas), *shared.formulas));
-        else
-            constraints->push_back(preference);
-    }
+    auto fixed = impl.buffers.template draw<List>();
+    for (const auto object : binding)
+        fixed->push_back(static_cast<std::uint32_t>(object.value));
     auto& counts = successor.counts;
-    for (const auto record : f::monitor::compile_monitors<Kind>(*constraints, shared.objects, impl.builders, *shared.formulas))
+    for (const auto& monitor : *monitors)
     {
-        const auto monitor = program_monitor(shared, record);
         if (!monitor.soft())
             continue;
         anchors->clear();
-        const auto fallback = evaluate_monitor<Truth>(leaves, *none, monitor, shared, impl, clock, *anchors, ends_holding<Kind>, *values);
+        const auto fallback = evaluate_monitor<Truth>(leaves, *none, monitor, *fixed, shared, impl, clock, *anchors, ends_holding<Kind>, *values);
         const auto violations = violations_of(shared, monitor, *values, fallback);
         if (violations == 0)
             continue;
-        const auto preference = record.preference()->index();
+        const auto preference = monitor.record.preference()->index();
         const auto found = std::ranges::find(counts, preference, &PreferenceCount::preference);
         if (found != counts.end())
             found->count += static_cast<std::uint32_t>(violations);
@@ -293,12 +375,14 @@ template class MonitorProgram<LiftedTag>;
 template bool step_monitors(const StateContext<GroundTag>&, MonitorsBuilder<GroundTag>&, const MonitorProgram<GroundTag>&, MonitorTime);
 template bool step_monitors(const StateContext<LiftedTag>&, MonitorsBuilder<LiftedTag>&, const MonitorProgram<LiftedTag>&, MonitorTime);
 template void count_preference_violations(const StateContext<GroundTag>&,
-                                          formalism::ConstraintListView<GroundTag>,
+                                          formalism::ActionVariantView<GroundTag>,
+                                          bool,
                                           std::span<const urd::index<formalism::Object>>,
                                           MonitorsBuilder<GroundTag>&,
                                           const MonitorProgram<GroundTag>&);
 template void count_preference_violations(const StateContext<LiftedTag>&,
-                                          formalism::ConstraintListView<LiftedTag>,
+                                          formalism::ActionVariantView<LiftedTag>,
+                                          bool,
                                           std::span<const urd::index<formalism::Object>>,
                                           MonitorsBuilder<LiftedTag>&,
                                           const MonitorProgram<LiftedTag>&);

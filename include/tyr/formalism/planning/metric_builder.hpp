@@ -24,7 +24,7 @@ struct builder<::tyr::formalism::Metric, C>
 {
     urd::key<::tyr::formalism::Metric> index;
     urd::built_t<::tyr::formalism::OptimizationDirection, C> optimization_direction = ::tyr::formalism::OptimizationDirection::Minimize;
-    urd::built_t<::tyr::formalism::FunctionExpression<::tyr::GroundTag>, C> fexpr;
+    urd::built_t<::tyr::formalism::MetricExpression, C> fexpr;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"optimization_direction", &builder::optimization_direction>, urd::field<"fexpr", &builder::fexpr>> {}; }

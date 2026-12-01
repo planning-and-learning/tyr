@@ -24,12 +24,13 @@ def test_the_three_levels_agree() -> None:
     task = lifted.Task(parser.parse_task(str(task_files.task_path), parser_options))
     execution_context = ExecutionContext(1)
     axiom_evaluator = lifted.AxiomEvaluator(task, execution_context)
+    monitors = lifted.MonitorProgram(task, execution_context)
     state_repository = lifted.StateRepository(task)
     successor_generator = lifted.SuccessorGenerator(task, execution_context)
     initial_node = state_repository.initial_node(axiom_evaluator)
 
     # Every step at once: kept, in the general environment each a classical action's one distribution of one outcome.
-    general = lifted.general.Environment(successor_generator, state_repository, axiom_evaluator)
+    general = lifted.general.Environment(successor_generator, state_repository, axiom_evaluator, monitors)
     simple = general.successors(initial_node)
     simple_metrics = sorted(successor.distributions()[0].outcomes()[0].node().metric() for successor in simple)
     assert simple
@@ -41,7 +42,7 @@ def test_the_three_levels_agree() -> None:
     def visit(successor: lifted.general.SuccessorBuilder) -> None:
         state_repository.find(successor)
         axiom_evaluator.extend(successor)
-        assert successor_generator.applicable(successor)
+        assert successor_generator.applicable(successor, monitors)
         kept.append(state_repository.insert(successor))
 
     assert general.for_each_successor(initial_node, visit)
@@ -53,13 +54,13 @@ def test_the_three_levels_agree() -> None:
 
     # What a search uses: the deterministic environment, one successor state per transition, interned into a
     # labeled node.
-    deterministic = lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator)
+    deterministic = lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors)
     metrics: list[float] = []
 
     def visit_state(successor: lifted.deterministic.SuccessorBuilder) -> None:
         state_repository.find(successor)
         axiom_evaluator.extend(successor)
-        assert successor_generator.applicable(successor)
+        assert successor_generator.applicable(successor, monitors)
         metrics.append(state_repository.insert(successor).node().metric())
 
     assert deterministic.for_each_successor(initial_node, visit_state)
@@ -108,7 +109,7 @@ def test_the_three_levels_agree() -> None:
     # A successor not closed under the axioms is neither applicable nor interned.
     def visit_unclosed(successor: lifted.deterministic.SuccessorBuilder) -> bool:
         with pytest.raises(RuntimeError, match="not closed under the axioms"):
-            successor_generator.applicable(successor)
+            successor_generator.applicable(successor, monitors)
         with pytest.raises(RuntimeError, match="not closed under the axioms"):
             state_repository.insert(successor)
         return False
@@ -140,8 +141,8 @@ def test_the_three_levels_agree() -> None:
 
     # A classical task fits every environment: under an adversary or chance alone, one outcome per transition.
     for environment in (
-        lifted.nondeterministic.Environment(successor_generator, state_repository, axiom_evaluator),
-        lifted.probabilistic.Environment(successor_generator, state_repository, axiom_evaluator),
+        lifted.nondeterministic.Environment(successor_generator, state_repository, axiom_evaluator, monitors),
+        lifted.probabilistic.Environment(successor_generator, state_repository, axiom_evaluator, monitors),
     ):
         successors = environment.successors(initial_node)
         assert sorted(successor.outcomes()[0].node().metric() for successor in successors) == simple_metrics

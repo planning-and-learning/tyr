@@ -34,7 +34,6 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 #include "tyr/planning/accumulators.hpp"
-#include "tyr/planning/successors/monitor_program.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 #include "tyr/planning/tasks/lifted/task_grounder.hpp"
 
@@ -89,8 +88,7 @@ Task<LiftedTag>::Task(formalism::PlanningTask<LiftedTag> task) :
     m_repository(layer_over(m_task)),
     m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.fdr_context().get(), m_repository)),
     m_static_state(m_task.task()),
-    m_reward(reward_of(m_task.task())),
-    m_monitors(std::make_shared<MonitorProgram<LiftedTag>>(*this))
+    m_reward(reward_of(m_task.task()))
 {
 }
 
@@ -105,8 +103,7 @@ Task<GroundTag>::Task(formalism::PlanningTask<GroundTag> task) :
     m_repository(layer_over(m_task)),
     m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.fdr_context().get(), m_repository)),
     m_static_state(m_task.task()),
-    m_reward(reward_of(m_task.task())),
-    m_monitors(std::make_shared<MonitorProgram<GroundTag>>(*this))
+    m_reward(reward_of(m_task.task()))
 {
 }
 

@@ -74,6 +74,7 @@ def serialized_initial_successors(module: ModuleType, task: ground.Task | lifted
     execution = ExecutionContext(1)
     repository = module.StateRepository(task)
     evaluator = module.AxiomEvaluator(task, execution)
+    monitors = module.MonitorProgram(task, execution)
     generator = module.SuccessorGenerator(task, execution)
     node = repository.initial_node(evaluator)
     dictionaries = Dictionaries()
@@ -84,10 +85,10 @@ def serialized_initial_successors(module: ModuleType, task: ground.Task | lifted
     def keep(successor: ground.general.SuccessorBuilder | lifted.general.SuccessorBuilder) -> None:
         # The axiom step, without interning: a transition whose outcomes all fail there is not applicable.
         evaluator.extend(successor)
-        if generator.applicable(successor):
+        if generator.applicable(successor, monitors):
             successors.append(successor.view().clone())
 
-    module.general.Environment(generator, repository, evaluator).for_each_successor(node, keep)
+    module.general.Environment(generator, repository, evaluator, monitors).for_each_successor(node, keep)
     serialized = [dictionaries.serialize(successor) for successor in successors]
     return {"successors": serialized, "tables": dictionaries.tables()}
 

@@ -25,6 +25,7 @@
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
+#include "tyr/formalism/planning/analysis/variable_domains.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
@@ -373,7 +374,7 @@ ground_pruned_action(formalism::ActionView<LiftedTag, E> element,
                      ForEachEffectBinding& for_each_effect_binding,
                      const StaticState& static_state,
                      formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
-                     std::span<const urd::index<formalism::Object>> objects,
+                     const formalism::analysis::ConstraintDomainMap& preference_domains,
                      const formalism::FDRContext& fdr_context)
 {
     auto action = formalism::checkout<formalism::Action<GroundTag, E>>(context.builder());
@@ -407,8 +408,11 @@ ground_pruned_action(formalism::ActionView<LiftedTag, E> element,
     }
     if (!changes && !start)
         return std::nullopt;
+    // Its preferences over their variables' domains, their state formulas pruned as its condition is.
+    const auto ground_condition = [&](formalism::ConjunctiveConditionView<LiftedTag> condition)
+    { return ground_pruned(condition, fluent_atoms, derived_atoms, static_state, context, fdr_context); };
     for (const auto preference : element.preferences())
-        action->preferences.push_back(formalism::ground(preference, context, objects));
+        action->preferences.push_back(formalism::ground(preference, context, preference_domains, ground_condition));
 
     return context.destination().insert(*action, context.builder()).first;
 }
@@ -423,7 +427,7 @@ std::optional<formalism::ActionVariantView<GroundTag>> ground_pruned(formalism::
                                                                      ForEachEffectBinding for_each_effect_binding,
                                                                      const StaticState& static_state,
                                                                      formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
-                                                                     std::span<const urd::index<formalism::Object>> objects,
+                                                                     const formalism::analysis::ConstraintDomainMap& preference_domains,
                                                                      const formalism::FDRContext& fdr_context)
 {
     const auto binding = formalism::ground(element, context).first;
@@ -434,14 +438,14 @@ std::optional<formalism::ActionVariantView<GroundTag>> ground_pruned(formalism::
             if constexpr (formalism::is_durative_action_record<typename urd::view_kind<V>::type>)
             {
                 const auto start = ground_pruned_action(
-                    action.start(), binding, true, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, objects, fdr_context);
+                    action.start(), binding, true, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, preference_domains, fdr_context);
                 if (!start)
                     return false;
                 const auto ground_condition = [&](formalism::ConjunctiveConditionView<LiftedTag> condition)
                 { return ground_pruned(condition, fluent_atoms, derived_atoms, static_state, context, fdr_context); };
                 const auto ground_effect = [&](formalism::ConditionalEffectView<LiftedTag> effect)
                 { return ground_pruned(effect, fluent_atoms, derived_atoms, static_state, context, fdr_context); };
-                const auto ground_durative = formalism::ground_durative_action(action, *start, context, objects, for_each_effect_binding, ground_condition, ground_effect);
+                const auto ground_durative = formalism::ground_durative_action(action, *start, context, preference_domains, for_each_effect_binding, ground_condition, ground_effect);
                 if (!ground_durative)
                     return false;
                 variant->variant = ground_durative->index();
@@ -449,7 +453,7 @@ std::optional<formalism::ActionVariantView<GroundTag>> ground_pruned(formalism::
             else
             {
                 const auto ground_action = ground_pruned_action(
-                    action, binding, false, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, objects, fdr_context);
+                    action, binding, false, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, preference_domains, fdr_context);
                 if (!ground_action)
                     return false;
                 variant->variant = ground_action->index();
@@ -686,21 +690,6 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
         ground_task->timed_literals.push_back(urd::copy(timed_literal, *repository, builder));
     for (const auto constraint : task.constraints())
         ground_task->constraints.push_back(std::visit([&](const auto& record) { return formalism::Constraint<LiftedTag>(urd::copy(record, *repository, builder)); }, constraint));
-    // What the quantifiers of formulas over the state trajectory range over: the domain's constants and the task's objects.
-    auto objects = std::vector<urd::index<formalism::Object>>();
-    for (const auto object : task.domain().constants())
-        objects.push_back(object.index());
-    for (const auto object : task.objects())
-        objects.push_back(object.index());
-    {
-        // The domain's and the task's formulas over the state trajectory ground.
-        auto binding = urd::flat_vector<urd::index<formalism::Object>>();
-        auto context = formalism::GroundingContext<formalism::Builder, formalism::Repository>(builder, *repository, binding);
-        for (const auto constraint : task.domain().constraints())
-            ground_task->ground_constraints.push_back(formalism::ground(constraint, context, objects));
-        for (const auto constraint : task.constraints())
-            ground_task->ground_constraints.push_back(formalism::ground(constraint, context, objects));
-    }
     for (const auto preference : task.preferences())
         ground_task->preferences.push_back(urd::copy(preference, *repository, builder));
     for (const auto outcome : task.initial_outcomes())
@@ -717,6 +706,20 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
             ground_task->fluent_facts.push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(fact->variable(), fact->value()));
 
     const auto static_state = StaticState(urd::resolve(static_atoms, *repository), urd::resolve(static_fterm_values, *repository));
+
+    /// --- Ground the domain's and the task's formulas over the state trajectory: their quantifiers over their variables'
+    /// domains, their state formulas pruned as conditions are.
+    {
+        auto binding = urd::flat_vector<urd::index<formalism::Object>>();
+        auto context = formalism::GroundingContext<formalism::Builder, formalism::Repository>(builder, *repository, binding);
+        const auto ground_condition = [&](formalism::ConjunctiveConditionView<LiftedTag> condition)
+        { return ground_pruned(condition, fluent_atoms_set, derived_atoms_set, static_state, context, *fdr_context); };
+        const auto& domains = planning_task.variable_domains().constraint_domains;
+        for (const auto constraint : task.domain().constraints())
+            ground_task->ground_constraints.push_back(formalism::ground(constraint, context, domains, ground_condition));
+        for (const auto constraint : task.constraints())
+            ground_task->ground_constraints.push_back(formalism::ground(constraint, context, domains, ground_condition));
+    }
 
     /// --- Create FDR goal
     const auto goal_or_nullopt =
@@ -781,7 +784,7 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
                     [&](auto effect, auto&& apply) { effect_atom_index.for_each_effect_binding(action, effect, grounder_context.binding(), apply); },
                     static_state,
                     grounder_context,
-                    objects,
+                    planning_task.variable_domains().action_domains.at(action.index()).payload.preference_domains,
                     *fdr_context);
 
                 if (!grounded.has_value())

@@ -3,7 +3,7 @@
 
 #include "tyr/planning/environments/successors/successors.hpp"
 
-#include "../../../metric.hpp"
+#include "../../../nodes/metric.hpp"
 #include "../../successors/check_repository.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
@@ -170,7 +170,7 @@ std::vector<OwnedLabeledNodeBuilderView<Kind>> Environment<DeterministicTag, Kin
                            if (insert)
                                repository.find(successor);
                            axiom_evaluator.extend(successor);
-                           if (!generator.applicable(successor))
+                           if (!generator.applicable(successor, *m_monitors))
                                return;
                            if (insert)
                                result.emplace_back(repository.insert(successor), &repository);
