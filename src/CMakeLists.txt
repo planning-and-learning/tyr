@@ -121,7 +121,7 @@ add_library(
     planning/successors/applicability_lifted.cpp
     planning/successors/action_executor.cpp
     planning/successors/duration_constraints.cpp
-    planning/successors/schedule_recorder.cpp
+    planning/successors/schedule_recorder_builder.cpp
     planning/successors/symbolic_cases_builder.cpp
     planning/successors/symbolic_scope_builder.cpp
     planning/successors/schedule_program.cpp

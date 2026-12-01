@@ -169,6 +169,14 @@ struct SymbolicCases
     static constexpr std::string_view name = "SymbolicCases";
 };
 
+/// What the happenings of a temporal plan require of their times, recorded while it is replayed, as one timeline over all
+/// of them: the origin 0, then each happening after the plan's start in turn. A record of its state symbol repository
+/// that is never interned, as a symbolic scope (schedule_recorder_builder.hpp).
+struct ScheduleRecorder
+{
+    static constexpr std::string_view name = "ScheduleRecorder";
+};
+
 /// The repository of what a state holds that does not depend on its task's kind (its timeline, its monitors), nested in
 /// its state repository, over the task's formalism repository (state_symbol_repository.hpp).
 class StateSymbolRepository;
@@ -180,6 +188,7 @@ using FrontierBuilder = urd::builder<Frontier, StateSymbolRepository>;
 using MonitorsBuilder = urd::builder<Monitors, StateSymbolRepository>;
 using SymbolicScopeBuilder = urd::builder<SymbolicScope, StateSymbolRepository>;
 using SymbolicCasesBuilder = urd::builder<SymbolicCases, StateSymbolRepository>;
+using ScheduleRecorderBuilder = urd::builder<ScheduleRecorder, StateSymbolRepository>;
 /// A state's timeline and monitors being built (a state builder holds them), borrowed, read through the state symbol
 /// repository.
 using TimelineBuilderView = urd::borrowed_view<Timeline, StateSymbolRepository, TimelineBuilder>;

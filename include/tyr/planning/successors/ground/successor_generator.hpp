@@ -12,7 +12,7 @@
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/symbolic_cases_builder.hpp"
-#include "tyr/planning/successors/schedule_recorder.hpp"
+#include "tyr/planning/successors/schedule_recorder_builder.hpp"
 #include "tyr/planning/successors/schedule_program.hpp"
 #include "tyr/planning/successors/z3_solver.hpp"
 #include "tyr/planning/successors/transition_label.hpp"
@@ -135,7 +135,7 @@ public:
 
     /// Records each happening it generates into `recorder` from now on (none: nothing recorded): a plan's replay, to
     /// schedule it (schedule_plan).
-    void set_schedule_recorder(ScheduleRecorder* recorder) noexcept;
+    void set_schedule_recorder(ScheduleRecorderBuilder* recorder) noexcept;
 
     /// The case the transitions it generates from now on take (SymbolicCasesBuilder: the side each condition over a value
     /// that depends on a duration not fixed yet takes, in order; their labels' branch), none holding at first.

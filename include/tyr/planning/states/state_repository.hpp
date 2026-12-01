@@ -83,7 +83,8 @@ struct StateRepositoryBuilderTypes :
                              Timeline,
                              Monitors,
                              SymbolicScope,
-                             SymbolicCases>
+                             SymbolicCases,
+                             ScheduleRecorder>
 {
 };
 

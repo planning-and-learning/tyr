@@ -20,13 +20,7 @@ void ScheduleProgram::assign(const TimelineBuilder& timeline)
     const auto& network = timeline.network;
     timepoints = static_cast<std::uint32_t>(network.size());
     differences.clear();
-    for (std::uint32_t i = 0; i < timepoints; ++i)
-        for (std::uint32_t j = 0; j < timepoints; ++j)
-        {
-            const auto bound = network.distance(Timepoint(i), Timepoint(j));
-            if (i != j && bound.value != formalism::infinity)
-                differences.push_back(Difference { Timepoint(i), Timepoint(j), bound });
-        }
+    network.for_each_bound([&](Timepoint from, Timepoint to, formalism::Bound bound) { differences.push_back(Difference { from, to, bound }); });
     durations.clear();
     for (std::size_t k = 0; k < timeline.durations.size(); ++k)
     {

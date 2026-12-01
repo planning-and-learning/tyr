@@ -50,10 +50,12 @@ void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<S
 
 void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<SymbolicCases>& /*record*/) {}
 
+void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<ScheduleRecorder>& /*record*/) {}
+
 auto StateSymbolRepository::own_parts() const -> OwnParts<false> { return { { *this, m_impl->symbols } }; }
 
 auto StateSymbolRepository::own_parts() -> OwnParts<true> { return { { *this, m_impl->symbols } }; }
 
 }
 
-YGG_FORMALISM_PART(, tyr::planning::StateSymbolRepository, 0, 4)
+YGG_FORMALISM_PART(, tyr::planning::StateSymbolRepository, 0, 5)

@@ -21,7 +21,7 @@
 #include "tyr/planning/successors/ground/successor_generator.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
 #include "tyr/planning/successors/symbolic_scope_builder.hpp"
-#include "tyr/planning/successors/schedule_recorder.hpp"
+#include "tyr/planning/successors/schedule_recorder_builder.hpp"
 #include "tyr/planning/tasks/task.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
 
@@ -120,10 +120,10 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     const auto node_of = [&](std::size_t step) -> const NodeBuilder<Kind>&
     { return urd::built(step == 0 ? plan.start_node : urd::built(plan.labeled_succ_nodes[step - 1]).node); };
 
-    auto recorder = ScheduleRecorder();
+    auto recorder = ygg::formalism::checkout<ScheduleRecorder>(states.builders());
     {
         const auto start = urd::resolve(node_of(0), std::as_const(states)).state().unpack();
-        recorder.begin(urd::record(start.timeline()));
+        recorder->begin(urd::record(start.timeline()));
     }
     const auto base = static_cast<std::size_t>(urd::record(urd::resolve(node_of(0), std::as_const(states)).state().unpack().timeline()).network.size());
 
@@ -132,7 +132,7 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     {
         SuccessorGenerator<Kind>* generator;
 
-        Recording(SuccessorGenerator<Kind>& generator_, ScheduleRecorder& recorder) : generator(&generator_) { generator->set_schedule_recorder(&recorder); }
+        Recording(SuccessorGenerator<Kind>& generator_, ScheduleRecorderBuilder& recorder) : generator(&generator_) { generator->set_schedule_recorder(&recorder); }
 
         Recording(const Recording&) = delete;
         Recording& operator=(const Recording&) = delete;
@@ -143,7 +143,7 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     };
 
     {
-        const auto recording = Recording(generator, recorder);
+        const auto recording = Recording(generator, *recorder);
         for (std::size_t step = 0; step < plan.labeled_succ_nodes.size(); ++step)
         {
             const auto source = urd::resolve(node_of(step), std::as_const(states));
@@ -168,7 +168,7 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
         throw std::invalid_argument("schedule_plan: the plan does not reach the goal.");
     auto with_goal = urd::clone(parts);
     scope->write_into(with_goal);
-    recorder.record(with_goal);
+    recorder->record(with_goal);
 
     // The metric and total-cost of the node it ends in where they depend on durations not fixed yet: expressions of the
     // recording, the metric what the schedule minimizes (direction-normalized).
@@ -185,16 +185,16 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     const auto recorded = [&](SymbolicNodePosition node)
     {
         if (const auto value = expressions->number_of(node); value.has_value())
-            return recorder.constant(*value);
-        return recorder.import_expression(with_expressions, node);
+            return recorder->constant(*value);
+        return recorder->import_expression(with_expressions, node);
     };
     const auto metric_node = recorded(metric);
     const auto total_node = recorded(total);
-    auto objective = std::optional<ScheduleRecorder::Objective> {};
+    auto objective = std::optional<ScheduleRecorderBuilder::Objective> {};
     if (!expressions->number_of(metric).has_value())
-        objective = ScheduleRecorder::Objective { metric_node, states.task()->task().direction() != formalism::OptimizationDirection::Maximize };
+        objective = ScheduleRecorderBuilder::Objective { metric_node, states.task()->task().direction() != formalism::OptimizationDirection::Maximize };
 
-    const auto schedule = recorder.solve(generator.solver(), objective);
+    const auto schedule = recorder->solve(generator.solver(), objective);
     plan.times.clear();
     plan.durations.clear();
     for (std::size_t step = 0; step < plan.labeled_succ_nodes.size(); ++step)
@@ -202,8 +202,8 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
         plan.times.push_back(schedule.times.at(base + step));
         plan.durations.push_back(schedule.durations.at(base + step));
     }
-    plan.schedule_metric = ygg::FloatTolerance<ygg::float_t>::canonicalize(recorder.value_at(schedule, metric_node));
-    plan.schedule_total_cost = ygg::FloatTolerance<ygg::float_t>::canonicalize(recorder.value_at(schedule, total_node));
+    plan.schedule_metric = ygg::FloatTolerance<ygg::float_t>::canonicalize(recorder->value_at(schedule, metric_node));
+    plan.schedule_total_cost = ygg::FloatTolerance<ygg::float_t>::canonicalize(recorder->value_at(schedule, total_node));
     plan.schedule_optimal = schedule.optimal;
 }
 

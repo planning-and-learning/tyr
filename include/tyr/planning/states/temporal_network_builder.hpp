@@ -157,6 +157,31 @@ struct builder<::tyr::planning::TemporalNetwork, C>
     [[nodiscard]] bool constrain_between(Timepoint i, Timepoint j, ::tyr::formalism::Bound lower, ::tyr::formalism::Bound upper)
     { return constrain(i, j, upper) && (lower.value == -infinity || constrain(j, i, ::tyr::formalism::Bound { -lower.value, lower.strict })); }
 
+    /// Calls `each(from, to, bound)` for each finite bound between two of its timepoints: t_to - t_from <= bound (<
+    /// where strict).
+    template<typename Each>
+    void for_each_bound(Each each) const
+    {
+        for (std::uint32_t i = 0; i < timepoints; ++i)
+            for (std::uint32_t j = 0; j < timepoints; ++j)
+                if (i != j && at(i, j).value != ::tyr::formalism::infinity)
+                    each(Timepoint(i), Timepoint(j), at(i, j));
+    }
+
+    /// Constrains it by every finite bound of `other`, the timepoint t of `other` its `timepoint_of[t]`: false if that is
+    /// inconsistent (then the bounds that kept it consistent are added).
+    [[nodiscard]] bool include(const builder& other, std::span<const Timepoint> timepoint_of)
+    {
+        auto consistent = true;
+        other.for_each_bound(
+            [&](Timepoint from, Timepoint to, ::tyr::formalism::Bound bound)
+            {
+                if (!constrain(timepoint_of[from.value], timepoint_of[to.value], bound))
+                    consistent = false;
+            });
+        return consistent;
+    }
+
     /// A network's bounds, row by row: what it holds, and what a projection is written into.
     using Bounds = urd::built_t<urd::flat_vector<::tyr::formalism::Bound>, C>;
 

@@ -30,7 +30,7 @@
 #include "tyr/planning/successors/symbolic_cases_builder.hpp"
 #include "tyr/planning/successors/symbolic_scope_builder.hpp"
 #include "tyr/planning/successors/duration_constraints.hpp"
-#include "tyr/planning/successors/schedule_recorder.hpp"
+#include "tyr/planning/successors/schedule_recorder_builder.hpp"
 
 #include <algorithm>
 #include <array>
@@ -211,7 +211,7 @@ public:
     }
 
     /// Records each happening it adds into `recorder` (none: nothing recorded), a plan's replay to schedule it.
-    void set_recorder(ScheduleRecorder* recorder) noexcept { m_recorder = recorder; }
+    void set_recorder(ScheduleRecorderBuilder* recorder) noexcept { m_recorder = recorder; }
 
     /// Whether the states follow in time (a task with formulas over the state trajectory): each happening at the latest
     /// one or after it, the latest kept on the frontier (Frontier::latest).
@@ -397,7 +397,7 @@ private:
                                            TemporalNetworkBuilder::Bounds>;
 
     ProjectionBuffers m_buffers;
-    ScheduleRecorder* m_recorder = nullptr;
+    ScheduleRecorderBuilder* m_recorder = nullptr;
     bool m_ordered = false;
     bool m_simultaneous = false;
 };

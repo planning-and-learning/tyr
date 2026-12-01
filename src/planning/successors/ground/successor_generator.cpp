@@ -850,7 +850,7 @@ bool SuccessorGenerator<GroundTag>::applicable(const StateBuilderView<GroundTag>
 
 Z3Solver& SuccessorGenerator<GroundTag>::solver() noexcept { return m_impl->evaluator.solver; }
 
-void SuccessorGenerator<GroundTag>::set_schedule_recorder(ScheduleRecorder* recorder) noexcept { m_impl->evaluator.stepper.set_recorder(recorder); }
+void SuccessorGenerator<GroundTag>::set_schedule_recorder(ScheduleRecorderBuilder* recorder) noexcept { m_impl->evaluator.stepper.set_recorder(recorder); }
 
 void SuccessorGenerator<GroundTag>::set_case(std::span<const std::uint8_t> sides) { m_impl->evaluator.case_sides.assign(sides.begin(), sides.end()); }
 
