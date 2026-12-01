@@ -236,6 +236,7 @@ from pytyr._pytyr.formalism import (
     DomainBuilder as DomainBuilder,
     DomainData as DomainData,
     DomainIndex as DomainIndex,
+    Bound as Bound,
     Duration as Duration,
     FDRContext as FDRContext,
     FDRFactFluentBuilder as FDRFactFluentBuilder,

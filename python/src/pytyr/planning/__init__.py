@@ -35,7 +35,6 @@ from pytyr._pytyr.planning import (
     Z3SolverOptions as Z3SolverOptions,
     Z3SolverStatistics as Z3SolverStatistics,
     SymbolicValue as SymbolicValue,
-    TemporalBound as TemporalBound,
     TemporalNetworkBuilder as TemporalNetworkBuilder,
     TemporalNetworkData as TemporalNetworkData,
     FrontierBuilderView as FrontierBuilderView,

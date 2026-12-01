@@ -29,14 +29,14 @@ struct Clock
     bool failed = false;
 
     /// Whether t_j - t_i ≤ bound.
-    bool holds(Timepoint i, Timepoint j, TemporalBound bound)
+    bool holds(Timepoint i, Timepoint j, formalism::Bound bound)
     {
         if (i == j)
             return bound.value > 0 || (bound.value == 0 && !bound.strict);
-        if (!TemporalBound::tighter(bound, network->distance(i, j)))
+        if (!formalism::Bound::tighter(bound, network->distance(i, j)))
             return true;
-        const auto negation = TemporalBound { -bound.value, !bound.strict };
-        if (!TemporalBound::tighter(negation, network->distance(j, i)))
+        const auto negation = formalism::Bound { -bound.value, !bound.strict };
+        if (!formalism::Bound::tighter(negation, network->distance(j, i)))
             return false;
         const auto side = cases->decide(i, j, bound.value, bound.strict);
         if (!(side ? network->constrain(i, j, bound) : network->constrain(j, i, negation)))
@@ -58,9 +58,9 @@ struct Clock
         }
         const auto anchor = anchors->at(window.anchor.value);
         // t_now - t_anchor ≥ lower ⇔ t_anchor - t_now ≤ -lower.
-        if (!holds(now, anchor, TemporalBound { -window.lower, window.lower_strict }))
+        if (!holds(now, anchor, formalism::Bound { -window.lower, window.lower_strict }))
             return Place::BELOW;
-        if (window.upper != infinity && !holds(anchor, now, TemporalBound { window.upper, window.upper_strict }))
+        if (window.upper != infinity && !holds(anchor, now, formalism::Bound { window.upper, window.upper_strict }))
             return Place::ABOVE;
         return Place::INSIDE;
     }
@@ -73,7 +73,7 @@ struct Clock
         if (!temporal)
             return window.upper < 0 || (window.upper == 0 && window.upper_strict);
         const auto anchor = anchors->at(window.anchor.value);
-        return anchor != now && !TemporalBound::tighter(TemporalBound { -window.upper, !window.upper_strict }, network->distance(now, anchor));
+        return anchor != now && !formalism::Bound::tighter(formalism::Bound { -window.upper, !window.upper_strict }, network->distance(now, anchor));
     }
 
     /// The window of an operator instance made here (a template stepped, a memory entry): anchored at this timepoint in a

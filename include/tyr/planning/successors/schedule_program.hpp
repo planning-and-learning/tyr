@@ -29,7 +29,7 @@ struct ScheduleProgram
     {
         Timepoint from;
         Timepoint to;
-        TemporalBound bound;
+        formalism::Bound bound;
     };
 
     /// A duration: ended (`end` a timepoint: its value t_end - t_start), or open (`end` open_end: its value a variable
@@ -38,8 +38,8 @@ struct ScheduleProgram
     {
         Timepoint start;
         Timepoint end;
-        TemporalBound min;
-        TemporalBound max;
+        formalism::Bound min;
+        formalism::Bound max;
     };
 
     std::uint32_t timepoints = 1;

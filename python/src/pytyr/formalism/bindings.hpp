@@ -15,6 +15,7 @@ void bind_formalism(nb::module_& m);
 
 void bind_parameter(nb::module_& m);
 
+void bind_bound(nb::module_& m);
 void bind_duration(nb::module_& m);
 
 }  // namespace tyr::formalism

@@ -79,15 +79,15 @@ void add_reads(formalism::ConjunctiveConditionView<GroundTag> condition, Vars& v
     }
 }
 
-/// The bounds of a duration: the tightest lower bound (0 at least) and the tightest upper bound (TemporalBound::
+/// The bounds of a duration: the tightest lower bound (0 at least) and the tightest upper bound (formalism::Bound::
 /// tighter_lower, tighter_upper), each strict where a strict duration constraint gives it (< or >), each bound
 /// `evaluate_bound(expression)` (a node of `scope`'s pool). A bound that depends on a duration not fixed yet bounds nothing here:
 /// `scope` commits it as a constraint on ?duration instead.
 template<typename Bounds, typename EvaluateBound>
-std::pair<TemporalBound, TemporalBound>
+std::pair<formalism::Bound, formalism::Bound>
 duration_bounds(Bounds lower, Bounds strict_lower, Bounds upper, Bounds strict_upper, EvaluateBound evaluate_bound, SymbolicScope* scope)
 {
-    auto bounds = std::pair { TemporalBound { 0, false }, temporal_unbounded };
+    auto bounds = std::pair { formalism::Bound { 0, false }, formalism::unbounded };
     const auto add = [&](auto expressions, bool is_upper, bool strict)
     {
         using enum formalism::BooleanOperatorKind;
@@ -98,9 +98,9 @@ duration_bounds(Bounds lower, Bounds strict_lower, Bounds upper, Bounds strict_u
             if (!value.has_value())
                 static_cast<void>(scope->apply(is_upper ? (strict ? Lt : Le) : (strict ? Gt : Ge), scope->duration(), bound, Commit {}));
             else if (is_upper)
-                bounds.second = TemporalBound::tighter_upper(bounds.second, TemporalBound { *value, strict });
+                bounds.second = formalism::Bound::tighter_upper(bounds.second, formalism::Bound { *value, strict });
             else
-                bounds.first = TemporalBound::tighter_lower(bounds.first, TemporalBound { *value, strict });
+                bounds.first = formalism::Bound::tighter_lower(bounds.first, formalism::Bound { *value, strict });
         }
     };
     add(lower, false, false);
@@ -108,14 +108,6 @@ duration_bounds(Bounds lower, Bounds strict_lower, Bounds upper, Bounds strict_u
     add(upper, true, false);
     add(strict_upper, true, true);
     return bounds;
-}
-
-/// The value bounds fix a duration at: equal, neither strict.
-inline std::optional<ygg::float_t> fixed_by(TemporalBound min_duration, TemporalBound max_duration)
-{
-    if (!min_duration.strict && !max_duration.strict && min_duration.value == max_duration.value)
-        return min_duration.value;
-    return std::nullopt;
 }
 
 /// The next timed initial literals of a task from `next` on (those before it happened): those of the earliest time not
@@ -171,14 +163,14 @@ public:
         std::uint32_t open = 0;
         /// START: the action binding and its duration bounds.
         ActionRowKey action;
-        TemporalBound min_duration = TemporalBound { 0, false };
-        TemporalBound max_duration = temporal_unbounded;
+        formalism::Bound min_duration = formalism::Bound { 0, false };
+        formalism::Bound max_duration = formalism::unbounded;
         /// TIMED_LITERAL: its time, and how many timed initial literals happen at it.
         ygg::float_t time = 0;
         std::uint32_t timed_literals = 0;
         /// END: the bounds its duration constraints timed at the end give (evaluated now).
-        TemporalBound end_min_duration = TemporalBound { 0, false };
-        TemporalBound end_max_duration = temporal_unbounded;
+        formalism::Bound end_min_duration = formalism::Bound { 0, false };
+        formalism::Bound end_max_duration = formalism::unbounded;
         /// START: the timed effects its start part enabled (each its effect and the range of `enabled_objects` its objects
         /// are; its start is the new timepoint).
         std::span<const EnabledEffect> enabled {};
@@ -238,11 +230,11 @@ private:
             const auto& open = parts.open[kind.open];
             return parts.network.constrain_between(open.start,
                                                    now,
-                                                   TemporalBound::tighter_lower(open.min_duration, kind.end_min_duration),
-                                                   TemporalBound::tighter_upper(open.max_duration, kind.end_max_duration));
+                                                   formalism::Bound::tighter_lower(open.min_duration, kind.end_min_duration),
+                                                   formalism::Bound::tighter_upper(open.max_duration, kind.end_max_duration));
         }
         if (kind.kind == TransitionKind::TIMED_LITERAL)
-            return parts.network.constrain_between(Timepoint(0), now, TemporalBound { kind.time, false }, TemporalBound { kind.time, false });
+            return parts.network.constrain_between(Timepoint(0), now, formalism::Bound { kind.time, false }, formalism::Bound { kind.time, false });
         return true;
     }
 

@@ -52,9 +52,6 @@ void bind_transition(nb::module_& m)
     // A state's temporal part (a state's temporal storage's parts): its open durative actions (each its action binding's
     // key: Repository.view gives its row), its frontier (the time points a new happening is ordered after, internal
     // numbering), how many timed initial literals happened, and its temporal network over the frontier (the origin first).
-    // A bound on a difference of time points: value, and whether it excludes the value (< or > in a duration constraint).
-    auto bound = nb::class_<TemporalBound>(m, "TemporalBound");
-    urd::python::bind_fields(bound);
     auto open_action = nb::class_<OpenAction>(m, "OpenAction");
     urd::python::bind_fields(open_action);
     auto frontier_entry = nb::class_<FrontierEntry>(m, "FrontierEntry");

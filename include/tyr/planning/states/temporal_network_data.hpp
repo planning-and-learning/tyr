@@ -17,7 +17,7 @@ namespace urd
 {
 
 /// A simple temporal network in minimal form: timepoints t_0 (the origin, time 0), t_1, ... and, for each ordered pair, the
-/// tightest bound d(i, j) on t_j - t_i that its constraints imply (TemporalBound: <= or <; infinity: unbounded). Kept
+/// tightest bound d(i, j) on t_j - t_i that its constraints imply (::tyr::formalism::Bound: <= or <; infinity: unbounded). Kept
 /// closed (all-pairs shortest paths, strictness carried along) under each new constraint, so that consistency, the
 /// earliest and latest time of a timepoint, and the projection onto a subset of timepoints (exact for simple temporal
 /// networks) are reads. A timeline holds it in place (timeline_data.hpp); its builder closes it (temporal_network_builder.hpp).
@@ -26,7 +26,7 @@ struct data<::tyr::planning::TemporalNetwork>
 {
     /// Its timepoints' number, and the tightest bound on each difference of two of them, row by row (the origin first).
     std::uint32_t timepoints;
-    urd::flat_vector<::tyr::planning::TemporalBound> bounds;
+    urd::flat_vector<::tyr::formalism::Bound> bounds;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"timepoints", &data::timepoints>, urd::field<"bounds", &data::bounds>> {}; }

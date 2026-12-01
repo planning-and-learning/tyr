@@ -24,7 +24,7 @@ private:
     [[nodiscard]] std::size_t rank(std::size_t a, std::size_t b) const noexcept { return (a * size()) + b; }
 
     /// The bound on t_b - t_a by the timepoints' positions.
-    [[nodiscard]] ::tyr::planning::TemporalBound at(std::size_t a, std::size_t b) const noexcept
+    [[nodiscard]] ::tyr::formalism::Bound at(std::size_t a, std::size_t b) const noexcept
     { return bounds()[rank(a, b)]; }
 
 public:
@@ -33,7 +33,7 @@ public:
     [[nodiscard]] decltype(auto) bounds() const noexcept { return self().template member<&urd::record_of<V>::bounds>(); }
 
     /// The tightest bound on t_j - t_i.
-    [[nodiscard]] ::tyr::planning::TemporalBound distance(::tyr::planning::Timepoint i, ::tyr::planning::Timepoint j) const noexcept
+    [[nodiscard]] ::tyr::formalism::Bound distance(::tyr::planning::Timepoint i, ::tyr::planning::Timepoint j) const noexcept
     { return at(i.value, j.value); }
 
     /// The time its earliest schedule gives t_i (epsilon inside a strict lower bound).

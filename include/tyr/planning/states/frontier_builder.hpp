@@ -59,7 +59,7 @@ struct builder<::tyr::planning::Frontier, C>
 {
     using FrontierEntry = ::tyr::planning::FrontierEntry;
     using Happening = ::tyr::planning::Happening;
-    using TemporalBound = ::tyr::planning::TemporalBound;
+    using Bound = ::tyr::formalism::Bound;
     using Timepoint = ::tyr::planning::Timepoint;
     using Network = builder<::tyr::planning::TemporalNetwork, C>;
     using Entries = urd::built_t<urd::flat_vector<FrontierEntry>, C>;
@@ -125,10 +125,10 @@ struct builder<::tyr::planning::Frontier, C>
 
         for (const auto& writer : writers)
             if (contains(happening.over_all, ::tyr::planning::every_variable) || contains(happening.over_all, writer.variable))
-                if (!network.constrain(now, writer.timepoint, TemporalBound { 0, false }))
+                if (!network.constrain(now, writer.timepoint, ::tyr::formalism::Bound { 0, false }))
                     return false;
         for (const auto& writer : numeric_writers)
-            if (contains(happening.numeric_over_all, writer.variable) && !network.constrain(now, writer.timepoint, TemporalBound { 0, false }))
+            if (contains(happening.numeric_over_all, writer.variable) && !network.constrain(now, writer.timepoint, ::tyr::formalism::Bound { 0, false }))
                 return false;
         return true;
     }
@@ -138,8 +138,8 @@ struct builder<::tyr::planning::Frontier, C>
     [[nodiscard]] bool follow(Network& network, Timepoint now, bool simultaneous) const
     {
         if (simultaneous)
-            return network.constrain_between(latest, now, TemporalBound { 0, false }, TemporalBound { 0, false });
-        return network.constrain(now, latest, TemporalBound { 0, true });
+            return network.constrain_between(latest, now, ::tyr::formalism::Bound { 0, false }, ::tyr::formalism::Bound { 0, false });
+        return network.constrain(now, latest, ::tyr::formalism::Bound { 0, true });
     }
 
     /// Ends the protection of the open action that started at `start`: its over-all variables are no longer protected.
@@ -221,7 +221,7 @@ private:
 
     /// `now` epsilon after `timepoint` (interfering happenings are separated, PDDL 2.1).
     static bool after(Network& network, Timepoint now, Timepoint timepoint)
-    { return network.constrain(now, timepoint, TemporalBound { -::tyr::planning::temporal_epsilon, false }); }
+    { return network.constrain(now, timepoint, ::tyr::formalism::Bound { -::tyr::planning::temporal_epsilon, false }); }
 
     template<typename Predicate>
     static void erase_if(Entries& entries, const Predicate& predicate)

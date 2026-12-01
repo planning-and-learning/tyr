@@ -108,14 +108,14 @@ bool bound_duration(TimelineBuilder& parts, DurationPosition variable, formalism
         if (open == parts.open.end())
             throw std::logic_error("fold_symbolic_constraints: a running duration without its open action.");
         if (upper)
-            open->max_duration = TemporalBound::tighter_upper(open->max_duration, TemporalBound { value, strict });
+            open->max_duration = formalism::Bound::tighter_upper(open->max_duration, formalism::Bound { value, strict });
         if (lower)
-            open->min_duration = TemporalBound::tighter_lower(open->min_duration, TemporalBound { value, strict });
-        return TemporalBound::admits(open->min_duration, open->max_duration);
+            open->min_duration = formalism::Bound::tighter_lower(open->min_duration, formalism::Bound { value, strict });
+        return formalism::Bound::admits(open->min_duration, open->max_duration);
     }
-    if (upper && !parts.network.constrain(duration.start, duration.end, TemporalBound { value, strict }))
+    if (upper && !parts.network.constrain(duration.start, duration.end, formalism::Bound { value, strict }))
         return false;
-    return !lower || parts.network.constrain(duration.end, duration.start, TemporalBound { -value, strict });
+    return !lower || parts.network.constrain(duration.end, duration.start, formalism::Bound { -value, strict });
 }
 }
 
@@ -164,20 +164,6 @@ void settle_pending_total_cost(TimelineBuilder& parts, ygg::float_t& total_cost)
     }
 }
 
-namespace
-{
-/// A value within a bound's interval [lower, upper] (strict ends inside it): its point where it is one, its middle where
-/// it is bounded, one past its lower end otherwise.
-ygg::float_t within(TemporalBound lower, TemporalBound upper)
-{
-    if (upper.value == temporal_infinity)
-        return lower.value + 1;
-    if (!lower.strict && !upper.strict && lower.value == upper.value)
-        return lower.value;
-    return (lower.value + upper.value) / 2;
-}
-}
-
 std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder& parts, Z3Solver& solver, ScheduleProgram& program)
 {
     auto durations = std::vector<ygg::float_t>(parts.durations.size(), 0);
@@ -190,12 +176,12 @@ std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder&
             if (duration.end == open_end)
             {
                 const auto open = std::ranges::find(parts.open, DurationPosition(static_cast<DurationPosition::value_type>(k)), &OpenAction::duration);
-                durations[k] = open == parts.open.end() ? 0 : within(open->min_duration, open->max_duration);
+                durations[k] = open == parts.open.end() ? 0 : formalism::Bound::within(open->min_duration, open->max_duration);
             }
             else
             {
                 const auto lower = parts.network.distance(duration.end, duration.start);
-                durations[k] = within(TemporalBound { -lower.value, lower.strict }, parts.network.distance(duration.start, duration.end));
+                durations[k] = formalism::Bound::within(formalism::Bound { -lower.value, lower.strict }, parts.network.distance(duration.start, duration.end));
             }
         }
     }

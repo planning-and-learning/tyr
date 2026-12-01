@@ -26,16 +26,16 @@ namespace urd
 template<typename C>
 struct builder<::tyr::planning::TemporalNetwork, C>
 {
-    using TemporalBound = ::tyr::planning::TemporalBound;
+    using Bound = ::tyr::formalism::Bound;
     using Timepoint = ::tyr::planning::Timepoint;
     static constexpr ygg::float_t epsilon = ::tyr::planning::temporal_epsilon;
-    static constexpr ygg::float_t infinity = ::tyr::planning::temporal_infinity;
-    static constexpr TemporalBound unbounded = ::tyr::planning::temporal_unbounded;
+    static constexpr ygg::float_t infinity = ::tyr::formalism::infinity;
+    static constexpr ::tyr::formalism::Bound unbounded = ::tyr::formalism::unbounded;
 
     // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): its record's members.
     /// Its timepoints' number, and the tightest bound on each difference of two of them, row by row (the origin first).
     std::uint32_t timepoints;
-    urd::built_t<urd::flat_vector<TemporalBound>, C> bounds;
+    urd::built_t<urd::flat_vector<::tyr::formalism::Bound>, C> bounds;
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
     /// The network of the origin alone.
@@ -45,23 +45,23 @@ struct builder<::tyr::planning::TemporalNetwork, C>
     void clear()
     {
         timepoints = 1;
-        bounds.assign(1, TemporalBound { 0, false });
+        bounds.assign(1, ::tyr::formalism::Bound { 0, false });
     }
 
     [[nodiscard]] std::size_t size() const noexcept { return timepoints; }
 
     /// The tightest bound on t_j - t_i.
-    [[nodiscard]] TemporalBound distance(Timepoint i, Timepoint j) const noexcept { return at(i.value, j.value); }
+    [[nodiscard]] ::tyr::formalism::Bound distance(Timepoint i, Timepoint j) const noexcept { return at(i.value, j.value); }
 
     /// The earliest time of t_i (its lower bound relative to the origin: t_i >= value, or > value where strict).
-    [[nodiscard]] TemporalBound earliest(Timepoint i) const noexcept
+    [[nodiscard]] ::tyr::formalism::Bound earliest(Timepoint i) const noexcept
     {
         const auto back = distance(i, Timepoint(0));
-        return TemporalBound { -back.value, back.strict };
+        return ::tyr::formalism::Bound { -back.value, back.strict };
     }
 
     /// The latest time of t_i (t_i <= value, or < value where strict; infinity: unbounded).
-    [[nodiscard]] TemporalBound latest(Timepoint i) const noexcept { return distance(Timepoint(0), i); }
+    [[nodiscard]] ::tyr::formalism::Bound latest(Timepoint i) const noexcept { return distance(Timepoint(0), i); }
 
     /// The time a schedule gives t_i at its earliest: earliest(i), epsilon later where that bound is strict (so it lies
     /// inside the open interval).
@@ -115,20 +115,20 @@ struct builder<::tyr::planning::TemporalNetwork, C>
             bounds[(old_size * new_size) + k] = unbounded;
             bounds[(k * new_size) + old_size] = unbounded;
         }
-        bounds[(old_size * new_size) + old_size] = TemporalBound { 0, false };
+        bounds[(old_size * new_size) + old_size] = ::tyr::formalism::Bound { 0, false };
         timepoints = static_cast<std::uint32_t>(new_size);
         // t_new >= t_0: t_0 - t_new <= 0. A fresh timepoint keeps the network consistent.
-        static_cast<void>(constrain(Timepoint(old_size), Timepoint(0), TemporalBound { 0, false }));
+        static_cast<void>(constrain(Timepoint(old_size), Timepoint(0), ::tyr::formalism::Bound { 0, false }));
         return Timepoint(old_size);
     }
 
     /// Adds t_j - t_i <= bound (< where strict) and closes the network again (O(n^2)); false, with the network unchanged,
     /// if that is inconsistent: a cycle of negative value, or of value 0 with a strict edge.
-    [[nodiscard]] bool constrain(Timepoint from, Timepoint to, TemporalBound bound)
+    [[nodiscard]] bool constrain(Timepoint from, Timepoint to, ::tyr::formalism::Bound bound)
     {
         const auto i = std::size_t { from.value };
         const auto j = std::size_t { to.value };
-        if (!TemporalBound::tighter(bound, at(i, j)))
+        if (!::tyr::formalism::Bound::tighter(bound, at(i, j)))
             return true;
         // A cycle through the new edge: t_i - t_j <= d(j, i) and t_j - t_i <= bound.
         const auto cycle = at(j, i) + bound;
@@ -145,7 +145,7 @@ struct builder<::tyr::planning::TemporalNetwork, C>
                 if (from_j.value == infinity)
                     continue;
                 const auto through = to_i + bound + from_j;
-                if (TemporalBound::tighter(through, at(a, b)))
+                if (::tyr::formalism::Bound::tighter(through, at(a, b)))
                     bounds[rank(a, b)] = through;
             }
         }
@@ -154,11 +154,11 @@ struct builder<::tyr::planning::TemporalNetwork, C>
 
     /// Requires lower <= t_j - t_i <= upper (each < where strict; either may be infinite); false, with the network
     /// possibly tightened by the first bound, if inconsistent: callers drop the network then.
-    [[nodiscard]] bool constrain_between(Timepoint i, Timepoint j, TemporalBound lower, TemporalBound upper)
-    { return constrain(i, j, upper) && (lower.value == -infinity || constrain(j, i, TemporalBound { -lower.value, lower.strict })); }
+    [[nodiscard]] bool constrain_between(Timepoint i, Timepoint j, ::tyr::formalism::Bound lower, ::tyr::formalism::Bound upper)
+    { return constrain(i, j, upper) && (lower.value == -infinity || constrain(j, i, ::tyr::formalism::Bound { -lower.value, lower.strict })); }
 
     /// A network's bounds, row by row: what it holds, and what a projection is written into.
-    using Bounds = urd::built_t<urd::flat_vector<TemporalBound>, C>;
+    using Bounds = urd::built_t<urd::flat_vector<::tyr::formalism::Bound>, C>;
 
     /// Keeps only the timepoints `kept` (the origin first), in that order: the minimal network restricted to them, which
     /// implies exactly what the full one implies about them. Written into `projected` (the caller's, pooled), which it
@@ -182,7 +182,7 @@ private:
     [[nodiscard]] std::size_t rank(std::size_t a, std::size_t b) const noexcept { return (a * timepoints) + b; }
 
     /// The bound on t_b - t_a by the timepoints' positions (what the closure loops over).
-    [[nodiscard]] TemporalBound at(std::size_t a, std::size_t b) const noexcept { return bounds[rank(a, b)]; }
+    [[nodiscard]] ::tyr::formalism::Bound at(std::size_t a, std::size_t b) const noexcept { return bounds[rank(a, b)]; }
 
     static ygg::float_t tolerance(ygg::float_t bound) noexcept { return ygg::FloatTolerance<ygg::float_t>::tolerance(bound, 0); }
 };

@@ -7,6 +7,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/arithmetic_operator_utils.hpp"
+#include "tyr/formalism/bound.hpp"
 #include "tyr/formalism/enums.hpp"
 #include "tyr/planning/declarations.hpp"
 
@@ -37,49 +38,6 @@ namespace tyr::planning
 /// The separation of interfering happenings (PDDL 2.1's epsilon), and how far inside a strict bound a schedule chooses a
 /// time (earliest_time).
 inline constexpr ygg::float_t temporal_epsilon = static_cast<ygg::float_t>(0.001);
-inline constexpr ygg::float_t temporal_infinity = std::numeric_limits<ygg::float_t>::infinity();
-
-/// A bound on a difference of timepoints: t_j - t_i <= value, or < value where it is strict (a duration constraint with <
-/// or >). Bounds add as their values do, strict if either is; of two bounds with equal values the strict one is the
-/// tighter. Compared (<=>) by value, then strictness: an order for canonical sorting, not tightness (tighter).
-struct TemporalBound
-{
-    ygg::float_t value = 0;
-    bool strict = false;
-
-    friend constexpr TemporalBound operator+(TemporalBound lhs, TemporalBound rhs) noexcept
-    { return TemporalBound { lhs.value + rhs.value, lhs.strict || rhs.strict }; }
-
-    friend constexpr bool operator==(const TemporalBound&, const TemporalBound&) = default;
-    friend constexpr auto operator<=>(const TemporalBound&, const TemporalBound&) = default;
-
-    /// Whether `lhs`, as an upper bound, is tighter than `rhs`: a smaller value, or the same value, strict where `rhs` is
-    /// not.
-    [[nodiscard]] static constexpr bool tighter(TemporalBound lhs, TemporalBound rhs) noexcept
-    { return lhs.value < rhs.value || (lhs.value == rhs.value && lhs.strict && !rhs.strict); }
-
-    /// The tighter of two upper bounds (tighter), and of two lower bounds (the greater value; at equal values the strict
-    /// one).
-    [[nodiscard]] static constexpr TemporalBound tighter_upper(TemporalBound lhs, TemporalBound rhs) noexcept { return tighter(lhs, rhs) ? lhs : rhs; }
-
-    [[nodiscard]] static constexpr TemporalBound tighter_lower(TemporalBound lhs, TemporalBound rhs) noexcept
-    { return lhs.value > rhs.value || (lhs.value == rhs.value && lhs.strict && !rhs.strict) ? lhs : rhs; }
-
-    /// Whether some value lies at or above `lower` and at or below `upper`, each excluded where it is strict.
-    [[nodiscard]] static constexpr bool admits(TemporalBound lower, TemporalBound upper) noexcept
-    { return lower.value < upper.value || (lower.value == upper.value && !lower.strict && !upper.strict); }
-
-    static constexpr std::string_view name = "TemporalBound";
-
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"value", &TemporalBound::value>, urd::field<"strict", &TemporalBound::strict>> {}; }
-
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<TemporalBound>(); }
-};
-
-/// No bound.
-inline constexpr TemporalBound temporal_unbounded = TemporalBound { temporal_infinity, false };
 
 /// A timepoint of the frontier and what it is the frontier of: an FDR variable, a fluent function term (by index), or a
 /// monitor window's anchor (by its number).
@@ -111,8 +69,8 @@ struct OpenAction
 {
     ActionRowKey action;
     Timepoint start;
-    TemporalBound min_duration = TemporalBound { 0, false };
-    TemporalBound max_duration = temporal_unbounded;
+    formalism::Bound min_duration = formalism::Bound { 0, false };
+    formalism::Bound max_duration = formalism::unbounded;
     DurationPosition duration;
 
     friend bool operator==(const OpenAction&, const OpenAction&) = default;

@@ -24,20 +24,20 @@ void ScheduleProgram::assign(const TimelineBuilder& timeline)
         for (std::uint32_t j = 0; j < timepoints; ++j)
         {
             const auto bound = network.distance(Timepoint(i), Timepoint(j));
-            if (i != j && bound.value != temporal_infinity)
+            if (i != j && bound.value != formalism::infinity)
                 differences.push_back(Difference { Timepoint(i), Timepoint(j), bound });
         }
     durations.clear();
     for (std::size_t k = 0; k < timeline.durations.size(); ++k)
     {
         const auto& variable = timeline.durations[k];
-        auto duration = Duration { variable.start, variable.end, TemporalBound { 0, false }, temporal_unbounded };
+        auto duration = Duration { variable.start, variable.end, formalism::Bound { 0, false }, formalism::unbounded };
         if (variable.end == open_end)
             for (const auto& open : timeline.open)
                 if (open.duration.value == k)
                 {
-                    duration.min = TemporalBound::tighter_lower(duration.min, open.min_duration);
-                    duration.max = TemporalBound::tighter_upper(duration.max, open.max_duration);
+                    duration.min = formalism::Bound::tighter_lower(duration.min, open.min_duration);
+                    duration.max = formalism::Bound::tighter_upper(duration.max, open.max_duration);
                 }
         durations.push_back(duration);
     }

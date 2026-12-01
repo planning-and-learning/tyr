@@ -128,7 +128,7 @@ struct Z3Solver::Impl
 
     /// A bound of the network, as the network decides it (TemporalNetwork: its tolerance at the bound's value; none where
     /// `tolerant` is false).
-    z3::expr bound(const z3::expr& difference, TemporalBound value, bool tolerant)
+    z3::expr bound(const z3::expr& difference, formalism::Bound value, bool tolerant)
     {
         const auto slack = tolerant ? number(ygg::FloatTolerance<ygg::float_t>::tolerance(value.value, 0)) : context.real_val(0);
         return value.strict ? difference < number(value.value) - slack : difference <= number(value.value) + slack;
@@ -154,8 +154,8 @@ struct Z3Solver::Impl
             }
             const auto variable = constant(duration_constants, k, "d");
             sink.add(variable >= context.real_val(0));
-            sink.add(bound(-variable, TemporalBound { -duration.min.value, duration.min.strict }, tolerant));
-            if (duration.max.value != temporal_infinity)
+            sink.add(bound(-variable, formalism::Bound { -duration.min.value, duration.min.strict }, tolerant));
+            if (duration.max.value != formalism::infinity)
                 sink.add(bound(variable, duration.max, tolerant));
             terms.durations.push_back(variable);
         }

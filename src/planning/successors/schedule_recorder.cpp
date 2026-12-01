@@ -64,7 +64,7 @@ void ScheduleRecorder::record(const TimelineBuilder& parts)
         for (std::uint32_t j = 0; j < network.size(); ++j)
         {
             const auto bound = network.distance(Timepoint(i), Timepoint(j));
-            if (i != j && bound.value != temporal_infinity && !m_parts.network.constrain(m_global[i], m_global[j], bound))
+            if (i != j && bound.value != formalism::infinity && !m_parts.network.constrain(m_global[i], m_global[j], bound))
                 m_consistent = false;
         }
     for (const auto& duration : parts.durations)
@@ -81,8 +81,8 @@ void ScheduleRecorder::record(const TimelineBuilder& parts)
             m_parts.open.push_back(OpenAction { open.action, m_global.at(open.start.value), open.min_duration, open.max_duration, index });
         else
         {
-            existing->min_duration = TemporalBound::tighter_lower(existing->min_duration, open.min_duration);
-            existing->max_duration = TemporalBound::tighter_upper(existing->max_duration, open.max_duration);
+            existing->min_duration = formalism::Bound::tighter_lower(existing->min_duration, open.min_duration);
+            existing->max_duration = formalism::Bound::tighter_upper(existing->max_duration, open.max_duration);
         }
     }
     auto copied = std::vector<SymbolicNodePosition>(parts.nodes.size(), unassigned_node);

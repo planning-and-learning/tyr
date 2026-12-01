@@ -1265,9 +1265,9 @@ void lifted_action_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node
                     [&](formalism::FunctionExpressionView<LiftedTag> bound) { return evaluate<SymbolicNodePosition>(formalism::ground(bound, grounder), committing); },
                     committing.symbolic());
                 applicable =
-                    TemporalBound::admits(min_duration, max_duration) && can_end(impl, temporal_part, ApplicabilityContext { committing, grounder, *tools.fdr });
+                    formalism::Bound::admits(min_duration, max_duration) && can_end(impl, temporal_part, ApplicabilityContext { committing, grounder, *tools.fdr });
                 if (scoped)
-                    scope.set_duration(variable, fixed_by(min_duration, max_duration));
+                    scope.set_duration(variable, formalism::Bound::point(min_duration, max_duration));
                 temporal = TemporalStepper::Kind { TransitionKind::START, 0, *label.binding, min_duration, max_duration, 0 };
                 add_lifted_reads(temporal_part.over_all(), grounder, *tools.fdr, happening.over_all, happening.numeric_over_all);
                 // Its timed effects whose start part holds now are enabled, for each binding of their variables (whether one
@@ -1377,15 +1377,15 @@ void lifted_end_transition(Impl& impl, const NodeBuilderView<LiftedTag>& node, s
             [&](formalism::FunctionExpressionView<LiftedTag> bound)
             { return evaluate<SymbolicNodePosition>(formalism::ground(bound, committing_context.grounder()), committing); },
             committing.symbolic());
-        const auto min_duration = TemporalBound::tighter_lower(open_action.min_duration, end_min);
-        const auto max_duration = TemporalBound::tighter_upper(open_action.max_duration, end_max);
-        if (!TemporalBound::admits(end_min, end_max) || !TemporalBound::admits(min_duration, max_duration))
+        const auto min_duration = formalism::Bound::tighter_lower(open_action.min_duration, end_min);
+        const auto max_duration = formalism::Bound::tighter_upper(open_action.max_duration, end_max);
+        if (!formalism::Bound::admits(end_min, end_max) || !formalism::Bound::admits(min_duration, max_duration))
         {
             start_successor(out, node.context(), label);
             return;
         }
         if (scoped)
-            scope.set_duration(open_action.duration, fixed_by(min_duration, max_duration));
+            scope.set_duration(open_action.duration, formalism::Bound::point(min_duration, max_duration));
         if (!is_applicable(temporal_part.end_condition(), committing_context))
         {
             start_successor(out, node.context(), label);
