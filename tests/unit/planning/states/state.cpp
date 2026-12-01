@@ -162,7 +162,7 @@ static_assert(
                  && Packable<tyr::planning::NodeBuilderView<Kinds>> && Packable<tyr::planning::OwnedNodeBuilderView<Kinds>>
                  && Packable<tyr::planning::OwnedLabeledNodeBuilderView<Kinds>> && !Packable<tyr::planning::OwnedNodeRecordView<Kinds>>
                  && !Packable<tyr::planning::OwnedLabeledNodeRecordView<Kinds>> && std::is_trivially_copyable_v<urd::data<tyr::planning::Node<Kinds>>>
-                 && std::is_trivially_copyable_v<urd::data<tyr::planning::LabeledNode<Kinds>>> && !std::copy_constructible<tyr::planning::NodeBuilder<Kinds>>
+                 && std::is_trivially_copyable_v<urd::data<tyr::planning::LabeledNode<Kinds>>> && std::copy_constructible<tyr::planning::NodeBuilder<Kinds>>
                  && std::move_constructible<tyr::planning::NodeBuilder<Kinds>> && std::equality_comparable<tyr::planning::NodeBuilderView<Kinds>>
                  && std::equality_comparable<tyr::planning::OwnedNodeRecordView<Kinds>>)
                 && ...);

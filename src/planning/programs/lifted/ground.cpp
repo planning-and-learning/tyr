@@ -166,7 +166,7 @@ auto create_ground_cond_effect_rule(formalism::ActionVariantView<LiftedTag> acti
     if (effect_predicate)
     {
         auto effect_parameters = formalism::checkout<formalism::Parameters>(context.builder());
-        effect_parameters->variables = urd::clone(rule->variables);
+        effect_parameters->variables = rule->variables;
         auto effect_atom = formalism::checkout<formalism::Atom<LiftedTag, formalism::DerivedTag>>(context.builder());
         effect_atom->parameters = context.destination().insert(*effect_parameters, context.builder()).first;
         effect_atom->predicate = *effect_predicate;

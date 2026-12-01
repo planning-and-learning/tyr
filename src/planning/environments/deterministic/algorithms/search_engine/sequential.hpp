@@ -220,8 +220,7 @@ template<TaskKind Kind, SearchPolicyConcept<Kind> SearchPolicy, ExecutionPolicyC
 class WorkerPolicy<SequentialSearch, Kind, SearchPolicy, ExecutionPolicy, WorkerData>
 {
 public:
-    WorkerPolicy(Task<Kind>& task,
-                 StateRepository<Kind>& state_repository,
+    WorkerPolicy(StateRepository<Kind>& state_repository,
                  AxiomEvaluator<Kind>& axiom_evaluator,
                  SuccessorGenerator<Kind>& successor_generator,
                  Heuristic<Kind>& heuristic,
@@ -235,7 +234,7 @@ public:
                  1,
                  options,
                  options.pruning_strategy ? options.pruning_strategy : PruningStrategy<Kind>::create(),
-                 options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(task),
+                 options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(state_repository.task()),
                  make_worker_event_handler(event_handler, urd::index<Worker>(0)))
     {
     }

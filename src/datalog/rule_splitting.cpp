@@ -364,7 +364,7 @@ private:
         for (const auto position : positions)
             condition->variables.push_back(m_context->destination().view(variables[position]));
         auto parameters = formalism::checkout<formalism::Parameters>(m_context->builder());
-        parameters->variables = urd::clone(condition->variables);
+        parameters->variables = condition->variables;
         const auto rule_parameters = m_context->destination().insert(*parameters, m_context->builder()).first.index();
         for (const auto literal : body.static_literals)
             condition->static_literals.push_back(m_context->destination().view(renumber(literal, local, rule_parameters)));

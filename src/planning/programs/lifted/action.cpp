@@ -116,13 +116,13 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
                 effect_condition->variables.push_back(variable);
             for (const auto variable : cond_eff.variables())
                 effect_condition->variables.push_back(variable);
-            effect_rule->variables = urd::clone(effect_condition->variables);
+            effect_rule->variables = effect_condition->variables;
             append_condition(formalism::condition_of(action), *effect_condition);
             append_condition(condition, *effect_condition);
             effect_rule->body = repository.insert(*effect_condition, builder).first;
 
             auto effect_parameters = formalism::checkout<formalism::Parameters>(builder);
-            effect_parameters->variables = urd::clone(effect_condition->variables);
+            effect_parameters->variables = effect_condition->variables;
             auto effect_atom = formalism::checkout<formalism::Atom<LiftedTag, formalism::DerivedTag>>(builder);
             effect_atom->parameters = repository.insert(*effect_parameters, builder).first;
             effect_atom->predicate = new_effect_predicate;

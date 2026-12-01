@@ -859,8 +859,8 @@ TEST(TyrPlanningSerialized, BrfsWrapperMatchesDirectBrfs)
     auto serialized_options = tyr::planning::serialized::Options<GroundTag> {};
     const auto event_handler = tyr::planning::serialized::DefaultEventHandler<GroundTag>::create();
     serialized_options.event_handler = event_handler;
-    serialized_options.subgoal_strategy = tyr::planning::SerializedGoalStrategy<GroundTag>::create(*serialized_context.task);
-    serialized_options.goal_strategy = tyr::planning::ConjunctiveGoalStrategy<GroundTag>::create(*serialized_context.task);
+    serialized_options.subgoal_strategy = tyr::planning::SerializedGoalStrategy<GroundTag>::create(serialized_context.task);
+    serialized_options.goal_strategy = tyr::planning::ConjunctiveGoalStrategy<GroundTag>::create(serialized_context.task);
 
     auto serialized_solver = tyr::planning::serialized::Solver<GroundTag, decltype(brfs_solver)> { std::move(brfs_solver), serialized_options };
     const auto serialized_result = serialized_solver.solve();

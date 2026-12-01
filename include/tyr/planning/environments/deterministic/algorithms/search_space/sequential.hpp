@@ -63,7 +63,7 @@ extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeRecordL
     auto plan = PlanBuilder<DeterministicTag, Kind>();
     const auto& front = node_trajectory.front();
     auto start = urd::data<Node<Kind>>(front.state, front.metric, front.total_cost, front.total_time);
-    urd::builder_of(plan.start_node, state_repository.builders()) = urd::clone(urd::record(urd::resolve(start, std::as_const(state_repository)).unpack()));
+    urd::builder_of(plan.start_node, state_repository.builders()) = urd::record(urd::resolve(start, std::as_const(state_repository)).unpack());
     plan.labeled_succ_nodes.reserve(node_trajectory.size() - 1);
 
     for (size_t i = 1; i < node_trajectory.size(); ++i)

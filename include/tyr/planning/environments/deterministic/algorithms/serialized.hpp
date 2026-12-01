@@ -70,7 +70,7 @@ template<TaskKind Kind>
 OwnedPlanBuilderView<DeterministicTag, Kind> make_plan(const StateRepository<Kind>& repository, const urd::data<Node<Kind>>& start, LabeledNodeList<Kind> steps)
 {
     auto plan = PlanBuilder<DeterministicTag, Kind>();
-    urd::builder_of(plan.start_node, repository.builders()) = urd::clone(urd::record(urd::resolve(start, repository).unpack()));
+    urd::builder_of(plan.start_node, repository.builders()) = urd::record(urd::resolve(start, repository).unpack());
     plan.labeled_succ_nodes.reserve(steps.size());
     for (auto& step : steps)
         urd::builder_of(plan.labeled_succ_nodes.emplace_back(), repository.builders()) = std::move(step);

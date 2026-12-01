@@ -284,7 +284,7 @@ private:
         m_start_node(tyr::planning::normalize_start_node(task, state_repository, axiom_evaluator, options.start_node)),
         m_start_node_repository(&state_repository),
         m_execution(options.random_seed),
-        m_workers(task, state_repository, axiom_evaluator, successor_generator, heuristic, options, m_event_handler)
+        m_workers(state_repository, axiom_evaluator, successor_generator, heuristic, options, m_event_handler)
     {
     }
 
@@ -316,7 +316,7 @@ private:
         if (root_worker.goal_strategy->is_dynamic_goal_satisfied(start_node_state, start_node_state))
         {
             auto plan = PlanBuilder<DeterministicTag, Kind>();
-            urd::builder_of(plan.start_node, m_start_node_repository->builders()) = urd::clone(urd::record(start_node().unpack()));
+            urd::builder_of(plan.start_node, m_start_node_repository->builders()) = urd::record(start_node().unpack());
             m_result.plan.emplace(std::move(plan), m_start_node_repository);
             m_result.goal_node = OwnedNodeRecordView<Kind>(urd::pack(m_result.plan->goal_node()), m_start_node_repository);
             finalize(SearchStatus::SOLVED);

@@ -1543,7 +1543,7 @@ void expect_plan_replays(const SearchContext<Kind>& context, const tyr::planning
         EXPECT_EQ(urd::built(urd::built(reached.node).state).index, tyr::tests::built_state(labeled_node.node()).pack().index());
         node = tyr::tests::packed<Kind>(labeled_node.node());
     }
-    auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(*repository.task());
+    auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(repository.task());
     EXPECT_TRUE(goal.is_dynamic_goal_satisfied(tyr::tests::built_state(plan.start_node()), tyr::tests::built_state(plan.goal_node())));
 }
 

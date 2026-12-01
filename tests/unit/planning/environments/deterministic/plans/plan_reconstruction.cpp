@@ -617,7 +617,7 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_EQ(plan->labeled_succ_nodes()[1].node().metric(), 21);
     EXPECT_EQ(plan->cost(), 21);
     {
-        auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(*task);
+        auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(task);
         EXPECT_TRUE(goal.is_dynamic_goal_satisfied(tyr::tests::built_state(plan->start_node()), tyr::tests::built_state(plan->goal_node())));
     }
 }
@@ -778,7 +778,7 @@ void expect_parallel_lazy_gbfs(const tyr::planning::TaskPtr<Kind>& task, Reposit
         expect_caller_state(successor.node());
     EXPECT_EQ(&result.goal_node.value().state().context(), repository.get());
 
-    auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(*task);
+    auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(task);
     EXPECT_TRUE(goal.is_dynamic_goal_satisfied(tyr::tests::built_state(result.plan.value().start_node()), result.goal_node.value().state().unpack()));
 
     options.num_search_workers = 0;
@@ -800,7 +800,7 @@ void expect_parallel_lazy_gbfs(const tyr::planning::TaskPtr<Kind>& task, Reposit
         tyr::planning::SearchStatus::SOLVED);
 
     options.pruning_strategy = nullptr;
-    options.goal_strategy = tyr::planning::ConjunctiveGoalStrategy<Kind>::create(*task);
+    options.goal_strategy = tyr::planning::ConjunctiveGoalStrategy<Kind>::create(task);
     EXPECT_EQ(
         tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options).status,
         tyr::planning::SearchStatus::SOLVED);

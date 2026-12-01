@@ -48,7 +48,7 @@ replay(Environment<DeterministicTag, Kind>& environment, const urd::data<Node<Ki
     auto& states = *environment.state_repository();
     auto& axioms = *environment.axiom_evaluator();
     auto plan = PlanBuilder<DeterministicTag, Kind>();
-    urd::builder_of(plan.start_node, states.builders()) = urd::clone(urd::record(urd::resolve(initial, std::as_const(states)).unpack()));
+    urd::builder_of(plan.start_node, states.builders()) = urd::record(urd::resolve(initial, std::as_const(states)).unpack());
     plan.labeled_succ_nodes.reserve(count);
     for (std::size_t step = 0; step < count; ++step)
     {
@@ -67,7 +67,7 @@ replay(Environment<DeterministicTag, Kind>& environment, const urd::data<Node<Ki
     // The plan reaches the goal, as a search checks it (ConjunctiveGoalStrategy).
     const auto& start = urd::built(urd::built(plan.start_node).state);
     const auto& last = urd::built(urd::built(plan.labeled_succ_nodes.empty() ? plan.start_node : urd::built(plan.labeled_succ_nodes.back()).node).state);
-    auto goal = ConjunctiveGoalStrategy<Kind>(*states.task());
+    auto goal = ConjunctiveGoalStrategy<Kind>(states.task());
     if (!goal.is_dynamic_goal_satisfied(StateBuilderView<Kind>(&start, &states), StateBuilderView<Kind>(&last, &states)))
         throw std::invalid_argument("replay_plan: the plan does not reach the goal.");
     schedule_plan(environment, plan);

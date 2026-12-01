@@ -734,8 +734,7 @@ template<TaskKind Kind, SearchPolicyConcept<Kind> SearchPolicy, ExecutionPolicyC
 class WorkerPolicy<ParallelSearch, Kind, SearchPolicy, ExecutionPolicy, WorkerData>
 {
 public:
-    WorkerPolicy(Task<Kind>& task,
-                 StateRepository<Kind>& state_repository,
+    WorkerPolicy(StateRepository<Kind>& state_repository,
                  AxiomEvaluator<Kind>& axiom_evaluator,
                  SuccessorGenerator<Kind>& successor_generator,
                  Heuristic<Kind>& heuristic,
@@ -755,7 +754,7 @@ public:
         m_workers.reserve(num_workers);
 
         auto pruning_strategy = options.pruning_strategy ? options.pruning_strategy : PruningStrategy<Kind>::create();
-        auto goal_strategy = options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(task);
+        auto goal_strategy = options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(state_repository.task());
         const auto num_datalog_threads = axiom_evaluator.execution_context()->get_num_threads();
         auto root_state_repository = uses_owner_repositories ? m_owner_state_repositories.front() : borrowed(state_repository);
         m_workers.push_back(std::make_unique<WorkerData>(urd::index<Worker>(0),

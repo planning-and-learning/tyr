@@ -17,6 +17,7 @@
 #include "tyr/planning/successors/z3_solver.hpp"
 
 #include <memory>
+#include <utility>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/core/config.hpp>
 
@@ -53,18 +54,21 @@ template<TaskKind Kind, typename V = StateBuilderView<Kind>>
 class ConjunctiveGoalStrategy : public GoalStrategy<Kind, V>
 {
 public:
-    ConjunctiveGoalStrategy(const Task<Kind>& task) : m_goal(task.task().goal()) {}
+    /// The goal of `task`, checked with this worker's monitor program and solver.
+    explicit ConjunctiveGoalStrategy(TaskPtr<Kind> task) :
+        m_task(std::move(task)),
+        m_goal(m_task->task().goal()),
+        m_monitors(m_task->monitors().make_worker()),
+        m_scope(),
+        m_parts(),
+        m_solver(),
+        m_program()
+    {
+    }
 
-    ConjunctiveGoalStrategy(formalism::ConjunctiveConditionView<GroundTag> goal) : m_goal(goal) {}
+    static std::shared_ptr<ConjunctiveGoalStrategy<Kind, V>> create(TaskPtr<Kind> task) { return std::make_shared<ConjunctiveGoalStrategy<Kind, V>>(std::move(task)); }
 
-    void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) { m_goal = goal; }
-
-    static std::shared_ptr<ConjunctiveGoalStrategy<Kind, V>> create(const Task<Kind>& task) { return std::make_shared<ConjunctiveGoalStrategy<Kind, V>>(task); }
-
-    static std::shared_ptr<ConjunctiveGoalStrategy<Kind, V>> create(formalism::ConjunctiveConditionView<GroundTag> goal)
-    { return std::make_shared<ConjunctiveGoalStrategy<Kind, V>>(goal); }
-
-    [[nodiscard]] GoalStrategyPtr<Kind, V> make_worker(urd::index<Worker>) const override { return create(m_goal); }
+    [[nodiscard]] GoalStrategyPtr<Kind, V> make_worker(urd::index<Worker>) const override { return create(m_task); }
 
     bool is_static_goal_satisfied(const Task<Kind>& task) override { return is_statically_applicable(m_goal, task.static_state()); }
 
@@ -72,13 +76,11 @@ public:
 
 private:
     /// Whether the goal holds in `state`; where the state has values that depend on durations not fixed yet, whether some
-    /// schedule meets the goal's constraints over them together with the state's (the solver, made on first need).
-    [[nodiscard]] bool satisfies(const V& seed_state, const V& state) const
+    /// schedule meets the goal's constraints over them together with the state's.
+    [[nodiscard]] bool satisfies(const V& seed_state, const V& state)
     {
         auto state_context = StateContext { *seed_state.context().task(), state };
         // Its hard formulas over the state trajectory hold where the plan ends here (PDDL 3).
-        if (!m_monitors)
-            m_monitors = state_context.task().monitors().make_worker();
         if (!monitors_accept(state_context, *m_monitors))
             return false;
         const auto& parts = urd::record(state_context.timeline());
@@ -87,41 +89,35 @@ private:
         m_scope.begin(parts);
         if (!is_dynamically_applicable(m_goal, state_context.with_symbolic(m_scope, Commit {})))
             return false;
-        m_parts = urd::clone(parts);
+        m_parts = parts;
         m_scope.write_into(m_parts);
         if (!m_parts.fold_constraints())
             return false;
         if (m_parts.constraints.empty())
             return true;
-        if (!m_solver)
-            m_solver = std::make_shared<Z3Solver>();
         m_program.assign(m_parts);
-        return m_solver->satisfiable(m_program);
+        return m_solver.satisfiable(m_program);
     }
 
+    TaskPtr<Kind> m_task;
     formalism::ConjunctiveConditionView<GroundTag> m_goal;
-    /// The task's monitor program for this worker, made when it first checks a goal.
-    mutable std::unique_ptr<MonitorProgram> m_monitors;
-    mutable SymbolicScope m_scope;
-    mutable TimelineBuilder m_parts;
-    mutable std::shared_ptr<Z3Solver> m_solver;
-    mutable ScheduleProgram m_program;
+    /// The task's monitor program for this worker.
+    std::unique_ptr<MonitorProgram> m_monitors;
+    SymbolicScope m_scope;
+    TimelineBuilder m_parts;
+    Z3Solver m_solver;
+    ScheduleProgram m_program;
 };
 
 template<TaskKind Kind, typename V = StateBuilderView<Kind>>
 class SerializedGoalStrategy : public GoalStrategy<Kind, V>
 {
 public:
-    SerializedGoalStrategy(const Task<Kind>& task) : m_goal(task.task().goal()) {}
+    explicit SerializedGoalStrategy(TaskPtr<Kind> task) : m_task(std::move(task)), m_goal(m_task->task().goal()) {}
 
-    SerializedGoalStrategy(formalism::ConjunctiveConditionView<GroundTag> goal) : m_goal(goal) {}
+    static std::shared_ptr<SerializedGoalStrategy<Kind, V>> create(TaskPtr<Kind> task) { return std::make_shared<SerializedGoalStrategy<Kind, V>>(std::move(task)); }
 
-    static std::shared_ptr<SerializedGoalStrategy<Kind, V>> create(const Task<Kind>& task) { return std::make_shared<SerializedGoalStrategy<Kind, V>>(task); }
-
-    static std::shared_ptr<SerializedGoalStrategy<Kind, V>> create(formalism::ConjunctiveConditionView<GroundTag> goal)
-    { return std::make_shared<SerializedGoalStrategy<Kind, V>>(goal); }
-
-    [[nodiscard]] GoalStrategyPtr<Kind, V> make_worker(urd::index<Worker>) const override { return create(m_goal); }
+    [[nodiscard]] GoalStrategyPtr<Kind, V> make_worker(urd::index<Worker>) const override { return create(m_task); }
 
     bool is_static_goal_satisfied(const Task<Kind>& task) override { return is_statically_applicable(m_goal, task.static_state()); }
 
@@ -153,6 +149,7 @@ private:
         return result;
     }
 
+    TaskPtr<Kind> m_task;
     formalism::ConjunctiveConditionView<GroundTag> m_goal;
 };
 

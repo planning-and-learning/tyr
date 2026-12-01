@@ -177,14 +177,14 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_NE(pruning.get(), pruning_worker.get());
     EXPECT_FALSE(pruning_worker->should_prune_state(tyr::tests::built_state(worker_initial)));
 
-    auto conjunctive_goal = tyr::planning::ConjunctiveGoalStrategy<Kind>::create(*task);
+    auto conjunctive_goal = tyr::planning::ConjunctiveGoalStrategy<Kind>::create(task);
     auto conjunctive_goal_worker = conjunctive_goal->make_worker(worker_index);
     ASSERT_NE(conjunctive_goal_worker, nullptr);
     EXPECT_NE(conjunctive_goal.get(), conjunctive_goal_worker.get());
     EXPECT_EQ(conjunctive_goal->is_dynamic_goal_satisfied(tyr::tests::built_state(source_initial), tyr::tests::built_state(source_initial)),
               conjunctive_goal_worker->is_dynamic_goal_satisfied(tyr::tests::built_state(worker_initial), tyr::tests::built_state(worker_initial)));
 
-    auto serialized_goal = tyr::planning::SerializedGoalStrategy<Kind>::create(*task);
+    auto serialized_goal = tyr::planning::SerializedGoalStrategy<Kind>::create(task);
     auto serialized_goal_worker = serialized_goal->make_worker(worker_index);
     ASSERT_NE(serialized_goal_worker, nullptr);
     EXPECT_NE(serialized_goal.get(), serialized_goal_worker.get());

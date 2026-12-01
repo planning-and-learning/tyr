@@ -38,7 +38,7 @@ SearchResult<Kind> find_solution(iw::Solver<Kind>& iw_solver, const Options<Kind
 {
     if (!iw_solver.brfs_solver.environment)
         throw std::invalid_argument("siw::find_solution(...): IW BRFS environment is required.");
-    const auto& task = *iw_solver.brfs_solver.environment->state_repository()->task();
+    const auto task = iw_solver.brfs_solver.environment->state_repository()->task();
 
     auto serialized_options = serialized::Options<Kind, iw::Statistics<Kind>> {};
     serialized_options.start_node = options.start_node;

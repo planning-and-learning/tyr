@@ -61,9 +61,7 @@ void bind_conjunctive_goal_strategy(nb::module_& m, const std::string& name)
     using T = ConjunctiveGoalStrategy<Kind>;
 
     nb::class_<T, GoalStrategy<Kind>>(m, name.c_str())  //
-        .def(nb::init<const Task<Kind>&>(), "task"_a)
-        .def(nb::init<formalism::ConjunctiveConditionView<GroundTag>>(), "goal"_a)
-        .def("set_goal", &T::set_goal, "goal"_a);
+        .def(nb::init<TaskPtr<Kind>>(), "task"_a);
 }
 
 template<TaskKind Kind>
