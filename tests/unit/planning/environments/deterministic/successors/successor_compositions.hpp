@@ -5,6 +5,7 @@
 #define TYR_TESTS_UNIT_PLANNING_ENVIRONMENTS_DETERMINISTIC_SUCCESSORS_SUCCESSOR_COMPOSITIONS_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/detail/built_insert_instantiations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/declarations.hpp"

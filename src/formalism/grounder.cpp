@@ -3,10 +3,77 @@
 
 #include "tyr/formalism/grounder.hpp"
 
+#include "tyr/formalism/detail/grounder_impl.hpp"
+#include "tyr/formalism/repository.hpp"
+
+#include <concepts>
+#include <type_traits>
+#include <variant>
+#include <vector>
+
+namespace tyr::formalism
+{
+void ground(TermListView terms, const GroundingContext<Builder, Repository>& context, std::vector<ygg::Value>& values)
+{
+    values.clear();
+    for (const auto term : terms)
+        visit(
+            [&]<typename Alternative>(Alternative arg)
+            {
+                if constexpr (std::same_as<Alternative, ParameterPosition>)
+                    values.push_back(context.binding()[arg.value].value);
+                else if constexpr (std::same_as<Alternative, ObjectView>)
+                    values.push_back(arg.index().value);
+                else
+                    static_assert(false, "Missing case");
+            },
+            term);
+}
+
+FunctionExpressionView<GroundTag> ground(FunctionExpressionView<LiftedTag> element, GroundingContext<Builder, Repository>& context)
+{
+    return std::visit(
+        [&]<typename Alternative>(const Alternative& arg) -> FunctionExpressionView<GroundTag>
+        {
+            if constexpr (std::is_same_v<Alternative, ygg::float_t> || std::is_same_v<Alternative, Duration>)
+                return arg;
+            else
+                return ground(arg, context).first;
+        },
+        element);
+}
+
+std::pair<UnaryOperatorView<GroundTag, ArithmeticOperatorKind>, bool> ground(UnaryOperatorView<LiftedTag, ArithmeticOperatorKind> element,
+                                                                                    GroundingContext<Builder, Repository>& context)
+{
+    auto unary = checkout<UnaryOperator<GroundTag, ArithmeticOperatorKind>>(context.builder());
+
+    unary->operation = element.operation();
+    unary->operand = ground(element.operand(), context);
+
+    return context.destination().insert(*unary, context.builder());
+}
+
+std::pair<MultiOperatorView<GroundTag, ArithmeticOperatorKind>, bool> ground(MultiOperatorView<LiftedTag, ArithmeticOperatorKind> element,
+                                                                                    GroundingContext<Builder, Repository>& context)
+{
+    auto multi = checkout<MultiOperator<GroundTag, ArithmeticOperatorKind>>(context.builder());
+
+    multi->operation = element.operation();
+    for (const auto arg : element.operands())
+        multi->operands.push_back(ground(arg, context));
+
+    return context.destination().insert(*multi, context.builder());
+}
+}
+
 #ifndef TYR_HEADER_INSTANTIATION
 
 namespace tyr::formalism
 {
+template std::pair<PredicateRowKey<StaticTag>, bool> ground_row(AtomView<LiftedTag, StaticTag> element, GroundingContext<Builder, Repository>& context);
+template std::pair<PredicateRowKey<FluentTag>, bool> ground_row(AtomView<LiftedTag, FluentTag> element, GroundingContext<Builder, Repository>& context);
+template std::pair<PredicateRowKey<DerivedTag>, bool> ground_row(AtomView<LiftedTag, DerivedTag> element, GroundingContext<Builder, Repository>& context);
 template std::pair<PredicateRowView<StaticTag>, bool> ground_binding(AtomView<LiftedTag, StaticTag> element, GroundingContext<Builder, Repository>& context);
 template std::pair<PredicateRowView<FluentTag>, bool> ground_binding(AtomView<LiftedTag, FluentTag> element, GroundingContext<Builder, Repository>& context);
 template std::pair<PredicateRowView<DerivedTag>, bool> ground_binding(AtomView<LiftedTag, DerivedTag> element, GroundingContext<Builder, Repository>& context);

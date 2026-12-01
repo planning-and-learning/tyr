@@ -22,14 +22,14 @@ namespace tyr::formalism
 
 namespace
 {
-/// The records of the actions of every environment of T: their outcomes, choices (oneofs, probabilistic effects),
-/// actions and durative actions, each bound under its name (Action<T, E>: ActionLiftedDeterministic, ...).
+/// The records of nature's choices of every environment of T: its outcomes and choices (oneofs, probabilistic effects),
+/// each bound under its name (Outcome<T, E>: OutcomeLiftedNondeterministic, ...).
 template<TaskKind T>
 void bind_choice_effect_kind(nb::module_& m, RepositoryBinding& repository)
 {
     boost::mp11::mp_for_each<boost::mp11::mp_transform<
         boost::mp11::mp_identity,
-        boost::mp11::mp_append<OutcomeTypes<T>, ChoiceTypes<T>, ActionTypes<T>, DurativeActionTypes<T>>>>(
+        boost::mp11::mp_append<OutcomeTypes<T>, ChoiceTypes<T>>>>(
         [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
         {
             urd::python::bind_record<K, Repository>(m);
@@ -46,14 +46,9 @@ void bind_choice_effect(nb::module_& m, RepositoryBinding& repository)
     urd::python::bind_record<TimedLiteral, Repository>(m);
     python::bind_insert<TimedLiteral>(repository);
 
-    // PDDL 3's preferences (what is-violated reads) and formulas over the state trajectory, PPDDL's initial outcomes.
-    boost::mp11::mp_for_each<
-        boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_append<boost::mp11::mp_list<Preference, InitialOutcome>, ConstraintTypes>>>(
-        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
-        {
-            urd::python::bind_record<K, Repository>(m);
-            python::bind_insert<K>(repository);
-        });
+    // PPDDL's initial outcomes.
+    urd::python::bind_record<InitialOutcome, Repository>(m);
+    python::bind_insert<InitialOutcome>(repository);
 }
 
 }  // namespace tyr::formalism

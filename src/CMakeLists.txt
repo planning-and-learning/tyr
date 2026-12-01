@@ -35,6 +35,7 @@ add_library(
     formalism/repository_symbols_3.cpp
     formalism/variable_dependency_graph.cpp
     formalism/datalog/formatter.cpp
+    formalism/datalog/grounder.cpp
 
     formalism/planning/invariants/constraints.cpp
     formalism/planning/invariants/matching.cpp
@@ -46,6 +47,7 @@ add_library(
     formalism/planning/invariants/refinement.cpp
     formalism/planning/invariants/synthesis.cpp
     formalism/planning/formatter.cpp
+    formalism/planning/grounder.cpp
     formalism/planning/fdr_context.cpp
     formalism/planning/loki_to_tyr.cpp
     formalism/planning/parser.cpp

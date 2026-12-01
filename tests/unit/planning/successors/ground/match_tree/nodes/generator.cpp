@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
+#include "tyr/formalism/detail/built_insert_instantiations.hpp"
 #include "tyr/planning/successors/ground/match_tree/declarations.hpp"
 #include "tyr/planning/successors/ground/match_tree/nodes/generator_data.hpp"
 #include "tyr/planning/successors/ground/match_tree/nodes/node_view.hpp"
