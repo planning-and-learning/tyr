@@ -88,6 +88,7 @@ add_library(
     planning/states/state_delta.cpp
     planning/states/state_repository.cpp
     planning/states/state_symbol_repository.cpp
+    planning/states/timeline_builder.cpp
     planning/states/symbolic_expression.cpp
 
     planning/axioms/ground/axiom_evaluator.cpp
@@ -120,7 +121,6 @@ add_library(
     planning/successors/applicability.cpp
     planning/successors/applicability_lifted.cpp
     planning/successors/action_executor.cpp
-    planning/successors/duration_constraints.cpp
     planning/successors/schedule_recorder_builder.cpp
     planning/successors/symbolic_cases_builder.cpp
     planning/successors/symbolic_scope_builder.cpp

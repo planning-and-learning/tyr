@@ -5,10 +5,12 @@
 
 #include "tyr/formalism/enums.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
+#include "tyr/planning/successors/z3_solver.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <variant>
 #include <vector>
 
@@ -64,5 +66,43 @@ bool ScheduleProgram::linear(SymbolicNodePosition objective) const
            && std::ranges::all_of(constraints,
                                   [&](const SymbolicConstraint& constraint) { return linear_nodes[constraint.left.value] && linear_nodes[constraint.right.value]; });
 }
+
+std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder& parts, Z3Solver& solver, ScheduleProgram& program)
+{
+    auto durations = std::vector<ygg::float_t>(parts.durations.size(), 0);
+    if (parts.constraints.empty())
+    {
+        // Every constraint folded into a duration's bounds: a value within each is a schedule of the comparisons.
+        for (std::size_t k = 0; k < parts.durations.size(); ++k)
+        {
+            const auto& duration = parts.durations[k];
+            if (duration.end == open_end)
+            {
+                const auto* open = parts.open_of(DurationPosition(static_cast<DurationPosition::value_type>(k)));
+                durations[k] = open == nullptr ? 0 : formalism::Bound::within(open->min_duration, open->max_duration);
+            }
+            else
+            {
+                const auto lower = parts.network.distance(duration.end, duration.start);
+                durations[k] = formalism::Bound::within(formalism::Bound { -lower.value, lower.strict }, parts.network.distance(duration.start, duration.end));
+            }
+        }
+    }
+    else
+    {
+        program.assign(parts);
+        auto model = solver.schedule(program);
+        if (!model.has_value())
+            return std::nullopt;
+        durations = std::move(model->durations);
+    }
+    auto values = std::vector<ygg::float_t>();
+    // At the schedule every duration has its value.
+    const auto at_schedule = [&](DurationPosition position) { return durations[position.value]; };
+    for (const auto& value : parts.values)
+        values.push_back(fold(parts.nodes, value.node, NumberAlgebra { at_schedule }));
+    return values;
+}
+
 
 }

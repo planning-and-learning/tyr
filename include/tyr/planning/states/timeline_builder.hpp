@@ -11,10 +11,12 @@
 #include "tyr/planning/states/timeline_parts.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <urd/elements/builder.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
+#include <yggdrasil/core/config.hpp>
 
 namespace urd
 {
@@ -72,6 +74,32 @@ struct builder<::tyr::planning::Timeline, C>
         enabled_objects.clear();
     }
 
+    /// The open action whose duration is `variable` (one still running); none where none is.
+    [[nodiscard]] const ::tyr::planning::OpenAction* open_of(::tyr::planning::DurationPosition variable) const;
+
+    /// A duration's value where its bounds fix it: its open action's (equal, not strict), or, once its action ended, the
+    /// network's between its start and end.
+    [[nodiscard]] std::optional<ygg::float_t> fixed_duration(::tyr::planning::DurationPosition variable) const;
+
+    /// Folds its constraints that read at most one duration linearly into its bounds (a running duration's open
+    /// action's, an ended one's network between its start and end: exact) and drops those decided; false if that makes it
+    /// inconsistent. What remains (nonlinear, or over several durations) is the solver's.
+    [[nodiscard]] bool fold_constraints();
+
+    /// Makes its expressions read the durations its bounds fix as their numbers (substitute): a node is then a number
+    /// exactly where every duration it reads is fixed.
+    void fold_fixed_durations();
+
+    /// Moves total-cost's pending part into `total_cost` (the accumulator of the successor whose timeline it is) where it
+    /// is a number.
+    void settle_pending_total_cost(ygg::float_t& total_cost);
+
+private:
+    /// Bounds the duration `variable` by `comparator value` (formalism::bounds_of; not !=): its open action's bounds
+    /// while it runs, the network between its start and end once it ended. False if inconsistent.
+    [[nodiscard]] bool bound_duration(::tyr::planning::DurationPosition variable, ::tyr::formalism::BooleanOperatorKind comparator, ygg::float_t value);
+
+public:
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"open", &builder::open>,

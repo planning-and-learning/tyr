@@ -10,7 +10,6 @@
 #include "tyr/formalism/numeric_effect_operator_utils.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
-#include "symbolic_nodes.hpp"
 #include "tyr/planning/successors/schedule_program.hpp"
 #include "tyr/planning/successors/z3_solver.hpp"
 

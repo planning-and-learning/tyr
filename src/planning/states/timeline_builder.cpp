@@ -1,30 +1,26 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include "tyr/planning/successors/duration_constraints.hpp"
+#include "tyr/planning/states/timeline_builder.hpp"
 
 #include "tyr/formalism/arithmetic_operator_utils.hpp"
 #include "tyr/formalism/boolean_operator_utils.hpp"
+#include "tyr/formalism/bound.hpp"
 #include "tyr/formalism/enums.hpp"
-#include "tyr/formalism/numeric_effect_operator_utils.hpp"
+#include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
-#include "tyr/planning/states/timeline_builder.hpp"
-#include "symbolic_nodes.hpp"
-#include "tyr/planning/successors/schedule_program.hpp"
-#include "tyr/planning/successors/z3_solver.hpp"
 
 #include <algorithm>
 #include <cstddef>
-#include <cstdint>
 #include <optional>
-#include <span>
 #include <stdexcept>
-#include <vector>
 #include <yggdrasil/core/config.hpp>
+
+namespace planning = tyr::planning;
+namespace formalism = tyr::formalism;
 
 namespace tyr::planning
 {
-
 namespace
 {
 /// An expression a·d + b in at most one duration d not fixed yet (none read: `variable` none, a 0), or not one (`linear`
@@ -76,57 +72,80 @@ private:
 };
 
 /// The linear form of an expression in the durations not fixed yet (a fixed one is its number).
+template<typename C>
 struct LinearAlgebra
 {
     using Value = Linear;
 
-    const TimelineBuilder* parts;
+    const urd::builder<Timeline, C>* parts;
 
     Value number(ygg::float_t value) const { return Linear::constant(value); }
 
     Value duration(DurationPosition position) const
     {
-        const auto value = fixed_duration(*parts, position);
+        const auto value = parts->fixed_duration(position);
         if (value.has_value())
             return Linear::constant(*value);
         return Linear::of(position);
     }
 };
 
-/// The linear form of the node `node` of `parts` (LinearAlgebra).
-Linear linear_of(const TimelineBuilder& parts, SymbolicNodePosition node) { return fold(parts.nodes, node, LinearAlgebra { &parts }); }
+}
+}
 
-/// Bounds the duration `variable` by `comparator value` (formalism::bounds_of; not !=): its open action's bounds while it runs,
-/// the network between its start and end once it ended. False if inconsistent.
-bool bound_duration(TimelineBuilder& parts, DurationPosition variable, formalism::BooleanOperatorKind comparator, ygg::float_t value)
+template<typename C>
+const planning::OpenAction* urd::builder<planning::Timeline, C>::open_of(planning::DurationPosition variable) const
+{
+    const auto open = std::ranges::find(this->open, variable, &planning::OpenAction::duration);
+    return open == this->open.end() ? nullptr : &*open;
+}
+
+template<typename C>
+std::optional<ygg::float_t> urd::builder<planning::Timeline, C>::fixed_duration(planning::DurationPosition variable) const
+{
+    if (variable.value >= durations.size())
+        return std::nullopt;
+    const auto& duration = durations[variable.value];
+    if (duration.end == planning::open_end)
+    {
+        const auto* open = open_of(variable);
+        return open == nullptr ? std::nullopt : formalism::Bound::point(open->min_duration, open->max_duration);
+    }
+    const auto lower = network.distance(duration.end, duration.start);
+    return formalism::Bound::point(formalism::Bound { -lower.value, lower.strict }, network.distance(duration.start, duration.end));
+}
+
+template<typename C>
+bool urd::builder<planning::Timeline, C>::bound_duration(planning::DurationPosition variable, formalism::BooleanOperatorKind comparator, ygg::float_t value)
 {
     const auto [lower, upper, strict] = formalism::bounds_of(comparator);
-    const auto& duration = parts.durations[variable.value];
-    if (duration.end == open_end)
+    const auto& duration = durations[variable.value];
+    if (duration.end == planning::open_end)
     {
-        const auto open = std::ranges::find_if(parts.open, [&](const OpenAction& action) { return action.duration == variable; });
-        if (open == parts.open.end())
-            throw std::logic_error("fold_symbolic_constraints: a running duration without its open action.");
+        auto* open = const_cast<planning::OpenAction*>(open_of(variable));
+        if (open == nullptr)
+            throw std::logic_error("Timeline::fold_constraints: a running duration without its open action.");
         if (upper)
             open->max_duration = formalism::Bound::tighter_upper(open->max_duration, formalism::Bound { value, strict });
         if (lower)
             open->min_duration = formalism::Bound::tighter_lower(open->min_duration, formalism::Bound { value, strict });
         return formalism::Bound::admits(open->min_duration, open->max_duration);
     }
-    if (upper && !parts.network.constrain(duration.start, duration.end, formalism::Bound { value, strict }))
+    if (upper && !network.constrain(duration.start, duration.end, formalism::Bound { value, strict }))
         return false;
-    return !lower || parts.network.constrain(duration.end, duration.start, formalism::Bound { -value, strict });
-}
+    return !lower || network.constrain(duration.end, duration.start, formalism::Bound { -value, strict });
 }
 
-bool fold_symbolic_constraints(TimelineBuilder& parts)
+template<typename C>
+bool urd::builder<planning::Timeline, C>::fold_constraints()
 {
+    const auto linear_of = [&](planning::SymbolicNodePosition node) { return planning::fold(nodes, node, planning::LinearAlgebra<C> { this }); };
     auto kept = std::size_t { 0 };
-    for (std::size_t i = 0; i < parts.constraints.size(); ++i)
+    for (std::size_t i = 0; i < constraints.size(); ++i)
     {
-        const auto constraint = parts.constraints[i];
+        const auto constraint = constraints[i];
         // left - right comparator 0: a * d + b comparator 0.
-        const auto difference = linear_of(parts, constraint.left) - linear_of(parts, constraint.right);
+        const auto difference = linear_of(constraint.left) - linear_of(constraint.right);
         const auto a = difference.a;
         const auto b = difference.b;
         auto keep = true;
@@ -141,64 +160,32 @@ bool fold_symbolic_constraints(TimelineBuilder& parts)
             else if (constraint.comparator != formalism::BooleanOperatorKind::Ne)
             {
                 const auto comparator = a < 0 ? formalism::flipped(constraint.comparator) : constraint.comparator;
-                if (!bound_duration(parts, *difference.variable, comparator, -b / a))
+                if (!bound_duration(*difference.variable, comparator, -b / a))
                     return false;
                 keep = false;
             }
         }
         if (keep)
-            parts.constraints[kept++] = constraint;
+            constraints[kept++] = constraint;
     }
-    parts.constraints.resize(kept);
+    constraints.resize(kept);
     return true;
 }
 
-void settle_pending_total_cost(TimelineBuilder& parts, ygg::float_t& total_cost)
+template<typename C>
+void urd::builder<planning::Timeline, C>::fold_fixed_durations()
+{ planning::substitute(nodes, [&](planning::DurationPosition variable) { return fixed_duration(variable); }); }
+
+template<typename C>
+void urd::builder<planning::Timeline, C>::settle_pending_total_cost(ygg::float_t& total_cost)
 {
-    if (!parts.pending_total_cost.has_value())
+    if (!pending_total_cost.has_value())
         return;
-    if (const auto fixed = number_of(parts.nodes, *parts.pending_total_cost); fixed.has_value())
+    if (const auto fixed = planning::number_of(nodes, *pending_total_cost); fixed.has_value())
     {
         total_cost += *fixed;
-        parts.pending_total_cost.reset();
+        pending_total_cost.reset();
     }
 }
 
-std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder& parts, Z3Solver& solver, ScheduleProgram& program)
-{
-    auto durations = std::vector<ygg::float_t>(parts.durations.size(), 0);
-    if (parts.constraints.empty())
-    {
-        // Every constraint folded into a duration's bounds: a value within each is a schedule of the comparisons.
-        for (std::size_t k = 0; k < parts.durations.size(); ++k)
-        {
-            const auto& duration = parts.durations[k];
-            if (duration.end == open_end)
-            {
-                const auto open = std::ranges::find(parts.open, DurationPosition(static_cast<DurationPosition::value_type>(k)), &OpenAction::duration);
-                durations[k] = open == parts.open.end() ? 0 : formalism::Bound::within(open->min_duration, open->max_duration);
-            }
-            else
-            {
-                const auto lower = parts.network.distance(duration.end, duration.start);
-                durations[k] = formalism::Bound::within(formalism::Bound { -lower.value, lower.strict }, parts.network.distance(duration.start, duration.end));
-            }
-        }
-    }
-    else
-    {
-        program.assign(parts);
-        auto model = solver.schedule(program);
-        if (!model.has_value())
-            return std::nullopt;
-        durations = std::move(model->durations);
-    }
-    auto values = std::vector<ygg::float_t>();
-    // At the schedule every duration has its value.
-    const auto at_schedule = [&](DurationPosition position) { return durations[position.value]; };
-    for (const auto& value : parts.values)
-        values.push_back(fold(parts.nodes, value.node, NumberAlgebra { at_schedule }));
-    return values;
-}
-
-}
+template struct urd::builder<planning::Timeline, planning::StateSymbolRepository>;

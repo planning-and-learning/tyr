@@ -13,7 +13,6 @@
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/monitor_program.hpp"
 #include "tyr/planning/successors/symbolic_scope_builder.hpp"
-#include "tyr/planning/successors/duration_constraints.hpp"
 #include "tyr/planning/successors/schedule_program.hpp"
 #include "tyr/planning/successors/z3_solver.hpp"
 
@@ -90,7 +89,7 @@ private:
             return false;
         m_parts = urd::clone(parts);
         m_scope.write_into(m_parts);
-        if (!fold_symbolic_constraints(m_parts))
+        if (!m_parts.fold_constraints())
             return false;
         if (m_parts.constraints.empty())
             return true;

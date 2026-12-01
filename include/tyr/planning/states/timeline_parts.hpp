@@ -208,6 +208,20 @@ typename Algebra::Value fold(const Nodes& nodes, SymbolicNodePosition node, cons
         static_cast<const SymbolicNode&>(nodes[node.value]));
 }
 
+/// An expression's number at a schedule, where every duration has its value (`duration_value(position)`). Folded over a
+/// pool: fold(nodes, node, NumberAlgebra { lookup }).
+template<typename Duration>
+struct NumberAlgebra
+{
+    using Value = ygg::float_t;
+
+    Duration duration_value;
+
+    Value number(ygg::float_t value) const { return value; }
+
+    Value duration(DurationPosition position) const { return duration_value(position); }
+};
+
 /// The number the node `node` of `nodes` is; none where it reads a duration not fixed yet (a pool keeps its numbers
 /// folded: substitute).
 template<typename Nodes>

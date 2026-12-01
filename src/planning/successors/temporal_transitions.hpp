@@ -5,7 +5,6 @@
 #define TYR_SRC_PLANNING_TEMPORAL_TRANSITIONS_HPP_
 
 #include "outcome_distributions.hpp"
-#include "symbolic_nodes.hpp"
 #include "tyr/planning/successors/successor_buffers.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/expression_fold.hpp"
@@ -29,7 +28,6 @@
 #include "tyr/planning/successors/monitor_program.hpp"
 #include "tyr/planning/successors/symbolic_cases_builder.hpp"
 #include "tyr/planning/successors/symbolic_scope_builder.hpp"
-#include "tyr/planning/successors/duration_constraints.hpp"
 #include "tyr/planning/successors/schedule_recorder_builder.hpp"
 
 #include <algorithm>
@@ -199,10 +197,10 @@ public:
         record(parts, happening, kind, now);
         if (!monitor(parts))
             return false;  // over-all conditions, formulas over the state trajectory
-        if (!fold_symbolic_constraints(parts))
+        if (!parts.fold_constraints())
             return false;  // the duration constraints the network can hold
-        substitute(parts.nodes, [&](DurationPosition variable) { return fixed_duration(parts, variable); });  // fixed since: numbers
-        settle_pending_total_cost(parts, accumulators.total_cost);
+        parts.fold_fixed_durations();  // the durations fixed since: numbers
+        parts.settle_pending_total_cost(accumulators.total_cost);
         accumulators.total_time = std::max(accumulators.total_time, network.makespan());
         if (m_recorder != nullptr)
             m_recorder->record(parts);

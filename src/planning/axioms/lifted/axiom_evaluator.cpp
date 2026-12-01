@@ -38,7 +38,7 @@
 #include "tyr/planning/programs/axiom.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/successors/duration_constraints.hpp"
+#include "tyr/planning/successors/schedule_program.hpp"
 #include "tyr/planning/successors/schedule_program.hpp"
 #include "tyr/planning/successors/z3_solver.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"

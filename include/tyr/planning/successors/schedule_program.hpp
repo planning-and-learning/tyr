@@ -9,6 +9,7 @@
 #include "tyr/planning/states/timeline_parts.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 #include <yggdrasil/core/config.hpp>
 
@@ -65,6 +66,14 @@ struct ScheduleModel
     std::vector<ygg::float_t> durations;
     bool optimal = true;
 };
+
+class Z3Solver;
+
+/// Values of the symbolic values of `parts` (by position in parts.values) at one schedule meeting it: each duration
+/// within its bounds where its constraints folded into them, the solver's model where constraints are left (`program`
+/// the buffer it is made in). A state whose constraints decide every comparison over its values (an axiom's: Split)
+/// gives every comparison its side at it. None where no schedule meets it.
+[[nodiscard]] std::optional<std::vector<ygg::float_t>> symbolic_witness(const TimelineBuilder& parts, Z3Solver& solver, ScheduleProgram& program);
 
 }
 

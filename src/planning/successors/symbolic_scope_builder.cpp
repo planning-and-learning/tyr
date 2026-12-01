@@ -10,7 +10,6 @@
 #include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
-#include "symbolic_nodes.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -36,7 +35,7 @@ template<typename C>
 void urd::builder<planning::SymbolicScope, C>::set_duration(const urd::builder<planning::Timeline, C>& parent, planning::DurationPosition position, std::optional<ygg::float_t> value)
 {
     variable = position;
-    fixed = value.has_value() ? value : planning::fixed_duration(parent, position);
+    fixed = value.has_value() ? value : parent.fixed_duration(position);
     // A value the transition fixes (its bounds), which the parent's pool does not know yet.
     if (value.has_value())
         planning::substitute(nodes, [&](planning::DurationPosition each) { return each == position ? value : std::nullopt; });
