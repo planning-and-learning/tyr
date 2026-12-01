@@ -48,16 +48,6 @@ bool planning::SymbolicCases::equal(std::uint32_t first, std::uint32_t last, con
                               [](const planning::SymbolicNode& lhs, const planning::SymbolicNode& rhs) { return lhs == rhs; });
 }
 
-bool planning::SymbolicCases::decide(planning::Timepoint i, planning::Timepoint j, ygg::float_t bound, bool strict)
-{
-    for (const auto& decision : time_decisions)
-        if (decision.i == i && decision.j == j && decision.bound == bound && decision.strict == strict)
-            return decision.holds;
-    const auto holds = next_side();
-    time_decisions.push_back(planning::TimeDecision { i, j, bound, strict, holds });
-    return holds;
-}
-
 bool planning::SymbolicCases::decide(formalism::BooleanOperatorKind comparator, const planning::SymbolicNodeList& nodes, planning::SymbolicNodePosition left_side, planning::SymbolicNodePosition right_side)
 {
     copy_side(nodes, left_side, left);

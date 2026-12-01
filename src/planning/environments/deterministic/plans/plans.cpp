@@ -181,15 +181,8 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     const auto total = symbolic_total_cost(StateContext<Kind>(*states.task(), last, accumulators), *expressions);
     auto with_expressions = urd::clone(parts);
     expressions->write_into(with_expressions);
-    // A node of the expressions as a node of the recording: a number as its own, an expression imported.
-    const auto recorded = [&](SymbolicNodePosition node)
-    {
-        if (const auto value = expressions->number_of(node); value.has_value())
-            return recorder->constant(*value);
-        return recorder->import_expression(with_expressions, node);
-    };
-    const auto metric_node = recorded(metric);
-    const auto total_node = recorded(total);
+    const auto metric_node = recorder->import_expression(with_expressions, metric);
+    const auto total_node = recorder->import_expression(with_expressions, total);
     auto objective = std::optional<ScheduleRecorder::Objective> {};
     if (!expressions->number_of(metric).has_value())
         objective = ScheduleRecorder::Objective { metric_node, states.task()->task().direction() != formalism::OptimizationDirection::Maximize };

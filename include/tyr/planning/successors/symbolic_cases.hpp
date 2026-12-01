@@ -33,28 +33,15 @@ struct SymbolicDecision
     friend bool operator==(const SymbolicDecision&, const SymbolicDecision&) = default;
 };
 
-/// A decided condition on time (a monitor's: t_j - t_i <= bound, < where strict) and the side it took.
-struct TimeDecision
-{
-    Timepoint i;
-    Timepoint j;
-    ygg::float_t bound = 0;
-    bool strict = false;
-    bool holds = false;
-
-    friend bool operator==(const TimeDecision&, const TimeDecision&) = default;
-};
-
 /// The case a transition is applied in, being decided: the side each condition over a value that depends on a duration
-/// not fixed yet takes in order (`sides`; one not listed fails), how many it decided, the comparisons and conditions on
-/// time it decided (an equal one takes the same side), and its scratch copies of a comparison's sides. The transitions
+/// not fixed yet takes in order (`sides`; one not listed fails), how many it decided, the comparisons it decided (an
+/// equal one takes the same side), and its scratch copies of a comparison's sides. The transitions
 /// of one state share one, begun per case. Pooled: begin() empties it (urd::clear_fields), its buffers kept.
 struct SymbolicCases
 {
     // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): what it works on, read by its users.
     urd::Store<urd::sequence<std::uint8_t>> sides;
     std::uint32_t decided = 0;
-    urd::Store<urd::sequence<TimeDecision>> time_decisions;
     urd::Store<urd::sequence<SymbolicDecision>> decisions;
     SymbolicNodeList decision_nodes;
     SymbolicNodeList left;
@@ -71,11 +58,6 @@ struct SymbolicCases
                 const SymbolicNodeList& nodes,
                 ::tyr::planning::SymbolicNodePosition left_side,
                 ::tyr::planning::SymbolicNodePosition right_side);
-
-    /// The side of a condition on time (a monitor's: t_j - t_i <= bound): the side an equal one took in the transition,
-    /// or the case's next side. The outcomes of one transition share its sides: the schedule is one, whatever nature
-    /// picks.
-    bool decide(::tyr::planning::Timepoint i, ::tyr::planning::Timepoint j, ygg::float_t bound, bool strict);
 
 private:
     /// The case's next side (false where it lists none), counted as decided.
@@ -98,7 +80,6 @@ public:
     {
         return urd::Fields<urd::field<"sides", &SymbolicCases::sides>,
                            urd::field<"decided", &SymbolicCases::decided>,
-                           urd::field<"time_decisions", &SymbolicCases::time_decisions>,
                            urd::field<"decisions", &SymbolicCases::decisions>,
                            urd::field<"decision_nodes", &SymbolicCases::decision_nodes>,
                            urd::field<"left", &SymbolicCases::left>,

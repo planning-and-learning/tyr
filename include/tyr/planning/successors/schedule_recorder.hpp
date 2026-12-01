@@ -67,9 +67,6 @@ struct ScheduleRecorder
     /// frontier's timepoints as recorded last), as a node of the recording.
     ::tyr::planning::SymbolicNodePosition import_expression(const ::tyr::planning::TimelineBuilder& parts, ::tyr::planning::SymbolicNodePosition node);
 
-    /// A number, as a node of the recording.
-    ::tyr::planning::SymbolicNodePosition constant(ygg::float_t value);
-
     /// The value of a node of the recording at `schedule`.
     [[nodiscard]] ygg::float_t value_at(const Schedule& schedule, ::tyr::planning::SymbolicNodePosition node) const;
 

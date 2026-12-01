@@ -101,12 +101,6 @@ planning::SymbolicNodePosition planning::ScheduleRecorder::import_expression(con
     return import_into(parts, node, copied);
 }
 
-planning::SymbolicNodePosition planning::ScheduleRecorder::constant(ygg::float_t value)
-{
-    timeline.nodes.push_back(planning::SymbolicNumber { value });
-    return planning::SymbolicNodePosition(static_cast<planning::SymbolicNodePosition::value_type>(timeline.nodes.size() - 1));
-}
-
 ygg::float_t planning::ScheduleRecorder::value_at(const Schedule& schedule, planning::SymbolicNodePosition node) const
 {
     // At a schedule every duration has its value.
