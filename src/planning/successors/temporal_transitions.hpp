@@ -22,6 +22,7 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/states/renumbering.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
@@ -298,19 +299,9 @@ private:
                           });
         parts.frontier.sort(window);
 
-        auto renumbered = m_buffers.draw<Renumbering<Timepoint>>();
-        auto kept = m_buffers.draw<Renumbering<Timepoint>>();
-        renumbered->assign(network.size(), unassigned<Timepoint>);
-        const auto keep = [&](Timepoint t)
-        {
-            auto& renumber = (*renumbered)[t.value];
-            if (renumber == unassigned<Timepoint>)
-            {
-                renumber = Timepoint(static_cast<Timepoint::value_type>(kept->size()));
-                kept->push_back(t);
-            }
-            return renumber;
-        };
+        auto timepoints = m_buffers.draw<Renumbering<Timepoint>>();
+        timepoints->assign(network.size());
+        const auto keep = [&](Timepoint t) { return timepoints->keep(t); };
         compact_symbolic(parts);
         static_cast<void>(keep(Timepoint(0)));
         for (auto& open : parts.open)
@@ -325,9 +316,9 @@ private:
         for (auto& enabled : parts.enabled)
             enabled.start = keep(enabled.start);
         auto bounds = m_buffers.draw<TemporalNetworkBuilder::Bounds>();
-        parts.network.project(*kept, *bounds);
+        parts.network.project(std::span<const Timepoint>(timepoints->kept), *bounds);
         if (m_recorder != nullptr)
-            m_recorder->project(std::span<const Timepoint>(*kept));
+            m_recorder->project(std::span<const Timepoint>(timepoints->kept));
 
         sort_enabled(parts);
     }
@@ -337,24 +328,13 @@ private:
     /// values (by function term), the pending part of total-cost, then the constraints (each distinct one once).
     void compact_symbolic(TimelineBuilder& parts)
     {
-        auto duration_map = m_buffers.draw<Renumbering<DurationPosition>>();
-        auto durations = m_buffers.draw<urd::Store<urd::sequence<DurationVariable>>>();
-        duration_map->assign(parts.durations.size(), unassigned<DurationPosition>);
-        // The new position of a duration the state keeps.
-        const auto keep_duration = [&](DurationPosition duration)
-        {
-            auto& renumber = (*duration_map)[duration.value];
-            if (renumber == unassigned<DurationPosition>)
-            {
-                renumber = DurationPosition(static_cast<DurationPosition::value_type>(durations->size()));
-                durations->push_back(parts.durations[duration.value]);
-            }
-            return renumber;
-        };
+        auto kept_durations = m_buffers.draw<Renumbering<DurationPosition>>();
+        kept_durations->assign(parts.durations.size());
+        const auto keep_duration = [&](DurationPosition duration) { return kept_durations->keep(duration); };
         for (auto& open : parts.open)
             open.duration = keep_duration(open.duration);
 
-        auto node_map = m_buffers.draw<Renumbering<SymbolicNodePosition>>();
+        auto node_map = m_buffers.draw<urd::Store<urd::sequence<SymbolicNodePosition>>>();
         auto nodes = m_buffers.draw<SymbolicNodes>();
         node_map->assign(parts.nodes.size(), unassigned_node);
         // The new position of a node the state keeps, its operands first: an equal node kept already.
@@ -376,12 +356,12 @@ private:
         }
         parts.constraints.resize(kept);
         parts.nodes.swap(*nodes);
+        auto durations = m_buffers.draw<urd::Store<urd::sequence<DurationVariable>>>();
+        durations->clear();
+        for (const auto old : kept_durations->kept)
+            durations->push_back(parts.durations[old.value]);
         parts.durations.assign(durations->begin(), durations->end());
     }
-
-    /// A position not renumbered yet: its type's greatest.
-    template<typename P>
-    static constexpr P unassigned = P(std::numeric_limits<typename P::value_type>::max());
 
     /// Orders the enabled effects by (start, effect, objects), their objects laid out in that order.
     void sort_enabled(TimelineBuilder& parts)
@@ -407,13 +387,10 @@ private:
         parts.enabled_objects.assign(objects->begin(), objects->end());
     }
 
-    /// Positions of type P renumbered (a map from old to new) or kept.
-    template<typename P>
-    using Renumbering = urd::Store<urd::sequence<P>>;
-    /// Those, and the other lists a projection works on.
+    /// The lists a projection works on.
     using ProjectionBuffers = ygg::Buffers<Renumbering<Timepoint>,
                                            Renumbering<DurationPosition>,
-                                           Renumbering<SymbolicNodePosition>,
+                                           urd::Store<urd::sequence<SymbolicNodePosition>>,
                                            urd::Store<urd::sequence<urd::index<formalism::Object>>>,
                                            urd::Store<urd::sequence<DurationVariable>>,
                                            SymbolicNodes,
