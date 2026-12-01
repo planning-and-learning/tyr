@@ -444,6 +444,9 @@ def _check_python_goal_and_pruning_workers_lifted(task: planning.lifted.Task) ->
 
 def _check_missing_or_null_python_strategy_workers_ground(task: planning.ground.Task) -> None:
     class MissingWorkerGoalStrategy(planning.ground.GoalStrategy):
+        def make_worker(self, _worker_index: planning.WorkerIndex) -> None:
+            return None
+
         @override
         def is_static_goal_satisfied(self, task: planning.ground.Task) -> bool:
             return True
@@ -457,7 +460,8 @@ def _check_missing_or_null_python_strategy_workers_ground(task: planning.ground.
             return False
 
     class MissingWorkerPruningStrategy(planning.ground.PruningStrategy):
-        pass
+        def make_worker(self, _worker_index: planning.WorkerIndex) -> None:
+            return None
 
     state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
     cases = (
@@ -482,6 +486,9 @@ def _check_missing_or_null_python_strategy_workers_ground(task: planning.ground.
 
 def _check_missing_or_null_python_strategy_workers_lifted(task: planning.lifted.Task) -> None:
     class MissingWorkerGoalStrategy(planning.lifted.GoalStrategy):
+        def make_worker(self, _worker_index: planning.WorkerIndex) -> None:
+            return None
+
         @override
         def is_static_goal_satisfied(self, task: planning.lifted.Task) -> bool:
             return True
@@ -495,7 +502,8 @@ def _check_missing_or_null_python_strategy_workers_lifted(task: planning.lifted.
             return False
 
     class MissingWorkerPruningStrategy(planning.lifted.PruningStrategy):
-        pass
+        def make_worker(self, _worker_index: planning.WorkerIndex) -> None:
+            return None
 
     state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
     cases = (

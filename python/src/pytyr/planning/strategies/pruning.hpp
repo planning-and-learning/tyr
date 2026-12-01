@@ -26,7 +26,7 @@ public:
 
     NB_TRAMPOLINE(Base);
 
-    [[nodiscard]] PruningStrategyPtr<Kind> make_worker(urd::index<Worker> index) const override { NB_OVERRIDE(make_worker, index); }
+    [[nodiscard]] PruningStrategyPtr<Kind> make_worker(urd::index<Worker> index) const override { NB_OVERRIDE_PURE(make_worker, index); }
 
     bool should_prune_state(const StateBuilderView<Kind>& state) override { NB_OVERRIDE(should_prune_state, state); }
 

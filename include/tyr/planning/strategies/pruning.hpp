@@ -25,10 +25,11 @@ public:
 
     static PruningStrategyPtr<Kind, V> create();
 
-    /// Custom strategies opt into parallel search by returning an independently usable worker. Each returned worker is called serially, without OS-thread
+    /// A worker for parallel search: an independently usable one, or nullptr where the strategy runs sequentially only (a
+    /// parallel search then fails). Each returned worker is called serially, without OS-thread
     /// affinity. State views retain the repository wrappers that produced them; these wrappers may differ in hash-distributed mode and need not identify the
     /// logical owner in shared mode. A strategy must not re-enter the search or wait for work from the same logical worker.
-    [[nodiscard]] virtual PruningStrategyPtr<Kind, V> make_worker(urd::index<Worker>) const { return nullptr; }
+    [[nodiscard]] virtual PruningStrategyPtr<Kind, V> make_worker(urd::index<Worker>) const = 0;
 
     virtual bool should_prune_state(const V&) { return false; }
 

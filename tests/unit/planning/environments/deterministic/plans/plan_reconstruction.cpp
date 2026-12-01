@@ -119,12 +119,16 @@ private:
 template<TaskKind Kind>
 class UnsupportedParallelPruningStrategy final : public tyr::planning::PruningStrategy<Kind>
 {
+public:
+    [[nodiscard]] tyr::planning::PruningStrategyPtr<Kind> make_worker(urd::index<tyr::planning::Worker>) const override { return nullptr; }
 };
 
 template<TaskKind Kind>
 class UnsupportedParallelGoalStrategy final : public tyr::planning::GoalStrategy<Kind>
 {
 public:
+    [[nodiscard]] tyr::planning::GoalStrategyPtr<Kind> make_worker(urd::index<tyr::planning::Worker>) const override { return nullptr; }
+
     bool is_static_goal_satisfied(const tyr::planning::Task<Kind>&) override { return true; }
 
     bool is_dynamic_goal_satisfied(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateBuilderView<Kind>&) override { return false; }

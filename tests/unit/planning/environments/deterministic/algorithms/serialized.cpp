@@ -87,6 +87,8 @@ GroundSearchContext make_worker_context(const GroundSearchContext& source)
 class NeverSatisfiedGoalStrategy : public tyr::planning::GoalStrategy<GroundTag>
 {
 public:
+    [[nodiscard]] tyr::planning::GoalStrategyPtr<GroundTag> make_worker(urd::index<tyr::planning::Worker>) const override { return nullptr; }
+
     bool is_static_goal_satisfied(const tyr::planning::Task<GroundTag>& task) override
     {
         static_cast<void>(task);
@@ -134,6 +136,8 @@ public:
 class AlwaysPruningStrategy : public tyr::planning::PruningStrategy<GroundTag>
 {
 public:
+    [[nodiscard]] tyr::planning::PruningStrategyPtr<GroundTag> make_worker(urd::index<tyr::planning::Worker>) const override { return nullptr; }
+
     bool should_prune_state(const tyr::planning::StateBuilderView<GroundTag>&) override { return true; }
 
     bool should_prune_successor_state(const tyr::planning::StateBuilderView<GroundTag>&, const tyr::planning::StateBuilderView<GroundTag>&, bool) override
