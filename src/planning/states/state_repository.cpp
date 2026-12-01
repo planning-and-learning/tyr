@@ -67,6 +67,11 @@
 #include <yggdrasil/formalism/row_builder.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
 
+// The formalism builder an evaluator holds is constructed and destroyed here, where builder_impl.hpp (for the state
+// builders below) makes its definitions visible: declared extern, as repository_builder.cpp instantiates them (brokkr's
+// template rule T3).
+YGG_FORMALISM_BUILDER_MEMBERS(extern, tyr::formalism::Builder)
+
 namespace tyr::planning
 {
 namespace

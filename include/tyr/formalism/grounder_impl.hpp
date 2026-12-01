@@ -1,14 +1,14 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_FORMALISM_DETAIL_GROUNDER_IMPL_HPP_
-#define TYR_FORMALISM_DETAIL_GROUNDER_IMPL_HPP_
+#ifndef TYR_FORMALISM_GROUNDER_IMPL_HPP_
+#define TYR_FORMALISM_GROUNDER_IMPL_HPP_
 
 // The definitions of grounder.hpp's templates (brokkr's template rule T2): only src/formalism/grounder.cpp, which
 // instantiates them for every fact and operator kind, includes them (and grounder.hpp under TYR_HEADER_INSTANTIATION).
 
 #include "tyr/formalism/canonicalization.hpp"
-#include "tyr/formalism/detail/built_insert_instantiations.hpp"
+#include "tyr/formalism/built_insert_instantiations.hpp"
 #include "tyr/formalism/grounder.hpp"
 #include "tyr/formalism/repository.hpp"
 

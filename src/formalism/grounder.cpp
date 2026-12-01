@@ -3,7 +3,7 @@
 
 #include "tyr/formalism/grounder.hpp"
 
-#include "tyr/formalism/detail/grounder_impl.hpp"
+#include "tyr/formalism/grounder_impl.hpp"
 #include "tyr/formalism/repository.hpp"
 
 #include <concepts>

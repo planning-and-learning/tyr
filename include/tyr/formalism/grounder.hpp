@@ -99,7 +99,7 @@ std::optional<AtomView<GroundTag, T>> try_ground(AtomView<LiftedTag, T> element,
 }
 
 #ifdef TYR_HEADER_INSTANTIATION
-#include "tyr/formalism/detail/grounder_impl.hpp"
+#include "tyr/formalism/grounder_impl.hpp"
 #endif
 
 #endif

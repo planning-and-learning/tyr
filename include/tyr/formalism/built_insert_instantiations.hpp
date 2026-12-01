@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_FORMALISM_DETAIL_BUILT_INSERT_INSTANTIATIONS_HPP_
-#define TYR_FORMALISM_DETAIL_BUILT_INSERT_INSTANTIATIONS_HPP_
+#ifndef TYR_FORMALISM_BUILT_INSERT_INSTANTIATIONS_HPP_
+#define TYR_FORMALISM_BUILT_INSERT_INSTANTIATIONS_HPP_
 
 // Interning a builder of the formalism (Repository::insert(builder, Builder&)) instantiates the interning of every type
 // below it, so the library instantiates it once per builder type (src/formalism/repository_symbols_*.cpp); the sources

@@ -4,7 +4,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/detail/built_insert_instantiations.hpp"
+#include "tyr/formalism/built_insert_instantiations.hpp"
 #include "tyr/formalism/object_data.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/predicate_data.hpp"

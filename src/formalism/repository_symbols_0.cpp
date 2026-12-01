@@ -3,7 +3,7 @@
 
 // The repository's symbol keys 0..20 and its builder's types (their checkouts, scratch records and interning) 0..23 (src/formalism/repository.cpp).
 
-#include "tyr/formalism/detail/built_insert_instantiations.hpp"
+#include "tyr/formalism/built_insert_instantiations.hpp"
 #include "tyr/formalism/interning.hpp"
 #include "tyr/formalism/repository.hpp"
 
