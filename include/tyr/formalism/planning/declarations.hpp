@@ -108,6 +108,14 @@ using FDRFactListView = urd::resolved_range<urd::flat_vector<urd::data<FDRFact<T
 template<FactKind T>
 using FDRFactViewList = urd::Store<urd::sequence<FDRFactView<T>>>;
 
+template<TaskKind T>
+using DurationBoundsView = urd::borrowed_view<DurationBounds<T>, Repository>;
+
+template<TaskKind T>
+using TimedEffectView = urd::borrowed_view<TimedEffect<T>, Repository>;
+template<TaskKind T>
+using TimedEffectListView = urd::resolved_range<urd::flat_vector<urd::data<TimedEffect<T>>>, Repository>;
+
 template<FactKind T>
 using FDRVariableView = urd::index_view<FDRVariable<T>, Repository>;
 template<FactKind T>

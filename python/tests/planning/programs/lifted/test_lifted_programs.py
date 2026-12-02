@@ -41,7 +41,7 @@ def test_fact_sets_give_a_predicates_rows() -> None:
     workspace = datalog.lifted.UnannotatedProgramWorkspace(program)
     facts = workspace.fluent_fact_sets()
 
-    rows = list(facts.rows(0))
+    rows = list(facts.rows(facts.predicates()[0]))
     assert all(isinstance(row, formalism.RowPredicateFluent) for row in rows)
 
     # The rows keep what they are read through alive.

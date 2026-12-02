@@ -14,8 +14,7 @@
 #include "tyr/planning/heuristics/goal_count.hpp"
 #include "tyr/planning/strategies/goal.hpp"
 #include "tyr/planning/strategies/pruning.hpp"
-#include "tyr/planning/successors/ground/successor_generator.hpp"
-#include "tyr/planning/successors/lifted/successor_generator.hpp"
+#include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 

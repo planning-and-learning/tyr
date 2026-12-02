@@ -89,9 +89,9 @@ struct StateRepositoryBuilderTypes :
 template<TaskKind Kind>
 using StateRepositoryBuilderStorage = ygg::formalism::BasicBuilderStorage<StateRepository<Kind>, StateRepositoryBuilderTypes<Kind>>;
 
-/// A worker's scratch for evaluating in a state outside a successor generator (a metric, a plan's schedule): symbolic
-/// scopes and schedule recorders drawn empty, their buffers kept.
-using StateRepositoryBuffers = ygg::Buffers<SymbolicScope, ScheduleRecorder>;
+/// A worker's scratch outside a successor generator: schedule recorders (a plan's schedule) drawn empty, their buffers
+/// kept.
+using StateRepositoryBuffers = ygg::Buffers<ScheduleRecorder>;
 
 /// The stores of records of kinds Ts that workers share (yggdrasil's SymbolStores, thread-safe).
 template<typename... Ts>
@@ -202,8 +202,8 @@ public:
     /// grown; its scratch records intern them (insert(builder, storage)). The repository must outlive its handles.
     StateRepositoryBuilderStorage<Kind>& builders() const;
 
-    /// This worker's scratch buffers (draw<SymbolicScope>(), draw<ScheduleRecorder>()): drawn empty, their buffers kept,
-    /// so evaluating in a state allocates nothing once they have grown. The repository must outlive its handles.
+    /// This worker's scratch buffers (draw<ScheduleRecorder>()): drawn empty, their buffers kept, so scheduling a plan
+    /// allocates nothing once they have grown. The repository must outlive its handles.
     StateRepositoryBuffers& buffers() const;
 
     /// All repositories sharing this storage must be quiescent while inspecting memory usage. Its own, as the storage

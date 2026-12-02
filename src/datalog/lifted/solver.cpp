@@ -151,14 +151,14 @@ private:
         boost::mp11::mp_for_each<MutableTags>(
             [&]<typename F>(F)
             {
-                const auto& delta = program_out.facts().delta_fact_sets.template get<F>();
-                for (ygg::uint_t i = 0; i < delta.predicate.size() && !result; ++i)
-                    for (const auto atom : rows(delta, i))
-                        if (const auto* annotation = program_out.annotations().find(atom.index()))
-                        {
-                            result = cost(*annotation);
-                            break;
-                        }
+                if (result)
+                    return;
+                for (const auto atom : rows(program_out.facts().delta_fact_sets.template get<F>()))
+                    if (const auto* annotation = program_out.annotations().find(atom.index()))
+                    {
+                        result = cost(*annotation);
+                        return;
+                    }
             });
         return result.value_or(static_cast<Cost>(0));
     }
@@ -532,7 +532,7 @@ private:
                 const auto num_kind_literals = hyperedge_condition.template literals<F>().size();
                 for (size_t i = 0; i < num_kind_literals; ++i)
                 {
-                    for (const auto atom : rows(kind_delta, kind_anchors.heads[i].predicate.value))
+                    for (const auto atom : rows(kind_delta, urd::resolve(kind_anchors.heads[i].predicate, *kind_delta.repository)))
                     {
                         if (!match_anchor(graph.graph(), kind_anchors, i, atom.template get<urd::index<formalism::Object>>(), out.anchor_vertices()))
                             continue;

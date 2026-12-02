@@ -80,18 +80,6 @@ struct Timepoint : ygg::UnsignedInteger<Timepoint>
     using UnsignedInteger::UnsignedInteger;
 };
 
-/// A duration variable, by its position in a timeline's durations.
-struct DurationPosition : ygg::UnsignedInteger<DurationPosition>
-{
-    using UnsignedInteger::UnsignedInteger;
-};
-
-/// An expression node, by its position in a timeline's nodes (each after its operands).
-struct SymbolicNodePosition : ygg::UnsignedInteger<SymbolicNodePosition>
-{
-    using UnsignedInteger::UnsignedInteger;
-};
-
 /// A timed conditional effect of a durative action, by its position among its timed effects.
 struct TimedEffectPosition : ygg::UnsignedInteger<TimedEffectPosition>
 {
@@ -105,7 +93,7 @@ struct TimedLiteralPosition : ygg::UnsignedInteger<TimedLiteralPosition>
 };
 
 /// A state's timeline (temporal planning; empty otherwise): its open durative actions, the frontier a new happening is
-/// ordered after, the minimal temporal network over them, and the values and constraints over durations not fixed yet. A
+/// ordered after, and the minimal temporal network over them. A
 /// record of its state symbol repository, shared by the states whose timelines are equal: a state holds its key.
 struct Timeline
 {
@@ -123,15 +111,6 @@ struct Frontier
 {
     static constexpr std::string_view name = "Frontier";
 };
-
-/// How a transition evaluates expressions that may read ?duration and values that depend on durations not fixed yet:
-/// what the happening adds to its parent's timeline (expression nodes, values written, constraints committed). A worker
-/// holds one, or draws one from its state repository's buffers (symbolic_scope.hpp).
-struct SymbolicScope;
-
-/// The case a transition is applied in: the side each condition over a value that depends on a duration not fixed yet
-/// takes, and the conditions it decided (equal ones take the same side) (symbolic_cases.hpp).
-struct SymbolicCases;
 
 /// What the happenings of a temporal plan require of their times, recorded while it is replayed, as one timeline over all
 /// of them: the origin 0, then each happening after the plan's start in turn (schedule_recorder.hpp).

@@ -102,7 +102,7 @@ private:
             urd::append(pattern, term);
         auto relation = urd::Store<urd::set<Tuple>> {};
         auto element = urd::Store<urd::sequence<formalism::Term>> {};
-        for (const auto binding : rows(*m_static_facts, literal.atom().predicate().index().value))
+        for (const auto binding : rows(*m_static_facts, literal.atom().predicate()))
         {
             element.clear();
             for (const auto object : binding.template get<urd::index<formalism::Object>>())

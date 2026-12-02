@@ -13,7 +13,7 @@
 #include "tyr/planning/programs/lifted/action.hpp"
 #include "tyr/planning/programs/rpg.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/successors/lifted/successor_generator.hpp"
+#include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 #include "tyr/planning/tasks/task_utils.hpp"
 
@@ -489,19 +489,16 @@ TEST(TyrKCKPDelta, InnerParallelismMatchesSequentialRPG)
     const auto normalize = [](const Workspace& workspace)
     {
         auto result = urd::Store<urd::sequence<NormalizedFact>> {};
-        for (ygg::uint_t set = 0; set < workspace.facts.fact_sets.predicate.size(); ++set)
+        for (const auto binding : tyr::datalog::rows(workspace.facts.fact_sets))
         {
-            for (const auto binding : tyr::datalog::rows(workspace.facts.fact_sets, set))
-            {
-                auto objects = urd::Store<urd::sequence<ygg::uint_t>> {};
-                for (const auto object : binding.template get<urd::index<tyr::formalism::Object>>())
-                    objects.push_back(ygg::uint_t(object));
+            auto objects = urd::Store<urd::sequence<ygg::uint_t>> {};
+            for (const auto object : binding.template get<urd::index<tyr::formalism::Object>>())
+                objects.push_back(ygg::uint_t(object));
 
-                const auto* annotation = workspace.annotations.find(binding);
-                result.emplace_back(ygg::uint_t(binding.relation().index()),
-                                    std::move(objects),
-                                    annotation ? std::optional<tyr::datalog::Cost>(tyr::datalog::cost(*annotation)) : std::nullopt);
-            }
+            const auto* annotation = workspace.annotations.find(binding);
+            result.emplace_back(ygg::uint_t(binding.relation().index()),
+                                std::move(objects),
+                                annotation ? std::optional<tyr::datalog::Cost>(tyr::datalog::cost(*annotation)) : std::nullopt);
         }
         std::ranges::sort(result);
         return result;

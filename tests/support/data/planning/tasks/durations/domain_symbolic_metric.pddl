@@ -1,6 +1,0 @@
-(define (domain durations_symbolic_metric) (:requirements :strips :durative-actions :duration-inequalities :numeric-fluents)
-  (:predicates (idle) (done))
-  (:functions (level) (area) - number)
-  (:durative-action pour :parameters () :duration (and (>= ?duration 1) (<= ?duration 4))
-    :condition (at start (idle))
-    :effect (and (at start (not (idle))) (at end (done)) (at end (assign (level) (- 10 ?duration))) (at end (assign (area) (* ?duration ?duration))))))

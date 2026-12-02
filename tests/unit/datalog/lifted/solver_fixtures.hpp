@@ -197,17 +197,16 @@ BottomUpCase parse_case(const boost::json::object& object)
 template<tyr::formalism::FactKind F>
 void append_atoms_by_predicate(const tyr::datalog::TaggedFactSets<F>& fact_sets, AtomsByPredicate& result)
 {
-    for (ygg::uint_t set = 0; set < fact_sets.predicate.size(); ++set)
+    for (const auto predicate : tyr::datalog::predicates(fact_sets))
     {
         auto bindings = urd::Store<urd::sequence<AtomBinding>> {};
-        for (const auto binding : tyr::datalog::rows(fact_sets, set))
+        for (const auto binding : tyr::datalog::rows(fact_sets, predicate))
         {
             const auto objects = binding.template resolve<tyr::formalism::Object>();
             bindings.push_back(AtomBinding { ygg::to_string(objects | std::views::transform([](auto object) { return object.name(); })) });
         }
         std::ranges::sort(bindings, {}, &AtomBinding::objects);
 
-        const auto predicate = fact_sets.repository->view(urd::index<tyr::formalism::Predicate<F>>(set));
         result.push_back(PredicateAtoms { predicate.name().str(), predicate.arity(), std::move(bindings) });
     }
 }

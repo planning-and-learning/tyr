@@ -25,8 +25,7 @@ namespace tyr::planning
 /// What a search ordering nodes by the metric takes (it minimizes one path value per state, a node's metric):
 /// std::invalid_argument, its message prefixed by `name`, for a task that maximizes its metric (a node's and a plan's
 /// cost() is its negation, for searches written for it), or whose metric combines an
-/// accumulator (total-cost, total-time) with more than itself. A metric that depends on durations not fixed yet shows on
-/// a node (metric_fixed): its cost() raises where a search reads it.
+/// accumulator (total-cost, total-time) with more than itself.
 template<TaskKind Kind>
 void require_search_metric(const Task<Kind>& task, std::string_view name)
 {

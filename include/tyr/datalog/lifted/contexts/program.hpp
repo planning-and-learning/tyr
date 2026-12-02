@@ -173,9 +173,8 @@ private:
             [&]<typename F>(F)
             {
                 const auto& facts = out.facts().fact_sets.template get<F>();
-                for (ygg::uint_t i = 0; i < facts.predicate.size(); ++i)
-                    for (const auto binding : rows(facts, i))
-                        out.annotation_policy().initialize_annotation(binding.index(), out.annotations());
+                for (const auto binding : rows(facts))
+                    out.annotation_policy().initialize_annotation(binding.index(), out.annotations());
                 out.engine().assignment_sets.template get<F>().insert(facts);
             });
     }

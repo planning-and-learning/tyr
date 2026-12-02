@@ -270,64 +270,53 @@ void ground_choices(LiftedChoices lifted_choices,
                                   choices);
 }
 
-/// Grounds the durative action of the action binding in the context's binding, its start the ground action `start`: its
-/// duration, its over-all and end conditions with `ground_condition`, its end effects for each completed binding `for_each_effect_binding` puts into the
-/// context's binding with `ground_effect`, its end choices (ground_choices) and its timed effects with their start and
-/// over-all parts. None if a condition is pruned (the action can never end).
+/// Grounds `bounds` in the context's binding.
+template<typename Bounds>
+void ground_duration_bounds(DurationBoundsView<LiftedTag> bounds, GroundingContext<Builder, Repository>& context, Bounds& out)
+{
+    const auto ground_list = [&](auto lifted, auto& ground_list_out)
+    {
+        for (const auto bound : lifted)
+            ground_list_out.emplace_back() = ground(bound, context);
+    };
+    ground_list(bounds.min(), out.min);
+    ground_list(bounds.strict_min(), out.strict_min);
+    ground_list(bounds.max(), out.max);
+    ground_list(bounds.strict_max(), out.strict_max);
+}
+
+/// Grounds the durative action of the action binding in the context's binding, its start and end the ground actions
+/// `start` and `end`: its duration's bounds, its over-all condition with `ground_condition`, and its timed effects with
+/// `ground_effect` for each completed binding `for_each_effect_binding` puts into the context's binding (a timed effect
+/// dropped where one of its parts is pruned). None where the over-all condition is pruned (the action can never end).
 template<EnvironmentTag E, typename ForEachEffectBinding, typename GroundCondition, typename GroundEffect>
 std::optional<DurativeActionView<GroundTag, E>> ground_durative_action(DurativeActionView<LiftedTag, E> element,
-                                                                   ActionView<GroundTag, E> start,
-                                                                   GroundingContext<Builder, Repository>& context,
-                                                                   ForEachEffectBinding for_each_effect_binding,
-                                                                GroundCondition ground_condition,
-                                                                GroundEffect ground_effect)
+                                                                       ActionView<GroundTag, E> start,
+                                                                       ActionView<GroundTag, E> end,
+                                                                       GroundingContext<Builder, Repository>& context,
+                                                                       ForEachEffectBinding for_each_effect_binding,
+                                                                       GroundCondition ground_condition,
+                                                                       GroundEffect ground_effect)
 {
     const auto over_all = ground_condition(element.over_all());
-    const auto end_condition = ground_condition(element.end_condition());
-    if (!over_all || !end_condition)
+    if (!over_all)
         return std::nullopt;
 
     auto part = checkout<DurativeAction<GroundTag, E>>(context.builder());
     part->start = start;
-    const auto ground_bounds = [&](auto lifted, auto& ground_bounds_out)
-    {
-        for (const auto bound : lifted)
-            ground_bounds_out.emplace_back() = ground(bound, context);
-    };
-    ground_bounds(element.min_durations(), part->min_durations);
-    ground_bounds(element.strict_min_durations(), part->strict_min_durations);
-    ground_bounds(element.max_durations(), part->max_durations);
-    ground_bounds(element.strict_max_durations(), part->strict_max_durations);
-    ground_bounds(element.end_min_durations(), part->end_min_durations);
-    ground_bounds(element.end_strict_min_durations(), part->end_strict_min_durations);
-    ground_bounds(element.end_max_durations(), part->end_max_durations);
-    ground_bounds(element.end_strict_max_durations(), part->end_strict_max_durations);
+    part->end = end;
+    ground_duration_bounds(element.start_bounds(), context, part->start_bounds);
+    ground_duration_bounds(element.end_bounds(), context, part->end_bounds);
     part->over_all = *over_all;
-    part->end_condition = *end_condition;
-    for (const auto effect : element.end_effects())
-        for_each_effect_binding(effect,
+    for (const auto timed : element.timed_effects())
+        for_each_effect_binding(timed.effect(),
                                 [&]
                                 {
-                                    if (const auto ground_effect_or_nullopt = ground_effect(effect))
-                                        part->end_effects.push_back(*ground_effect_or_nullopt);
-                                });
-    if constexpr (NatureEnvironment<E>)
-        ground_choices<E>(element.end_choices(), context, for_each_effect_binding, ground_condition, ground_effect, part->end_choices);
-    // Each timed effect with its start and over-all parts, per completed binding: the three together, none where one is
-    // pruned.
-    const auto timed_effects = element.timed_effects();
-    for (std::ptrdiff_t i = 0; i < std::ssize(timed_effects); ++i)
-        for_each_effect_binding(timed_effects[i],
-                                [&]
-                                {
-                                    const auto start = ground_condition(element.timed_effect_start_conditions()[i]);
-                                    const auto over_all_part = ground_condition(element.timed_effect_over_all_conditions()[i]);
-                                    const auto effect = ground_effect(timed_effects[i]);
-                                    if (!start || !over_all_part || !effect)
-                                        return;
-                                    part->timed_effects.push_back(*effect);
-                                    part->timed_effect_start_conditions.push_back(*start);
-                                    part->timed_effect_over_all_conditions.push_back(*over_all_part);
+                                    const auto start_condition = ground_condition(timed.start_condition());
+                                    const auto over_all_condition = ground_condition(timed.over_all_condition());
+                                    const auto effect = ground_effect(timed.effect());
+                                    if (start_condition && over_all_condition && effect)
+                                        part->timed_effects.push_back(urd::data<TimedEffect<GroundTag>>(start_condition->index(), over_all_condition->index(), effect->index()));
                                 });
     return context.destination().insert(*part, context.builder()).first;
 }
@@ -372,11 +361,12 @@ std::pair<ActionVariantView<GroundTag>, bool> ground(ActionVariantView<LiftedTag
         {
             if constexpr (is_durative_action_record<typename urd::view_kind<V>::type>)
             {
-                // Its start, then the rest; unpruned, its conditions always ground.
+                // Its start and end, then the rest; unpruned, its conditions always ground.
                 const auto start = ground_action(action.start(), binding, context, fdr, for_each_effect_binding);
+                const auto end = ground_action(action.end(), binding, context, fdr, for_each_effect_binding);
                 const auto ground_condition = [&](ConjunctiveConditionView<LiftedTag> condition) { return std::optional(ground(condition, context, fdr).first); };
                 const auto ground_effect = [&](ConditionalEffectView<LiftedTag> effect) { return std::optional(ground(effect, context, fdr).first); };
-                variant->variant = ground_durative_action(action, start, context, for_each_effect_binding, ground_condition, ground_effect)->index();
+                variant->variant = ground_durative_action(action, start, end, context, for_each_effect_binding, ground_condition, ground_effect)->index();
             }
             else
                 variant->variant = ground_action(action, binding, context, fdr, for_each_effect_binding).index();

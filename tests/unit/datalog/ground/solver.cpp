@@ -29,9 +29,8 @@ PredicateRowViews binding_views(const Context& ctx)
 {
     auto result = PredicateRowViews {};
     const auto& fact_sets = ctx.out().facts().fact_sets.template get<tyr::formalism::FluentTag>();
-    for (ygg::uint_t set = 0; set < fact_sets.predicate.size(); ++set)
-        for (const auto binding : tyr::datalog::rows(fact_sets, set))
-            result.push_back(binding);
+    for (const auto binding : tyr::datalog::rows(fact_sets))
+        result.push_back(binding);
     return result;
 }
 

@@ -148,7 +148,7 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     label = step.label()
     # A plan's label is its transition: its kind, its action binding (a row) and the open action it ends.
     assert dictionaries.serialize(label) == "t0"
-    assert dictionaries.table(module.Transition) == [{"kind": "apply", "binding": "a0", "open": 0, "branch": []}]
+    assert dictionaries.table(module.Transition) == [{"kind": "apply", "binding": "a0", "open": 0}]
     assert dictionaries.table(formalism.RowActionVariantLifted) == [{"relation": "A0", "values": []}]
     assert dictionaries.table(formalism.ActionVariantLifted) == [{"name": "finish"}]
     assert list(formalism.RowActionVariantLifted.Fields.__members__) == list(

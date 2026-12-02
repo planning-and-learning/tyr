@@ -92,8 +92,6 @@ add_library(
     planning/states/state_delta.cpp
     planning/states/state_repository.cpp
     planning/states/state_symbol_repository.cpp
-    planning/states/timeline_builder.cpp
-    planning/states/symbolic_expression.cpp
 
     planning/axioms/ground/axiom_evaluator.cpp
     planning/successors/ground/match_tree.cpp
@@ -124,12 +122,8 @@ add_library(
 
     planning/successors/applicability.cpp
     planning/successors/applicability_lifted.cpp
-    planning/successors/action_executor.cpp
+    planning/successors/firing.cpp
     planning/successors/schedule_recorder.cpp
-    planning/successors/symbolic_cases.cpp
-    planning/successors/symbolic_scope.cpp
-    planning/successors/schedule_program.cpp
-    planning/successors/z3_solver.cpp
     planning/tasks/task.cpp
     planning/nodes/nodes.cpp
     planning/environments/successors/successors.cpp
@@ -188,9 +182,6 @@ set_source_files_properties(
     formalism/repository_actions_ground.cpp
     formalism/repository_tasks.cpp
     formalism/repository_datalog.cpp
-    # Z3's headers, in the one source that solves: alone too.
-    planning/successors/schedule_program.cpp
-    planning/successors/z3_solver.cpp
     PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON
 )
 set_target_properties(core PROPERTIES OUTPUT_NAME tyr_core)
@@ -255,7 +246,6 @@ target_link_libraries(
         Boost::json
     PRIVATE
         Threads::Threads
-        z3::libz3
 )
 
 if(APPLE)

@@ -19,8 +19,7 @@
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
-#include "tyr/planning/successors/ground/successor_generator.hpp"
-#include "tyr/planning/successors/lifted/successor_generator.hpp"
+#include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
 #include "tyr/planning/successors/transition_label.hpp"
 #include "tyr/planning/tasks/task.hpp"
@@ -95,21 +94,24 @@ void require(const SuccessorGeneratorPtr<Kind>& generator, const StateRepository
 
 namespace
 {
-/// Calls `visit(label)` with each transition `node` offers that `filter` lets through, labels only (nothing is generated;
-/// false stops): its applicable action bindings (an instantaneous action applied, a durative one started), then, in a
-/// temporal task and unless the filter names an action, the end of each open action and the next timed initial literals
-/// (whether those can happen is decided when they are generated). Whether every transition was visited.
+/// Calls `visit(label)` with each transition the node of `actions` offers that their filter lets through, labels only
+/// (nothing is generated; false stops): its applicable action bindings (an instantaneous action applied, a durative one
+/// started), then, in a temporal task and unless the filter names an action, the end of each open action and the next
+/// timed initial literals (whether those can happen is decided when they are generated). Whether every transition was
+/// visited.
 template<TaskKind Kind, typename Visit>
-bool for_each_label(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node, const ActionBindingFilter<Kind>& filter, const Visit& visit)
+bool for_each_label(SuccessorGenerator<Kind>& generator, const ApplicableActions<Kind>& actions, const Visit& visit)
 {
+    const auto& node = actions.node();
+    const auto& filter = actions.filter();
     const auto temporal = formalism::is_temporal(generator.task()->task());
     // Passed by reference (std::ref): a std::function of the lambda itself would allocate for its captures.
     const auto offer = [&](ActionBindingView<Kind> binding)
     {
         const auto starts = temporal && formalism::is_durative(action_of(binding));
-        return visit(TransitionLabel<Kind> { starts ? TransitionKind::START : TransitionKind::APPLY, binding, 0, {} });
+        return visit(TransitionLabel<Kind> { starts ? TransitionKind::START : TransitionKind::APPLY, binding, 0 });
     };
-    if (!generator.for_each_applicable_action_binding(node, filter, std::ref(offer)))
+    if (!generator.for_each_applicable_action_binding(actions, std::ref(offer)))
         return false;
     if (!temporal || filter.action.has_value())
         return true;
@@ -117,9 +119,9 @@ bool for_each_label(SuccessorGenerator<Kind>& generator, const NodeBuilderView<K
     const auto state = node.state().unpack();
     const auto open_count = static_cast<std::uint32_t>(state.timeline().open().size());
     for (std::uint32_t open = 0; open < open_count; ++open)
-        if (!visit(TransitionLabel<Kind> { TransitionKind::END, std::nullopt, open, {} }))
+        if (!visit(TransitionLabel<Kind> { TransitionKind::END, std::nullopt, open }))
             return false;
-    return visit(TransitionLabel<Kind> { TransitionKind::TIMED_LITERAL, std::nullopt, 0, {} });
+    return visit(TransitionLabel<Kind> { TransitionKind::TIMED_LITERAL, std::nullopt, 0 });
 }
 
 /// The labels of an enumeration kept past it (an arranged one generates after every label is known): a ground binding is
@@ -150,20 +152,21 @@ struct KeptLabels
                 row.relation = action_of(*label.binding);
                 for (const auto value : label.binding->values())
                     row.values.push_back(value);
-                labels.push_back(TransitionLabel<Kind> { label.kind, urd::resolve(row, repository), label.open, label.branch });
+                labels.push_back(TransitionLabel<Kind> { label.kind, urd::resolve(row, repository), label.open });
             }
         }
     }
 };
 
-/// Calls `expand(label)` with each transition of `node` the options let through, in the order they are found, or, where
-/// the options arrange them, in the order `arrange` leaves (those it keeps). False from `expand` stops; whether the
-/// enumeration ran to its end.
+/// Calls `expand(actions, label)` with each transition of `node` the options let through (`actions`: the node's applicable
+/// actions, evaluated once for all), in the order they are found, or, where the options arrange them, in the order
+/// `arrange` leaves (those it keeps). False from `expand` stops; whether the enumeration ran to its end.
 template<TaskKind Kind, typename Expand>
 bool enumerate(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node, const SuccessorOptions<Kind>& options, const Expand& expand)
 {
+    const auto actions = generator.applicable_actions(node, options);
     if (!options.arrange)
-        return for_each_label(generator, node, options, expand);
+        return for_each_label(generator, actions, [&](const TransitionLabel<Kind>& label) { return expand(actions, label); });
 
     // ponytail: buffers of the call's own; pooled in the generator if an arranged enumeration (a shuffled search) matters.
     auto kept = KeptLabels<Kind> {};
@@ -173,7 +176,7 @@ bool enumerate(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>&
         kept.keep(label, repository);
         return true;
     };
-    if (!for_each_label(generator, node, options, keep))
+    if (!for_each_label(generator, actions, keep))
         return false;
 
     auto order = std::vector<std::size_t>(kept.labels.size());
@@ -183,7 +186,7 @@ bool enumerate(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>&
     {
         if (options.stop && options.stop())
             return false;
-        if (!expand(kept.labels.at(position)))
+        if (!expand(actions, kept.labels.at(position)))
             return false;
     }
     return true;
@@ -236,32 +239,70 @@ void for_each_outcome(urd::builder<Successor<E, Kind>, StateRepository<Kind>>& s
 
 namespace
 {
-/// Writes into `out` the successor of `node` by `transition` in environment E; whether the transition can happen.
-template<EnvironmentTag E, TaskKind Kind>
-bool write(const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>& transition, SuccessorGenerator<Kind>& generator, SuccessorBuilder<E, Kind>& out)
+/// Writes into `out` the successor of the node of `actions` by applying or starting `binding` in environment E; whether
+/// the transition can happen.
+template<EnvironmentTag E, TaskKind Kind, formalism::ActionRowViewConcept Binding>
+bool write_action(const ApplicableActions<Kind>& actions, Binding binding, SuccessorGenerator<Kind>& generator, SuccessorBuilder<E, Kind>& out)
 {
-    if (transition.kind == TransitionKind::INITIAL)
-        throw std::invalid_argument("successor: the initial distribution follows no node (Environment::initial_successor).");
-    generator.set_case(transition.branch);
     if constexpr (std::same_as<E, DeterministicTag>)
     {
-        if (transition.kind == TransitionKind::APPLY || transition.kind == TransitionKind::START)
-            return generator.generate_successor(node, binding_of<Kind>(transition), out);
-        else if (transition.kind == TransitionKind::END)
-            return generator.generate_end_successor(node, transition.open, out);
-        else
-            return generator.generate_timed_literal_successor(node, out);
+        return generator.generate_successor(actions, binding, out);
     }
     else
     {
-        if (transition.kind == TransitionKind::APPLY || transition.kind == TransitionKind::START)
-            generator.template generate_successor<E>(node, binding_of<Kind>(transition), out.builder);
-        else if (transition.kind == TransitionKind::END)
-            generator.template generate_end_successor<E>(node, transition.open, out.builder);
+        generator.template generate_successor<E>(actions, binding, out.builder);
+        return has_outcomes(out.builder);
+    }
+}
+
+/// Writes into `out` the successor of `node` by a happening no action binding makes (ending the open action at position
+/// `open`, or the next timed initial literals) in environment E; whether it can happen.
+template<EnvironmentTag E, TaskKind Kind>
+bool write_happening(const NodeBuilderView<Kind>& node, TransitionKind kind, std::uint32_t open, SuccessorGenerator<Kind>& generator, SuccessorBuilder<E, Kind>& out)
+{
+    if (kind == TransitionKind::INITIAL)
+        throw std::invalid_argument("successor: the initial distribution follows no node (Environment::initial_successor).");
+    if constexpr (std::same_as<E, DeterministicTag>)
+    {
+        if (kind == TransitionKind::END)
+            return generator.generate_end_successor(node, open, out);
+        return generator.generate_timed_literal_successor(node, out);
+    }
+    else
+    {
+        if (kind == TransitionKind::END)
+            generator.template generate_end_successor<E>(node, open, out.builder);
         else
             generator.template generate_timed_literal_successor<E>(node, out.builder);
         return has_outcomes(out.builder);
     }
+}
+
+/// Writes into `out` the successor by `transition` of the node of `actions` (its applicable actions, evaluated for the
+/// enumeration) in environment E; whether the transition can happen.
+template<EnvironmentTag E, TaskKind Kind>
+bool write(const ApplicableActions<Kind>& actions, const TransitionLabel<Kind>& transition, SuccessorGenerator<Kind>& generator, SuccessorBuilder<E, Kind>& out)
+{
+    if (transition.kind == TransitionKind::APPLY || transition.kind == TransitionKind::START)
+        return write_action<E>(actions, binding_of<Kind>(transition), generator, out);
+    return write_happening<E>(actions.node(), transition.kind, transition.open, generator, out);
+}
+
+/// Writes into `out` the successor of `node` by `binding` alone: the applicable actions of its schema evaluated for it.
+template<EnvironmentTag E, TaskKind Kind, formalism::ActionRowViewConcept Binding>
+bool write_action(const NodeBuilderView<Kind>& node, Binding binding, SuccessorGenerator<Kind>& generator, SuccessorBuilder<E, Kind>& out)
+{
+    const auto actions = generator.applicable_actions(node, ActionBindingFilter<Kind> { .action = action_of(binding), .accept = {}, .stop = {} });
+    return write_action<E>(actions, binding, generator, out);
+}
+
+/// Writes into `out` the successor of `node` by `transition` in environment E; whether the transition can happen.
+template<EnvironmentTag E, TaskKind Kind>
+bool write(const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>& transition, SuccessorGenerator<Kind>& generator, SuccessorBuilder<E, Kind>& out)
+{
+    if (transition.kind == TransitionKind::APPLY || transition.kind == TransitionKind::START)
+        return write_action<E>(node, binding_of<Kind>(transition), generator, out);
+    return write_happening<E>(node, transition.kind, transition.open, generator, out);
 }
 
 /// Writes into `out` the successor of `node` by the stored transition `transition`; whether it can happen.
@@ -269,30 +310,12 @@ template<EnvironmentTag E, TaskKind Kind>
 bool write(const NodeBuilderView<Kind>& node, const TransitionView<Kind>& transition, SuccessorGenerator<Kind>& generator, SuccessorBuilder<E, Kind>& out)
 {
     const auto kind = transition.kind();
-    auto sides = std::vector<std::uint8_t>();
-    for (const auto side : transition.branch())
-        sides.push_back(side);
-    generator.set_case(sides);
-    if (kind == TransitionKind::APPLY || kind == TransitionKind::START)
-    {
-        const auto binding = transition.binding();
-        if (!binding.has_value())
-            throw std::invalid_argument("successor: an application and a start have an action binding.");
-        const auto row = urd::resolve(binding->index(), *generator.task()->repository());
-        if constexpr (std::same_as<E, DeterministicTag>)
-        {
-            return generator.generate_successor(node, row, out);
-        }
-        else
-        {
-            generator.template generate_successor<E>(node, row, out.builder);
-            return has_outcomes(out.builder);
-        }
-    }
-    else
-    {
-        return write<E>(node, TransitionLabel<Kind> { kind, std::nullopt, transition.open(), std::move(sides) }, generator, out);
-    }
+    if (kind != TransitionKind::APPLY && kind != TransitionKind::START)
+        return write_happening<E>(node, kind, transition.open(), generator, out);
+    const auto binding = transition.binding();
+    if (!binding.has_value())
+        throw std::invalid_argument("successor: an application and a start have an action binding.");
+    return write_action<E>(node, urd::resolve(binding->index(), *generator.task()->repository()), generator, out);
 }
 
 /// The successor of `node` by `transition` in environment E, written into a new successor (a deterministic one's state a
@@ -342,56 +365,6 @@ successor(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node
     return out;
 }
 
-/// Writes each case of `transition` (SymbolicCases: the side each condition over a value that depends on a duration not
-/// fixed yet takes) by `write(label)`, its label's branch its sides, and calls `visit()` with each that happens (whether
-/// it could: write's answer): the leaves of the tree of the transition's decisions, depth first, the case where none holds
-/// first (the only one where it decides none). False from `visit` stops; whether every case was visited.
-template<TaskKind Kind, typename Write, typename Visit>
-bool for_each_case(SuccessorGenerator<Kind>& generator, const TransitionLabel<Kind>& transition, const Write& write, const Visit& visit)
-{
-    // Buffers drawn from the generator's pool (back with their capacity when the handle goes; a nested enumeration, from
-    // `visit`, draws its own): the label's branch first, then the cases left to try.
-    auto buffers = generator.case_buffers().make_handle();
-    if (buffers->empty())
-        buffers->emplace_back();
-    auto labeled = TransitionLabel<Kind> { transition.kind, transition.binding, transition.open, std::move(buffers->front()) };
-    labeled.branch.clear();
-    const auto done = [&](bool result)
-    {
-        buffers->front() = std::move(labeled.branch);
-        return result;
-    };
-    // The other leaves: the case's sides up to a decision past them, each with that decision holding (every one before it
-    // as the case took it, none holding past its sides): buffers 1 to `pending`.
-    auto pending = std::size_t { 0 };
-    const auto add_cases_after = [&](std::size_t count)
-    {
-        for (auto last = count; last > labeled.branch.size(); --last)
-        {
-            if (buffers->size() <= pending + 1)
-                buffers->emplace_back();
-            auto& child = (*buffers)[++pending];
-            child.assign(labeled.branch.begin(), labeled.branch.end());
-            child.resize(last - 1, 0);
-            child.push_back(1);
-        }
-    };
-    auto happens = write(labeled);
-    add_cases_after(generator.case_decisions());
-    if (happens && !visit())
-        return done(false);
-    while (pending > 0)
-    {
-        const auto& next = (*buffers)[pending--];
-        labeled.branch.assign(next.begin(), next.end());
-        happens = write(labeled);
-        add_cases_after(generator.case_decisions());
-        if (happens && !visit())
-            return done(false);
-    }
-    return done(true);
-}
-
 /// Calls `callback` with the successor of each transition of `node` that `options` let through and that can happen.
 template<EnvironmentTag E, TaskKind Kind>
 bool for_each_successor(SuccessorGenerator<Kind>& generator,
@@ -409,22 +382,15 @@ bool for_each_successor(SuccessorGenerator<Kind>& generator,
         auto delta = generator.buffers().template draw<StateDelta>();
         std::swap(written.delta, *delta);
         const auto parent = node.state().unpack();
-        const auto expand = [&](const TransitionLabel<Kind>& transition)
+        const auto expand = [&](const ApplicableActions<Kind>& actions, const TransitionLabel<Kind>& transition)
         {
-            return for_each_case(
-                generator,
-                transition,
-                [&](const TransitionLabel<Kind>& labeled)
-                {
-                    if (written.state == nullptr)
-                        written.state = repository.state_builder();
-                    written.state_repository = &repository;
-                    written.parent = parent;
-                    written.label = labeled;
-                    written.closed = false;
-                    return write<E>(node, labeled, generator, written);
-                },
-                [&] { return callback(written); });
+            if (written.state == nullptr)
+                written.state = repository.state_builder();
+            written.state_repository = &repository;
+            written.parent = parent;
+            written.label = transition;
+            written.closed = false;
+            return !write<E>(actions, transition, generator, written) || callback(written);
         };
         const auto exhausted = enumerate(generator, node, options, expand);
         std::swap(written.delta, *delta);
@@ -438,17 +404,10 @@ bool for_each_successor(SuccessorGenerator<Kind>& generator,
         auto written = SuccessorBuilder<E, Kind> {};
         std::swap(written.builder, *pooled);
         written.state_repository = &repository;
-        const auto expand = [&](const TransitionLabel<Kind>& transition)
+        const auto expand = [&](const ApplicableActions<Kind>& actions, const TransitionLabel<Kind>& transition)
         {
-            return for_each_case(
-                generator,
-                transition,
-                [&](const TransitionLabel<Kind>& labeled)
-                {
-                    written.closed = false;
-                    return write<E>(node, labeled, generator, written);
-                },
-                [&] { return callback(written); });
+            written.closed = false;
+            return !write<E>(actions, transition, generator, written) || callback(written);
         };
         const auto exhausted = enumerate(generator, node, options, expand);
         std::swap(written.builder, *pooled);
@@ -538,9 +497,7 @@ void AxiomEvaluator<Kind>::extend(S& successor)
             [&](auto& outcome)
             {
                 auto& node = urd::built(outcome.node);
-                const auto metric = evaluate_successor_metric(repository, urd::built(node.state), Accumulators { node.total_cost, node.total_time });
-                node.metric = metric.value;
-                node.metric_fixed = metric.fixed;
+                node.metric = evaluate_successor_metric(repository, urd::built(node.state), Accumulators { node.total_cost, node.total_time });
             });
     successor.closed = true;
 }
@@ -576,13 +533,10 @@ bool successor_applicable(SuccessorGenerator<Kind>& generator, S& successor)
 }
 }
 
-template<GeneratedSuccessor<GroundTag> S>
-bool SuccessorGenerator<GroundTag>::applicable(S& successor)
-{ return detail::successor_applicable<GroundTag>(*this, successor); }
-
-template<GeneratedSuccessor<LiftedTag> S>
-bool SuccessorGenerator<LiftedTag>::applicable(S& successor)
-{ return detail::successor_applicable<LiftedTag>(*this, successor); }
+template<TaskKind Kind>
+template<GeneratedSuccessor<Kind> S>
+bool SuccessorGenerator<Kind>::applicable(S& successor)
+{ return detail::successor_applicable<Kind>(*this, successor); }
 
 template<TaskKind Kind>
 template<GeneratedSuccessor<Kind> S>
@@ -616,8 +570,6 @@ urd::index<Transition> StateRepository<Kind>::insert(const TransitionLabel<Kind>
     auto record = urd::data<Transition> {};
     record.kind = transition.kind;
     record.open = transition.open;
-    for (const auto side : transition.branch)
-        record.branch.push_back(side);
     if (transition.binding.has_value())
     {
         if constexpr (std::same_as<Kind, GroundTag>)
@@ -712,7 +664,7 @@ SuccessorBuilder<E, Kind> Environment<E, Kind>::initial_successor()
 
     auto out = SuccessorBuilder<E, Kind> {};
     out.state_repository = &repository;
-    start_successor(out.builder, repository, urd::data<Transition>(TransitionKind::INITIAL, {}, 0, std::span<const std::uint8_t> {}));
+    start_successor(out.builder, repository, urd::data<Transition>(TransitionKind::INITIAL, {}, 0));
     auto picks = std::vector<std::size_t>(choices.size(), 0);
     // ponytail: the joint outcomes listed one by one (their number is the product of the effects' outcomes), as a
     // transition's are.

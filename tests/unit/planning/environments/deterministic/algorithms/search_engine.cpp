@@ -1666,12 +1666,11 @@ TaskPair parse_fixture_tasks(const std::string& directory, const std::string& na
         tyr::planning::Task<LiftedTag>::create(make_test_parser(fixture_root / ("domain_" + name + ".pddl")).parse_task(fixture_root / (name + "-1.pddl"))));
 }
 
-/// ?duration in a start condition bounds the duration (a constraint linear in it, folded into the network: the solver
-/// checks nothing), and the fuel an end effect leaves is an expression over it (the goal state's value); a timed when
-/// gives its effect at the end where its start part held (the plan prepares first: 1, then 2, separated by epsilon).
-TEST(TyrPlanningSearchEngineTest, SolvesTasksWithDurationsInConditionsEffectsAndTimedWhens)
+/// A timed when gives its effect at the end where its start part held (the plan prepares first: 1, then 2, separated by
+/// epsilon); the plan's schedule gives each step a time.
+TEST(TyrPlanningSearchEngineTest, SolvesTasksWithTimedWhens)
 {
-    const auto solve = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task, double makespan, std::size_t values)
+    const auto solve = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task, double makespan)
     {
         auto context = make_search_context(task);
         auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
@@ -1682,29 +1681,19 @@ TEST(TyrPlanningSearchEngineTest, SolvesTasksWithDurationsInConditionsEffectsAnd
         ASSERT_TRUE(result.plan.has_value());
         EXPECT_NEAR(result.plan->cost(), makespan, 1e-9);
         expect_plan_replays(context, *result.plan);
-        const auto goal_state = result.plan->goal_node().state().unpack();
-        const auto& parts = urd::record(goal_state.timeline());
-        EXPECT_EQ(parts.values.size(), values);
-        EXPECT_TRUE(parts.constraints.empty());
-        EXPECT_EQ(context.successor_generator->solver().statistics().checks, 0);
         EXPECT_EQ(result.plan->times().size(), result.plan->length());
         EXPECT_NEAR(result.plan->times().back() - result.plan->times().front(), makespan - result.plan->times().front(), 1e-9);
     };
-    const auto condition = parse_fixture_tasks("durations", "condition");
-    solve(condition.ground, 1.0, 1);
-    solve(condition.lifted, 1.0, 1);
     const auto timed_when = parse_fixture_tasks("durations", "timed_when");
-    solve(timed_when.ground, 3 + tyr::planning::temporal_epsilon, 0);
-    solve(timed_when.lifted, 3 + tyr::planning::temporal_epsilon, 0);
+    solve(timed_when.ground, 3 + tyr::planning::temporal_epsilon);
+    solve(timed_when.lifted, 3 + tyr::planning::temporal_epsilon);
 }
 
-/// A condition over the square of a duration (in [1, 4], needing 3 at least) is a nonlinear constraint: Z3 checks the
-/// new states that have it, each check reported with its cost; the plan's schedule gives the charge a duration of 3 at
-/// least. At a bound's edge (9 against 9.0000000000001, within tyr's tolerance), the solver decides as tyr does where the
-/// duration is a number: both tasks are solved.
-TEST(TyrPlanningSearchEngineTest, SolvesTasksWithNonlinearConstraintsOverDurations)
+/// ?duration in an end effect of an action whose start fixes its duration (3) is a number: its square reaches the level
+/// use needs within tyr's tolerance (9 against 9.0000000000001), and the plan's schedule gives the charge its duration.
+TEST(TyrPlanningSearchEngineTest, SolvesTasksWithFixedDurationsInEffects)
 {
-    const auto solve = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task, bool solver_checks)
+    const auto solve = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task)
     {
         auto context = make_search_context(task);
         auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
@@ -1714,30 +1703,24 @@ TEST(TyrPlanningSearchEngineTest, SolvesTasksWithNonlinearConstraintsOverDuratio
         ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
         ASSERT_TRUE(result.plan.has_value());
         expect_plan_replays(context, *result.plan);
-        // The schedule: a time per step, the charge's duration 3 at least.
         ASSERT_EQ(result.plan->times().size(), result.plan->length());
         auto longest = 0.0;
         for (const auto duration : result.plan->durations())
             if (!std::isnan(duration))
                 longest = std::max(longest, static_cast<double>(duration));
-        EXPECT_GE(longest, 3 - 1e-9);
-        const auto& solver = context.successor_generator->solver();
-        if (!solver_checks)
-            return;
-        ASSERT_GT(solver.statistics().checks, 0);
-        std::cout << "[solver] " << solver.statistics().checks << " checks, " << (solver.statistics().time.count() / static_cast<double>(solver.statistics().checks)) / 1000.0
-                  << " us per check\n";
+        EXPECT_NEAR(longest, 3, 1e-9);
     };
-    for (const auto* name : { "nonlinear", "edge" })
-    {
-        SCOPED_TRACE(name);
-        const auto tasks = parse_fixture_tasks("durations", name);
-        solve(tasks.ground, true);
-        solve(tasks.lifted, true);
-    }
     const auto fixed = parse_fixture_tasks("durations", "edge_fixed");
-    solve(fixed.ground, false);
-    solve(fixed.lifted, false);
+    solve(fixed.ground);
+    solve(fixed.lifted);
+}
+
+/// tyr reads ?duration only in effects of an action whose start fixes it: in a condition (condition), or in an effect
+/// of an action whose duration its bounds leave open (nonlinear), the translation rejects the task.
+TEST(TyrPlanningSearchEngineTest, RejectsDurationsNotFixedWhereRead)
+{
+    EXPECT_THROW(static_cast<void>(parse_fixture_tasks("durations", "condition")), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(parse_fixture_tasks("durations", "nonlinear")), std::invalid_argument);
 }
 
 /// The searches keep one path value per state: they reject a metric over total-cost and total-time together, and a
@@ -1764,7 +1747,7 @@ TEST(TyrPlanningSearchEngineTest, RejectsCombinedAndMaximizedMetrics)
 
 /// ipc2006 rovers-metric-time: ?duration in a duration constraint read from the energy and in an end effect (fixed at
 /// the start, so the energy stays a number): A* explores its first test task (a budget of states: blind search does not
-/// solve it quickly) without a solver check.
+/// solve it quickly).
 TEST(TyrPlanningSearchEngineTest, ExploresRoversMetricTime)
 {
     const auto domain = std::filesystem::path(BENCHMARKS_DIR) / "temporal" / "tests" / "ipc2006-rovers-metric-time";
@@ -1778,7 +1761,6 @@ TEST(TyrPlanningSearchEngineTest, ExploresRoversMetricTime)
         const auto result = tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, options);
         EXPECT_TRUE(result.status == tyr::planning::SearchStatus::OUT_OF_STATES || result.status == tyr::planning::SearchStatus::SOLVED);
         EXPECT_GT(result.statistics.num_expanded(), 0);
-        EXPECT_EQ(context.successor_generator->solver().statistics().checks, 0);
     };
     explore(tasks.ground);
     explore(tasks.lifted);

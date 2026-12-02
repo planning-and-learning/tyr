@@ -16,6 +16,7 @@
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
+#include <vector>
 #include <ranges>
 #include <tyr/datalog/applicability.hpp>
 #include <tyr/datalog/applicability_lifted.hpp>
@@ -53,7 +54,7 @@ namespace tyr::datalog
 
 using Interval = ygg::ClosedInterval<ygg::float_t>;
 
-/// The facts of kind T, as tyr/datalog/fact_sets.hpp gives them: a predicate's rows, whether a fact holds, a
+/// The facts of kind T, as tyr/datalog/fact_sets.hpp gives them: its predicates, a predicate's rows, whether a fact holds, a
 /// function fact's value (where the kind has function facts).
 template<formalism::FactKind T>
 void bind_tagged_fact_sets(nb::module_& m, const char* name)
@@ -62,9 +63,10 @@ void bind_tagged_fact_sets(nb::module_& m, const char* name)
     using Sets = TaggedFactSets<T>;
 
     auto cls = nb::class_<Sets>(m, name);
-    cls.def(
+    cls.def("predicates", &predicates<T>, "Its predicates.")
+        .def(
            "rows",
-           [](const Sets& self, ygg::uint_t predicate)
+           [](const Sets& self, formalism::PredicateView<T> predicate)
            {
                const auto found = rows(self, predicate);
                return nb::make_iterator(nb::type<Sets>(), "RowIterator", found.begin(), found.end());

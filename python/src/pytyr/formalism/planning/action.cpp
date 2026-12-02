@@ -20,9 +20,17 @@
 namespace tyr::formalism
 {
 
-/// The actions and durative actions of every environment, and what holds any of them (ActionVariant<T>).
+/// The actions and durative actions of every environment, and what holds any of them (ActionVariant<T>); before them, what
+/// a durative action holds in place (its duration's bounds, its timed effects).
 void bind_action(nb::module_& m, RepositoryBinding& repository)
 {
+    boost::mp11::mp_for_each<boost::mp11::mp_list<DurationBounds<LiftedTag>, DurationBounds<GroundTag>, TimedEffect<LiftedTag>, TimedEffect<GroundTag>>>(
+        [&]<typename K>(K /*kind*/)
+        {
+            urd::python::bind_data<K>(m);
+            urd::python::bind_builder<K, Repository>(m);
+            urd::python::bind_view<urd::borrowed_view<K, Repository>>(m);
+        });
     boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_append<ActionTypes<LiftedTag>, DurativeActionTypes<LiftedTag>, ActionTypes<GroundTag>, DurativeActionTypes<GroundTag>, boost::mp11::mp_list<ActionVariant<LiftedTag>, ActionVariant<GroundTag>>>>>(
         [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
         {

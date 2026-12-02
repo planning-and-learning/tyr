@@ -11,9 +11,6 @@
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/state_view_concepts.hpp"
 #include "tyr/planning/successors/applicability.hpp"
-#include "tyr/planning/successors/symbolic_scope.hpp"
-#include "tyr/planning/successors/schedule_program.hpp"
-#include "tyr/planning/successors/z3_solver.hpp"
 
 #include <memory>
 #include <utility>
@@ -50,22 +47,12 @@ protected:
     GoalStrategy& operator=(GoalStrategy&&) = default;
 };
 
-/// Whether a state reaches the task's goal (and some schedule meets its constraints over durations). Not thread-safe: a
-/// check works in the instance's own scope and solver, so each worker has its own (make_worker), called serially.
+/// Whether a state reaches the task's goal.
 template<TaskKind Kind, typename V = StateBuilderView<Kind>>
 class ConjunctiveGoalStrategy : public GoalStrategy<Kind, V>
 {
 public:
-    /// The goal of `task`, checked with this worker's scope and solver.
-    explicit ConjunctiveGoalStrategy(TaskPtr<Kind> task) :
-        m_task(std::move(task)),
-        m_goal(m_task->task().goal()),
-        m_scope(),
-        m_parts(),
-        m_solver(),
-        m_program()
-    {
-    }
+    explicit ConjunctiveGoalStrategy(TaskPtr<Kind> task) : m_task(std::move(task)), m_goal(m_task->task().goal()) {}
 
     static std::shared_ptr<ConjunctiveGoalStrategy<Kind, V>> create(TaskPtr<Kind> task) { return std::make_shared<ConjunctiveGoalStrategy<Kind, V>>(std::move(task)); }
 
@@ -76,33 +63,11 @@ public:
     bool is_dynamic_goal_satisfied(const V& seed_state, const V& state) override { return satisfies(seed_state, state); }
 
 private:
-    /// Whether the goal holds in `state`; where the state has values that depend on durations not fixed yet, whether some
-    /// schedule meets the goal's constraints over them together with the state's.
     [[nodiscard]] bool satisfies(const V& seed_state, const V& state)
-    {
-        auto state_context = StateContext { *seed_state.context().task(), state };
-        const auto& parts = urd::record(state_context.timeline());
-        if (parts.values.empty())
-            return is_dynamically_applicable(m_goal, state_context);
-        m_scope.begin(parts);
-        if (!is_dynamically_applicable(m_goal, state_context.with_symbolic(m_scope, Commit {})))
-            return false;
-        m_parts = parts;
-        m_scope.write_into(m_parts);
-        if (!m_parts.fold_constraints())
-            return false;
-        if (m_parts.constraints.empty())
-            return true;
-        m_program.assign(m_parts);
-        return m_solver.satisfiable(m_program);
-    }
+    { return is_dynamically_applicable(m_goal, StateContext { *seed_state.context().task(), state }); }
 
     TaskPtr<Kind> m_task;
     formalism::ConjunctiveConditionView<GroundTag> m_goal;
-    SymbolicScope m_scope;
-    TimelineBuilder m_parts;
-    Z3Solver m_solver;
-    ScheduleProgram m_program;
 };
 
 template<TaskKind Kind, typename V = StateBuilderView<Kind>>

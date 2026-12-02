@@ -226,6 +226,22 @@ fmt::formatter<urd::index_view<tf::Action<T, E>, tf::Repository>>::format(const 
     return fmt::format_to(out, ")");
 }
 
+/// Writes `bounds` as duration constraints, each in (at end ...) where `at_end`.
+template<tyr::TaskKind T>
+fmt::format_context::iterator format_duration_bounds(fmt::format_context::iterator out, tf::DurationBoundsView<T> bounds, bool at_end)
+{
+    const auto write = [&](auto list, std::string_view relation)
+    {
+        for (const auto bound : list)
+            out = at_end ? fmt::format_to(out, " (at end ({} ?duration {}))", relation, bound) : fmt::format_to(out, " ({} ?duration {})", relation, bound);
+    };
+    write(bounds.min(), ">=");
+    write(bounds.strict_min(), ">");
+    write(bounds.max(), "<=");
+    write(bounds.strict_max(), "<");
+    return out;
+}
+
 template<tyr::TaskKind T, tyr::EnvironmentTag E>
 fmt::format_context::iterator
 fmt::formatter<urd::index_view<tf::DurativeAction<T, E>, tf::Repository>>::format(const urd::index_view<tf::DurativeAction<T, E>, tf::Repository>& value,
@@ -243,38 +259,15 @@ fmt::formatter<urd::index_view<tf::DurativeAction<T, E>, tf::Repository>>::forma
             out = fmt::format_to(out, "-{}", object.name());
     }
     out = fmt::format_to(out, " :duration (and");
-    for (const auto bound : value.min_durations())
-        out = fmt::format_to(out, " (>= ?duration {})", bound);
-    for (const auto bound : value.strict_min_durations())
-        out = fmt::format_to(out, " (> ?duration {})", bound);
-    for (const auto bound : value.max_durations())
-        out = fmt::format_to(out, " (<= ?duration {})", bound);
-    for (const auto bound : value.strict_max_durations())
-        out = fmt::format_to(out, " (< ?duration {})", bound);
-    for (const auto bound : value.end_min_durations())
-        out = fmt::format_to(out, " (at end (>= ?duration {}))", bound);
-    for (const auto bound : value.end_strict_min_durations())
-        out = fmt::format_to(out, " (at end (> ?duration {}))", bound);
-    for (const auto bound : value.end_max_durations())
-        out = fmt::format_to(out, " (at end (<= ?duration {}))", bound);
-    for (const auto bound : value.end_strict_max_durations())
-        out = fmt::format_to(out, " (at end (< ?duration {}))", bound);
-    out = fmt::format_to(out, ") :over-all {} :end-condition {} :end-effect (and", value.over_all(), value.end_condition());
-    for (const auto effect : value.end_effects())
-        out = fmt::format_to(out, " {}", effect);
-    if constexpr (tyr::NatureEnvironment<E>)
-        out = format_choices(out, value.end_choices());
-    out = fmt::format_to(out, ")");
+    out = format_duration_bounds(out, value.start_bounds(), false);
+    out = format_duration_bounds(out, value.end_bounds(), true);
+    out = fmt::format_to(out, ") :over-all {} :end {}", value.over_all(), value.end());
     const auto timed_effects = value.timed_effects();
     if (!timed_effects.empty())
     {
         out = fmt::format_to(out, " :timed-effect (and");
-        for (std::size_t i = 0; i < timed_effects.size(); ++i)
-            out = fmt::format_to(out,
-                                 " (:at-start {} :over-all {} :at-end {})",
-                                 value.timed_effect_start_conditions()[i],
-                                 value.timed_effect_over_all_conditions()[i],
-                                 timed_effects[i]);
+        for (const auto timed : timed_effects)
+            out = fmt::format_to(out, " (:at-start {} :over-all {} :at-end {})", timed.start_condition(), timed.over_all_condition(), timed.effect());
         out = fmt::format_to(out, ")");
     }
     return fmt::format_to(out, ")");

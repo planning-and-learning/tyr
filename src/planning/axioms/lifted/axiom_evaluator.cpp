@@ -38,9 +38,6 @@
 #include "tyr/planning/programs/axiom.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/successors/schedule_program.hpp"
-#include "tyr/planning/successors/schedule_program.hpp"
-#include "tyr/planning/successors/z3_solver.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 #include "tyr/planning/tasks/task_utils.hpp"
 #include "yggdrasil/formalism/row_view.hpp"
@@ -96,10 +93,6 @@ struct AxiomWorkspace<LiftedTag>
     ygg::ExecutionContextPtr execution_context;
     std::unique_ptr<datalog::ProgramWorkspace<LiftedTag>> workspace;
     urd::Store<urd::sequence<formalism::PredicateRowView<formalism::DerivedTag>>> derived_bindings;
-    /// The solver of the schedules of states with values that depend on durations not fixed yet (symbolic_witness), and
-    /// the program it decides.
-    Z3Solver solver;
-    ScheduleProgram program;
 };
 }
 
@@ -113,17 +106,10 @@ void AxiomEvaluator<LiftedTag>::extend(urd::builder<State<LiftedTag>, StateRepos
     auto& workspace = *evaluator.workspace;
     workspace.reset_evaluation();
 
-    // A value that depends on a duration not fixed yet is its value at a schedule of the state: its axiom conditions
-    // over such values the successor generator decided (their sides its constraints), each the same at every schedule.
-    const auto& parts = state_builder.timeline;
-    auto witness = std::optional<urd::Store<urd::sequence<ygg::float_t>>> {};
-    if (!parts.values.empty())
-        witness = symbolic_witness(parts, evaluator.solver, evaluator.program);
     insert_unextended_state(StateContext<LiftedTag> { repository, state_builder },
                             *m_impl->definition->task->repository(),
                             AllStateInputs {},
-                            workspace,
-                            witness.has_value() ? std::span<const ygg::float_t>(*witness) : std::span<const ygg::float_t> {});
+                            workspace);
 
     auto ctx = datalog::ProgramExecutionContext<LiftedTag>::from_reset_workspace(workspace);
     datalog::execute_model(ctx, *evaluator.execution_context);

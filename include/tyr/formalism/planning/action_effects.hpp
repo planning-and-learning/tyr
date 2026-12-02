@@ -73,19 +73,16 @@ void for_each_effect(ActionView<T, E> action, F f)
         detail::for_each_choice_effect(action.choices(), path, f);
 }
 
-/// Calls `f(effect, path)` for each flat conditional effect a durative action applies after its start: its end effects,
-/// those of every outcome of its end choices, then its timed effects. The path does not tell them from its start's: what
-/// needs to (invariant synthesis) does not run on durative actions.
+/// Calls `f(effect, path)` for each flat conditional effect a durative action applies after its start: its end's
+/// (for_each_effect), then its timed effects. The path does not tell them from its start's: what needs to (invariant
+/// synthesis) does not run on durative actions.
 template<TaskKind T, EnvironmentTag E, typename F>
 void for_each_effect(DurativeActionView<T, E> durative_action, F f)
 {
+    for_each_effect(durative_action.end(), f);
     auto path = std::vector<OutcomeStep> {};
-    for (const auto effect : durative_action.end_effects())
-        f(effect, OutcomePath(path));
-    if constexpr (NatureEnvironment<E>)
-        detail::for_each_choice_effect(durative_action.end_choices(), path, f);
-    for (const auto effect : durative_action.timed_effects())
-        f(effect, OutcomePath(path));
+    for (const auto timed : durative_action.timed_effects())
+        f(timed.effect(), OutcomePath(path));
 }
 
 /// Calls `f(effect, path)` for each flat conditional effect of what `action` is: an action's (for_each_effect), or a

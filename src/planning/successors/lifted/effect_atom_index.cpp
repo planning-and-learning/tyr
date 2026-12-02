@@ -65,7 +65,7 @@ void EffectAtomIndex::rebuild(Groups& groups,
                               formalism::PredicateView<formalism::DerivedTag> applicability_predicate,
                               size_t action_arity)
 {
-    const auto atoms = datalog::rows(*m_facts, effect_predicate.index().value);
+    const auto atoms = datalog::rows(*m_facts, effect_predicate);
 
     // The applicability row of each atom's action binding, which holds since the effect rule's body contains the precondition.
     groups.atoms.clear();

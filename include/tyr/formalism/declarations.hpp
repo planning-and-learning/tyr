@@ -454,6 +454,23 @@ struct FDRFact
     static constexpr std::string_view name = urd::joined_name<"FDRFact", T::name>;
 };
 
+/// The bounds a durative action puts on its duration at one of its two instants (its start's or its end's), held in place
+/// by its DurativeAction: lower and upper bounds, the strict ones (of < and >) apart.
+template<TaskKind T>
+struct DurationBounds
+{
+    static constexpr std::string_view name = urd::joined_name<"DurationBounds", T::name>;
+};
+
+/// A conditional effect of a durative action at its end whose condition is timed earlier too (PDDL 2.1's
+/// (when (at start c) (at end e)), and over all), held in place by its DurativeAction: its parts at its start and over all,
+/// and the effect, whose condition is the part at its end.
+template<TaskKind T>
+struct TimedEffect
+{
+    static constexpr std::string_view name = urd::joined_name<"TimedEffect", T::name>;
+};
+
 /// The body of a ground rule (and a program's goal): its static, fluent and derived literals and numeric constraints. A
 /// lifted rule's body is the shared formalism::ConjunctiveCondition<LiftedTag>.
 template<TaskKind T>

@@ -22,7 +22,7 @@ def _check_packed_nodes_ground(task: planning.ground.Task) -> None:
     initial_node = successors.initial_node()
     successor = successors.labeled_successor_nodes(initial_node)[0]
     record = planning.ground.NodeData(
-        successor.node().state().unpack().pack().index(), 17.5, 17.5, 0.0, metric_fixed=True
+        successor.node().state().unpack().pack().index(), 17.5, 17.5, 0.0
     )
     node = record.view(state_repository)
     labeled = planning.ground.deterministic.LabeledNodeBuilder(label=successor.label(), node=record).view(
@@ -35,7 +35,7 @@ def _check_packed_nodes_ground(task: planning.ground.Task) -> None:
 
     assert type(packed) is planning.ground.NodeData
     assert packed.metric == 17.5
-    assert packed == planning.ground.NodeData(node.state().unpack().pack().index(), 17.5, 17.5, 0.0, metric_fixed=True)
+    assert packed == planning.ground.NodeData(node.state().unpack().pack().index(), 17.5, 17.5, 0.0)
     assert packed.view(state_repository) == node
     assert type(packed_labeled) is planning.ground.deterministic.LabeledNodeData
     # A labeled node's record names its node by its key: a built node not interned has none.
@@ -72,7 +72,7 @@ def _check_packed_nodes_lifted(task: planning.lifted.Task) -> None:
     initial_node = successors.initial_node()
     successor = successors.labeled_successor_nodes(initial_node)[0]
     record = planning.lifted.NodeData(
-        successor.node().state().unpack().pack().index(), 17.5, 17.5, 0.0, metric_fixed=True
+        successor.node().state().unpack().pack().index(), 17.5, 17.5, 0.0
     )
     node = record.view(state_repository)
     labeled = planning.lifted.deterministic.LabeledNodeBuilder(label=successor.label(), node=record).view(
@@ -85,7 +85,7 @@ def _check_packed_nodes_lifted(task: planning.lifted.Task) -> None:
 
     assert type(packed) is planning.lifted.NodeData
     assert packed.metric == 17.5
-    assert packed == planning.lifted.NodeData(node.state().unpack().pack().index(), 17.5, 17.5, 0.0, metric_fixed=True)
+    assert packed == planning.lifted.NodeData(node.state().unpack().pack().index(), 17.5, 17.5, 0.0)
     assert packed.view(state_repository) == node
     assert type(packed_labeled) is planning.lifted.deterministic.LabeledNodeData
     # A labeled node's record names its node by its key: a built node not interned has none.
@@ -172,11 +172,11 @@ def _check_node_equality_and_hash_ground(task: planning.ground.Task) -> None:
     state_repository, axiom_evaluator, _ = make_components_ground(task)
     state = state_repository.initial_state(axiom_evaluator)
 
-    first_node = planning.ground.NodeData(state.pack().index(), 1.0, 1.0, 0.0, metric_fixed=True).view(state_repository)
-    second_node = planning.ground.NodeData(state.pack().index(), 1.0, 1.0, 0.0, metric_fixed=True).view(
+    first_node = planning.ground.NodeData(state.pack().index(), 1.0, 1.0, 0.0).view(state_repository)
+    second_node = planning.ground.NodeData(state.pack().index(), 1.0, 1.0, 0.0).view(
         state_repository
     )
-    different_metric_node = planning.ground.NodeData(state.pack().index(), 2.0, 2.0, 0.0, metric_fixed=True).view(
+    different_metric_node = planning.ground.NodeData(state.pack().index(), 2.0, 2.0, 0.0).view(
         state_repository
     )
 
@@ -189,11 +189,11 @@ def _check_node_equality_and_hash_lifted(task: planning.lifted.Task) -> None:
     state_repository, axiom_evaluator, _ = make_components_lifted(task)
     state = state_repository.initial_state(axiom_evaluator)
 
-    first_node = planning.lifted.NodeData(state.pack().index(), 1.0, 1.0, 0.0, metric_fixed=True).view(state_repository)
-    second_node = planning.lifted.NodeData(state.pack().index(), 1.0, 1.0, 0.0, metric_fixed=True).view(
+    first_node = planning.lifted.NodeData(state.pack().index(), 1.0, 1.0, 0.0).view(state_repository)
+    second_node = planning.lifted.NodeData(state.pack().index(), 1.0, 1.0, 0.0).view(
         state_repository
     )
-    different_metric_node = planning.lifted.NodeData(state.pack().index(), 2.0, 2.0, 0.0, metric_fixed=True).view(
+    different_metric_node = planning.lifted.NodeData(state.pack().index(), 2.0, 2.0, 0.0).view(
         state_repository
     )
 

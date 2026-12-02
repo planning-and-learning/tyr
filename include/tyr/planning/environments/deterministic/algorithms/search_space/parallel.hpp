@@ -122,8 +122,11 @@ struct PlanReconstructionPolicy<ParallelSearch>
                                                const auto labeled = repository.insert(successor);
                                                const auto& node = urd::built(labeled.node);
                                                const auto g_value = compute_successor_g_value(source_search_node.g_value, node.metric, action_cost_mode);
-                                               if (g_value != target_search_node.g_value
-                                                   || !urd::equal_content(urd::resolve(node, repository).state().unpack(), target_view))
+                                               if (g_value != target_search_node.g_value)
+                                                   return true;
+                                               // Both states as interned (canonical), each in its worker's repository.
+                                               const auto state = repository.registered_state(urd::resolve(node, repository).pack().state);
+                                               if (!urd::equal_content(urd::resolve(*state, repository), target_view))
                                                    return true;
                                                const auto label = urd::resolve(std::get<urd::key_t<Transition>>(labeled.label), std::as_const(repository));
                                                auto& kept = labels.emplace_back();

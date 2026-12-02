@@ -1,6 +1,0 @@
-(define (domain durations_symbolic_cost) (:requirements :strips :durative-actions :duration-inequalities :numeric-fluents :action-costs)
-  (:predicates (idle) (done))
-  (:functions (total-cost) - number)
-  (:durative-action work :parameters () :duration (and (>= ?duration 2) (<= ?duration 10))
-    :condition (at start (idle))
-    :effect (and (at start (not (idle))) (at end (done)) (at end (increase (total-cost) ?duration)))))

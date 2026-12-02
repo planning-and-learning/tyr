@@ -18,9 +18,8 @@
 namespace urd
 {
 
-/// A transition's label: its kind, its action binding (none for timed initial literals), for an end the position of the
-/// open action it ends among its state's (an action binding may run several times at once), and its case: the side each
-/// condition over a value that depends on a duration not fixed yet takes, in order (TransitionLabel::branch).
+/// A transition's label: its kind, its action binding (none for timed initial literals), and for an end the position of the
+/// open action it ends among its state's (an action binding may run several times at once).
 template<>
 struct data<::tyr::planning::Transition>
 {
@@ -28,22 +27,17 @@ struct data<::tyr::planning::Transition>
     ::tyr::planning::TransitionKind kind {};
     urd::flat_optional<urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>> binding;
     std::uint32_t open { 0 };
-    urd::flat_vector<std::uint8_t> branch;
 
     data() = default;
 
     data(::tyr::planning::TransitionKind kind_,
          const urd::flat_optional<urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>>& binding_,
-         std::uint32_t open_,
-         std::span<const std::uint8_t> branch_ = {}) :
+         std::uint32_t open_) :
         index(),
         kind(kind_),
         binding(binding_),
-        open(open_),
-        branch()
+        open(open_)
     {
-        for (const auto side : branch_)
-            branch.push_back(side);
     }
 
     data(const data& other) = delete;
@@ -56,8 +50,7 @@ struct data<::tyr::planning::Transition>
     {
         return urd::Fields<urd::field<"kind", &data::kind>,
                            urd::field<"binding", &data::binding>,
-                           urd::field<"open", &data::open>,
-                           urd::field<"branch", &data::branch>> {};
+                           urd::field<"open", &data::open>> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }

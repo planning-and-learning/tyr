@@ -241,7 +241,7 @@ What is no environment's own
      - The goal and the pruning strategies that test a state, whichever search asks in whichever environment.
    * - ``successors/``
      - Generating successors: the transition label (which action binding is applied, started or ended), the
-       ``SuccessorGenerator`` of each kind, applicability and the action executor. The generator enumerates the
+       ``SuccessorGenerator``, applicability, and the fired effects of a happening (collected, then applied). The generator enumerates the
        transitions of a node and writes the successor of one in the environment asked for
        (``generate_successor<E>``): one piece of code for all environments, so it is no environment's own.
 

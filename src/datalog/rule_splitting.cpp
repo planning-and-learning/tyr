@@ -264,7 +264,7 @@ private:
         const auto sigma = Substitution(urd::Store<urd::sequence<formalism::ParameterPosition>>(atom_parameters.begin(), atom_parameters.end()));
 
         auto objects = urd::Store<urd::set<urd::index<formalism::Object>>> {};
-        for (const auto binding : rows(*m_static_facts, atom.predicate().index().value))
+        for (const auto binding : rows(*m_static_facts, atom.predicate()))
         {
             auto element = urd::Store<urd::sequence<formalism::Term>> {};
             for (const auto object : binding.template get<urd::index<formalism::Object>>())

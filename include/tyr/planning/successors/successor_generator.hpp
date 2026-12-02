@@ -4,12 +4,22 @@
 #ifndef TYR_PLANNING_SUCCESSORS_SUCCESSOR_GENERATOR_HPP_
 #define TYR_PLANNING_SUCCESSORS_SUCCESSOR_GENERATOR_HPP_
 
+#include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/states/state_delta.hpp"
+#include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
+#include "tyr/planning/successors/schedule_recorder.hpp"
+#include "tyr/planning/successors/successor_buffers.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
+#include "tyr/planning/successors/transition_label.hpp"
 
 #include <concepts>
+#include <cstdint>
+#include <memory>
+#include <span>
 #include <functional>
 #include <optional>
 #include <type_traits>
@@ -45,6 +55,176 @@ StateContext<Kind> state_context_of(const NodeBuilderView<Kind>& node, std::type
 template<TaskKind Kind>
 bool is_registered(const NodeBuilderView<Kind>& node)
 { return !node.pack().state.is_none(); }
+
+class ApplicableActionProgram;
+
+template<TaskKind Kind>
+class SuccessorGenerator;
+
+/// The actions of a node's state as a successor generator evaluated them (SuccessorGenerator::applicable_actions): the
+/// node, the filter it evaluated them with (its action, or all actions), and, in the lifted generator, the facts its
+/// applicable-action program derived (the applicable bindings and the bindings in which their effects fire), which only
+/// this handle reads. The generator's worker holds one evaluation at a time: it is the generator's until the handle goes
+/// (a second evaluation while one is held throws std::logic_error). The node must outlive it, and its state must not
+/// change while it is held.
+template<TaskKind Kind>
+class ApplicableActions
+{
+public:
+    ApplicableActions(ApplicableActions&& other) noexcept;
+    ApplicableActions(const ApplicableActions&) = delete;
+    ApplicableActions& operator=(const ApplicableActions&) = delete;
+    ApplicableActions& operator=(ApplicableActions&&) = delete;
+    ~ApplicableActions();
+
+    [[nodiscard]] const NodeBuilderView<Kind>& node() const noexcept { return m_node; }
+
+    [[nodiscard]] const ActionBindingFilter<Kind>& filter() const noexcept { return m_filter; }
+
+private:
+    friend class SuccessorGenerator<Kind>;
+
+    ApplicableActions(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node, ActionBindingFilter<Kind> filter) noexcept;
+
+    SuccessorGenerator<Kind>* m_generator;
+    NodeBuilderView<Kind> m_node;
+    ActionBindingFilter<Kind> m_filter;
+};
+
+/// The successor generator of a task of kind Kind: the applicable action bindings of a state, and the successors of
+/// applying or starting one, ending an open durative action, or the next timed initial literals. The ground and the
+/// lifted generator differ only in how they find applicable bindings and bind effects (their Impl); everything else is
+/// one definition (successor_generator_impl.hpp, transitions.hpp).
+template<TaskKind Kind>
+class SuccessorGenerator
+{
+private:
+    struct Impl;
+    using Source = NodeBuilderView<Kind>;
+    using Builder = urd::builder<State<Kind>, StateRepository<Kind>>;
+
+    explicit SuccessorGenerator(std::unique_ptr<Impl> impl) noexcept;
+    explicit SuccessorGenerator(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context);
+
+public:
+    /// A generator of `task`'s successors, shared (an environment and a search keep it alive). The ground generator
+    /// finds applicable actions without Datalog and does not use the execution context.
+    [[nodiscard]] static SuccessorGeneratorPtr<Kind> create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context);
+    ~SuccessorGenerator();
+
+    SuccessorGenerator(const SuccessorGenerator&) = delete;
+    SuccessorGenerator& operator=(const SuccessorGenerator&) = delete;
+    SuccessorGenerator(SuccessorGenerator&&) = delete;
+    SuccessorGenerator& operator=(SuccessorGenerator&&) = delete;
+
+    /// Evaluates the actions of `node`'s state that `filter` names (its action, or all; its accept and stop apply when
+    /// they are enumerated): what enumerating, checking and applying them read. A foreign state or schema throws
+    /// invalid_argument; an evaluation while this generator holds another throws logic_error.
+    [[nodiscard]] ApplicableActions<Kind> applicable_actions(const Source& node, ActionBindingFilter<Kind> filter = {});
+
+    /// Checks full applicability in the state of `actions` without interning the offered binding. The borrowed object row
+    /// must resolve to this task's canonical owners. Foreign schemas or objects, wrong arity, a schema `actions` were not
+    /// evaluated for, and `actions` of another generator throw invalid_argument. Ground tuples absent from the compiled
+    /// action set are INAPPLICABLE; lifted domain failures are OUTSIDE_PARAMETER_DOMAIN. Accepts repository-backed and
+    /// data-backed action bindings without publishing them.
+    template<formalism::ActionRowViewConcept Binding>
+    ActionBindingStatus check_action_binding(const ApplicableActions<Kind>& actions, Binding binding);
+
+    /// Validates a borrowed binding's schema, object ownership and arity (invalid_argument otherwise), without checking
+    /// applicability: what interning it takes (insert of a transition, tyr/planning/successors/transition_label.hpp).
+    void validate_action_binding(ActionBindingView<Kind> binding);
+
+    // The generator never interns: it enumerates applicable bindings borrowed, and writes successors into builders,
+    // neither closed under the axioms nor registered (the environments generate; StateRepository::insert stores).
+
+    /// The ground action of an action binding (the lifted generator grounds it on first use).
+    formalism::ActionVariantView<GroundTag> ground_action(formalism::ActionRowView binding);
+
+    /// Calls `callback` with each applicable binding of `actions` their filter lets through, borrowed: a lifted binding
+    /// and its object row are valid only during the callback (a ground one is its ground action's row). Callbacks return
+    /// true to continue, false to stop; the result is true iff enumeration was exhausted. Checking, validating, interning
+    /// and generating a successor of the borrowed binding (with `actions`) are supported inside.
+    bool for_each_applicable_action_binding(const ApplicableActions<Kind>& actions, const std::function<bool(ActionBindingView<Kind>)>& callback);
+
+    /// Writes into `out` the deterministic successor of the node of `actions` by applying or starting `binding` (an
+    /// interned or a borrowed row of this task: one this generator handed out, or one validate_action_binding accepted,
+    /// of a schema `actions` were evaluated for): its state,
+    /// neither closed under the axioms nor registered, its auxiliary value and its exact changes relative to `node`;
+    /// whether the transition can happen (false: `out` holds nothing to read). In a temporal task it is the single outcome
+    /// of the happening within the state's temporal network (generate_successor of an environment where nature acts gives
+    /// the same). Nodes from it, into builders or registered: tyr/planning/environments/successors/successors.hpp.
+    template<formalism::ActionRowViewConcept Binding>
+    bool generate_successor(const ApplicableActions<Kind>& actions, Binding binding, SuccessorBuilder<DeterministicTag, Kind>& out);
+
+    /// The deterministic successor of ending the open durative action at position `open` among the node's (false if its
+    /// end condition does not hold, or it cannot be scheduled).
+    bool generate_end_successor(const Source& node, std::uint32_t open, SuccessorBuilder<DeterministicTag, Kind>& out);
+
+    /// The deterministic successor of the next timed initial literals (false once all happened, or if they cannot be
+    /// scheduled).
+    bool generate_timed_literal_successor(const Source& node, SuccessorBuilder<DeterministicTag, Kind>& out);
+
+    // Successors with outcomes, over happenings: applying an instantaneous action binding, starting a durative one, ending
+    // an open one, or the next timed initial literals; their times stay flexible within the state's temporal network. An
+    // action with oneof or probabilistic effects has several outcomes, a deterministic one a distribution of one. Each is
+    // written into `out` (its earlier contents go): its label's binding as given (an interned row as its key, a borrowed
+    // one copied), its outcome states into state builders of `node`'s repository, neither closed under the axioms nor
+    // registered (extend, applicable, insert: tyr/planning/environments/successors/successors.hpp). A transition whose
+    // effects conflict in some joint outcome, or whose outcomes all fail, has no distributions (it is not applicable).
+
+    template<NatureEnvironment E, formalism::ActionRowViewConcept Binding>
+    void generate_successor(const ApplicableActions<Kind>& actions, Binding binding, urd::builder<Successor<E, Kind>, StateRepository<Kind>>& out);
+
+    /// The successor of ending the open durative action at position `open` among the node's (no distributions if its end
+    /// condition does not hold, or it cannot be scheduled).
+    template<NatureEnvironment E>
+    void generate_end_successor(const Source& node, std::uint32_t open, urd::builder<Successor<E, Kind>, StateRepository<Kind>>& out);
+
+    /// The successor of the next timed initial literals (no distributions once all happened, or if they cannot be
+    /// scheduled).
+    template<NatureEnvironment E>
+    void generate_timed_literal_successor(const Source& node, urd::builder<Successor<E, Kind>, StateRepository<Kind>>& out);
+
+    [[nodiscard]] SuccessorGeneratorPtr<Kind> make_worker(ygg::ExecutionContextPtr execution_context) const;
+
+    /// Prints its statistics (the lifted generator's Datalog program; the ground one keeps none).
+    void print_summary(size_t verbosity) const;
+
+    /// The lifted generator's program of applicable actions and firing effects.
+    [[nodiscard]] const ApplicableActionProgram& action_program() const noexcept
+        requires std::same_as<Kind, LiftedTag>;
+
+    [[nodiscard]] const TaskPtr<Kind>& task() const noexcept;
+
+    /// Whether the transition that gave a successor of any environment can happen, its states closed under the axioms
+    /// (std::logic_error otherwise, where it tracks that: a deterministic one): in a temporal task, whether every open
+    /// durative action's over-all condition holds in its state; where nature acts, an outcome in which one fails is
+    /// marked failed and dropped, and whether any is left. Otherwise always (where nature acts: whether it has outcomes).
+    template<GeneratedSuccessor<Kind> S>
+    [[nodiscard]] bool applicable(S& successor);
+
+    /// Whether every open durative action's over-all condition holds in `state`, which is closed under the axioms: what
+    /// applicable checks of a successor's states; true where no action is open.
+    [[nodiscard]] bool applicable(const StateBuilderView<Kind>& state);
+
+    /// Records each happening it generates into `recorder` from now on (none: nothing recorded): a plan's replay, to
+    /// schedule it (schedule_plan).
+    void set_schedule_recorder(ScheduleRecorder* recorder) noexcept;
+
+    /// The buffers its worker draws while it writes successors (a successor's changes, a binding's objects).
+    [[nodiscard]] SuccessorBuffers& buffers() noexcept;
+
+private:
+    friend class ApplicableActions<Kind>;
+
+    /// The node of `actions` after checking they are this generator's and cover `binding`'s schema (invalid_argument).
+    template<formalism::ActionRowViewConcept Binding>
+    const Source& node_of(const ApplicableActions<Kind>& actions, Binding binding) const;
+
+    std::unique_ptr<Impl> m_impl;
+    /// Whether an ApplicableActions holds this generator's evaluation.
+    bool m_evaluated = false;
+};
 
 }
 

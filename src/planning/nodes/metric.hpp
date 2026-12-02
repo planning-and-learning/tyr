@@ -20,7 +20,6 @@
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/applicability.hpp"
-#include "tyr/planning/successors/symbolic_scope.hpp"
 #include "tyr/planning/tasks/task.hpp"
 
 #include <algorithm>
@@ -39,95 +38,39 @@
 namespace tyr::planning
 {
 
-/// The metric's value in a state: a number, or, where it depends on a duration not fixed yet, none: `fixed` false,
-/// `value` 0 (the node's metric_expression gives it).
-struct MetricValue
-{
-    ygg::float_t value = 0;
-    bool fixed = true;
-};
-
-/// The total-cost of the plan reaching the state of `context` (its accumulator's, and the part that depends on durations
-/// not fixed yet: its pending part), through `scope` (begun in the state's temporal part).
+/// A metric's expression in a state, its function terms read as NumericEvaluation reads them; total-cost and
+/// total-time the plan's (its accumulators).
 template<TaskKind Kind>
-SymbolicNodePosition symbolic_total_cost(const StateContext<Kind>& context, SymbolicScope& scope)
-{ return scope.total_cost(context.accumulators().total_cost); }
-
-/// A metric's expression in a state, as `inner` (NumericEvaluation, SymbolicEvaluation) values a function expression's:
-/// its function terms read as inner reads them; total-cost and total-time the plan's (its accumulators; total-cost
-/// through the scope where it depends on durations not fixed yet).
-template<TaskKind Kind, formalism::ArithmeticAlgebra Inner>
-struct MetricEvaluation
+struct MetricEvaluation : NumericEvaluation<Kind>
 {
-    using Value = typename Inner::Value;
-
-    Inner inner;
-
-    Value number(ygg::float_t value) const { return inner.number(value); }
-
-    Value operation(formalism::ArithmeticOperatorKind operation, const Value& left, const Value& right) const { return inner.operation(operation, left, right); }
-
     template<typename Leaf>
-    Value leaf(const Leaf& part) const
+    ygg::float_t leaf(const Leaf& part) const
     {
-        const auto& context = *inner.context;
         if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::TotalCostTag>>)
-        {
-            // Its accumulator's, and the part that depends on durations not fixed yet.
-            if constexpr (std::same_as<Value, SymbolicNodePosition>)
-                return symbolic_total_cost(context, *context.symbolic());
-            else
-                return context.accumulators().total_cost;
-        }
+            return this->context->accumulators().total_cost;
         else if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag>>)
-            return number(context.accumulators().total_time);
+            return this->context->accumulators().total_time;
         else
-            return inner.leaf(part);
+            return NumericEvaluation<Kind>::leaf(part);
     }
 };
 
-/// The metric's value in the state of `context` (its accumulators the plan's reaching it) as an expression over its
-/// durations, through `scope` (begun in the state's temporal part): without a metric, the total-cost.
+/// The metric's value in a state reached with the context's accumulators (what its metric reads of total-cost and
+/// total-time): without a metric, the total-cost (each transition costing one: apply_fired_effects). Canonical;
+/// std::runtime_error where it is not finite.
 template<TaskKind Kind>
-SymbolicNodePosition symbolic_metric(const StateContext<Kind>& context, SymbolicScope& scope)
+ygg::float_t evaluate_metric(const StateContext<Kind>& context)
 {
-    const auto metric = context.task().task().metric();
-    if (!metric.has_value())
-        return symbolic_total_cost(context, scope);
-    const auto symbolic = context.with_symbolic(scope, Assume {});
-    auto algebra = MetricEvaluation<Kind, SymbolicEvaluation<Kind>> { SymbolicEvaluation<Kind> { &symbolic } };
-    return formalism::fold(metric->fexpr(), algebra);
-}
-
-/// The metric's value in a state reached with `accumulators` (what its metric reads of total-cost and total-time):
-/// without a metric, the total-cost (each transition costing one: ActionExecutor); not fixed where it reads a value that
-/// depends on a duration not fixed yet. Canonical; std::runtime_error where it is not finite.
-template<TaskKind Kind>
-MetricValue evaluate_metric(const StateContext<Kind>& context, StateRepositoryBuffers& buffers)
-{
-    const auto& timeline = context.timeline();
-    auto result = MetricValue {};
-    if (!timeline.values().empty() || timeline.pending_total_cost().has_value())
+    auto value = context.accumulators().total_cost;  // PDDL: without a metric, a plan's cost.
+    if (const auto metric = context.task().task().metric(); metric.has_value())
     {
-        // A scope of the worker's buffers (emptied, its buffers kept).
-        auto scope = buffers.draw<SymbolicScope>();
-        scope->begin(urd::record(timeline));
-        const auto value = scope->number_of(symbolic_metric(context, *scope));
-        if (!value.has_value())
-            return MetricValue { 0, false };
-        result.value = *value;
+        auto algebra = MetricEvaluation<Kind> { { {}, &context } };
+        value = formalism::fold(metric->fexpr(), algebra);
     }
-    else if (const auto metric = context.task().task().metric(); metric.has_value())
-    {
-        auto algebra = MetricEvaluation<Kind, NumericEvaluation<Kind>> { NumericEvaluation<Kind> { {}, &context } };
-        result.value = formalism::fold(metric->fexpr(), algebra);
-    }
-    else
-        result.value = context.accumulators().total_cost;  // PDDL: without a metric, a plan's cost.
-    result.value = ygg::FloatTolerance<ygg::float_t>::canonicalize(result.value);
-    if (!std::isfinite(result.value))
+    value = ygg::FloatTolerance<ygg::float_t>::canonicalize(value);
+    if (!std::isfinite(value))
         throw std::runtime_error("The metric's value is not finite.");
-    return result;
+    return value;
 }
 
 /// The accumulators of a task's initial state: its initial total-cost (0 where it gives none) and total-time 0.
@@ -142,10 +85,10 @@ Accumulators initial_accumulators(const Task<Kind>& task)
 
 /// The metric of a successor state being built (of `repository`), reached with `accumulators`.
 template<TaskKind Kind>
-MetricValue evaluate_successor_metric(const StateRepository<Kind>& repository,
-                                      const urd::builder<State<Kind>, StateRepository<Kind>>& state,
-                                      const Accumulators& accumulators)
-{ return evaluate_metric(StateContext<Kind> { repository, state, accumulators }, repository.buffers()); }
+ygg::float_t evaluate_successor_metric(const StateRepository<Kind>& repository,
+                                       const urd::builder<State<Kind>, StateRepository<Kind>>& state,
+                                       const Accumulators& accumulators)
+{ return evaluate_metric(StateContext<Kind> { repository, state, accumulators }); }
 
 }
 

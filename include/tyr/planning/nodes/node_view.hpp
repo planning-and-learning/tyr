@@ -11,7 +11,6 @@
 #include "tyr/planning/nodes/node_builder.hpp"
 #include "tyr/planning/nodes/node_data.hpp"
 #include "tyr/planning/states/state_view.hpp"
-#include "tyr/planning/states/symbolic_expression.hpp"
 #include "tyr/formalism/planning/metric_view.hpp"
 
 #include <concepts>
@@ -20,23 +19,8 @@
 #include <urd/elements/view.hpp>
 #include <vector>
 
-namespace tyr::planning
-{
-/// The metric's value in `state` reached with `accumulators`, as an expression over its durations (a number where it
-/// reads no value that depends on a duration not fixed yet).
-template<TaskKind Kind>
-SymbolicExpression metric_expression(const StateBuilderView<Kind>& state, const Accumulators& accumulators);
-
-/// The total-cost of the plan reaching `state` with `accumulators`: its accumulator's and the part its state holds that
-/// depends on durations not fixed yet, as an expression over its durations.
-template<TaskKind Kind>
-SymbolicExpression total_cost_expression(const StateBuilderView<Kind>& state, const Accumulators& accumulators);
-
-}
-
 /// A search node: its state (a packed node reads it as its StateView; a node's builder as its state builder's view),
-/// its metric and accumulators, its cost under the task's direction, and, where they depend on durations not
-/// fixed yet, its metric and total-cost as expressions over its state's durations. A holder reads it as the view of its
+/// its metric and accumulators, and its cost under the task's direction. A holder reads it as the view of its
 /// form (a stored node's index_view, a builder's view).
 template<::tyr::TaskKind Kind, typename V>
 struct urd::view_mixin<::tyr::planning::Node<Kind>, V>
@@ -53,35 +37,11 @@ public:
 
     [[nodiscard]] auto total_time() const noexcept { return self().template member<&urd::record_of<V>::total_time>(); }
 
-    /// Whether its metric is a number (false where it depends on a duration not fixed yet: metric_expression gives it).
-    [[nodiscard]] auto metric_fixed() const noexcept { return self().template member<&urd::record_of<V>::metric_fixed>(); }
-
-    /// Its metric as an expression over its state's durations (a number where metric_fixed).
-    [[nodiscard]] ::tyr::planning::SymbolicExpression metric_expression() const
-    {
-        const auto state = self().state().unpack();
-        return ::tyr::planning::metric_expression<Kind>(state, accumulators());
-    }
-
-    /// Its total-cost as an expression over its state's durations: its accumulator's (total_cost) and the part that
-    /// depends on durations not fixed yet.
-    [[nodiscard]] ::tyr::planning::SymbolicExpression total_cost_expression() const
-    {
-        const auto state = self().state().unpack();
-        return ::tyr::planning::total_cost_expression<Kind>(state, accumulators());
-    }
-
     /// What its plan accumulated (total-cost, total-time), which its successors continue.
     [[nodiscard]] ::tyr::planning::Accumulators accumulators() const noexcept { return ::tyr::planning::Accumulators { total_cost(), total_time() }; }
 
-    /// Its metric as a cost to minimize: the metric under minimize, its negation under maximize. std::domain_error where
-    /// the metric is not fixed (metric_fixed; metric_expression gives it).
-    [[nodiscard]] ygg::float_t cost() const
-    {
-        if (!metric_fixed())
-            throw std::domain_error("Node::cost(): the metric depends on durations not fixed yet (metric_expression gives it).");
-        return ::tyr::formalism::normalized_cost(self().context().task()->task().direction(), metric());
-    }
+    /// Its metric as a cost to minimize: the metric under minimize, its negation under maximize.
+    [[nodiscard]] ygg::float_t cost() const { return ::tyr::formalism::normalized_cost(self().context().task()->task().direction(), metric()); }
 
     /// Its record (urd::pack): its state's key (a registered state's index; none for a state being built), its metric,
     /// and its own index (none where the builder is not interned). A node's builder's only (a packed node is its record).
@@ -97,9 +57,7 @@ public:
     {
         constexpr auto read = urd::Functions<urd::function<"unpack", &view_mixin::unpack>,
                                              urd::function<"accumulators", &view_mixin::accumulators>,
-                                             urd::function<"cost", &view_mixin::cost>,
-                                             urd::function<"metric_expression", &view_mixin::metric_expression>,
-                                             urd::function<"total_cost_expression", &view_mixin::total_cost_expression>> {};
+                                             urd::function<"cost", &view_mixin::cost>> {};
         if constexpr (urd::Builder<urd::record_of<V>>)
             return urd::Functions<urd::function<"pack", &view_mixin::pack>> {} + read;
         else

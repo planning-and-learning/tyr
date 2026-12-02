@@ -10,7 +10,7 @@ from pyyggdrasil.execution import ExecutionContext
 
 from pytyr import planning
 from pytyr.formalism import OptimizationDirection, Parser
-from pytyr.planning import ground, lifted
+from pytyr.planning import lifted
 
 TASKS = Path(__file__).resolve().parents[6] / "tests/support/data/planning/tasks"
 
@@ -26,17 +26,6 @@ def _environment(domain: Path, problem: Path) -> lifted.deterministic.Environmen
     execution = ExecutionContext(1)
     return lifted.deterministic.Environment(
         lifted.SuccessorGenerator(task, execution), lifted.StateRepository(task), lifted.AxiomEvaluator(task, execution)
-    )
-
-
-def _ground_environment(domain: Path, problem: Path) -> ground.deterministic.Environment:
-    options = ParserOptions()
-    parser = Parser(str(domain), options)
-    lifted_task = lifted.Task(parser.parse_task(str(problem), options))
-    execution = ExecutionContext(1)
-    task = lifted_task.instantiate_ground_task(execution, lifted.GroundTaskInstantiationOptions()).task
-    return ground.deterministic.Environment(
-        ground.SuccessorGenerator(task, execution), ground.StateRepository(task), ground.AxiomEvaluator(task, execution)
     )
 
 
@@ -57,40 +46,28 @@ def _replays(environment: lifted.deterministic.Environment, plan: lifted.determi
     return True
 
 
-def test_a_duration_in_a_condition_and_an_effect_is_a_variable() -> None:
-    """?duration in a start condition bounds the duration; the fuel an end effect leaves depends on it.
+@pytest.mark.parametrize("name", ["condition", "nonlinear"])
+def test_a_duration_not_fixed_where_it_is_read_is_rejected(name: str) -> None:
+    """tyr reads ?duration only in effects of an action whose start fixes it.
 
-    The bound folds into the network (no solver), the fuel is a value of the goal state's temporal part.
+    In a condition (condition), or in an effect of an action whose duration its bounds leave open (nonlinear), the
+    translation rejects the task.
     """
-    environment = _environment(TASKS / "durations/domain_condition.pddl", TASKS / "durations/condition-1.pddl")
+    with pytest.raises(ValueError, match="duration"):
+        _task(TASKS / f"durations/domain_{name}.pddl", TASKS / f"durations/{name}-1.pddl")
+
+
+def test_a_duration_fixed_at_the_start_is_a_number_in_an_effect() -> None:
+    """The charge lasts 3: the level its end effect raises by the square reaches what use needs (within tolerance)."""
+    environment = _environment(TASKS / "durations/domain_edge_fixed.pddl", TASKS / "durations/edge_fixed-1.pddl")
     result = lifted.deterministic.astar_eager.find_solution(
         environment, lifted.BlindHeuristic(), lifted.deterministic.astar_eager.Options()
     )
     assert result.status == planning.SearchStatus.SOLVED
     assert result.plan is not None
     assert _replays(environment, result.plan)
-    assert result.plan.cost() == 1
-    parts = result.plan.goal_node().state().unpack().timeline()
-    assert len(parts.values()) == 1
-    assert len(parts.constraints()) == 0
-    assert environment.successor_generator().solver().statistics().checks == 0
-
-
-def test_a_nonlinear_constraint_over_a_duration_is_the_solvers() -> None:
-    """A condition over the square of a duration is checked by the solver, whose timeout is configurable."""
-    environment = _environment(TASKS / "durations/domain_nonlinear.pddl", TASKS / "durations/nonlinear-1.pddl")
-    solver = environment.successor_generator().solver()
-    solver.options = solver.options
-    result = lifted.deterministic.astar_eager.find_solution(
-        environment, lifted.BlindHeuristic(), lifted.deterministic.astar_eager.Options()
-    )
-    assert result.status == planning.SearchStatus.SOLVED
-    assert result.plan is not None
-    assert _replays(environment, result.plan)
-    assert solver.statistics().checks > 0
-    # The plan's schedule: a time per step, the charge's duration 3 at least (what using it needs).
     assert len(result.plan.times()) == result.plan.length()
-    assert max(duration for duration in result.plan.durations() if not math.isnan(duration)) >= 3 - 1e-9
+    assert max(duration for duration in result.plan.durations() if not math.isnan(duration)) == pytest.approx(3)
 
 
 def test_a_timed_when_applies_at_the_end_where_its_start_part_held() -> None:
@@ -135,140 +112,3 @@ def test_a_maximized_metric_is_exposed_and_the_searches_reject_it() -> None:
         lifted.deterministic.astar_eager.find_solution(
             environment, lifted.BlindHeuristic(), lifted.deterministic.astar_eager.Options()
         )
-
-
-def test_a_when_over_a_duration_splits_its_transition_into_both_cases() -> None:
-    """The end's conditional effect holds where the duration exceeds 5.
-
-    Two successors of the one end, each case's side a constraint (folded into the network: no solver check), the
-    label the case; a search takes the case that reaches the goal.
-    """
-    environment = _environment(TASKS / "durations/domain_when_split.pddl", TASKS / "durations/when_split-1.pddl")
-    initial = environment.state_repository().initial_node(environment.axiom_evaluator())
-    (started,) = environment.successors(initial)
-    ends = environment.successors(started.node())
-    big = {
-        tuple(end.label().branch()): any("big" in str(atom) for atom in end.node().state().unpack().fluent_atoms())
-        for end in ends
-    }
-    assert big == {(): False, (1,): True}
-    assert environment.successor_generator().solver().statistics().checks == 0
-    (with_big,) = [end for end in ends if list(end.label().branch()) == [1]]
-    plan = environment.replay_transitions(initial, [started.label(), with_big.label()])
-    assert plan.durations()[0] > 5
-    result = lifted.deterministic.astar_eager.find_solution(
-        environment, lifted.BlindHeuristic(), lifted.deterministic.astar_eager.Options()
-    )
-    assert result.status == planning.SearchStatus.SOLVED
-    assert result.plan is not None
-    assert result.plan.durations()[0] > 5
-
-
-def test_a_ground_when_over_a_duration_splits_its_transition_into_both_cases() -> None:
-    """As the lifted one, on the ground task."""
-    environment = _ground_environment(TASKS / "durations/domain_when_split.pddl", TASKS / "durations/when_split-1.pddl")
-    initial = environment.state_repository().initial_node(environment.axiom_evaluator())
-    (started,) = environment.successors(initial)
-    ends = environment.successors(started.node())
-    big = {
-        tuple(end.label().branch()): any("big" in str(atom) for atom in end.node().state().unpack().fluent_atoms())
-        for end in ends
-    }
-    assert big == {(): False, (1,): True}
-    result = ground.deterministic.astar_eager.find_solution(
-        environment, ground.BlindHeuristic(), ground.deterministic.astar_eager.Options()
-    )
-    assert result.status == planning.SearchStatus.SOLVED
-    assert result.plan is not None
-    assert result.plan.durations()[0] > 5
-
-
-def test_an_axiom_over_a_duration_splits_its_transition_into_both_cases() -> None:
-    """The level the end assigns is the duration.
-
-    The axiom deriving high where it exceeds 5 splits the end: one successor with high (its schedule's duration past
-    5), one without (which reaches no goal).
-    """
-    environment = _environment(TASKS / "durations/domain_axiom_split.pddl", TASKS / "durations/axiom_split-1.pddl")
-    initial = environment.state_repository().initial_node(environment.axiom_evaluator())
-    (started,) = environment.successors(initial)
-    ends = environment.successors(started.node())
-    high = {tuple(end.label().branch()): len(end.node().state().unpack().derived_atoms()) for end in ends}
-    assert high == {(): 0, (1,): 1}
-    (with_high,) = [end for end in ends if list(end.label().branch()) == [1]]
-    plan = environment.replay_transitions(initial, [started.label(), with_high.label()])
-    assert plan.durations()[0] > 5
-    (without_high,) = [end for end in ends if list(end.label().branch()) == []]
-    with pytest.raises(ValueError, match="goal"):
-        environment.replay_transitions(initial, [started.label(), without_high.label()])
-
-
-def test_a_ground_axiom_over_a_duration_splits_its_transition_into_both_cases() -> None:
-    """As the lifted one, on the ground task."""
-    environment = _ground_environment(
-        TASKS / "durations/domain_axiom_split.pddl", TASKS / "durations/axiom_split-1.pddl"
-    )
-    initial = environment.state_repository().initial_node(environment.axiom_evaluator())
-    (started,) = environment.successors(initial)
-    ends = environment.successors(started.node())
-    high = {tuple(end.label().branch()): len(end.node().state().unpack().derived_atoms()) for end in ends}
-    assert high == {(): 0, (1,): 1}
-    result = ground.deterministic.astar_eager.find_solution(
-        environment, ground.BlindHeuristic(), ground.deterministic.astar_eager.Options()
-    )
-    assert result.status == planning.SearchStatus.SOLVED
-    assert result.plan is not None
-    assert result.plan.durations()[0] > 5
-
-
-def test_a_cost_over_a_duration_is_an_expression_and_a_plan_costs_it_at_its_schedule() -> None:
-    """The end increases total-cost by the duration (2 to 10).
-
-    The node's total-cost an expression, its metric too; the plan's schedule minimizes it (2, proven); the searches
-    reject the task.
-    """
-    environment = _environment(TASKS / "durations/domain_symbolic_cost.pddl", TASKS / "durations/symbolic_cost-1.pddl")
-    initial = environment.state_repository().initial_node(environment.axiom_evaluator())
-    (started,) = environment.successors(initial)
-    (end,) = environment.successors(started.node())
-    node = end.node()
-    assert not node.metric_fixed()
-    assert node.total_cost_expression().number() is None
-    assert node.metric_expression().number() is None
-    assert "?d" in str(node.total_cost_expression())
-    with pytest.raises(ValueError, match="durations"):
-        node.cost()
-    plan = environment.replay_transitions(initial, [started.label(), end.label()])
-    assert plan.schedule_optimal()
-    assert plan.metric() == pytest.approx(2)
-    assert plan.total_cost() == pytest.approx(2)
-    assert plan.cost() == pytest.approx(2)
-    assert plan.durations()[0] == pytest.approx(2)
-    with pytest.raises(ValueError, match="durations not fixed"):
-        lifted.deterministic.astar_eager.find_solution(
-            environment, lifted.BlindHeuristic(), lifted.deterministic.astar_eager.Options()
-        )
-
-
-def test_a_metric_over_a_duration_has_an_optimal_schedule_where_it_is_linear() -> None:
-    """The level is 10 minus the duration (1 to 4).
-
-    Minimized at 4 (6, proven); the area is its square, which no linear optimization decides: a schedule meeting the
-    plan, not proven optimal.
-    """
-    for problem, optimal in [("symbolic_metric-1.pddl", True), ("symbolic_metric-2.pddl", False)]:
-        environment = _environment(TASKS / "durations/domain_symbolic_metric.pddl", TASKS / "durations" / problem)
-        initial = environment.state_repository().initial_node(environment.axiom_evaluator())
-        (started,) = environment.successors(initial)
-        (end,) = environment.successors(started.node())
-        assert not end.node().metric_fixed()
-        assert end.node().total_cost_expression().number() is not None
-        plan = environment.replay_transitions(initial, [started.label(), end.label()])
-        assert plan.schedule_optimal() == optimal
-        duration = plan.durations()[0]
-        if optimal:
-            assert plan.metric() == pytest.approx(6)
-            assert duration == pytest.approx(4)
-        else:
-            assert 1 - 1e-9 <= duration <= 4 + 1e-9
-            assert plan.metric() == pytest.approx(duration**2)

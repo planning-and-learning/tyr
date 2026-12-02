@@ -23,7 +23,7 @@
 #include <urd/elements/index.hpp>
 #include <utility>
 #include <yggdrasil/core/config.hpp>
-#include <yggdrasil/semantics/canonicalization.hpp>
+#include <urd/elements/canonical.hpp>
 
 namespace urd
 {

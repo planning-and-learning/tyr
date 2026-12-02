@@ -15,10 +15,6 @@
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
-#include "tyr/planning/states/symbolic_expression.hpp"
-#include "tyr/planning/successors/symbolic_scope.hpp"
-#include "tyr/planning/successors/schedule_program.hpp"
-#include "tyr/planning/successors/z3_solver.hpp"
 #include "tyr/planning/successors/transition_data.hpp"
 
 #include <cstdint>
@@ -54,33 +50,13 @@ void bind_transition(nb::module_& m)
     // numbering), how many timed initial literals happened, and its temporal network over the frontier (the origin first).
     auto open_action = nb::class_<OpenAction>(m, "OpenAction");
     urd::python::bind_fields(open_action);
-    auto frontier_entry = nb::class_<FrontierEntry>(m, "FrontierEntry");
-    urd::python::bind_fields(frontier_entry);
-    // The durations a state still reads, and the values and constraints over them: expressions in a pool of nodes (a
-    // number, a duration variable, or an operation on two earlier nodes); a solver checks a state whose constraints are
-    // not all decided (SuccessorGenerator.applicable). The timed effects an open action enabled at its start.
-    auto duration = nb::class_<DurationVariable>(m, "DurationVariable");
-    urd::python::bind_fields(duration);
-
-    auto symbolic_number = nb::class_<SymbolicNumber>(m, "SymbolicNumber");
-    urd::python::bind_fields(symbolic_number);
-    auto symbolic_duration = nb::class_<SymbolicDuration>(m, "SymbolicDuration");
-    urd::python::bind_fields(symbolic_duration);
-    auto symbolic_operation = nb::class_<SymbolicOperation>(m, "SymbolicOperation");
-    urd::python::bind_fields(symbolic_operation);
-    auto value = nb::class_<SymbolicValue>(m, "SymbolicValue");
-    urd::python::bind_fields(value);
-    auto constraint = nb::class_<SymbolicConstraint>(m, "SymbolicConstraint");
-    urd::python::bind_fields(constraint);
+    auto variable_entry = nb::class_<VariableEntry>(m, "VariableEntry");
+    urd::python::bind_fields(variable_entry);
+    auto term_entry = nb::class_<TermEntry>(m, "TermEntry");
+    urd::python::bind_fields(term_entry);
+    // The timed effects an open action enabled at its start.
     auto enabled = nb::class_<EnabledEffect>(m, "EnabledEffect");
     urd::python::bind_fields(enabled);
-    // An expression over a state's durations (a node's metric_expression and total_cost_expression): its nodes, the
-    // expression the root's; its number where it reads none.
-    auto expression = nb::class_<SymbolicExpression>(m, "SymbolicExpression");
-    urd::python::bind_fields(expression);
-    expression.def("number", &SymbolicExpression::number, "Its value where it reads no duration, else None.")
-        .def("__str__", [](const SymbolicExpression& expression) { return fmt::format("{}", expression); })
-        .def("__repr__", [](const SymbolicExpression& expression) { return fmt::format("{}", expression); });
     // A state's timeline (a record of its state symbol repository, kind-free: bound once), and the temporal network and
     // frontier a timeline holds in place: records, builders and the views of a state builder's.
     urd::python::bind_index<Timeline>(m);
@@ -98,25 +74,6 @@ void bind_transition(nb::module_& m)
                                                          urd::borrowed_view<Frontier, StateSymbolRepository, FrontierBuilder>> {});
     urd::python::bind_index<Transition>(m);
     urd::python::bind_data<Transition>(m);
-    // The solver of a successor generator (SuccessorGenerator.solver): checks whether a new state's constraints over
-    // durations have a schedule; a check with no answer (its timeout, where its options set one) raises SolverUnknown (a
-    // RuntimeError).
-    nb::class_<Z3SolverOptions>(m, "Z3SolverOptions")
-        .def(nb::init<>())
-        .def_rw("timeout", &Z3SolverOptions::timeout, "How long a check may take; None: no limit.");
-    nb::class_<Z3SolverStatistics>(m, "Z3SolverStatistics")
-        .def_ro("checks", &Z3SolverStatistics::checks, "How many checks it ran.")
-        .def_ro("time", &Z3SolverStatistics::time, "How long its checks took together.");
-    nb::class_<Z3Solver>(m, "Z3Solver")
-        .def_prop_rw(
-            "options",
-            [](const Z3Solver& solver) { return solver.options(); },
-            [](Z3Solver& solver, Z3SolverOptions options) { solver.set_options(options); },
-            "How it checks (Z3SolverOptions).")
-        .def("statistics", &Z3Solver::statistics, nb::rv_policy::copy, "What it did (Z3SolverStatistics).");
-    // The exception's Python type lives in the module (nanobind keeps it registered); the binding object is kept.
-    static const auto solver_unknown = nb::exception<SolverUnknown>(m, "SolverUnknown", PyExc_RuntimeError);
-    static_cast<void>(solver_unknown);
     // What a plan accumulated by a node (total-cost, total-time): what its metric reads.
     auto accumulators = nb::class_<Accumulators>(m, "Accumulators");
     accumulators.def(nb::init<>());

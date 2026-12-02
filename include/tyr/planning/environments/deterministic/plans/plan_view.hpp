@@ -22,7 +22,7 @@
 #include <yggdrasil/formatting/without_format_spec.hpp>
 
 /// A plan: its start node and the labeled nodes that follow it; its length, the node it ends in, the metric's value there
-/// (at its schedule where it depends on durations not fixed yet), its total-cost, and its cost (the metric
+/// (at its schedule for a temporal plan), its total-cost, and its cost (the metric
 /// under minimize, negated under maximize).
 template<::tyr::TaskKind Kind, typename V>
 struct urd::view_mixin<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, V>
@@ -52,26 +52,17 @@ public:
         return std::ranges::empty(steps) ? start_node() : (*std::ranges::prev(std::ranges::end(steps))).node();
     }
 
-    /// The metric's value at the node it ends in (its start node's where it has no step); where that depends on
-    /// durations not fixed yet, at its schedule (schedule_optimal: whether the schedule minimizes it).
+    /// The metric's value at the node it ends in (its start node's where it has no step); of a scheduled temporal plan,
+    /// at its schedule (schedule_plan: its total-time the schedule's makespan).
     [[nodiscard]] ygg::float_t metric() const
     {
-        const auto goal = goal_node();
-        return goal.metric_fixed() ? goal.metric() : self().template member<&urd::record_of<V>::schedule_metric>();
+        if (std::ranges::empty(times()))
+            return goal_node().metric();
+        return self().template member<&urd::record_of<V>::schedule_metric>();
     }
 
-    /// The total-cost it accumulates; where that depends on durations not fixed yet, at its schedule.
-    [[nodiscard]] ygg::float_t total_cost() const
-    {
-        const auto total = goal_node().total_cost_expression().number();
-        return total.has_value() ? *total : self().template member<&urd::record_of<V>::schedule_total_cost>();
-    }
-
-    /// Whether its schedule minimizes its metric (direction-normalized), as the solver proved it: true where its metric
-    /// is a number in the node it ends in; false where the solver could not decide the optimum (nonlinear, or not
-    /// attained), its schedule then one meeting the plan.
-    [[nodiscard]] bool schedule_optimal() const { return self().template member<&urd::record_of<V>::schedule_optimal>(); }
-
+    /// The total-cost it accumulates.
+    [[nodiscard]] ygg::float_t total_cost() const { return goal_node().total_cost(); }
 
     /// Its cost to minimize: its metric under minimize, its negation under maximize; 0 where it has no step.
     [[nodiscard]] ygg::float_t cost() const { return empty() ? ygg::float_t { 0 } : ::tyr::formalism::normalized_cost(goal_node().context().task()->task().direction(), metric()); }
@@ -91,7 +82,6 @@ public:
                                              urd::function<"durations", &view_mixin::durations>,
                                              urd::function<"metric", &view_mixin::metric>,
                                              urd::function<"total_cost", &view_mixin::total_cost>,
-                                             urd::function<"schedule_optimal", &view_mixin::schedule_optimal>,
                                              urd::function<"cost", &view_mixin::cost>> {};
         if constexpr (urd::Builder<urd::record_of<V>>)
             return urd::Functions<urd::function<"pack", &view_mixin::pack>> {} + read;

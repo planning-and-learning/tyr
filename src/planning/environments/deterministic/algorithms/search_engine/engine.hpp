@@ -21,8 +21,7 @@
 #include "tyr/planning/states/worker_state_index.hpp"
 #include "tyr/planning/strategies/goal.hpp"
 #include "tyr/planning/strategies/pruning.hpp"
-#include "tyr/planning/successors/ground/successor_generator.hpp"
-#include "tyr/planning/successors/lifted/successor_generator.hpp"
+#include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/transition_label.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -509,14 +508,7 @@ private:
     ygg::float_t evaluate_successor_metric(const StateRepository<Kind>& repository,
                                            const urd::builder<State<Kind>, StateRepository<Kind>>& state,
                                            const Accumulators& accumulators)
-    {
-        // A search orders nodes by one number each: a metric that depends on durations not fixed yet has none.
-        const auto metric = planning::evaluate_successor_metric(repository, state, accumulators);
-        if (!metric.fixed)
-            throw std::domain_error("find_solution(...): a node's metric depends on durations not fixed yet, which a search that keeps one number "
-                                    "per state does not order nodes by (a node's metric_expression and a plan's schedule give it).");
-        return metric.value;
-    }
+    { return planning::evaluate_successor_metric(repository, state, accumulators); }
 
     void solve(WorkerData& worker, const NodeBuilderView<Kind>& node)
     {

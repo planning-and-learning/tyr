@@ -8,7 +8,6 @@
 #include "tyr/planning/states/frontier_builder.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
 #include "tyr/planning/states/timeline_data.hpp"
-#include "tyr/planning/states/renumbering.hpp"
 #include "tyr/planning/states/timeline_parts.hpp"
 
 #include <algorithm>
@@ -41,50 +40,11 @@ struct builder<::tyr::planning::Timeline, C>
     urd::built_t<urd::data<::tyr::planning::Frontier>, C> frontier;
     urd::built_t<::tyr::planning::TimedLiteralPosition, C> next_timed_literal;
     urd::built_t<urd::data<::tyr::planning::TemporalNetwork>, C> network;
-    urd::built_t<urd::flat_vector<::tyr::planning::DurationVariable>, C> durations;
-    urd::built_t<urd::flat_vector<::tyr::planning::FlatSymbolicNode>, C> nodes;
-    urd::built_t<urd::flat_vector<::tyr::planning::SymbolicValue>, C> values;
-    urd::built_t<urd::flat_vector<::tyr::planning::SymbolicConstraint>, C> constraints;
-    urd::built_t<urd::flat_optional<::tyr::planning::SymbolicNodePosition>, C> pending_total_cost;
     urd::built_t<urd::flat_vector<::tyr::planning::EnabledEffect>, C> enabled;
     urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Object>>, C> enabled_objects;
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
-    builder() { clear(); }
-
-    /// Whether it has none of its parts: its network the origin alone, nothing else (a classical state's, and a temporal
-    /// one's before anything happened).
-    [[nodiscard]] bool empty() const noexcept { return next_timed_literal == ::tyr::planning::TimedLiteralPosition(0) && network.size() <= 1 && open.empty() && frontier.empty() && !extended(); }
-
-    /// Whether it has durations, expressions over them or enabled timed effects (most temporal states have none).
-    [[nodiscard]] bool extended() const noexcept
-    {
-        return !durations.empty() || !nodes.empty() || !values.empty() || !constraints.empty() || pending_total_cost.has_value() || !enabled.empty()
-               || !enabled_objects.empty();
-    }
-
-    /// Whether a value or a constraint depends on a duration not fixed yet: then the solver checks the state.
-    [[nodiscard]] bool symbolic() const noexcept { return !values.empty() || !constraints.empty(); }
-
-    /// Back to the empty timeline; buffers kept.
-    void clear()
-    {
-        index = {};
-        open.clear();
-        frontier.clear();
-        next_timed_literal = ::tyr::planning::TimedLiteralPosition(0);
-        network.clear();
-        durations.clear();
-        nodes.clear();
-        values.clear();
-        constraints.clear();
-        pending_total_cost.reset();
-        enabled.clear();
-        enabled_objects.clear();
-    }
-
-    /// Opens the action `action` a start at `now` starts, within [min_duration, max_duration]: its duration, and the
-    /// timed effects its start part enabled (`enabled_effects`, their objects ranges of `objects`).
+    /// Opens the action `action` a start at `now` starts, within [min_duration, max_duration], and the timed effects its start part enabled (`enabled_effects`, their objects ranges of `objects`).
     void open_action(::tyr::planning::ActionRowKey action,
                      ::tyr::planning::Timepoint now,
                      ::tyr::formalism::Bound min_duration,
@@ -92,9 +52,7 @@ struct builder<::tyr::planning::Timeline, C>
                      std::span<const ::tyr::planning::EnabledEffect> enabled_effects,
                      std::span<const urd::index<::tyr::formalism::Object>> objects)
     {
-        const auto duration = ::tyr::planning::DurationPosition(static_cast<::tyr::planning::DurationPosition::value_type>(durations.size()));
-        durations.push_back(::tyr::planning::DurationVariable { now, ::tyr::planning::open_end });
-        open.push_back(::tyr::planning::OpenAction { action, now, min_duration, max_duration, duration });
+        open.push_back(::tyr::planning::OpenAction { action, now, min_duration, max_duration });
         for (const auto& effect : enabled_effects)
         {
             const auto first = static_cast<std::uint32_t>(enabled_objects.size());
@@ -104,12 +62,10 @@ struct builder<::tyr::planning::Timeline, C>
         }
     }
 
-    /// Closes the open action at position `position`, ended at `now`: its duration ends, its enabled timed effects go.
-    void close_action(std::uint32_t position, ::tyr::planning::Timepoint now)
+    /// Closes the open action at position `position`: its enabled timed effects go.
+    void close_action(std::uint32_t position)
     {
-        const auto& action = open[position];
-        durations[action.duration.value].end = now;
-        const auto start = action.start;
+        const auto start = open[position].start;
         const auto ended = std::ranges::remove_if(enabled, [&](const ::tyr::planning::EnabledEffect& effect) { return effect.start == start; });
         enabled.erase(ended.begin(), ended.end());
         open.erase(open.begin() + static_cast<std::ptrdiff_t>(position));
@@ -129,63 +85,16 @@ struct builder<::tyr::planning::Timeline, C>
         frontier.sort(window);
     }
 
-    /// Renumbers the timepoints it refers to (its open actions' starts, its frontier, its durations' ends, its enabled
-    /// effects' starts) by `keep(t)`, in that order.
+    /// Renumbers the timepoints it refers to (its open actions' starts, its frontier, its enabled effects' starts) by
+    /// `keep(t)`, in that order.
     template<typename Keep>
     void renumber_timepoints(Keep& keep)
     {
         for (auto& action : open)
             action.start = keep(action.start);
         frontier.renumber(keep);
-        for (auto& duration : durations)
-        {
-            duration.start = keep(duration.start);
-            if (duration.end != ::tyr::planning::open_end)
-                duration.end = keep(duration.end);
-        }
         for (auto& effect : enabled)
             effect.start = keep(effect.start);
-    }
-
-    /// Keeps the durations its open actions and its symbolic values and constraints read, and the expression nodes these
-    /// read (each distinct node once), numbered in the order they are first read: the open actions' durations, then the
-    /// values (by function term), the pending part of total-cost, then the constraints (each distinct one once). Its
-    /// lists drawn from `buffers` (ygg::Buffers).
-    template<typename Buffers>
-    void compact_symbolic(Buffers& buffers)
-    {
-        auto kept_durations = buffers.template draw<::tyr::planning::Renumbering<::tyr::planning::DurationPosition>>();
-        kept_durations->assign(durations.size());
-        const auto keep_duration = [&](::tyr::planning::DurationPosition duration) { return kept_durations->keep(duration); };
-        for (auto& action : open)
-            action.duration = keep_duration(action.duration);
-
-        auto node_map = buffers.template draw<urd::Store<urd::sequence<::tyr::planning::SymbolicNodePosition>>>();
-        auto kept_nodes = buffers.template draw<::tyr::planning::SymbolicNodes>();
-        node_map->assign(nodes.size(), ::tyr::planning::unassigned_node);
-        // The new position of a node it keeps, its operands first: an equal node kept already.
-        const auto copy_node = [&](::tyr::planning::SymbolicNodePosition node)
-        { return ::tyr::planning::import_expression(nodes, node, *kept_nodes, 0, std::span<::tyr::planning::SymbolicNodePosition>(*node_map), keep_duration); };
-        for (auto& value : values)
-            value.node = copy_node(value.node);
-        if (pending_total_cost.has_value())
-            pending_total_cost = copy_node(*pending_total_cost);
-        auto kept = std::size_t { 0 };
-        for (std::size_t i = 0; i < constraints.size(); ++i)
-        {
-            auto constraint = constraints[i];
-            constraint.left = copy_node(constraint.left);
-            constraint.right = copy_node(constraint.right);
-            const auto earlier = std::span<const ::tyr::planning::SymbolicConstraint>(constraints).first(kept);
-            if (std::ranges::find(earlier, constraint) == earlier.end())
-                constraints[kept++] = constraint;
-        }
-        constraints.resize(kept);
-        nodes.swap(*kept_nodes);
-        auto kept_variables = buffers.template draw<urd::Store<urd::sequence<::tyr::planning::DurationVariable>>>();
-        for (const auto old : kept_durations->kept)
-            kept_variables->push_back(durations[old.value]);
-        durations.assign(kept_variables->begin(), kept_variables->end());
     }
 
     /// Orders its enabled effects by (start, effect, objects), their objects laid out in that order (a list of `buffers`).
@@ -213,43 +122,12 @@ struct builder<::tyr::planning::Timeline, C>
         enabled_objects.assign(objects->begin(), objects->end());
     }
 
-    /// The open action whose duration is `variable` (one still running); none where none is.
-    [[nodiscard]] const ::tyr::planning::OpenAction* open_of(::tyr::planning::DurationPosition variable) const;
-
-    /// A duration's value where its bounds fix it: its open action's (equal, not strict), or, once its action ended, the
-    /// network's between its start and end.
-    [[nodiscard]] std::optional<ygg::float_t> fixed_duration(::tyr::planning::DurationPosition variable) const;
-
-    /// Folds its constraints that read at most one duration linearly into its bounds (a running duration's open
-    /// action's, an ended one's network between its start and end: exact) and drops those decided; false if that makes it
-    /// inconsistent. What remains (nonlinear, or over several durations) is the solver's.
-    [[nodiscard]] bool fold_constraints();
-
-    /// Makes its expressions read the durations its bounds fix as their numbers (substitute): a node is then a number
-    /// exactly where every duration it reads is fixed.
-    void fold_fixed_durations();
-
-    /// Moves total-cost's pending part into `total_cost` (the accumulator of the successor whose timeline it is) where it
-    /// is a number.
-    void settle_pending_total_cost(ygg::float_t& total_cost);
-
-private:
-    /// Bounds the duration `variable` by `comparator value` (formalism::bounds_of; not !=): its open action's bounds
-    /// while it runs, the network between its start and end once it ended. False if inconsistent.
-    [[nodiscard]] bool bound_duration(::tyr::planning::DurationPosition variable, ::tyr::formalism::BooleanOperatorKind comparator, ygg::float_t value);
-
-public:
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"open", &builder::open>,
                            urd::field<"frontier", &builder::frontier>,
                            urd::field<"next_timed_literal", &builder::next_timed_literal>,
                            urd::field<"network", &builder::network>,
-                           urd::field<"durations", &builder::durations>,
-                           urd::field<"nodes", &builder::nodes>,
-                           urd::field<"values", &builder::values>,
-                           urd::field<"constraints", &builder::constraints>,
-                           urd::field<"pending_total_cost", &builder::pending_total_cost>,
                            urd::field<"enabled", &builder::enabled>,
                            urd::field<"enabled_objects", &builder::enabled_objects>> {};
     }

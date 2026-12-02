@@ -6,6 +6,7 @@
 
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/frontier_data.hpp"
+#include "tyr/planning/states/happening.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
 #include "tyr/planning/states/timeline_parts.hpp"
 
@@ -23,31 +24,6 @@
 namespace tyr::planning
 {
 
-/// The variable a derived condition reads: every one (derived atoms follow from any fluent).
-inline constexpr std::uint32_t every_variable = std::numeric_limits<std::uint32_t>::max();
-
-/// What a happening reads and writes: FDR variables and fluent function terms. Over-all variables (a start's) become
-/// protected until the action ends. Pooled: clear() keeps the buffers.
-struct Happening
-{
-    urd::Store<urd::sequence<std::uint32_t>> reads;
-    urd::Store<urd::sequence<std::uint32_t>> numeric_reads;
-    urd::Store<urd::sequence<std::uint32_t>> over_all;
-    urd::Store<urd::sequence<std::uint32_t>> numeric_over_all;
-    urd::Store<urd::sequence<std::uint32_t>> writes;
-    urd::Store<urd::sequence<std::uint32_t>> numeric_writes;
-
-    void clear()
-    {
-        reads.clear();
-        numeric_reads.clear();
-        over_all.clear();
-        numeric_over_all.clear();
-        writes.clear();
-        numeric_writes.clear();
-    }
-};
-
 }
 
 namespace urd
@@ -57,37 +33,26 @@ namespace urd
 template<typename C>
 struct builder<::tyr::planning::Frontier, C>
 {
-    using FrontierEntry = ::tyr::planning::FrontierEntry;
+    using VariableEntry = ::tyr::planning::VariableEntry;
+    using TermEntry = ::tyr::planning::TermEntry;
     using Happening = ::tyr::planning::Happening;
     using Bound = ::tyr::formalism::Bound;
     using Timepoint = ::tyr::planning::Timepoint;
     using Network = builder<::tyr::planning::TemporalNetwork, C>;
-    using Entries = urd::built_t<urd::flat_vector<FrontierEntry>, C>;
+    using VariableEntries = urd::built_t<urd::flat_vector<VariableEntry>, C>;
+    using TermEntries = urd::built_t<urd::flat_vector<TermEntry>, C>;
+    using Timepoints = urd::built_t<urd::flat_vector<Timepoint>, C>;
 
     // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): its record's members.
 
-    Entries writers;
-    Entries readers;
-    Entries over_all;
-    Entries numeric_writers;
-    Entries numeric_readers;
+    VariableEntries writers;
+    VariableEntries readers;
+    VariableEntries over_all;
+    TermEntries numeric_writers;
+    TermEntries numeric_readers;
+    Timepoints every_readers;
+    Timepoints every_over_all;
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
-
-    builder() { clear(); }
-
-    [[nodiscard]] bool empty() const noexcept
-    {
-        return writers.empty() && readers.empty() && over_all.empty() && numeric_writers.empty() && numeric_readers.empty();
-    }
-
-    void clear()
-    {
-        writers.clear();
-        readers.clear();
-        over_all.clear();
-        numeric_writers.clear();
-        numeric_readers.clear();
-    }
 
     /// Orders the new timepoint `now` of `happening` in `network`: epsilon after each frontier timepoint it interferes with
     /// (it reads or writes what a writer wrote, it writes what a reader or an open action over all reads), and not before
@@ -95,34 +60,37 @@ struct builder<::tyr::planning::Frontier, C>
     /// False if the network becomes inconsistent.
     [[nodiscard]] bool order(Network& network, const Happening& happening, Timepoint now) const
     {
-        const auto reads_every = contains(happening.reads, ::tyr::planning::every_variable);
-        const auto writes_any = !happening.writes.empty();
-        const auto writes = [&](std::uint32_t variable) { return variable == ::tyr::planning::every_variable ? writes_any : contains(happening.writes, variable); };
+        const auto& reads = happening.reads;
+        const auto& effects = happening.effects;
+        const auto writes_any = effects.writes_any_variable();
 
         for (const auto& writer : writers)
-            if (reads_every || contains(happening.reads, writer.variable) || contains(happening.writes, writer.variable))
-                if (!after(network, now, writer.timepoint))
-                    return false;
+            if ((reads.reads(writer.variable) || effects.writes(writer.variable)) && !after(network, now, writer.timepoint))
+                return false;
         for (const auto& reader : readers)
-            if (writes(reader.variable) && !after(network, now, reader.timepoint))
+            if (effects.writes(reader.variable) && !after(network, now, reader.timepoint))
                 return false;
         for (const auto& protector : over_all)
-            if (writes(protector.variable) && !after(network, now, protector.timepoint))
+            if (effects.writes(protector.variable) && !after(network, now, protector.timepoint))
+                return false;
+        for (const auto timepoint : every_readers)
+            if (writes_any && !after(network, now, timepoint))
+                return false;
+        for (const auto timepoint : every_over_all)
+            if (writes_any && !after(network, now, timepoint))
                 return false;
         for (const auto& writer : numeric_writers)
-            if (contains(happening.numeric_reads, writer.variable) || contains(happening.numeric_writes, writer.variable))
-                if (!after(network, now, writer.timepoint))
-                    return false;
+            if ((reads.reads(writer.term) || effects.writes(writer.term)) && !after(network, now, writer.timepoint))
+                return false;
         for (const auto& reader : numeric_readers)
-            if (contains(happening.numeric_writes, reader.variable) && !after(network, now, reader.timepoint))
+            if (effects.writes(reader.term) && !after(network, now, reader.timepoint))
                 return false;
 
         for (const auto& writer : writers)
-            if (contains(happening.over_all, ::tyr::planning::every_variable) || contains(happening.over_all, writer.variable))
-                if (!network.constrain(now, writer.timepoint, ::tyr::formalism::Bound { 0, false }))
-                    return false;
+            if (happening.over_all.reads(writer.variable) && !network.constrain(now, writer.timepoint, Bound { 0, false }))
+                return false;
         for (const auto& writer : numeric_writers)
-            if (contains(happening.numeric_over_all, writer.variable) && !network.constrain(now, writer.timepoint, ::tyr::formalism::Bound { 0, false }))
+            if (happening.over_all.reads(writer.term) && !network.constrain(now, writer.timepoint, Bound { 0, false }))
                 return false;
         return true;
     }
@@ -130,61 +98,75 @@ struct builder<::tyr::planning::Frontier, C>
     /// Ends the protection of the open action that started at `start`: its over-all variables are no longer protected.
     void release(Timepoint start)
     {
-        erase_if(over_all, [start](const FrontierEntry& entry) { return entry.timepoint == start; });
+        erase_if(over_all, [start](const VariableEntry& entry) { return entry.timepoint == start; });
+        erase_if(every_over_all, [start](Timepoint timepoint) { return timepoint == start; });
     }
 
     /// Records `happening` at `now`: the writers and readers of what it writes are replaced by it, and it reads what it reads.
     void record(const Happening& happening, Timepoint now)
     {
-        erase_if(writers, [&](const FrontierEntry& entry) { return contains(happening.writes, entry.variable); });
-        erase_if(readers, [&](const FrontierEntry& entry) { return contains(happening.writes, entry.variable); });
-        erase_if(numeric_writers, [&](const FrontierEntry& entry) { return contains(happening.numeric_writes, entry.variable); });
-        erase_if(numeric_readers, [&](const FrontierEntry& entry) { return contains(happening.numeric_writes, entry.variable); });
-        for (const auto variable : happening.writes)
-            writers.push_back(FrontierEntry { variable, now });
-        for (const auto variable : happening.reads)
-            if (!contains(happening.writes, variable))
-                readers.push_back(FrontierEntry { variable, now });
-        for (const auto term : happening.numeric_writes)
-            numeric_writers.push_back(FrontierEntry { term, now });
-        for (const auto term : happening.numeric_reads)
-            if (!contains(happening.numeric_writes, term))
-                numeric_readers.push_back(FrontierEntry { term, now });
+        const auto& effects = happening.effects;
+        erase_if(writers, [&](const VariableEntry& entry) { return effects.writes(entry.variable); });
+        erase_if(readers, [&](const VariableEntry& entry) { return effects.writes(entry.variable); });
+        erase_if(numeric_writers, [&](const TermEntry& entry) { return effects.writes(entry.term); });
+        erase_if(numeric_readers, [&](const TermEntry& entry) { return effects.writes(entry.term); });
+        for (const auto& facts : { &effects.deletes(), &effects.adds() })
+            for (const auto fact : *facts)
+                writers.push_back(VariableEntry { fact.variable, now });
+        for (const auto variable : happening.reads.variables)
+            if (!effects.writes(variable))
+                readers.push_back(VariableEntry { variable, now });
+        if (happening.reads.every_variable)
+            every_readers.push_back(now);
+        for (const auto& effect : effects.numerics())
+            numeric_writers.push_back(TermEntry { effect.fterm, now });
+        for (const auto term : happening.reads.terms)
+            if (!effects.writes(term))
+                numeric_readers.push_back(TermEntry { term, now });
     }
 
-    /// Protects the over-all variables of a start at `now` until its action ends: its FDR variables as over-all readers, its
-    /// numeric ones as readers (the end reads them again).
+    /// Protects the over-all reads of a start at `now` until its action ends: its FDR variables (every one, for a derived
+    /// condition) as over-all readers, its numeric ones as readers (the end reads them again).
     void protect(const Happening& happening, Timepoint now)
     {
-        for (const auto variable : happening.over_all)
-            over_all.push_back(FrontierEntry { variable, now });
-        for (const auto term : happening.numeric_over_all)
-            numeric_readers.push_back(FrontierEntry { term, now });
+        for (const auto variable : happening.over_all.variables)
+            over_all.push_back(VariableEntry { variable, now });
+        if (happening.over_all.every_variable)
+            every_over_all.push_back(now);
+        for (const auto term : happening.over_all.terms)
+            numeric_readers.push_back(TermEntry { term, now });
     }
 
-    /// Orders each list canonically before its timepoints are renumbered: by variable, then by the timepoint's window
-    /// `window(timepoint)` in the network.
+    /// Orders each list canonically before its timepoints are renumbered: by variable (or term), then by the timepoint's
+    /// window `window(timepoint)` in the network.
     template<typename Window>
     void sort(const Window& window)
     {
-        for (auto* entries : lists())
+        for (auto* entries : { &writers, &readers, &over_all })
             std::ranges::sort(*entries,
-                              [&](const FrontierEntry& a, const FrontierEntry& b)
+                              [&](const VariableEntry& a, const VariableEntry& b)
                               { return std::tuple(a.variable, window(a.timepoint)) < std::tuple(b.variable, window(b.timepoint)); });
+        for (auto* entries : { &numeric_writers, &numeric_readers })
+            std::ranges::sort(*entries,
+                              [&](const TermEntry& a, const TermEntry& b) { return std::tuple(a.term, window(a.timepoint)) < std::tuple(b.term, window(b.timepoint)); });
+        for (auto* timepoints : { &every_readers, &every_over_all })
+            std::ranges::sort(*timepoints, [&](Timepoint a, Timepoint b) { return window(a) < window(b); });
     }
 
-    /// Renumbers each timepoint it keeps by `keep(timepoint)` (lists in their order), then drops duplicates.
+    /// Renumbers each timepoint it keeps by `keep(timepoint)` (lists in their order; interning sorts them and drops
+    /// duplicates: the record's fields are sets).
     template<typename Keep>
     void renumber(Keep& keep)
     {
-        for (auto* entries : lists())
+        for (auto* entries : { &writers, &readers, &over_all })
             for (auto& entry : *entries)
                 entry.timepoint = keep(entry.timepoint);
-        for (auto* entries : lists())
-        {
-            std::ranges::sort(*entries);
-            entries->erase(std::ranges::unique(*entries).begin(), entries->end());
-        }
+        for (auto* entries : { &numeric_writers, &numeric_readers })
+            for (auto& entry : *entries)
+                entry.timepoint = keep(entry.timepoint);
+        for (auto* timepoints : { &every_readers, &every_over_all })
+            for (auto& timepoint : *timepoints)
+                timepoint = keep(timepoint);
     }
 
     static constexpr auto fields() noexcept
@@ -193,27 +175,22 @@ struct builder<::tyr::planning::Frontier, C>
                            urd::field<"readers", &builder::readers>,
                            urd::field<"over_all", &builder::over_all>,
                            urd::field<"numeric_writers", &builder::numeric_writers>,
-                           urd::field<"numeric_readers", &builder::numeric_readers>> {};
+                           urd::field<"numeric_readers", &builder::numeric_readers>,
+                           urd::field<"every_readers", &builder::every_readers>,
+                           urd::field<"every_over_all", &builder::every_over_all>> {};
     }
 
 private:
-    template<typename Values>
-    static bool contains(const Values& values, std::uint32_t value)
-    { return std::ranges::find(values, value) != std::ranges::end(values); }
-
     /// `now` epsilon after `timepoint` (interfering happenings are separated, PDDL 2.1).
     static bool after(Network& network, Timepoint now, Timepoint timepoint)
     { return network.constrain(now, timepoint, ::tyr::formalism::Bound { -::tyr::planning::temporal_epsilon, false }); }
 
-    template<typename Predicate>
+    template<typename Entries, typename Predicate>
     static void erase_if(Entries& entries, const Predicate& predicate)
     {
         const auto removed = std::ranges::remove_if(entries, predicate);
         entries.erase(removed.begin(), removed.end());
     }
-
-    /// The lists in their canonical order (as they are numbered and packed).
-    std::array<Entries*, 5> lists() noexcept { return { &writers, &readers, &over_all, &numeric_writers, &numeric_readers }; }
 };
 
 

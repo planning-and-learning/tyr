@@ -16,7 +16,7 @@
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <yggdrasil/core/config.hpp>
-#include <yggdrasil/semantics/canonicalization.hpp>
+#include <urd/elements/canonical.hpp>
 
 namespace urd
 {

@@ -235,38 +235,6 @@ private:
     urd::Store<urd::sequence<std::uint32_t>> m_strategy;
 };
 
-/// A pick: the effects of the outcome nature picked.
-using GroundOutcomeDistributions = OutcomeDistributions<formalism::ConditionalEffectListView<GroundTag>>;
-
-/// The set of distributions of the ground choices that fire in `state` (a unit set where none fires): their product.
-template<typename Choices, TaskKind Kind>
-GroundOutcomeDistributions::Set build_ground_choices(GroundOutcomeDistributions& distributions, Choices choices, const StateContext<Kind>& state)
-{
-    auto result = distributions.unit();
-    for (const auto element : choices)
-        urd::visit_view(element,
-                        [&]<typename C>(C choice)
-                        {
-                            if (!is_applicable(choice.condition(), state))
-                                return;
-                            const auto base = distributions.begin_operands();
-                            for (const auto outcome : choice.outcomes())
-                            {
-                                // Sequenced: both build into the arena, and the picks' order is the arguments' (unspecified)
-                                // otherwise.
-                                const auto nested = build_ground_choices(distributions, outcome.choices(), state);
-                                const auto picked = distributions.single(outcome.effects());
-                                distributions.push_operand(distributions.product(picked, nested));
-                            }
-                            // A oneof: any of its outcomes; a probabilistic effect: each by its probability.
-                            if constexpr (formalism::is_probabilistic_effect_record<typename urd::view_kind<C>::type>)
-                                result = distributions.product(result, distributions.mixture_of_operands(base, choice.probabilities()));
-                            else
-                                result = distributions.product(result, distributions.union_of_operands(base));
-                        });
-    return result;
-}
-
 /// Whether two outcomes (builders of one kind of outcome, their nodes and states built) are the same: equal metrics,
 /// equal accumulators and equal states (read through `repository`: equal content, as the search compares states,
 /// whatever their builders' representations).
@@ -464,7 +432,6 @@ bool build_outcome(const NodeBuilderView<Kind>& node, Outcome& outcome, Apply ap
     }
     built_node.state = std::move(state);
     built_node.metric = 0;
-    built_node.metric_fixed = true;
     built_node.total_cost = accumulators.total_cost;
     built_node.total_time = accumulators.total_time;
     return scheduled();

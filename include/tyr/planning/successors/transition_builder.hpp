@@ -26,14 +26,12 @@ struct builder<::tyr::planning::Transition, C>
     urd::built_t<::tyr::planning::TransitionKind, C> kind;
     urd::built_t<urd::flat_optional<urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>>, C> binding;
     urd::built_t<std::uint32_t, C> open;
-    urd::built_t<urd::flat_vector<std::uint8_t>, C> branch;
 
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"kind", &builder::kind>,
                            urd::field<"binding", &builder::binding>,
-                           urd::field<"open", &builder::open>,
-                           urd::field<"branch", &builder::branch>> {};
+                           urd::field<"open", &builder::open>> {};
     }
 };
 

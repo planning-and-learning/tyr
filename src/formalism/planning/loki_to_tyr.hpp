@@ -151,9 +151,10 @@ private:
     /// The time point of a durative action being translated (its start, over all, its end): conditions and effects
     /// timed at it are translated, others skipped; none outside a durative action, where a timed part is rejected.
     std::optional<loki::formalism::TimeSpecifier> m_time;
-    /// The duration constraints that are numeric constraints over ?duration (not bounds: for_each_duration_bound), at the
-    /// time point being translated: a condition at it holds them too.
-    std::vector<loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::NumericConstraintTag>>> m_duration_constraints;
+    /// How deep in conditions the translation is (?duration in one is rejected: it is read before the duration is known),
+    /// and whether an effect of the durative action being translated reads ?duration (then its start must fix it).
+    std::size_t m_conditions = 0;
+    bool m_effect_reads_duration = false;
     /// Whether the domain has durative actions: then total-time is the time elapsed, its metric's accumulator.
     bool m_temporal = false;
 
@@ -258,17 +259,9 @@ private:
         typename choice_list_of<E>::type* choices;
     };
 
-    /// A durative action's conditional effects at its end whose condition is timed earlier too, as its temporal part
-    /// holds them (DurativeAction::timed_effects): each with its parts at the start and over all.
-    struct TimedEffects
-    {
-        urd::flat_vector<urd::index<ConditionalEffect<LiftedTag>>> effects;
-        urd::flat_vector<urd::index<ConjunctiveCondition<LiftedTag>>> start_conditions;
-        urd::flat_vector<urd::index<ConjunctiveCondition<LiftedTag>>> over_all_conditions;
-    };
-
-    /// Where the timed effects of the durative action being translated go (at its end); none elsewhere.
-    TimedEffects* m_timed_effects = nullptr;
+    /// Where the timed effects of the durative action being translated go (at its end; DurativeAction::timed_effects);
+    /// none elsewhere.
+    urd::flat_vector<urd::data<TimedEffect<LiftedTag>>>* m_timed_effects = nullptr;
 
     /// Translates an effect over `parameters` into flat conditional effects (`output`) and choices of nature
     /// (`scope.choices`), each self-contained: its variables are those of the choices it is nested in and its own, its

@@ -28,8 +28,6 @@ struct builder<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, C>
     urd::built_t<urd::flat_vector<ygg::float_t>, C> times;
     urd::built_t<urd::flat_vector<ygg::float_t>, C> durations;
     urd::built_t<ygg::float_t, C> schedule_metric = 0;
-    urd::built_t<ygg::float_t, C> schedule_total_cost = 0;
-    urd::built_t<bool, C> schedule_optimal = true;
 
     static constexpr auto fields() noexcept
     {
@@ -37,9 +35,7 @@ struct builder<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, C>
                            urd::field<"labeled_succ_nodes", &builder::labeled_succ_nodes>,
                            urd::field<"times", &builder::times>,
                            urd::field<"durations", &builder::durations>,
-                           urd::field<"schedule_metric", &builder::schedule_metric>,
-                           urd::field<"schedule_total_cost", &builder::schedule_total_cost>,
-                           urd::field<"schedule_optimal", &builder::schedule_optimal>> {};
+                           urd::field<"schedule_metric", &builder::schedule_metric>> {};
     }
 };
 }

@@ -1,10 +1,10 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_SRC_PLANNING_LIFTED_LIFTED_OUTCOMES_HPP_
-#define TYR_SRC_PLANNING_LIFTED_LIFTED_OUTCOMES_HPP_
+#ifndef TYR_SRC_PLANNING_SUCCESSORS_OUTCOME_BUILDER_HPP_
+#define TYR_SRC_PLANNING_SUCCESSORS_OUTCOME_BUILDER_HPP_
 
-#include "../outcome_distributions.hpp"
+#include "outcome_distributions.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
@@ -13,10 +13,11 @@
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/outcome_view.hpp"
-#include "tyr/planning/successors/action_executor.hpp"
+#include "tyr/planning/successors/effect_binder.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
+#include <concepts>
 #include <cstddef>
 #include <span>
 #include <urd/elements/flat.hpp>
@@ -27,24 +28,24 @@
 namespace tyr::planning
 {
 
-/// An outcome of a lifted choice of `action` nature may pick (its effects), for one binding of the choice's variables (a range of the
-/// builder's objects: the action binding followed by the objects of the variables of the choice and the choices it is
-/// nested in).
-struct LiftedPick
+/// An outcome of a choice of `action` nature may pick (its effects), for one binding of the choice's variables (a range of
+/// the builder's objects: the action binding followed by the objects of the variables of the choice and the choices it is
+/// nested in; empty for a ground action).
+template<TaskKind Kind>
+struct OutcomePick
 {
-    formalism::ActionVariantView<LiftedTag> action;
-    formalism::ConditionalEffectListView<LiftedTag> effects;
+    formalism::ActionVariantView<Kind> action;
+    formalism::ConditionalEffectListView<Kind> effects;
     OutcomeRange binding;
 };
 
-using LiftedOutcomeDistributions = OutcomeDistributions<LiftedPick>;
-
-/// Builds the set of distributions of an action binding in a state without grounding the action: the instances of a
-/// choice that fire are the bindings of its variables (prefixes of its effects' completed bindings) for which an effect of
-/// its outcomes, or of their nested choices, fires in the state, as `for_each_effect_binding` (the state's effect atoms)
-/// reports them; an instance where nothing fires changes nothing and is left out. Instances are taken in the order of their
-/// objects. The bindings are pooled (urd sequences), valid until the next clear().
-class LiftedOutcomeBuilder
+/// Builds the set of distributions of an action binding in a state: the instances of a choice that fire are the bindings
+/// of its variables (prefixes of its effects' completed bindings) for which an effect of its outcomes, or of their nested
+/// choices, fires in the state, as `for_each_effect_binding` reports them (a ground choice has no variables: one instance,
+/// where an effect fires); an instance where nothing fires changes nothing and is left out. Instances are taken in the
+/// order of their objects. The bindings are pooled (urd sequences), valid until the next clear().
+template<TaskKind Kind>
+class OutcomeBuilder
 {
 public:
     void clear() noexcept
@@ -59,8 +60,8 @@ public:
     /// The set of distributions of `choices` of `action` (its own, or a durative action's end choices) for the action
     /// binding in `binding` (which `for_each_effect_binding` extends and restores).
     template<typename Choices, typename ForEachEffectBinding>
-    OutcomeRange build(LiftedOutcomeDistributions& distributions,
-                       formalism::ActionVariantView<LiftedTag> action,
+    OutcomeRange build(OutcomeDistributions<OutcomePick<Kind>>& distributions,
+                       formalism::ActionVariantView<Kind> action,
                        Choices choices,
                        urd::flat_vector<urd::index<formalism::Object>>& binding,
                        ForEachEffectBinding& for_each_effect_binding)
@@ -95,8 +96,8 @@ private:
     }
 
     template<typename Choices, typename ForEachEffectBinding>
-    OutcomeRange build_choices(LiftedOutcomeDistributions& distributions,
-                               formalism::ActionVariantView<LiftedTag> action,
+    OutcomeRange build_choices(OutcomeDistributions<OutcomePick<Kind>>& distributions,
+                               formalism::ActionVariantView<Kind> action,
                                Choices choices,
                                OutcomeRange enclosing,
                                urd::flat_vector<urd::index<formalism::Object>>& binding,
@@ -106,12 +107,12 @@ private:
         auto result = distributions.unit();
         for (const auto element : choices)
             urd::visit_view(element, [&]<typename C>(C choice) {
-            const auto choice_arity = action_arity + choice.arity();
+            const auto choice_arity = action_arity + arity_of(choice);
             const auto objects_of = [&](OutcomeRange range) { return binding_view(range); };
 
             // The instances: the prefixes of the subtree's firing effect bindings that extend the enclosing binding.
             const auto base = m_instances.size();
-            auto collect = [&](formalism::ConditionalEffectView<LiftedTag> effect)
+            auto collect = [&](formalism::ConditionalEffectView<Kind> effect)
             {
                 for_each_effect_binding(effect,
                                         [&]
@@ -139,7 +140,7 @@ private:
                 {
                     // Sequenced: both build into the arena.
                     const auto nested = build_choices(distributions, action, outcome.choices(), instance, binding, for_each_effect_binding);
-                    const auto picked = distributions.single(LiftedPick { action, outcome.effects(), instance });
+                    const auto picked = distributions.single(OutcomePick<Kind> { action, outcome.effects(), instance });
                     distributions.push_operand(distributions.product(picked, nested));
                 }
                 // A oneof: any of its outcomes; a probabilistic effect: each by its probability.
@@ -154,6 +155,16 @@ private:
     }
 
     [[nodiscard]] std::span<const urd::index<formalism::Object>> binding_view(OutcomeRange range) const noexcept { return binding(range); }
+
+    /// The number of a choice's variables (a ground choice has none).
+    template<typename Choice>
+    static std::size_t arity_of(Choice choice)
+    {
+        if constexpr (std::same_as<Kind, LiftedTag>)
+            return choice.arity();
+        else
+            return 0;
+    }
 
     /// The objects of the bindings handed out (the action binding and the choices' instances): only appended during a
     /// build, so that ranges stay valid.

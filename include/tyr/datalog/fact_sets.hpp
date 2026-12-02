@@ -84,15 +84,58 @@ struct TaggedFactSets
                    const formalism::Repository& repository_);
 };
 
-/// The facts of the predicate at `index`, as row views.
+/// The predicates the facts are sized for, as their indices.
 template<formalism::FactKind T>
-[[nodiscard]] auto rows(const TaggedFactSets<T>& facts, ygg::uint_t index)
-{ return ygg::rows_view(urd::index<formalism::Predicate<T>>(index), facts.predicate[index], *facts.repository); }
+[[nodiscard]] auto predicate_indices(const TaggedFactSets<T>& facts)
+{
+    return std::views::iota(ygg::uint_t { 0 }, static_cast<ygg::uint_t>(facts.predicate.size()))
+           | std::views::transform([](ygg::uint_t position) { return urd::index<formalism::Predicate<T>>(position); });
+}
 
-/// The fact of the function at `index` with row `row`, as a row view.
+/// The functions the facts are sized for, as their indices.
 template<formalism::FactKind T>
-[[nodiscard]] auto row(const TaggedFactSets<T>& facts, ygg::uint_t index, urd::index<ygg::Row<formalism::Function<T>>> id)
-{ return facts.repository->view(formalism::FunctionRowKey<T> { urd::index<formalism::Function<T>>(index), id }); }
+[[nodiscard]] auto function_indices(const TaggedFactSets<T>& facts)
+{
+    return std::views::iota(ygg::uint_t { 0 }, static_cast<ygg::uint_t>(facts.function.size()))
+           | std::views::transform([](ygg::uint_t position) { return urd::index<formalism::Function<T>>(position); });
+}
+
+/// The predicates the facts are sized for, as views read through their repository.
+template<formalism::FactKind T>
+[[nodiscard]] auto predicates(const TaggedFactSets<T>& facts)
+{ return predicate_indices(facts) | std::views::transform([&facts](auto predicate) { return urd::resolve(predicate, *facts.repository); }); }
+
+/// The functions the facts are sized for, as views read through their repository.
+template<formalism::FactKind T>
+[[nodiscard]] auto functions(const TaggedFactSets<T>& facts)
+{ return function_indices(facts) | std::views::transform([&facts](auto function) { return urd::resolve(function, *facts.repository); }); }
+
+/// The facts of `predicate`, as row views.
+template<formalism::FactKind T>
+[[nodiscard]] auto rows(const TaggedFactSets<T>& facts, formalism::PredicateView<T> predicate)
+{ return ygg::rows_view(predicate.index(), facts.predicate[predicate.index().value], *facts.repository); }
+
+/// The facts of every predicate, as row views, predicate by predicate.
+template<formalism::FactKind T>
+[[nodiscard]] auto rows(const TaggedFactSets<T>& facts)
+{
+    return predicate_indices(facts)
+           | std::views::transform([&facts](auto predicate) { return ygg::rows_view(predicate, facts.predicate[predicate.value], *facts.repository); })
+           | std::views::join;
+}
+
+/// The values of `function`: each fact as its row view with its interval, in insertion order.
+template<formalism::FactKind T>
+[[nodiscard]] auto values(const TaggedFactSets<T>& facts, formalism::FunctionView<T> function)
+{
+    return facts.function[function.index().value]
+           | std::views::transform(
+               [&facts, function = function.index()](const auto& entry)
+               {
+                   const auto& [id, interval] = entry;
+                   return std::pair(facts.repository->view(formalism::FunctionRowKey<T> { function, id }), interval);
+               });
+}
 
 /// Adds the fact; whether it is new.
 template<formalism::FactKind T>

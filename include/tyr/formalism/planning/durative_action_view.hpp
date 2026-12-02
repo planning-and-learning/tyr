@@ -8,9 +8,10 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
+#include "tyr/formalism/planning/duration_bounds_view.hpp"
 #include "tyr/formalism/planning/durative_action_data.hpp"
+#include "tyr/formalism/planning/timed_effect_view.hpp"
 
-#include <concepts>
 #include <urd/elements/view.hpp>
 
 namespace urd
@@ -25,48 +26,28 @@ public:
     /// Its start: the instantaneous action a start applies (its condition, effects and choices at the start).
     auto start() const noexcept { return self().template member<&urd::record_of<V>::start>(); }
 
-    auto min_durations() const noexcept { return self().template member<&urd::record_of<V>::min_durations>(); }
+    /// Its end: the instantaneous action its end applies (its condition, effects and choices at the end), its variables
+    /// the start's.
+    auto end() const noexcept { return self().template member<&urd::record_of<V>::end>(); }
 
-    auto strict_min_durations() const noexcept { return self().template member<&urd::record_of<V>::strict_min_durations>(); }
+    /// The bounds on its duration evaluated when it starts.
+    auto start_bounds() const noexcept { return self().template member<&urd::record_of<V>::start_bounds>(); }
 
-    auto max_durations() const noexcept { return self().template member<&urd::record_of<V>::max_durations>(); }
+    /// The bounds on its duration evaluated when it ends (a duration constraint timed at its end).
+    auto end_bounds() const noexcept { return self().template member<&urd::record_of<V>::end_bounds>(); }
 
-    auto strict_max_durations() const noexcept { return self().template member<&urd::record_of<V>::strict_max_durations>(); }
-
-    auto end_min_durations() const noexcept { return self().template member<&urd::record_of<V>::end_min_durations>(); }
-
-    auto end_strict_min_durations() const noexcept { return self().template member<&urd::record_of<V>::end_strict_min_durations>(); }
-
-    auto end_max_durations() const noexcept { return self().template member<&urd::record_of<V>::end_max_durations>(); }
-
-    auto end_strict_max_durations() const noexcept { return self().template member<&urd::record_of<V>::end_strict_max_durations>(); }
-
+    /// The condition that holds while it runs.
     auto over_all() const noexcept { return self().template member<&urd::record_of<V>::over_all>(); }
 
-    auto end_condition() const noexcept { return self().template member<&urd::record_of<V>::end_condition>(); }
-
-    auto end_effects() const noexcept { return self().template member<&urd::record_of<V>::end_effects>(); }
-
-    auto end_choices() const noexcept
-        requires ::tyr::NatureEnvironment<E>
-    { return self().template member<&urd::record_of<V>::end_choices>(); }
-
-    /// Its conditional effects at its end whose condition is timed earlier too (PDDL 2.1's (when (at start c) (at end e)),
-    /// and over all): each's condition is the part at its end; the part at its start and the part over all are the
-    /// position's in the two lists below. A start records the ones whose start part holds (an open action's enabled
-    /// effects); one whose over-all part fails while the action runs is disabled; the end applies those still enabled
-    /// whose end part holds.
+    /// Its conditional effects at its end whose condition is timed earlier too (TimedEffect): a start records the ones whose
+    /// start part holds (an open action's enabled effects); one whose over-all part fails while it runs is disabled; the end
+    /// applies those still enabled whose end part holds.
     auto timed_effects() const noexcept { return self().template member<&urd::record_of<V>::timed_effects>(); }
-
-    auto timed_effect_start_conditions() const noexcept { return self().template member<&urd::record_of<V>::timed_effect_start_conditions>(); }
-
-    auto timed_effect_over_all_conditions() const noexcept { return self().template member<&urd::record_of<V>::timed_effect_over_all_conditions>(); }
-
 };
 }  // namespace urd
 
-/// A durative action: (:durative-action its start's name :duration (...) :over-all C :end-condition C :end-effect E
-/// :timed-effect (...)); its start, with its condition and effects at the start, is written among the actions.
+/// A durative action: (:durative-action its start's name :duration (...) :over-all C :end (...) :timed-effect (...)); its
+/// start, with its condition and effects at the start, is written among the actions.
 template<tyr::TaskKind T, tyr::EnvironmentTag E>
 struct fmt::formatter<urd::index_view<tyr::formalism::DurativeAction<T, E>, tyr::formalism::Repository>> : ygg::without_format_spec
 {

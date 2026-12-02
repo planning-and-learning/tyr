@@ -31,6 +31,8 @@ StateSymbolRepository::~StateSymbolRepository() = default;
 
 void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<Timeline>& record)
 {
+    // Its fields as they promise (its frontier's lists sets), then its numbers within tyr's tolerance.
+    urd::canonicalize(record);
     const auto canonical = [](ygg::float_t value) { return ygg::FloatTolerance<ygg::float_t>::canonicalize(value); };
     for (auto& bound : record.network.bounds)
         bound.value = canonical(bound.value);
@@ -39,9 +41,6 @@ void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<T
         open.min_duration.value = canonical(open.min_duration.value);
         open.max_duration.value = canonical(open.max_duration.value);
     }
-    for (auto& node : record.nodes)
-        if (auto* number = cista::get_if<SymbolicNumber>(node); number != nullptr)
-            number->value = canonical(number->value);
 }
 
 auto StateSymbolRepository::own_parts() const -> OwnParts<false> { return { { *this, m_impl->symbols } }; }

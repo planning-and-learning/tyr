@@ -5,11 +5,13 @@
 #define TYR_DATALOG_LIFTED_STATIC_EXTENSIONS_HPP_
 
 #include "tyr/datalog/lifted/kckp/workspaces/rule.hpp"
+#include "tyr/datalog/lifted/workspaces/program.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 
 #include <cassert>
 #include <span>
+#include <stdexcept>
 #include <urd/elements/flat.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/kinds.hpp>
@@ -21,23 +23,21 @@
 namespace tyr::datalog
 {
 
-/// Scratch of for_each_static_extension.
-struct StaticExtensionWorkspace
-{
-    urd::Store<urd::sequence<urd::data<vefr::kckp::Vertex>>> prefix;
-    vefr::kckp::Workspace kckp;
-    urd::flat_vector<urd::index<formalism::Object>> extension;
-};
-
-/// Calls `callback` with the objects of the rule's remaining variables for each binding that extends the objects of its first
-/// variables and is consistent with the rule's static consistency graph: the pairwise static constraints of its body.
-template<typename Callback>
-void for_each_static_extension(const ConstRuleWorkspace<LiftedTag>& rule,
+/// Calls `callback` with the objects of the remaining variables of `rule` (a rule of the program `program` works on) for
+/// each binding that extends the objects of its first variables and is consistent with the rule's static consistency
+/// graph: the pairwise static constraints of its body. std::logic_error for a rule the program does not evaluate.
+template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP, typename Callback>
+void for_each_static_extension(ProgramWorkspace<LiftedTag, AP, TP, CP>& program,
+                               formalism::RuleView<LiftedTag> rule,
                                std::span<const urd::index<formalism::Object>> prefix,
-                               StaticExtensionWorkspace& workspace,
                                Callback callback)
 {
-    const auto& graph = rule.static_consistency_graph().graph();
+    const auto& const_rule = program.const_workspace->engine.rules[rule.index().value];
+    const auto& rule_workspace = program.engine.rules[rule.index().value];
+    if (!const_rule || !rule_workspace)
+        throw std::logic_error("for_each_static_extension: the program does not evaluate the rule.");
+    auto& workspace = rule_workspace->common.static_extension;
+    const auto& graph = const_rule->static_consistency_graph().graph();
     assert(prefix.size() <= graph.num_parts());
 
     workspace.prefix.clear();

@@ -517,14 +517,13 @@ TaggedAssignmentSets<T>::TaggedAssignmentSets(formalism::ProgramView<LiftedTag> 
 template<formalism::FactKind T>
 void TaggedAssignmentSets<T>::insert(const TaggedFactSets<T>& fact_sets)
 {
-    for (ygg::uint_t i = 0; i < fact_sets.predicate.size(); ++i)
-        for (const auto binding : rows(fact_sets, i))
-            predicate.insert(binding);
+    for (const auto binding : rows(fact_sets))
+        predicate.insert(binding);
 
     if constexpr (has_function_facts<T>)
-        for (ygg::uint_t i = 0; i < fact_sets.function.size(); ++i)
-            for (const auto& [id, interval] : fact_sets.function[i])
-                function.sets()[i].insert(row(fact_sets, i, id), interval);
+        for (const auto fact_function : functions(fact_sets))
+            for (const auto& [binding, interval] : values(fact_sets, fact_function))
+                function.sets()[fact_function.index().value].insert(binding, interval);
 }
 
 template<formalism::FactKind T>

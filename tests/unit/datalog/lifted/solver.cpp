@@ -180,10 +180,9 @@ TEST_P(BottomUpFixtureTest, InitialStateAtomsMatchFixture)
 
                     const auto copy_facts = [&](const auto& axiom_facts)
                     {
-                        for (ygg::uint_t set = 0; set < axiom_facts.predicate.size(); ++set)
-                            for (const auto binding : tyr::datalog::rows(axiom_facts, set))
-                                tyr::datalog::insert(action_workspace.facts.fact_sets,
-                                                     urd::copy(binding, *action_workspace.workspace_repository, action_workspace.datalog_builder));
+                        for (const auto binding : tyr::datalog::rows(axiom_facts))
+                            tyr::datalog::insert(action_workspace.facts.fact_sets,
+                                                 urd::copy(binding, *action_workspace.workspace_repository, action_workspace.datalog_builder));
                     };
                     copy_facts(axiom_workspace.facts.fact_sets.get<tyr::formalism::FluentTag>());
                     copy_facts(axiom_workspace.facts.fact_sets.get<tyr::formalism::DerivedTag>());

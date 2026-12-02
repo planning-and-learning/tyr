@@ -19,6 +19,7 @@
 #include <concepts>
 #include <cstddef>
 #include <limits>
+#include <ranges>
 #include <optional>
 #include <span>
 #include <urd/elements/copy.hpp>
@@ -48,37 +49,19 @@ std::size_t num_task_derived_predicates(formalism::TaskView<LiftedTag> task);
 inline ygg::ClosedInterval<ygg::float_t> unbounded_interval()
 { return ygg::ClosedInterval<ygg::float_t>(-std::numeric_limits<ygg::float_t>::infinity(), std::numeric_limits<ygg::float_t>::infinity()); }
 
-/// The interval a datalog program reads for the state's `position`-th value that depends on a duration not fixed yet:
-/// its value at `witness` (a schedule of the state: symbolic_witness, by position in its values) where given, any value
-/// otherwise (a relaxation's).
-inline ygg::ClosedInterval<ygg::float_t> symbolic_interval(std::span<const ygg::float_t> witness, std::size_t position)
-{
-    if (witness.empty())
-        return unbounded_interval();
-    return ygg::ClosedInterval<ygg::float_t>(witness[position], witness[position]);
-}
-
 /// Inserts into caller-prepared fact storage; reset facts first when replacing a state. The state's rows are the ground
-/// program's: it is a layer over the ground task's repository. A value that depends on a duration not fixed yet is its
-/// value at `witness` where given (symbolic_interval).
+/// program's: it is a layer over the ground task's repository.
 /// ProgramExecutionContext populates assignment indices after insertion.
 template<datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
 void insert_unextended_state(const StateContext<GroundTag>& state,
                              const formalism::Repository& repository,
-                             datalog::ProgramWorkspace<GroundTag, AP, TP, CP>& workspace,
-                             std::span<const ygg::float_t> witness = {})
+                             datalog::ProgramWorkspace<GroundTag, AP, TP, CP>& workspace)
 {
     auto& fact_sets = workspace.facts.fact_sets.template get<formalism::FluentTag>();
     for (const auto atom : state.fact_storage().atoms())
         datalog::insert(fact_sets, urd::resolve(atom, repository).row().index());
     for (const auto& [fterm, value] : state.numeric_storage().fterm_values())
         datalog::insert(fact_sets, urd::resolve(fterm, repository).row().index(), ygg::ClosedInterval<ygg::float_t>(value, value));
-    // A value that depends on a duration not fixed yet: its value at the witness, or any a schedule may give it.
-    const auto& values = state.timeline().values();
-    for (std::size_t i = 0; i < values.size(); ++i)
-        datalog::insert(fact_sets,
-                        urd::resolve(values[i].fterm, repository).row().index(),
-                        symbolic_interval(witness, i));
 }
 
 /// Inserts into caller-prepared fact storage; reset facts first when replacing a state. Each state row the program reads
@@ -88,8 +71,7 @@ template<StateInputsConcept R, datalog::AnnotationPolicyConcept AP, datalog::Ter
 void insert_unextended_state(const StateContext<LiftedTag>& state,
                              const formalism::Repository& repository,
                              const R& inputs,
-                             datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>& workspace,
-                             std::span<const ygg::float_t> witness = {})
+                             datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>& workspace)
 {
     auto& fact_sets = workspace.facts.fact_sets.template get<formalism::FluentTag>();
     auto& workspace_repository = *workspace.workspace_repository;
@@ -106,14 +88,6 @@ void insert_unextended_state(const StateContext<LiftedTag>& state,
             datalog::insert(fact_sets,
                             urd::copy(fterm.row(), workspace_repository, workspace.datalog_builder),
                             ygg::ClosedInterval<ygg::float_t>(value, value));
-    }
-    // A value that depends on a duration not fixed yet: its value at the witness, or any a schedule may give it.
-    const auto& values = state.timeline().values();
-    for (std::size_t i = 0; i < values.size(); ++i)
-    {
-        const auto fterm = urd::resolve(values[i].fterm, repository);
-        if (inputs.reads(fterm.function()))
-            datalog::insert(fact_sets, urd::copy(fterm.row(), workspace_repository, workspace.datalog_builder), symbolic_interval(witness, i));
     }
 }
 
@@ -143,14 +117,13 @@ void read_derived_atoms_from_fact_set(urd::builder<State<GroundTag>, StateReposi
                                       const datalog::ProgramWorkspace<GroundTag, AP, TP, CP>& workspace)
 {
     const auto& fact_sets = workspace.facts.fact_sets.template get<formalism::DerivedTag>();
-    for (ygg::uint_t i = 0; i < fact_sets.predicate.size(); ++i)
-        for (const auto row : datalog::rows(fact_sets, i))
-        {
-            const auto atom = find_ground_atom(row, repository);
-            if (!atom.has_value())
-                throw std::logic_error("read_derived_atoms_from_fact_set: a derived row's atom is in the task's repository.");
-            state.set(*atom);
-        }
+    for (const auto row : datalog::rows(fact_sets))
+    {
+        const auto atom = find_ground_atom(row, repository);
+        if (!atom.has_value())
+            throw std::logic_error("read_derived_atoms_from_fact_set: a derived row's atom is in the task's repository.");
+        state.set(*atom);
+    }
 }
 
 /// Sets the derived atoms of the task's derived predicates (the first `num_task_derived_predicates`) the program
@@ -164,8 +137,8 @@ void read_derived_atoms_from_fact_set(urd::builder<State<LiftedTag>, StateReposi
 {
     const auto& fact_sets = workspace.facts.fact_sets.template get<formalism::DerivedTag>();
     derived_bindings.clear();
-    for (std::size_t i = 0; i < num_task_derived_predicates && i < fact_sets.predicate.size(); ++i)
-        for (const auto binding : datalog::rows(fact_sets, static_cast<ygg::uint_t>(i)))
+    for (const auto predicate : datalog::predicates(fact_sets) | std::views::take(num_task_derived_predicates))
+        for (const auto binding : datalog::rows(fact_sets, predicate))
             derived_bindings.push_back(binding);
 
     for (const auto binding : derived_bindings)

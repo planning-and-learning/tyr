@@ -16,8 +16,7 @@
 #include "tyr/planning/heuristics/lmcut.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
-#include "tyr/planning/successors/ground/successor_generator.hpp"
-#include "tyr/planning/successors/lifted/successor_generator.hpp"
+#include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
@@ -160,12 +159,12 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     auto remote_state = repository->state_builder();
     auto delta = tyr::planning::StateDelta {};
     auto remote_state_successor = tyr::tests::successor_into<Kind>(*repository, std::move(remote_state));
-    EXPECT_TRUE(generator->generate_successor(initial, action, remote_state_successor));
+    EXPECT_TRUE(generator->generate_successor(tyr::tests::actions_for(*generator, initial, action), action, remote_state_successor));
     remote_state = std::move(remote_state_successor.state);
     delta = std::move(remote_state_successor.delta);
     const auto remote_accumulators = remote_state_successor.accumulators;
     axiom_evaluator->extend(*remote_state, *repository);
-    const auto remote_metric = tyr::planning::evaluate_successor_metric(*repository, *remote_state, remote_accumulators).value;
+    const auto remote_metric = tyr::planning::evaluate_successor_metric(*repository, *remote_state, remote_accumulators);
     const auto remote_hash = dist_hash.hash(urd::resolve(*remote_state, *repository));
     EXPECT_EQ(repository->template size<::tyr::planning::State<Kind>>(), source_states_before_generation);
 
@@ -174,7 +173,7 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     local.state_repository = repository.get();
     local.parent = initial.state().unpack();
     local.label = tyr::tests::transition_of(*repository, action);
-    EXPECT_TRUE(generator->generate_successor(initial, action, local));
+    EXPECT_TRUE(generator->generate_successor(tyr::tests::actions_for(*generator, initial, action), action, local));
     repository->find(local);
     axiom_evaluator->extend(local);
     auto local_labeled = repository->insert(local);

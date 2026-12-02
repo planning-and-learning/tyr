@@ -8,7 +8,6 @@
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/states/symbolic_expression.hpp"
 #include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/successors/transition_label.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
@@ -91,41 +90,6 @@ fmt::format_context::iterator fmt::formatter<tyr::planning::Task<::tyr::LiftedTa
 fmt::format_context::iterator fmt::formatter<tyr::planning::Task<::tyr::GroundTag>>::format(const tyr::planning::Task<::tyr::GroundTag>& value,
                                                                                             fmt::format_context& ctx) const
 { return fmt::format_to(ctx.out(), "{}", value.task()); }
-
-namespace
-{
-/// An expression's text as PDDL writes it: an operation (its operators) as (op left right).
-struct ExpressionText
-{
-    std::string text;
-
-    friend ExpressionText operator+(const ExpressionText& left, const ExpressionText& right) { return written("+", left, right); }
-
-    friend ExpressionText operator-(const ExpressionText& left, const ExpressionText& right) { return written("-", left, right); }
-
-    friend ExpressionText operator*(const ExpressionText& left, const ExpressionText& right) { return written("*", left, right); }
-
-    friend ExpressionText operator/(const ExpressionText& left, const ExpressionText& right) { return written("/", left, right); }
-
-private:
-    static ExpressionText written(std::string_view symbol, const ExpressionText& left, const ExpressionText& right)
-    { return ExpressionText { fmt::format("({} {} {})", symbol, left.text, right.text) }; }
-};
-
-/// The text of an expression's leaves (fold of its nodes): a number as itself, ?d<k> the duration at position k.
-struct ExpressionTextAlgebra : tyr::formalism::OperatorAlgebra
-{
-    using Value = ExpressionText;
-
-    Value number(ygg::float_t value) const { return Value { fmt::format("{}", value) }; }
-
-    Value duration(tyr::planning::DurationPosition position) const { return Value { fmt::format("?d{}", position.value) }; }
-};
-}
-
-fmt::format_context::iterator fmt::formatter<tyr::planning::SymbolicExpression>::format(const tyr::planning::SymbolicExpression& value,
-                                                                                        fmt::format_context& ctx) const
-{ return fmt::format_to(ctx.out(), "{}", tyr::planning::fold(value.nodes, value.root, ExpressionTextAlgebra {}).text); }
 
 fmt::format_context::iterator fmt::formatter<tyr::planning::Statistics>::format(const tyr::planning::Statistics& value, fmt::format_context& ctx) const
 {
@@ -249,10 +213,9 @@ fmt::format_context::iterator fmt::formatter<tyr::planning::TransitionLabel<Kind
                                                                                            fmt::format_context& ctx) const
 {
     // Its case only where a condition it decides holds.
-    const auto branch = value.branch.empty() ? std::string() : fmt::format(" [case {}]", fmt::join(value.branch, " "));
     if (!value.binding.has_value())
-        return fmt::format_to(ctx.out(), "{}{}", tyr::planning::to_string(value.kind), branch);
-    return fmt::format_to(ctx.out(), "{} {}{}", tyr::planning::to_string(value.kind), *value.binding, branch);
+        return fmt::format_to(ctx.out(), "{}", tyr::planning::to_string(value.kind));
+    return fmt::format_to(ctx.out(), "{} {}", tyr::planning::to_string(value.kind), *value.binding);
 }
 
 template struct fmt::formatter<tyr::planning::TransitionLabel<::tyr::GroundTag>>;

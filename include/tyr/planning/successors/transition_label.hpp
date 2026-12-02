@@ -22,17 +22,14 @@ namespace tyr::planning
 {
 
 /// A transition a node offers, borrowed (valid during the callback that receives it): its kind, the action binding it
-/// applies or starts (none for an end and for timed initial literals), for an end the position of the open action among
-/// its state's, and its case: the side each condition over a value that depends on a duration not fixed yet takes, in
-/// the order the transition decides them (1: it holds; a condition past its end does not: SymbolicCases), empty where it
-/// decides none or none holds.
+/// applies or starts (none for an end and for timed initial literals), and for an end the position of the open action
+/// among its state's.
 template<TaskKind Kind>
 struct TransitionLabel
 {
     TransitionKind kind = TransitionKind::APPLY;
     std::optional<ActionBindingView<Kind>> binding;
     std::uint32_t open = 0;
-    std::vector<std::uint8_t> branch {};
 };
 
 /// The action binding `transition` applies or starts (std::invalid_argument for a transition of another kind: an end and

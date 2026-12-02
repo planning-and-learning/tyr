@@ -26,8 +26,7 @@
 #include <tyr/planning/environments/successors/successors.hpp>
 #include <tyr/planning/nodes/node_view.hpp>
 #include <tyr/planning/states/state_repository.hpp>
-#include <tyr/planning/successors/ground/successor_generator.hpp>
-#include <tyr/planning/successors/lifted/successor_generator.hpp>
+#include <tyr/planning/successors/successor_generator.hpp>
 #include <tyr/planning/successors/transition_label.hpp>
 #include <urd/python/bindings.hpp>
 #include <urd/python/owner.hpp>
@@ -129,24 +128,15 @@ void bind_deterministic_environment(nb::module_& m)
             "replay_transitions",
             [](E& self, const NodeForm<Kind>& node, const std::vector<TransitionChildView<Kind>>& transitions)
             {
-                auto stored = std::vector<urd::index<Transition>>();
-                for (const auto& transition : transitions)
-                {
-                    if (!std::holds_alternative<TransitionView<Kind>>(transition.form()))
-                        throw std::invalid_argument(
-                            "replay_transitions: a transition is a labeled node's own, not stored: insert it first (StateRepository.insert).");
-                    stored.push_back(std::get<TransitionView<Kind>>(transition.form()).index());
-                }
-                auto plan = replay_transitions(self, urd::unpacked(node).pack(), std::span<const urd::index<Transition>>(stored));
+                auto plan = replay_transitions(self, urd::unpacked(node), std::span<const TransitionChildView<Kind>>(transitions));
                 return OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), self.state_repository().get());
             },
             "node"_a,
             "transitions"_a,
             nb::keep_alive<0, 1>(),
-            "The plan from `node` (registered) through stored transitions (labeled nodes' labels, each with its case: branch), each successor "
+            "The plan from `node` (registered) through stored transitions (labeled nodes' labels), each successor "
             "registered; validated (each step can happen, the goal holds) and, of a temporal task, scheduled: its times and "
-            "durations, and, where its metric depends on durations not fixed yet, its metric at a schedule minimizing it "
-            "(schedule_optimal: proven). Raises ValueError where a step cannot happen or no schedule exists.");
+            "durations at the earliest schedule, its metric there. Raises ValueError where a step cannot happen or no schedule exists.");
 }
 
 }  // namespace tyr::planning

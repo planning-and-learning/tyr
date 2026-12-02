@@ -44,6 +44,14 @@ struct ApplicabilityCache
     }
 };
 
+/// The scratch of a rule's static extensions (for_each_static_extension), kept prepared for its static consistency graph.
+struct StaticExtensionWorkspace
+{
+    urd::Store<urd::sequence<urd::data<vefr::kckp::Vertex>>> prefix;
+    vefr::kckp::Workspace kckp;
+    urd::flat_vector<urd::index<formalism::Object>> extension;
+};
+
 /// The heads of kind F of a rule's binding.
 template<typename F>
 using HeadBindings = urd::Store<urd::sequence<formalism::PredicateRowKey<F>>>;
@@ -62,6 +70,7 @@ struct RuleWorkspace<LiftedTag>
         /// KCKP
         const StaticConsistencyGraph* static_consistency_graph;
         vefr::kckp::DeltaKCKP kckp;
+        StaticExtensionWorkspace static_extension;
 
         /// Statistics
         RuleStatistics statistics;

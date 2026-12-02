@@ -362,13 +362,13 @@ ground_pruned(formalism::ConditionalEffectView<LiftedTag> element,
 
 /// Grounds the action `element` of environment E for its binding `binding` (in the context's binding) with its effects
 /// grounded for each completed binding that `for_each_effect_binding` puts into the context's binding, dropping the parts
-/// that no reachable atom can satisfy; none where its condition is pruned or, unless `start` (a durative action's start,
-/// which opens the action whatever it changes), it changes nothing.
+/// that no reachable atom can satisfy; none where its condition is pruned or, unless `instant` (a durative action's start
+/// or end, which opens or closes the action whatever it changes), it changes nothing.
 template<EnvironmentTag E, typename ForEachEffectBinding>
 std::optional<formalism::ActionView<GroundTag, E>>
 ground_pruned_action(formalism::ActionView<LiftedTag, E> element,
                      formalism::ActionRowView binding,
-                     bool start,
+                     bool instant,
                      const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>& fluent_atoms,
                      const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::DerivedTag>>>& derived_atoms,
                      ForEachEffectBinding& for_each_effect_binding,
@@ -405,15 +405,15 @@ ground_pruned_action(formalism::ActionView<LiftedTag, E> element,
         formalism::ground_choices<E>(element.choices(), context, for_each_effect_binding, ground_condition, ground_effect, action->choices);
         changes = changes || !action->choices.empty();
     }
-    if (!changes && !start)
+    if (!changes && !instant)
         return std::nullopt;
 
     return context.destination().insert(*action, context.builder()).first;
 }
 
 /// Grounds the action binding of the context: of `element`, the action or durative action its variant is (a durative
-/// action's start, then the rest: none where its over-all or end condition no reachable atom satisfies, as it can never
-/// end), as ground_pruned_action says. Its ground ActionVariant.
+/// action's start and end, then the rest: none where its over-all or end condition no reachable atom satisfies, as it
+/// can never end), as ground_pruned_action says. Its ground ActionVariant.
 template<typename ForEachEffectBinding>
 std::optional<formalism::ActionVariantView<GroundTag>> ground_pruned(formalism::ActionVariantView<LiftedTag> element,
                                                                      const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>& fluent_atoms,
@@ -432,13 +432,15 @@ std::optional<formalism::ActionVariantView<GroundTag>> ground_pruned(formalism::
             {
                 const auto start = ground_pruned_action(
                     action.start(), binding, true, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, fdr_context);
-                if (!start)
+                const auto end = ground_pruned_action(
+                    action.end(), binding, true, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, fdr_context);
+                if (!start || !end)
                     return false;
                 const auto ground_condition = [&](formalism::ConjunctiveConditionView<LiftedTag> condition)
                 { return ground_pruned(condition, fluent_atoms, derived_atoms, static_state, context, fdr_context); };
                 const auto ground_effect = [&](formalism::ConditionalEffectView<LiftedTag> effect)
                 { return ground_pruned(effect, fluent_atoms, derived_atoms, static_state, context, fdr_context); };
-                const auto ground_durative = formalism::ground_durative_action(action, *start, context, for_each_effect_binding, ground_condition, ground_effect);
+                const auto ground_durative = formalism::ground_durative_action(action, *start, *end, context, for_each_effect_binding, ground_condition, ground_effect);
                 if (!ground_durative)
                     return false;
                 variant->variant = ground_durative->index();
@@ -555,14 +557,12 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     // effect atoms.
     auto fluent_bindings = urd::Store<urd::sequence<formalism::PredicateRowView<formalism::FluentTag>>> {};
     const auto& fluent_fact_sets = workspace.facts.fact_sets.get<formalism::FluentTag>();
-    for (ygg::uint_t i = 0; i < fluent_fact_sets.predicate.size(); ++i)
-        for (const auto binding : datalog::rows(fluent_fact_sets, i))
-            fluent_bindings.push_back(binding);
+    for (const auto binding : datalog::rows(fluent_fact_sets))
+        fluent_bindings.push_back(binding);
     auto derived_bindings = urd::Store<urd::sequence<formalism::PredicateRowView<formalism::DerivedTag>>> {};
     const auto& derived_fact_sets = workspace.facts.fact_sets.get<formalism::DerivedTag>();
-    for (ygg::uint_t i = 0; i < derived_fact_sets.predicate.size(); ++i)
-        for (const auto binding : datalog::rows(derived_fact_sets, i))
-            derived_bindings.push_back(binding);
+    for (const auto binding : datalog::rows(derived_fact_sets))
+        derived_bindings.push_back(binding);
     /**
      * Create basic structures of task
      */

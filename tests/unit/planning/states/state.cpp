@@ -27,8 +27,7 @@
 #include "tyr/planning/states/storages/fact_storage_view.hpp"
 #include "tyr/planning/states/storages/numeric_storage_view.hpp"
 #include "tyr/planning/states/storages/policies/policy.hpp"
-#include "tyr/planning/successors/ground/successor_generator.hpp"
-#include "tyr/planning/successors/lifted/successor_generator.hpp"
+#include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -553,7 +552,7 @@ void expect_generated_successor_deltas(tyr::planning::SuccessorGenerator<Kind>& 
             auto builder = repository.state_builder();
             auto delta = tyr::planning::StateDelta {};
             auto builder_successor = tyr::tests::successor_into<Kind>(repository, std::move(builder));
-            EXPECT_TRUE(generator.generate_successor(parent, binding, builder_successor));
+            EXPECT_TRUE(generator.generate_successor(tyr::tests::actions_for(generator, parent, binding), binding, builder_successor));
             builder = std::move(builder_successor.state);
             delta = std::move(builder_successor.delta);
             auto expected = tyr::planning::StateDelta {};
@@ -898,7 +897,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         }
         auto generated_delta = tyr::planning::StateDelta {};
         auto generated_successor = tyr::tests::successor_into<Kind>(*repository, repository->state_builder());
-        EXPECT_TRUE(generator->generate_successor(borrowed, *raise, generated_successor));
+        EXPECT_TRUE(generator->generate_successor(tyr::tests::actions_for(*generator, borrowed, *raise), *raise, generated_successor));
         const auto& generated = generated_successor.state;
         generated_delta = std::move(generated_successor.delta);
         auto expected_delta = tyr::planning::StateDelta {};

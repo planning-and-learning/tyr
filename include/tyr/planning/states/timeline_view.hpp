@@ -28,16 +28,6 @@ public:
 
     [[nodiscard]] decltype(auto) network() const noexcept { return self().template member<&urd::record_of<V>::network>(); }
 
-    [[nodiscard]] decltype(auto) durations() const noexcept { return self().template member<&urd::record_of<V>::durations>(); }
-
-    [[nodiscard]] decltype(auto) nodes() const noexcept { return self().template member<&urd::record_of<V>::nodes>(); }
-
-    [[nodiscard]] decltype(auto) values() const noexcept { return self().template member<&urd::record_of<V>::values>(); }
-
-    [[nodiscard]] decltype(auto) constraints() const noexcept { return self().template member<&urd::record_of<V>::constraints>(); }
-
-    [[nodiscard]] decltype(auto) pending_total_cost() const noexcept { return self().template member<&urd::record_of<V>::pending_total_cost>(); }
-
     [[nodiscard]] decltype(auto) enabled() const noexcept { return self().template member<&urd::record_of<V>::enabled>(); }
 
     [[nodiscard]] decltype(auto) enabled_objects() const noexcept { return self().template member<&urd::record_of<V>::enabled_objects>(); }

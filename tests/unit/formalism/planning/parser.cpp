@@ -59,7 +59,7 @@ TEST(TyrTests, ParserTranslatesDurativeActions)
     EXPECT_EQ(durative_actions.size(), domain_view.actions().size());
     auto ending = 0;
     for (const auto durative_action : durative_actions)
-        ending += durative_action.end_effects().empty() ? 0 : 1;
+        ending += durative_action.end().effects().empty() ? 0 : 1;
     // Drive, drop and load have effects at their end (lift and unload only at their start).
     EXPECT_EQ(ending, 3);
 }
@@ -75,7 +75,7 @@ TEST(TyrTests, ParserTranslatesDurationInEffects)
     tyr::formalism::for_each_durative_action(parser.domain().domain(),
                                              [&](auto durative_action)
                                              {
-                                                 for (const auto effect : durative_action.end_effects())
+                                                 for (const auto effect : durative_action.end().effects())
                                                      end_numeric_effects += effect.effect().numeric_effects().size();
                                              });
     EXPECT_EQ(end_numeric_effects, 1);
@@ -92,8 +92,6 @@ TEST(TyrTests, ParserTranslatesTimedWhens)
                                              [&](auto part)
                                              {
                                                  timed += part.timed_effects().size();
-                                                 EXPECT_EQ(part.timed_effects().size(), part.timed_effect_start_conditions().size());
-                                                 EXPECT_EQ(part.timed_effects().size(), part.timed_effect_over_all_conditions().size());
                                              });
     EXPECT_EQ(timed, 1);
 }
@@ -109,10 +107,11 @@ TEST(TyrTests, ParserTranslatesStrictDurationBounds)
         tyr::formalism::for_each_durative_action(parser.domain().domain(),
                                                  [&](auto durative_action)
                                                  {
-                                                     result[0] += durative_action.min_durations().size();
-                                                     result[1] += durative_action.strict_min_durations().size();
-                                                     result[2] += durative_action.max_durations().size();
-                                                     result[3] += durative_action.strict_max_durations().size();
+                                                     const auto start_bounds = durative_action.start_bounds();
+                                                     result[0] += start_bounds.min().size();
+                                                     result[1] += start_bounds.strict_min().size();
+                                                     result[2] += start_bounds.max().size();
+                                                     result[3] += start_bounds.strict_max().size();
                                                  });
         return result;
     };

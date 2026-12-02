@@ -11,28 +11,35 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat.hpp>
+#include <urd/tags.hpp>
 
 namespace urd
 {
 
 /// The frontier of a state's timeline: the timepoints a new happening is ordered after, by what it reads and writes. Each
-/// state variable's last writer, the readers since, and the open actions' starts that protect what they read over all. A timeline holds it in place (timeline_data.hpp); its builder orders and records happenings (frontier_builder.hpp).
+/// state variable's (and fluent function term's) last writer, the readers since, and the open actions' starts that
+/// protect what they read over all; the happenings that read every variable apart. A timeline holds it in place (timeline_data.hpp); its builder orders and records happenings (frontier_builder.hpp).
 template<>
 struct data<::tyr::planning::Frontier>
 {
-    urd::flat_vector<::tyr::planning::FrontierEntry> writers;
-    urd::flat_vector<::tyr::planning::FrontierEntry> readers;
-    urd::flat_vector<::tyr::planning::FrontierEntry> over_all;
-    urd::flat_vector<::tyr::planning::FrontierEntry> numeric_writers;
-    urd::flat_vector<::tyr::planning::FrontierEntry> numeric_readers;
+    urd::flat_vector<::tyr::planning::VariableEntry> writers;
+    urd::flat_vector<::tyr::planning::VariableEntry> readers;
+    urd::flat_vector<::tyr::planning::VariableEntry> over_all;
+    urd::flat_vector<::tyr::planning::TermEntry> numeric_writers;
+    urd::flat_vector<::tyr::planning::TermEntry> numeric_readers;
+    /// The happenings that read every variable (a derived condition), and the starts that protect every one over all.
+    urd::flat_vector<::tyr::planning::Timepoint> every_readers;
+    urd::flat_vector<::tyr::planning::Timepoint> every_over_all;
 
     static constexpr auto fields() noexcept
     {
-        return urd::Fields<urd::field<"writers", &data::writers>,
-                           urd::field<"readers", &data::readers>,
-                           urd::field<"over_all", &data::over_all>,
-                           urd::field<"numeric_writers", &data::numeric_writers>,
-                           urd::field<"numeric_readers", &data::numeric_readers>> {};
+        return urd::Fields<urd::field<"writers", &data::writers, urd::sorted, urd::unique>,
+                           urd::field<"readers", &data::readers, urd::sorted, urd::unique>,
+                           urd::field<"over_all", &data::over_all, urd::sorted, urd::unique>,
+                           urd::field<"numeric_writers", &data::numeric_writers, urd::sorted, urd::unique>,
+                           urd::field<"numeric_readers", &data::numeric_readers, urd::sorted, urd::unique>,
+                           urd::field<"every_readers", &data::every_readers, urd::sorted, urd::unique>,
+                           urd::field<"every_over_all", &data::every_over_all, urd::sorted, urd::unique>> {};
     }
 
     static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }

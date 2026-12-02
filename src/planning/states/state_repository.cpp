@@ -39,7 +39,7 @@
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_data.hpp"
 #include "tyr/planning/successors/schedule_recorder.hpp"
-#include "tyr/planning/successors/symbolic_scope.hpp"
+#include "tyr/planning/successors/schedule_recorder.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/storages/policies/config.hpp"
 #include "tyr/planning/states/storages/policies/policy.hpp"
@@ -153,7 +153,7 @@ struct StateRepository<Kind>::Impl
         /// The builders of states, successors, plans and their parts (StateRepositoryBuilderTypes), and the scratch records
         /// they are interned through.
         StateRepositoryBuilderStorage<Kind> builders;
-        /// Its symbolic scopes and schedule recorders outside a successor generator.
+        /// Its expression pools, timeline deltas and schedule recorders outside a successor generator.
         StateRepositoryBuffers buffers;
         /// The scratch through which a borrowed action binding is interned into the task's repository (insert of a
         /// transition).
@@ -286,8 +286,7 @@ std::shared_ptr<const urd::builder<Node<Kind>, StateRepository<Kind>>> StateRepo
                                                           .state = registered_state(record.state),
                                                           .metric = record.metric,
                                                           .total_cost = record.total_cost,
-                                                          .total_time = record.total_time,
-                                                          .metric_fixed = record.metric_fixed });
+                                                          .total_time = record.total_time });
 }
 
 template<TaskKind Kind>
@@ -299,8 +298,7 @@ std::shared_ptr<const urd::builder<Node<Kind>, StateRepository<Kind>>> StateRepo
                                                           .state = registered_state(record.state),
                                                           .metric = record.metric,
                                                           .total_cost = record.total_cost,
-                                                          .total_time = record.total_time,
-                                                          .metric_fixed = record.metric_fixed });
+                                                          .total_time = record.total_time });
 }
 
 template<TaskKind Kind>

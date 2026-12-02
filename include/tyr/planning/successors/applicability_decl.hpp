@@ -13,10 +13,10 @@
 #include "tyr/planning/states/storages/numeric_storage_view.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/states/timeline_view.hpp"
-#include "tyr/planning/successors/undecided.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <urd/elements/builder.hpp>
 #include <urd/elements/view.hpp>
 #include <yggdrasil/core/config.hpp>
@@ -25,9 +25,8 @@ namespace tyr::planning
 {
 
 /// What applicability reads of a state: its task, its storages (its fluent facts, derived atoms, numeric values and agenda, each
-/// a view through its state repository), the accumulators of the plan reaching it (what a metric reads), and the
-/// symbolic scope evaluation reads and writes values and constraints over durations through (none outside a transition
-/// of a task whose expressions read ?duration: then every value is a number). The state must outlive the context.
+/// a view through its state repository), the accumulators of the plan reaching it (what a metric reads), and the value
+/// of ?duration where a durative action being applied fixed it. The state must outlive the context.
 template<TaskKind Kind>
 class StateContext
 {
@@ -60,28 +59,18 @@ public:
 
     [[nodiscard]] Accumulators& accumulators() noexcept { return m_accumulators; }
 
-    /// Whether the fluent function term `fterm` has a value: a number its numeric storage holds, or one that depends on
-    /// a duration not fixed yet (its timeline's values: the numeric storage then has no number for it).
+    /// Whether the fluent function term `fterm` has a value (a number its numeric storage holds).
     [[nodiscard]] bool has_value(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> fterm) const
-    {
-        if (!std::isnan(m_numeric_storage.get(fterm)))
-            return true;
-        const auto& values = m_timeline.values();
-        return std::ranges::any_of(values, [&](const SymbolicValue& value) { return value.fterm == fterm; });
-    }
+    { return !std::isnan(m_numeric_storage.get(fterm)); }
 
-    /// The scope symbolic evaluation goes through (none: every value is a number), and what it does with a comparison its
-    /// numbers do not decide.
-    [[nodiscard]] SymbolicScope* symbolic() const noexcept { return m_symbolic; }
+    /// ?duration: the duration the start of the durative action being applied fixed (none elsewhere).
+    [[nodiscard]] std::optional<ygg::float_t> duration() const noexcept { return m_duration; }
 
-    [[nodiscard]] const Undecided& undecided() const noexcept { return m_undecided; }
-
-    /// This context evaluating through `scope`, deciding what its numbers do not as `undecided` says.
-    [[nodiscard]] StateContext with_symbolic(SymbolicScope& scope, Undecided undecided) const
+    /// This context with ?duration `duration`.
+    [[nodiscard]] StateContext with_duration(ygg::float_t duration) const
     {
         auto result = *this;
-        result.m_symbolic = &scope;
-        result.m_undecided = undecided;
+        result.m_duration = duration;
         return result;
     }
 
@@ -98,8 +87,7 @@ private:
         m_numeric_storage(numeric_storage),
         m_timeline(timeline),
         m_accumulators(accumulators),
-        m_symbolic(nullptr),
-        m_undecided(Commit {})
+        m_duration(std::nullopt)
     {
     }
 
@@ -109,8 +97,7 @@ private:
     NumericStorageBuilderView<Kind> m_numeric_storage;
     TimelineBuilderView m_timeline;
     Accumulators m_accumulators;
-    SymbolicScope* m_symbolic;
-    Undecided m_undecided;
+    std::optional<ygg::float_t> m_duration;
 };
 
 }

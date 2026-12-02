@@ -35,8 +35,7 @@
 #include "tyr/planning/states/worker_state_index.hpp"
 #include "tyr/planning/strategies/goal.hpp"
 #include "tyr/planning/strategies/pruning.hpp"
-#include "tyr/planning/successors/ground/successor_generator.hpp"
-#include "tyr/planning/successors/lifted/successor_generator.hpp"
+#include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 #include "tyr/planning/tasks/lifted/task_grounder_decl.hpp"
@@ -589,8 +588,9 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
         retained_repository = repository;
         const auto initial = tyr::tests::owned_initial_node(*repository, *axioms).pack();
         const auto start = urd::data<tyr::planning::Node<Kind>>(initial.state, 11, tyr::planning::Accumulators { 11, 0 });
+        const auto start_node = tyr::tests::owned_node(*repository, start);
         // The initial node is no goal node: the empty plan does not reach the goal.
-        EXPECT_THROW(static_cast<void>(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start, {})),
+        EXPECT_THROW(static_cast<void>(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start_node, {})),
                      std::invalid_argument);
 
         auto node = tyr::tests::owned_node(*repository, start);
@@ -606,10 +606,10 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
         // Its first action alone does not reach the goal either.
         auto first = urd::Store<urd::sequence<formalism::ActionRowView>> {};
         first.push_back(actions.front());
-        EXPECT_THROW(static_cast<void>(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start, first)),
+        EXPECT_THROW(static_cast<void>(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start_node, first)),
                      std::invalid_argument);
         const auto states_before_replay = repository->template size<::tyr::planning::State<Kind>>();
-        plan.emplace(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start, actions), repository.get());
+        plan.emplace(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start_node, actions), repository.get());
         EXPECT_EQ(repository->template size<::tyr::planning::State<Kind>>(), states_before_replay);
     }
     ASSERT_TRUE(plan);
@@ -1119,7 +1119,7 @@ std::optional<uint64_t> find_weighted_astar_seed(tyr::planning::SuccessorGenerat
         auto state = state_repository.state_builder();
         auto delta = tyr::planning::StateDelta {};
         auto state_successor = tyr::tests::successor_into<Kind>(state_repository, std::move(state));
-        EXPECT_TRUE(generator.generate_successor(start, action, state_successor));
+        EXPECT_TRUE(generator.generate_successor(tyr::tests::actions_for(generator, start, action), action, state_successor));
         state = std::move(state_successor.state);
         delta = std::move(state_successor.delta);
         const auto total_cost = state_successor.accumulators.total_cost;

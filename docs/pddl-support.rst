@@ -39,11 +39,13 @@ Requirements
    * - ``:durative-actions``
      - Supported: conditions ``at start``, ``at end`` and ``over all``, effects ``at start`` and ``at end``, a ``when``
        whose condition is at the start or over all (or both, and at the end) and whose effect is at the end, ``?duration``
-       in any condition and effect expression (nonlinear ones too), and the ``total-time`` metric (the makespan).
+       in any effect expression of an action whose start fixes it (an equality, not timed at the end), and the
+       ``total-time`` metric (the makespan). ``?duration`` in a condition, or in an effect of an action whose duration
+       its start leaves open, is rejected (``ValueError``).
    * - ``:duration-inequalities``
-     - Supported: any duration constraints (``=``, ``<=``, ``>=``, ``<``, ``>``, ``!=``), also with ``?duration`` in
-       an expression (a ``!=`` between ``?duration`` and an expression splits the action into one variant with ``<``
-       and one with ``>``).
+     - Supported: duration constraints that bound ``?duration`` by an expression without it (``=``, ``<=``, ``>=``,
+       ``<``, ``>``, ``!=``; a ``!=`` splits the action into one variant with ``<`` and one with ``>``), at the start or
+       at the end. A duration constraint with ``?duration`` inside an expression is rejected (``ValueError``).
    * - ``:timed-initial-literals``
      - Supported: a predicate that only timed initial literals change is fluent.
    * - ``:constraints``, ``:trajectory-formulas``, ``:preferences``
@@ -59,38 +61,20 @@ Requirements
 Durations
 ---------
 
-A durative action's duration is not chosen when it starts: it is a variable within the bounds its duration constraints
-give, ``t_end - t_start`` in the state's temporal network once the action ends. Where a condition, a duration constraint
-or an effect reads ``?duration``, its value is a number once the bounds fix the duration (``(= ?duration e)``), and an
-expression over the duration variables otherwise: a fluent that such an effect changes holds that expression (its
-numeric storage has no number for it: ``Timeline.values`` holds its value), and a condition over it is a constraint
-the state records. A state's temporal part holds the duration variables it still reads, the expressions, the values and
-the constraints (``Timeline``); a constraint over one duration that is linear in it is folded into the network
-(exact), the others are checked, with the network, by Z3 over the reals (nonlinear real arithmetic) when a new state has
-them (``SuccessorGenerator.applicable``; a state with only numbers is never checked). A check without an answer within
-the solver's timeout (``SuccessorGenerator.solver().options``, none by default) raises ``SolverUnknown`` (a ``RuntimeError``);
-it is never taken as either answer. The goal is checked likewise where a state has such values. The solver compares as
-tyr does (``ygg::FloatTolerance``: an equality and a non-strict bound within its tolerance, a strict bound beyond it),
-so the two never disagree at a bound's edge.
-
-Whether a conditional effect fires (an instantaneous one's, an end's, or a ``when`` timed at the start, over all or at
-the end), or an axiom's derived atom holds, may depend on such a value: the schedule decides it. Each such condition
-splits its transition into its cases: one where it holds (its constraint the successor's, its effect applied, the
-atom derived) and one where it does not (its negation the successor's), each a successor of its own where its
-constraints have a schedule (decided by folding, the solver only where folding does not decide them), in every
-environment. The cases of several conditions are their combinations that have a schedule. A transition's label names its
-case (``branch``: bit k is the side of the k-th condition it decided), so that a plan's replay takes it. An axiom's
-derived atoms are those at one schedule of the state: its axiom conditions over such values are decided in it, each the
-same at every schedule.
+A durative action's duration is not chosen when it starts: it lies within the bounds its duration constraints give
+(evaluated when it starts, and those timed at the end when it ends), ``t_end - t_start`` in the state's temporal network
+once the action ends. tyr reads ``?duration`` only where it is a number: in the effects of an action whose start fixes
+it by an equality. Values therefore never depend on a duration still open, and a state's temporal part (``Timeline``)
+holds only its open actions, its frontier, its temporal network and its enabled timed effects. Of the 92 IPC temporal
+domains, none reads ``?duration`` elsewhere (the four that read it in effects fix it at the start).
 
 A ``when`` whose condition is at the start or over all and whose effect is at the end is enabled at the start where the
 start part holds (``Timeline.enabled``, part of the state), disabled when the over-all part fails while the action
 runs, and applied at the end where the end part holds.
 
-A state carries constraints, not fixed durations; a plan gets a schedule (``Plan.times()``: each step's time;
-``Plan.durations()``: each start's duration): its steps are replayed with what each happening requires recorded over all
-of the plan's happenings, the goal's constraints with them, and one schedule meeting all is chosen (the network's
-earliest times, or the solver's model where constraints over durations are left; strict bounds strictly). The searches,
+A state carries its temporal network, not fixed times; a plan gets a schedule (``Plan.times()``: each step's time;
+``Plan.durations()``: each start's duration): its steps are replayed with each happening's network recorded into one
+over all of the plan's happenings, and the schedule is its earliest times (strict bounds strictly). The searches,
 ``replay_plan`` and ``replay_transitions`` (``Environment.replay_transitions``: through labeled nodes' labels) give
 every temporal plan its schedule, which validates it (``schedule_plan``).
 
@@ -102,17 +86,11 @@ makespan) (``Node.accumulators()``), and its metric is the task's metric express
 plans expose the metric's value (``metric()``), its direction (``direction()``: ``maximize`` as the task gives it) and
 a cost to minimize (``cost()``: the metric, negated under ``maximize``).
 
-An action cost may depend on a duration not fixed yet: the part of ``total-cost`` it adds is an expression its state
-holds (``Timeline.pending_total_cost``; a number in the accumulator once the durations it reads are fixed). A node
-exposes its total-cost and its metric as expressions over its state's durations (``total_cost_expression()``,
-``metric_expression()``; ``metric_fixed()`` whether the metric is a number). A plan's metric and total-cost are then
-their values at its schedule, which minimizes the metric (direction-normalized) where Z3's Optimize decides that exactly
-(linear constraints and metric, an optimum attained: ``Plan.schedule_optimal()``); otherwise the schedule is one meeting
-the plan, not proven optimal.
+A plan's metric is its value at the plan's schedule: its ``total-time`` the schedule's makespan (a later step may delay
+an earlier one beyond the node's own earliest makespan).
 
 The search algorithms minimize one number per state: they reject a ``maximize`` task, a metric that combines an
-accumulator with more (``ValueError``), and a node whose metric depends on durations not fixed yet when they reach it
-(``ValueError``; ``Node.metric_fixed``).
+accumulator with more (``ValueError``).
 
 Environments
 ------------
@@ -142,16 +120,15 @@ are transitions (an action applied or started, a durative action ended, the next
 
 The search algorithms take a temporal task in the deterministic environment: ``astar_eager`` and ``brfs`` (sequential
 and parallel) and a sequential ``gbfs_lazy`` expand temporal states (a state's temporal network is part of its
-identity), and under ``(minimize (total-time))`` a plan's cost is its makespan (with constraints over durations the
-solver checks, a node's makespan is the network's earliest schedule: a lower bound; the plan's schedule is exact). A
+identity), and under ``(minimize (total-time))`` a plan's cost is its makespan (a node's makespan is its network's
+earliest schedule: a lower bound; the plan's schedule is exact). A
 parallel ``gbfs_lazy``, ``iw`` and ``siw`` reject a temporal task (``ValueError``): IW's novelty reads a state's atoms,
 not its open actions. Of the heuristics, ``blind`` and ``goal count`` take a temporal task; the relaxed planning graph
 heuristics (``add``, ``max``, ``FF``) and ``LM-cut`` reject one, as their relaxation reads no durative action, open
 action or timed initial literal.
 
 Nodes carry what solvers read: their state (its fluent facts, derived atoms, numeric values, temporal part with its
-durations), their metric with its direction and cost, their accumulators, and, where they depend on
-durations not fixed yet, their metric and total-cost as expressions; an outcome where nature acts carries its
+durations' bounds), their metric with its direction and cost, and their accumulators; an outcome where nature acts carries its
 probability and its reward (the change of ``(reward)``, PPDDL). A task whose initial state is uncertain (PPDDL's
 probabilistic initial effects) has an initial distribution in the environments where nature acts
 (``Environment.initial_successor()``: an outcome per joint initial outcome, its probability their product, summing to

@@ -166,8 +166,8 @@ inline ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::T
 inline ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::TotalTimeTag> /*element*/, const ApplicabilityContext& context)
 { return context.state().accumulators().total_time; }
 
-/// ?duration has no number without a symbolic scope (a transition of a durative action gives it one).
-inline ygg::float_t evaluate(formalism::Duration, const ApplicabilityContext&) { return std::numeric_limits<ygg::float_t>::quiet_NaN(); }
+/// ?duration: the state context's (applicability.hpp).
+inline ygg::float_t evaluate(formalism::Duration element, const ApplicabilityContext& context) { return evaluate(element, context.state()); }
 
 /// An expression's number in a state of a lifted task: its function terms grounded and read (evaluate), its operations
 /// applied (formalism::fold: the right operand first, so that grounding is deterministic).
@@ -248,15 +248,8 @@ bool is_applicable(formalism::LiteralListView<LiftedTag, T> elements, const Appl
     return std::all_of(elements.begin(), elements.end(), [&](auto&& arg) { return is_applicable(arg, context); });
 }
 
-/// Through the state's symbolic scope where it has one: grounded in the binding, then evaluated as a ground constraint.
 inline bool is_applicable(formalism::BooleanOperatorView<LiftedTag> element, const ApplicabilityContext& context)
 {
-    if (auto* scope = context.state().symbolic(); scope != nullptr)
-    {
-        const auto left = evaluate<SymbolicNodePosition>(formalism::ground(element.left_operand(), context.grounder()), context.state());
-        const auto right = evaluate<SymbolicNodePosition>(formalism::ground(element.right_operand(), context.grounder()), context.state());
-        return scope->apply(element.operation(), left, right, context.state().undecided());
-    }
     return evaluate(element, context);
 }
 
@@ -290,17 +283,10 @@ inline bool is_applicable(formalism::NumericEffectView<LiftedTag, formalism::Flu
     ref_fluent_effect_families[fterm_index.value] = family;
 
     // Check fterm is well-defined in context (a value that depends on a duration is)
-    auto* scope = context.state().symbolic();
     if (element.operation() != formalism::NumericEffectOperatorKind::Assign && !context.state().has_value(fterm_index))
         return false;  /// target function is undefined and operator is not assign
 
     // Check fexpr is well-defined in context
-    if (scope != nullptr)
-    {
-        const auto operand = evaluate<SymbolicNodePosition>(formalism::ground(element.fexpr(), context.grounder()), context.state());
-        const auto number = context.state().symbolic()->number_of(operand);
-        return !number.has_value() || !std::isnan(*number);
-    }
     return !std::isnan(evaluate(element.fexpr(), context));
 }
 
@@ -313,13 +299,7 @@ inline bool is_applicable(formalism::NumericEffectOperatorListView<LiftedTag, fo
 
 inline bool is_applicable(formalism::NumericEffectView<LiftedTag, formalism::TotalCostTag> element, const ApplicabilityContext& context)
 {
-    // Check fexpr is well-defined in context (an increment that depends on a duration not fixed yet is).
-    if (context.state().symbolic() != nullptr)
-    {
-        const auto operand = evaluate<SymbolicNodePosition>(formalism::ground(element.fexpr(), context.grounder()), context.state());
-        const auto number = context.state().symbolic()->number_of(operand);
-        return !number.has_value() || !std::isnan(*number);
-    }
+    // Check fexpr is well-defined in context.
     return !std::isnan(evaluate(element.fexpr(), context));
 }
 
