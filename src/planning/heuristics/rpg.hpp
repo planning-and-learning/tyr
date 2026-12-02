@@ -88,9 +88,9 @@ struct RPGDefinition
 template<TaskKind Kind>
 struct RPGPolicy;
 
-inline formalism::ActionRowView to_action_binding(formalism::ActionVariantView<GroundTag> action) noexcept { return formalism::row_of(action); }
-
-inline formalism::ActionRowView to_action_binding(formalism::ActionRowView action) noexcept { return action; }
+/// A ground action's binding, read through `repository` (the task's layer: as a lifted action's binding, grounded there).
+inline formalism::ActionRowView to_action_binding(formalism::ActionVariantView<GroundTag> action, const formalism::Repository& repository)
+{ return urd::resolve(formalism::row_of(action).index(), repository); }
 
 template<TaskKind Kind, typename Workspace>
 void materialize_goal(RPGDefinition<Kind>& definition, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag> source_goal)
@@ -285,7 +285,7 @@ private:
     static CP make_cost_policy(const Definition& definition)
     {
         if constexpr (std::same_as<CP, datalog::RuleCostOverridePolicy<Kind>>)
-            return CP(definition.rpg_program.rule_to_action_mapping());
+            return CP(definition.rpg_program.rule_to_action_mapping(), *definition.task->repository());
         else
             return CP {};
     }

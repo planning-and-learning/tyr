@@ -17,7 +17,6 @@
 #include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
-#include <cassert>
 #include <concepts>
 #include <cstddef>
 #include <gtl/phmap.hpp>
@@ -97,7 +96,14 @@ private:
 public:
     RuleCostOverridePolicy() = default;
 
-    explicit RuleCostOverridePolicy(const RuleToActionMapping& predicate_rule_to_action) noexcept : m_predicate_rule_to_action(&predicate_rule_to_action) {}
+    /// With action costs: each rule's actions (`predicate_rule_to_action`), and the repository that holds the action
+    /// bindings whose costs are set (the task's, its layers included). Default-constructed, it has none: a rule's credit
+    /// is its override alone.
+    RuleCostOverridePolicy(const RuleToActionMapping& predicate_rule_to_action, const formalism::Repository& action_repository) noexcept :
+        m_predicate_rule_to_action(&predicate_rule_to_action),
+        m_action_repository(&action_repository)
+    {
+    }
 
     /// The credit of a rule instance: its override, else the largest cost of its actions. Read only: the policy is shared
     /// by the workers evaluating rules in parallel; a lookup writes into the instance's (the worker's) builder.
@@ -114,16 +120,10 @@ public:
     {
         predicate_storage.clear();
         m_action_costs.clear();
-        m_action_repository = nullptr;
     }
 
-    /// The cost of an action's binding: a row of the task's repository, which every binding given is a row of.
-    void set_action_cost(formalism::ActionRowView action, Cost cost)
-    {
-        assert(!m_action_repository || m_action_repository == &action.context());
-        m_action_repository = &action.context();
-        m_action_costs.insert_or_assign(action, cost);
-    }
+    /// The cost of an action's binding: a row the action repository the policy was made with holds.
+    void set_action_cost(formalism::ActionRowView action, Cost cost) { m_action_costs.insert_or_assign(action, cost); }
 
     void set_cost(RuleKey<Kind> rule_key, Cost cost) { storage().set_cost(rule_key, cost); }
 
@@ -147,7 +147,7 @@ private:
             return static_cast<Cost>(0);
         auto credit = static_cast<Cost>(0);
         for (const auto action : actions->second)
-            if (const auto cost = m_action_costs.find(formalism::row_of(action)); cost != m_action_costs.end())
+            if (const auto cost = m_action_costs.find(urd::resolve(formalism::row_of(action).index(), *m_action_repository)); cost != m_action_costs.end())
                 credit = std::max(credit, cost->second);
         return credit;
     }
@@ -189,9 +189,9 @@ private:
 
     RuleCostOverrideStorage<Kind> predicate_storage;
     const RuleToActionMapping* m_predicate_rule_to_action { nullptr };
-    /// The costs of action bindings, by their identity; the repository they are rows of (none before the first).
-    gtl::flat_hash_map<formalism::ActionRowView, Cost, urd::Hash<formalism::ActionRowView>, urd::EqualTo<formalism::ActionRowView>> m_action_costs;
+    /// The repository that holds the action bindings (with the mapping: none without action costs), and their costs.
     const formalism::Repository* m_action_repository { nullptr };
+    gtl::flat_hash_map<formalism::ActionRowView, Cost, urd::Hash<formalism::ActionRowView>, urd::EqualTo<formalism::ActionRowView>> m_action_costs;
 };
 
 }

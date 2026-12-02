@@ -246,7 +246,7 @@ std::span<const formalism::ConditionalEffectView<Kind>> keep_effects(Store& stor
 /// `effects` and its picks for the bindings `firing` gives, then adds the happening to the temporal parts (the happening's
 /// reads given, its writes the effects fired), its outcome filled by `make(apply, outcome, valid)`; failed where the
 /// temporal network becomes inconsistent.
-template<typename Policy, typename Firing, typename Make, typename Out>
+template<typename Policy, typename Firing, typename Recording, typename Make, typename Out>
 void apply_transition(typename Policy::Impl& impl, typename Policy::Binder binder,
                       const NodeBuilderView<typename Policy::Kind>& node,
                       const StateContext<typename Policy::Kind>& context,
@@ -255,6 +255,7 @@ void apply_transition(typename Policy::Impl& impl, typename Policy::Binder binde
                       OutcomeRange set,
                       Firing& firing,
                       const TemporalStepper::Kind& temporal,
+                      Recording& recording,
                       Make make,
                       Out& out)
 {
@@ -294,7 +295,8 @@ void apply_transition(typename Policy::Impl& impl, typename Policy::Binder binde
                                                                    [&](TimelineBuilder& parts)
                                                                    {
                                                                        return monitor_open_actions<Policy>(impl, Policy::monitor_binder(impl), node.context(), state, parts);
-                                                                   });
+                                                                   },
+                                                                   recording);
                     return accumulators;
                 },
                 outcome,
@@ -343,8 +345,14 @@ void enable_timed_effects(typename Policy::Impl& impl, typename Policy::Binder b
 /// Writes into `out` the successor of applying the instantaneous action of `binding`, or of starting its durative one
 /// (none if its duration's bounds admit none or it can never end): its effects apply where their conditions hold (?duration
 /// the duration its bounds fix), its timed effects whose start part holds are enabled.
-template<typename Policy, typename Binding, typename Make, typename Out>
-void action_transition(typename Policy::Impl& impl, typename Policy::Binder binder, const NodeBuilderView<typename Policy::Kind>& node, Binding binding, Make make, Out& out)
+template<typename Policy, typename Binding, typename Recording, typename Make, typename Out>
+void action_transition(typename Policy::Impl& impl,
+                       typename Policy::Binder binder,
+                       const NodeBuilderView<typename Policy::Kind>& node,
+                       Binding binding,
+                       Recording& recording,
+                       Make make,
+                       Out& out)
 {
     using Kind = typename Policy::Kind;
     auto& workspace = impl.evaluator.transitions;
@@ -396,7 +404,7 @@ void action_transition(typename Policy::Impl& impl, typename Policy::Binder bind
         const auto set = std::visit([&](auto record) { return outcome_set<Policy>(impl, binder, action, formalism::instantaneous_of(record), firing); }, action.variant());
         workspace.transition_parts.clear();
         workspace.transition_parts.push_back(BoundEffects<Kind> { action, keep_effects<Kind>(workspace.transition_effects, formalism::effects_of(action)), objects });
-        apply_transition<Policy>(impl, binder, node, context, label, std::span<const BoundEffects<Kind>>(workspace.transition_parts), set, firing, temporal, make, out);
+        apply_transition<Policy>(impl, binder, node, context, label, std::span<const BoundEffects<Kind>>(workspace.transition_parts), set, firing, temporal, recording, make, out);
     }
     Policy::finish(impl, out, node, binding, label);
 }
@@ -405,8 +413,14 @@ void action_transition(typename Policy::Impl& impl, typename Policy::Binder bind
 /// at its end admit none or its end's condition does not hold): its end's effects and choices apply for the bindings of
 /// their variables whose conditions hold, and the timed effects its start enabled for those whose end part holds; it
 /// reads its over-all condition up to here. ?duration is the duration its start fixed.
-template<typename Policy, typename Make, typename Out>
-void end_transition(typename Policy::Impl& impl, typename Policy::Binder binder, const NodeBuilderView<typename Policy::Kind>& node, std::uint32_t open, Make make, Out& out)
+template<typename Policy, typename Recording, typename Make, typename Out>
+void end_transition(typename Policy::Impl& impl,
+                    typename Policy::Binder binder,
+                    const NodeBuilderView<typename Policy::Kind>& node,
+                    std::uint32_t open,
+                    Recording& recording,
+                    Make make,
+                    Out& out)
 {
     using Kind = typename Policy::Kind;
     auto& workspace = impl.evaluator.transitions;
@@ -500,6 +514,7 @@ void end_transition(typename Policy::Impl& impl, typename Policy::Binder binder,
                                    set,
                                    firing,
                                    temporal,
+                                   recording,
                                    make,
                                    out);
               });

@@ -23,13 +23,14 @@ struct RecordedDuration
 };
 
 /// A plan being recorded: each step's temporal network before the stepper projects it, included into one network over
-/// all happenings (`global`: each timepoint of the current step's network as a timepoint of it), and the durations of the
-/// actions that ended. Its schedule is the network's earliest times.
+/// all happenings (`global`: each timepoint of the current step's network as a timepoint of it), each happening's
+/// timepoint in it, in order, and the durations of the actions that ended. Its schedule is the network's earliest times.
 struct ScheduleRecorder
 {
     // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): what it works on, read by its users.
     TemporalNetworkBuilder network;
     urd::Store<urd::sequence<Timepoint>> global;
+    urd::Store<urd::sequence<Timepoint>> happenings;
     urd::Store<urd::sequence<RecordedDuration>> durations;
     bool consistent = true;
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
@@ -37,7 +38,7 @@ struct ScheduleRecorder
     /// Starts at a state whose network is `start`.
     void begin(const TemporalNetworkBuilder& start);
 
-    /// What a step's network requires (its new happening's timepoint the network's last).
+    /// What a step's network requires, and its happening (the network's last timepoint).
     void record(const TemporalNetworkBuilder& step);
 
     /// The action started at `start` ended at `end` (timepoints of the step's network last recorded).
@@ -46,8 +47,8 @@ struct ScheduleRecorder
     /// The step's network after the stepper projected it: `kept` its timepoints kept, in their new order.
     void project(std::span<const Timepoint> kept);
 
-    /// The plan's schedule: each happening's time (index: its global timepoint, the origin first) and each duration by its
-    /// start's timepoint (NaN where none ended that started there). std::invalid_argument where none exists.
+    /// The plan's schedule: each happening's time, and its duration (a start's whose action ended; NaN for the others), in
+    /// the order they were recorded. std::invalid_argument where none exists.
     struct Schedule
     {
         urd::Store<urd::sequence<ygg::float_t>> times;
@@ -56,10 +57,17 @@ struct ScheduleRecorder
 
     [[nodiscard]] Schedule solve() const;
 
+private:
+    /// What a network requires, its timepoints mapped to the recording's (added where they are new).
+    void include(const TemporalNetworkBuilder& network);
+
+public:
+
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"network", &ScheduleRecorder::network>,
                            urd::field<"global", &ScheduleRecorder::global>,
+                           urd::field<"happenings", &ScheduleRecorder::happenings>,
                            urd::field<"durations", &ScheduleRecorder::durations>,
                            urd::field<"consistent", &ScheduleRecorder::consistent>> {};
     }

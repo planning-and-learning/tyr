@@ -669,6 +669,14 @@ SuccessorGenerator<LiftedTag>::generate_successor(const ApplicableActions<Lifted
 template bool SuccessorGenerator<LiftedTag>::generate_successor(const ApplicableActions<LiftedTag>& actions,
                                                                 formalism::ActionRowBuilderView binding,
                                                                 SuccessorBuilder<DeterministicTag, LiftedTag>& out);
+template bool SuccessorGenerator<LiftedTag>::generate_successor(const ApplicableActions<LiftedTag>& actions,
+                                                                formalism::ActionRowView binding,
+                                                                SuccessorBuilder<DeterministicTag, LiftedTag>& out,
+                                                                ScheduleRecorder& recorder);
+template bool SuccessorGenerator<LiftedTag>::generate_successor(const ApplicableActions<LiftedTag>& actions,
+                                                                formalism::ActionRowBuilderView binding,
+                                                                SuccessorBuilder<DeterministicTag, LiftedTag>& out,
+                                                                ScheduleRecorder& recorder);
 
 template void SuccessorGenerator<LiftedTag>::generate_successor<NondeterministicTag, formalism::ActionRowView>(
     const ApplicableActions<LiftedTag>& actions,

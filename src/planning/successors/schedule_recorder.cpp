@@ -19,15 +19,21 @@ void planning::ScheduleRecorder::begin(const planning::TemporalNetworkBuilder& s
     urd::clear_fields(*this);
     consistent = true;
     global.push_back(planning::Timepoint(0));
-    record(start);
+    include(start);
 }
 
-void planning::ScheduleRecorder::record(const planning::TemporalNetworkBuilder& step)
+void planning::ScheduleRecorder::include(const planning::TemporalNetworkBuilder& step)
 {
     while (global.size() < step.size())
         global.push_back(network.add_timepoint());
     if (!network.include(step, global))
         consistent = false;
+}
+
+void planning::ScheduleRecorder::record(const planning::TemporalNetworkBuilder& step)
+{
+    include(step);
+    happenings.push_back(global.at(step.size() - 1));
 }
 
 void planning::ScheduleRecorder::end(planning::Timepoint start, planning::Timepoint end)
@@ -46,13 +52,20 @@ planning::ScheduleRecorder::Schedule planning::ScheduleRecorder::solve() const
 {
     if (!consistent)
         throw std::invalid_argument("schedule: no schedule meets the plan's temporal constraints.");
-    auto schedule = Schedule {};
+    // Every timepoint's earliest time, checked against every bound; each happening's duration by its start's timepoint.
+    auto times = urd::Store<urd::sequence<ygg::float_t>>();
     for (std::uint32_t t = 0; t < network.size(); ++t)
-        schedule.times.push_back(network.earliest_time(planning::Timepoint(t)));
-    if (!network.admits(schedule.times))
+        times.push_back(network.earliest_time(planning::Timepoint(t)));
+    if (!network.admits(times))
         throw std::invalid_argument("schedule: the schedule found violates a bound of the plan's temporal network.");
-    schedule.durations.assign(schedule.times.size(), std::numeric_limits<ygg::float_t>::quiet_NaN());
+    auto by_start = urd::Store<urd::sequence<ygg::float_t>>(times.size(), std::numeric_limits<ygg::float_t>::quiet_NaN());
     for (const auto& duration : durations)
-        schedule.durations[duration.start.value] = schedule.times[duration.end.value] - schedule.times[duration.start.value];
+        by_start[duration.start.value] = times[duration.end.value] - times[duration.start.value];
+    auto schedule = Schedule {};
+    for (const auto happening : happenings)
+    {
+        schedule.times.push_back(times[happening.value]);
+        schedule.durations.push_back(by_start[happening.value]);
+    }
     return schedule;
 }

@@ -139,6 +139,14 @@ void collect_timed_literals(TimedLiterals timed_literals, std::uint32_t begin, s
 /// with (separated by epsilon), a duration (an end) or a fixed time (a timed initial literal), then the frontier updated,
 /// the network projected onto the origin, the open actions' starts and the frontier's timepoints, and renumbered
 /// canonically. Its projection draws its lists from its own buffers.
+/// What a stepper records nothing into (TemporalStepper::add): a ScheduleRecorder's operations, each doing nothing.
+struct NoRecording
+{
+    void record(const TemporalNetworkBuilder& /*step*/) {}
+    void end(Timepoint /*start*/, Timepoint /*end*/) {}
+    void project(std::span<const Timepoint> /*kept*/) {}
+};
+
 class TemporalStepper
 {
 public:
@@ -169,8 +177,10 @@ public:
     /// the parent's on entry), a strict one epsilon inside its bound (TemporalNetwork::earliest_time). Once the open
     /// actions are updated, `monitor(parts)` disables the timed effects whose over-all part fails; then what the state no
     /// longer reads goes.
-    template<typename Monitor>
-    [[nodiscard]] bool add(TimelineBuilder& parts, const Happening& happening, const Kind& kind, Accumulators& accumulators, Monitor monitor)
+    /// `recording` (a ScheduleRecorder, or NoRecording) records the step's network before it is projected, the action it
+    /// ends, and the projection.
+    template<typename Monitor, typename Recording>
+    [[nodiscard]] bool add(TimelineBuilder& parts, const Happening& happening, const Kind& kind, Accumulators& accumulators, Monitor monitor, Recording& recording)
     {
         auto& network = parts.network;
         const auto now = network.add_timepoint();
@@ -178,22 +188,16 @@ public:
             return false;  // after what it interferes with
         if (!bound(parts, kind, now))
             return false;  // an end's duration, a timed literal's time
-        if (m_recorder != nullptr)
-        {
-            m_recorder->record(network);
-            if (kind.kind == TransitionKind::END)
-                m_recorder->end(parts.open[kind.open].start, now);
-        }
+        recording.record(network);
+        if (kind.kind == TransitionKind::END)
+            recording.end(parts.open[kind.open].start, now);
         record(parts, happening, kind, now);
         if (!monitor(parts))
             return false;  // timed effects' over-all parts
         accumulators.total_time = std::max(accumulators.total_time, network.makespan());
-        project(parts);
+        project(parts, recording);
         return true;
     }
-
-    /// Records each happening it adds into `recorder` (none: nothing recorded), a plan's replay to schedule it.
-    void set_recorder(ScheduleRecorder* recorder) noexcept { m_recorder = recorder; }
 
 private:
     /// The bounds `kind` puts on the new timepoint `now`: an end's duration (its open action's bounds, tightened by its
@@ -233,7 +237,8 @@ private:
 
     /// Keeps the origin, the open actions' starts and the frontier's timepoints, numbered in a canonical order: the open
     /// actions by (action, bounds, start's window), then the frontier's lists (Frontier::sort).
-    void project(TimelineBuilder& parts)
+    template<typename Recording>
+    void project(TimelineBuilder& parts, Recording& recording)
     {
         const auto& network = parts.network;
         parts.sort([&](Timepoint t) { return std::pair(network.earliest(t), network.latest(t)); });
@@ -245,8 +250,7 @@ private:
         const auto old_timepoints = kept->keys();
         auto bounds = m_buffers.draw<TemporalNetworkBuilder::Bounds>();
         parts.network.project(old_timepoints, *bounds);
-        if (m_recorder != nullptr)
-            m_recorder->project(old_timepoints);
+        recording.project(old_timepoints);
         parts.sort_enabled(m_buffers);
     }
 
@@ -257,15 +261,14 @@ private:
     using ProjectionBuffers = ygg::Buffers<KeptTimepoints, urd::Store<urd::sequence<urd::index<formalism::Object>>>, TemporalNetworkBuilder::Bounds>;
 
     ProjectionBuffers m_buffers;
-    ScheduleRecorder* m_recorder = nullptr;
 };
 
 /// The successor of the next timed initial literals (those of the earliest time not yet reached; none if all happened):
 /// one happening at their fixed time, its writes their FDR variables; failed where it does not fit the temporal network
 /// (an open over-all condition is the axiom step's to check; `monitor(state, parts)` disables the timed effects whose
 /// over-all part fails). The total-time the successor accumulates is the makespan. Written into `out`.
-template<TaskKind Kind, typename Workspace, typename Monitor, typename Make, typename Out>
-void timed_literal_transition(Workspace& workspace, const NodeBuilderView<Kind>& node, Monitor monitor, Make make, Out& out)
+template<TaskKind Kind, typename Workspace, typename Monitor, typename Recording, typename Make, typename Out>
+void timed_literal_transition(Workspace& workspace, const NodeBuilderView<Kind>& node, Monitor monitor, Recording& recording, Make make, Out& out)
 {
     const auto& task = *node.context().task();
     const auto source_state = node.state().unpack();
@@ -309,7 +312,8 @@ void timed_literal_transition(Workspace& workspace, const NodeBuilderView<Kind>&
                                                                 happening,
                                                                 temporal,
                                                                 accumulators,
-                                                                [&](TimelineBuilder& parts) { return monitor(state, parts); });
+                                                                [&](TimelineBuilder& parts) { return monitor(state, parts); },
+                                                                recording);
                     return accumulators;
                 },
                 outcome,

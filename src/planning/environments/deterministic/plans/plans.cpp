@@ -36,13 +36,17 @@ namespace tyr::planning
 
 namespace
 {
-/// The successor of `node` by `transition` in `environment`, closed under the axioms and checked (it can happen, and the
-/// open durative actions' over-all conditions hold in it); std::invalid_argument otherwise, prefixed by `what`.
+/// The successor of `node` by `transition` in `environment`, its happening recorded into `recorder`, closed under the
+/// axioms and checked (it can happen, and the open durative actions' over-all conditions hold in it);
+/// std::invalid_argument otherwise, prefixed by `what`.
 template<TaskKind Kind, typename Transition>
-SuccessorBuilder<DeterministicTag, Kind>
-step(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& node, const Transition& transition, std::string_view what)
+SuccessorBuilder<DeterministicTag, Kind> step(Environment<DeterministicTag, Kind>& environment,
+                                              const NodeBuilderView<Kind>& node,
+                                              const Transition& transition,
+                                              ScheduleRecorder& recorder,
+                                              std::string_view what)
 {
-    auto successor = environment.successor(node, transition);
+    auto successor = environment.successor(node, transition, recorder);
     if (successor.state == nullptr)
         throw std::invalid_argument(std::string(what) + ": a step of the plan cannot happen in the state it starts from.");
     environment.state_repository()->find(successor);
@@ -52,34 +56,21 @@ step(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kin
     return successor;
 }
 
-/// The schedule of a plan being stepped through from `start` in a temporal task (nothing otherwise): while it lives, the
-/// generator records each happening it generates; finish gives the plan its schedule.
+/// The schedule of a plan stepped through from `start`: the recorder its steps record into (begun at `start`'s network
+/// in a temporal task; nothing is recorded otherwise), and finish, which gives the plan its schedule.
 template<TaskKind Kind>
 class PlanSchedule
 {
 public:
     PlanSchedule(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& start) :
-        m_environment(&environment),
         m_temporal(formalism::is_temporal(environment.successor_generator()->task()->task())),
         m_recorder(environment.state_repository()->buffers().template draw<ScheduleRecorder>())
     {
-        if (!m_temporal)
-            return;
-        m_recorder->begin(urd::record(start.state().unpack().timeline()).network);
-        m_base = m_recorder->global.size();
-        environment.successor_generator()->set_schedule_recorder(&*m_recorder);
-    }
-
-    PlanSchedule(const PlanSchedule&) = delete;
-    PlanSchedule& operator=(const PlanSchedule&) = delete;
-    PlanSchedule(PlanSchedule&&) = delete;
-    PlanSchedule& operator=(PlanSchedule&&) = delete;
-
-    ~PlanSchedule()
-    {
         if (m_temporal)
-            m_environment->successor_generator()->set_schedule_recorder(nullptr);
+            m_recorder->begin(urd::record(start.state().unpack().timeline()).network);
     }
+
+    [[nodiscard]] ScheduleRecorder& recorder() noexcept { return *m_recorder; }
 
     /// Gives `plan`, stepped through to `goal`, its schedule: each step's time and duration at the earliest schedule, and
     /// its metric there (total-time the schedule's makespan: a later step may delay an earlier one).
@@ -87,28 +78,19 @@ public:
     {
         if (!m_temporal)
             return;
-        m_environment->successor_generator()->set_schedule_recorder(nullptr);
-        m_temporal = false;
         const auto schedule = m_recorder->solve();
-        plan.times.clear();
-        plan.durations.clear();
-        auto makespan = ygg::float_t { 0 };
-        for (std::size_t step = 0; step < plan.labeled_succ_nodes.size(); ++step)
-        {
-            plan.times.push_back(schedule.times.at(m_base + step));
-            plan.durations.push_back(schedule.durations.at(m_base + step));
-            makespan = std::max(makespan, schedule.times.at(m_base + step));
-        }
+        if (schedule.times.size() != plan.labeled_succ_nodes.size())
+            throw std::logic_error("schedule_plan: each step of a plan is one happening.");
+        plan.times.assign(schedule.times.begin(), schedule.times.end());
+        plan.durations.assign(schedule.durations.begin(), schedule.durations.end());
         auto accumulators = goal.accumulators();
-        accumulators.total_time = makespan;
+        accumulators.total_time = std::ranges::empty(schedule.times) ? ygg::float_t { 0 } : std::ranges::max(schedule.times);
         plan.schedule_metric = evaluate_metric(StateContext<Kind>(*goal.context().task(), goal.state().unpack(), accumulators));
     }
 
 private:
-    Environment<DeterministicTag, Kind>* m_environment;
     bool m_temporal;
     urd::handle<ScheduleRecorder> m_recorder;
-    std::size_t m_base = 0;
 };
 
 /// std::invalid_argument, prefixed by `what`, unless `node`'s state reaches the task's goal.
@@ -134,7 +116,7 @@ replay(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<K
     plan.labeled_succ_nodes.reserve(count);
     for (std::size_t i = 0; i < count; ++i)
     {
-        auto successor = step(environment, node, transition(i), "replay_plan");
+        auto successor = step(environment, node, transition(i), schedule.recorder(), "replay_plan");
         auto& labeled = urd::builder_of(plan.labeled_succ_nodes.emplace_back(), states.builders()) = states.insert(successor);
         node = urd::resolve(urd::built(labeled.node), std::as_const(states));
     }
@@ -187,7 +169,7 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     for (const auto& labeled : plan.labeled_succ_nodes)
     {
         const auto view = urd::resolve(urd::built(labeled), std::as_const(states));
-        static_cast<void>(step(environment, node, view.label(), "schedule_plan"));
+        static_cast<void>(step(environment, node, view.label(), schedule.recorder(), "schedule_plan"));
         node = urd::resolve(urd::built(urd::built(labeled).node), std::as_const(states));
     }
     require_goal(node, "schedule_plan");

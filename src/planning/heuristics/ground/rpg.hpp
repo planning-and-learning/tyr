@@ -50,7 +50,7 @@ struct RPGPolicy<GroundTag>
         const auto& mapping = definition.rpg_program.rule_to_action_mapping();
         if (const auto it = mapping.find(witness.rule_key()); it != mapping.end())
             for (const auto action : it->second)
-                callback(detail::to_action_binding(action));
+                callback(detail::to_action_binding(action, *definition.task->repository()));
     }
 
     template<typename Workspace, typename Callback>

@@ -457,6 +457,14 @@ SuccessorGenerator<GroundTag>::generate_successor(const ApplicableActions<Ground
 template bool SuccessorGenerator<GroundTag>::generate_successor(const ApplicableActions<GroundTag>& actions,
                                                                 formalism::ActionRowBuilderView binding,
                                                                 SuccessorBuilder<DeterministicTag, GroundTag>& out);
+template bool SuccessorGenerator<GroundTag>::generate_successor(const ApplicableActions<GroundTag>& actions,
+                                                                formalism::ActionRowView binding,
+                                                                SuccessorBuilder<DeterministicTag, GroundTag>& out,
+                                                                ScheduleRecorder& recorder);
+template bool SuccessorGenerator<GroundTag>::generate_successor(const ApplicableActions<GroundTag>& actions,
+                                                                formalism::ActionRowBuilderView binding,
+                                                                SuccessorBuilder<DeterministicTag, GroundTag>& out,
+                                                                ScheduleRecorder& recorder);
 
 template void SuccessorGenerator<GroundTag>::generate_successor<NondeterministicTag, formalism::ActionRowView>(
     const ApplicableActions<GroundTag>& actions,

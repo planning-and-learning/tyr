@@ -72,6 +72,10 @@ public:
     template<typename Transition>
     SuccessorBuilder<DeterministicTag, Kind> successor(const NodeBuilderView<Kind>& node, const Transition& transition);
 
+    /// As successor, its happening's temporal network recorded into `recorder` (a plan's schedule: schedule_plan).
+    template<typename Transition>
+    SuccessorBuilder<DeterministicTag, Kind> successor(const NodeBuilderView<Kind>& node, const Transition& transition, ScheduleRecorder& recorder);
+
     /// The services it was made from.
     [[nodiscard]] const SuccessorGeneratorPtr<Kind>& successor_generator() const noexcept { return m_successor_generator; }
 
