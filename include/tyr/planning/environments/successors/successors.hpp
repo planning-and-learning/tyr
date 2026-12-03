@@ -70,27 +70,6 @@ struct SuccessorOptions : ActionBindingFilter<Kind>
     std::function<void(std::span<const TransitionLabel<Kind>> labels, std::vector<std::size_t>& order)> arrange;
 };
 
-/// A successor where nature acts as the environment wrote it from a node (SuccessorBuilder<E, Kind>): its record's
-/// builder (its label and its outcomes, or in the general environment its distributions of them, their states builders of
-/// the node's state repository, neither closed under the axioms nor registered) and that state repository, which the
-/// environment sets and through which its states are read (the builder holds no context: rule S2); and whether its states
-/// are closed under the axioms (AxiomEvaluator::extend).
-template<EnvironmentTag E, TaskKind Kind>
-struct SuccessorBuilder
-{
-    urd::builder<Successor<E, Kind>, StateRepository<Kind>> builder;
-    const StateRepository<Kind>* state_repository = nullptr;
-    bool closed = false;
-
-    /// The state repository of its states (std::logic_error before the environment wrote it).
-    [[nodiscard]] const StateRepository<Kind>& repository() const
-    {
-        if (state_repository == nullptr)
-            throw std::logic_error("successors: the successor has no state repository: the environment writes it (for_each_successor, successor).");
-        return *state_repository;
-    }
-};
-
 /// Empties what nature picks from in a successor being built: its outcomes, or in the general environment its
 /// distributions (they go back to their pool). A successor with none is not applicable.
 template<NatureEnvironment E, TaskKind Kind>

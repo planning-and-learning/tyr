@@ -145,18 +145,12 @@ public:
                            WorkerData& worker,
                            const NodeBuilderView<Kind>& source,
                            StateBuilderHandle<Kind> target,
-                           const StateDelta& delta,
                            const Accumulators& accumulators,
                            const TransitionLabel<Kind>& action,
                            SuccessorMetadataT<SearchPolicy> metadata)
     {
         const auto metric = engine.evaluate_successor_metric(*worker.state_repository, *target, accumulators);
-        if (!detail::register_successor_state(*worker.successor_generator,
-                                              *worker.state_repository,
-                                              *worker.axiom_evaluator,
-                                              *target,
-                                              source.state().unpack(),
-                                              delta))
+        if (!detail::register_successor_state(*worker.successor_generator, *worker.state_repository, *worker.axiom_evaluator, *target))
             return AcceptanceResult::DISCARDED;
         auto node = NodeBuilder<Kind> { .index = {},
                                         .state = std::move(target),

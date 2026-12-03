@@ -139,8 +139,8 @@ void for_each_registered_successor(Services<Kind>& services, const planning::Nod
                                         {
                                             // The axiom step: a transition whose outcomes all fail there is not applicable.
                                             services.repository->find(successor);
-                                            services.axiom_evaluator->extend(successor);
-                                            if (!services.generator->applicable(successor))
+                                            services.axiom_evaluator->extend(successor, *services.repository);
+                                            if (!services.generator->applicable(successor, *services.repository))
                                                 return true;
                                             auto interned = services.repository->insert(successor);
                                             return callback(interned);
@@ -172,8 +172,8 @@ std::pair<std::vector<std::vector<Label>>, std::optional<std::size_t>> explore(c
                                           node,
                                           [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
                                           {
-                                              labels.push_back(label_of(urd::resolve(std::as_const(successor.builder), std::as_const(*state_repository)).label()));
-                                              for (auto& distribution : successor.builder.distributions)
+                                              labels.push_back(label_of(urd::resolve(std::as_const(successor), std::as_const(*state_repository)).label()));
+                                              for (auto& distribution : successor.distributions)
                                                   for (auto& child : urd::built(distribution).outcomes)
                                                   {
                                                       auto& outcome = urd::built(child);
@@ -251,9 +251,9 @@ std::optional<planning::NodeBuilder<Kind>> step(Services<Kind>& services, const 
                                   node,
                                   [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
                                   {
-                                      if (matches(label_of(urd::resolve(std::as_const(successor.builder), std::as_const(*services.repository)).label())))
+                                      if (matches(label_of(urd::resolve(std::as_const(successor), std::as_const(*services.repository)).label())))
                                           result =
-                                              urd::clone(urd::built(urd::built(urd::built(successor.builder.distributions.front()).outcomes.front()).node));
+                                              urd::clone(urd::built(urd::built(urd::built(successor.distributions.front()).outcomes.front()).node));
                                       return !result;
                                   });
     return result;
@@ -429,10 +429,10 @@ std::pair<std::vector<Reached>, std::vector<Label>> deterministic_successors(Ser
         view_of(node, *services.repository),
         [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
         {
-            const auto label = label_of(std::get<planning::TransitionLabel<Kind>>(successor.label));
+            const auto label = label_of(planning::TransitionLabel<Kind>(&urd::built(successor.label), services.repository.get()));
             services.repository->find(successor);
-            services.axiom_evaluator->extend(successor);
-            if (!services.generator->applicable(successor))
+            services.axiom_evaluator->extend(successor, *services.repository);
+            if (!services.generator->applicable(successor, *services.repository))
             {
                 failed.push_back(label);
                 return;
@@ -457,9 +457,9 @@ std::vector<Reached> general_successors(Services<Kind>& services, const planning
                                   node,
                                   [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
                                   {
-                                      const auto [kind, name, open] = label_of(urd::resolve(std::as_const(successor.builder), std::as_const(*services.repository)).label());
-                                      EXPECT_EQ(successor.builder.distributions.size(), 1);
-                                      const auto& outcomes = urd::built(successor.builder.distributions.front()).outcomes;
+                                      const auto [kind, name, open] = label_of(urd::resolve(std::as_const(successor), std::as_const(*services.repository)).label());
+                                      EXPECT_EQ(successor.distributions.size(), 1);
+                                      const auto& outcomes = urd::built(successor.distributions.front()).outcomes;
                                       EXPECT_EQ(outcomes.size(), 1);
                                       const auto& outcome = urd::built(urd::built(outcomes.front()).node);
                                       reached.emplace_back(kind, name, open, urd::built(outcome.state).index.value, outcome.metric);

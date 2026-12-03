@@ -156,26 +156,22 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     const auto action = bindings.front();
     const auto source_states_before_generation = repository->template size<::tyr::planning::State<Kind>>();
 
-    auto remote_state = repository->state_builder();
-    auto delta = tyr::planning::StateDelta {};
-    auto remote_state_successor = tyr::tests::successor_into<Kind>(*repository, std::move(remote_state));
+    auto remote_state_successor = tyr::tests::successor_into<Kind>(*repository, repository->state_builder());
     EXPECT_TRUE(generator->generate_successor(tyr::tests::actions_for(*generator, initial, action), action, remote_state_successor));
-    remote_state = std::move(remote_state_successor.state);
-    delta = std::move(remote_state_successor.delta);
-    const auto remote_accumulators = remote_state_successor.accumulators;
+    const auto remote_accumulators = tyr::planning::accumulators_of(remote_state_successor);
+    auto remote_state = tyr::tests::take_state(remote_state_successor);
     axiom_evaluator->extend(*remote_state, *repository);
     const auto remote_metric = tyr::planning::evaluate_successor_metric(*repository, *remote_state, remote_accumulators);
     const auto remote_hash = dist_hash.hash(urd::resolve(*remote_state, *repository));
     EXPECT_EQ(repository->template size<::tyr::planning::State<Kind>>(), source_states_before_generation);
 
-    auto local = tyr::planning::SuccessorBuilder<tyr::DeterministicTag, Kind> {};
-    local.state = repository->state_builder();
-    local.state_repository = repository.get();
-    local.parent = initial.state().unpack();
+    auto local_state = repository->state_builder();
+    local_state->parent = initial.state().unpack();
+    auto local = tyr::tests::successor_into<Kind>(*repository, std::move(local_state));
     local.label = tyr::tests::transition_of(*repository, action);
     EXPECT_TRUE(generator->generate_successor(tyr::tests::actions_for(*generator, initial, action), action, local));
     repository->find(local);
-    axiom_evaluator->extend(local);
+    axiom_evaluator->extend(local, *repository);
     auto local_labeled = repository->insert(local);
     const auto local_node = tyr::planning::OwnedNodeBuilderView<Kind>(std::move(urd::built(local_labeled.node)), repository.get());
 
@@ -187,7 +183,7 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     using std::swap;
     swap(*owner_state, *remote_state);
     EXPECT_EQ(dist_hash.hash(urd::resolve(*owner_state, *worker_repository)), remote_hash);
-    worker_repository->insert(*owner_state, worker_repository->builders());
+    worker_repository->insert(*owner_state);
     const auto owner_node = tyr::planning::OwnedNodeBuilderView<Kind>(tyr::planning::NodeBuilder<Kind> { .index = {},
                                                                                                          .state = std::move(owner_state),
                                                                                                          .metric = remote_metric,

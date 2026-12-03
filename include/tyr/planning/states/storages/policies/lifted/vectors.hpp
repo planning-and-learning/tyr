@@ -25,8 +25,9 @@
 namespace tyr::planning
 {
 
-/// A bitset of a lifted state (S: its fluent facts or derived atoms) as the vector of its true positions.
-template<typename S, typename Context>
+/// A bitset of a lifted state (S: its fluent facts or derived atoms, the state record's member ParentKey its key) as the
+/// vector of its true positions.
+template<typename S, typename Context, urd::key<S> urd::data<State<LiftedTag>>::* ParentKey>
 class BitPositionsRepository
 {
 public:
@@ -102,10 +103,10 @@ private:
 
 template<typename... Tags, bool ThreadSafe>
 class StateComponentRepository<FactStorage<LiftedTag>, Vectors<Tags...>, ThreadSafe> :
-    public BitPositionsRepository<FactStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>>
+    public BitPositionsRepository<FactStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>, &urd::data<State<LiftedTag>>::fact_storage>
 {
 public:
-    using BitPositionsRepository<FactStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>>::BitPositionsRepository;
+    using BitPositionsRepository<FactStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>, &urd::data<State<LiftedTag>>::fact_storage>::BitPositionsRepository;
 
     [[nodiscard]] StoredStorage<FactStorage<LiftedTag>, StateComponentRepository> operator[](urd::key<FactStorage<LiftedTag>> key) const noexcept
     { return { *this, key }; }
@@ -113,10 +114,10 @@ public:
 
 template<typename... Tags, bool ThreadSafe>
 class StateComponentRepository<AtomStorage<LiftedTag>, Vectors<Tags...>, ThreadSafe> :
-    public BitPositionsRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>>
+    public BitPositionsRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>, &urd::data<State<LiftedTag>>::atom_storage>
 {
 public:
-    using BitPositionsRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>>::BitPositionsRepository;
+    using BitPositionsRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>, &urd::data<State<LiftedTag>>::atom_storage>::BitPositionsRepository;
 
     [[nodiscard]] StoredStorage<AtomStorage<LiftedTag>, StateComponentRepository> operator[](urd::key<AtomStorage<LiftedTag>> key) const noexcept
     { return { *this, key }; }

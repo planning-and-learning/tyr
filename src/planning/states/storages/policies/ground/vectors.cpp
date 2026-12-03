@@ -94,7 +94,7 @@ void StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSa
         append_int_flips(info.begin, info.offset, info.length, static_cast<ygg::uint_t>(change.from.value ^ change.to.value), m_flips);
     }
     normalize_flips(m_flips);
-    flips_to_writes(*m_array_set, hint.template parent_key<FactStorage<GroundTag>>().value, m_flips, m_writes);
+    flips_to_writes(*m_array_set, hint.parent->fact_storage.value, m_flips, m_writes);
 }
 
 template<typename... Tags, bool ThreadSafe>
@@ -102,7 +102,7 @@ auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSa
                                                                                                   const SuccessorHint<GroundTag>& hint) -> std::pair<Key, bool>
 {
     writes_to_parent(hint);
-    const auto [handle, inserted] = m_array_set->insert(hint.template parent_key<FactStorage<GroundTag>>().value, m_writes);
+    const auto [handle, inserted] = m_array_set->insert(hint.parent->fact_storage.value, m_writes);
     return { Key(handle), inserted };
 }
 
@@ -119,7 +119,7 @@ auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSa
     -> std::optional<Key>
 {
     writes_to_parent(hint);
-    return found_key<FactStorage<GroundTag>>(m_array_set->find(hint.template parent_key<FactStorage<GroundTag>>().value, m_writes));
+    return found_key<FactStorage<GroundTag>>(m_array_set->find(hint.parent->fact_storage.value, m_writes));
 }
 
 template<typename... Tags, bool ThreadSafe>
@@ -204,7 +204,7 @@ auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSa
                                                                                                   const SuccessorHint<GroundTag>& hint) -> std::pair<Key, bool>
 {
     writes_to_parent(unpacked, hint);
-    const auto [handle, inserted] = m_array_set->insert(hint.template parent_key<AtomStorage<GroundTag>>().value, m_writes);
+    const auto [handle, inserted] = m_array_set->insert(hint.parent->atom_storage.value, m_writes);
     return { Key(handle), inserted };
 }
 
@@ -221,7 +221,7 @@ auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSa
     -> std::optional<Key>
 {
     writes_to_parent(unpacked, hint);
-    return found_key<AtomStorage<GroundTag>>(m_array_set->find(hint.template parent_key<AtomStorage<GroundTag>>().value, m_writes));
+    return found_key<AtomStorage<GroundTag>>(m_array_set->find(hint.parent->atom_storage.value, m_writes));
 }
 
 template<typename... Tags, bool ThreadSafe>

@@ -31,22 +31,26 @@ void bind_axiom_evaluator(nb::module_& m, const std::string& name)
         .def(nb::new_(&T::create), "task"_a, "execution_context"_a)
         .def(
             "extend",
-            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor) { self.extend(successor); },
-            "successor"_a)
-        .def(
-            "extend",
-            [](T& self, SuccessorBuilder<NondeterministicTag, Kind>& successor) { self.extend(successor); },
-            "successor"_a)
-        .def(
-            "extend",
-            [](T& self, SuccessorBuilder<ProbabilisticTag, Kind>& successor) { self.extend(successor); },
-            "successor"_a)
-        .def(
-            "extend",
-            [](T& self, SuccessorBuilder<GeneralTag, Kind>& successor) { self.extend(successor); },
+            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor, const StateRepository<Kind>& state_repository) { self.extend(successor, state_repository); },
             "successor"_a,
-            "The axiom step for a successor of any environment, in place: closes its states under the axioms, but those the "
-            "lookup found registered.");
+            "state_repository"_a)
+        .def(
+            "extend",
+            [](T& self, SuccessorBuilder<NondeterministicTag, Kind>& successor, const StateRepository<Kind>& state_repository) { self.extend(successor, state_repository); },
+            "successor"_a,
+            "state_repository"_a)
+        .def(
+            "extend",
+            [](T& self, SuccessorBuilder<ProbabilisticTag, Kind>& successor, const StateRepository<Kind>& state_repository) { self.extend(successor, state_repository); },
+            "successor"_a,
+            "state_repository"_a)
+        .def(
+            "extend",
+            [](T& self, SuccessorBuilder<GeneralTag, Kind>& successor, const StateRepository<Kind>& state_repository) { self.extend(successor, state_repository); },
+            "successor"_a,
+            "state_repository"_a,
+            "The axiom step for a successor of any environment, in place: closes its states (read through `state_repository`) "
+            "under the axioms, but those the lookup found registered.");
 }
 
 }  // namespace tyr::planning

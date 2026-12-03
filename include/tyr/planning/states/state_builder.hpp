@@ -35,6 +35,7 @@
 #include "tyr/formalism/variable_view.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/state_data.hpp"
+#include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/storages/atom_storage_builder.hpp"
 #include "tyr/planning/states/storages/ground/fact_storage_builder.hpp"
 #include "tyr/planning/states/storages/lifted/fact_storage_builder.hpp"
@@ -80,6 +81,13 @@ struct builder<::tyr::planning::State<Kind>, C>
     urd::built_t<urd::key<::tyr::planning::NumericStorage<Kind>>, C> numeric_storage;
     urd::built_t<urd::key<::tyr::planning::Timeline>, C> timeline;
 
+    /// The state it is built from, registered or not, where it is a successor: the state repository's find and insert
+    /// store it as its changes to it where the parent's storage is the repository's (its record's members do not hold
+    /// it). None for a state built whole.
+    std::optional<urd::shared_view<::tyr::planning::State<Kind>, C, builder>> parent;
+    /// Its exact changes from its parent (apply_fired_effects).
+    ::tyr::planning::StateDelta delta;
+
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
     void set(urd::index<::tyr::planning::State<Kind>> state) { index = state; }
@@ -114,6 +122,8 @@ struct builder<::tyr::planning::State<Kind>, C>
     {
         index = {};
         urd::clear_fields(*this);
+        parent.reset();
+        delta.clear();
     }
 
     void clear_unextended_part()
@@ -139,6 +149,8 @@ struct builder<::tyr::planning::State<Kind>, C>
     {
         urd::build_from(state, *this);
         index = state.pack().index();
+        parent.reset();
+        delta.clear();
     }
 
     void resize_fluent_facts(size_t size)

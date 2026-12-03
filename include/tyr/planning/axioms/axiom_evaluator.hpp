@@ -37,10 +37,10 @@ public:
 
     void extend(urd::builder<State<Kind>, StateRepository<Kind>>& state_builder, const StateRepository<Kind>& repository);
     /// The axiom step for a successor of any environment: closes each of its states under the axioms in place, read
-    /// through the state repository it carries, unless it has its index already (the lookup found it registered: it holds
-    /// its derived atoms).
+    /// through `repository` (its states'), unless it has its index already (the lookup found it registered: it holds its
+    /// derived atoms); where nature acts, each outcome's metric then.
     template<GeneratedSuccessor<Kind> S>
-    void extend(S& successor);
+    void extend(S& successor, const StateRepository<Kind>& repository);
 
     [[nodiscard]] AxiomEvaluatorPtr<Kind> make_worker(ygg::ExecutionContextPtr execution_context) const;
 

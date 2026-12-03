@@ -38,7 +38,7 @@ def test_lifted_tasks_of_one_formalism_task_write_into_their_own_layers() -> Non
 
     def visit(successor: planning.lifted.deterministic.SuccessorBuilder) -> None:
         state_repository.find(successor)
-        axiom_evaluator.extend(successor)
+        axiom_evaluator.extend(successor, state_repository)
         successors.append(state_repository.insert(successor).node())
 
     planning.lifted.deterministic.Environment(

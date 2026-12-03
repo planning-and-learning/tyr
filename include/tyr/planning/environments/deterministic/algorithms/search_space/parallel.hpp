@@ -116,8 +116,8 @@ struct PlanReconstructionPolicy<ParallelSearch>
                                            [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
                                            {
                                                repository.find(successor);
-                                               axiom_evaluator.extend(successor);
-                                               if (!generator.applicable(successor))
+                                               axiom_evaluator.extend(successor, repository);
+                                               if (!generator.applicable(successor, repository))
                                                    return true;
                                                const auto labeled = repository.insert(successor);
                                                const auto& node = urd::built(labeled.node);

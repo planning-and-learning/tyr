@@ -33,7 +33,7 @@ bool StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::writes_to_
     // Value vectors grow with the highest function term set, so a successor may be longer than its parent,
     // and a write delta cannot grow a stored vector.
     const auto& values = unpacked.values;
-    if (values.size() != m_float_vectors->row_size(hint.template parent_key<NumericStorage<Kind>>().value))
+    if (values.size() != m_float_vectors->row_size(hint.parent->numeric_storage.value))
         return false;
 
     m_writes.clear();
@@ -51,7 +51,7 @@ auto StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::insert_bui
 {
     if (!writes_to_parent(unpacked, hint))
         return insert_built(unpacked);
-    const auto [handle, inserted] = m_float_vectors->insert(hint.template parent_key<NumericStorage<Kind>>().value, m_writes);
+    const auto [handle, inserted] = m_float_vectors->insert(hint.parent->numeric_storage.value, m_writes);
     return { Key(handle), inserted };
 }
 
@@ -65,7 +65,7 @@ auto StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::find_built
 {
     if (!writes_to_parent(unpacked, hint))
         return find_built(unpacked);
-    return found_key<NumericStorage<Kind>>(m_float_vectors->find(hint.template parent_key<NumericStorage<Kind>>().value, m_writes));
+    return found_key<NumericStorage<Kind>>(m_float_vectors->find(hint.parent->numeric_storage.value, m_writes));
 }
 
 template<TaskKind Kind, typename Tag, bool ThreadSafe>

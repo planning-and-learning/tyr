@@ -264,8 +264,7 @@ bool collect(formalism::ActionVariantView<LiftedTag> action,
 template<TaskKind Kind>
 Accumulators apply_fired_effects(const StateContext<Kind>& parent,
                                  const FiredEffects& fired,
-                                 urd::builder<State<Kind>, StateRepository<Kind>>& successor,
-                                 StateDelta& delta)
+                                 urd::builder<State<Kind>, StateRepository<Kind>>& successor)
 {
     auto accumulators = parent.accumulators();
 
@@ -294,7 +293,7 @@ Accumulators apply_fired_effects(const StateContext<Kind>& parent,
     for (const auto fact : fired.adds())
         successor.set(fact);
 
-    compute_touched_delta(parent, StateContext<Kind> { repository, successor }, fired, delta);
+    compute_touched_delta(parent, StateContext<Kind> { repository, successor }, fired, successor.delta);
     return accumulators;
 }
 
@@ -323,11 +322,9 @@ template bool collect(formalism::ActionVariantView<GroundTag>, const StateContex
 template bool collect(formalism::ActionVariantView<GroundTag>, const StateContext<LiftedTag>&, FiredEffects&, formalism::EffectFamilyList&);
 template Accumulators apply_fired_effects(const StateContext<GroundTag>&,
                                           const FiredEffects&,
-                                          urd::builder<State<GroundTag>, StateRepository<GroundTag>>&,
-                                          StateDelta&);
+                                          urd::builder<State<GroundTag>, StateRepository<GroundTag>>&);
 template Accumulators apply_fired_effects(const StateContext<LiftedTag>&,
                                           const FiredEffects&,
-                                          urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>&,
-                                          StateDelta&);
+                                          urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>&);
 
 }

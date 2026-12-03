@@ -179,12 +179,12 @@ public:
 
     [[nodiscard]] const TaskPtr<Kind>& task() const noexcept;
 
-    /// Whether the transition that gave a successor of any environment can happen, its states closed under the axioms
-    /// (std::logic_error otherwise, where it tracks that: a deterministic one): in a temporal task, whether every open
-    /// durative action's over-all condition holds in its state; where nature acts, an outcome in which one fails is
-    /// marked failed and dropped, and whether any is left. Otherwise always (where nature acts: whether it has outcomes).
+    /// Whether the transition that gave a successor of any environment can happen, its states (read through
+    /// `repository`) closed under the axioms: in a temporal task, whether every open durative action's over-all condition
+    /// holds in its state; where nature acts, an outcome in which one fails is marked failed and dropped, and whether any
+    /// is left. Otherwise always (where nature acts: whether it has outcomes).
     template<GeneratedSuccessor<Kind> S>
-    [[nodiscard]] bool applicable(S& successor);
+    [[nodiscard]] bool applicable(S& successor, const StateRepository<Kind>& repository);
 
     /// Whether every open durative action's over-all condition holds in `state`, which is closed under the axioms: what
     /// applicable checks of a successor's states; true where no action is open.

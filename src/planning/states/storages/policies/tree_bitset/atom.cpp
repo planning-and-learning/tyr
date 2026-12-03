@@ -53,7 +53,7 @@ auto StateComponentRepository<AtomStorage<Kind>, TreeBitset, ThreadSafe>::insert
     -> std::pair<Key, bool>
 {
     flips_to_parent(unpacked, hint);
-    const auto [handle, inserted] = m_context->bitsets.insert_flips(hint.template parent_key<AtomStorage<Kind>>().value, m_flips);
+    const auto [handle, inserted] = m_context->bitsets.insert_flips(hint.parent->atom_storage.value, m_flips);
     return { Key(handle), inserted };
 }
 
@@ -66,7 +66,7 @@ auto StateComponentRepository<AtomStorage<Kind>, TreeBitset, ThreadSafe>::find_b
     -> std::optional<Key>
 {
     flips_to_parent(unpacked, hint);
-    return found_key<AtomStorage<Kind>>(m_context->bitsets.find_flips(hint.template parent_key<AtomStorage<Kind>>().value, m_flips));
+    return found_key<AtomStorage<Kind>>(m_context->bitsets.find_flips(hint.parent->atom_storage.value, m_flips));
 }
 
 template<TaskKind Kind, bool ThreadSafe>

@@ -310,11 +310,14 @@ struct DeterministicOutcome
     bool written;
 };
 
-/// Starts the deterministic successor labeled `label`: nothing written yet (the transition does not happen unless its
-/// outcome is).
+/// Starts the deterministic successor labeled by `label`: `label(builder)` builds its transition in place (a builder of
+/// `repository`'s pool where it holds none), nothing written yet (the transition does not happen unless its outcome is).
 template<TaskKind Kind, typename Label>
-void start_successor(DeterministicOutcome<Kind>& out, const StateRepository<Kind>& /*repository*/, const Label& /*label*/)
-{ out.written = false; }
+void start_successor(DeterministicOutcome<Kind>& out, const StateRepository<Kind>& repository, const Label& label)
+{
+    label(urd::builder_of(out.successor->label, repository.builders()));
+    out.written = false;
+}
 
 /// Writes into `out` the single outcome of the set of distributions `set` (one distribution of one joint outcome: a
 /// task the deterministic environment fits, require), filled by `make(picks, out)`, which returns whether it is valid.
@@ -339,15 +342,16 @@ void write_successor(DeterministicOutcome<Kind>& out,
     out.written = make(distributions.picks(joint), out);
 }
 
-/// Fills a deterministic successor with `apply(builder) -> Applied`, written into its state builder (not closed under
-/// the axioms), its changes to the parent those `delta` received (swapped in: the buffers circulate). Returns whether the
-/// happening fits the state's temporal network.
+/// Fills a deterministic successor's node with `apply(builder) -> Applied`, written into its state builder (not closed
+/// under the axioms, its changes to its parent with it) and what its plan accumulated. Returns whether the happening fits
+/// the state's temporal network.
 template<TaskKind Kind, typename Apply>
-bool write_outcome(DeterministicOutcome<Kind>& out, StateDelta& delta, Apply apply)
+bool write_outcome(DeterministicOutcome<Kind>& out, Apply apply)
 {
-    const auto applied = apply(*out.successor->state);
-    out.successor->accumulators = applied.accumulators;
-    std::swap(out.successor->delta, delta);
+    auto& node = urd::built(out.successor->node);
+    const auto applied = apply(urd::built(node.state));
+    node.total_cost = applied.accumulators.total_cost;
+    node.total_time = applied.accumulators.total_time;
     return applied.scheduled;
 }
 

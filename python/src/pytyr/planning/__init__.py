@@ -23,7 +23,6 @@ from pytyr._pytyr.planning import (
     ProgressStatistics as ProgressStatistics,
     SearchBudget as SearchBudget,
     SearchStatus as SearchStatus,
-    StateDelta as StateDelta,
     Statistics as Statistics,
     TemporalNetworkBuilder as TemporalNetworkBuilder,
     TemporalNetworkBuilderView as TemporalNetworkBuilderView,

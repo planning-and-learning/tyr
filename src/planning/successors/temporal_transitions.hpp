@@ -316,7 +316,7 @@ void timed_literal_transition(Workspace& workspace, const NodeBuilderView<Kind>&
                     auto& happening = workspace.happening;
                     happening.clear();
                     collect_timed_literals(timed_literals, begin, end, fdr, happening.effects);
-                    auto accumulators = apply_fired_effects(state_context, happening.effects, state, workspace.successor_delta);
+                    auto accumulators = apply_fired_effects(state_context, happening.effects, state);
                     const auto scheduled = workspace.stepper.add(state.timeline,
                                                                  happening,
                                                                  temporal,

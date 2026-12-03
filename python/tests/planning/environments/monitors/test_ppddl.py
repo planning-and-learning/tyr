@@ -43,16 +43,16 @@ def test_a_probabilistic_initial_state_is_the_initial_distribution(module: Modul
     assert len(task.task().initial_outcomes()) == 2 + 3
     environment = module.probabilistic.Environment(*_services(module, task))
     initial = environment.initial_successor()
-    assert isinstance(initial.view().label().variant(), module.InitialTransitionBuilderView)
-    outcomes = initial.view().outcomes()
+    assert isinstance(initial.view(environment.state_repository()).label().variant(), module.InitialTransitionBuilderView)
+    outcomes = initial.view(environment.state_repository()).outcomes()
     assert len(outcomes) == 6
     assert sum(outcome.probability() for outcome in outcomes) == pytest.approx(1.0)
     assert sorted(round(outcome.probability(), 6) for outcome in outcomes) == sorted(
         round(heads * face, 6) for heads in (0.6, 0.4) for face in (0.2, 0.3, 0.5)
     )
-    environment.axiom_evaluator().extend(initial)
+    environment.axiom_evaluator().extend(initial, environment.state_repository())
     stored = environment.state_repository().insert(initial)
-    assert len(stored.view().outcomes()) == 6
+    assert len(stored.view(environment.state_repository()).outcomes()) == 6
     with pytest.raises(ValueError, match="deterministic"):
         module.deterministic.Environment(*_services(module, task))
 
@@ -83,7 +83,7 @@ def test_an_ippc2004_task_has_probabilistic_successors(module: ModuleType) -> No
     task_files = fetch_task("probabilistic/tests/ippc2004-bw-nc-pc/test-1.pddl")
     task = _task(module, task_files.domain_path, task_files.task_path)
     environment = module.probabilistic.Environment(*_services(module, task))
-    initial_distribution = environment.initial_successor().view().outcomes()
+    initial_distribution = environment.initial_successor().view(environment.state_repository()).outcomes()
     assert len(initial_distribution) == 1
     assert initial_distribution[0].probability() == 1
     initial = environment.state_repository().initial_node(environment.axiom_evaluator())

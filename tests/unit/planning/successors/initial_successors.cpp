@@ -141,9 +141,9 @@ boost::json::value serialized_initial_successors(const planning::TaskPtr<Kind>& 
     const auto keep = [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
     {
         // The axiom step, without interning: a transition whose outcomes all fail there is not applicable.
-        axiom_evaluator->extend(successor);
-        if (generator->applicable(successor))
-            successors.emplace_back(urd::clone(successor.builder), repository.get());
+        axiom_evaluator->extend(successor, *repository);
+        if (generator->applicable(successor, *repository))
+            successors.emplace_back(urd::clone(successor), repository.get());
     };
     environment.for_each_successor(initial, keep);
     auto serialized = boost::json::array {};

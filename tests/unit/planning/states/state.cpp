@@ -516,17 +516,17 @@ void expect_lookup_as_insert(planning::StateRepository<Kind>& repository, const 
     EXPECT_EQ(again.value().index(), inserted.index());
 }
 
-/// Each storage of a successor's builder looked up in its pool, without a hint and with its parent's (SuccessorHint::of,
-/// where the parent's storage is the repository's): expect_lookup_as_insert.
+/// Each storage of a successor's builder looked up in its pool, without a hint and with its parent's (the parent
+/// registered in the repository's storage): expect_lookup_as_insert.
 template<TaskKind Kind>
 void expect_pool_lookups(planning::StateRepository<Kind>& repository,
                          const urd::builder<planning::State<Kind>, planning::StateRepository<Kind>>& state,
                          const planning::StateBuilderView<Kind>& parent,
                          const planning::StateDelta& delta)
 {
-    const auto found_hint = planning::SuccessorHint<Kind>::of(parent, delta, repository);
-    ASSERT_TRUE(found_hint.has_value());
-    const auto& hint = found_hint.value();
+    ASSERT_FALSE(parent.pack().index().is_none());
+    ASSERT_TRUE(parent.context().shares_storage_with(repository));
+    const auto hint = planning::SuccessorHint<Kind> { &*repository[parent.pack().index()], &urd::record(parent), &delta };
     // With the hint first: the unhinted lookup then finds what the hinted insert stored.
     expect_lookup_as_insert<planning::FactStorage<Kind>>(repository, state.fact_storage, hint);
     expect_lookup_as_insert<planning::FactStorage<Kind>>(repository, state.fact_storage);
@@ -549,22 +549,18 @@ void expect_generated_successor_deltas(tyr::planning::SuccessorGenerator<Kind>& 
     {
         const auto register_generated = [&](bool with_parent)
         {
-            auto builder = repository.state_builder();
-            auto delta = tyr::planning::StateDelta {};
-            auto builder_successor = tyr::tests::successor_into<Kind>(repository, std::move(builder));
+            auto builder_successor = tyr::tests::successor_into<Kind>(repository, repository.state_builder());
             EXPECT_TRUE(generator.generate_successor(tyr::tests::actions_for(generator, parent, binding), binding, builder_successor));
-            builder = std::move(builder_successor.state);
-            delta = std::move(builder_successor.delta);
+            auto builder = tyr::tests::take_state(builder_successor);
             auto expected = tyr::planning::StateDelta {};
             tyr::planning::compute_state_delta(
                 tyr::planning::StateContext { (*tyr::tests::built_state(parent).context().task()), tyr::tests::built_state(parent) },
                 tyr::planning::StateContext { repository, *builder },
                 expected);
-            EXPECT_EQ(delta, expected);
+            EXPECT_EQ(builder->delta, expected);
             if (with_parent)
-                tyr::tests::register_state(repository, axioms, *builder, tyr::tests::built_state(parent), delta);
-            else
-                tyr::tests::register_state(repository, axioms, *builder);
+                builder->parent = parent.state().unpack();
+            tyr::tests::register_state(repository, axioms, *builder);
             return repository.share(std::move(builder));
         };
         const auto with_parent = register_generated(true);
@@ -705,17 +701,15 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
                 auto builder = repository->state_builder();
                 builder->assign_unextended_part(parent);
                 change(*builder);
-                auto delta = tyr::planning::StateDelta {};
                 tyr::planning::compute_state_delta(tyr::planning::StateContext { *parent.context().task(), parent },
                                                    tyr::planning::StateContext { *repository, *builder },
-                                                   delta);
+                                                   builder->delta);
                 if (with_parent)
                 {
-                    tyr::tests::expect_pool_lookups(*repository, *builder, parent, delta);
-                    tyr::tests::register_state(*repository, *axioms, *builder, parent, delta);
+                    tyr::tests::expect_pool_lookups(*repository, *builder, parent, builder->delta);
+                    builder->parent = tyr::planning::SharedStateBuilderView<Kind>::unowned(urd::record(parent), &parent.context());
                 }
-                else
-                    tyr::tests::register_state(*repository, *axioms, *builder);
+                tyr::tests::register_state(*repository, *axioms, *builder);
                 return repository->share(std::move(builder));
             };
             const auto with_parent = register_successor(true);
@@ -895,16 +889,14 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         {
             EXPECT_EQ(tyr::tests::get_packed_successor_node(*generator, borrowed, *raise, *repository, *axioms), raised_packed);
         }
-        auto generated_delta = tyr::planning::StateDelta {};
         auto generated_successor = tyr::tests::successor_into<Kind>(*repository, repository->state_builder());
         EXPECT_TRUE(generator->generate_successor(tyr::tests::actions_for(*generator, borrowed, *raise), *raise, generated_successor));
-        const auto& generated = generated_successor.state;
-        generated_delta = std::move(generated_successor.delta);
+        const auto generated = tyr::tests::take_state(generated_successor);
         auto expected_delta = tyr::planning::StateDelta {};
         tyr::planning::compute_state_delta(tyr::planning::StateContext { (*borrowed.context().task()), tyr::tests::built_state(borrowed) },
                                            tyr::planning::StateContext { *repository, *generated },
                                            expected_delta);
-        EXPECT_EQ(generated_delta, expected_delta);
+        EXPECT_EQ(generated->delta, expected_delta);
         axioms->extend(*generated, *repository);
         const auto generated_view = urd::resolve(*generated, *repository);
         EXPECT_TRUE(std::ranges::equal(generated_view.fluent_fact_index_values(), tyr::tests::built_state(raised).fluent_fact_index_values()));

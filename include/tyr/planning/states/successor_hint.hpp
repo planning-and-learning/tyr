@@ -19,7 +19,8 @@ namespace tyr::planning
 
 /// A successor state's parent and its exact changes from it: a hint to the state repository's find and insert, by which
 /// each pool of a state's storages looks the successor's up and stores it as a difference to the parent's, where it can
-/// (urd's find_built and insert_built with hints). The parent is registered in the same storage (of).
+/// (urd's find_built and insert_built with hints). The parent is registered in the same storage: StateRepository::find and
+/// insert of a successor's state make it from the state's parent and changes.
 template<TaskKind Kind>
 struct SuccessorHint
 {
@@ -30,33 +31,7 @@ struct SuccessorHint
     const urd::builder<State<Kind>, StateRepository<Kind>>* parent_state;
     /// The exact changes from the parent: its fluent facts' and numeric values'.
     const StateDelta* delta;
-
-    /// The hint of a successor of `parent` by `delta`, looked up or registered in `repository`, where a delta applies:
-    /// each pool reuses the parent's unchanged subtrees by their node indices, so the parent is registered and its trees
-    /// live in the repository's storage. Else none: a parent from other storage would need its subtrees inserted there
-    /// first, which is a full insert. A caller passes the hint it gets to the repository's find and insert of the
-    /// successor's state (ygg's KeyedRepository: find(state, builders(), hint)), none where it gets none.
-    [[nodiscard]] static std::optional<SuccessorHint>
-    of(const StateBuilderView<Kind>& parent, const StateDelta& delta, const StateRepository<Kind>& repository);
-
-    /// The parent's key of its storage S.
-    template<typename S>
-    [[nodiscard]] urd::key<S> parent_key() const noexcept
-    {
-        if constexpr (std::same_as<S, FactStorage<Kind>>)
-            return parent->fact_storage;
-        else if constexpr (std::same_as<S, AtomStorage<Kind>>)
-            return parent->atom_storage;
-        else
-        {
-            static_assert(std::same_as<S, NumericStorage<Kind>>, "SuccessorHint::parent_key: a state's storage");
-            return parent->numeric_storage;
-        }
-    }
 };
-
-extern template struct SuccessorHint<GroundTag>;
-extern template struct SuccessorHint<LiftedTag>;
 
 }
 

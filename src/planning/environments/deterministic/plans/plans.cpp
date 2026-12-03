@@ -47,13 +47,14 @@ SuccessorBuilder<DeterministicTag, Kind> step(Environment<DeterministicTag, Kind
                                               std::string_view what)
 {
     auto successor = environment.successor(node, transition, recorder);
-    if (successor.state == nullptr)
+    if (!successor.has_value())
         throw std::invalid_argument(std::string(what) + ": a step of the plan cannot happen in the state it starts from.");
-    environment.state_repository()->find(successor);
-    environment.axiom_evaluator()->extend(successor);
-    if (!environment.successor_generator()->applicable(successor))
+    auto& repository = *environment.state_repository();
+    repository.find(*successor);
+    environment.axiom_evaluator()->extend(*successor, repository);
+    if (!environment.successor_generator()->applicable(*successor, repository))
         throw std::invalid_argument(std::string(what) + ": a step of the plan violates an open durative action's over-all condition.");
-    return successor;
+    return std::move(*successor);
 }
 
 /// The schedule of a plan stepped through from `start`: the recorder its steps record into (begun at `start`'s network

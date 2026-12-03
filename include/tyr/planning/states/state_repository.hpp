@@ -9,6 +9,7 @@
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_builder.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_data.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_data.hpp"
 #include "tyr/planning/environments/general/successors/distribution_data.hpp"
@@ -68,7 +69,8 @@ using StateStorageTypes = boost::mp11::mp_list<FactStorage<Kind>, AtomStorage<Ki
 /// parts outlive its own.
 template<TaskKind Kind>
 struct StateRepositoryBuilderTypes :
-    ygg::formalism::Builders<Successor<NondeterministicTag, Kind>,
+    ygg::formalism::Builders<Successor<DeterministicTag, Kind>,
+                             Successor<NondeterministicTag, Kind>,
                              Successor<ProbabilisticTag, Kind>,
                              Successor<GeneralTag, Kind>,
                              Distribution<Kind>,
@@ -94,11 +96,10 @@ template<TaskKind Kind>
 using StateRepositoryBuilderStorage = ygg::formalism::BasicBuilderStorage<StateRepository<Kind>, StateRepositoryBuilderTypes<Kind>>;
 
 /// A worker's scratch outside a successor generator, drawn empty, their buffers kept: schedule recorders (a plan's
-/// schedule), the changes of a deterministic successor being written, and what an arranged enumeration keeps: the
-/// transitions it offers (copies of its labels), their views, and the order they are generated in.
+/// schedule) and what an arranged enumeration keeps: the transitions it offers (copies of its labels), their views, and
+/// the order they are generated in.
 template<TaskKind Kind>
 using StateRepositoryBuffers = ygg::Buffers<ScheduleRecorder,
-                                            StateDelta,
                                             urd::Store<urd::sequence<urd::builder<TransitionVariant, StateRepository<Kind>>>>,
                                             std::vector<TransitionLabel<Kind>>,
                                             std::vector<std::size_t>>;
@@ -112,12 +113,8 @@ using ConcurrentSymbolStores = ygg::formalism::SymbolStores<true, Ts...>;
 /// pools of their storages (StoragePool: a storage's key is its pool's handle); over its task's formalism repository,
 /// nested read only, through which a state's storages read the task's facts. Its records are read, viewed, found and
 /// inserted, and a state's builder interned (its storages first, into their pools), by the keyed members (operator[],
-/// at, view, find, insert). A state's builder is looked up by its identity (its fluent facts, numeric values and
-/// temporal part: find(state, builders(), hint...), nothing stored) and registered (insert(state, builders(),
-/// hint...)); either gives a state registered already its index and its derived atoms, so its axioms need not be
-/// evaluated again. A successor's state passes the hint of its parent (SuccessorHint::of), so that each pool looks it up
-/// and stores it as its changes to the parent's. Its domain operations below (successors, transitions) store through
-/// them.
+/// at, view, find, insert); a state's builder by find(state) and insert(state), as its changes to its parent where it is a
+/// successor. Its domain operations below (successors, transitions) store through them.
 template<TaskKind Kind>
 class StateRepository :
     public ygg::formalism::KeyedRepository<StateRepository<Kind>>,
@@ -277,14 +274,21 @@ public:
     using ygg::formalism::KeyedRepository<StateRepository<Kind>>::find;
     using ygg::formalism::KeyedRepository<StateRepository<Kind>>::insert;
 
+    /// A state's builder looked up by its identity (nothing stored), or registered: either gives a state registered
+    /// already its index and its derived atoms, so its axioms need not be evaluated again. A successor's state (one with a
+    /// parent) is looked up and stored as its changes to its parent where the parent is registered in this repository's
+    /// storage (each pool reuses the parent's unchanged parts), whole otherwise; once it has its index, its parent is
+    /// dropped.
+    std::optional<StateView<Kind>> find(urd::builder<State<Kind>, StateRepository>& state);
+    std::pair<StateView<Kind>, bool> insert(urd::builder<State<Kind>, StateRepository>& state);
+
     /// The lookup for a successor of any environment (a builder of this repository, or of another of its task): each of
     /// its states (a deterministic one has one) whose identity is registered already is given that state's index and its
-    /// derived atoms (the keyed find of its state, with its parent's hint where it applies: SuccessorHint::of), so its
-    /// axioms are not evaluated again: it is closed under them.
+    /// derived atoms (find of its state), so its axioms are not evaluated again: it is closed under them.
     template<GeneratedSuccessor<Kind> S>
     void find(S& successor);
 
-    /// Interning a deterministic successor, closed under the axioms (std::logic_error otherwise): its labeled node, its
+    /// Interning a deterministic successor, closed under the axioms: its labeled node, its
     /// state registered unless it is already (stored as its changes to its parent's state where that is registered in
     /// the same storage), its metric, and its label interned (a borrowed one stored). The successor is consumed: its
     /// state becomes the node's. No axiom is evaluated here.
@@ -294,7 +298,7 @@ public:
     /// have no index yet registered (a state with an index is registered or was found), and its label interned. The
     /// successor is taken (urd::take): the one given is left empty, fit to be filled again.
     template<NatureEnvironment E>
-    SuccessorBuilder<E, Kind> insert(SuccessorBuilder<E, Kind>& successor);
+    urd::builder<Successor<E, Kind>, StateRepository> insert(urd::builder<Successor<E, Kind>, StateRepository>& successor);
 
 private:
     friend class ygg::formalism::KeyedRepository<StateRepository>;

@@ -70,10 +70,10 @@ void bind_environment_successors(nb::module_& m)
         urd::python::bind_record<Distribution<Kind>, Repository>(m);
         urd::python::bind_record_views<Distribution<Kind>, Repository>(m);
     }
-    // The successor record's index, record and views; its builder is the successor's (SuccessorBuilder<E, Kind>, bound as
-    // SuccessorBuilder below: it carries its state repository).
+    // The successor record's index, record, builder (what the environment writes: SuccessorBuilder) and views.
     urd::python::bind_index<Successor<E, Kind>>(m);
     urd::python::bind_data<Successor<E, Kind>>(m);
+    urd::python::bind_builder<Successor<E, Kind>, Repository>(m);
     urd::python::bind_view<urd::index_view<Successor<E, Kind>, Repository>>(m);
     urd::python::bind_record_views<Successor<E, Kind>, Repository>(m);
     urd::python::bind_view<OwnedSuccessorBuilderView<E, Kind>>(m);
@@ -92,13 +92,6 @@ void bind_nature_environment(nb::module_& m)
     using Env = Environment<E, Kind>;
 
     bind_environment_successors<E, Kind>(m);
-
-    nb::class_<S>(m, "SuccessorBuilder")
-        .def(
-            "view",
-            [](const S& self) { return SuccessorBuilderView<E, Kind>(&self.builder, &self.repository()); },
-            nb::keep_alive<0, 1>(),
-            "Its record's builder read through its state repository: its label and its outcomes.");
 
     nb::class_<Env>(m, "Environment")
         .def(nb::init<SuccessorGeneratorPtr<Kind>, StateRepositoryPtr<Kind>, AxiomEvaluatorPtr<Kind>>(),

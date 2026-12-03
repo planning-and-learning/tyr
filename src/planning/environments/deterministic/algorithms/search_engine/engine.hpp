@@ -16,7 +16,6 @@
 #include "tyr/planning/heuristics/heuristic.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_builder.hpp"
-#include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/worker_state_index.hpp"
 #include "tyr/planning/strategies/goal.hpp"
@@ -68,33 +67,21 @@ search_node(urd::index<State<Kind>> state_index, urd::Store<urd::sequence<Search
     return search_nodes[i];
 }
 
-/// The steps for a successor state `state` of `parent`, in `repository`: the lookup, the axiom step and, in a temporal
-/// task, the over-all check unless a state of its identity is registered already, registering. Whether the transition
-/// can happen (false: nothing is registered).
+/// The steps for a successor state `state` in `repository`: the lookup, the axiom step and, in a temporal task, the
+/// over-all check unless a state of its identity is registered already, registering. Whether the transition can happen
+/// (false: nothing is registered).
 template<TaskKind Kind>
 bool register_successor_state(SuccessorGenerator<Kind>& successor_generator,
                               StateRepository<Kind>& repository,
                               AxiomEvaluator<Kind>& axiom_evaluator,
-                              urd::builder<State<Kind>, StateRepository<Kind>>& state,
-                              const StateBuilderView<Kind>& parent,
-                              const StateDelta& delta)
+                              urd::builder<State<Kind>, StateRepository<Kind>>& state)
 {
-    // Looked up and registered as its changes to its parent where the parent's storage is the repository's.
-    const auto hint = SuccessorHint<Kind>::of(parent, delta, repository);
-    if (hint.has_value())
-    {
-        if (repository.find(state, repository.builders(), *hint).has_value())
-            return true;
-    }
-    else if (repository.find(state, repository.builders()).has_value())
+    if (repository.find(state).has_value())
         return true;
     axiom_evaluator.extend(state, repository);
     if (!successor_generator.applicable(StateBuilderView<Kind>(&state, &repository)))
         return false;
-    if (hint.has_value())
-        repository.insert(state, repository.builders(), *hint);
-    else
-        repository.insert(state, repository.builders());
+    repository.insert(state);
     return true;
 }
 
@@ -497,9 +484,11 @@ private:
         // Passed by reference (std::ref): a std::function of the lambda itself would allocate for its captures.
         const auto route = [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
         {
-            const auto& transition = std::get<TransitionLabel<Kind>>(successor.label);
+            // The label the enumeration built, and the state taken out of the successor's node (it gets a fresh one next).
+            const auto transition = TransitionLabel<Kind>(&urd::built(successor.label), &node.context());
             auto metadata = worker.search.make_successor_metadata(worker.index, node, transition);
-            return m_execution.route(*this, worker, node, std::move(successor.state), successor.delta, successor.accumulators, transition, std::move(metadata))
+            auto& state = std::get<StateBuilderHandle<Kind>>(urd::built(successor.node).state);
+            return m_execution.route(*this, worker, node, std::move(state), accumulators_of(successor), transition, std::move(metadata))
                    != AcceptanceResult::TERMINAL;
         };
         worker.environment.for_each_successor(node, std::ref(route), options);

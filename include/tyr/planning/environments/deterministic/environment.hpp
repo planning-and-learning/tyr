@@ -25,6 +25,12 @@ template<typename V, typename S>
 concept SuccessorVisitor =
     std::invocable<const V&, S&> && (std::same_as<std::invoke_result_t<const V&, S&>, void> || std::same_as<std::invoke_result_t<const V&, S&>, bool>);
 
+/// Without interning: the labeled node of a deterministic successor, its label and its node taken (its node's metric
+/// its state's, read through `repository`: closed under the axioms by AxiomEvaluator::extend, registered nowhere), so it
+/// stays valid after the callback that received the successor. The successor is consumed.
+template<TaskKind Kind>
+LabeledNodeBuilder<Kind> labeled_node(SuccessorBuilder<DeterministicTag, Kind>& successor, const StateRepository<Kind>& repository);
+
 /// The deterministic environment: nature does nothing, a transition has one successor state (a task without oneof and
 /// probabilistic effects, temporal ones included). It generates; the steps on a successor are its services'
 /// (StateRepository::find and insert, AxiomEvaluator::extend, SuccessorGenerator::applicable).
@@ -70,11 +76,11 @@ public:
     /// repository's pool, its parent the node's state; none where the transition cannot happen. Nothing is closed under
     /// the axioms or registered.
     template<typename Transition>
-    SuccessorBuilder<DeterministicTag, Kind> successor(const NodeBuilderView<Kind>& node, const Transition& transition);
+    std::optional<SuccessorBuilder<DeterministicTag, Kind>> successor(const NodeBuilderView<Kind>& node, const Transition& transition);
 
     /// As successor, its happening's temporal network recorded into `recorder` (a plan's schedule: schedule_plan).
     template<typename Transition>
-    SuccessorBuilder<DeterministicTag, Kind> successor(const NodeBuilderView<Kind>& node, const Transition& transition, ScheduleRecorder& recorder);
+    std::optional<SuccessorBuilder<DeterministicTag, Kind>> successor(const NodeBuilderView<Kind>& node, const Transition& transition, ScheduleRecorder& recorder);
 
     /// The services it was made from.
     [[nodiscard]] const SuccessorGeneratorPtr<Kind>& successor_generator() const noexcept { return m_successor_generator; }

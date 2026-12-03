@@ -177,9 +177,9 @@ auto building(const NodeBuilderView<Kind>& node)
 }
 
 /// Fills a deterministic successor (its single outcome) by writing the applied state into its state builder.
-inline auto writing(StateDelta& delta)
+inline auto writing()
 {
-    return [&delta](auto apply, auto& out) { return write_outcome(out, delta, apply); };
+    return [](auto apply, auto& out) { return write_outcome(out, apply); };
 }
 
 /// Whether every open durative action's over-all condition holds in `state` (an outcome's, closed under the axioms).
@@ -322,7 +322,7 @@ void apply_transition(typename Policy::Impl& impl,
                         collected = picks.data();
                         static_cast<void>(collect(effects, picked, context, binder, for_each_firing_binding, workspace.happening.effects, workspace.families));
                     }
-                    auto accumulators = apply_fired_effects(context, workspace.happening.effects, state, workspace.successor_delta);
+                    auto accumulators = apply_fired_effects(context, workspace.happening.effects, state);
                     auto& happening = workspace.happening;
                     const auto scheduled = !temporal_task
                                            || workspace.stepper.add(state.timeline,

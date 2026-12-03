@@ -114,8 +114,8 @@ class GroundSuccessors:
         The lookup, the axiom step unless it was found, interning.
         """
         self.repository.find(successor)
-        self.axiom_evaluator.extend(successor)
-        if not self.generator.applicable(successor):
+        self.axiom_evaluator.extend(successor, self.repository)
+        if not self.generator.applicable(successor, self.repository):
             return None
         return self.repository.insert(successor)
 
@@ -214,8 +214,8 @@ class LiftedSuccessors:
         The lookup, the axiom step unless it was found, interning.
         """
         self.repository.find(successor)
-        self.axiom_evaluator.extend(successor)
-        if not self.generator.applicable(successor):
+        self.axiom_evaluator.extend(successor, self.repository)
+        if not self.generator.applicable(successor, self.repository):
             return None
         return self.repository.insert(successor)
 

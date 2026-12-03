@@ -24,6 +24,7 @@
 #include <tyr/planning/environments/deterministic/plans/plan_view.hpp>
 #include <tyr/planning/environments/deterministic/plans/plans.hpp>
 #include <tyr/planning/environments/deterministic/successors/successor_builder.hpp>
+#include <tyr/planning/environments/deterministic/successors/successor_view.hpp>
 #include <tyr/planning/environments/successors/successors.hpp>
 #include <tyr/planning/nodes/node_view.hpp>
 #include <tyr/planning/states/state_repository.hpp>
@@ -48,13 +49,20 @@ void bind_deterministic_environment(nb::module_& m)
     using S = SuccessorBuilder<DeterministicTag, Kind>;
     using E = Environment<DeterministicTag, Kind>;
 
-    nb::class_<S>(m, "SuccessorBuilder")
-        .def_ro("accumulators", &S::accumulators)
-        .def(
-            "labeled_node",
-            [](S& self) { return OwnedLabeledNodeBuilderView<Kind>(self.labeled_node(), &self.repository()); },
-            "Without interning: its labeled node, its state as it is and its label its own (valid after the callback). It is "
-            "consumed: its state becomes the node's.");
+    // The successor record's index, record, builder (what the environment writes: SuccessorBuilder) and views.
+    using Repository = StateRepository<Kind>;
+    urd::python::bind_index<Successor<DeterministicTag, Kind>>(m);
+    urd::python::bind_data<Successor<DeterministicTag, Kind>>(m);
+    urd::python::bind_builder<Successor<DeterministicTag, Kind>, Repository>(m);
+    urd::python::bind_record_views<Successor<DeterministicTag, Kind>, Repository>(m);
+    m.def(
+        "labeled_node",
+        [](S& successor, Repository& state_repository) { return OwnedLabeledNodeBuilderView<Kind>(labeled_node(successor, state_repository), &state_repository); },
+        "successor"_a,
+        "state_repository"_a,
+        nb::keep_alive<0, 2>(),
+        "Without interning: the labeled node of a successor (its states read through `state_repository`), its label and node "
+        "taken (valid after the callback). The successor is consumed.");
 
     nb::class_<E>(m, "Environment")
         .def(nb::init<SuccessorGeneratorPtr<Kind>, StateRepositoryPtr<Kind>, AxiomEvaluatorPtr<Kind>>(),
@@ -102,25 +110,13 @@ void bind_deterministic_environment(nb::module_& m)
             "interned). A `visit` that returns None continues; one that returns False stops.")
         .def(
             "successor",
-            [](E& self, const NodeForm<Kind>& node, const TransitionLabel<Kind>& transition) -> std::optional<S>
-            {
-                auto result = self.successor(urd::unpacked(node), transition);
-                if (result.state == nullptr)
-                    return std::nullopt;
-                return std::optional<S>(std::move(result));
-            },
+            [](E& self, const NodeForm<Kind>& node, const TransitionLabel<Kind>& transition) { return self.successor(urd::unpacked(node), transition); },
             "node"_a,
             "transition"_a,
             nb::keep_alive<0, 1>())
         .def(
             "successor",
-            [](E& self, const NodeForm<Kind>& node, const TransitionVariantChildView<Kind>& transition) -> std::optional<S>
-            {
-                auto result = self.successor(urd::unpacked(node), transition);
-                if (result.state == nullptr)
-                    return std::nullopt;
-                return std::optional<S>(std::move(result));
-            },
+            [](E& self, const NodeForm<Kind>& node, const TransitionVariantChildView<Kind>& transition) { return self.successor(urd::unpacked(node), transition); },
             "node"_a,
             "transition"_a,
             nb::keep_alive<0, 1>(),

@@ -1519,11 +1519,11 @@ void expect_plan_replays(const SearchContext<Kind>& context, const tyr::planning
         const auto transition = urd::interned_view(labeled_node.label());
         const auto source = tyr::tests::unpacked(node);
         auto successor = context.environment->successor(source, transition);
-        ASSERT_NE(successor.state, nullptr);
-        repository.find(successor);
-        context.axiom_evaluator->extend(successor);
-        ASSERT_TRUE(context.successor_generator->applicable(successor));
-        const auto reached = repository.insert(successor);
+        ASSERT_TRUE(successor.has_value());
+        repository.find(*successor);
+        context.axiom_evaluator->extend(*successor, repository);
+        ASSERT_TRUE(context.successor_generator->applicable(*successor, repository));
+        const auto reached = repository.insert(*successor);
         EXPECT_EQ(urd::built(urd::built(reached.node).state).index, tyr::tests::built_state(labeled_node.node()).pack().index());
         node = tyr::tests::packed<Kind>(labeled_node.node());
     }

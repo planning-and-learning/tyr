@@ -41,14 +41,14 @@ def test_the_three_levels_agree() -> None:
 
     def visit(successor: lifted.general.SuccessorBuilder) -> None:
         state_repository.find(successor)
-        axiom_evaluator.extend(successor)
-        assert successor_generator.applicable(successor)
+        axiom_evaluator.extend(successor, state_repository)
+        assert successor_generator.applicable(successor, state_repository)
         kept.append(state_repository.insert(successor))
 
     assert general.for_each_successor(initial_node, visit)
     assert len(kept) == len(simple)
     assert (
-        sorted(successor.view().distributions()[0].outcomes()[0].node().metric() for successor in kept)
+        sorted(successor.view(state_repository).distributions()[0].outcomes()[0].node().metric() for successor in kept)
         == simple_metrics
     )
 
@@ -59,8 +59,8 @@ def test_the_three_levels_agree() -> None:
 
     def visit_state(successor: lifted.deterministic.SuccessorBuilder) -> None:
         state_repository.find(successor)
-        axiom_evaluator.extend(successor)
-        assert successor_generator.applicable(successor)
+        axiom_evaluator.extend(successor, state_repository)
+        assert successor_generator.applicable(successor, state_repository)
         metrics.append(state_repository.insert(successor).node().metric())
 
     assert deterministic.for_each_successor(initial_node, visit_state)
@@ -69,7 +69,7 @@ def test_the_three_levels_agree() -> None:
     # A callback that returns False stops.
     seen: list[float] = []
     assert not deterministic.for_each_successor(
-        initial_node, lambda successor: seen.append(successor.accumulators.total_cost) or False
+        initial_node, lambda successor: seen.append(successor.view(state_repository).node().total_cost()) or False
     )
     assert len(seen) == 1
 
@@ -98,23 +98,13 @@ def test_the_three_levels_agree() -> None:
     successor = deterministic.successor(initial_node, picked[0])
     assert successor is not None
     state_repository.find(successor)
-    axiom_evaluator.extend(successor)
+    axiom_evaluator.extend(successor, state_repository)
     applied = state_repository.insert(successor)
     assert applied.node().metric() == metrics[0]
     assert applied.pack().label == picked[0].index()
     # Interning consumed the successor.
     with pytest.raises(ValueError, match="consumed"):
         state_repository.insert(successor)
-
-    # A successor not closed under the axioms is neither applicable nor interned.
-    def visit_unclosed(successor: lifted.deterministic.SuccessorBuilder) -> bool:
-        with pytest.raises(RuntimeError, match="not closed under the axioms"):
-            successor_generator.applicable(successor)
-        with pytest.raises(RuntimeError, match="not closed under the axioms"):
-            state_repository.insert(successor)
-        return False
-
-    deterministic.for_each_successor(initial_node, visit_unclosed)
 
     # Every step at once in the deterministic environment: labeled nodes, registered and their labels interned, or
     # (insert=False) their states closed under the axioms and nothing stored.
@@ -128,8 +118,8 @@ def test_the_three_levels_agree() -> None:
     own: list[lifted.deterministic.OwnedLabeledNodeBuilderView] = []
 
     def visit_extended(successor: lifted.deterministic.SuccessorBuilder) -> None:
-        axiom_evaluator.extend(successor)
-        own.append(successor.labeled_node())
+        axiom_evaluator.extend(successor, state_repository)
+        own.append(lifted.deterministic.labeled_node(successor, state_repository))
 
     assert deterministic.for_each_successor(initial_node, visit_extended)
     assert sorted(labeled.node().metric() for labeled in own) == simple_metrics

@@ -1116,13 +1116,10 @@ std::optional<uint64_t> find_weighted_astar_seed(tyr::planning::SuccessorGenerat
     auto via = std::optional<decltype(state_repository.state_builder())> {};
     for (const auto action : tyr::tests::get_applicable_action_bindings(generator, start, {}))
     {
-        auto state = state_repository.state_builder();
-        auto delta = tyr::planning::StateDelta {};
-        auto state_successor = tyr::tests::successor_into<Kind>(state_repository, std::move(state));
+        auto state_successor = tyr::tests::successor_into<Kind>(state_repository, state_repository.state_builder());
         EXPECT_TRUE(generator.generate_successor(tyr::tests::actions_for(generator, start, action), action, state_successor));
-        state = std::move(state_successor.state);
-        delta = std::move(state_successor.delta);
-        const auto total_cost = state_successor.accumulators.total_cost;
+        const auto total_cost = tyr::planning::accumulators_of(state_successor).total_cost;
+        auto state = tyr::tests::take_state(state_successor);
         if (total_cost == 100)
             direct.emplace(std::move(state));
         else if (total_cost == 1)

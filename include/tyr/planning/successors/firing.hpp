@@ -61,13 +61,12 @@ bool collect(formalism::ActionVariantView<LiftedTag> action,
 /// Writes into `successor` (caller-owned, not interned) the state of `parent` with `fired` applied: its deletes (where
 /// the fact still holds), then its adds, its numeric effects in order on the successor's values so far (through the
 /// parent context's pool and delta where values may depend on durations), its total-cost effects into the accumulators
-/// (one per transition in a task without a metric); and into `delta` its exact changes relative to `parent`. Returns its
+/// (one per transition in a task without a metric); and into its delta its exact changes relative to `parent`. Returns its
 /// accumulators.
 template<TaskKind Kind>
 Accumulators apply_fired_effects(const StateContext<Kind>& parent,
                                  const FiredEffects& fired,
-                                 urd::builder<State<Kind>, StateRepository<Kind>>& successor,
-                                 StateDelta& delta);
+                                 urd::builder<State<Kind>, StateRepository<Kind>>& successor);
 }  // namespace tyr::planning
 
 #endif

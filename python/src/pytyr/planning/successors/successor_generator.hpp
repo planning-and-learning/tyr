@@ -53,22 +53,26 @@ void bind_successor_generator(nb::module_& m, const std::string& name)
     cls.def(nb::new_(&T::create), "task"_a, "execution_context"_a)
         .def(
             "applicable",
-            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor) { return self.applicable(successor); },
-            "successor"_a)
-        .def(
-            "applicable",
-            [](T& self, SuccessorBuilder<NondeterministicTag, Kind>& successor) { return self.applicable(successor); },
-            "successor"_a)
-        .def(
-            "applicable",
-            [](T& self, SuccessorBuilder<ProbabilisticTag, Kind>& successor) { return self.applicable(successor); },
-            "successor"_a)
-        .def(
-            "applicable",
-            [](T& self, SuccessorBuilder<GeneralTag, Kind>& successor) { return self.applicable(successor); },
+            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor, const StateRepository<Kind>& state_repository) { return self.applicable(successor, state_repository); },
             "successor"_a,
-            "Whether the transition that gave a successor can happen, its states closed under the axioms (RuntimeError "
-            "otherwise): in a temporal task whether every open durative action's over-all condition holds; where nature acts "
+            "state_repository"_a)
+        .def(
+            "applicable",
+            [](T& self, SuccessorBuilder<NondeterministicTag, Kind>& successor, const StateRepository<Kind>& state_repository) { return self.applicable(successor, state_repository); },
+            "successor"_a,
+            "state_repository"_a)
+        .def(
+            "applicable",
+            [](T& self, SuccessorBuilder<ProbabilisticTag, Kind>& successor, const StateRepository<Kind>& state_repository) { return self.applicable(successor, state_repository); },
+            "successor"_a,
+            "state_repository"_a)
+        .def(
+            "applicable",
+            [](T& self, SuccessorBuilder<GeneralTag, Kind>& successor, const StateRepository<Kind>& state_repository) { return self.applicable(successor, state_repository); },
+            "successor"_a,
+            "state_repository"_a,
+            "Whether the transition that gave a successor can happen, its states (read through `state_repository`) closed under "
+            "the axioms: in a temporal task whether every open durative action's over-all condition holds; where nature acts "
             "the failed outcomes are dropped.")
         .def(
             "check_action_binding",

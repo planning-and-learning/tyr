@@ -26,10 +26,8 @@ namespace tyr::planning
 template<TaskKind Kind>
 struct TransitionWorkspace
 {
-    /// The effect families checked while collecting a transition's firing effects (into its happening's), and the delta of
-    /// the successor they were applied to (apply_fired_effects).
+    /// The effect families checked while collecting a transition's firing effects (into its happening's).
     formalism::EffectFamilyList families;
-    StateDelta successor_delta;
     /// The outcomes of a transition's choices, built over their bindings, and the picks with theirs.
     OutcomeDistributions<OutcomePick<Kind>> outcome_distributions;
     OutcomeBuilder<Kind> outcome_builder;

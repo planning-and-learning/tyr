@@ -10,7 +10,8 @@
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
-#include "tyr/planning/states/state_delta.hpp"
+#include "tyr/planning/environments/deterministic/environment.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
@@ -74,32 +75,22 @@ planning::NodeBuilder<Kind> registered_successor(planning::SuccessorGenerator<Ki
                                                  const planning::ApplicableActions<Kind>& actions,
                                                  Binding binding,
                                                  planning::StateRepository<Kind>& repository,
-                                                 planning::AxiomEvaluator<Kind>& axiom_evaluator,
-                                                 planning::StateDelta& delta)
+                                                 planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
     const auto& node = actions.node();
-    // The caller's delta lends its buffers to the successor for the steps.
+    // Its state a builder of the repository, its parent the node's state.
     auto successor = planning::SuccessorBuilder<tyr::DeterministicTag, Kind> {};
-    std::swap(successor.delta, delta);
-    successor.state = repository.state_builder();
-    successor.state_repository = &repository;
-    successor.parent = node.state().unpack();
+    auto state = repository.state_builder();
+    state->parent = node.state().unpack();
+    urd::builder_of(successor.node, repository.builders()).state = std::move(state);
     if (!generator.generate_successor(actions, binding, successor))
         throw std::invalid_argument("successor: the transition cannot happen.");
     repository.find(successor);
-    axiom_evaluator.extend(successor);
-    if (successor.state->index.is_none())
-    {
-        const auto hint = planning::SuccessorHint<Kind>::of(*successor.parent, successor.delta, repository);
-        if (hint.has_value())
-            repository.insert(*successor.state, repository.builders(), *hint);
-        else
-            repository.insert(*successor.state, repository.builders());
-    }
-    auto labeled = successor.labeled_node();
-    auto result = urd::take(urd::built(labeled.node));
-    std::swap(successor.delta, delta);
-    return result;
+    axiom_evaluator.extend(successor, repository);
+    if (auto& registered = planning::state_of(successor); registered.index.is_none())
+        repository.insert(registered);
+    auto labeled = planning::labeled_node(successor, repository);
+    return urd::take(urd::built(labeled.node));
 }
 
 template<TaskKind Kind, typename Binding>
@@ -112,8 +103,7 @@ planning::NodeBuilder<Kind> registered_successor(planning::SuccessorGenerator<Ki
     // The applicable actions of `binding`'s schema, evaluated for it alone.
     const auto actions =
         generator.applicable_actions(node, planning::ActionBindingFilter<Kind> { .action = planning::action_of(binding), .accept = {}, .stop = {} });
-    auto delta = planning::StateDelta {};
-    return registered_successor(generator, actions, binding, repository, axiom_evaluator, delta);
+    return registered_successor(generator, actions, binding, repository, axiom_evaluator);
 }
 
 /// The registered successors of the applicable bindings `filter` reports, each labeled by its transition, stored.
@@ -126,7 +116,6 @@ void labeled_successors(planning::SuccessorGenerator<Kind>& generator,
                         planning::LabeledNodeList<Kind>& out_successors)
 {
     out_successors.clear();
-    auto delta = planning::StateDelta {};
     const auto actions = generator.applicable_actions(node, filter);
     generator.for_each_applicable_action_binding(actions,
                                                  [&](planning::ActionBindingView<Kind> borrowed)
@@ -135,7 +124,7 @@ void labeled_successors(planning::SuccessorGenerator<Kind>& generator,
                                                      auto& labeled = out_successors.emplace_back();
                                                      labeled.label = transition_of(repository, binding);
                                                      urd::builder_of(labeled.node, repository.builders()) =
-                                                         registered_successor(generator, actions, binding, repository, axiom_evaluator, delta);
+                                                         registered_successor(generator, actions, binding, repository, axiom_evaluator);
                                                      return true;
                                                  });
 }

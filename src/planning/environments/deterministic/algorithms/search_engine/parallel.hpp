@@ -76,14 +76,12 @@ public:
     template<typename Engine, typename WorkerData>
     std::optional<PreparedTarget> prepare_target([[maybe_unused]] Engine& engine,
                                                  WorkerData& sender,
-                                                 const StateBuilderView<Kind>& parent,
                                                  BuilderPtr target,
-                                                 const StateDelta& delta,
                                                  ygg::float_t metric,
                                                  const Accumulators& accumulators,
                                                  size_t num_workers)
     {
-        const auto owner = m_dist_hash.owner(urd::resolve(*target, parent.context()), num_workers);
+        const auto owner = m_dist_hash.owner(urd::resolve(*target, *sender.state_repository), num_workers);
         const auto owner_index = static_cast<size_t>(static_cast<ygg::uint_t>(owner.value));
         assert(owner_index < sender.registration_repositories.size());
         auto& repository = *sender.registration_repositories[owner_index];
@@ -94,7 +92,7 @@ public:
             target = std::move(receiver_target);
         }
 
-        if (!detail::register_successor_state(*sender.successor_generator, repository, *sender.axiom_evaluator, *target, parent, delta))
+        if (!detail::register_successor_state(*sender.successor_generator, repository, *sender.axiom_evaluator, *target))
             return std::nullopt;
         assert(repository.shares_storage_with(*engine.worker(owner).state_repository));
         return PreparedTarget { owner,
@@ -155,14 +153,12 @@ public:
     template<typename Engine, typename WorkerData>
     static std::optional<PreparedTarget> prepare_target(Engine&,
                                                         WorkerData& worker,
-                                                        const StateBuilderView<Kind>& parent,
                                                         BuilderPtr target,
-                                                        const StateDelta& delta,
                                                         ygg::float_t metric,
                                                         const Accumulators& accumulators,
                                                         size_t num_workers)
     {
-        if (!detail::register_successor_state(*worker.successor_generator, *worker.state_repository, *worker.axiom_evaluator, *target, parent, delta))
+        if (!detail::register_successor_state(*worker.successor_generator, *worker.state_repository, *worker.axiom_evaluator, *target))
             return std::nullopt;
         const auto state_owner = owner(target->index, num_workers);
         return PreparedTarget { state_owner,
@@ -538,7 +534,6 @@ public:
                            WorkerData& sender,
                            const NodeBuilderView<Kind>& source,
                            BuilderPtr target,
-                           const StateDelta& delta,
                            const Accumulators& accumulators,
                            const TransitionLabel<Kind>& action,
                            Metadata metadata)
@@ -549,7 +544,7 @@ public:
             throw std::runtime_error("find_solution(...): successor path cost is not finite.");
 
         auto target_prepared =
-            m_state_policy.prepare_target(engine, sender, source.state().unpack(), std::move(target), delta, metric, accumulators, engine.num_workers());
+            m_state_policy.prepare_target(engine, sender, std::move(target), metric, accumulators, engine.num_workers());
         if (!target_prepared.has_value())
             return AcceptanceResult::DISCARDED;
         auto& prepared = *target_prepared;

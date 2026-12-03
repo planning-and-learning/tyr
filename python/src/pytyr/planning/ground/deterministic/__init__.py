@@ -28,6 +28,10 @@ from pytyr._pytyr.planning.ground.deterministic import (
     PlanRecordView as PlanRecordView,
     SearchResult as SearchResult,
     SuccessorBuilder as SuccessorBuilder,
+    SuccessorBuilderView as SuccessorBuilderView,
+    SuccessorData as SuccessorData,
+    SuccessorRecordView as SuccessorRecordView,
+    labeled_node as labeled_node,
 )
 from pytyr.planning.ground.deterministic import (
     astar_eager as astar_eager,

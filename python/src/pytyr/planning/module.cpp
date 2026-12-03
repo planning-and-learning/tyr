@@ -13,7 +13,6 @@
 #include "tyr/planning/environments/deterministic/algorithms/search_budget.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
-#include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/successors/transition_data.hpp"
 
@@ -89,9 +88,6 @@ void bind_module_definitions(nb::module_& m)
 {
     using namespace nb::literals;
     urd::python::bind_index<Worker>(m);
-
-    // The exact changes of a successor state from its source, which the generator writes and registration stores.
-    nb::class_<StateDelta>(m, "StateDelta").def(nb::init<>());
 
     nb::class_<SearchBudget>(m, "SearchBudget")
         .def(nb::init<std::optional<ygg::uint_t>, std::optional<std::chrono::steady_clock::duration>>(),

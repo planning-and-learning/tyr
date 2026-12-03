@@ -42,11 +42,11 @@ def _summaries(module: ModuleType, task: ground.Task | lifted.Task) -> list[Summ
     environment = module.general.Environment(generator, repository, evaluator)
 
     def collect(successor: ground.general.SuccessorBuilder | lifted.general.SuccessorBuilder) -> None:
-        distributions = len(successor.view().distributions())
+        distributions = len(successor.view(repository).distributions())
         repository.find(successor)
-        evaluator.extend(successor)
-        assert generator.applicable(successor)
-        summary = _summary(repository.insert(successor).view())  # its label stored: written alike ground and lifted
+        evaluator.extend(successor, repository)
+        assert generator.applicable(successor, repository)
+        summary = _summary(repository.insert(successor).view(repository))  # its label stored: written alike ground and lifted
         assert len(summary[1]) == distributions
         result.append(summary)
 

@@ -50,8 +50,8 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
     def visit(successor: ground.deterministic.SuccessorBuilder | lifted.deterministic.SuccessorBuilder) -> None:
         nonlocal not_applicable
         repository.find(successor)
-        evaluator.extend(successor)
-        if not generator.applicable(successor):
+        evaluator.extend(successor, repository)
+        if not generator.applicable(successor, repository):
             not_applicable += 1
             return
         labeled = repository.insert(successor)
@@ -65,10 +65,10 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
         successor: ground.nondeterministic.SuccessorBuilder | lifted.nondeterministic.SuccessorBuilder,
     ) -> None:
         repository.find(successor)
-        evaluator.extend(successor)
-        if not generator.applicable(successor):
+        evaluator.extend(successor, repository)
+        if not generator.applicable(successor, repository):
             return
-        kept = repository.insert(successor).view()
+        kept = repository.insert(successor).view(repository)
         outcomes = kept.outcomes()
         assert len(outcomes) == 1
         label, node = kept.label(), outcomes[0].node()

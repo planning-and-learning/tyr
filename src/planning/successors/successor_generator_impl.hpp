@@ -146,7 +146,7 @@ bool SuccessorGenerator<Kind>::write_successor(const ApplicableActions<Kind>& ac
                               node,
                               m_impl->transition_binding(binding),
                               recording,
-                              writing(m_impl->evaluator.transitions.successor_delta),
+                              writing(),
                               written);
     return written.written;
 }
@@ -158,7 +158,7 @@ bool SuccessorGenerator<Kind>::write_end_successor(const Source& node, std::uint
     validate_task(m_impl->definition->task, node);
     using Policy = TransitionPolicy<Kind, Impl>;
     auto written = DeterministicOutcome<Kind> { &out, false };
-    end_transition<Policy>(*m_impl, m_impl->evaluator.transitions, Policy::binder(*m_impl), node, open, recording, writing(m_impl->evaluator.transitions.successor_delta), written);
+    end_transition<Policy>(*m_impl, m_impl->evaluator.transitions, Policy::binder(*m_impl), node, open, recording, writing(), written);
     return written.written;
 }
 
@@ -175,7 +175,7 @@ bool SuccessorGenerator<Kind>::write_timed_literal_successor(const Source& node,
         [&](const Builder& state, TimelineBuilder& parts)
         { return monitor_open_actions<Policy>(*m_impl, Policy::monitor_binder(*m_impl), node.context(), state, parts); },
         recording,
-        writing(m_impl->evaluator.transitions.successor_delta),
+        writing(),
         written);
     return written.written;
 }

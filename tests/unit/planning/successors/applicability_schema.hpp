@@ -292,10 +292,10 @@ void expect_schema_queries_match_filtered_successors()
         auto actual = tyr::tests::successor_into<Kind>(*state_repository, state_repository->state_builder());
         EXPECT_TRUE(source->generate_successor(tyr::tests::actions_for(*source, initial_node, binding), binding, actual));
         EXPECT_TRUE(source->generate_successor(tyr::tests::actions_for(*source, registered_initial, binding), binding, expected));
-        EXPECT_EQ(actual.accumulators, expected.accumulators);
-        EXPECT_EQ(actual.delta, expected.delta);
-        const auto actual_view = urd::resolve(*actual.state, *state_repository);
-        const auto expected_view = urd::resolve(*expected.state, *state_repository);
+        EXPECT_EQ(tyr::planning::accumulators_of(actual), tyr::planning::accumulators_of(expected));
+        EXPECT_EQ(tyr::planning::state_of(actual).delta, tyr::planning::state_of(expected).delta);
+        const auto actual_view = urd::resolve(tyr::planning::state_of(actual), *state_repository);
+        const auto expected_view = urd::resolve(tyr::planning::state_of(expected), *state_repository);
         EXPECT_TRUE(std::ranges::equal(actual_view.fluent_fact_index_values(), expected_view.fluent_fact_index_values()));
         EXPECT_TRUE(std::ranges::equal(actual_view.numeric_storage().fterm_values(), expected_view.numeric_storage().fterm_values()));
         EXPECT_EQ(state_repository->template size<::tyr::planning::State<Kind>>(), num_states);

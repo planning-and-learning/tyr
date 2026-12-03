@@ -303,17 +303,41 @@ std::shared_ptr<const urd::builder<State<Kind>, StateRepository<Kind>>> StateRep
     return urd::share(m_impl->evaluator.shared_states, std::move(state), this->shared_from_this());
 }
 
-template<TaskKind Kind>
-std::optional<SuccessorHint<Kind>>
-SuccessorHint<Kind>::of(const StateBuilderView<Kind>& parent, const StateDelta& delta, const StateRepository<Kind>& repository)
+namespace
 {
-    if (parent.pack().index().is_none() || !parent.context().shares_storage_with(repository))
+/// What the pools store `state` as changes to: its parent and its changes, where the parent is registered in
+/// `repository`'s storage (its pools hold the parent's parts). None otherwise: it is stored whole.
+template<TaskKind Kind>
+std::optional<SuccessorHint<Kind>> parent_hint(const urd::builder<State<Kind>, StateRepository<Kind>>& state, const StateRepository<Kind>& repository)
+{
+    if (!state.parent.has_value())
         return std::nullopt;
-    return SuccessorHint<Kind> { &*repository[parent.pack().index()], &urd::record(parent), &delta };
+    const auto& parent = *state.parent;
+    const auto index = parent.pack().index();
+    if (index.is_none() || !parent.context().shares_storage_with(repository))
+        return std::nullopt;
+    return SuccessorHint<Kind> { &*repository[index], &urd::record(parent), &state.delta };
+}
 }
 
-template struct SuccessorHint<GroundTag>;
-template struct SuccessorHint<LiftedTag>;
+template<TaskKind Kind>
+std::optional<StateView<Kind>> StateRepository<Kind>::find(urd::builder<State<Kind>, StateRepository>& state)
+{
+    const auto hint = parent_hint(state, *this);
+    auto found = hint.has_value() ? this->find(state, builders(), *hint) : this->find(state, builders());
+    if (found.has_value())
+        state.parent.reset();
+    return found;
+}
+
+template<TaskKind Kind>
+std::pair<StateView<Kind>, bool> StateRepository<Kind>::insert(urd::builder<State<Kind>, StateRepository>& state)
+{
+    const auto hint = parent_hint(state, *this);
+    auto inserted = hint.has_value() ? this->insert(state, builders(), *hint) : this->insert(state, builders());
+    state.parent.reset();
+    return inserted;
+}
 
 namespace
 {
@@ -321,10 +345,10 @@ namespace
 template<TaskKind Kind>
 void register_closed(StateRepository<Kind>& repository, AxiomEvaluator<Kind>& axiom_evaluator, urd::builder<State<Kind>, StateRepository<Kind>>& state)
 {
-    if (!repository.find(state, repository.builders()).has_value())
+    if (!repository.find(state).has_value())
     {
         axiom_evaluator.extend(state, repository);
-        repository.insert(state, repository.builders());
+        repository.insert(state);
     }
 }
 
@@ -451,8 +475,8 @@ using LiftedStateRepository = StateRepository<LiftedTag>;
 
 }
 
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 18)
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 18)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 19)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 19)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 0, 16)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 2, 1)

@@ -232,7 +232,7 @@ struct Distribution
     static constexpr std::string_view name = "Distribution";
 };
 
-template<NatureEnvironment E, TaskKind Kind>
+template<EnvironmentTag E, TaskKind Kind>
 struct Successor
 {
     static constexpr std::string_view name = "Successor";
@@ -274,16 +274,12 @@ template<TaskKind Kind>
 using AtomStorageBuilderView = urd::borrowed_view<AtomStorage<Kind>, StateRepository<Kind>, urd::builder<AtomStorage<Kind>, StateRepository<Kind>>>;
 template<TaskKind Kind>
 using NumericStorageBuilderView = urd::borrowed_view<NumericStorage<Kind>, StateRepository<Kind>, urd::builder<NumericStorage<Kind>, StateRepository<Kind>>>;
-/// The successor of a transition in environment E as the environment writes it, its states neither closed under the
-/// axioms nor registered, carrying its state repository: where nature acts its record's builder (its outcomes, or in the
-/// general environment its distributions of them, built) and its repository
-/// (tyr/planning/environments/successors/successors.hpp); a deterministic one its state, parent and label, one state
-/// and no record: interning it gives a labeled node (tyr/planning/environments/deterministic/successors/successor_builder.hpp).
+/// A successor in environment E as the environment writes it from a node, neither closed under the axioms nor
+/// registered: its record's builder (its label and its outcomes, or in the general environment its distributions of
+/// them, or a deterministic one's node), read through the node's state repository, which the steps that close and
+/// register it take.
 template<EnvironmentTag E, TaskKind Kind>
-struct SuccessorBuilder;
-
-template<TaskKind Kind>
-struct SuccessorBuilder<DeterministicTag, Kind>;
+using SuccessorBuilder = urd::builder<Successor<E, Kind>, StateRepository<Kind>>;
 
 /// A successor of any environment, as its services' steps take it (StateRepository::find and insert,
 /// AxiomEvaluator::extend, SuccessorGenerator::applicable): its states are those of its outcomes (a deterministic one
@@ -294,13 +290,13 @@ concept GeneratedSuccessor = std::same_as<S, SuccessorBuilder<DeterministicTag, 
 
 /// A successor in environment E (one where nature acts) and one packed (its record: its outcome states' keys), each
 /// borrowed or owned, read through the state repository of its task.
-template<NatureEnvironment E, TaskKind Kind>
+template<EnvironmentTag E, TaskKind Kind>
 using SuccessorBuilderView = urd::borrowed_view<Successor<E, Kind>, StateRepository<Kind>, urd::builder<Successor<E, Kind>, StateRepository<Kind>>>;
-template<NatureEnvironment E, TaskKind Kind>
+template<EnvironmentTag E, TaskKind Kind>
 using OwnedSuccessorBuilderView = urd::owning_view<Successor<E, Kind>, StateRepository<Kind>, urd::builder<Successor<E, Kind>, StateRepository<Kind>>>;
-template<NatureEnvironment E, TaskKind Kind>
+template<EnvironmentTag E, TaskKind Kind>
 using SuccessorRecordView = urd::borrowed_view<Successor<E, Kind>, StateRepository<Kind>, urd::data<Successor<E, Kind>>>;
-template<NatureEnvironment E, TaskKind Kind>
+template<EnvironmentTag E, TaskKind Kind>
 using OwnedSuccessorRecordView = urd::owning_view<Successor<E, Kind>, StateRepository<Kind>, urd::data<Successor<E, Kind>>>;
 /// A registered state, packed: the view of its record's index, through its repository, which must outlive it (unpack()
 /// gives it unpacked, a SharedStateBuilderView).
