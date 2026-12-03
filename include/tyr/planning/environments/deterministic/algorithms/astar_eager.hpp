@@ -41,7 +41,7 @@ struct Options
     ParallelSearchMode parallel_search_mode = ParallelSearchMode::SYNCHRONOUS;
     bool collect_destination_lock_statistics = false;
     uint64_t random_seed = 0;
-    bool shuffle_labeled_succ_nodes = false;
+    bool shuffle_successors = false;
 
     Options() = default;
 };

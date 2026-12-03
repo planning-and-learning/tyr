@@ -23,7 +23,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash_concepts.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 #include "tyr/planning/environments/deterministic/plans/plans.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
@@ -153,7 +153,7 @@ public:
     {
         solved_plan_length = plan.length();
         plan_materialized = &plan.start_node().context() == caller_repository;
-        for (const auto& successor : plan.labeled_succ_nodes())
+        for (const auto& successor : plan.successors())
             plan_materialized &= &successor.node().context() == caller_repository;
     }
 
@@ -562,7 +562,7 @@ tyr::planning::SharedStateBuilderView<Kind> copy_state(const std::type_identity_
 }
 
 template<TaskKind Kind>
-auto find_successor(const tyr::tests::OwnedLabeledNodeBuilderViewList<Kind>& successors,
+auto find_successor(const tyr::tests::OwnedSuccessorBuilderViewList<Kind>& successors,
                     std::string_view action,
                     std::optional<urd::index<tyr::planning::State<Kind>>> excluded_state = std::nullopt)
 {
@@ -615,10 +615,10 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
     ASSERT_TRUE(plan);
     ASSERT_EQ(plan->length(), 2);
     EXPECT_EQ(plan->start_node().metric(), 11);
-    EXPECT_EQ(tyr::tests::label_binding(plan->labeled_succ_nodes()[0].label()).relation().name().str(), "first");
-    EXPECT_EQ(tyr::tests::label_binding(plan->labeled_succ_nodes()[1].label()).relation().name().str(), "second");
-    EXPECT_EQ(plan->labeled_succ_nodes()[0].node().metric(), 14);
-    EXPECT_EQ(plan->labeled_succ_nodes()[1].node().metric(), 21);
+    EXPECT_EQ(tyr::tests::label_binding(plan->successors()[0].label()).relation().name().str(), "first");
+    EXPECT_EQ(tyr::tests::label_binding(plan->successors()[1].label()).relation().name().str(), "second");
+    EXPECT_EQ(plan->successors()[0].node().metric(), 14);
+    EXPECT_EQ(plan->successors()[1].node().metric(), 21);
     EXPECT_EQ(plan->cost(), 21);
     {
         auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(task);
@@ -662,8 +662,8 @@ void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_EQ(repository->template size<::tyr::planning::State<Kind>>(), num_states);
     EXPECT_EQ(&plan.start_node().context(), repository.get());
     EXPECT_EQ(tyr::tests::built_state(plan.start_node()).pack().index(), tyr::tests::built_state(start).pack().index());
-    EXPECT_EQ(&plan.labeled_succ_nodes().front().node().context(), repository.get());
-    EXPECT_EQ(tyr::tests::built_state(plan.labeled_succ_nodes().front().node()).pack().index(), tyr::tests::built_state(final_node).pack().index());
+    EXPECT_EQ(&plan.successors().front().node().context(), repository.get());
+    EXPECT_EQ(tyr::tests::built_state(plan.successors().front().node()).pack().index(), tyr::tests::built_state(final_node).pack().index());
 }
 
 template<TaskKind Kind>
@@ -738,10 +738,10 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_TRUE(first_repository.expired());
     EXPECT_TRUE(second_repository.expired());
     EXPECT_EQ(&plan->start_node().context(), caller_repository.get());
-    EXPECT_EQ(&plan->labeled_succ_nodes()[0].node().context(), caller_repository.get());
-    EXPECT_EQ(&plan->labeled_succ_nodes()[1].node().context(), caller_repository.get());
-    EXPECT_EQ(tyr::tests::label_binding(plan->labeled_succ_nodes()[0].label()).relation().name().str(), "pick");
-    EXPECT_EQ(tyr::tests::label_binding(plan->labeled_succ_nodes()[1].label()).relation().name().str(), "move");
+    EXPECT_EQ(&plan->successors()[0].node().context(), caller_repository.get());
+    EXPECT_EQ(&plan->successors()[1].node().context(), caller_repository.get());
+    EXPECT_EQ(tyr::tests::label_binding(plan->successors()[0].label()).relation().name().str(), "pick");
+    EXPECT_EQ(tyr::tests::label_binding(plan->successors()[1].label()).relation().name().str(), "move");
 }
 
 template<TaskKind Kind>
@@ -778,7 +778,7 @@ void expect_parallel_lazy_gbfs(const tyr::planning::TaskPtr<Kind>& task, Reposit
         EXPECT_EQ(repository->share(repository->registered_state(state.pack().index())).pack(), state.pack());
     };
     expect_caller_state(result.plan.value().start_node());
-    for (const auto& successor : result.plan.value().labeled_succ_nodes())
+    for (const auto& successor : result.plan.value().successors())
         expect_caller_state(successor.node());
     EXPECT_EQ(&result.goal_node.value().state().context(), repository.get());
 
@@ -856,7 +856,7 @@ void expect_parallel_brfs(const tyr::planning::TaskPtr<Kind>& task, RepositoryMo
     ASSERT_FALSE(result.plan.value().empty());
     EXPECT_EQ(result.plan.value().cost(), result.plan.value().length());
     EXPECT_EQ(&result.plan.value().start_node().context(), repository.get());
-    for (const auto& successor : result.plan.value().labeled_succ_nodes())
+    for (const auto& successor : result.plan.value().successors())
         EXPECT_EQ(&successor.node().context(), repository.get());
     EXPECT_EQ(&result.goal_node.value().state().context(), repository.get());
 
@@ -990,7 +990,7 @@ void expect_parallel_siw_outer_orchestration(const tyr::planning::TaskPtr<Kind>&
     ASSERT_TRUE(siw_result.plan);
     EXPECT_GT(event_handler->statistics().num_solved_subsearches(), 1);
     EXPECT_EQ(&siw_result.plan.value().start_node().context(), repository.get());
-    for (const auto& successor : siw_result.plan.value().labeled_succ_nodes())
+    for (const auto& successor : siw_result.plan.value().successors())
         EXPECT_EQ(&successor.node().context(), repository.get());
     expect_aggregated_worker_statistics(siw_result, 2);
 }
@@ -1018,7 +1018,7 @@ void expect_parallel_astar(const tyr::planning::TaskPtr<Kind>& task,
     ASSERT_TRUE(result.goal_node);
     ASSERT_FALSE(result.plan.value().empty());
     EXPECT_EQ(&result.plan.value().start_node().context(), repository.get());
-    for (const auto& successor : result.plan.value().labeled_succ_nodes())
+    for (const auto& successor : result.plan.value().successors())
         EXPECT_EQ(&successor.node().context(), repository.get());
     EXPECT_EQ(&result.goal_node.value().state().context(), repository.get());
 
@@ -1180,7 +1180,7 @@ void expect_parallel_astar_keeps_searching_after_first_goal(const tyr::planning:
     else
         EXPECT_EQ(result.worker_statistics[1].state_storage_memory_usage(), 0);
     EXPECT_EQ(&result.plan.value().start_node().context(), repository.get());
-    for (const auto& successor : result.plan.value().labeled_succ_nodes())
+    for (const auto& successor : result.plan.value().successors())
         EXPECT_EQ(&successor.node().context(), repository.get());
     EXPECT_EQ(&result.goal_node.value().state().context(), repository.get());
 }

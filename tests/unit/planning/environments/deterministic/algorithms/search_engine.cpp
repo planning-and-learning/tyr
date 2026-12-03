@@ -21,7 +21,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash_concepts.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 #include "tyr/planning/heuristics/blind.hpp"
 #include "tyr/planning/heuristics/goal_count.hpp"
@@ -1513,7 +1513,7 @@ void expect_plan_replays(const SearchContext<Kind>& context, const tyr::planning
     ASSERT_EQ(&plan.context(), context.repository.get());
     auto& repository = *context.repository;
     auto node = tyr::tests::packed<Kind>(plan.start_node());
-    for (const auto& labeled_node : plan.labeled_succ_nodes())
+    for (const auto& labeled_node : plan.successors())
     {
         // A plan's transitions are stored in its repository.
         const auto transition = urd::interned_view(labeled_node.label());

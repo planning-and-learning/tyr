@@ -6,7 +6,7 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_builder.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_data.hpp"
 #include "tyr/planning/nodes/node_builder.hpp"
 
@@ -16,7 +16,7 @@
 
 namespace urd
 {
-/// The builder of a plan (its index set where it is interned): its start node and its labeled nodes, each a child
+/// The builder of a plan (its index set where it is interned): its start node and its successors, each a child
 /// (interned, or built: the functions that make plans make them built, builders of the repository's pool, their states
 /// unpacked, registered or not, their labels interned); and, of a temporal plan, its schedule (schedule_plan: plan_data.hpp).
 template<::tyr::TaskKind Kind, typename C>
@@ -24,7 +24,7 @@ struct builder<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, C>
 {
     urd::key<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>> index;
     urd::built_t<urd::index<::tyr::planning::Node<Kind>>, C> start_node;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::planning::LabeledNode<Kind>>>, C> labeled_succ_nodes;
+    urd::built_t<urd::flat_vector<urd::index<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>>>, C> successors;
     urd::built_t<urd::flat_vector<ygg::float_t>, C> times;
     urd::built_t<urd::flat_vector<ygg::float_t>, C> durations;
     urd::built_t<ygg::float_t, C> schedule_metric = 0;
@@ -32,7 +32,7 @@ struct builder<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, C>
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"start_node", &builder::start_node>,
-                           urd::field<"labeled_succ_nodes", &builder::labeled_succ_nodes>,
+                           urd::field<"successors", &builder::successors>,
                            urd::field<"times", &builder::times>,
                            urd::field<"durations", &builder::durations>,
                            urd::field<"schedule_metric", &builder::schedule_metric>> {};

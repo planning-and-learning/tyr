@@ -320,7 +320,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     ASSERT_GT(deterministic.size(), 1);
     const auto all = deterministic;
 
-    // Every step at once: labeled nodes, their states registered and their labels interned, or (without interning)
+    // Every step at once: successors, their states registered and their labels interned, or (without interning)
     // closed under the axioms only.
     auto kept = std::vector<StateIndex> {};
     for (const auto& labeled : deterministic_environment.successors(c.initial_node))

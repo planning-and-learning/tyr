@@ -9,7 +9,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/brfs/event_handler.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/concepts.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw/pruning_strategy.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/strategies/pruning.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
@@ -119,7 +119,7 @@ SearchResult<Kind> find_solution(brfs::Solver<Kind>& brfs_solver, ygg::uint_t ma
         local_brfs_solver.options.goal_strategy = options.goal_strategy ? options.goal_strategy : brfs_solver.options.goal_strategy;
         local_brfs_solver.options.search_budget.max_num_states = options.search_budget.max_num_states;
         local_brfs_solver.options.random_seed = options.random_seed;
-        local_brfs_solver.options.shuffle_labeled_succ_nodes = options.shuffle_labeled_succ_nodes;
+        local_brfs_solver.options.shuffle_successors = options.shuffle_successors;
 
         local_brfs_solver.options.search_budget.max_time =
             deadline ? std::make_optional(std::max(*deadline - std::chrono::steady_clock::now(), std::chrono::steady_clock::duration::zero())) :

@@ -16,7 +16,7 @@
 #include <string>
 #include <tyr/planning/axioms/axiom_evaluator.hpp>
 #include <tyr/planning/declarations.hpp>
-#include <tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp>
+#include <tyr/planning/environments/deterministic/successors/successor_view.hpp>
 #include <tyr/planning/environments/deterministic/successors/successor_builder.hpp>
 #include <tyr/planning/environments/general/successors/successor_view.hpp>
 #include <tyr/planning/environments/successors/successor_view.hpp>
@@ -93,9 +93,9 @@ void bind_state_repository(nb::module_& m, const std::string& name)
             "successor"_a)
         .def(
             "insert",
-            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor) { return OwnedLabeledNodeBuilderView<Kind>(self.insert(successor), &self); },
+            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor) { return OwnedSuccessorBuilderView<DeterministicTag, Kind>(self.insert(successor), &self); },
             "successor"_a,
-            "A deterministic successor interned: its labeled node (the successor's state becomes the node's).")
+            "A deterministic successor interned, taken (the one given is left empty), owned.")
         .def(
             "insert",
             [](T& self, SuccessorBuilder<NondeterministicTag, Kind>& successor) { return self.insert(successor); },

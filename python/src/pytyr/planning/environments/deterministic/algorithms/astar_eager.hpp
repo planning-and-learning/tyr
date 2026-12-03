@@ -58,7 +58,7 @@ void bind_options(nb::module_& m, const std::string& name)
         .def_rw("parallel_search_mode", &T::parallel_search_mode)
         .def_rw("collect_destination_lock_statistics", &T::collect_destination_lock_statistics)
         .def_rw("random_seed", &T::random_seed)
-        .def_rw("shuffle_labeled_succ_nodes", &T::shuffle_labeled_succ_nodes);
+        .def_rw("shuffle_successors", &T::shuffle_successors);
 }
 
 template<TaskKind Kind>

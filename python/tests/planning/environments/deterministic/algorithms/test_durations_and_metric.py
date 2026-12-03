@@ -32,7 +32,7 @@ def _environment(domain: Path, problem: Path) -> lifted.deterministic.Environmen
 def _replays(environment: lifted.deterministic.Environment, plan: lifted.deterministic.OwnedPlanBuilderView) -> bool:
     """Whether each label of the plan can happen in the state its step starts from, reaching the step's state."""
     node = plan.start_node()
-    for step in plan.labeled_succ_nodes():
+    for step in plan.successors():
         successor = environment.successor(node, step.label())
         assert successor is not None
         environment.state_repository().find(successor)

@@ -413,7 +413,7 @@ def test_algorithm_options_are_default_constructible_with_expected_fields() -> N
             "parallel_search_mode": planning.ParallelSearchMode.SYNCHRONOUS,
             "collect_destination_lock_statistics": False,
             "random_seed": 0,
-            "shuffle_labeled_succ_nodes": False,
+            "shuffle_successors": False,
         },
         "brfs": {
             "start_node": None,
@@ -424,7 +424,7 @@ def test_algorithm_options_are_default_constructible_with_expected_fields() -> N
             "dist_hash_mode": planning.DistHashMode.RANDOM,
             "collect_destination_lock_statistics": False,
             "random_seed": 0,
-            "shuffle_labeled_succ_nodes": False,
+            "shuffle_successors": False,
         },
         "gbfs_lazy": {
             "start_node": None,
@@ -438,14 +438,14 @@ def test_algorithm_options_are_default_constructible_with_expected_fields() -> N
             "dist_hash_mode": planning.DistHashMode.RANDOM,
             "collect_destination_lock_statistics": False,
             "random_seed": 0,
-            "shuffle_labeled_succ_nodes": False,
+            "shuffle_successors": False,
         },
         "iw": {
             "start_node": None,
             "event_handler": None,
             "goal_strategy": None,
             "random_seed": 0,
-            "shuffle_labeled_succ_nodes": False,
+            "shuffle_successors": False,
         },
         "siw": {
             "start_node": None,

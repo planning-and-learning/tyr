@@ -17,7 +17,7 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_view.hpp"
@@ -105,8 +105,8 @@ void check_runtime_serialization()
     dictionaries.template register_table<urd::borrowed_view<tyr::planning::TemporalNetwork, tyr::planning::StateSymbolRepository, tyr::planning::TemporalNetworkBuilder>>("networks", "W");
     EXPECT_TRUE(dictionaries.template table<tyr::planning::StateBuilderView<Kind>>().empty());
     EXPECT_EQ(dictionaries.serialize(plan.start_node()).as_string(), "n0");
-    EXPECT_EQ(dictionaries.serialize(plan.labeled_succ_nodes()[0].node()).as_string(), "n1");
-    EXPECT_EQ(dictionaries.serialize(plan.labeled_succ_nodes()[1].node()).as_string(), "n1");
+    EXPECT_EQ(dictionaries.serialize(plan.successors()[0].node()).as_string(), "n1");
+    EXPECT_EQ(dictionaries.serialize(plan.successors()[1].node()).as_string(), "n1");
     const auto nodes = dictionaries.template table<tyr::planning::NodeBuilderView<Kind>>();
     ASSERT_EQ(nodes.size(), 2);
     EXPECT_EQ(nodes[0].as_object().at("state").as_string(), "s0");

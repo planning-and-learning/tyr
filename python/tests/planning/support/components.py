@@ -39,49 +39,49 @@ GroundTransitionLabel = planning.ground.TransitionVariantBuilderView
 LiftedTransitionLabel = planning.lifted.TransitionVariantBuilderView
 
 
-GroundLabeledNode = (
-    planning.ground.deterministic.OwnedLabeledNodeBuilderView | planning.ground.deterministic.LabeledNodeBuilderView
+GroundSuccessor = (
+    planning.ground.deterministic.OwnedSuccessorBuilderView | planning.ground.deterministic.SuccessorBuilderView
 )
 
 
-LiftedLabeledNode = (
-    planning.lifted.deterministic.OwnedLabeledNodeBuilderView | planning.lifted.deterministic.LabeledNodeBuilderView
+LiftedSuccessor = (
+    planning.lifted.deterministic.OwnedSuccessorBuilderView | planning.lifted.deterministic.SuccessorBuilderView
 )
 
 
 GRIPPER = fetch_task("classical/tests/gripper/test-1.pddl")
 
 
-# A labeled node of any form: stored, a builder's or a record's (a plan's steps are read as one of these).
-GroundAnyLabeledNode = (
-    planning.ground.deterministic.LabeledNode
-    | planning.ground.deterministic.LabeledNodeBuilderView
-    | planning.ground.deterministic.LabeledNodeRecordView
+# A successor of any form: stored, a builder's or a record's (a plan's steps are read as one of these).
+GroundAnySuccessor = (
+    planning.ground.deterministic.Successor
+    | planning.ground.deterministic.SuccessorBuilderView
+    | planning.ground.deterministic.SuccessorRecordView
 )
-LiftedAnyLabeledNode = (
-    planning.lifted.deterministic.LabeledNode
-    | planning.lifted.deterministic.LabeledNodeBuilderView
-    | planning.lifted.deterministic.LabeledNodeRecordView
+LiftedAnySuccessor = (
+    planning.lifted.deterministic.Successor
+    | planning.lifted.deterministic.SuccessorBuilderView
+    | planning.lifted.deterministic.SuccessorRecordView
 )
 
 
 @overload
-def node_of(labeled: GroundAnyLabeledNode) -> planning.ground.SharedNodeBuilderView: ...
+def node_of(labeled: GroundAnySuccessor) -> planning.ground.SharedNodeBuilderView: ...
 
 
 @overload
-def node_of(labeled: LiftedAnyLabeledNode) -> planning.lifted.SharedNodeBuilderView: ...
+def node_of(labeled: LiftedAnySuccessor) -> planning.lifted.SharedNodeBuilderView: ...
 
 
 def node_of(
-    labeled: GroundAnyLabeledNode | LiftedAnyLabeledNode,
+    labeled: GroundAnySuccessor | LiftedAnySuccessor,
 ) -> planning.ground.SharedNodeBuilderView | planning.lifted.SharedNodeBuilderView:
-    """A labeled node's node, unpacked: its forms (stored, a builder's, a record's) read as one."""
+    """A successor's node, unpacked: its forms (stored, a builder's, a record's) read as one."""
     return labeled.node().unpack()
 
 
-def label_of(labeled: GroundLabeledNode | LiftedLabeledNode) -> planning.TransitionVariantIndex:
-    """A labeled node's label, by its key: the stored transition that reached it."""
+def label_of(labeled: GroundSuccessor | LiftedSuccessor) -> planning.TransitionVariantIndex:
+    """A successor's label, by its key: the stored transition that reached it."""
     return labeled.pack().label
 
 
@@ -108,8 +108,8 @@ class GroundSuccessors:
         """The initial node."""
         return self.repository.initial_node(self.axiom_evaluator)
 
-    def register(self, successor: planning.ground.deterministic.SuccessorBuilder) -> GroundLabeledNode | None:
-        """The labeled node of a successor, or None where it cannot happen.
+    def register(self, successor: planning.ground.deterministic.SuccessorBuilder) -> GroundSuccessor | None:
+        """The successor of a successor, or None where it cannot happen.
 
         The lookup, the axiom step unless it was found, interning.
         """
@@ -132,7 +132,7 @@ class GroundSuccessors:
     def for_each_labeled_successor_node(
         self,
         node: GroundNode,
-        callback: Callable[[GroundLabeledNode], bool],
+        callback: Callable[[GroundSuccessor], bool],
         action: formalism.ActionVariantLifted | None = None,
     ) -> bool:
         """Visit node's successors labeled by their stored transitions until callback returns False."""
@@ -164,9 +164,9 @@ class GroundSuccessors:
 
     def labeled_successor_nodes(
         self, node: GroundNode, action: formalism.ActionVariantLifted | None = None
-    ) -> list[GroundLabeledNode]:
+    ) -> list[GroundSuccessor]:
         """Node's successors labeled by their stored transitions."""
-        result: list[GroundLabeledNode] = []
+        result: list[GroundSuccessor] = []
         self.for_each_labeled_successor_node(node, lambda successor: result.append(successor) or True, action=action)
         return result
 
@@ -208,8 +208,8 @@ class LiftedSuccessors:
         """The initial node."""
         return self.repository.initial_node(self.axiom_evaluator)
 
-    def register(self, successor: planning.lifted.deterministic.SuccessorBuilder) -> LiftedLabeledNode | None:
-        """The labeled node of a successor, or None where it cannot happen.
+    def register(self, successor: planning.lifted.deterministic.SuccessorBuilder) -> LiftedSuccessor | None:
+        """The successor of a successor, or None where it cannot happen.
 
         The lookup, the axiom step unless it was found, interning.
         """
@@ -232,7 +232,7 @@ class LiftedSuccessors:
     def for_each_labeled_successor_node(
         self,
         node: LiftedNode,
-        callback: Callable[[LiftedLabeledNode], bool],
+        callback: Callable[[LiftedSuccessor], bool],
         action: formalism.ActionVariantLifted | None = None,
     ) -> bool:
         """Visit node's successors labeled by their stored transitions until callback returns False."""
@@ -264,9 +264,9 @@ class LiftedSuccessors:
 
     def labeled_successor_nodes(
         self, node: LiftedNode, action: formalism.ActionVariantLifted | None = None
-    ) -> list[LiftedLabeledNode]:
+    ) -> list[LiftedSuccessor]:
         """Node's successors labeled by their stored transitions."""
-        result: list[LiftedLabeledNode] = []
+        result: list[LiftedSuccessor] = []
         self.for_each_labeled_successor_node(node, lambda successor: result.append(successor) or True, action=action)
         return result
 

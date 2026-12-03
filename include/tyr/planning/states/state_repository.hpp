@@ -8,9 +8,9 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_builder.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_data.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_data.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_data.hpp"
 #include "tyr/planning/environments/general/successors/distribution_data.hpp"
 #include "tyr/planning/environments/general/successors/successor_data.hpp"
@@ -63,14 +63,13 @@ template<TaskKind Kind>
 using StateStorageTypes = boost::mp11::mp_list<FactStorage<Kind>, AtomStorage<Kind>, NumericStorage<Kind>>;
 
 /// The builder types read through a state repository (yggdrasil's NamesList): a successor and its parts (a distribution,
-/// an outcome, a transition's label, an action binding's row), a plan and its parts (a labeled node, a node) and a state
+/// an outcome, a transition's label, an action binding's row), a plan and its parts (a deterministic successor, a node) and a state
 /// (its storages held in place). Each before the parts it holds: a builder that went back to its pool holds its parts
 /// until it is checked out again, and a storage's pools are destroyed in type order (ygg::Family), so the pools of its
 /// parts outlive its own.
 template<TaskKind Kind>
 struct StateRepositoryBuilderTypes :
-    ygg::formalism::Builders<Successor<DeterministicTag, Kind>,
-                             Successor<NondeterministicTag, Kind>,
+    ygg::formalism::Builders<Successor<NondeterministicTag, Kind>,
                              Successor<ProbabilisticTag, Kind>,
                              Successor<GeneralTag, Kind>,
                              Distribution<Kind>,
@@ -78,7 +77,7 @@ struct StateRepositoryBuilderTypes :
                              OutcomeNode<ProbabilisticTag, Kind>,
                              OutcomeNode<GeneralTag, Kind>,
                              Plan<DeterministicTag, Kind>,
-                             LabeledNode<Kind>,
+                             Successor<DeterministicTag, Kind>,
                              Node<Kind>,
                              TransitionVariant,
                              ActionTransition,
@@ -130,11 +129,11 @@ private:
     explicit StateRepository(const TaskPtr<Kind>& task, bool concurrent);
 
 public:
-    /// The kinds of record it stores, each once: its states, its nodes, labeled nodes and plans, and the successors of
-    /// each environment and their parts.
+    /// The kinds of record it stores, each once: its states, its nodes and plans, and the successors of each environment
+    /// and their parts.
     using SymbolTypes = boost::mp11::mp_list<State<Kind>,
                                              Node<Kind>,
-                                             LabeledNode<Kind>,
+                                             Successor<DeterministicTag, Kind>,
                                              Plan<DeterministicTag, Kind>,
                                              TransitionVariant,
                                              ActionTransition,
@@ -288,16 +287,11 @@ public:
     template<GeneratedSuccessor<Kind> S>
     void find(S& successor);
 
-    /// Interning a deterministic successor, closed under the axioms: its labeled node, its
-    /// state registered unless it is already (stored as its changes to its parent's state where that is registered in
-    /// the same storage), its metric, and its label interned (a borrowed one stored). The successor is consumed: its
-    /// state becomes the node's. No axiom is evaluated here.
-    LabeledNodeBuilder<Kind> insert(SuccessorBuilder<DeterministicTag, Kind>& successor);
-
-    /// Interning a successor where nature acts, its outcome states closed under the axioms: those that did not fail and
-    /// have no index yet registered (a state with an index is registered or was found), and its label interned. The
-    /// successor is taken (urd::take): the one given is left empty, fit to be filled again.
-    template<NatureEnvironment E>
+    /// Interning a successor of any environment, its states closed under the axioms: those that did not fail and have no
+    /// index yet registered (a state with an index is registered or was found; one stored as its changes to its parent
+    /// where it can: insert of a state), and its label interned (a borrowed one stored). The successor is taken
+    /// (urd::take): the one given is left empty, fit to be filled again. No axiom is evaluated here.
+    template<EnvironmentTag E>
     urd::builder<Successor<E, Kind>, StateRepository> insert(urd::builder<Successor<E, Kind>, StateRepository>& successor);
 
 private:

@@ -53,7 +53,7 @@ def test_the_three_levels_agree() -> None:
     )
 
     # What a search uses: the deterministic environment, one successor state per transition, interned into a
-    # labeled node.
+    # successor.
     deterministic = lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator)
     metrics: list[float] = []
 
@@ -106,24 +106,13 @@ def test_the_three_levels_agree() -> None:
     with pytest.raises(ValueError, match="consumed"):
         state_repository.insert(successor)
 
-    # Every step at once in the deterministic environment: labeled nodes, registered and their labels interned, or
+    # Every step at once in the deterministic environment: successors, registered and their labels interned, or
     # (insert=False) their states closed under the axioms and nothing stored.
     interned = deterministic.successors(initial_node)
     assert sorted(labeled.node().metric() for labeled in interned) == simple_metrics
     built = deterministic.successors(initial_node, insert=False)
     assert sorted(labeled.node().metric() for labeled in built) == simple_metrics
     assert [str(labeled.node().state()) for labeled in built] == [str(labeled.node().state()) for labeled in interned]
-
-    # The deterministic axiom step without interning: a labeled node of its own, valid after the callback.
-    own: list[lifted.deterministic.OwnedLabeledNodeBuilderView] = []
-
-    def visit_extended(successor: lifted.deterministic.SuccessorBuilder) -> None:
-        axiom_evaluator.extend(successor, state_repository)
-        own.append(lifted.deterministic.labeled_node(successor, state_repository))
-
-    assert deterministic.for_each_successor(initial_node, visit_extended)
-    assert sorted(labeled.node().metric() for labeled in own) == simple_metrics
-    assert [str(labeled.label()) for labeled in own] == [str(labeled.label()) for labeled in built]
 
     # Where nature acts, without interning: the same outcomes.
     unstored = general.successors(initial_node, insert=False)

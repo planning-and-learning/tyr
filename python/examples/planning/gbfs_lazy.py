@@ -42,14 +42,13 @@ from pytyr.planning.lifted import (
 )
 from pytyr.planning.lifted.deterministic import (
     Environment,
-    LabeledNodeBuilderView,
     PlanBuilder,
     PlanBuilderView,
+    SuccessorBuilderView,
 )
 
-# A node of any form: stored, a builder's (a labeled node's, or one returned on its own) or a record's.
+# A node of any form: stored, a builder's (a successor's, or one returned on its own) or a record's.
 AnyNode = Node | NodeBuilderView | NodeRecordView
-LabeledNode = LabeledNodeBuilderView
 
 
 class SearchNodeStatus(Enum):
@@ -62,7 +61,7 @@ class SearchNodeStatus(Enum):
     GOAL = 4
 
 
-def labeled_successor_nodes(environment: Environment, node: AnyNode) -> list[LabeledNode]:
+def labeled_successor_nodes(environment: Environment, node: AnyNode) -> list[SuccessorBuilderView]:
     """The successors of `node`, each registered and labeled by its transition (stored).
 
     The search is deterministic: one successor state per transition (the deterministic environment), its state closed
@@ -102,20 +101,20 @@ def backtrack_plan(
         forward_state_trajectory[0], search_nodes[forward_state_trajectory[0]].g_value, 0.0, 0.0
     )
     current_node: AnyNode = start.view(state_repository)
-    labeled_succ_nodes: list[LabeledNode] = []
+    successors: list[SuccessorBuilderView] = []
 
     for i in range(len(forward_state_trajectory) - 1):
-        for labeled_succ_node in labeled_successor_nodes(environment, current_node):
-            succ_node = labeled_succ_node.node()
+        for successor in labeled_successor_nodes(environment, current_node):
+            succ_node = successor.node()
             succ_state = succ_node.state().unpack()
             succ_state_index = succ_state.pack().index()
 
             if succ_state_index == forward_state_trajectory[i + 1]:
-                labeled_succ_nodes.append(labeled_succ_node)
-                current_node = labeled_succ_node.node()
+                successors.append(successor)
+                current_node = successor.node()
                 break
 
-    return PlanBuilder(start_node=start, labeled_succ_nodes=labeled_succ_nodes).view(state_repository)
+    return PlanBuilder(start_node=start, successors=successors).view(state_repository)
 
 
 @dataclass
@@ -139,7 +138,7 @@ def find_solution(task: Task, environment: Environment, heuristic: Heuristic) ->
 
     if goal_strategy.is_dynamic_goal_satisfied(initial_state, initial_state):
         return SearchResult(
-            SearchStatus.SOLVED, PlanBuilder(start_node=root, labeled_succ_nodes=[]).view(state_repository)
+            SearchStatus.SOLVED, PlanBuilder(start_node=root, successors=[]).view(state_repository)
         )
 
     initial_h_value = heuristic.evaluate(initial_state)
@@ -172,8 +171,8 @@ def find_solution(task: Task, environment: Environment, heuristic: Heuristic) ->
             search_node.status = SearchNodeStatus.DEADEND
             continue
 
-        for labeled_succ_node in labeled_successor_nodes(environment, current_node):
-            succ_node = labeled_succ_node.node()
+        for successor in labeled_successor_nodes(environment, current_node):
+            succ_node = successor.node()
             succ_state = succ_node.state().unpack()
             succ_g_value = succ_node.metric()
             succ_state_index = succ_state.pack().index()
@@ -188,7 +187,7 @@ def find_solution(task: Task, environment: Environment, heuristic: Heuristic) ->
 
             succ_search_node.parent = state_index
 
-            action = labeled_succ_node.label().variant().binding()
+            action = successor.label().variant().binding()
             if relaxed_plan is not None and action in relaxed_plan:
                 pass  # the action is applicable and in the relaxed plan: a preferred successor
 

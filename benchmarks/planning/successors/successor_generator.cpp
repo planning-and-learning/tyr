@@ -8,8 +8,8 @@
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/parser.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_concepts.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/successors/successor_concepts.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -57,7 +57,7 @@ try
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     const auto initial_node = state_repository->initial_node(*axiom_evaluator);
-    auto successors = tyr::planning::LabeledNodeList<Kind>();
+    auto successors = tyr::planning::SuccessorList<tyr::DeterministicTag, Kind>();
 
     for ([[maybe_unused]] auto _ : state)
     {

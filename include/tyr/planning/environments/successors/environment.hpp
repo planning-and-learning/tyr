@@ -63,7 +63,7 @@ public:
     }
 
     /// The successor of `node` by one known transition, without enumerating the node (a plan replayed, a chosen action
-    /// applied): `transition` borrowed (TransitionLabel) or stored (TransitionVariantView, or a labeled node's label that is). A successor builder of the
+    /// applied): `transition` borrowed (TransitionLabel) or stored (TransitionVariantView, or a successor's label that is). A successor builder of the
     /// repository, with no outcome where the transition cannot happen. Nothing is closed under the axioms or
     /// registered.
     template<typename Transition>

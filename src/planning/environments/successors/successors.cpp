@@ -335,7 +335,7 @@ auto successor(SuccessorGenerator<Kind>& generator,
                StateRepository<Kind>& repository,
                Recorder&... recorder);
 
-/// A labeled node's label: a stored one (a label of the labeled node's own is stored first: StateRepository::insert).
+/// A successor's label: a stored one (a label of the successor's own is stored first: StateRepository::insert).
 template<EnvironmentTag E, TaskKind Kind, typename... Recorder>
 auto successor(SuccessorGenerator<Kind>& generator,
                const NodeBuilderView<Kind>& node,
@@ -344,7 +344,7 @@ auto successor(SuccessorGenerator<Kind>& generator,
                Recorder&... recorder)
 {
     if (!std::holds_alternative<TransitionVariantView<Kind>>(transition.form()))
-        throw std::invalid_argument("successor: the transition is a labeled node's own, not stored: insert it first (StateRepository::insert).");
+        throw std::invalid_argument("successor: the transition is a successor's own, not stored: insert it first (StateRepository::insert).");
     return successor<E, Kind, TransitionVariantView<Kind>>(generator, node, std::get<TransitionVariantView<Kind>>(transition.form()), repository, recorder...);
 }
 
@@ -408,8 +408,8 @@ bool for_each_successor(SuccessorGenerator<Kind>& generator,
     }
 }
 
-/// The successors of `node` where nature acts, every step at once.
-template<NatureEnvironment E, TaskKind Kind>
+/// The successors of `node` in environment E, every step at once.
+template<EnvironmentTag E, TaskKind Kind>
 std::vector<OwnedSuccessorBuilderView<E, Kind>> successors(SuccessorGenerator<Kind>& generator,
                                                            const NodeBuilderView<Kind>& node,
                                                            StateRepository<Kind>& repository,
@@ -448,14 +448,20 @@ template<TaskKind Kind, GeneratedSuccessor<Kind> S, typename Visit>
 void for_each_state(S& successor, Visit visit)
 {
     if constexpr (std::same_as<S, SuccessorBuilder<DeterministicTag, Kind>>)
-    {
         visit(state_of(successor));
-    }
     else
-    {
         detail::for_each_outcome<typename detail::environment_of<S>::type, Kind>(successor,
                                                                                  [&](auto& outcome) { visit(urd::built(urd::built(outcome.node).state)); });
-    }
+}
+
+/// Calls `visit` with each node of `successor`: a deterministic one's, or those of its outcomes that did not fail.
+template<TaskKind Kind, GeneratedSuccessor<Kind> S, typename Visit>
+void for_each_node(S& successor, Visit visit)
+{
+    if constexpr (std::same_as<S, SuccessorBuilder<DeterministicTag, Kind>>)
+        visit(urd::built(successor.node));
+    else
+        detail::for_each_outcome<typename detail::environment_of<S>::type, Kind>(successor, [&](auto& outcome) { visit(urd::built(outcome.node)); });
 }
 }
 }
@@ -471,15 +477,10 @@ void AxiomEvaluator<Kind>::extend(S& successor, const StateRepository<Kind>& rep
                                      if (state.index.is_none())
                                          extend(state, repository);
                                  });
-    // An outcome's metric reads its state closed under the axioms.
-    if constexpr (!std::same_as<S, SuccessorBuilder<DeterministicTag, Kind>>)
-        detail::for_each_outcome<typename detail::environment_of<S>::type, Kind>(
-            successor,
-            [&](auto& outcome)
-            {
-                auto& node = urd::built(outcome.node);
-                node.metric = evaluate_successor_metric(repository, urd::built(node.state), Accumulators { node.total_cost, node.total_time });
-            });
+    // A node's metric reads its state closed under the axioms.
+    detail::for_each_node<Kind>(successor,
+                                [&](urd::builder<Node<Kind>, StateRepository<Kind>>& node)
+                                { node.metric = evaluate_successor_metric(repository, urd::built(node.state), Accumulators { node.total_cost, node.total_time }); });
 }
 
 namespace detail
@@ -520,29 +521,24 @@ template<TaskKind Kind>
 template<GeneratedSuccessor<Kind> S>
 void StateRepository<Kind>::find(S& successor)
 {
-    if constexpr (std::same_as<S, SuccessorBuilder<DeterministicTag, Kind>>)
-        this->find(state_of(successor));
-    else
-        detail::for_each_state<Kind>(successor, [&](urd::builder<State<Kind>, StateRepository<Kind>>& state) { this->find(state); });
+    detail::for_each_state<Kind>(successor, [&](urd::builder<State<Kind>, StateRepository<Kind>>& state) { this->find(state); });
 }
 
 template<TaskKind Kind>
-template<NatureEnvironment E>
+template<EnvironmentTag E>
 urd::builder<Successor<E, Kind>, StateRepository<Kind>> StateRepository<Kind>::insert(urd::builder<Successor<E, Kind>, StateRepository<Kind>>& successor)
 {
-    auto& kept = successor;
-    detail::for_each_outcome<E, Kind>(kept,
-                                      [&](auto& outcome)
-                                      {
-                                          auto& state = urd::built(urd::built(outcome.node).state);
-                                          if (state.index.is_none())
-                                              this->insert(state);
-                                      });
+    detail::for_each_state<Kind>(successor,
+                                 [&](urd::builder<State<Kind>, StateRepository<Kind>>& state)
+                                 {
+                                     if (state.index.is_none())
+                                         this->insert(state);
+                                 });
     // Its label stored where it is built: its records (an action's binding, a row of its own, into the task's repository,
     // which this one nests) first.
-    if (std::holds_alternative<urd::built_child<TransitionVariant, StateRepository<Kind>>>(kept.label))
-        kept.label = this->insert(urd::built(kept.label), builders()).first.index();
-    return urd::take(kept);
+    if (std::holds_alternative<urd::built_child<TransitionVariant, StateRepository<Kind>>>(successor.label))
+        successor.label = this->insert(urd::built(successor.label), builders()).first.index();
+    return urd::take(successor);
 }
 
 template<TaskKind Kind>
@@ -562,6 +558,10 @@ bool Environment<DeterministicTag, Kind>::enumerate(const NodeBuilderView<Kind>&
     check_repository(*m_state_repository, node);
     return detail::for_each_successor<DeterministicTag>(*m_successor_generator, node, visit, options);
 }
+
+template<TaskKind Kind>
+std::vector<OwnedSuccessorBuilderView<DeterministicTag, Kind>> Environment<DeterministicTag, Kind>::successors(const NodeBuilderView<Kind>& node, bool insert)
+{ return detail::successors<DeterministicTag>(*m_successor_generator, node, *m_state_repository, *m_axiom_evaluator, insert); }
 
 template<TaskKind Kind>
 template<typename Transition>
@@ -753,6 +753,7 @@ template SuccessorBuilder<GeneralTag, LiftedTag> Environment<GeneralTag, LiftedT
 template SuccessorBuilder<GeneralTag, LiftedTag>
 Environment<GeneralTag, LiftedTag>::successor<TransitionVariantChildView<LiftedTag>>(const NodeBuilderView<LiftedTag>&, const TransitionVariantChildView<LiftedTag>&);
 
+template SuccessorBuilder<DeterministicTag, GroundTag> StateRepository<GroundTag>::insert<DeterministicTag>(SuccessorBuilder<DeterministicTag, GroundTag>&);
 template class Environment<DeterministicTag, GroundTag>;
 template std::optional<SuccessorBuilder<DeterministicTag, GroundTag>>
 Environment<DeterministicTag, GroundTag>::successor<TransitionLabel<GroundTag>>(const NodeBuilderView<GroundTag>&, const TransitionLabel<GroundTag>&);
@@ -766,6 +767,7 @@ template std::optional<SuccessorBuilder<DeterministicTag, GroundTag>>
 Environment<DeterministicTag, GroundTag>::successor<TransitionVariantChildView<GroundTag>>(const NodeBuilderView<GroundTag>&, const TransitionVariantChildView<GroundTag>&);
 template std::optional<SuccessorBuilder<DeterministicTag, GroundTag>>
 Environment<DeterministicTag, GroundTag>::successor<TransitionVariantChildView<GroundTag>>(const NodeBuilderView<GroundTag>&, const TransitionVariantChildView<GroundTag>&, ScheduleRecorder&);
+template SuccessorBuilder<DeterministicTag, LiftedTag> StateRepository<LiftedTag>::insert<DeterministicTag>(SuccessorBuilder<DeterministicTag, LiftedTag>&);
 template class Environment<DeterministicTag, LiftedTag>;
 template std::optional<SuccessorBuilder<DeterministicTag, LiftedTag>>
 Environment<DeterministicTag, LiftedTag>::successor<TransitionLabel<LiftedTag>>(const NodeBuilderView<LiftedTag>&, const TransitionLabel<LiftedTag>&);

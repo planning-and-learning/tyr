@@ -6,8 +6,8 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_concepts.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/successors/successor_concepts.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
@@ -47,7 +47,7 @@ formalism::ActionRowView interned_binding(planning::SuccessorGenerator<Kind>& ge
     }
 }
 
-/// The transition applying the interned `binding`, stored in `repository`: a labeled node's label.
+/// The transition applying the interned `binding`, stored in `repository`: a successor's label.
 template<TaskKind Kind>
 urd::index<planning::TransitionVariant> transition_of(planning::StateRepository<Kind>& repository, formalism::ActionRowView binding)
 {
@@ -56,7 +56,7 @@ urd::index<planning::TransitionVariant> transition_of(planning::StateRepository<
     return repository.insert(transition).first.index();
 }
 
-/// The action binding a stored labeled node's label applies, through its task's repository.
+/// The action binding a stored successor's label applies, through its task's repository.
 template<typename Label>
 formalism::ActionRowView label_binding(const Label& label)
 {
@@ -89,8 +89,7 @@ planning::NodeBuilder<Kind> registered_successor(planning::SuccessorGenerator<Ki
     axiom_evaluator.extend(successor, repository);
     if (auto& registered = planning::state_of(successor); registered.index.is_none())
         repository.insert(registered);
-    auto labeled = planning::labeled_node(successor, repository);
-    return urd::take(urd::built(labeled.node));
+    return urd::take(urd::built(successor.node));
 }
 
 template<TaskKind Kind, typename Binding>
@@ -113,7 +112,7 @@ void labeled_successors(planning::SuccessorGenerator<Kind>& generator,
                         const planning::ActionBindingFilter<Kind>& filter,
                         planning::StateRepository<Kind>& repository,
                         planning::AxiomEvaluator<Kind>& axiom_evaluator,
-                        planning::LabeledNodeList<Kind>& out_successors)
+                        planning::SuccessorList<tyr::DeterministicTag, Kind>& out_successors)
 {
     out_successors.clear();
     const auto actions = generator.applicable_actions(node, filter);

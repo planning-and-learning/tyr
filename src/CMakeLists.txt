@@ -126,7 +126,6 @@ add_library(
     planning/tasks/task.cpp
     planning/nodes/nodes.cpp
     planning/environments/successors/successors.cpp
-    planning/environments/deterministic/successors/successors.cpp
     planning/environments/deterministic/plans/plans.cpp
 )
 add_library(tyr::core ALIAS core)

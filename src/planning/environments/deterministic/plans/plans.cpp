@@ -11,7 +11,7 @@
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
@@ -80,7 +80,7 @@ public:
         if (!m_temporal)
             return;
         const auto schedule = m_recorder->solve();
-        if (schedule.times.size() != plan.labeled_succ_nodes.size())
+        if (schedule.times.size() != plan.successors.size())
             throw std::logic_error("schedule_plan: each step of a plan is one happening.");
         plan.times.assign(schedule.times.begin(), schedule.times.end());
         plan.durations.assign(schedule.durations.begin(), schedule.durations.end());
@@ -103,7 +103,7 @@ void require_goal(const NodeBuilderView<Kind>& node, std::string_view what)
 }
 
 /// The plan from `initial` through `count` known transitions, the i-th `transition(i)` (a stored transition's view, or a
-/// labeled node's label),
+/// successor's label),
 /// each successor registered; validated and scheduled as replay_plan says.
 template<TaskKind Kind, typename TransitionOf>
 PlanBuilder<DeterministicTag, Kind>
@@ -114,11 +114,11 @@ replay(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<K
     auto& start = urd::builder_of(plan.start_node, states.builders()) = urd::record(initial);
     auto node = urd::resolve(start, std::as_const(states));
     auto schedule = PlanSchedule<Kind>(environment, node);
-    plan.labeled_succ_nodes.reserve(count);
+    plan.successors.reserve(count);
     for (std::size_t i = 0; i < count; ++i)
     {
         auto successor = step(environment, node, transition(i), schedule.recorder(), "replay_plan");
-        auto& labeled = urd::builder_of(plan.labeled_succ_nodes.emplace_back(), states.builders()) = states.insert(successor);
+        auto& labeled = urd::builder_of(plan.successors.emplace_back(), states.builders()) = states.insert(successor);
         node = urd::resolve(urd::built(labeled.node), std::as_const(states));
     }
     require_goal(node, "replay_plan");
@@ -167,7 +167,7 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
     auto& states = *environment.state_repository();
     auto node = urd::resolve(urd::built(plan.start_node), std::as_const(states));
     auto schedule = PlanSchedule<Kind>(environment, node);
-    for (const auto& labeled : plan.labeled_succ_nodes)
+    for (const auto& labeled : plan.successors)
     {
         const auto view = urd::resolve(urd::built(labeled), std::as_const(states));
         static_cast<void>(step(environment, node, view.label(), schedule.recorder(), "schedule_plan"));

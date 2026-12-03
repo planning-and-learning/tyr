@@ -139,10 +139,10 @@ struct PlanReconstructionPolicy<ParallelSearch>
         auto plan = PlanBuilder<DeterministicTag, Kind>();
         urd::builder_of(plan.start_node, caller_state_repository.builders()) =
             urd::clone(*caller_state_repository.unpack(materialize(trajectory.front(), workers, caller_state_repository)));
-        plan.labeled_succ_nodes.reserve(labels.size());
+        plan.successors.reserve(labels.size());
         for (size_t i = 0; i < labels.size(); ++i)
         {
-            auto& labeled = urd::builder_of(plan.labeled_succ_nodes.emplace_back(), caller_state_repository.builders());
+            auto& labeled = urd::builder_of(plan.successors.emplace_back(), caller_state_repository.builders());
             labeled.label = urd::copy(labels[i], caller_state_repository, caller_state_repository.builders());
             urd::builder_of(labeled.node, caller_state_repository.builders()) =
                 urd::clone(*caller_state_repository.unpack(materialize(trajectory[i + 1], workers, caller_state_repository)));

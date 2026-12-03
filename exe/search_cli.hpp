@@ -54,7 +54,7 @@ struct Arguments
         dist_hash_mode(program.get<std::string>("--dist-hash-mode")),
         collect_destination_lock_statistics(program.get<bool>("--collect-destination-lock-statistics")),
         random_seed(program.get<uint64_t>("--random-seed")),
-        shuffle_labeled_succ_nodes(program.get<bool>("--shuffle-labeled-succ-nodes")),
+        shuffle_successors(program.get<bool>("--shuffle-successors")),
         instantiate_ground_task(program.get<bool>("--instantiate-ground-task")),
         disable_invariant_synthesis(program.get<bool>("--disable-invariant-synthesis")),
         heuristic_type(program.get<std::string>("--heuristic-type")),
@@ -73,7 +73,7 @@ struct Arguments
     std::string dist_hash_mode;
     bool collect_destination_lock_statistics;
     uint64_t random_seed;
-    bool shuffle_labeled_succ_nodes;
+    bool shuffle_successors;
     bool instantiate_ground_task;
     bool disable_invariant_synthesis;
     std::string heuristic_type;
@@ -114,7 +114,7 @@ inline void add_common_arguments(argparse::ArgumentParser& program)
         .implicit_value(true)
         .help("Collect destination worker lock wait and hold times.");
     program.add_argument("-R", "--random-seed").default_value(static_cast<uint64_t>(0)).scan<'u', uint64_t>().help("The random seed.");
-    program.add_argument("-S", "--shuffle-labeled-succ-nodes").default_value(false).implicit_value(true).help("Enable shuffling the labeled successor nodes.");
+    program.add_argument("-S", "--shuffle-successors").default_value(false).implicit_value(true).help("Enable shuffling the successors.");
     program.add_argument("-G", "--instantiate-ground-task")
         .default_value(false)
         .implicit_value(true)
@@ -161,7 +161,7 @@ void set_common_options(Options& options, const Arguments& arguments)
     options.num_search_workers = arguments.num_search_workers;
     options.dist_hash_mode = arguments.dist_hash_mode == "random" ? planning::DistHashMode::RANDOM : planning::DistHashMode::LMCUT;
     options.collect_destination_lock_statistics = arguments.collect_destination_lock_statistics;
-    options.shuffle_labeled_succ_nodes = arguments.shuffle_labeled_succ_nodes;
+    options.shuffle_successors = arguments.shuffle_successors;
 }
 
 inline void print_summary(const formalism::Repository& repository, const planning::Statistics& statistics)
@@ -286,7 +286,7 @@ int run(int argc, char** argv, argparse::ArgumentParser& program, PrintInputs pr
             std::cout << "[INPUT] Distribution hash mode: " << arguments.dist_hash_mode << '\n';
             std::cout << "[INPUT] Collect destination lock statistics: " << arguments.collect_destination_lock_statistics << '\n';
             std::cout << "[INPUT] Random seed: " << arguments.random_seed << '\n';
-            std::cout << "[INPUT] Shuffle labeled successor nodes: " << arguments.shuffle_labeled_succ_nodes << '\n';
+            std::cout << "[INPUT] Shuffle successors: " << arguments.shuffle_successors << '\n';
             print_inputs();
 
             auto parser_options = loki::semantic::ParserOptions();

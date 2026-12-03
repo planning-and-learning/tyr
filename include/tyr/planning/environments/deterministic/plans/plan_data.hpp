@@ -6,7 +6,7 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_data.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_data.hpp"
 #include "tyr/planning/nodes/node_data.hpp"
 
 #include <urd/elements/data.hpp>
@@ -16,8 +16,8 @@
 
 namespace urd
 {
-/// A plan, packed: its start node and the labeled nodes that follow it, each stored in the state repository (their
-/// indices), and, of a temporal plan, its schedule: each labeled node's happening's time, and each its duration (a
+/// A plan, packed: its start node and the successors that follow it, each stored in the state repository (their
+/// indices), and, of a temporal plan, its schedule: each successor's happening's time, and each its duration (a
 /// start's: its action's; NaN for the others) and the metric's value at the schedule (its total-time the schedule's
 /// makespan).
 /// Stored there too, each once (its index).
@@ -26,42 +26,42 @@ struct data<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>>
 {
     urd::key<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>> index;
     urd::index<::tyr::planning::Node<Kind>> start_node;
-    urd::flat_vector<urd::index<::tyr::planning::LabeledNode<Kind>>> labeled_succ_nodes;
+    urd::flat_vector<urd::index<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>>> successors;
     urd::flat_vector<ygg::float_t> times;
     urd::flat_vector<ygg::float_t> durations;
     ygg::float_t schedule_metric = 0;
 
     data() = default;
 
-    data(urd::index<::tyr::planning::Node<Kind>> start_node_, urd::flat_vector<urd::index<::tyr::planning::LabeledNode<Kind>>> labeled_succ_nodes_) :
+    data(urd::index<::tyr::planning::Node<Kind>> start_node_, urd::flat_vector<urd::index<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>>> successors_) :
         index(),
         start_node(start_node_),
-        labeled_succ_nodes(std::move(labeled_succ_nodes_)),
+        successors(std::move(successors_)),
         times(),
         durations()
     {
     }
 
     data(urd::index<::tyr::planning::Node<Kind>> start_node_,
-         urd::flat_vector<urd::index<::tyr::planning::LabeledNode<Kind>>> labeled_succ_nodes_,
+         urd::flat_vector<urd::index<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>>> successors_,
          urd::flat_vector<ygg::float_t> times_,
          urd::flat_vector<ygg::float_t> durations_) :
         index(),
         start_node(start_node_),
-        labeled_succ_nodes(std::move(labeled_succ_nodes_)),
+        successors(std::move(successors_)),
         times(std::move(times_)),
         durations(std::move(durations_))
     {
     }
 
     data(urd::index<::tyr::planning::Node<Kind>> start_node_,
-         urd::flat_vector<urd::index<::tyr::planning::LabeledNode<Kind>>> labeled_succ_nodes_,
+         urd::flat_vector<urd::index<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>>> successors_,
          urd::flat_vector<ygg::float_t> times_,
          urd::flat_vector<ygg::float_t> durations_,
          ygg::float_t schedule_metric_) :
         index(),
         start_node(start_node_),
-        labeled_succ_nodes(std::move(labeled_succ_nodes_)),
+        successors(std::move(successors_)),
         times(std::move(times_)),
         durations(std::move(durations_)),
         schedule_metric(schedule_metric_)
@@ -77,7 +77,7 @@ struct data<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>>
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"start_node", &data::start_node>,
-                           urd::field<"labeled_succ_nodes", &data::labeled_succ_nodes>,
+                           urd::field<"successors", &data::successors>,
                            urd::field<"times", &data::times>,
                            urd::field<"durations", &data::durations>,
                            urd::field<"schedule_metric", &data::schedule_metric>> {};

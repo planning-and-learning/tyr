@@ -107,7 +107,7 @@ template<TaskKind Kind>
 urd::Store<urd::sequence<std::string>> plan_actions(const planning::PlanBuilderView<tyr::DeterministicTag, Kind>& plan)
 {
     auto result = urd::Store<urd::sequence<std::string>> {};
-    for (const auto& labeled_node : plan.labeled_succ_nodes())
+    for (const auto& labeled_node : plan.successors())
         planning::visit_transition(labeled_node.label(),
                                    [&]<typename V>(const V& transition)
                                    {

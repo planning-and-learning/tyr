@@ -32,10 +32,6 @@ void bind_state_serialization();
 template<TaskKind Kind>
 void bind_node_serialization();
 
-/// Of the labeled node views.
-template<TaskKind Kind>
-void bind_labeled_node_serialization();
-
 /// Of the plan views.
 template<TaskKind Kind>
 void bind_plan_serialization();
@@ -45,7 +41,7 @@ template<TaskKind Kind>
 void bind_successor_serialization();
 
 /// Of the successor views of environment E and its parts' builder views.
-template<NatureEnvironment E, TaskKind Kind>
+template<EnvironmentTag E, TaskKind Kind>
 void bind_environment_successor_serialization();
 
 /// A node of any form, as Python passes one where a node is taken: a stored one, a builder's view or a record's view (or

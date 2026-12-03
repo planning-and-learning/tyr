@@ -31,7 +31,7 @@
 #include <tyr/planning/environments/deterministic/algorithms/siw/event_handler.hpp>
 #include <tyr/planning/environments/deterministic/algorithms/statistics.hpp>
 #include <tyr/planning/environments/deterministic/algorithms/utils.hpp>
-#include <tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp>
+#include <tyr/planning/environments/deterministic/successors/successor_view.hpp>
 #include <tyr/planning/environments/deterministic/plans/plan_view.hpp>
 #include <tyr/planning/nodes/node_concepts.hpp>
 #include <tyr/planning/nodes/node_view.hpp>
@@ -893,21 +893,21 @@ TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)
 {
     auto context = create_gripper_context();
     auto start_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
-    auto labeled_succ_nodes = tyr::tests::OwnedLabeledNodeBuilderViewList<GroundTag> {};
+    auto successors = tyr::tests::OwnedSuccessorBuilderViewList<GroundTag> {};
     tyr::tests::get_labeled_successor_nodes(*context.successor_generator,
                                             start_node,
                                             {},
                                             *context.state_repository,
                                             *context.axiom_evaluator,
-                                            labeled_succ_nodes);
-    ASSERT_FALSE(labeled_succ_nodes.empty());
+                                            successors);
+    ASSERT_FALSE(successors.empty());
 
     const auto first_labeled_succ_node_it =
-        std::find_if(labeled_succ_nodes.begin(),
-                     labeled_succ_nodes.end(),
+        std::find_if(successors.begin(),
+                     successors.end(),
                      [&](const auto& labeled_succ_node)
                      { return tyr::tests::built_state(labeled_succ_node.node()).pack().index() != tyr::tests::built_state(start_node).pack().index(); });
-    ASSERT_NE(first_labeled_succ_node_it, labeled_succ_nodes.end());
+    ASSERT_NE(first_labeled_succ_node_it, successors.end());
     const auto& first_labeled_succ_node = *first_labeled_succ_node_it;
     const auto first_goal_node = first_labeled_succ_node.node();
     const auto second_start_node = tyr::tests::node_of_state<GroundTag>(tyr::tests::built_state(first_goal_node), 0);
@@ -1023,8 +1023,8 @@ TEST(TyrPlanningSerialized, DetectsCycleUsingCanonicalSubplanStateIdentity)
     ASSERT_TRUE(result.cycle_range);
     EXPECT_EQ(tyr::tests::built_state(result.plan.value().start_node()).pack(), tyr::tests::built_state(initial_node).pack());
     EXPECT_EQ(result.plan.value().length(), 2);
-    EXPECT_EQ(tyr::tests::built_state(result.plan.value().labeled_succ_nodes()[0].node()).pack(), tyr::tests::built_state(successor.node()).pack());
-    EXPECT_EQ(tyr::tests::built_state(result.plan.value().labeled_succ_nodes()[1].node()).pack(), tyr::tests::built_state(initial_node).pack());
+    EXPECT_EQ(tyr::tests::built_state(result.plan.value().successors()[0].node()).pack(), tyr::tests::built_state(successor.node()).pack());
+    EXPECT_EQ(tyr::tests::built_state(result.plan.value().successors()[1].node()).pack(), tyr::tests::built_state(initial_node).pack());
     EXPECT_EQ(result.cycle_range.value(), (std::pair<size_t, size_t> { 0, 2 }));
 }
 

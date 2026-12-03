@@ -6,7 +6,7 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_builder.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_data.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
@@ -21,7 +21,7 @@
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formatting/without_format_spec.hpp>
 
-/// A plan: its start node and the labeled nodes that follow it; its length, the node it ends in, the metric's value there
+/// A plan: its start node and the successors that follow it; its length, the node it ends in, the metric's value there
 /// (at its schedule for a temporal plan), its total-cost, and its cost (the metric
 /// under minimize, negated under maximize).
 template<::tyr::TaskKind Kind, typename V>
@@ -33,9 +33,9 @@ private:
 public:
     [[nodiscard]] auto start_node() const noexcept { return self().template member<&urd::record_of<V>::start_node>(); }
 
-    [[nodiscard]] auto labeled_succ_nodes() const noexcept { return self().template member<&urd::record_of<V>::labeled_succ_nodes>(); }
+    [[nodiscard]] auto successors() const noexcept { return self().template member<&urd::record_of<V>::successors>(); }
 
-    [[nodiscard]] std::size_t length() const noexcept { return std::ranges::size(labeled_succ_nodes()); }
+    [[nodiscard]] std::size_t length() const noexcept { return std::ranges::size(successors()); }
 
     /// Of a temporal plan, its schedule (schedule_plan): each step's happening's time, and each step's duration (a
     /// start's: its action's duration; NaN for the others). Empty for a plan of a task without durative actions.
@@ -45,10 +45,10 @@ public:
 
     [[nodiscard]] bool empty() const noexcept { return length() == 0; }
 
-    /// The node it ends in: its last labeled node's, or its start node.
+    /// The node it ends in: its last successor's, or its start node.
     [[nodiscard]] auto goal_node() const noexcept
     {
-        const auto steps = labeled_succ_nodes();
+        const auto steps = successors();
         return std::ranges::empty(steps) ? start_node() : (*std::ranges::prev(std::ranges::end(steps))).node();
     }
 

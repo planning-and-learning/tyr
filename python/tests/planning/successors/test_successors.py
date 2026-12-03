@@ -133,12 +133,12 @@ def _check_action_schema_successors_ground(task: planning.ground.Task) -> None:
             node
         )
         packed = [node_of(successor).pack() for successor in successors]
-        packed_plan = planning.ground.deterministic.PlanBuilder(start_node=node, labeled_succ_nodes=successors).view(
+        packed_plan = planning.ground.deterministic.PlanBuilder(start_node=node, successors=successors).view(
             state_repository
         )
         assert [
             (step.label(), record.view(state_repository).unpack())
-            for step, record in zip(packed_plan.labeled_succ_nodes(), packed, strict=True)
+            for step, record in zip(packed_plan.successors(), packed, strict=True)
         ] == [(successor.label(), successor.node()) for successor in all_successors]
         packed_nodes = [
             successor.pack()
@@ -172,11 +172,11 @@ def _check_action_schema_successors_ground(task: planning.ground.Task) -> None:
             ).labeled_successor_nodes(node, action=action)
             packed = [node_of(successor).pack() for successor in successors]
             packed_plan = planning.ground.deterministic.PlanBuilder(
-                start_node=node, labeled_succ_nodes=successors
+                start_node=node, successors=successors
             ).view(state_repository)
             assert {
                 step.label(): record.view(state_repository).unpack()
-                for step, record in zip(packed_plan.labeled_succ_nodes(), packed, strict=True)
+                for step, record in zip(packed_plan.successors(), packed, strict=True)
             } == expected
             packed_nodes = [
                 successor.pack()
@@ -212,12 +212,12 @@ def _check_action_schema_successors_lifted(task: planning.lifted.Task) -> None:
             node
         )
         packed = [node_of(successor).pack() for successor in successors]
-        packed_plan = planning.lifted.deterministic.PlanBuilder(start_node=node, labeled_succ_nodes=successors).view(
+        packed_plan = planning.lifted.deterministic.PlanBuilder(start_node=node, successors=successors).view(
             state_repository
         )
         assert [
             (step.label(), record.view(state_repository).unpack())
-            for step, record in zip(packed_plan.labeled_succ_nodes(), packed, strict=True)
+            for step, record in zip(packed_plan.successors(), packed, strict=True)
         ] == [(successor.label(), successor.node()) for successor in all_successors]
         packed_nodes = [
             successor.pack()
@@ -251,11 +251,11 @@ def _check_action_schema_successors_lifted(task: planning.lifted.Task) -> None:
             ).labeled_successor_nodes(node, action=action)
             packed = [node_of(successor).pack() for successor in successors]
             packed_plan = planning.lifted.deterministic.PlanBuilder(
-                start_node=node, labeled_succ_nodes=successors
+                start_node=node, successors=successors
             ).view(state_repository)
             assert {
                 step.label(): record.view(state_repository).unpack()
-                for step, record in zip(packed_plan.labeled_succ_nodes(), packed, strict=True)
+                for step, record in zip(packed_plan.successors(), packed, strict=True)
             } == expected
             packed_nodes = [
                 successor.pack()

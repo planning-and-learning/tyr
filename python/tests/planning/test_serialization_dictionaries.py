@@ -142,7 +142,7 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     references = sys.getrefcount(start)
     assert dictionaries.serialize(start) == "v0"
     assert sys.getrefcount(start) > references
-    (step,) = plan.labeled_succ_nodes()
+    (step,) = plan.successors()
     assert [atom.predicate().name() for atom in plan.start_node().state().unpack().fluent_atoms()] == ["start"]
     assert [atom.predicate().name() for atom in step.node().state().unpack().fluent_atoms()] == ["done"]
     assert dictionaries.serialize(step.node()) == "v1"

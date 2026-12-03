@@ -49,7 +49,7 @@ struct Options
     DistHashMode dist_hash_mode = DistHashMode::RANDOM;
     bool collect_destination_lock_statistics = false;
     uint64_t random_seed = 0;
-    bool shuffle_labeled_succ_nodes = false;
+    bool shuffle_successors = false;
 
     Options() = default;
 };

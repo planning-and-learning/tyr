@@ -8,8 +8,8 @@
 #include "tyr/formalism/planning/parser.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_concepts.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/successors/successor_concepts.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/successors/lifted/successor_generator.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -115,7 +115,7 @@ try
     state.counters["num_selected_bindings"] = static_cast<double>(expected_bindings.size());
 
     auto bindings = urd::Store<urd::sequence<tyr::formalism::ActionRowView>> {};
-    auto successors = tyr::planning::LabeledNodeList<LiftedTag> {};
+    auto successors = tyr::planning::SuccessorList<tyr::DeterministicTag, LiftedTag> {};
     const auto generate = [&]
     {
         if constexpr (operation == Operation::CONSTRUCTION)
@@ -173,7 +173,7 @@ try
     }
     if constexpr (operation == Operation::FILTER_SUCCESSORS || operation == Operation::SCHEMA_SUCCESSORS)
     {
-        auto expected = tyr::planning::LabeledNodeList<LiftedTag> {};
+        auto expected = tyr::planning::SuccessorList<tyr::DeterministicTag, LiftedTag> {};
         tyr::benchmarks::labeled_successors(*generator, node, {}, *repository, *evaluator, expected);
         erase_if(expected, [&](const auto& successor) { return reject_binding(tyr::benchmarks::label_binding(urd::resolve(successor, *repository).label())); });
         const auto by_label = [](const auto& lhs, const auto& rhs) { return lhs.label < rhs.label; };

@@ -20,7 +20,7 @@
 #include <tyr/planning/axioms/axiom_evaluator.hpp>
 #include <tyr/planning/declarations.hpp>
 #include <tyr/planning/environments/deterministic/environment.hpp>
-#include <tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp>
+#include <tyr/planning/environments/deterministic/successors/successor_view.hpp>
 #include <tyr/planning/environments/deterministic/plans/plan_view.hpp>
 #include <tyr/planning/environments/deterministic/plans/plans.hpp>
 #include <tyr/planning/environments/deterministic/successors/successor_builder.hpp>
@@ -39,6 +39,20 @@
 namespace tyr::planning
 {
 
+/// The deterministic successor (a transition's label and the node it reaches: what the environment writes, and what a
+/// plan stores), as a record (S4): its record, builder and views, each borrowed view bound before the owned one, which
+/// lends it.
+template<TaskKind Kind>
+void bind_deterministic_successors(nb::module_& m)
+{
+    using Repository = StateRepository<Kind>;
+    urd::python::bind_record<Successor<DeterministicTag, Kind>, Repository>(m);
+    urd::python::bind_record_views<Successor<DeterministicTag, Kind>, Repository>(m);
+    urd::python::bind_view<OwnedSuccessorBuilderView<DeterministicTag, Kind>>(m);
+    urd::python::bind_view<OwnedSuccessorRecordView<DeterministicTag, Kind>>(m);
+    bind_environment_successor_serialization<DeterministicTag, Kind>();
+}
+
 /// The deterministic environment (the submodule `deterministic` of a task kind's module): its successor, one state per
 /// transition, neither closed under the axioms nor registered (StateRepository.find and insert, AxiomEvaluator.extend and
 /// SuccessorGenerator.applicable do that, each its own step), and the environment, which generates.
@@ -48,21 +62,6 @@ void bind_deterministic_environment(nb::module_& m)
     using namespace nb::literals;
     using S = SuccessorBuilder<DeterministicTag, Kind>;
     using E = Environment<DeterministicTag, Kind>;
-
-    // The successor record's index, record, builder (what the environment writes: SuccessorBuilder) and views.
-    using Repository = StateRepository<Kind>;
-    urd::python::bind_index<Successor<DeterministicTag, Kind>>(m);
-    urd::python::bind_data<Successor<DeterministicTag, Kind>>(m);
-    urd::python::bind_builder<Successor<DeterministicTag, Kind>, Repository>(m);
-    urd::python::bind_record_views<Successor<DeterministicTag, Kind>, Repository>(m);
-    m.def(
-        "labeled_node",
-        [](S& successor, Repository& state_repository) { return OwnedLabeledNodeBuilderView<Kind>(labeled_node(successor, state_repository), &state_repository); },
-        "successor"_a,
-        "state_repository"_a,
-        nb::keep_alive<0, 2>(),
-        "Without interning: the labeled node of a successor (its states read through `state_repository`), its label and node "
-        "taken (valid after the callback). The successor is consumed.");
 
     nb::class_<E>(m, "Environment")
         .def(nb::init<SuccessorGeneratorPtr<Kind>, StateRepositoryPtr<Kind>, AxiomEvaluatorPtr<Kind>>(),
@@ -78,7 +77,7 @@ void bind_deterministic_environment(nb::module_& m)
             [](E& self, const NodeForm<Kind>& node, bool insert) { return self.successors(urd::unpacked(node), insert); },
             "node"_a,
             "insert"_a = true,
-            "Every step at once: the labeled nodes of the transitions that can happen, their states closed under the axioms; "
+            "Every step at once: the successors of the transitions that can happen, their states closed under the axioms; "
             "registered and their labels interned unless `insert` is False.")
         .def(
             "for_each_successor",
@@ -131,7 +130,7 @@ void bind_deterministic_environment(nb::module_& m)
             "node"_a,
             "transitions"_a,
             nb::keep_alive<0, 1>(),
-            "The plan from `node` (registered) through stored transitions (labeled nodes' labels), each successor "
+            "The plan from `node` (registered) through stored transitions (successors' labels), each successor "
             "registered; validated (each step can happen, the goal holds) and, of a temporal task, scheduled: its times and "
             "durations at the earliest schedule, its metric there. Raises ValueError where a step cannot happen or no schedule exists.");
 }

@@ -25,6 +25,21 @@ public:
     [[nodiscard]] auto label() const noexcept { return self().template member<&urd::record_of<V>::label>(); }
 
     [[nodiscard]] auto node() const noexcept { return self().template member<&urd::record_of<V>::node>(); }
+
+    /// Its record (urd::pack): its label's key and its node's key (a built node's own index: none where it is not
+    /// interned). A successor's builder's only, its label stored (std::invalid_argument otherwise: a label of its own is
+    /// stored first, StateRepository::insert).
+    [[nodiscard]] urd::data<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>> pack() const
+        requires urd::Builder<urd::record_of<V>>
+    { return urd::pack(self()); }
+
+    static constexpr auto functions() noexcept
+    {
+        if constexpr (urd::Builder<urd::record_of<V>>)
+            return urd::Functions<urd::function<"pack", &view_mixin::pack>> {};
+        else
+            return urd::Functions<> {};
+    }
 };
 
 #endif

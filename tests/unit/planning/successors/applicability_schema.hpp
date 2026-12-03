@@ -14,7 +14,7 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/nodes/node_concepts.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/programs/lifted/action.hpp"
@@ -313,7 +313,7 @@ void expect_schema_queries_match_filtered_successors()
         for (const auto action : schemas)
         {
             SCOPED_TRACE(action.name().str());
-            auto expected_successors = std::vector<tyr::planning::LabeledNodeBuilderView<Kind>> {};
+            auto expected_successors = std::vector<tyr::planning::SuccessorBuilderView<tyr::DeterministicTag, Kind>> {};
             auto expected_nodes = std::vector<tyr::planning::NodeBuilderView<Kind>> {};
             auto expected_bindings = urd::Store<urd::sequence<tyr::formalism::ActionRowView>> {};
             for (const auto& successor : all_successors)
@@ -365,7 +365,7 @@ void expect_schema_queries_match_filtered_successors()
                 *axiom_evaluator,
                 [&](const auto& successor)
                 {
-                    static_assert(std::same_as<std::remove_cvref_t<decltype(successor)>, tyr::planning::OwnedLabeledNodeBuilderView<Kind>>);
+                    static_assert(std::same_as<std::remove_cvref_t<decltype(successor)>, tyr::planning::OwnedSuccessorBuilderView<tyr::DeterministicTag, Kind>>);
                     EXPECT_TRUE(same_successor(successor, successors.at(schema_streamed++)));
                     return true;
                 }));
@@ -385,7 +385,7 @@ void expect_schema_queries_match_filtered_successors()
             EXPECT_EQ(schema_streamed, nodes.empty() ? 0 : 1);
 
             auto callback_bindings = urd::Store<urd::sequence<tyr::formalism::ActionRowView>> {};
-            auto callback_successors = tyr::tests::OwnedLabeledNodeBuilderViewList<Kind> {};
+            auto callback_successors = tyr::tests::OwnedSuccessorBuilderViewList<Kind> {};
             {
                 const auto evaluated = generator->applicable_actions(initial_node, { .action = action, .accept = {}, .stop = {} });
                 EXPECT_TRUE(generator->for_each_applicable_action_binding(
@@ -530,7 +530,7 @@ void expect_schema_queries_match_filtered_successors()
                 }
             }
         }
-        auto callback_successors = tyr::tests::OwnedLabeledNodeBuilderViewList<Kind> {};
+        auto callback_successors = tyr::tests::OwnedSuccessorBuilderViewList<Kind> {};
         auto saw_nullary = false;
         {
         // Single-binding work inside an enumeration reads the enumeration's applicable actions.

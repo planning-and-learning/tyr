@@ -64,14 +64,14 @@ extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeRecordL
     const auto& front = node_trajectory.front();
     auto start = urd::data<Node<Kind>>(front.state, front.metric, front.total_cost, front.total_time);
     urd::builder_of(plan.start_node, state_repository.builders()) = urd::record(urd::resolve(start, std::as_const(state_repository)).unpack());
-    plan.labeled_succ_nodes.reserve(node_trajectory.size() - 1);
+    plan.successors.reserve(node_trajectory.size() - 1);
 
     for (size_t i = 1; i < node_trajectory.size(); ++i)
     {
-        const auto& cur_node = urd::built(plan.labeled_succ_nodes.empty() ? plan.start_node : urd::built(plan.labeled_succ_nodes.back()).node);
+        const auto& cur_node = urd::built(plan.successors.empty() ? plan.start_node : urd::built(plan.successors.back()).node);
         const auto cur_view = urd::resolve(cur_node, std::as_const(state_repository));
         [[maybe_unused]] auto found = false;
-        auto& next = plan.labeled_succ_nodes.emplace_back();
+        auto& next = plan.successors.emplace_back();
         environment.for_each_successor(cur_view,
                                        [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
                                        {

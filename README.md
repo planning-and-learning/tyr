@@ -182,17 +182,17 @@ auto nondeterministic = Environment<NondeterministicTag, Kind>(successor_generat
 auto probabilistic = Environment<ProbabilisticTag, Kind>(successor_generator, state_repository, axiom_evaluator);
 auto general = Environment<GeneralTag, Kind>(successor_generator, state_repository, axiom_evaluator);
 
-for (const auto& labeled_node : deterministic.successors(root))
+for (const auto& successor : deterministic.successors(root))
 {
-    const auto label = labeled_node.label();
-    const auto node = labeled_node.node();
+    const auto label = successor.label();
+    const auto node = successor.node();
 }
 
 // Without interning: the states are builders of their own.
-for (const auto& labeled_node : deterministic.successors(root, /* insert = */ false))
+for (const auto& successor : deterministic.successors(root, /* insert = */ false))
 {
-    const auto label = labeled_node.label();
-    const auto node = labeled_node.node();
+    const auto label = successor.label();
+    const auto node = successor.node();
 }
 
 for (const auto& successor : general.successors(root))
@@ -207,35 +207,35 @@ for (const auto& successor : general.successors(root))
 ### Expert
 
 ```cpp
-auto labeled_nodes = std::vector<LabeledNodeBuilder<Kind>> {};
+auto successors = std::vector<SuccessorBuilder<DeterministicTag, Kind>> {};
 deterministic.for_each_successor(root,
                                  [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
                                  {
-                                     state_repository->find(successor);   // the lookup
-                                     axiom_evaluator->extend(successor);  // the axiom step, unless found
-                                     if (successor_generator->applicable(successor))
-                                         labeled_nodes.push_back(state_repository->insert(successor));  // a labeled node: its node and its label
+                                     state_repository->find(successor);                     // the lookup
+                                     axiom_evaluator->extend(successor, *state_repository);  // the axiom step, unless found
+                                     if (successor_generator->applicable(successor, *state_repository))
+                                         successors.push_back(state_repository->insert(successor));  // its node and its label, interned
                                  });
 
-auto own_labeled_nodes = std::vector<LabeledNodeBuilder<Kind>> {};
+auto own_successors = std::vector<SuccessorBuilder<DeterministicTag, Kind>> {};
 deterministic.for_each_successor(root,
                                  [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
                                  {
-                                     axiom_evaluator->extend(successor);
-                                     if (successor_generator->applicable(successor))
-                                         own_labeled_nodes.push_back(successor.labeled_node());  // without interning: its state and label its own
+                                     axiom_evaluator->extend(successor, *state_repository);
+                                     if (successor_generator->applicable(successor, *state_repository))
+                                         own_successors.push_back(urd::take(successor));  // without interning: its state and label its own
                                  });
 
-// One known transition (a plan replayed, a chosen action applied).
-auto successor = deterministic.successor(root, labeled_nodes[0].label());
+// One known transition (a plan replayed, a chosen action applied): none where it cannot happen.
+auto successor = deterministic.successor(root, successors[0].label);
 
 auto interned = std::vector<SuccessorBuilder<NondeterministicTag, Kind>> {};
 nondeterministic.for_each_successor(root,
                                     [&](SuccessorBuilder<NondeterministicTag, Kind>& successor)
                                     {
                                         state_repository->find(successor);
-                                        axiom_evaluator->extend(successor);
-                                        if (successor_generator->applicable(successor))
+                                        axiom_evaluator->extend(successor, *state_repository);
+                                        if (successor_generator->applicable(successor, *state_repository))
                                             interned.push_back(state_repository->insert(successor));  // its outcomes and its label
                                     });
 ```

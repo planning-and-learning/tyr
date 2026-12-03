@@ -35,8 +35,8 @@ template<typename Plan>
 fmt::format_context::iterator write_plan(const Plan& value, fmt::format_context& ctx)
 {
     auto out = ctx.out();
-    for (const auto& labeled_node : value.labeled_succ_nodes())
-        tyr::planning::visit_transition(labeled_node.label(),
+    for (const auto& successor : value.successors())
+        tyr::planning::visit_transition(successor.label(),
                                         [&]<typename V>(const V& transition)
                                         {
                                             using T = typename urd::view_kind<V>::type;

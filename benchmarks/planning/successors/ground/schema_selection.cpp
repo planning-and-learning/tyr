@@ -8,8 +8,8 @@
 #include "tyr/formalism/planning/parser.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_concepts.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/successors/successor_concepts.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/successors/action_executor.hpp"
 #include "tyr/planning/successors/applicability.hpp"
@@ -159,7 +159,7 @@ try
         throw std::runtime_error("Selected schema match tree disagrees with global filtering.");
 
     auto bindings = urd::Store<urd::sequence<tyr::formalism::ActionRowView>> {};
-    auto successors = tyr::planning::LabeledNodeList<GroundTag> {};
+    auto successors = tyr::planning::SuccessorList<tyr::DeterministicTag, GroundTag> {};
     auto executor = tyr::planning::ActionExecutor {};
     const auto generate = [&]
     {
@@ -238,7 +238,7 @@ try
     }
     if constexpr (operation == Operation::SUCCESSORS)
     {
-        auto reference = tyr::planning::LabeledNodeList<GroundTag> {};
+        auto reference = tyr::planning::SuccessorList<tyr::DeterministicTag, GroundTag> {};
         tyr::benchmarks::labeled_successors(*generator, node, {}, *repository, *evaluator, reference);
         erase_if(reference,
                  [&](const auto& successor) { return reject_binding(tyr::benchmarks::label_binding(urd::resolve(successor, *repository).label())); });

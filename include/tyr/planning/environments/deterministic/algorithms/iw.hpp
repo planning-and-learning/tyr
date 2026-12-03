@@ -35,7 +35,7 @@ struct Options
     /// State limits apply to each width subsearch; the time limit spans all widths.
     SearchBudget search_budget;
     uint64_t random_seed = 0;
-    bool shuffle_labeled_succ_nodes = false;
+    bool shuffle_successors = false;
 
     Options() = default;
 };

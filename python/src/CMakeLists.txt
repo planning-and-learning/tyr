@@ -30,7 +30,6 @@ nanobind_add_module(
     pytyr/planning/successors/serialization.cpp
     pytyr/planning/successors/ground/match_tree.cpp
     pytyr/planning/environments/successors/serialization.cpp
-    pytyr/planning/environments/deterministic/nodes/serialization.cpp
     pytyr/planning/environments/deterministic/plans/serialization.cpp
     pytyr/planning/tasks/ground/task.cpp
     pytyr/planning/tasks/lifted/task.cpp

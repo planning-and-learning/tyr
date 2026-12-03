@@ -33,8 +33,8 @@ template<TaskKind Kind>
 PlanBuilder<DeterministicTag, Kind>
 replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const TransitionLabel<Kind>> transitions);
 
-/// Likewise, through labeled nodes' labels (each stored in the environment's state repository: std::invalid_argument for
-/// a label of a labeled node's own, not stored yet).
+/// Likewise, through successors' labels (each stored in the environment's state repository: std::invalid_argument for
+/// a label of a successor's own, not stored yet).
 template<TaskKind Kind>
 PlanBuilder<DeterministicTag, Kind>
 replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const TransitionVariantChildView<Kind>> transitions);

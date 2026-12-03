@@ -6,7 +6,6 @@
 #include "pytyr/formalism/conversions.hpp"
 #include "pytyr/module.hpp"
 #include "pytyr/planning/environments/deterministic/algorithms/search_result.hpp"
-#include "pytyr/planning/environments/deterministic/nodes/nodes.hpp"
 #include "pytyr/planning/environments/deterministic/plans/plans.hpp"
 #include "pytyr/planning/environments/deterministic/successors/successors.hpp"
 #include "pytyr/planning/environments/successors/successors.hpp"
@@ -21,8 +20,8 @@ namespace tyr::planning
 
 void bind_lifted_deterministic_module_definitions(nb::module_& m)
 {
-    // What solves a task in this environment: a plan, a start node and the labeled nodes that follow it.
-    bind_labeled_nodes<LiftedTag>(m);
+    // What solves a task in this environment: a plan, a start node and the successors that follow it.
+    bind_deterministic_successors<LiftedTag>(m);
     bind_plans<LiftedTag>(m);
     bind_deterministic_environment<LiftedTag>(m);
     bind_search_result<LiftedTag>(m, "SearchResult");

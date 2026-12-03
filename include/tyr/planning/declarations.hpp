@@ -142,15 +142,6 @@ struct Node
     static constexpr std::string_view name = "Node";
 };
 
-/// The tag of a node and the transition that reached it (its label: a transition stored in the state repository), a
-/// record of its state repository: its record holds the label's and the node's keys, its builder the label and the node,
-/// each a child (labeled_node_data.hpp, labeled_node_builder.hpp).
-template<TaskKind Kind>
-struct LabeledNode
-{
-    static constexpr std::string_view name = "LabeledNode";
-};
-
 class StaticState;
 
 /// The tag of a state: its record urd::data<State<Kind>> is the state as its repository stores it, its storages packed
@@ -306,24 +297,24 @@ using StateView = urd::index_view<State<Kind>, StateRepository<Kind>>;
 template<TaskKind Kind>
 using StateRecordView = urd::borrowed_view<State<Kind>, StateRepository<Kind>, urd::data<State<Kind>>>;
 /// A node being built or held (its builder: its state built), and a node packed (its record: its state's key), each
-/// borrowed and read through its state repository; likewise a labeled node (its node a child: read as the view of its
+/// borrowed and read through its state repository; likewise a successor (its node a child: read as the view of its
 /// form). A stored one is read as its index_view.
 template<TaskKind Kind>
 using NodeBuilder = urd::builder<Node<Kind>, StateRepository<Kind>>;
-/// A stored node, labeled node and plan: the view of its index, through its repository (as a holder reads an interned
+/// A stored node, successor and plan: the view of its index, through its repository (as a holder reads an interned
 /// child).
 template<TaskKind Kind>
 using NodeView = urd::index_view<Node<Kind>, StateRepository<Kind>>;
-template<TaskKind Kind>
-using LabeledNodeView = urd::index_view<LabeledNode<Kind>, StateRepository<Kind>>;
-/// A stored transition (a labeled node's label), through the state repository that stores it.
+template<EnvironmentTag E, TaskKind Kind>
+using SuccessorView = urd::index_view<Successor<E, Kind>, StateRepository<Kind>>;
+/// A stored transition (a successor's label), through the state repository that stores it.
 template<TaskKind Kind>
 using TransitionVariantView = urd::index_view<TransitionVariant, StateRepository<Kind>>;
 /// A transition a node offers: a transition built (borrowed: valid during the callback that receives it), read through
 /// the state repository it is built in.
 template<TaskKind Kind>
 using TransitionLabel = urd::borrowed_view<TransitionVariant, StateRepository<Kind>, urd::builder<TransitionVariant, StateRepository<Kind>>>;
-/// A labeled node's label as its view reads it (urd::child_view): a stored transition, or one of the labeled node's own
+/// A successor's label as its view reads it (urd::child_view): a stored transition, or one of the successor's own
 /// (its builder or its record).
 template<TaskKind Kind>
 using TransitionVariantChildView =
@@ -350,16 +341,6 @@ using OwnedNodeBuilderView = urd::owning_view<Node<Kind>, StateRepository<Kind>,
 /// (unpack(): a stored node's and a record's with their states unpacked, a builder's view the builder itself, unowned).
 template<TaskKind Kind>
 using SharedNodeBuilderView = urd::shared_view<Node<Kind>, StateRepository<Kind>, NodeBuilder<Kind>>;
-template<TaskKind Kind>
-using LabeledNodeBuilder = urd::builder<LabeledNode<Kind>, StateRepository<Kind>>;
-template<TaskKind Kind>
-using LabeledNodeBuilderView = urd::borrowed_view<LabeledNode<Kind>, StateRepository<Kind>, LabeledNodeBuilder<Kind>>;
-template<TaskKind Kind>
-using LabeledNodeRecordView = urd::borrowed_view<LabeledNode<Kind>, StateRepository<Kind>, urd::data<LabeledNode<Kind>>>;
-template<TaskKind Kind>
-using OwnedLabeledNodeBuilderView = urd::owning_view<LabeledNode<Kind>, StateRepository<Kind>, LabeledNodeBuilder<Kind>>;
-template<TaskKind Kind>
-using OwnedLabeledNodeRecordView = urd::owning_view<LabeledNode<Kind>, StateRepository<Kind>, urd::data<LabeledNode<Kind>>>;
 /// A plan of environment E being built and one packed (its record), each borrowed or owned, read through the state
 /// repository of its task.
 template<EnvironmentTag E, TaskKind Kind>

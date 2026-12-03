@@ -6,7 +6,7 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
@@ -25,12 +25,6 @@ template<typename V, typename S>
 concept SuccessorVisitor =
     std::invocable<const V&, S&> && (std::same_as<std::invoke_result_t<const V&, S&>, void> || std::same_as<std::invoke_result_t<const V&, S&>, bool>);
 
-/// Without interning: the labeled node of a deterministic successor, its label and its node taken (its node's metric
-/// its state's, read through `repository`: closed under the axioms by AxiomEvaluator::extend, registered nowhere), so it
-/// stays valid after the callback that received the successor. The successor is consumed.
-template<TaskKind Kind>
-LabeledNodeBuilder<Kind> labeled_node(SuccessorBuilder<DeterministicTag, Kind>& successor, const StateRepository<Kind>& repository);
-
 /// The deterministic environment: nature does nothing, a transition has one successor state (a task without oneof and
 /// probabilistic effects, temporal ones included). It generates; the steps on a successor are its services'
 /// (StateRepository::find and insert, AxiomEvaluator::extend, SuccessorGenerator::applicable).
@@ -42,10 +36,10 @@ public:
     /// unless the environment gives the task its exact successors (supports), or where the services are not of one task.
     Environment(SuccessorGeneratorPtr<Kind> successor_generator, StateRepositoryPtr<Kind> state_repository, AxiomEvaluatorPtr<Kind> axiom_evaluator);
 
-    /// Every step at once: the successors of `node` (of the repository) that can happen, as labeled nodes, their states
+    /// Every step at once: the successors of `node` (of the repository) that can happen, as successors, their states
     /// closed under the axioms. With `insert` (the default) the states are registered and the labels interned; without,
-    /// nothing is: the states stay builders and a borrowed label a transition of the labeled node's own.
-    std::vector<OwnedLabeledNodeBuilderView<Kind>> successors(const NodeBuilderView<Kind>& node, bool insert = true);
+    /// nothing is: the states stay builders and a borrowed label a transition of the successor's own.
+    std::vector<OwnedSuccessorBuilderView<DeterministicTag, Kind>> successors(const NodeBuilderView<Kind>& node, bool insert = true);
 
     /// Calls `visit` with each successor of `node` that `options` let through: its applicable action bindings, then, in a
     /// temporal task, the end of each open action and the next timed initial literals, where they can happen. Nothing is
@@ -72,7 +66,7 @@ public:
     }
 
     /// The successor of `node` by one known transition, without enumerating the node (a plan replayed, a chosen action
-    /// applied): `transition` borrowed (TransitionLabel) or stored (TransitionVariantView, or a labeled node's label that is). Its state is a builder of the
+    /// applied): `transition` borrowed (TransitionLabel) or stored (TransitionVariantView, or a successor's label that is). Its state is a builder of the
     /// repository's pool, its parent the node's state; none where the transition cannot happen. Nothing is closed under
     /// the axioms or registered.
     template<typename Transition>

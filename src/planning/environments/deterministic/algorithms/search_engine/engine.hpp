@@ -11,7 +11,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
-#include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/heuristics/heuristic.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
@@ -477,7 +477,7 @@ private:
     {
         auto options = SuccessorOptions<Kind> {};
         options.stop = [this] { return !m_execution.running(); };
-        if (m_options->shuffle_labeled_succ_nodes)
+        if (m_options->shuffle_successors)
             options.arrange = [&worker](std::span<const TransitionLabel<Kind>> /*labels*/, std::vector<std::size_t>& order)
             { ygg::portable_shuffle(order.begin(), order.end(), worker.rng); };
 
