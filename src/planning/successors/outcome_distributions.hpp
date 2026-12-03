@@ -4,7 +4,6 @@
 #ifndef TYR_SRC_PLANNING_OUTCOME_DISTRIBUTIONS_HPP_
 #define TYR_SRC_PLANNING_OUTCOME_DISTRIBUTIONS_HPP_
 
-#include "../nodes/metric.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
@@ -13,6 +12,7 @@
 #include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/outcome_view.hpp"
+#include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/environments/general/successors/successor_builder.hpp"
 #include "tyr/planning/environments/nondeterministic/successors/outcome_node_builder.hpp"
@@ -235,50 +235,6 @@ private:
     urd::Store<urd::sequence<std::uint32_t>> m_strategy;
 };
 
-/// Whether two outcomes (builders of one kind of outcome, their nodes and states built) are the same: equal metrics,
-/// equal accumulators and equal states (read through `repository`: equal content, as the search compares states,
-/// whatever their builders' representations).
-template<TaskKind Kind, typename Outcome>
-bool same_outcome(const StateRepository<Kind>& repository, const Outcome& lhs, const Outcome& rhs)
-{
-    const auto& lhs_node = urd::built(lhs.node);
-    const auto& rhs_node = urd::built(rhs.node);
-    return lhs_node.metric == rhs_node.metric && lhs_node.total_cost == rhs_node.total_cost && lhs_node.total_time == rhs_node.total_time
-           && urd::equal_content(urd::resolve(urd::built(lhs_node.state), repository), urd::resolve(urd::built(rhs_node.state), repository));
-}
-
-/// Starts the successor labeled `label` in `out`, a builder of `repository`'s: its label built (a builder of the
-/// repository's pool where it holds none) and written in place, nothing for nature to pick from yet (the transition is
-/// not applicable unless something is added). What it held earlier goes back to its pool.
-template<NatureEnvironment E, TaskKind Kind>
-void start_successor(urd::builder<Successor<E, Kind>, StateRepository<Kind>>& out, const StateRepository<Kind>& repository, const urd::data<Transition>& label)
-{
-    auto& built_label = urd::builder_of(out.label, repository.builders());
-    urd::built_form<urd::data<Transition>, StateRepository<Kind>>::assign(label, built_label);
-    clear_outcomes(out);
-}
-
-/// Adds to `outcomes` (a successor's of environment E, or a distribution's) the outcome that `make(picks, outcome)`
-/// fills, which returns whether it is valid (false: it fails); where chance draws it, with `probability`. An outcome
-/// equal to an earlier one is merged into it (chance's probabilities add). Returns whether it is valid.
-template<NatureEnvironment E, TaskKind Kind, typename Outcomes, typename Picks, typename Make>
-bool add_outcome(const StateRepository<Kind>& repository, Outcomes& outcomes, ygg::float_t probability, Picks picks, Make& make)
-{
-    auto& outcome = urd::builder_of(outcomes.emplace_back(), repository.builders());
-    const auto valid = make(picks, outcome);
-    outcome.failed = !valid;
-    if constexpr (ChanceEnvironment<E>)
-        outcome.probability = probability;
-    const auto earlier = std::span(outcomes).first(outcomes.size() - 1);
-    const auto equal = std::ranges::find_if(earlier, [&](auto& existing) { return same_outcome(repository, urd::built(existing), outcome); });
-    if (equal != earlier.end())
-    {
-        if constexpr (ChanceEnvironment<E>)
-            urd::built(*equal).probability += probability;
-        outcomes.pop_back();
-    }
-    return valid;
-}
 
 /// Writes into `out` (of `repository`'s states) the successor in environment E labeled `label` of the set of distributions
 /// `set`: each joint outcome an outcome that `make(picks, outcome)` fills (its node: the transition applied with the
@@ -289,10 +245,10 @@ bool add_outcome(const StateRepository<Kind>& repository, Outcomes& outcomes, yg
 /// of the single distribution (no adversary picks there). Nothing to pick from if `fires(picks)` says the effects
 /// conflict in some joint outcome, or if every outcome fails (the transition is not applicable). A set that does not have
 /// the environment's shape is a task the environment does not fit (require): std::logic_error.
-template<NatureEnvironment E, TaskKind Kind, typename Pick, typename Fires, typename Make>
+template<NatureEnvironment E, TaskKind Kind, typename Label, typename Pick, typename Fires, typename Make>
 void write_successor(urd::builder<Successor<E, Kind>, StateRepository<Kind>>& out,
                      const StateRepository<Kind>& repository,
-                     const urd::data<Transition>& label,
+                     const Label& label,
                      const OutcomeDistributions<Pick>& distributions,
                      OutcomeRange set,
                      Fires fires,
@@ -356,18 +312,18 @@ struct DeterministicOutcome
 
 /// Starts the deterministic successor labeled `label`: nothing written yet (the transition does not happen unless its
 /// outcome is).
-template<TaskKind Kind>
-void start_successor(DeterministicOutcome<Kind>& out, const StateRepository<Kind>& /*repository*/, const urd::data<Transition>& /*label*/)
+template<TaskKind Kind, typename Label>
+void start_successor(DeterministicOutcome<Kind>& out, const StateRepository<Kind>& /*repository*/, const Label& /*label*/)
 { out.written = false; }
 
 /// Writes into `out` the single outcome of the set of distributions `set` (one distribution of one joint outcome: a
 /// task the deterministic environment fits, require), filled by `make(picks, out)`, which returns whether it is valid.
 /// Nothing is written if `fires(picks)` says the effects conflict, or if the outcome fails. Another shape is a task the
 /// deterministic environment does not fit: std::logic_error.
-template<TaskKind Kind, typename Pick, typename Fires, typename Make>
+template<TaskKind Kind, typename Label, typename Pick, typename Fires, typename Make>
 void write_successor(DeterministicOutcome<Kind>& out,
                      const StateRepository<Kind>& repository,
-                     const urd::data<Transition>& label,
+                     const Label& label,
                      const OutcomeDistributions<Pick>& distributions,
                      OutcomeRange set,
                      Fires fires,
@@ -383,15 +339,16 @@ void write_successor(DeterministicOutcome<Kind>& out,
     out.written = make(distributions.picks(joint), out);
 }
 
-/// Fills a deterministic successor with `apply(builder) -> accumulators`, written into its state builder (not closed
-/// under the axioms), its changes to the parent those `delta` received (swapped in: the buffers circulate). Returns
-/// `scheduled()`: whether the happening fits the state's temporal network.
-template<TaskKind Kind, typename Apply, typename Scheduled>
-bool write_outcome(DeterministicOutcome<Kind>& out, StateDelta& delta, Apply apply, Scheduled scheduled)
+/// Fills a deterministic successor with `apply(builder) -> Applied`, written into its state builder (not closed under
+/// the axioms), its changes to the parent those `delta` received (swapped in: the buffers circulate). Returns whether the
+/// happening fits the state's temporal network.
+template<TaskKind Kind, typename Apply>
+bool write_outcome(DeterministicOutcome<Kind>& out, StateDelta& delta, Apply apply)
 {
-    out.successor->accumulators = apply(*out.successor->state);
+    const auto applied = apply(*out.successor->state);
+    out.successor->accumulators = applied.accumulators;
     std::swap(out.successor->delta, delta);
-    return scheduled();
+    return applied.scheduled;
 }
 
 /// Calls `f(durative_action)` with the durative action an open action's binding names (its ActionVariant `action`):
@@ -410,31 +367,6 @@ auto with_running_durative_action(formalism::ActionVariantView<Kind> action, F&&
                 throw std::logic_error("An open action whose binding names no durative action.");
         },
         action.variant());
-}
-
-/// Fills `outcome` (an outcome's builder, of any environment) with the node of `apply(builder) -> accumulators`, written
-/// into a state builder of `node`'s repository: its node a builder of the repository's pool (a built child), its state
-/// that state builder (a built child), neither closed under the axioms nor registered (extend, applicable, insert; its
-/// metric extend's, which reads the state closed), and its reward: the change of the task's (reward) to `node`'s state.
-/// Returns `scheduled()`: whether the happening fits the state's temporal network (true where the task is not temporal).
-template<TaskKind Kind, typename Outcome, typename Apply, typename Scheduled>
-bool build_outcome(const NodeBuilderView<Kind>& node, Outcome& outcome, Apply apply, Scheduled scheduled)
-{
-    const auto& repository = node.context();
-    auto state = repository.state_builder();
-    const auto accumulators = apply(*state);
-    auto& built_node = urd::builder_of(outcome.node, repository.builders());
-    outcome.reward = 0;
-    if (const auto reward = repository.task()->reward(); reward.has_value())
-    {
-        const auto parent = node.state().unpack();
-        outcome.reward = StateBuilderView<Kind>(state.get(), &repository).numeric_storage().get(*reward) - parent.numeric_storage().get(*reward);
-    }
-    built_node.state = std::move(state);
-    built_node.metric = 0;
-    built_node.total_cost = accumulators.total_cost;
-    built_node.total_time = accumulators.total_time;
-    return scheduled();
 }
 
 }

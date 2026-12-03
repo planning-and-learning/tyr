@@ -8,7 +8,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 
 #include <cstddef>
 #include <memory>

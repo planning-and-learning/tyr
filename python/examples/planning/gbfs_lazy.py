@@ -188,7 +188,7 @@ def find_solution(task: Task, environment: Environment, heuristic: Heuristic) ->
 
             succ_search_node.parent = state_index
 
-            action = labeled_succ_node.label().binding()
+            action = labeled_succ_node.label().variant().binding()
             if relaxed_plan is not None and action in relaxed_plan:
                 pass  # the action is applicable and in the relaxed plan: a preferred successor
 

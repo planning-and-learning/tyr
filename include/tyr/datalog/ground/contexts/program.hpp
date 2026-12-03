@@ -90,6 +90,9 @@ struct ProgramExecutionContext<GroundTag, AP, TP, CP>
 
     explicit ProgramExecutionContext(ProgramWorkspace<GroundTag, AP, TP, CP>& ws) : m_in(*ws.const_workspace), m_out(ws) { clear(); }
 
+    /// The caller has reset the workspace and inserted this evaluation's input facts.
+    static ProgramExecutionContext from_reset_workspace(ProgramWorkspace<GroundTag, AP, TP, CP>& ws) { return ProgramExecutionContext(ws); }
+
     void clear() { reset_from_current_facts(); }
 
     void initialize() { reset_from_current_facts(); }

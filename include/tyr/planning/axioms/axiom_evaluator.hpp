@@ -47,19 +47,12 @@ public:
     [[nodiscard]] const TaskPtr<Kind>& task() const noexcept;
     [[nodiscard]] const ygg::ExecutionContextPtr& execution_context() const noexcept;
 
-    /// Lifted axioms are evaluated by a Datalog program, whose statistics this prints.
-    void print_summary(size_t verbosity) const
-        requires std::same_as<Kind, LiftedTag>;
+    /// The statistics of the Datalog program the axioms are evaluated by (a lifted one's; a ground one keeps none).
+    void print_summary(size_t verbosity) const;
 
 private:
     std::unique_ptr<Impl> m_impl;
 };
-
-// Each kind defines extend in its own source file (src/planning/{ground,lifted}/axiom_evaluator.cpp).
-template<>
-void AxiomEvaluator<GroundTag>::extend(urd::builder<State<GroundTag>, StateRepository<GroundTag>>& state_builder, const StateRepository<GroundTag>& repository);
-template<>
-void AxiomEvaluator<LiftedTag>::extend(urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>& state_builder, const StateRepository<LiftedTag>& repository);
 
 extern template class AxiomEvaluator<GroundTag>;
 extern template class AxiomEvaluator<LiftedTag>;

@@ -14,7 +14,8 @@
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_data.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 
 #include <concepts>
 #include <stdexcept>
@@ -22,6 +23,7 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
+#include <variant>
 
 // The successors the benchmarks time, composed from a generator and
 // tyr/planning/environments/successors/successors.hpp as a caller does.
@@ -46,40 +48,43 @@ formalism::ActionRowView interned_binding(planning::SuccessorGenerator<Kind>& ge
 
 /// The transition applying the interned `binding`, stored in `repository`: a labeled node's label.
 template<TaskKind Kind>
-urd::index<planning::Transition> transition_of(planning::StateRepository<Kind>& repository, formalism::ActionRowView binding)
+urd::index<planning::TransitionVariant> transition_of(planning::StateRepository<Kind>& repository, formalism::ActionRowView binding)
 {
-    auto transition = urd::data<planning::Transition> {};
-    transition.kind = planning::TransitionKind::APPLY;
-    transition.binding = binding.index();
+    auto action = urd::data<planning::ActionTransition>(binding.index());
+    auto transition = urd::data<planning::TransitionVariant>(planning::TransitionIndexVariant(repository.insert(action).first.index()));
     return repository.insert(transition).first.index();
 }
 
-/// The action binding a stored labeled node's label applies.
+/// The action binding a stored labeled node's label applies, through its task's repository.
 template<typename Label>
-auto label_binding(const Label& label)
+formalism::ActionRowView label_binding(const Label& label)
 {
-    const auto binding = urd::interned_view(label).binding();
-    if (!binding.has_value())
-        throw std::invalid_argument("label_binding: an end and timed initial literals have no action binding.");
-    return *binding;
+    const auto transition = urd::interned_view(label);
+    const auto variant = transition.variant();
+    const auto* action = std::get_if<0>(&variant);
+    if (action == nullptr)
+        throw std::invalid_argument("label_binding: only an action's transition has an action binding of its own.");
+    return urd::resolve(action->binding().index(), *transition.context().task()->repository());
 }
 
-/// The registered successor of `node` by `binding` (its state stored as its changes to the node's).
+/// The registered successor by `binding` of the node of `actions` (its applicable actions; its state stored as its
+/// changes to the node's).
 template<TaskKind Kind, typename Binding>
 planning::NodeBuilder<Kind> registered_successor(planning::SuccessorGenerator<Kind>& generator,
-                                                 const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
+                                                 const planning::ApplicableActions<Kind>& actions,
                                                  Binding binding,
                                                  planning::StateRepository<Kind>& repository,
                                                  planning::AxiomEvaluator<Kind>& axiom_evaluator,
                                                  planning::StateDelta& delta)
 {
+    const auto& node = actions.node();
     // The caller's delta lends its buffers to the successor for the steps.
     auto successor = planning::SuccessorBuilder<tyr::DeterministicTag, Kind> {};
     std::swap(successor.delta, delta);
     successor.state = repository.state_builder();
     successor.state_repository = &repository;
     successor.parent = node.state().unpack();
-    if (!generator.generate_successor(node, binding, successor))
+    if (!generator.generate_successor(actions, binding, successor))
         throw std::invalid_argument("successor: the transition cannot happen.");
     repository.find(successor);
     axiom_evaluator.extend(successor);
@@ -104,8 +109,11 @@ planning::NodeBuilder<Kind> registered_successor(planning::SuccessorGenerator<Ki
                                                  planning::StateRepository<Kind>& repository,
                                                  planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
+    // The applicable actions of `binding`'s schema, evaluated for it alone.
+    const auto actions =
+        generator.applicable_actions(node, planning::ActionBindingFilter<Kind> { .action = planning::action_of(binding), .accept = {}, .stop = {} });
     auto delta = planning::StateDelta {};
-    return registered_successor(generator, node, binding, repository, axiom_evaluator, delta);
+    return registered_successor(generator, actions, binding, repository, axiom_evaluator, delta);
 }
 
 /// The registered successors of the applicable bindings `filter` reports, each labeled by its transition, stored.
@@ -119,15 +127,15 @@ void labeled_successors(planning::SuccessorGenerator<Kind>& generator,
 {
     out_successors.clear();
     auto delta = planning::StateDelta {};
-    generator.for_each_applicable_action_binding(node,
-                                                 filter,
+    const auto actions = generator.applicable_actions(node, filter);
+    generator.for_each_applicable_action_binding(actions,
                                                  [&](planning::ActionBindingView<Kind> borrowed)
                                                  {
                                                      const auto binding = interned_binding<Kind>(generator, borrowed);
                                                      auto& labeled = out_successors.emplace_back();
                                                      labeled.label = transition_of(repository, binding);
                                                      urd::builder_of(labeled.node, repository.builders()) =
-                                                         registered_successor(generator, node, binding, repository, axiom_evaluator, delta);
+                                                         registered_successor(generator, actions, binding, repository, axiom_evaluator, delta);
                                                      return true;
                                                  });
 }
@@ -140,8 +148,8 @@ void interned_bindings(planning::SuccessorGenerator<Kind>& generator,
                        urd::Store<urd::sequence<formalism::ActionRowView>>& out_bindings)
 {
     out_bindings.clear();
-    generator.for_each_applicable_action_binding(node,
-                                                 filter,
+    const auto actions = generator.applicable_actions(node, filter);
+    generator.for_each_applicable_action_binding(actions,
                                                  [&](planning::ActionBindingView<Kind> binding)
                                                  {
                                                      out_bindings.push_back(interned_binding<Kind>(generator, binding));

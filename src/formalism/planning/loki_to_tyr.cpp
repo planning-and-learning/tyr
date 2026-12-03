@@ -69,6 +69,14 @@ namespace
 [[noreturn]] void unsupported_open_duration(std::string_view what)
 { throw std::invalid_argument(fmt::format("?duration {} is not supported by tyr: it is read only in effects of a durative action whose start fixes it by an equality.", what)); }
 
+/// Whether `expression` reads ?duration.
+bool reads_duration(FunctionExpressionView<LiftedTag> expression)
+{
+    auto reads = false;
+    for_each_leaf<LiftedTag>(expression, [&]<typename L>(const L& /*leaf*/) { reads = reads || std::same_as<L, Duration>; });
+    return reads;
+}
+
 /// A visitor made of one lambda per alternative.
 template<typename... Fs>
 struct Overloaded : Fs...
@@ -328,12 +336,7 @@ FunctionExpression<LiftedTag>
 LokiToTyrTranslator::translate_lifted(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::DurationTag>> /*element*/,
                                       Builder& /*builder*/,
                                       Repository& /*context*/)
-{
-    if (m_conditions > 0)
-        unsupported_open_duration("in a condition");
-    m_effect_reads_duration = true;
-    return FunctionExpression<LiftedTag>(Duration {});
-}
+{ return FunctionExpression<LiftedTag>(Duration {}); }
 
 FunctionExpression<GroundTag>
 LokiToTyrTranslator::translate_grounded(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::DurationTag>> /*element*/,
@@ -801,15 +804,9 @@ LokiToTyrTranslator::translate_lifted(loki::formalism::EntityView<loki::formalis
 urd::index<ConjunctiveCondition<LiftedTag>> LokiToTyrTranslator::translate_lifted(loki::formalism::ConditionView element,
                                                                                   const urd::flat_vector<urd::index<Variable>>& parameters,
                                                                                   Builder& builder,
-                                                                                  Repository& context)
+                                                                                  Repository& context,
+                                                                                  std::optional<loki::formalism::TimeSpecifier> time)
 {
-    // ?duration is read only in effects (unsupported_open_duration).
-    ++m_conditions;
-    struct Leave
-    {
-        std::size_t* depth;
-        ~Leave() { --*depth; }
-    } const leave { &m_conditions };
 
     auto conj_condition = checkout<ConjunctiveCondition<LiftedTag>>(builder);
 
@@ -841,13 +838,17 @@ urd::index<ConjunctiveCondition<LiftedTag>> LokiToTyrTranslator::translate_lifte
                 }
                 else if constexpr (std::is_same_v<ConditionT, loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::NumericConstraintTag>>>)
                 {
-                    conj_condition->numeric_constraints.emplace_back() = translate_lifted(part, builder, context);
+                    // ?duration is read only in effects (unsupported_open_duration).
+                    const auto constraint = urd::resolve(translate_lifted(part, builder, context), std::as_const(context));
+                    if (reads_duration(constraint.left_operand()) || reads_duration(constraint.right_operand()))
+                        unsupported_open_duration("in a condition");
+                    conj_condition->numeric_constraints.emplace_back() = constraint.index();
                 }
                 else if constexpr (std::is_same_v<ConditionT, loki::formalism::EntityView<loki::formalism::Condition<loki::formalism::TimedTag>>>)
                 {
-                    if (!m_time)
+                    if (!time)
                         throw std::invalid_argument("A timed condition outside a durative action.");
-                    if (part.time() == *m_time)
+                    if (part.time() == *time)
                         add(part.condition());
                 }
                 else
@@ -966,13 +967,17 @@ decltype(auto) with_environment_of(std::optional<loki::formalism::EffectView> ef
 }
 
 template<EnvironmentTag E>
-void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
+bool LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
                                            const urd::flat_vector<urd::index<Variable>>& parameters,
                                            Builder& builder,
                                            Repository& context,
                                            urd::flat_vector<urd::index<ConditionalEffect<LiftedTag>>>& output,
-                                           const ChoiceScope<E>& scope)
+                                           const ChoiceScope<E>& scope,
+                                           std::optional<loki::formalism::TimeSpecifier> time,
+                                           urd::flat_vector<urd::data<TimedEffect<LiftedTag>>>* timed_effects)
 {
+    // Whether an effect reads ?duration (its numeric effects', its outcomes' effects').
+    auto effect_reads_duration = false;
     using ConditionalEffectData = urd::Store<urd::map<urd::index<ConjunctiveCondition<LiftedTag>>,
                                                       std::tuple<urd::flat_vector<urd::index<Variable>>,
                                                                  urd::flat_vector<urd::index<Literal<LiftedTag, FluentTag>>>,
@@ -1025,7 +1030,9 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
         {
             auto effects = urd::flat_vector<urd::index<ConditionalEffect<LiftedTag>>>();
             auto nested_choices = typename choice_list_of<Env>::type();
-            translate_lifted(alternative, variables, builder, context, effects, ChoiceScope<Env> { scope.action_arity, conditions, &nested_choices });
+            effect_reads_duration =
+                translate_lifted(alternative, variables, builder, context, effects, ChoiceScope<Env> { scope.action_arity, conditions, &nested_choices }, time, timed_effects)
+                || effect_reads_duration;
 
             auto outcome = checkout<Outcome<LiftedTag, Env>>(builder);
             for (const auto effect_index : effects)
@@ -1107,15 +1114,15 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
 
         // Of a durative action, the part under a forall is timed itself, or a when whose effect is: only the parts at the
         // time point being translated. A when whose effect is at the end and whose condition is timed earlier too (at the
-        // start, over all) is a timed effect: its end part its condition, its earlier parts beside it (m_timed_effects).
+        // start, over all) is a timed effect: its end part its condition, its earlier parts beside it (timed_effects).
         using TimedEffect = loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::TimedTag>>;
         using WhenEffect = loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::WhenTag>>;
         auto timed_when = false;
         if (const auto* timed = std::get_if<TimedEffect>(&tmp_effect))
         {
-            if (!m_time)
+            if (!time)
                 throw std::invalid_argument("A timed effect outside a durative action.");
-            if (timed->time() != *m_time)
+            if (timed->time() != *time)
                 return;
             tmp_effect = timed->effect();
         }
@@ -1125,14 +1132,14 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
             const auto when_effect = when->effect();
             if (const auto* timed = std::get_if<TimedEffect>(&when_effect))
             {
-                if (!m_time)
+                if (!time)
                     throw std::invalid_argument("A timed effect outside a durative action.");
-                if (timed->time() != *m_time)
+                if (timed->time() != *time)
                     return;
             }
-            if (m_time && !timed_only_at(when->condition(), *m_time))
+            if (time && !timed_only_at(when->condition(), *time))
             {
-                if (*m_time != loki::formalism::TimeSpecifier::End || m_timed_effects == nullptr)
+                if (*time != loki::formalism::TimeSpecifier::End || timed_effects == nullptr)
                     throw std::invalid_argument("A conditional effect whose condition is timed after its effect (an effect at the start, a condition "
                                                 "over all or at the end).");
                 timed_when = true;
@@ -1153,16 +1160,13 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
 
                     if constexpr (std::is_same_v<SubEffectT, loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::WhenTag>>>)
                     {
-                        auto when_condition = translate_lifted(subeffect.condition(), all_parameters, builder, context);
+                        auto when_condition = translate_lifted(subeffect.condition(), all_parameters, builder, context, time);
                         if (timed_when)
                         {
                             // Its parts at the start and over all, translated at those time points.
-                            const auto effect_time = *m_time;
-                            m_time = loki::formalism::TimeSpecifier::Start;
-                            timed_start_condition = translate_lifted(subeffect.condition(), all_parameters, builder, context);
-                            m_time = loki::formalism::TimeSpecifier::OverAll;
-                            timed_over_all_condition = translate_lifted(subeffect.condition(), all_parameters, builder, context);
-                            m_time = effect_time;
+                            timed_start_condition = translate_lifted(subeffect.condition(), all_parameters, builder, context, loki::formalism::TimeSpecifier::Start);
+                            timed_over_all_condition =
+                                translate_lifted(subeffect.condition(), all_parameters, builder, context, loki::formalism::TimeSpecifier::OverAll);
                         }
 
                         tmp_effect = subeffect.effect();
@@ -1248,6 +1252,8 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
                         auto& data_fluent_numeric_effects = std::get<2>(effect_data());
                         auto& data_total_cost_effect = std::get<3>(effect_data());
                         const auto numeric_effect_view_variant = translate_lifted(subeffect, builder, context);
+                        effect_reads_duration =
+                            std::visit([](auto numeric_effect) { return reads_duration(numeric_effect.fexpr()); }, numeric_effect_view_variant) || effect_reads_duration;
 
                         std::visit(Overloaded { [&](NumericEffectView<LiftedTag, FluentTag> numeric_effect)
                                                 { data_fluent_numeric_effects.push_back(numeric_effect.index()); },
@@ -1281,9 +1287,9 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
         }
         else if (const auto* timed = std::get_if<loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::TimedTag>>>(&effect))
         {
-            if (!m_time)
+            if (!time)
                 throw std::invalid_argument("A timed effect outside a durative action.");
-            if (timed->time() == *m_time)
+            if (timed->time() == *time)
                 translate_part(timed->effect());
         }
         else
@@ -1293,7 +1299,7 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
     };
     translate_part(element);
 
-    /* Instantiate conditional effects (a timed one's into m_timed_effects, with its earlier parts). */
+    /* Instantiate conditional effects (a timed one's into timed_effects, with its earlier parts). */
     const auto instantiate = [&](urd::index<ConjunctiveCondition<LiftedTag>> cond_conjunctive_condition, const EffectParts& value)
     {
         const auto& [cond_effect_universal_parameters, cond_effect_fluent_literals, cond_effect_fluent_numeric_effects, cond_effect_total_cost_effects] =
@@ -1317,7 +1323,8 @@ void LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
     for (const auto& [cond_conjunctive_condition, value] : conditional_effect_data)
         output.emplace_back() = instantiate(cond_conjunctive_condition, value);
     for (const auto& data : timed_effects_data)
-        m_timed_effects->push_back(urd::data<TimedEffect<LiftedTag>>(data.start, data.over_all, instantiate(data.end, data.parts)));
+        timed_effects->push_back(urd::data<TimedEffect<LiftedTag>>(data.start, data.over_all, instantiate(data.end, data.parts)));
+    return effect_reads_duration;
 }
 
 urd::index<ActionVariant<LiftedTag>> LokiToTyrTranslator::translate_lifted(loki::formalism::ActionView element, Builder& builder, Repository& context)
@@ -1351,7 +1358,7 @@ urd::index<Action<LiftedTag, E>> LokiToTyrTranslator::translate_action(loki::for
         auto conjunctive_condition = urd::index<ConjunctiveCondition<LiftedTag>>();
         if (element.precondition().has_value())
         {
-            conjunctive_condition = translate_lifted(element.precondition().value(), variables, builder, context);
+            conjunctive_condition = translate_lifted(element.precondition().value(), variables, builder, context, std::nullopt);
         }
         else
         {
@@ -1366,7 +1373,8 @@ urd::index<Action<LiftedTag, E>> LokiToTyrTranslator::translate_action(loki::for
         {
             auto effects = urd::flat_vector<urd::index<ConditionalEffect<LiftedTag>>>();
             auto choices = typename choice_list_of<E>::type();
-            translate_lifted(element.effect().value(), variables, builder, context, effects, ChoiceScope<E> { variables.size(), {}, &choices });
+            static_cast<void>(
+                translate_lifted(element.effect().value(), variables, builder, context, effects, ChoiceScope<E> { variables.size(), {}, &choices }, std::nullopt, nullptr));
             action->effects = effects;
             if constexpr (NatureEnvironment<E>)
                 action->choices = choices;
@@ -1406,19 +1414,15 @@ LokiToTyrTranslator::translate_durative_action(loki::formalism::DurativeActionVi
         [&](bool at_end, ComparatorBounds bounds, loki::formalism::FunctionExpressionView /*bound*/)
         { fixed_at_start = fixed_at_start || (!at_end && bounds.lower && bounds.upper && !bounds.strict); },
         [](bool, NumericConstraint) { unsupported_open_duration("in a duration constraint that is no bound of it"); });
-    m_effect_reads_duration = false;
+    // Whether an effect of it reads ?duration (then its start must fix it).
+    auto effect_reads_duration = false;
 
     // The condition at `time` (empty without one).
     const auto condition_at = [&](loki::formalism::TimeSpecifier time)
     {
-        m_time = time;
-        auto result = urd::index<ConjunctiveCondition<LiftedTag>>();
         if (element.condition().has_value())
-            result = translate_lifted(element.condition().value(), variables, builder, context);
-        else
-            result = context.insert(*checkout<ConjunctiveCondition<LiftedTag>>(builder), builder).first.index();
-        m_time.reset();
-        return result;
+            return translate_lifted(element.condition().value(), variables, builder, context, time);
+        return context.insert(*checkout<ConjunctiveCondition<LiftedTag>>(builder), builder).first.index();
     };
     // The instantaneous action at `time`: the action's name and variables, its condition, effects and choices then (at the
     // end, the timed effects go into `timed_effects`).
@@ -1433,12 +1437,16 @@ LokiToTyrTranslator::translate_durative_action(loki::formalism::DurativeActionVi
         action->condition = condition_at(time);
         auto effects = urd::flat_vector<urd::index<ConditionalEffect<LiftedTag>>>();
         auto choices = typename choice_list_of<E>::type();
-        m_time = time;
-        m_timed_effects = time == loki::formalism::TimeSpecifier::End ? &timed_effects : nullptr;
         if (element.effect().has_value())
-            translate_lifted(element.effect().value(), variables, builder, context, effects, ChoiceScope<E> { variables.size(), {}, &choices });
-        m_timed_effects = nullptr;
-        m_time.reset();
+            effect_reads_duration = translate_lifted(element.effect().value(),
+                                                     variables,
+                                                     builder,
+                                                     context,
+                                                     effects,
+                                                     ChoiceScope<E> { variables.size(), {}, &choices },
+                                                     time,
+                                                     time == loki::formalism::TimeSpecifier::End ? &timed_effects : nullptr)
+                                    || effect_reads_duration;
         action->effects = effects;
         if constexpr (NatureEnvironment<E>)
             action->choices = choices;
@@ -1467,7 +1475,7 @@ LokiToTyrTranslator::translate_durative_action(loki::formalism::DurativeActionVi
         temporal_part->over_all = condition_at(loki::formalism::TimeSpecifier::OverAll);
         for (const auto& timed : timed_effects)
             temporal_part->timed_effects.push_back(timed);
-        if (m_effect_reads_duration && !fixed_at_start)
+        if (effect_reads_duration && !fixed_at_start)
             unsupported_open_duration("in an effect of a durative action whose start does not fix its duration");
         ///---------- Pop parameters -------------
         m_param_map.pop_parameters(variables);
@@ -1486,7 +1494,7 @@ urd::index<Axiom<LiftedTag>> LokiToTyrTranslator::translate_lifted(loki::formali
     ///---------- Push parameters and parse scope -------------
     m_param_map.push_parameters(variables);
     {
-        axiom->body = translate_lifted(element.condition(), variables, builder, context);
+        axiom->body = translate_lifted(element.condition(), variables, builder, context, std::nullopt);
         const auto literal_view_variant = translate_lifted(element.head(), builder, context);
 
         std::visit(Overloaded { [&](LiteralView<LiftedTag, DerivedTag> literal) { axiom->head = literal.atom(); },

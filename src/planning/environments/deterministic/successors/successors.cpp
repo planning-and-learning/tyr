@@ -3,7 +3,7 @@
 
 #include "tyr/planning/environments/successors/successors.hpp"
 
-#include "../../../nodes/metric.hpp"
+#include "tyr/planning/nodes/metric.hpp"
 #include "../../successors/check_repository.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
@@ -17,7 +17,7 @@
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 #include "tyr/planning/tasks/task.hpp"
 
 #include <concepts>
@@ -88,10 +88,10 @@ LabeledNodeBuilder<Kind> StateRepository<Kind>::insert(SuccessorBuilder<Determin
             this->insert(state, builders());
     }
     auto labeled = LabeledNodeBuilder<Kind> {};
-    if (std::holds_alternative<urd::index<Transition>>(written.label))
-        labeled.label = std::get<urd::index<Transition>>(written.label);
+    if (std::holds_alternative<urd::index<TransitionVariant>>(written.label))
+        labeled.label = std::get<urd::index<TransitionVariant>>(written.label);
     else
-        labeled.label = insert(std::get<TransitionLabel<Kind>>(written.label));
+        labeled.label = this->insert(urd::record(std::get<TransitionLabel<Kind>>(written.label)), builders()).first.index();
     urd::builder_of(labeled.node, builders()) = NodeBuilder<Kind> { .index = {},
                                                                     .state = std::move(written.state),
                                                                     .metric = metric,
@@ -107,31 +107,12 @@ namespace
 template<TaskKind Kind>
 void keep_label(const SuccessorBuilder<DeterministicTag, Kind>& successor, LabeledNodeBuilder<Kind>& labeled, const StateRepository<Kind>& repository)
 {
-    if (std::holds_alternative<urd::index<Transition>>(successor.label))
+    if (std::holds_alternative<urd::index<TransitionVariant>>(successor.label))
     {
-        labeled.label = std::get<urd::index<Transition>>(successor.label);
+        labeled.label = std::get<urd::index<TransitionVariant>>(successor.label);
         return;
     }
-    const auto& transition = std::get<TransitionLabel<Kind>>(successor.label);
-    auto& label = urd::builder_of(labeled.label, repository.builders());
-    label.kind = transition.kind;
-    label.open = transition.open;
-    label.binding.reset();
-    if (!transition.binding.has_value())
-        return;
-    const auto& binding = *transition.binding;
-    if constexpr (std::same_as<Kind, GroundTag>)
-    {
-        label.binding.emplace() = binding.index();
-    }
-    else
-    {
-        auto& row = urd::builder_of(label.binding.emplace(), repository.builders());
-        row.relation = action_of(binding);
-        row.values.clear();
-        for (const auto value : binding.values())
-            row.values.push_back(value);
-    }
+    urd::builder_of(labeled.label, repository.builders()) = urd::record(std::get<TransitionLabel<Kind>>(successor.label));
 }
 }
 

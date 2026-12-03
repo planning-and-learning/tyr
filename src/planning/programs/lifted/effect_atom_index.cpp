@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include "effect_atom_index.hpp"
+#include "tyr/planning/programs/lifted/effect_atom_index.hpp"
 
 #include "tyr/datalog/fact_sets.hpp"
 #include "tyr/declarations.hpp"

@@ -25,12 +25,12 @@ template<::tyr::planning::OutcomeEnvironment E, ::tyr::TaskKind Kind>
 struct data<::tyr::planning::Successor<E, Kind>>
 {
     urd::key<::tyr::planning::Successor<E, Kind>> index;
-    urd::index<::tyr::planning::Transition> label;
+    urd::index<::tyr::planning::TransitionVariant> label;
     urd::flat_vector<urd::index<::tyr::planning::OutcomeNode<E, Kind>>> outcomes;
 
     data() = default;
 
-    data(urd::index<::tyr::planning::Transition> label_, urd::flat_vector<urd::index<::tyr::planning::OutcomeNode<E, Kind>>> outcomes_) :
+    data(urd::index<::tyr::planning::TransitionVariant> label_, urd::flat_vector<urd::index<::tyr::planning::OutcomeNode<E, Kind>>> outcomes_) :
         index(),
         label(label_),
         outcomes(std::move(outcomes_))

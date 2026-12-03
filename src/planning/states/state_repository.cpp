@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/planning/states/state_repository.hpp"
+#include "tyr/planning/successors/transition_builder.hpp"
 
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
@@ -141,8 +142,7 @@ struct StateRepository<Kind>::Impl
             atom_repository(storage->context),
             numeric_repository(storage->context),
             builders(),
-            buffers(),
-            formalism_builder()
+            buffers()
         {
         }
 
@@ -153,11 +153,8 @@ struct StateRepository<Kind>::Impl
         /// The builders of states, successors, plans and their parts (StateRepositoryBuilderTypes), and the scratch records
         /// they are interned through.
         StateRepositoryBuilderStorage<Kind> builders;
-        /// Its expression pools, timeline deltas and schedule recorders outside a successor generator.
-        StateRepositoryBuffers buffers;
-        /// The scratch through which a borrowed action binding is interned into the task's repository (insert of a
-        /// transition).
-        formalism::Builder formalism_builder;
+        /// Its scratch outside a successor generator (StateRepositoryBuffers).
+        StateRepositoryBuffers<Kind> buffers;
         /// The slots of its shared states' handles (urd::share), their control blocks pooled with them. After
         /// `builders`: a slot's state is a builder of theirs.
         urd::Store<urd::slots<StateBuilderHandle<Kind>>> shared_states;
@@ -235,12 +232,9 @@ StateRepositoryBuilderStorage<Kind>& StateRepository<Kind>::builders() const
 { return m_impl->evaluator.builders; }
 
 template<TaskKind Kind>
-StateRepositoryBuffers& StateRepository<Kind>::buffers() const
+StateRepositoryBuffers<Kind>& StateRepository<Kind>::buffers() const
 { return m_impl->evaluator.buffers; }
 
-template<TaskKind Kind>
-formalism::Builder& StateRepository<Kind>::formalism_builder()
-{ return m_impl->evaluator.formalism_builder; }
 
 template<TaskKind Kind>
 size_t StateRepository<Kind>::memory_usage() const noexcept
@@ -457,13 +451,13 @@ using LiftedStateRepository = StateRepository<LiftedTag>;
 
 }
 
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 14)
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 14)
-YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 0, 12)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 18)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 18)
+YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 0, 16)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 2, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 3, 1)
-YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 0, 12)
+YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 0, 16)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 2, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 3, 1)

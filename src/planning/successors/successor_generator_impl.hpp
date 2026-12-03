@@ -21,11 +21,11 @@ namespace tyr::planning
 ///
 ///   Impl(task, execution context), Impl(definition, execution context)
 ///   evaluate(node, filter)                    what applicable_actions evaluates (lifted: the program's facts)
-///   check_action_binding(node, binding), validate_action_binding(binding)
 ///   for_each_applicable_action_binding(node, filter, callback)   over the evaluated actions
-///   ground_action(row), generate(node, binding, state, delta), transition_binding(binding)
+///   transition_binding(binding)
 ///   print_summary(verbosity)
-/// and the members definition (task, temporal) and evaluator (transitions, axioms).
+/// and the members definition (task, temporal) and evaluator (transitions, axioms); its TransitionPolicy's admit(impl,
+/// binding) says whether check_action_binding goes on to the condition and the effects (none), or what it returns.
 
 template<TaskKind Kind>
 ApplicableActions<Kind>::ApplicableActions(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node, ActionBindingFilter<Kind> filter) noexcept :
@@ -96,15 +96,14 @@ const typename SuccessorGenerator<Kind>::Source& SuccessorGenerator<Kind>::node_
 template<TaskKind Kind>
 template<formalism::ActionRowViewConcept Binding>
 ActionBindingStatus SuccessorGenerator<Kind>::check_action_binding(const ApplicableActions<Kind>& actions, Binding binding)
-{ return m_impl->check_action_binding(node_of(actions, binding), binding); }
-
-template<TaskKind Kind>
-void SuccessorGenerator<Kind>::validate_action_binding(ActionBindingView<Kind> binding)
-{ m_impl->validate_action_binding(binding); }
-
-template<TaskKind Kind>
-formalism::ActionVariantView<GroundTag> SuccessorGenerator<Kind>::ground_action(formalism::ActionRowView binding)
-{ return m_impl->ground_action(binding); }
+{
+    const auto& node = node_of(actions, binding);
+    using Policy = TransitionPolicy<Kind, Impl>;
+    // The kind's admission first (its objects, and what it binds), then the condition and the effects that fire.
+    if (const auto rejected = Policy::admit(*m_impl, binding); rejected.has_value())
+        return *rejected;
+    return binding_applies<Policy>(*m_impl, m_impl->evaluator.transitions, node, m_impl->transition_binding(binding)) ? ActionBindingStatus::APPLICABLE : ActionBindingStatus::INAPPLICABLE;
+}
 
 template<TaskKind Kind>
 bool SuccessorGenerator<Kind>::for_each_applicable_action_binding(const ApplicableActions<Kind>& actions,
@@ -118,11 +117,6 @@ bool SuccessorGenerator<Kind>::for_each_applicable_action_binding(const Applicab
 template<TaskKind Kind>
 void SuccessorGenerator<Kind>::print_summary(size_t verbosity) const
 { m_impl->print_summary(verbosity); }
-
-template<TaskKind Kind>
-const ApplicableActionProgram& SuccessorGenerator<Kind>::action_program() const noexcept
-    requires std::same_as<Kind, LiftedTag>
-{ return m_impl->definition->action_program; }
 
 template<TaskKind Kind>
 const TaskPtr<Kind>& SuccessorGenerator<Kind>::task() const noexcept
@@ -139,22 +133,15 @@ bool SuccessorGenerator<Kind>::applicable(const StateBuilderView<Kind>& state)
 }
 
 template<TaskKind Kind>
-SuccessorBuffers& SuccessorGenerator<Kind>::buffers() noexcept
-{ return m_impl->evaluator.transitions.buffers; }
-
-template<TaskKind Kind>
 template<typename Recording, formalism::ActionRowViewConcept Binding>
 bool SuccessorGenerator<Kind>::write_successor(const ApplicableActions<Kind>& actions, Binding binding, SuccessorBuilder<DeterministicTag, Kind>& out, Recording& recording)
 {
     const auto& node = node_of(actions, binding);
-    if (!m_impl->definition->temporal)
-    {
-        out.accumulators = m_impl->generate(node, binding, *out.state, out.delta);
-        return m_impl->evaluator.transitions.scheduled;
-    }
     using Policy = TransitionPolicy<Kind, Impl>;
     auto written = DeterministicOutcome<Kind> { &out, false };
     action_transition<Policy>(*m_impl,
+                              m_impl->evaluator.transitions,
+                              m_impl->definition->temporal,
                               Policy::binder(*m_impl),
                               node,
                               m_impl->transition_binding(binding),
@@ -171,7 +158,7 @@ bool SuccessorGenerator<Kind>::write_end_successor(const Source& node, std::uint
     validate_task(m_impl->definition->task, node);
     using Policy = TransitionPolicy<Kind, Impl>;
     auto written = DeterministicOutcome<Kind> { &out, false };
-    end_transition<Policy>(*m_impl, Policy::binder(*m_impl), node, open, recording, writing(m_impl->evaluator.transitions.successor_delta), written);
+    end_transition<Policy>(*m_impl, m_impl->evaluator.transitions, Policy::binder(*m_impl), node, open, recording, writing(m_impl->evaluator.transitions.successor_delta), written);
     return written.written;
 }
 
@@ -241,7 +228,7 @@ void SuccessorGenerator<Kind>::generate_successor(const ApplicableActions<Kind>&
     const auto& node = node_of(actions, binding);
     using Policy = TransitionPolicy<Kind, Impl>;
     auto nothing = NoRecording {};
-    action_transition<Policy>(*m_impl, Policy::binder(*m_impl), node, m_impl->transition_binding(binding), nothing, building(node), out);
+    action_transition<Policy>(*m_impl, m_impl->evaluator.transitions, m_impl->definition->temporal, Policy::binder(*m_impl), node, m_impl->transition_binding(binding), nothing, building(node), out);
 }
 
 template<TaskKind Kind>
@@ -251,7 +238,7 @@ void SuccessorGenerator<Kind>::generate_end_successor(const Source& node, std::u
     validate_task(m_impl->definition->task, node);
     using Policy = TransitionPolicy<Kind, Impl>;
     auto nothing = NoRecording {};
-    end_transition<Policy>(*m_impl, Policy::binder(*m_impl), node, open, nothing, building(node), out);
+    end_transition<Policy>(*m_impl, m_impl->evaluator.transitions, Policy::binder(*m_impl), node, open, nothing, building(node), out);
 }
 
 template<TaskKind Kind>

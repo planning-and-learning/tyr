@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include "metric.hpp"
+#include "tyr/planning/nodes/metric.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"

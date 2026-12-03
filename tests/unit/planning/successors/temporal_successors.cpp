@@ -15,7 +15,7 @@
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -45,45 +45,58 @@ constexpr const char* work_domain = "work/domain.pddl";  // under task_fixture
 
 constexpr const char* work_problem = "work/work-1.pddl";  // under task_fixture
 
-/// A transition in a form to compare ground and lifted ones by: its kind, action (name and objects), and the position of
-/// the open action an end ends.
-using Label = std::tuple<planning::TransitionKind, std::string, std::uint32_t>;
-
-template<typename Successor>
-Label label_of(const Successor& successor)
+/// What a transition does, to compare transitions by: apply an instantaneous action, start a durative one, end an open
+/// one, or apply the next timed initial literals.
+enum class Step : std::uint8_t
 {
-    const auto label = successor.label();
-    auto name = std::string();
-    if (const auto binding = label.binding())
-        urd::visit_view(*binding,
-                        [&](const auto& row)
-                        {
-                            // Its relation in whichever form the row holds it; its objects through the row's repository.
-                            urd::visit_view(row.relation(),
-                                            [&](const auto& relation)
-                                            {
-                                                name = relation.name().str();
-                                                for (std::size_t column = 0; column < relation.arity(); ++column)
-                                                    name +=
-                                                        " " + urd::resolve(row.template get<urd::index<formalism::Object>>(column), row.context()).name().str();
-                                            });
-                        });
-    return { label.kind(), name, label.open() };
-}
+    APPLY,
+    START,
+    END,
+    TIMED_LITERAL,
+};
 
-/// A binding's action and objects, in the form label_of names them.
-template<typename Binding>
-std::string label_of_binding(const Binding& binding)
+/// A transition in a form to compare ground and lifted ones by: what it does, its action (name and objects), and the
+/// position of the open action an end ends.
+using Label = std::tuple<Step, std::string, std::uint32_t>;
+
+/// A binding's action and objects (a row in any form: its relation in whichever form the row holds it, its objects
+/// through the row's repository), and whether its action is durative.
+template<typename Row>
+std::pair<std::string, bool> name_of(const Row& row)
 {
     auto name = std::string();
-    urd::visit_view(binding.relation(),
+    const auto durative = formalism::is_durative(planning::action_of(row));
+    urd::visit_view(row.relation(),
                     [&](const auto& relation)
                     {
                         name = relation.name().str();
                         for (std::size_t column = 0; column < relation.arity(); ++column)
-                            name += " " + urd::resolve(binding.template get<urd::index<formalism::Object>>(column), binding.context()).name().str();
+                            name += " " + urd::resolve(row.template get<urd::index<formalism::Object>>(column), row.context()).name().str();
                     });
-    return name;
+    return { name, durative };
+}
+
+/// A transition (any reading: stored, built, or a label) in that form.
+template<typename Reading>
+Label label_of(const Reading& transition)
+{
+    return planning::visit_transition(transition,
+                                      [&]<typename V>(const V& view) -> Label
+                                      {
+                                          using T = typename urd::view_kind<V>::type;
+                                          if constexpr (std::same_as<T, planning::ActionTransition>)
+                                              return urd::visit_view(view.binding(),
+                                                                     [](const auto& row) -> Label
+                                                                     {
+                                                                         const auto [name, durative] = name_of(row);
+                                                                         return { durative ? Step::START : Step::APPLY, name, 0 };
+                                                                     });
+                                          else if constexpr (std::same_as<T, planning::EndTransition>)
+                                              return urd::visit_view(view.binding(),
+                                                                     [&](const auto& row) -> Label { return { Step::END, name_of(row).first, view.open() }; });
+                                          else
+                                              return { Step::TIMED_LITERAL, "", 0 };
+                                      });
 }
 
 /// A node read through its repository.
@@ -159,7 +172,7 @@ std::pair<std::vector<std::vector<Label>>, std::optional<std::size_t>> explore(c
                                           node,
                                           [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
                                           {
-                                              labels.push_back(label_of(urd::resolve(std::as_const(successor.builder), std::as_const(*state_repository))));
+                                              labels.push_back(label_of(urd::resolve(std::as_const(successor.builder), std::as_const(*state_repository)).label()));
                                               for (auto& distribution : successor.builder.distributions)
                                                   for (auto& child : urd::built(distribution).outcomes)
                                                   {
@@ -199,7 +212,7 @@ std::pair<std::vector<std::vector<Label>>, std::optional<std::size_t>> explore_b
     return result;
 }
 
-using enum planning::TransitionKind;
+using enum Step;
 
 /// Snap transitions with over-all conditions: from the initial state each action can start; while work runs, block may not
 /// start (it would falsify work's over-all condition); an open action can end; both works started and ended reach the
@@ -238,7 +251,7 @@ std::optional<planning::NodeBuilder<Kind>> step(Services<Kind>& services, const 
                                   node,
                                   [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
                                   {
-                                      if (matches(label_of(urd::resolve(std::as_const(successor.builder), std::as_const(*services.repository)))))
+                                      if (matches(label_of(urd::resolve(std::as_const(successor.builder), std::as_const(*services.repository)).label())))
                                           result =
                                               urd::clone(urd::built(urd::built(urd::built(successor.builder.distributions.front()).outcomes.front()).node));
                                       return !result;
@@ -291,7 +304,7 @@ TEST(TyrTests, TemporalTransitionsMeasureTheMakespan)
 /// Applies the transitions `labels` accepts in turn, each its first outcome; the metrics of the nodes reached (fewer where
 /// one fails).
 template<TaskKind Kind>
-std::vector<double> run(const planning::TaskPtr<Kind>& task, const std::vector<std::pair<planning::TransitionKind, std::string>>& labels)
+std::vector<double> run(const planning::TaskPtr<Kind>& task, const std::vector<std::pair<Step, std::string>>& labels)
 {
     auto services = Services<Kind>(task);
     auto nodes = std::vector<planning::NodeBuilder<Kind>>();
@@ -311,7 +324,7 @@ std::vector<double> run(const planning::TaskPtr<Kind>& task, const std::vector<s
 
 /// The metrics of the nodes `run` reaches, ground and lifted (which must agree).
 std::vector<double>
-run_both(const std::filesystem::path& domain, const std::filesystem::path& problem, const std::vector<std::pair<planning::TransitionKind, std::string>>& labels)
+run_both(const std::filesystem::path& domain, const std::filesystem::path& problem, const std::vector<std::pair<Step, std::string>>& labels)
 {
     auto parser = formalism::Parser(domain);
     const auto lifted = planning::Task<LiftedTag>::create(parser.parse_task(problem));
@@ -401,9 +414,9 @@ TEST(TyrTests, TemporalTransitionsAllowRequiredConcurrencyAndSelfOverlap)
 }
 
 /// A transition and the node it reaches, to compare the deterministic environment's successors with the general one's
-/// single outcomes by: its kind, its action (name and objects; an end's none), the open action it ends, and the reached
-/// state's index and metric.
-using Reached = std::tuple<planning::TransitionKind, std::string, std::uint32_t, std::uint32_t, ygg::float_t>;
+/// single outcomes by: what it does, its action (name and objects), the open action it ends, and the reached state's index
+/// and metric.
+using Reached = std::tuple<Step, std::string, std::uint32_t, std::uint32_t, ygg::float_t>;
 
 /// The deterministic successors of `node` that can happen (the four steps: find, extend, applicable, insert), and the
 /// labels of those that cannot (an open over-all condition fails).
@@ -416,11 +429,7 @@ std::pair<std::vector<Reached>, std::vector<Label>> deterministic_successors(Ser
         view_of(node, *services.repository),
         [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
         {
-            const auto transition = std::get<planning::TransitionLabel<Kind>>(successor.label);
-            auto name = std::string();
-            if (transition.binding.has_value())
-                name = label_of_binding(*transition.binding);
-            const auto label = Label { transition.kind, name, transition.open };
+            const auto label = label_of(std::get<planning::TransitionLabel<Kind>>(successor.label));
             services.repository->find(successor);
             services.axiom_evaluator->extend(successor);
             if (!services.generator->applicable(successor))
@@ -430,7 +439,8 @@ std::pair<std::vector<Reached>, std::vector<Label>> deterministic_successors(Ser
             }
             const auto labeled = services.repository->insert(successor);
             const auto& reached_node = urd::built(labeled.node);
-            reached.emplace_back(transition.kind, name, transition.open, urd::built(reached_node.state).index.value, reached_node.metric);
+            const auto& [kind, name, open] = label;
+            reached.emplace_back(kind, name, open, urd::built(reached_node.state).index.value, reached_node.metric);
         });
     std::ranges::sort(reached);
     std::ranges::sort(failed);
@@ -447,9 +457,7 @@ std::vector<Reached> general_successors(Services<Kind>& services, const planning
                                   node,
                                   [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
                                   {
-                                      auto [kind, name, open] = label_of(urd::resolve(std::as_const(successor.builder), std::as_const(*services.repository)));
-                                      if (kind == planning::TransitionKind::END)
-                                          name.clear();
+                                      const auto [kind, name, open] = label_of(urd::resolve(std::as_const(successor.builder), std::as_const(*services.repository)).label());
                                       EXPECT_EQ(successor.builder.distributions.size(), 1);
                                       const auto& outcomes = urd::built(successor.builder.distributions.front()).outcomes;
                                       EXPECT_EQ(outcomes.size(), 1);

@@ -55,11 +55,17 @@ struct ScheduleRecorder
         urd::Store<urd::sequence<ygg::float_t>> durations;
     };
 
-    [[nodiscard]] Schedule solve() const;
+    [[nodiscard]] Schedule solve();
 
 private:
     /// What a network requires, its timepoints mapped to the recording's (added where they are new).
     void include(const TemporalNetworkBuilder& network);
+
+    /// Scratch, kept with the recorder (a pooled one keeps its capacity): the kept timepoints' global ones while they are
+    /// projected; every timepoint's earliest time, and each start's duration, while the schedule is solved.
+    urd::Store<urd::sequence<Timepoint>> m_projected;
+    urd::Store<urd::sequence<ygg::float_t>> m_times;
+    urd::Store<urd::sequence<ygg::float_t>> m_by_start;
 
 public:
 

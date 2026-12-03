@@ -24,7 +24,7 @@ template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Successor<::tyr::GeneralTag, Kind>, C>
 {
     urd::key<::tyr::planning::Successor<::tyr::GeneralTag, Kind>> index;
-    urd::built_t<urd::index<::tyr::planning::Transition>, C> label;
+    urd::built_t<urd::index<::tyr::planning::TransitionVariant>, C> label;
     urd::built_t<urd::flat_vector<urd::index<::tyr::planning::Distribution<Kind>>>, C> distributions;
 
     static constexpr auto fields() noexcept

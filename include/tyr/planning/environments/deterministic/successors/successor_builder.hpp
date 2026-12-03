@@ -9,7 +9,7 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_delta.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 
 #include <optional>
 #include <urd/elements/index.hpp>
@@ -38,7 +38,7 @@ struct SuccessorBuilder<DeterministicTag, Kind>
     StateDelta delta;
     const StateRepository<Kind>* state_repository = nullptr;
     std::optional<SharedStateBuilderView<Kind>> parent {};
-    std::variant<TransitionLabel<Kind>, urd::index<Transition>> label {};
+    std::variant<urd::index<TransitionVariant>, TransitionLabel<Kind>> label {};
     bool closed = false;
 
     /// The state repository of its states (std::logic_error before the environment wrote it).

@@ -51,7 +51,11 @@ SLOW = {
 def register_tables(module: ModuleType, dictionaries: Dictionaries) -> None:
     """The fixture's tables, as initial_successor_tables.hpp registers them."""
     dictionaries.register_table(module.general.SuccessorBuilderView, "successors", "S")
-    dictionaries.register_table(module.TransitionBuilderView, "labels", "L")
+    dictionaries.register_table(module.TransitionVariantBuilderView, "labels", "L")
+    dictionaries.register_table(module.ActionTransitionBuilderView, "action_transitions", "P")
+    dictionaries.register_table(module.EndTransitionBuilderView, "end_transitions", "E")
+    dictionaries.register_table(module.TimedLiteralTransitionBuilderView, "timed_literal_transitions", "M")
+    dictionaries.register_table(module.InitialTransitionBuilderView, "initial_transitions", "I")
     dictionaries.register_table(formalism.RowActionVariantLifted, "bindings", "B")
     dictionaries.register_table(formalism.RowActionVariantLiftedBuilderView, "built_bindings", "b")
     dictionaries.register_table(formalism.ActionVariantLifted, "actions", "A", fields=["name"])

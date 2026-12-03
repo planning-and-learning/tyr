@@ -14,7 +14,7 @@
 #include "tyr/planning/successors/schedule_recorder.hpp"
 #include "tyr/planning/successors/successor_buffers.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 
 #include <concepts>
 #include <cstdint>
@@ -33,13 +33,6 @@
 namespace tyr::planning
 {
 
-/// The binding is present exactly when status is APPLICABLE and borrows the task repository.
-struct ActionBindingResult
-{
-    ActionBindingStatus status = ActionBindingStatus::INAPPLICABLE;
-    std::optional<formalism::ActionRowView> binding;
-};
-
 /// What applicability reads of a node's state: the storages of `state`, the node's state unpacked (node.state().unpack(),
 /// kept by the caller: the context borrows it), and the node's accumulators.
 template<TaskKind Kind>
@@ -49,14 +42,6 @@ StateContext<Kind> state_context_of(const NodeBuilderView<Kind>& node, const std
 /// Not of an unpacked state that goes with the call.
 template<TaskKind Kind>
 StateContext<Kind> state_context_of(const NodeBuilderView<Kind>& node, std::type_identity_t<SharedStateBuilderView<Kind>>&& state) = delete;
-
-/// Whether a node's state is registered: it has its key (a registered source lets its repository store a registered
-/// successor as a delta to it).
-template<TaskKind Kind>
-bool is_registered(const NodeBuilderView<Kind>& node)
-{ return !node.pack().state.is_none(); }
-
-class ApplicableActionProgram;
 
 template<TaskKind Kind>
 class SuccessorGenerator;
@@ -130,25 +115,17 @@ public:
     template<formalism::ActionRowViewConcept Binding>
     ActionBindingStatus check_action_binding(const ApplicableActions<Kind>& actions, Binding binding);
 
-    /// Validates a borrowed binding's schema, object ownership and arity (invalid_argument otherwise), without checking
-    /// applicability: what interning it takes (insert of a transition, tyr/planning/successors/transition_label.hpp).
-    void validate_action_binding(ActionBindingView<Kind> binding);
-
     // The generator never interns: it enumerates applicable bindings borrowed, and writes successors into builders,
     // neither closed under the axioms nor registered (the environments generate; StateRepository::insert stores).
 
-    /// The ground action of an action binding (the lifted generator grounds it on first use).
-    formalism::ActionVariantView<GroundTag> ground_action(formalism::ActionRowView binding);
-
     /// Calls `callback` with each applicable binding of `actions` their filter lets through, borrowed: a lifted binding
     /// and its object row are valid only during the callback (a ground one is its ground action's row). Callbacks return
-    /// true to continue, false to stop; the result is true iff enumeration was exhausted. Checking, validating, interning
-    /// and generating a successor of the borrowed binding (with `actions`) are supported inside.
+    /// true to continue, false to stop; the result is true iff enumeration was exhausted. Checking, interning and
+    /// generating a successor of the borrowed binding (with `actions`) are supported inside.
     bool for_each_applicable_action_binding(const ApplicableActions<Kind>& actions, const std::function<bool(ActionBindingView<Kind>)>& callback);
 
     /// Writes into `out` the deterministic successor of the node of `actions` by applying or starting `binding` (an
-    /// interned or a borrowed row of this task: one this generator handed out, or one validate_action_binding accepted,
-    /// of a schema `actions` were evaluated for): its state,
+    /// interned or a borrowed row of this task, of a schema `actions` were evaluated for): its state,
     /// neither closed under the axioms nor registered, its auxiliary value and its exact changes relative to `node`;
     /// whether the transition can happen (false: `out` holds nothing to read). In a temporal task it is the single outcome
     /// of the happening within the state's temporal network (generate_successor of an environment where nature acts gives
@@ -200,10 +177,6 @@ public:
     /// Prints its statistics (the lifted generator's Datalog program; the ground one keeps none).
     void print_summary(size_t verbosity) const;
 
-    /// The lifted generator's program of applicable actions and firing effects.
-    [[nodiscard]] const ApplicableActionProgram& action_program() const noexcept
-        requires std::same_as<Kind, LiftedTag>;
-
     [[nodiscard]] const TaskPtr<Kind>& task() const noexcept;
 
     /// Whether the transition that gave a successor of any environment can happen, its states closed under the axioms
@@ -217,8 +190,6 @@ public:
     /// applicable checks of a successor's states; true where no action is open.
     [[nodiscard]] bool applicable(const StateBuilderView<Kind>& state);
 
-    /// The buffers its worker draws while it writes successors (a successor's changes, a binding's objects).
-    [[nodiscard]] SuccessorBuffers& buffers() noexcept;
 
 private:
     friend class ApplicableActions<Kind>;

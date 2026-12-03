@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include "tyr/planning/successors/ground/successor_generator.hpp"
+#include "tyr/planning/successors/successor_generator.hpp"
 
 #include "benchmark_successors.hpp"
 #include "common.hpp"
@@ -11,7 +11,6 @@
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_concepts.hpp"
 #include "tyr/planning/environments/deterministic/nodes/labeled_node_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
-#include "tyr/planning/successors/lifted/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 

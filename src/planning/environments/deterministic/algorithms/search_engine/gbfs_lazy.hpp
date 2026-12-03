@@ -161,8 +161,16 @@ public:
     make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>& transition) const
     {
         // Successors are applicable in the evaluated state, so the preferred ones are its relaxed plan's applicable actions
-        // (a transition without an action binding, an end or timed initial literals, is in no relaxed plan).
-        const auto preferred = m_relaxed_plan && transition.binding.has_value() && in_relaxed_plan(node, *transition.binding);
+        // (an action's: an end or timed initial literals are in no relaxed plan).
+        const auto preferred = m_relaxed_plan
+                               && visit_transition(transition,
+                                                   [&]<typename V>(const V& view)
+                                                   {
+                                                       if constexpr (std::same_as<typename urd::view_kind<V>::type, ActionTransition>)
+                                                           return urd::visit_view(view.binding(), [&](const auto& row) { return in_relaxed_plan(node, row); });
+                                                       else
+                                                           return false;
+                                                   });
         return SuccessorMetadata { WorkerStateIndex<Kind> { worker, node.pack().state }, node.metric(), m_state_h_value, preferred };
     }
 
@@ -259,21 +267,24 @@ private:
     /// no relaxed plan).
     mutable urd::data<ygg::Row<formalism::ActionVariant<LiftedTag>>> m_binding_row;
 
-    /// Whether the relaxed plan holds `action`: a ground binding is its interned row; a lifted one is found by its values.
-    [[nodiscard]] bool in_relaxed_plan(const NodeBuilderView<Kind>& node, ActionBindingView<Kind> action) const
+    /// Whether the relaxed plan holds the action binding `row`: an interned row by its key; a row of its own (a lifted
+    /// binding copied) found by its values.
+    template<typename Row>
+    [[nodiscard]] bool in_relaxed_plan(const NodeBuilderView<Kind>& node, const Row& row) const
     {
-        if constexpr (std::same_as<Kind, GroundTag>)
+        const auto& repository = *node.context().task()->repository();
+        if constexpr (urd::Indexed<Row>)
         {
-            return m_relaxed_plan->contains(action);
+            return m_relaxed_plan->contains(urd::resolve(row.index(), repository));
         }
         else
         {
-            m_binding_row.relation = action_of(action).index();
+            m_binding_row.relation = action_of(row).index();
             m_binding_row.values.clear();
-            for (const auto value : action.values())
+            for (const auto value : row.values())
                 m_binding_row.values.push_back(value);
-            const auto row = node.context().task()->repository()->find(m_binding_row);
-            return row.has_value() && m_relaxed_plan->contains(*row);
+            const auto found = repository.find(m_binding_row);
+            return found.has_value() && m_relaxed_plan->contains(*found);
         }
     }
 

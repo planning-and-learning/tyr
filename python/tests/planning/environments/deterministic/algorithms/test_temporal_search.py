@@ -67,8 +67,7 @@ def test_searches_solve_a_temporal_task_with_plans_that_replay() -> None:
 def test_searches_that_do_not_take_a_temporal_task_reject_it() -> None:
     """IW, SIW and a parallel lazy GBFS reject a temporal task; so do the relaxation heuristics."""
     environment = _environment()
-    brfs_solver = lifted.deterministic.brfs.Solver()
-    brfs_solver.environment = environment
+    brfs_solver = lifted.deterministic.brfs.Solver(environment)
     with pytest.raises(ValueError, match="temporal"):
         lifted.deterministic.iw.find_solution(brfs_solver, 1, lifted.deterministic.iw.Options())
     options = lifted.deterministic.gbfs_lazy.Options()

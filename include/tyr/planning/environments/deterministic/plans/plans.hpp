@@ -9,7 +9,7 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_builder.hpp"
 #include "tyr/planning/nodes/node_data.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 
 #include <span>
 #include <urd/elements/data.hpp>
@@ -37,7 +37,7 @@ replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeB
 /// a label of a labeled node's own, not stored yet).
 template<TaskKind Kind>
 PlanBuilder<DeterministicTag, Kind>
-replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const TransitionChildView<Kind>> transitions);
+replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const TransitionVariantChildView<Kind>> transitions);
 
 /// Gives a temporal plan its schedule (plan.times, plan.durations): its labels stepped through again from its start node
 /// in `environment` (whose state repository holds it), each happening's temporal network recorded into one over all of

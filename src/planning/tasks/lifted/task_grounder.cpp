@@ -5,7 +5,7 @@
 #include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/planning/tasks/lifted/task_grounder.hpp"
 
-#include "../../successors/lifted/effect_atom_index.hpp"
+#include "tyr/planning/programs/lifted/effect_atom_index.hpp"
 #include "tyr/datalog/lifted/contexts/program.hpp"
 #include "tyr/datalog/lifted/workspaces/program.hpp"
 #include "tyr/datalog/policies/annotation.hpp"

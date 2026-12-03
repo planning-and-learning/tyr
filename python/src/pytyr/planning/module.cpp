@@ -39,12 +39,7 @@ namespace
 /// What a transition does, and its label (the same classes for both kinds of task).
 void bind_transition(nb::module_& m)
 {
-    nb::enum_<TransitionKind>(m, "TransitionKind")
-        .value("APPLY", TransitionKind::APPLY)
-        .value("START", TransitionKind::START)
-        .value("END", TransitionKind::END)
-        .value("TIMED_LITERAL", TransitionKind::TIMED_LITERAL)
-        .value("INITIAL", TransitionKind::INITIAL);
+    using namespace nb::literals;
     // A state's temporal part (a state's temporal storage's parts): its open durative actions (each its action binding's
     // key: Repository.view gives its row), its frontier (the time points a new happening is ordered after, internal
     // numbering), how many timed initial literals happened, and its temporal network over the frontier (the origin first).
@@ -72,8 +67,13 @@ void bind_transition(nb::module_& m)
     ygg::python::bind_serialization(boost::mp11::mp_list<TimelineBuilderView,
                                                          urd::borrowed_view<TemporalNetwork, StateSymbolRepository, TemporalNetworkBuilder>,
                                                          urd::borrowed_view<Frontier, StateSymbolRepository, FrontierBuilder>> {});
-    urd::python::bind_index<Transition>(m);
-    urd::python::bind_data<Transition>(m);
+    // A transition's records, one per kind, and the one it is (each kind's builders and views: bind_successors).
+    boost::mp11::mp_for_each<boost::mp11::mp_list<ActionTransition, EndTransition, TimedLiteralTransition, InitialTransition, TransitionVariant>>(
+        [&]<typename T>(T)
+        {
+            urd::python::bind_index<T>(m);
+            urd::python::bind_data<T>(m);
+        });
     // What a plan accumulated by a node (total-cost, total-time): what its metric reads.
     auto accumulators = nb::class_<Accumulators>(m, "Accumulators");
     accumulators.def(nb::init<>());

@@ -147,8 +147,23 @@ void for_each_firing_effect(std::span<const BoundEffects<typename BinderTraits<B
     for (const auto& part : effects)
     {
         bind(binder, part.binding);
-        for (const auto cond_effect : part.effects)
-            for_each_firing_binding(part.action, cond_effect, [&] { apply(cond_effect); });
+        std::visit(
+            [&]<typename Effects>(const Effects& elements)
+            {
+                for (const auto element : elements)
+                {
+                    // A timed effect fires as its effect.
+                    const auto cond_effect = [&]
+                    {
+                        if constexpr (std::same_as<Effects, formalism::TimedEffectListView<typename BinderTraits<Binder>::Kind>>)
+                            return element.effect();
+                        else
+                            return element;
+                    }();
+                    for_each_firing_binding(part.action, cond_effect, [&] { apply(cond_effect); });
+                }
+            },
+            part.effects);
     }
     for (const auto& pick : picks)
     {

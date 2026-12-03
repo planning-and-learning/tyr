@@ -28,16 +28,17 @@ namespace tyr::planning
 /// The kinds of record a state symbol repository holds: what a state holds besides its storages.
 using StateSymbolTypes = boost::mp11::mp_list<Timeline>;
 
-/// The timelines of a state repository's states, over its task's formalism repository (nested, read only),
+/// The timelines of a state repository's states, over its task's formalism repository (nested: a label's action binding
+/// built of its own is interned there with it),
 /// through which an open action's binding is read. Nested in the state repository, shared by its workers (its stores
 /// are thread-safe): a state builder builds its timeline in this context (urd::child_context), and they are
 /// interned here with the state, so that states with equal timelines share one record. A keyed repository
 /// (ygg::formalism::KeyedRepository): its records are read, viewed, found and inserted by the keyed members.
 class StateSymbolRepository :
     public ygg::formalism::KeyedRepository<StateSymbolRepository>,
-    public ygg::formalism::Nests<StateSymbolRepository, ygg::formalism::Nested<const formalism::Repository>>
+    public ygg::formalism::Nests<StateSymbolRepository, ygg::formalism::Nested<formalism::Repository>>
 {
-    using NestsBase = ygg::formalism::Nests<StateSymbolRepository, ygg::formalism::Nested<const formalism::Repository>>;
+    using NestsBase = ygg::formalism::Nests<StateSymbolRepository, ygg::formalism::Nested<formalism::Repository>>;
 
     /// Its stores: defined in state_symbol_repository.cpp, so that no other source completes one.
     struct Impl;
@@ -63,7 +64,7 @@ public:
     using OwnParts = std::tuple<Part<Writable, 0>>;
 
     /// Over the formalism repository its open actions' bindings are read through. Numbered by ygg::next_layer().
-    explicit StateSymbolRepository(std::shared_ptr<const formalism::Repository> formalism_repository);
+    explicit StateSymbolRepository(std::shared_ptr<formalism::Repository> formalism_repository);
     ~StateSymbolRepository();
     StateSymbolRepository(const StateSymbolRepository&) = delete;
     StateSymbolRepository& operator=(const StateSymbolRepository&) = delete;

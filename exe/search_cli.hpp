@@ -236,14 +236,11 @@ int run_search(const Arguments& arguments,
         fmt::print(plan_file, "{}", *result.plan);
     }
 
-    // Only the lifted successor generator and axiom evaluator keep statistics.
-    if constexpr (std::same_as<Kind, LiftedTag>)
+    // The components' statistics (a ground one keeps none).
+    if (print_component_summaries && arguments.num_search_workers == 1)
     {
-        if (print_component_summaries && arguments.num_search_workers == 1)
-        {
-            search.successor_generator->print_summary(1);
-            search.axiom_evaluator->print_summary(1);
-        }
+        search.successor_generator->print_summary(1);
+        search.axiom_evaluator->print_summary(1);
     }
     search.heuristic->print_summary(arguments.verbosity);
 

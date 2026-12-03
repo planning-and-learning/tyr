@@ -23,12 +23,12 @@ template<::tyr::TaskKind Kind>
 struct data<::tyr::planning::LabeledNode<Kind>>
 {
     urd::key<::tyr::planning::LabeledNode<Kind>> index;
-    urd::index<::tyr::planning::Transition> label;
+    urd::index<::tyr::planning::TransitionVariant> label;
     urd::index<::tyr::planning::Node<Kind>> node;
 
     data() = default;
 
-    data(urd::index<::tyr::planning::Transition> label_, urd::index<::tyr::planning::Node<Kind>> node_) : index(), label(label_), node(node_) {}
+    data(urd::index<::tyr::planning::TransitionVariant> label_, urd::index<::tyr::planning::Node<Kind>> node_) : index(), label(label_), node(node_) {}
 
     static constexpr bool copyable() noexcept
     {

@@ -126,7 +126,8 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     dictionaries.register_table(state_type, "visited", "s")
     dictionaries.register_table(node_type, "nodes", "v")
     module = ground if backend == "ground" else lifted
-    dictionaries.register_table(module.Transition, "transitions", "t")
+    dictionaries.register_table(module.TransitionVariant, "transitions", "t")
+    dictionaries.register_table(module.ActionTransition, "action_transitions", "c")
     dictionaries.register_table(formalism.RowActionVariantLifted, "actions", "a")
     dictionaries.register_table(formalism.ActionVariantLifted, "action_schemas", "A", fields=["name"])
     # A state is serialized by its fields, the references to its storages, each in a table of its own.
@@ -146,9 +147,10 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     assert [atom.predicate().name() for atom in step.node().state().unpack().fluent_atoms()] == ["done"]
     assert dictionaries.serialize(step.node()) == "v1"
     label = step.label()
-    # A plan's label is its transition: its kind, its action binding (a row) and the open action it ends.
+    # A plan's label is its transition: the record of its kind (an action's: its action binding, a row).
     assert dictionaries.serialize(label) == "t0"
-    assert dictionaries.table(module.Transition) == [{"kind": "apply", "binding": "a0", "open": 0}]
+    assert dictionaries.table(module.TransitionVariant) == [{"variant": "c0"}]
+    assert dictionaries.table(module.ActionTransition) == [{"binding": "a0"}]
     assert dictionaries.table(formalism.RowActionVariantLifted) == [{"relation": "A0", "values": []}]
     assert dictionaries.table(formalism.ActionVariantLifted) == [{"name": "finish"}]
     assert list(formalism.RowActionVariantLifted.Fields.__members__) == list(

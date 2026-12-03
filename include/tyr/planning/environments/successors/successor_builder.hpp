@@ -25,7 +25,7 @@ template<::tyr::planning::OutcomeEnvironment E, ::tyr::TaskKind Kind, typename C
 struct builder<::tyr::planning::Successor<E, Kind>, C>
 {
     urd::key<::tyr::planning::Successor<E, Kind>> index;
-    urd::built_t<urd::index<::tyr::planning::Transition>, C> label;
+    urd::built_t<urd::index<::tyr::planning::TransitionVariant>, C> label;
     urd::built_t<urd::flat_vector<urd::index<::tyr::planning::OutcomeNode<E, Kind>>>, C> outcomes;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"label", &builder::label>, urd::field<"outcomes", &builder::outcomes>> {}; }

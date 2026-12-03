@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <boost/compat/function_ref.hpp>
 #include <span>
+#include <variant>
 #include <urd/elements/index.hpp>
 
 namespace tyr::planning
@@ -87,13 +88,13 @@ inline std::size_t binding_arity(formalism::ActionVariantView<GroundTag> /*actio
 
 inline std::size_t binding_arity(formalism::ActionVariantView<LiftedTag> action) { return static_cast<std::size_t>(action.arity()); }
 
-/// Effects of one action binding: an action's own (or its start's), a durative action's end's, or its timed effects'
-/// (`binding` empty for a ground action).
+/// Effects of one action binding (`binding` empty for a ground action), as the action holds them: an action's own (or
+/// its start's) or a durative action's end's conditional effects, or its timed effects (each its effect).
 template<TaskKind Kind>
 struct BoundEffects
 {
     formalism::ActionVariantView<Kind> action;
-    std::span<const formalism::ConditionalEffectView<Kind>> effects;
+    std::variant<formalism::ConditionalEffectListView<Kind>, formalism::TimedEffectListView<Kind>> effects;
     std::span<const urd::index<formalism::Object>> binding;
 };
 

@@ -81,11 +81,12 @@ void bind_options(nb::module_& m, const std::string& name)
 template<TaskKind Kind>
 void bind_solver(nb::module_& m, const std::string& name)
 {
+    using namespace nb::literals;
     using T = Solver<Kind>;
 
     nb::class_<T>(m, name.c_str())
-        .def(nb::init<>())
-        .def_rw("iw_solver", &T::iw_solver)
+        .def(nb::init<iw::Solver<Kind>, Options<Kind>>(), "iw_solver"_a, "options"_a = Options<Kind>())
+        .def_prop_ro("iw_solver", &T::iw_solver)
         .def_rw("options", &T::options)
         .def("solve", &T::solve, nb::call_guard<nb::gil_scoped_release>(), nb::keep_alive<0, 1>());
 }

@@ -82,11 +82,6 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_EQ(worker_axiom_evaluator->execution_context(), worker_context);
     EXPECT_EQ(nested_axiom_evaluator->execution_context(), nested_context);
 
-    if constexpr (std::same_as<Kind, LiftedTag>)
-    {
-        EXPECT_EQ(&source->action_program(), &worker->action_program());
-        EXPECT_EQ(&source->action_program(), &nested->action_program());
-    }
 
     EXPECT_EQ(source_state_repository->template size<::tyr::planning::State<Kind>>(), 0);
     EXPECT_EQ(worker_state_repository->template size<::tyr::planning::State<Kind>>(), 0);
@@ -151,10 +146,6 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
         EXPECT_TRUE(tyr::tests::same_label(source_successors[i].label(), nested_successors[i].label()));
     }
 
-    EXPECT_EQ(source->ground_action(tyr::tests::label_binding(source_successors.front().label())),
-              worker->ground_action(tyr::tests::label_binding(worker_successors.front().label())));
-    EXPECT_EQ(source->ground_action(tyr::tests::label_binding(source_successors.front().label())),
-              nested->ground_action(tyr::tests::label_binding(nested_successors.front().label())));
     EXPECT_EQ(source_state_repository->template size<::tyr::planning::State<Kind>>(), worker_state_repository->template size<::tyr::planning::State<Kind>>());
     EXPECT_EQ(source_state_repository->template size<::tyr::planning::State<Kind>>(), nested_state_repository->template size<::tyr::planning::State<Kind>>());
 

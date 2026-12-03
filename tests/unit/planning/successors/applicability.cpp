@@ -122,7 +122,6 @@ void expect_pairwise_conditional_effect_successor(const tyr::planning::TaskPtr<K
     const auto bindings = tyr::tests::get_applicable_action_bindings(*successor_generator, initial_node, {});
 
     ASSERT_EQ(bindings.size(), 1);
-    EXPECT_EQ(tyr::formalism::effects_of(successor_generator->ground_action(bindings.front())).size(), 1);
 
     const auto successor = tyr::tests::get_successor_node(*successor_generator, initial_node, bindings.front(), *state_repository, *axiom_evaluator);
     EXPECT_TRUE(has_marked_object(tyr::tests::built_state(successor), "b"));
@@ -145,8 +144,7 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaProgramsPreserveGlobalIndices)
 {
     const auto task =
         tyr::planning::Task<LiftedTag>::create(tyr::formalism::Parser(task_fixture(kEffectValidityDomain)).parse_task(task_fixture(kEffectValidityProblem)));
-    const auto generator = tyr::planning::SuccessorGenerator<LiftedTag>::create(task, ygg::ExecutionContext::create(1));
-    const auto& action_program = generator->action_program();
+    const auto action_program = tyr::planning::ApplicableActionProgram(task->formalism_task());
     const auto global_program = action_program.datalog_program().program();
     const auto global_rules = global_program.rules();
     const auto& schemas = action_program.schema_programs();
@@ -203,7 +201,7 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesRefreshDerivedPredicatesAc
     auto state_repository = tyr::planning::StateRepository<LiftedTag>::create(task);
     auto source = tyr::planning::SuccessorGenerator<LiftedTag>::create(task, execution_context);
     auto worker = source->make_worker(ygg::ExecutionContext::create(1));
-    const auto& action_program = source->action_program();
+    const auto action_program = tyr::planning::ApplicableActionProgram(task->formalism_task());
     EXPECT_EQ(action_program.datalog_program().program().functions<tyr::formalism::FluentTag>().size(), 4);
     for (const auto& [action, schema] : action_program.schema_programs())
     {

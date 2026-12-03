@@ -36,9 +36,7 @@ struct Options
 template<TaskKind Kind>
 SearchResult<Kind> find_solution(iw::Solver<Kind>& iw_solver, const Options<Kind>& options = Options<Kind>())
 {
-    if (!iw_solver.brfs_solver.environment)
-        throw std::invalid_argument("siw::find_solution(...): IW BRFS environment is required.");
-    const auto task = iw_solver.brfs_solver.environment->state_repository()->task();
+    const auto task = iw_solver.state_repository().task();
 
     auto serialized_options = serialized::Options<Kind, iw::Statistics<Kind>> {};
     serialized_options.start_node = options.start_node;
@@ -47,7 +45,7 @@ SearchResult<Kind> find_solution(iw::Solver<Kind>& iw_solver, const Options<Kind
     serialized_options.goal_strategy = options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(task);
     serialized_options.max_num_subsearches = options.max_num_subsearches;
     serialized_options.max_time =
-        iw_solver.options.search_budget.max_time ? iw_solver.options.search_budget.max_time : iw_solver.brfs_solver.options.search_budget.max_time;
+        iw_solver.options.search_budget.max_time ? iw_solver.options.search_budget.max_time : iw_solver.brfs_solver().options.search_budget.max_time;
 
     if (!iw_solver.options.event_handler)
         iw_solver.options.event_handler = iw::DefaultEventHandler<Kind>::create();
@@ -58,20 +56,32 @@ SearchResult<Kind> find_solution(iw::Solver<Kind>& iw_solver, const Options<Kind
                                      { return local_solver.options.event_handler ? &local_solver.options.event_handler->statistics() : nullptr; });
 }
 
+/// @brief Adapter that exposes SIW search through the generic solver interface: its IW search fixed when it is made, its
+/// options its own.
 template<TaskKind Kind>
-struct Solver
+class Solver
 {
-    iw::Solver<Kind> iw_solver;
+public:
+    explicit Solver(iw::Solver<Kind> iw_solver, Options<Kind> options_ = {}) : options(std::move(options_)), m_iw_solver(std::move(iw_solver)) {}
+
     Options<Kind> options;
+
+    [[nodiscard]] const iw::Solver<Kind>& iw_solver() const noexcept { return m_iw_solver; }
 
     OwnedNodeRecordView<Kind> normalize_start_node(std::optional<OwnedNodeRecordView<Kind>> start_node)
     {
         if (!start_node)
             start_node = options.start_node;
-        return iw_solver.normalize_start_node(start_node);
+        return m_iw_solver.normalize_start_node(start_node);
     }
 
-    SearchResult<Kind> solve() { return find_solution(iw_solver, options); }
+    /// The state repository its nodes are of: its IW search's.
+    StateRepository<Kind>& state_repository() const { return m_iw_solver.state_repository(); }
+
+    SearchResult<Kind> solve() { return find_solution(m_iw_solver, options); }
+
+private:
+    iw::Solver<Kind> m_iw_solver;
 };
 
 }  // namespace tyr::planning::siw

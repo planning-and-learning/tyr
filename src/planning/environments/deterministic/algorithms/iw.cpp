@@ -70,9 +70,7 @@ PruningStrategyPtr<Kind> make_pruning_strategy(ygg::uint_t arity, PruningStrateg
 template<TaskKind Kind>
 SearchResult<Kind> find_solution(brfs::Solver<Kind>& brfs_solver, ygg::uint_t max_arity, const Options<Kind>& options)
 {
-    if (!brfs_solver.environment)
-        throw std::invalid_argument("iw::find_solution(...): BRFS environment is required.");
-    require_handled<Solver<Kind>, Kind>(brfs_solver.environment->successor_generator()->task()->task());
+    require_handled<Solver<Kind>, Kind>(brfs_solver.environment()->successor_generator()->task()->task());
     if (max_arity > MaxArity)
         throw std::invalid_argument("iw::find_solution(...): max_arity exceeds iw::MaxArity.");
 

@@ -43,7 +43,7 @@ def test_a_probabilistic_initial_state_is_the_initial_distribution(module: Modul
     assert len(task.task().initial_outcomes()) == 2 + 3
     environment = module.probabilistic.Environment(*_services(module, task))
     initial = environment.initial_successor()
-    assert initial.view().label().kind() == planning.TransitionKind.INITIAL
+    assert isinstance(initial.view().label().variant(), module.InitialTransitionBuilderView)
     outcomes = initial.view().outcomes()
     assert len(outcomes) == 6
     assert sum(outcome.probability() for outcome in outcomes) == pytest.approx(1.0)

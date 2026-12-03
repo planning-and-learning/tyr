@@ -20,7 +20,7 @@ struct StateSymbolRepository::Impl
     Symbols symbols;
 };
 
-StateSymbolRepository::StateSymbolRepository(std::shared_ptr<const formalism::Repository> formalism_repository) :
+StateSymbolRepository::StateSymbolRepository(std::shared_ptr<formalism::Repository> formalism_repository) :
     NestsBase(std::move(formalism_repository)),
     m_impl(std::make_unique<Impl>()),
     m_index(ygg::next_layer())

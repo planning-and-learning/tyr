@@ -4,7 +4,7 @@
 #include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/planning/environments/deterministic/plans/plans.hpp"
 
-#include "../../../nodes/metric.hpp"
+#include "tyr/planning/nodes/metric.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -131,16 +131,13 @@ PlanBuilder<DeterministicTag, Kind>
 replay_plan(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const formalism::ActionRowView> actions)
 {
     auto& states = *environment.state_repository();
-    const auto temporal = formalism::is_temporal(states.task()->task());
     return replay(environment,
                   initial,
                   actions.size(),
                   [&](std::size_t i)
                   {
-                      const auto action = actions[i];
-                      auto transition = urd::data<Transition> {};
-                      transition.kind = temporal && formalism::is_durative(action.relation()) ? TransitionKind::START : TransitionKind::APPLY;
-                      transition.binding = action.index();
+                      auto action = urd::data<ActionTransition>(actions[i].index());
+                      auto transition = urd::data<TransitionVariant>(TransitionIndexVariant(states.insert(action).first.index()));
                       return urd::resolve(states.insert(transition).first.index(), std::as_const(states));
                   });
 }
@@ -150,12 +147,15 @@ PlanBuilder<DeterministicTag, Kind>
 replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const TransitionLabel<Kind>> transitions)
 {
     auto& states = *environment.state_repository();
-    return replay(environment, initial, transitions.size(), [&](std::size_t i) { return urd::resolve(states.insert(transitions[i]), std::as_const(states)); });
+    return replay(environment,
+                  initial,
+                  transitions.size(),
+                  [&](std::size_t i) { return states.insert(urd::record(transitions[i]), states.builders()).first; });
 }
 
 template<TaskKind Kind>
 PlanBuilder<DeterministicTag, Kind>
-replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const TransitionChildView<Kind>> transitions)
+replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const TransitionVariantChildView<Kind>> transitions)
 { return replay(environment, initial, transitions.size(), [&](std::size_t i) { return transitions[i]; }); }
 
 template<TaskKind Kind>
@@ -187,8 +187,8 @@ replay_transitions(Environment<DeterministicTag, GroundTag>&, const NodeBuilderV
 template PlanBuilder<DeterministicTag, LiftedTag>
 replay_transitions(Environment<DeterministicTag, LiftedTag>&, const NodeBuilderView<LiftedTag>&, std::span<const TransitionLabel<LiftedTag>>);
 template PlanBuilder<DeterministicTag, GroundTag>
-replay_transitions(Environment<DeterministicTag, GroundTag>&, const NodeBuilderView<GroundTag>&, std::span<const TransitionChildView<GroundTag>>);
+replay_transitions(Environment<DeterministicTag, GroundTag>&, const NodeBuilderView<GroundTag>&, std::span<const TransitionVariantChildView<GroundTag>>);
 template PlanBuilder<DeterministicTag, LiftedTag>
-replay_transitions(Environment<DeterministicTag, LiftedTag>&, const NodeBuilderView<LiftedTag>&, std::span<const TransitionChildView<LiftedTag>>);
+replay_transitions(Environment<DeterministicTag, LiftedTag>&, const NodeBuilderView<LiftedTag>&, std::span<const TransitionVariantChildView<LiftedTag>>);
 
 }

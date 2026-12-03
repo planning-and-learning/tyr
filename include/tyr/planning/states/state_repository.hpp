@@ -22,7 +22,7 @@
 #include "tyr/planning/states/storages/state_storage.hpp"
 #include "tyr/planning/states/successor_hint.hpp"
 #include "tyr/planning/successors/transition_data.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 #include "tyr/planning/tasks/task.hpp"
 
 #include <atomic>
@@ -78,7 +78,11 @@ struct StateRepositoryBuilderTypes :
                              Plan<DeterministicTag, Kind>,
                              LabeledNode<Kind>,
                              Node<Kind>,
-                             Transition,
+                             TransitionVariant,
+                             ActionTransition,
+                             EndTransition,
+                             TimedLiteralTransition,
+                             InitialTransition,
                              ygg::Row<formalism::ActionVariant<LiftedTag>>,
                              State<Kind>,
                              Timeline>
@@ -89,9 +93,15 @@ struct StateRepositoryBuilderTypes :
 template<TaskKind Kind>
 using StateRepositoryBuilderStorage = ygg::formalism::BasicBuilderStorage<StateRepository<Kind>, StateRepositoryBuilderTypes<Kind>>;
 
-/// A worker's scratch outside a successor generator: schedule recorders (a plan's schedule) drawn empty, their buffers
-/// kept.
-using StateRepositoryBuffers = ygg::Buffers<ScheduleRecorder>;
+/// A worker's scratch outside a successor generator, drawn empty, their buffers kept: schedule recorders (a plan's
+/// schedule), the changes of a deterministic successor being written, and what an arranged enumeration keeps: the
+/// transitions it offers (copies of its labels), their views, and the order they are generated in.
+template<TaskKind Kind>
+using StateRepositoryBuffers = ygg::Buffers<ScheduleRecorder,
+                                            StateDelta,
+                                            urd::Store<urd::sequence<urd::builder<TransitionVariant, StateRepository<Kind>>>>,
+                                            std::vector<TransitionLabel<Kind>>,
+                                            std::vector<std::size_t>>;
 
 /// The stores of records of kinds Ts that workers share (yggdrasil's SymbolStores, thread-safe).
 template<typename... Ts>
@@ -129,7 +139,11 @@ public:
                                              Node<Kind>,
                                              LabeledNode<Kind>,
                                              Plan<DeterministicTag, Kind>,
-                                             Transition,
+                                             TransitionVariant,
+                                             ActionTransition,
+                                             EndTransition,
+                                             TimedLiteralTransition,
+                                             InitialTransition,
                                              OutcomeNode<NondeterministicTag, Kind>,
                                              OutcomeNode<ProbabilisticTag, Kind>,
                                              OutcomeNode<GeneralTag, Kind>,
@@ -204,7 +218,7 @@ public:
 
     /// This worker's scratch buffers (draw<ScheduleRecorder>()): drawn empty, their buffers kept, so scheduling a plan
     /// allocates nothing once they have grown. The repository must outlive its handles.
-    StateRepositoryBuffers& buffers() const;
+    StateRepositoryBuffers<Kind>& buffers() const;
 
     /// All repositories sharing this storage must be quiescent while inspecting memory usage. Its own, as the storage
     /// pools' shared sets are not reached through their parts (KeyedRepository::memory_usage<T>).
@@ -257,12 +271,6 @@ public:
     [[nodiscard]] std::shared_ptr<const urd::builder<Node<Kind>, StateRepository>> unpack(urd::index<Node<Kind>> node) const;
     [[nodiscard]] std::shared_ptr<const urd::builder<Node<Kind>, StateRepository>> unpack(const urd::data<Node<Kind>>& record) const;
 
-    // Transitions, the labels.
-
-    /// A transition stored: its action binding interned into the task's repository (a borrowed one copied), its record
-    /// into this one.
-    urd::index<Transition> insert(const TransitionLabel<Kind>& transition);
-
     // Successors of any environment: the steps the services share.
 
     /// The keyed lookup and insert of a record (ygg::formalism::KeyedRepository), beside those of a successor below.
@@ -290,9 +298,6 @@ public:
 
 private:
     friend class ygg::formalism::KeyedRepository<StateRepository>;
-    /// The scratch through which a borrowed action binding is interned into the task's repository.
-    [[nodiscard]] formalism::Builder& formalism_builder();
-
     /// A state record unpacked into a state builder, its storages read through this repository's generic unpack_built: a
     /// registered one's (its index not set here) or one held outside, packed in its storage but not registered.
     [[nodiscard]] StateBuilderHandle<Kind> unpacked(const urd::data<State<Kind>>& record) const;
@@ -314,11 +319,11 @@ extern template class StateRepository<LiftedTag>;
 
 // The keyed members of the repositories' parts (their states and their storages' pools), instantiated once, in
 // src/planning/state_repository.cpp (brokkr's include rule I7).
-YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 0, 12)
+YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 0, 16)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 1, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 2, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 3, 1)
-YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 0, 12)
+YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 0, 16)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 1, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 2, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 3, 1)

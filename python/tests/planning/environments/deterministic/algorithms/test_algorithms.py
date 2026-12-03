@@ -92,17 +92,35 @@ def _check_lazy_gbfs_relaxed_plan_requests_lifted(task: planning.lifted.Task) ->
         assert heuristic.num_plan_requests == result.statistics.num_expanded()
 
 
+def _gripper_environments() -> tuple[planning.ground.deterministic.Environment, planning.lifted.deterministic.Environment]:
+    """The deterministic environments of the gripper task, ground and lifted: what a solver is made over."""
+    ground_task, lifted_task = make_gripper_tasks()
+    ground_repository, ground_evaluator, ground_generator = make_components_ground(ground_task)
+    lifted_repository, lifted_evaluator, lifted_generator = make_components_lifted(lifted_task)
+    return (
+        planning.ground.deterministic.Environment(ground_generator, ground_repository, ground_evaluator),
+        planning.lifted.deterministic.Environment(lifted_generator, lifted_repository, lifted_evaluator),
+    )
+
+
 def test_planning_modules_export_expected_algorithm_submodules() -> None:
-    for kind in ("ground", "lifted"):
-        for algorithm_name in ("astar_eager", "brfs", "gbfs_lazy", "iw", "siw"):
-            solver = getattr(getattr(planning, kind).deterministic, algorithm_name).Solver()
+    """Each kind's solvers are made over their collaborators (an environment, and a heuristic where they search by one)."""
+    for kind, environment in zip(("ground", "lifted"), _gripper_environments(), strict=True):
+        module = getattr(planning, kind)
+        algorithms = module.deterministic
+        heuristic = module.BlindHeuristic()
+        brfs_solver = algorithms.brfs.Solver(environment)
+        iw_solver = algorithms.iw.Solver(brfs_solver)
+        for solver in (
+            algorithms.astar_eager.Solver(environment, heuristic),
+            brfs_solver,
+            algorithms.gbfs_lazy.Solver(environment, heuristic),
+            iw_solver,
+            algorithms.siw.Solver(iw_solver),
+        ):
             assert solver.options is not None
-            if algorithm_name in ("astar_eager", "brfs", "gbfs_lazy"):
-                assert solver.environment is None
-            if algorithm_name in ("astar_eager", "gbfs_lazy"):
-                assert solver.heuristic is None
-            with pytest.raises(ValueError, match="environment is required"):
-                solver.solve()
+        assert brfs_solver.environment is not None
+        assert algorithms.astar_eager.Solver(environment, heuristic).heuristic is not None
 
 
 def test_planning_statistics_bindings_expose_counters_and_progress_snapshots() -> None:
@@ -292,19 +310,19 @@ def test_algorithm_statistics_are_constructible_and_mutable() -> None:
 def test_nested_width_search_solvers_expose_expected_defaults() -> None:
     iw_max_arity = 5
 
-    for task_module in (planning.ground, planning.lifted):
-        iw_solver = algorithm_bindings(task_module, "iw").Solver()
+    for task_module, environment in zip((planning.ground, planning.lifted), _gripper_environments(), strict=True):
+        iw_solver = algorithm_bindings(task_module, "iw").Solver(algorithm_bindings(task_module, "brfs").Solver(environment))
 
         assert isinstance(iw_solver.brfs_solver, algorithm_bindings(task_module, "brfs").Solver)
-        assert iw_solver.brfs_solver.environment is None
+        assert iw_solver.brfs_solver.environment is not None
         assert iw_solver.max_arity == iw_max_arity
         assert iw_solver.options is not None
 
-        siw_solver = algorithm_bindings(task_module, "siw").Solver()
+        siw_solver = algorithm_bindings(task_module, "siw").Solver(iw_solver)
 
         assert isinstance(siw_solver.iw_solver, algorithm_bindings(task_module, "iw").Solver)
         assert isinstance(siw_solver.iw_solver.brfs_solver, algorithm_bindings(task_module, "brfs").Solver)
-        assert siw_solver.iw_solver.brfs_solver.environment is None
+        assert siw_solver.iw_solver.brfs_solver.environment is not None
         assert siw_solver.iw_solver.max_arity == iw_max_arity
         assert siw_solver.options is not None
 

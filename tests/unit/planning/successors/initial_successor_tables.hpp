@@ -31,7 +31,21 @@ void register_initial_successor_tables(ygg::serialization::Dictionaries& diction
     using Repository = planning::StateRepository<Kind>;
     using Indices = urd::Store<urd::sequence<std::string>>;
     dictionaries.template register_table<planning::SuccessorBuilderView<tyr::GeneralTag, Kind>>("successors", "S");
-    dictionaries.template register_table<urd::borrowed_view<planning::Transition, Repository, urd::builder<planning::Transition, Repository>>>("labels", "L");
+    dictionaries.template register_table<urd::borrowed_view<planning::TransitionVariant, Repository, urd::builder<planning::TransitionVariant, Repository>>>("labels",
+                                                                                                                                           "L");
+    // The record of its kind a label is: each kind a table of its own.
+    dictionaries.template register_table<urd::borrowed_view<planning::ActionTransition, Repository, urd::builder<planning::ActionTransition, Repository>>>(
+        "action_transitions",
+        "P");
+    dictionaries.template register_table<urd::borrowed_view<planning::EndTransition, Repository, urd::builder<planning::EndTransition, Repository>>>(
+        "end_transitions",
+        "E");
+    dictionaries.template register_table<
+        urd::borrowed_view<planning::TimedLiteralTransition, Repository, urd::builder<planning::TimedLiteralTransition, Repository>>>("timed_literal_transitions",
+                                                                                                                                       "M");
+    dictionaries.template register_table<urd::borrowed_view<planning::InitialTransition, Repository, urd::builder<planning::InitialTransition, Repository>>>(
+        "initial_transitions",
+        "I");
     dictionaries.template register_table<formalism::ActionRowView>("bindings", "B");
     dictionaries.template register_table<
         urd::borrowed_view<ygg::Row<formalism::ActionVariant<LiftedTag>>,

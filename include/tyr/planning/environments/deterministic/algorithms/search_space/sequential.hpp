@@ -11,7 +11,7 @@
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/node_concepts.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 
 #include <algorithm>
 #include <cassert>

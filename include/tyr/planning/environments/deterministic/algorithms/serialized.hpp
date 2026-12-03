@@ -27,6 +27,7 @@
 #include <urd/elements/child_view.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/clone.hpp>
+#include <urd/elements/copy.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
@@ -114,15 +115,10 @@ void append_plan(Solver& solver,
         current_node =
             OwnedNodeRecordView<Kind>(urd::data<Node<Kind>>(normalized_succ_node.state().index(), cumulative_metric), &normalized_succ_node.context());
         auto& labeled = labeled_succ_nodes.emplace_back();
-        // Its label, a transition of the subplan's repository, held as a transition of its own (built): the repositories
-        // need not share their transitions.
-        const auto transition = urd::interned_view(labeled_succ_node.label());
-        auto& label = urd::builder_of(labeled.label, current_node.context().builders());
-        label.kind = transition.kind();
-        label.open = transition.open();
-        label.binding.reset();
-        if (const auto binding = transition.binding())
-            label.binding.emplace() = binding->index();
+        // Its label, a transition of the subplan's repository, copied into the solver's (the repositories need not share
+        // their transitions).
+        auto& repository = solver.state_repository();
+        labeled.label = urd::copy(urd::interned_view(labeled_succ_node.label()), repository, repository.builders());
         const auto current_record = record_of<Kind>(current_node);
         urd::builder_of(labeled.node, current_node.context().builders()) =
             urd::clone(urd::record(urd::resolve(current_record, current_node.context()).unpack()));

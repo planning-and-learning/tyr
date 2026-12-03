@@ -17,7 +17,7 @@
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -72,21 +72,26 @@ std::vector<Summary> initial_successors(const planning::TaskPtr<Kind>& task)
     const auto summarize = [&](const auto& successor)
     {
         auto summary = Summary { "advance", {} };
-        if (const auto binding = successor.label().binding())
-            urd::visit_view(*binding,
-                            [&](const auto& row)
-                            {
-                                // Its relation in whichever form the row holds it; its objects through the row's repository.
-                                urd::visit_view(row.relation(),
-                                                [&](const auto& relation)
-                                                {
-                                                    summary.label = relation.name().str();
-                                                    for (std::size_t column = 0; column < relation.arity(); ++column)
-                                                        summary.label +=
-                                                            " "
-                                                            + urd::resolve(row.template get<urd::index<formalism::Object>>(column), row.context()).name().str();
-                                                });
-                            });
+        planning::visit_transition(
+            successor.label(),
+            [&]<typename V>(const V& transition)
+            {
+                if constexpr (std::same_as<typename urd::view_kind<V>::type, planning::ActionTransition>)
+                    urd::visit_view(transition.binding(),
+                                    [&](const auto& row)
+                                    {
+                                        // Its relation in whichever form the row holds it; its objects through the row's repository.
+                                        urd::visit_view(row.relation(),
+                                                        [&](const auto& relation)
+                                                        {
+                                                            summary.label = relation.name().str();
+                                                            for (std::size_t column = 0; column < relation.arity(); ++column)
+                                                                summary.label +=
+                                                                    " "
+                                                                    + urd::resolve(row.template get<urd::index<formalism::Object>>(column), row.context()).name().str();
+                                                        });
+                                    });
+            });
         for (const auto distribution : successor.distributions())
         {
             auto sum = 0.0;
@@ -303,9 +308,8 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     auto deterministic = std::vector<StateIndex> {};
     const auto keep_state = [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
     {
-        const auto& transition = std::get<planning::TransitionLabel<Kind>>(successor.label);
-        EXPECT_EQ(transition.kind, planning::TransitionKind::APPLY);
-        EXPECT_TRUE(transition.binding.has_value());
+        EXPECT_TRUE(planning::visit_transition(std::get<planning::TransitionLabel<Kind>>(successor.label),
+                                               []<typename V>(const V&) { return std::same_as<typename urd::view_kind<V>::type, planning::ActionTransition>; }));
         c.state_repository->find(successor);
         c.axiom_evaluator->extend(successor);
         EXPECT_TRUE(c.generator->applicable(successor));

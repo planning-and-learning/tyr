@@ -94,6 +94,10 @@ struct ProgramWorkspace<GroundTag, AP, TP, CP>
 
     explicit ProgramWorkspace(Program<GroundTag>& program, AP annotation_policy_ = AP(), TP tp_ = TP(), CP cost_policy_ = CP());
 
+    /// Discards an earlier evaluation's facts, before this evaluation's input facts are inserted (the context made from the
+    /// reset workspace resets the rest: ProgramExecutionContext::from_reset_workspace).
+    void reset_evaluation() { facts.reset(); }
+
     void clear_costs() { cost_policy.clear(); }
 };
 

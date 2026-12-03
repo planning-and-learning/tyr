@@ -148,13 +148,6 @@ private:
     };
 
     ParameterPositionMapping m_param_map;
-    /// The time point of a durative action being translated (its start, over all, its end): conditions and effects
-    /// timed at it are translated, others skipped; none outside a durative action, where a timed part is rejected.
-    std::optional<loki::formalism::TimeSpecifier> m_time;
-    /// How deep in conditions the translation is (?duration in one is rejected: it is read before the duration is known),
-    /// and whether an effect of the durative action being translated reads ?duration (then its start must fix it).
-    std::size_t m_conditions = 0;
-    bool m_effect_reads_duration = false;
     /// Whether the domain has durative actions: then total-time is the time elapsed, its metric's accumulator.
     bool m_temporal = false;
 
@@ -227,8 +220,14 @@ private:
                      Builder& builder,
                      Repository& context);
 
-    urd::index<ConjunctiveCondition<LiftedTag>>
-    translate_lifted(loki::formalism::ConditionView element, const urd::flat_vector<urd::index<Variable>>& parameters, Builder& builder, Repository& context);
+    /// A condition over `parameters`: of a durative action, its parts timed at `time` (its start, over all, its end; none
+    /// outside a durative action, where a timed part is rejected). ?duration in it is rejected: it is read before the
+    /// duration is known.
+    urd::index<ConjunctiveCondition<LiftedTag>> translate_lifted(loki::formalism::ConditionView element,
+                                                                 const urd::flat_vector<urd::index<Variable>>& parameters,
+                                                                 Builder& builder,
+                                                                 Repository& context,
+                                                                 std::optional<loki::formalism::TimeSpecifier> time);
 
     NumericEffectViewVariant
     translate_lifted(loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::NumericTag>> element, Builder& builder, Repository& context);
@@ -259,20 +258,20 @@ private:
         typename choice_list_of<E>::type* choices;
     };
 
-    /// Where the timed effects of the durative action being translated go (at its end; DurativeAction::timed_effects);
-    /// none elsewhere.
-    urd::flat_vector<urd::data<TimedEffect<LiftedTag>>>* m_timed_effects = nullptr;
-
     /// Translates an effect over `parameters` into flat conditional effects (`output`) and choices of nature
     /// (`scope.choices`), each self-contained: its variables are those of the choices it is nested in and its own, its
-    /// condition theirs and its own.
+    /// condition theirs and its own. Of a durative action, its parts timed at `time` (as a condition's), a timed effect
+    /// (a when at the end whose condition is timed earlier) into `timed_effects` (none at other time points). Whether an
+    /// effect reads ?duration (then the action's start must fix it).
     template<EnvironmentTag E>
-    void translate_lifted(loki::formalism::EffectView element,
+    bool translate_lifted(loki::formalism::EffectView element,
                           const urd::flat_vector<urd::index<Variable>>& parameters,
                           Builder& builder,
                           Repository& context,
                           urd::flat_vector<urd::index<ConditionalEffect<LiftedTag>>>& output,
-                          const ChoiceScope<E>& scope);
+                          const ChoiceScope<E>& scope,
+                          std::optional<loki::formalism::TimeSpecifier> time,
+                          urd::flat_vector<urd::data<TimedEffect<LiftedTag>>>* timed_effects);
 
     /// An action as the Action<LiftedTag, E> of the environment its effects need (with_environment_of), interned as an
     /// ActionVariant (what its bindings name).

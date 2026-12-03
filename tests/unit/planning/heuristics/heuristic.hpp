@@ -173,7 +173,7 @@ void expect_builtin_set_goal_reconfigures_evaluator()
         std::ranges::find_if(successors,
                              [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "achieve"; });
     ASSERT_NE(achieve, successors.end());
-    heuristic->set_goal(tyr::formalism::condition_of(context.successor_generator->ground_action(tyr::tests::label_binding(achieve->label()))));
+    heuristic->set_goal(tyr::tests::ground_condition(context.task, tyr::tests::label_binding(achieve->label())));
 
     EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 0);
 }
@@ -191,7 +191,7 @@ void expect_worker_snapshots_configured_goal()
                              [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "achieve"; });
     ASSERT_NE(achieve, successors.end());
 
-    heuristic->set_goal(tyr::formalism::condition_of(context.successor_generator->ground_action(tyr::tests::label_binding(achieve->label()))));
+    heuristic->set_goal(tyr::tests::ground_condition(context.task, tyr::tests::label_binding(achieve->label())));
     auto worker = heuristic->make_worker(ygg::ExecutionContext::create(2));
 
     ASSERT_NE(worker.get(), heuristic.get());

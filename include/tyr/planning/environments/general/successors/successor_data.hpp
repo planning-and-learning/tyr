@@ -24,12 +24,12 @@ template<::tyr::TaskKind Kind>
 struct data<::tyr::planning::Successor<::tyr::GeneralTag, Kind>>
 {
     urd::key<::tyr::planning::Successor<::tyr::GeneralTag, Kind>> index;
-    urd::index<::tyr::planning::Transition> label;
+    urd::index<::tyr::planning::TransitionVariant> label;
     urd::flat_vector<urd::index<::tyr::planning::Distribution<Kind>>> distributions;
 
     data() = default;
 
-    data(urd::index<::tyr::planning::Transition> label_, urd::flat_vector<urd::index<::tyr::planning::Distribution<Kind>>> distributions_) :
+    data(urd::index<::tyr::planning::TransitionVariant> label_, urd::flat_vector<urd::index<::tyr::planning::Distribution<Kind>>> distributions_) :
         index(),
         label(label_),
         distributions(std::move(distributions_))

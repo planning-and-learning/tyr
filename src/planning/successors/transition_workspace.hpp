@@ -34,11 +34,10 @@ struct TransitionWorkspace
     OutcomeDistributions<OutcomePick<Kind>> outcome_distributions;
     OutcomeBuilder<Kind> outcome_builder;
     urd::Store<urd::sequence<BoundPick<Kind>>> outcome_picks;
-    /// The happening a transition is (what it reads, and what it does: its fired effects), the stepper that adds it to a
-    /// timeline, and whether it fit.
+    /// The happening a transition is (what it reads, and what it does: its fired effects), and the stepper that adds it to
+    /// a timeline.
     Happening happening;
     TemporalStepper stepper;
-    bool scheduled = true;
     /// The buffers it draws while it writes successors.
     SuccessorBuffers buffers;
     /// A start's enabled timed effects and the objects that extend their action binding (none for ground).
@@ -47,9 +46,7 @@ struct TransitionWorkspace
     /// The objects of the action binding a transition applies (none for ground), and what it applies (BoundEffects): its
     /// action's (or its end's) effects, and its timed ones.
     urd::Store<urd::sequence<urd::index<formalism::Object>>> transition_objects;
-    urd::Store<urd::sequence<formalism::ConditionalEffectView<Kind>>> transition_effects;
-    urd::Store<urd::sequence<formalism::ConditionalEffectView<Kind>>> timed_transition_effects;
-    std::vector<BoundEffects<Kind>> transition_parts;
+    urd::Store<urd::sequence<BoundEffects<Kind>>> transition_parts;
 };
 }  // namespace tyr::planning
 

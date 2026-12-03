@@ -57,15 +57,12 @@ def run_config(run: ConfigRun) -> ConfigResult | str:
     max_arity = cast("int", run.suite["max_arity"])
     context = make_context(run.kind, run.domain_file, run.task_file)
 
-    brfs_solver = algorithm_module(context, "brfs").Solver()
-    brfs_solver.environment = environment_of(context)
+    brfs_solver = algorithm_module(context, "brfs").Solver(environment_of(context))
     brfs_solver.options.event_handler = algorithm_module(context, "brfs").DefaultEventHandler()
     if run.apply_limits:
         brfs_solver.options.search_budget = SearchBudget(MAX_NUM_STATES, timedelta(seconds=MAX_TIME))
 
-    iw_solver = algorithm_module(context, "iw").Solver()
-    iw_solver.brfs_solver = brfs_solver
-    iw_solver.max_arity = max_arity
+    iw_solver = algorithm_module(context, "iw").Solver(brfs_solver, max_arity)
 
     handler = cast("_SiwEventHandler", algorithm_module(context, "siw").DefaultEventHandler())
     options = algorithm_module(context, "siw").Options()

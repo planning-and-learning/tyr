@@ -18,10 +18,25 @@ GroundNode = planning.ground.Node | planning.ground.NodeBuilderView | planning.g
 LiftedNode = planning.lifted.Node | planning.lifted.NodeBuilderView | planning.lifted.NodeRecordView
 
 
-GroundLabel = planning.ground.Transition | planning.ground.TransitionBuilderView | planning.ground.TransitionRecordView
+GroundLabel = (
+    planning.ground.TransitionVariant
+    | planning.ground.TransitionVariantBuilderView
+    | planning.ground.TransitionVariantRecordView
+)
 
 
-LiftedLabel = planning.lifted.Transition | planning.lifted.TransitionBuilderView | planning.lifted.TransitionRecordView
+LiftedLabel = (
+    planning.lifted.TransitionVariant
+    | planning.lifted.TransitionVariantBuilderView
+    | planning.lifted.TransitionVariantRecordView
+)
+
+
+# A transition a node offers, borrowed: a transition built.
+GroundTransitionLabel = planning.ground.TransitionVariantBuilderView
+
+
+LiftedTransitionLabel = planning.lifted.TransitionVariantBuilderView
 
 
 GroundLabeledNode = (
@@ -65,7 +80,7 @@ def node_of(
     return labeled.node().unpack()
 
 
-def label_of(labeled: GroundLabeledNode | LiftedLabeledNode) -> planning.TransitionIndex:
+def label_of(labeled: GroundLabeledNode | LiftedLabeledNode) -> planning.TransitionVariantIndex:
     """A labeled node's label, by its key: the stored transition that reached it."""
     return labeled.pack().label
 
@@ -105,7 +120,7 @@ class GroundSuccessors:
         return self.repository.insert(successor)
 
     def successor_node(
-        self, node: GroundNode, transition: GroundLabel | planning.ground.TransitionLabel
+        self, node: GroundNode, transition: GroundLabel | GroundTransitionLabel
     ) -> planning.ground.SharedNodeBuilderView:
         """The successor of node by a transition (stored, or a label), registered."""
         successor = self.environment.successor(node, transition)
@@ -157,12 +172,12 @@ class GroundSuccessors:
 
     def applicable_transitions(
         self, node: GroundNode, action: formalism.ActionVariantLifted | None = None
-    ) -> list[planning.ground.Transition]:
+    ) -> list[planning.ground.TransitionVariant]:
         """Node's applicable transitions, stored."""
-        result: list[planning.ground.Transition] = []
+        result: list[planning.ground.TransitionVariant] = []
 
         # Labels only: arrange sees every transition's label and has none generated.
-        def collect(labels: Sequence[planning.ground.TransitionLabel]) -> list[int]:
+        def collect(labels: Sequence[GroundTransitionLabel]) -> list[int]:
             result.extend(self.repository.insert(label) for label in labels)
             return []
 
@@ -205,7 +220,7 @@ class LiftedSuccessors:
         return self.repository.insert(successor)
 
     def successor_node(
-        self, node: LiftedNode, transition: LiftedLabel | planning.lifted.TransitionLabel
+        self, node: LiftedNode, transition: LiftedLabel | LiftedTransitionLabel
     ) -> planning.lifted.SharedNodeBuilderView:
         """The successor of node by a transition (stored, or a label), registered."""
         successor = self.environment.successor(node, transition)
@@ -257,12 +272,12 @@ class LiftedSuccessors:
 
     def applicable_transitions(
         self, node: LiftedNode, action: formalism.ActionVariantLifted | None = None
-    ) -> list[planning.lifted.Transition]:
+    ) -> list[planning.lifted.TransitionVariant]:
         """Node's applicable transitions, stored."""
-        result: list[planning.lifted.Transition] = []
+        result: list[planning.lifted.TransitionVariant] = []
 
         # Labels only: arrange sees every transition's label and has none generated.
-        def collect(labels: Sequence[planning.lifted.TransitionLabel]) -> list[int]:
+        def collect(labels: Sequence[LiftedTransitionLabel]) -> list[int]:
             result.extend(self.repository.insert(label) for label in labels)
             return []
 

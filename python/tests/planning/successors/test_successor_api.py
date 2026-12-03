@@ -15,6 +15,7 @@ from pyyggdrasil.execution import ExecutionContext
 
 from pytyr import formalism
 from pytyr.planning import lifted
+from python.tests.planning.support.components import LiftedTransitionLabel
 
 
 def test_the_three_levels_agree() -> None:
@@ -79,9 +80,9 @@ def test_the_three_levels_agree() -> None:
 
     # arrange sees every label and returns the positions to generate, in order: here the last transition only, whose
     # label it keeps (stored) to apply it again below.
-    picked: list[lifted.Transition] = []
+    picked: list[lifted.TransitionVariant] = []
 
-    def last_only(labels: Sequence[lifted.TransitionLabel]) -> list[int]:
+    def last_only(labels: Sequence[LiftedTransitionLabel]) -> list[int]:
         picked.append(state_repository.insert(labels[-1]))
         return [len(labels) - 1]
 

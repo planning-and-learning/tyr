@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_SRC_PLANNING_NODES_METRIC_HPP_
-#define TYR_SRC_PLANNING_NODES_METRIC_HPP_
+#ifndef TYR_PLANNING_NODES_METRIC_HPP_
+#define TYR_PLANNING_NODES_METRIC_HPP_
 
 #include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"

@@ -7,6 +7,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 
+#include <boost/mp11/list.hpp>
 #include <concepts>
 #include <cstdint>
 #include <memory>
@@ -16,6 +17,7 @@
 #include <urd/elements/child_view.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/handle.hpp>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/core/unsigned_integer.hpp>
@@ -159,36 +161,6 @@ struct State
     static constexpr std::string_view name = "State";
 };
 
-/// What a transition (a happening) does: apply an instantaneous action, start a durative action, end an open one, or
-/// apply the next timed initial literals; or (INITIAL) draw the initial state of a task whose initial state is uncertain
-/// (PPDDL's probabilistic initial effects: Environment::initial_successor).
-enum class TransitionKind : std::uint8_t
-{
-    APPLY,
-    START,
-    END,
-    TIMED_LITERAL,
-    INITIAL,
-};
-
-constexpr std::string_view to_string(TransitionKind kind)
-{
-    switch (kind)
-    {
-        case TransitionKind::APPLY:
-            return "apply";
-        case TransitionKind::START:
-            return "start";
-        case TransitionKind::END:
-            return "end";
-        case TransitionKind::INITIAL:
-            return "initial";
-        case TransitionKind::TIMED_LITERAL:
-            return "timed literal";
-    }
-    throw std::logic_error("to_string(TransitionKind): unknown kind");
-}
-
 /// An environment: what a transition leads to, as tyr lists it, and the generation of a node's successors there over the
 /// three services (successor generator, state repository, axiom evaluator): tyr/planning/environments/deterministic/
 /// environment.hpp, and for the environments where nature acts tyr/planning/environments/successors/environment.hpp.
@@ -210,16 +182,44 @@ struct Plan
     static constexpr std::string_view name = "Plan";
 };
 
-/// The tags of a successor and its parts, records read through the state repository of their task: a transition's
-/// label; an outcome in environment E (a successor state and its metric, whether it fails, and where outcomes have
+/// The tags of a transition (a happening), records read through the state repository of their task, one per kind: an
+/// action applied (instantaneous) or started (durative: its action tells), its action binding; an open action ended, its
+/// action binding and its position among its state's open actions; the next timed initial literals; the initial state
+/// drawn (a task whose initial state is uncertain: PPDDL's probabilistic initial effects, Environment::initial_successor).
+/// A TransitionVariant is the one it is (what a successor's label stores), as an ActionVariant is an action.
+struct ActionTransition
+{
+    static constexpr std::string_view name = "ActionTransition";
+};
+
+struct EndTransition
+{
+    static constexpr std::string_view name = "EndTransition";
+};
+
+struct TimedLiteralTransition
+{
+    static constexpr std::string_view name = "TimedLiteralTransition";
+};
+
+struct InitialTransition
+{
+    static constexpr std::string_view name = "InitialTransition";
+};
+
+struct TransitionVariant
+{
+    static constexpr std::string_view name = "TransitionVariant";
+};
+
+/// The transition a TransitionVariant is: the key of one of its kinds' records.
+using TransitionIndexVariant = urd::index_variant<boost::mp11::mp_list<ActionTransition, EndTransition, TimedLiteralTransition, InitialTransition>>;
+
+
+/// The tags of a successor and its parts, records read through the state repository of their task: an outcome in environment E (a successor state and its metric, whether it fails, and where outcomes have
 /// probabilities its probability: outcome_node_data.hpp); a distribution over outcomes, which only the general
 /// environment has; and a successor in environment E (a label and its outcomes, or in the general environment its
 /// distributions: successor_data.hpp). The deterministic environment has no records: its successor is a successor state.
-struct Transition
-{
-    static constexpr std::string_view name = "Transition";
-};
-
 template<NatureEnvironment E, TaskKind Kind>
 struct OutcomeNode
 {
@@ -322,14 +322,19 @@ template<TaskKind Kind>
 using LabeledNodeView = urd::index_view<LabeledNode<Kind>, StateRepository<Kind>>;
 /// A stored transition (a labeled node's label), through the state repository that stores it.
 template<TaskKind Kind>
-using TransitionView = urd::index_view<Transition, StateRepository<Kind>>;
+using TransitionVariantView = urd::index_view<TransitionVariant, StateRepository<Kind>>;
+/// A transition a node offers: a transition built (borrowed: valid during the callback that receives it), read through
+/// the state repository it is built in.
+template<TaskKind Kind>
+using TransitionLabel = urd::borrowed_view<TransitionVariant, StateRepository<Kind>, urd::builder<TransitionVariant, StateRepository<Kind>>>;
 /// A labeled node's label as its view reads it (urd::child_view): a stored transition, or one of the labeled node's own
 /// (its builder or its record).
 template<TaskKind Kind>
-using TransitionChildView = urd::child_view<Transition,
-                                            TransitionView<Kind>,
-                                            urd::borrowed_view<Transition, StateRepository<Kind>, urd::builder<Transition, StateRepository<Kind>>>,
-                                            urd::borrowed_view<Transition, StateRepository<Kind>, urd::data<Transition>>>;
+using TransitionVariantChildView =
+    urd::child_view<TransitionVariant,
+                    TransitionVariantView<Kind>,
+                    urd::borrowed_view<TransitionVariant, StateRepository<Kind>, urd::builder<TransitionVariant, StateRepository<Kind>>>,
+                    urd::borrowed_view<TransitionVariant, StateRepository<Kind>, urd::data<TransitionVariant>>>;
 template<EnvironmentTag E, TaskKind Kind>
 using PlanView = urd::index_view<Plan<E, Kind>, StateRepository<Kind>>;
 template<TaskKind Kind>

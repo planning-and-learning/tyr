@@ -25,7 +25,7 @@
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 #include "tyr/planning/tasks/lifted/task_grounder_decl.hpp"
@@ -714,24 +714,18 @@ void expect_schema_queries_match_filtered_successors()
     EXPECT_THROW(tyr::tests::check_action_binding(*source, initial_node, foreign_task->repository()->view(foreign_built)), std::invalid_argument);
     const auto foreign_binding = foreign_task->repository()->insert(foreign_data).first;
     EXPECT_THROW(tyr::tests::check_action_binding(*source, initial_node, foreign_binding), std::invalid_argument);
-    if constexpr (std::same_as<Kind, GroundTag>)
-        EXPECT_THROW(source->validate_action_binding(foreign_binding), std::invalid_argument);
-    else
+    if constexpr (std::same_as<Kind, LiftedTag>)
     {
         const auto borrowed_foreign = foreign_task->repository()->view(foreign_built);
-        EXPECT_THROW(source->validate_action_binding(borrowed_foreign), std::invalid_argument);
         EXPECT_THROW(tyr::tests::get_successor_node(*source, initial_node, borrowed_foreign, callback_storage, *axiom_evaluator), std::invalid_argument);
         auto malformed = urd::builder<ygg::Row<tyr::formalism::ActionVariant<LiftedTag>>, tyr::formalism::Repository> {};
         malformed.relation = *offered_alias;
         const auto borrowed_malformed = task->repository()->view(malformed);
-        EXPECT_THROW(source->validate_action_binding(borrowed_malformed), std::invalid_argument);
         EXPECT_THROW(tyr::tests::get_successor_node(*source, initial_node, borrowed_malformed, callback_storage, *axiom_evaluator), std::invalid_argument);
         malformed.values.push_back(invalid_indices[0].value);
         malformed.values.push_back(invalid_indices[1].value);
-        EXPECT_THROW(source->validate_action_binding(borrowed_malformed), std::invalid_argument);
         // No relation (the empty child): no action schema of the source repository.
         malformed.relation = decltype(malformed.relation) {};
-        EXPECT_THROW(source->validate_action_binding(borrowed_malformed), std::invalid_argument);
         EXPECT_THROW(tyr::tests::get_successor_node(*source, initial_node, borrowed_malformed, callback_storage, *axiom_evaluator), std::invalid_argument);
     }
     EXPECT_THROW(tyr::tests::for_each_borrowed_binding(*source, initial_node, { .action = foreign_action, .accept = {}, .stop = {} }, [](auto) { return true; }),

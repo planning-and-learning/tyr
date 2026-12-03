@@ -178,10 +178,7 @@ protected:
         // LM-cut repeats this evaluation while retaining the current goal and cost overrides.
         m_workspace.facts.reset();
         const auto state_context = StateContext<Kind> { *m_definition->task, state };
-        if constexpr (std::same_as<Kind, GroundTag>)
-            insert_unextended_state(state_context, repository, m_workspace);
-        else
-            insert_unextended_state(state_context, repository, AllStateInputs {}, m_workspace);
+        insert_unextended_state(state_context, repository, AllStateInputs {}, m_workspace);
         auto ctx = datalog::ProgramExecutionContext(m_workspace);
         datalog::execute_model(ctx, *m_execution_context);
 

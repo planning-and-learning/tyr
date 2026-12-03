@@ -11,7 +11,7 @@
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/worker_state_index.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -19,6 +19,7 @@
 #include <stdexcept>
 #include <urd/elements/clone.hpp>
 #include <urd/elements/content.hpp>
+#include <urd/elements/copy.hpp>
 #include <urd/elements/equal_to.hpp>
 #include <urd/repr/sequences/segmented.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -89,9 +90,8 @@ struct PlanReconstructionPolicy<ParallelSearch>
         }
         std::reverse(trajectory.begin(), trajectory.end());
 
-        // Each step's transition, its binding interned into the task's repository: the workers' repositories store their
-        // own transitions, the plan's are the caller's.
-        auto labels = std::vector<urd::data<Transition>> {};
+        // Each step's transition, as its worker's repository stores it: the plan's are copied into the caller's.
+        auto labels = std::vector<TransitionVariantView<Kind>> {};
         labels.reserve(trajectory.size() - 1);
 
         for (size_t i = 1; i < trajectory.size(); ++i)
@@ -128,12 +128,7 @@ struct PlanReconstructionPolicy<ParallelSearch>
                                                const auto state = repository.registered_state(urd::resolve(node, repository).pack().state);
                                                if (!urd::equal_content(urd::resolve(*state, repository), target_view))
                                                    return true;
-                                               const auto label = urd::resolve(std::get<urd::key_t<Transition>>(labeled.label), std::as_const(repository));
-                                               auto& kept = labels.emplace_back();
-                                               kept.kind = label.kind();
-                                               kept.open = label.open();
-                                               if (const auto binding = label.binding())
-                                                   kept.binding = binding->index();
+                                               labels.push_back(urd::resolve(std::get<urd::key_t<TransitionVariant>>(labeled.label), std::as_const(repository)));
                                                found = true;
                                                return false;
                                            });
@@ -148,7 +143,7 @@ struct PlanReconstructionPolicy<ParallelSearch>
         for (size_t i = 0; i < labels.size(); ++i)
         {
             auto& labeled = urd::builder_of(plan.labeled_succ_nodes.emplace_back(), caller_state_repository.builders());
-            labeled.label = caller_state_repository.insert(labels[i]).first.index();
+            labeled.label = urd::copy(labels[i], caller_state_repository, caller_state_repository.builders());
             urd::builder_of(labeled.node, caller_state_repository.builders()) =
                 urd::clone(*caller_state_repository.unpack(materialize(trajectory[i + 1], workers, caller_state_repository)));
         }

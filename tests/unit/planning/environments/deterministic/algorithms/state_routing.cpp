@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include "planning/environments/deterministic/successors/successor_compositions.hpp"
-#include "planning/nodes/metric.hpp"
+#include "tyr/planning/nodes/metric.hpp"
 #include "planning/parser.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
@@ -223,11 +223,12 @@ void expect_lmcut_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     const auto bindings = tyr::tests::get_applicable_action_bindings(*generator, initial_node, {});
     const auto reach_landmark = std::ranges::find_if(bindings, [](const auto binding) { return binding.relation().name().str() == "reach-landmark"; });
     ASSERT_NE(reach_landmark, bindings.end());
+    // The side atom reach-landmark adds: read from its successor's state.
     auto side = std::optional<tyr::formalism::AtomView<GroundTag, tyr::formalism::FluentTag>> {};
-    for (const auto conditional_effect : tyr::formalism::effects_of(generator->ground_action(*reach_landmark)))
-        for (const auto fact : conditional_effect.effect().template facts<tyr::formalism::PositiveTag>())
-            if (const auto atom = fact.atom(); atom && atom->predicate().name().str() == "side")
-                side = *atom;
+    const auto reached = tyr::tests::get_successor_node(*generator, initial_node, *reach_landmark, *repository, *axiom_evaluator);
+    for (const auto atom : tyr::tests::built_state(reached).template atoms<tyr::formalism::FluentTag>())
+        if (const auto view = urd::resolve(atom, *task->repository()); view.predicate().name().str() == "side")
+            side = view;
     ASSERT_TRUE(side);
 
     auto first_hash = tyr::planning::DistHash<Kind, tyr::planning::LMCutDistHashTag>(17);

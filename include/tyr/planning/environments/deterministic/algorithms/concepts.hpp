@@ -23,6 +23,7 @@ template<typename T, typename Kind>
 concept SolverConcept = TaskKind<Kind> && requires(T& solver, std::optional<OwnedNodeRecordView<Kind>> start_node) {
     { solver.solve() } -> std::same_as<SearchResult<Kind>>;
     { solver.normalize_start_node(start_node) } -> std::same_as<OwnedNodeRecordView<Kind>>;
+    { solver.state_repository() } -> std::same_as<StateRepository<Kind>&>;
 };
 
 template<typename Options, typename Kind>

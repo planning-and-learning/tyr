@@ -10,7 +10,7 @@
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/worker_state_index.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 
 #include <chrono>
 #include <concepts>

@@ -9,7 +9,8 @@
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/state_view.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/successor_generator_concepts.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -35,26 +36,27 @@ fmt::format_context::iterator write_plan(const Plan& value, fmt::format_context&
 {
     auto out = ctx.out();
     for (const auto& labeled_node : value.labeled_succ_nodes())
-        urd::visit_view(labeled_node.label(),
-                        [&](const auto& label)
-                        {
-                            const auto kind = label.kind();
-                            const auto binding = label.binding();
-                            if (!binding.has_value())
-                                out = fmt::format_to(out, "{}\n", tyr::planning::to_string(kind));
-                            else
-                                urd::visit_view(*binding,
-                                                [&](const auto& row)
-                                                {
-                                                    if (kind == tyr::planning::TransitionKind::APPLY)
-                                                        out = fmt::format_to(out, "{}\n", std::make_pair(row, tyr::formalism::PlanFormatting()));
-                                                    else
-                                                        out = fmt::format_to(out,
-                                                                             "{} {}\n",
-                                                                             tyr::planning::to_string(kind),
-                                                                             std::make_pair(row, tyr::formalism::PlanFormatting()));
-                                                });
-                        });
+        tyr::planning::visit_transition(labeled_node.label(),
+                                        [&]<typename V>(const V& transition)
+                                        {
+                                            using T = typename urd::view_kind<V>::type;
+                                            if constexpr (std::same_as<T, tyr::planning::ActionTransition>)
+                                                urd::visit_view(transition.binding(),
+                                                                [&](const auto& row)
+                                                                {
+                                                                    if (tyr::formalism::is_durative(tyr::planning::action_of(row)))
+                                                                        out = fmt::format_to(out, "start {}\n", std::make_pair(row, tyr::formalism::PlanFormatting()));
+                                                                    else
+                                                                        out = fmt::format_to(out, "{}\n", std::make_pair(row, tyr::formalism::PlanFormatting()));
+                                                                });
+                                            else if constexpr (std::same_as<T, tyr::planning::EndTransition>)
+                                                urd::visit_view(transition.binding(),
+                                                                [&](const auto& row) { out = fmt::format_to(out, "end {}\n", std::make_pair(row, tyr::formalism::PlanFormatting())); });
+                                            else if constexpr (std::same_as<T, tyr::planning::TimedLiteralTransition>)
+                                                out = fmt::format_to(out, "timed literal\n");
+                                            else
+                                                out = fmt::format_to(out, "initial\n");
+                                        });
     return out;
 }
 
@@ -208,18 +210,6 @@ fmt::format_context::iterator fmt::formatter<::tyr::planning::StateBuilderView<K
                                                                                               fmt::format_context& ctx) const
 { return write_state(value, ctx); }
 
-template<tyr::TaskKind Kind>
-fmt::format_context::iterator fmt::formatter<tyr::planning::TransitionLabel<Kind>>::format(const tyr::planning::TransitionLabel<Kind>& value,
-                                                                                           fmt::format_context& ctx) const
-{
-    // Its case only where a condition it decides holds.
-    if (!value.binding.has_value())
-        return fmt::format_to(ctx.out(), "{}", tyr::planning::to_string(value.kind));
-    return fmt::format_to(ctx.out(), "{} {}", tyr::planning::to_string(value.kind), *value.binding);
-}
-
-template struct fmt::formatter<tyr::planning::TransitionLabel<::tyr::GroundTag>>;
-template struct fmt::formatter<tyr::planning::TransitionLabel<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::iw::Statistics<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::siw::Statistics<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::PlanBuilderView<tyr::DeterministicTag, ::tyr::GroundTag>>;

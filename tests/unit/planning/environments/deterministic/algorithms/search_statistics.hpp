@@ -108,13 +108,15 @@ urd::Store<urd::sequence<std::string>> plan_actions(const planning::PlanBuilderV
 {
     auto result = urd::Store<urd::sequence<std::string>> {};
     for (const auto& labeled_node : plan.labeled_succ_nodes())
-        urd::visit_view(labeled_node.label(),
-                        [&](const auto& label)
-                        {
-                            urd::visit_view(*label.binding(),
-                                            [&](const auto& binding)
-                                            { result.push_back(fmt::format("{}", std::make_pair(binding, formalism::PlanFormatting()))); });
-                        });
+        planning::visit_transition(labeled_node.label(),
+                                   [&]<typename V>(const V& transition)
+                                   {
+                                       using T = typename urd::view_kind<V>::type;
+                                       if constexpr (std::same_as<T, planning::ActionTransition> || std::same_as<T, planning::EndTransition>)
+                                           urd::visit_view(transition.binding(),
+                                                           [&](const auto& binding)
+                                                           { result.push_back(fmt::format("{}", std::make_pair(binding, formalism::PlanFormatting()))); });
+                                   });
     return result;
 }
 

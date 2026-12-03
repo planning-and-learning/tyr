@@ -18,7 +18,10 @@
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_builder.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
+#include "tyr/formalism/planning/grounder.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <concepts>
 #include <initializer_list>
@@ -60,25 +63,18 @@ urd::index<planning::Node<Kind>> interned_node(planning::StateRepository<Kind>& 
 /// The transition applying `binding` (interned, or borrowed from a generator), stored in `repository`: a labeled node's
 /// label.
 template<TaskKind Kind, typename Binding>
-urd::index<planning::Transition> transition_of(planning::StateRepository<Kind>& repository, Binding binding)
+urd::index<planning::TransitionVariant> transition_of(planning::StateRepository<Kind>& repository, Binding binding)
 {
-    if constexpr (std::same_as<Binding, formalism::ActionRowView>)
-    {
-        auto record = urd::data<planning::Transition> {};
-        record.kind = planning::TransitionKind::APPLY;
-        record.binding = binding.index();
-        return repository.insert(record).first.index();
-    }
-    else
-    {
-        return repository.insert(planning::TransitionLabel<Kind> { planning::TransitionKind::APPLY, binding, 0 });
-    }
+    // Built as a label (a borrowed binding's row copied), stored with its records.
+    auto transition = urd::builder<planning::TransitionVariant, planning::StateRepository<Kind>> {};
+    planning::build_action_transition(transition, repository.builders(), binding);
+    return repository.insert(transition, repository.builders()).first.index();
 }
 
 /// A labeled node's record from its label and its node, the node interned into `repository`.
 template<TaskKind Kind>
 urd::data<planning::LabeledNode<Kind>> labeled_record(planning::StateRepository<Kind>& repository,
-                                                      urd::index<planning::Transition> label,
+                                                      urd::index<planning::TransitionVariant> label,
                                                       const std::type_identity_t<planning::NodeBuilderView<Kind>>& node)
 { return urd::data<planning::LabeledNode<Kind>>(label, interned_node<Kind>(repository, node)); }
 
@@ -113,27 +109,38 @@ std::shared_ptr<planning::Environment<tyr::DeterministicTag, Kind>> deterministi
                                                                                                    const planning::AxiomEvaluatorPtr<Kind>& axiom_evaluator)
 { return std::make_shared<planning::Environment<tyr::DeterministicTag, Kind>>(generator, repository, axiom_evaluator); }
 
-/// The action binding a labeled node's label (a transition) applies or starts.
+/// The action binding a labeled node's label (a stored transition) applies or starts, through its task's repository.
 template<typename Label>
-auto label_binding(const Label& label)
+formalism::ActionRowView label_binding(const Label& label)
 {
-    const auto binding = urd::interned_view(label).binding();
-    if (!binding.has_value())
-        throw std::invalid_argument("label_binding: an end and timed initial literals have no action binding.");
-    return *binding;
+    const auto transition = urd::interned_view(label);
+    const auto variant = transition.variant();
+    const auto* action = std::get_if<0>(&variant);
+    if (action == nullptr)
+        throw std::invalid_argument("label_binding: only an action's transition has an action binding of its own.");
+    return urd::resolve(action->binding().index(), *transition.context().task()->repository());
 }
 
-/// Whether two labels (transitions, possibly of different state repositories) are the same transition: kind, binding
-/// and open action alike.
+/// Whether two labels (stored transitions, possibly of different state repositories) are the same transition: of one
+/// kind, its action binding (a key of the task's repository, which both share) and open action alike.
 template<typename Lhs, typename Rhs>
 bool same_label(const Lhs& lhs, const Rhs& rhs)
 {
-    const auto left = urd::interned_view(lhs);
-    const auto right = urd::interned_view(rhs);
-    const auto left_binding = left.binding();
-    const auto right_binding = right.binding();
-    return left.kind() == right.kind() && left.open() == right.open() && left_binding.has_value() == right_binding.has_value()
-           && (!left_binding.has_value() || left_binding->index() == right_binding->index());
+    const auto left = urd::interned_view(lhs).variant();
+    const auto right = urd::interned_view(rhs).variant();
+    return left.index() == right.index() && std::visit(
+               [&]<typename L>(const L& view)
+               {
+                   using T = typename urd::view_kind<L>::type;
+                   const auto& other = std::get<L>(right);
+                   if constexpr (std::same_as<T, planning::ActionTransition>)
+                       return view.binding().index() == other.binding().index();
+                   else if constexpr (std::same_as<T, planning::EndTransition>)
+                       return view.binding().index() == other.binding().index() && view.open() == other.open();
+                   else
+                       return true;
+               },
+               left);
 }
 
 /// Successors closed under the axioms in builders of `repository`'s pool, not registered.
@@ -160,14 +167,6 @@ template<TaskKind Kind>
 using OwnedNodeRecordViewList = std::vector<planning::OwnedNodeRecordView<Kind>>;
 template<TaskKind Kind>
 using OwnedLabeledNodeRecordViewList = std::vector<planning::OwnedLabeledNodeRecordView<Kind>>;
-
-/// A binding from outside the generator validated (a lifted row being built), as a caller of the generator does.
-template<TaskKind Kind, typename Binding>
-void validate_binding(planning::SuccessorGenerator<Kind>& generator, Binding binding)
-{
-    if constexpr (std::same_as<Kind, LiftedTag> && std::same_as<Binding, formalism::ActionRowBuilderView>)
-        generator.validate_action_binding(binding);
-}
 
 template<TaskKind Kind, typename Storage>
 void validate_storage(planning::SuccessorGenerator<Kind>& generator, Storage& storage, planning::AxiomEvaluator<Kind>& axiom_evaluator)
@@ -232,6 +231,29 @@ bool for_each_borrowed_binding(planning::SuccessorGenerator<Kind>& generator,
 {
     const auto actions = generator.applicable_actions(node, filter);
     return generator.for_each_applicable_action_binding(actions, callback);
+}
+
+/// The ground condition of `binding` (an interned action binding of `task`): a ground action's own, a lifted action's
+/// grounded in the task's repository.
+template<TaskKind Kind>
+formalism::ConjunctiveConditionView<GroundTag> ground_condition(const planning::TaskPtr<Kind>& task, formalism::ActionRowView binding)
+{
+    if constexpr (std::same_as<Kind, GroundTag>)
+    {
+        for (const auto action : task->task().ground_actions())
+            if (formalism::row_of(action).index() == binding.index())
+                return formalism::condition_of(action);
+        throw std::invalid_argument("ground_condition: the binding is no ground action of the task.");
+    }
+    else
+    {
+        auto builder = formalism::Builder {};
+        auto objects = urd::flat_vector<urd::index<formalism::Object>> {};
+        for (const auto object : binding.template get<urd::index<formalism::Object>>())
+            objects.push_back(object);
+        auto grounder = formalism::GroundingContext { builder, *task->repository(), objects };
+        return formalism::ground(formalism::condition_of(binding.relation()), grounder, *task->fdr_context()).first;
+    }
 }
 
 /// check_action_binding of `binding` alone (actions_for).
@@ -300,7 +322,6 @@ planning::OwnedNodeBuilderView<Kind> get_successor_node(planning::SuccessorGener
                                                         planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
     validate_storage(generator, storage, axiom_evaluator);
-    validate_binding(generator, binding);
     auto delta = planning::StateDelta {};
     return planning::OwnedNodeBuilderView<Kind>(successor_builder(generator, actions, binding, storage, axiom_evaluator, delta), &repository_of<Kind>(storage));
 }
@@ -313,7 +334,6 @@ planning::OwnedNodeBuilderView<Kind> get_successor_node(planning::SuccessorGener
                                                         Storage& storage,
                                                         planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
-    validate_binding(generator, binding);
     return get_successor_node(generator, actions_for(generator, node, binding), binding, storage, axiom_evaluator);
 }
 
@@ -326,7 +346,6 @@ planning::OwnedLabeledNodeBuilderView<Kind> get_labeled_successor_node(planning:
                                                                        planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
     validate_storage(generator, storage, axiom_evaluator);
-    validate_binding(generator, binding);
     auto delta = planning::StateDelta {};
     auto labeled = planning::LabeledNodeBuilder<Kind> {};
     labeled.label = transition_of(repository_of<Kind>(storage), binding);
@@ -342,7 +361,6 @@ planning::OwnedLabeledNodeBuilderView<Kind> get_labeled_successor_node(planning:
                                                                        Storage& storage,
                                                                        planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
-    validate_binding(generator, binding);
     return get_labeled_successor_node(generator, actions_for(generator, node, binding), binding, storage, axiom_evaluator);
 }
 
@@ -361,7 +379,6 @@ planning::OwnedNodeRecordView<Kind> get_packed_successor_node(planning::Successo
                                                               planning::StateRepository<Kind>& repository,
                                                               planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
-    validate_binding(generator, binding);
     return get_packed_successor_node(generator, actions_for(generator, node, binding), binding, repository, axiom_evaluator);
 }
 
@@ -576,9 +593,16 @@ ActionBindings get_applicable_action_bindings(planning::SuccessorGenerator<Kind>
     return result;
 }
 
+/// A binding's status (check_action_binding) and, where it is APPLICABLE, the binding interned in the task's repository.
+struct ActionBindingResult
+{
+    planning::ActionBindingStatus status = planning::ActionBindingStatus::INAPPLICABLE;
+    std::optional<formalism::ActionRowView> binding;
+};
+
 /// The status of `binding` (check_action_binding), and the binding interned where it is applicable.
 template<TaskKind Kind, typename Binding>
-planning::ActionBindingResult
+ActionBindingResult
 try_get_applicable_action_binding(planning::SuccessorGenerator<Kind>& generator, const planning::ApplicableActions<Kind>& actions, Binding binding)
 {
     const auto status = generator.check_action_binding(actions, binding);
@@ -602,7 +626,7 @@ try_get_applicable_action_binding(planning::SuccessorGenerator<Kind>& generator,
 
 /// try_get_applicable_action_binding of `binding` alone (actions_for).
 template<TaskKind Kind, typename Binding>
-planning::ActionBindingResult try_get_applicable_action_binding(planning::SuccessorGenerator<Kind>& generator,
+ActionBindingResult try_get_applicable_action_binding(planning::SuccessorGenerator<Kind>& generator,
                                                                 const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
                                                                 Binding binding)
 { return try_get_applicable_action_binding(generator, actions_for(generator, node, binding), binding); }

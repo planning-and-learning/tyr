@@ -25,9 +25,13 @@ template<TaskKind Kind>
 void bind_successors(nb::module_& m)
 {
     using Repository = StateRepository<Kind>;
-    urd::python::bind_builder<Transition, Repository>(m);
-    urd::python::bind_view<urd::index_view<Transition, Repository>>(m);
-    urd::python::bind_record_views<Transition, Repository>(m);
+    boost::mp11::mp_for_each<boost::mp11::mp_list<ActionTransition, EndTransition, TimedLiteralTransition, InitialTransition, TransitionVariant>>(
+        [&]<typename T>(T)
+        {
+            urd::python::bind_builder<T, Repository>(m);
+            urd::python::bind_view<urd::index_view<T, Repository>>(m);
+            urd::python::bind_record_views<T, Repository>(m);
+        });
     bind_successor_serialization<Kind>();
 }
 

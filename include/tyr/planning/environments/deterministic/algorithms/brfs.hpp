@@ -44,32 +44,42 @@ struct Options
 template<TaskKind Kind>
 SearchResult<Kind> find_solution(Environment<DeterministicTag, Kind>& environment, const Options<Kind>& options = Options<Kind>());
 
-/// @brief Adapter that exposes the search through the generic solver interface.
+/// @brief Adapter that exposes the search through the generic solver interface: its environment fixed when it is
+/// made, its options its own.
 template<TaskKind Kind>
-struct Solver
+class Solver
 {
-    std::shared_ptr<Environment<DeterministicTag, Kind>> environment;
-    Options<Kind> options {};
+public:
+    /// Over `environment` (invalid_argument where it is none), with `options`.
+    explicit Solver(std::shared_ptr<Environment<DeterministicTag, Kind>> environment, Options<Kind> options_ = {}) :
+        options(std::move(options_)),
+        m_environment(std::move(environment))
+    {
+        if (!m_environment)
+            throw std::invalid_argument("brfs::Solver: environment is required.");
+    }
+
+    Options<Kind> options;
+
+    [[nodiscard]] const std::shared_ptr<Environment<DeterministicTag, Kind>>& environment() const noexcept { return m_environment; }
+
+    /// The state repository its nodes are of: its environment's.
+    StateRepository<Kind>& state_repository() const { return *m_environment->state_repository(); }
 
     OwnedNodeRecordView<Kind> normalize_start_node(std::optional<OwnedNodeRecordView<Kind>> start_node)
     {
-        if (!environment)
-            throw std::invalid_argument("brfs::Solver::normalize_start_node(): environment is required.");
         if (!start_node)
             start_node = options.start_node;
 
-        auto& state_repository = *environment->state_repository();
-        const auto node = tyr::planning::normalize_start_node(*state_repository.task(), state_repository, *environment->axiom_evaluator(), start_node);
+        auto& state_repository = *m_environment->state_repository();
+        const auto node = tyr::planning::normalize_start_node(*state_repository.task(), state_repository, *m_environment->axiom_evaluator(), start_node);
         return OwnedNodeRecordView<Kind>(urd::resolve(node, state_repository).pack(), &state_repository);
     }
 
-    SearchResult<Kind> solve()
-    {
-        if (!environment)
-            throw std::invalid_argument("brfs::Solver::solve(): environment is required.");
+    SearchResult<Kind> solve() { return find_solution(*m_environment, options); }
 
-        return find_solution(*environment, options);
-    }
+private:
+    std::shared_ptr<Environment<DeterministicTag, Kind>> m_environment;
 };
 }
 

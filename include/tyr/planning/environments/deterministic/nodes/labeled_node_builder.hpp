@@ -26,7 +26,7 @@ template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::LabeledNode<Kind>, C>
 {
     urd::key<::tyr::planning::LabeledNode<Kind>> index;
-    urd::built_t<urd::index<::tyr::planning::Transition>, C> label;
+    urd::built_t<urd::index<::tyr::planning::TransitionVariant>, C> label;
     urd::built_t<urd::index<::tyr::planning::Node<Kind>>, C> node;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"label", &builder::label>, urd::field<"node", &builder::node>> {}; }

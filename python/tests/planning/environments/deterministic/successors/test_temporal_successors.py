@@ -16,6 +16,14 @@ TASKS = Path(__file__).resolve().parents[6] / "tests/support/data/planning/tasks
 Reached = tuple[str, int, int, float]
 
 
+def kind_of(
+    label: ground.TransitionVariant | lifted.TransitionVariant,
+) -> tuple[str, int]:
+    """A stored transition's kind (the class of the record it is) and the open action it ends (0 if none)."""
+    transition = label.variant()
+    return type(transition).__name__, transition.open() if hasattr(transition, "open") else 0
+
+
 def _lifted_task() -> lifted.Task:
     options = ParserOptions()
     parser = Parser(str(TASKS / "work/domain.pddl"), options)
@@ -49,7 +57,7 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
         labeled = repository.insert(successor)
         label, node = labeled.label(), labeled.node()
         deterministic.append(
-            (str(label.kind()), label.open(), node.state().unpack().pack().index().value, node.metric())
+            (*kind_of(label), node.state().unpack().pack().index().value, node.metric())
         )
         reached_nodes.append(node.unpack())
 
@@ -65,7 +73,7 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
         assert len(outcomes) == 1
         label, node = kept.label(), outcomes[0].node()
         nondeterministic.append(
-            (str(label.kind()), label.open(), node.state().unpack().pack().index().value, node.metric())
+            (*kind_of(label), node.state().unpack().pack().index().value, node.metric())
         )
 
     for _ in range(2):

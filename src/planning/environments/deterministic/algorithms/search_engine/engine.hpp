@@ -4,7 +4,7 @@
 #ifndef TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_ENGINE_HPP_
 #define TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_ENGINE_HPP_
 
-#include "../../../../nodes/metric.hpp"
+#include "tyr/planning/nodes/metric.hpp"
 #include "../repository_statistics.hpp"
 #include "concepts.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
@@ -22,7 +22,7 @@
 #include "tyr/planning/strategies/goal.hpp"
 #include "tyr/planning/strategies/pruning.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 

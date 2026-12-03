@@ -9,6 +9,7 @@
 
 #include <memory>
 #include <nanobind/nanobind.h>
+#include <nanobind/stl/variant.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/shared_ptr.h>
 #include <nanobind/stl/vector.h>
@@ -24,7 +25,6 @@
 #include <tyr/planning/states/state_data.hpp>
 #include <tyr/planning/states/state_repository.hpp>
 #include <tyr/planning/states/storages/policies/policy.hpp>
-#include <tyr/planning/successors/transition_label.hpp>
 #include <tyr/planning/successors/transition_view.hpp>
 #include <tyr/planning/tasks/task.hpp>
 #include <urd/python/bindings.hpp>
@@ -116,9 +116,9 @@ void bind_state_repository(nb::module_& m, const std::string& name)
             "A successor interned: the successor kept (the one given is left empty).")
         .def(
             "insert",
-            [](T& self, const TransitionLabel<Kind>& transition) { return TransitionView<Kind>(self.insert(transition), &self); },
+            [](T& self, const TransitionLabel<Kind>& transition) { return self.insert(urd::record(transition), self.builders()).first; },
             "transition"_a,
-            "A transition stored: its action binding interned into the task's repository (a borrowed one copied).")
+            "A transition stored (a label: its records, a binding's own row into the task's repository, first).")
         .def("worker_index", &T::worker_index)
         .def("layer", &T::layer)
         .def(

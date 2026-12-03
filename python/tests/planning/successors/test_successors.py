@@ -46,11 +46,13 @@ def _check_callback_visits(
     assert [key(successor) for successor in seen] == [key(successor) for successor in expected[:1]]
 
 
-def relation_of(transition: planning.ground.Transition | planning.lifted.Transition) -> formalism.ActionVariantLifted:
+def relation_of(
+    transition: planning.ground.TransitionVariant | planning.lifted.TransitionVariant,
+) -> formalism.ActionVariantLifted:
     """The action a stored transition applies."""
-    binding = transition.binding()
-    assert binding is not None
-    return binding.relation()
+    action = transition.variant()
+    assert isinstance(action, planning.ground.ActionTransition | planning.lifted.ActionTransition)
+    return action.binding().relation()
 
 
 def _fail_callback(_successor: object) -> Never:
@@ -74,15 +76,11 @@ def _check_action_binding_api_ground(task: planning.ground.Task) -> None:
     assert transitions
 
     transition = transitions[0]
-    binding = transition.binding()
-    assert binding is not None
-    ground_action = successor_generator.ground_action(binding)
+    binding = transition.variant().binding()
     binding_successor = successors.successor_node(start_node, transition)
 
     assert type(binding) is formalism.RowActionVariantLifted
-    assert successor_generator.ground_action(binding) == ground_action
-    row = ground_action.variant().row()
-    assert row.relation().arity() == len(list(row.resolve_objects()))
+    assert binding.relation().arity() == len(list(binding.resolve_objects()))
     assert successors.successor_node(start_node, transition).pack().view(state_repository).unpack() == binding_successor
     assert any(
         label_of(labeled_successor) == transition.index() and node_of(labeled_successor) == binding_successor
@@ -102,15 +100,11 @@ def _check_action_binding_api_lifted(task: planning.lifted.Task) -> None:
     assert transitions
 
     transition = transitions[0]
-    binding = transition.binding()
-    assert binding is not None
-    ground_action = successor_generator.ground_action(binding)
+    binding = transition.variant().binding()
     binding_successor = successors.successor_node(start_node, transition)
 
     assert type(binding) is formalism.RowActionVariantLifted
-    assert successor_generator.ground_action(binding) == ground_action
-    row = ground_action.variant().row()
-    assert row.relation().arity() == len(list(row.resolve_objects()))
+    assert binding.relation().arity() == len(list(binding.resolve_objects()))
     assert successors.successor_node(start_node, transition).pack().view(state_repository).unpack() == binding_successor
     assert any(
         label_of(labeled_successor) == transition.index() and node_of(labeled_successor) == binding_successor

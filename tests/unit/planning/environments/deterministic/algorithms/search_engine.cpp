@@ -1515,24 +1515,8 @@ void expect_plan_replays(const SearchContext<Kind>& context, const tyr::planning
     auto node = tyr::tests::packed<Kind>(plan.start_node());
     for (const auto& labeled_node : plan.labeled_succ_nodes())
     {
-        auto record = urd::data<tyr::planning::Transition> {};
-        urd::visit_view(labeled_node.label(),
-                        [&](const auto& label)
-                        {
-                            record.kind = label.kind();
-                            record.open = label.open();
-                            if (const auto binding = label.binding())
-                                urd::visit_view(*binding,
-                                                [&]<typename Row>(const Row& row)
-                                                {
-                                                    // A plan's transitions apply interned bindings.
-                                                    if constexpr (urd::Indexed<Row>)
-                                                        record.binding = row.index();
-                                                    else
-                                                        ADD_FAILURE() << "a plan's label holds a binding not interned";
-                                                });
-                        });
-        const auto transition = repository.insert(record).first;
+        // A plan's transitions are stored in its repository.
+        const auto transition = urd::interned_view(labeled_node.label());
         const auto source = tyr::tests::unpacked(node);
         auto successor = context.environment->successor(source, transition);
         ASSERT_NE(successor.state, nullptr);

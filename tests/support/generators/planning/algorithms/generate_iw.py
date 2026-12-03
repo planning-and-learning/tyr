@@ -57,8 +57,7 @@ def run_config(run: ConfigRun) -> ConfigResult | str:
     max_arity = cast("int", run.suite["max_arity"])
     context = make_context(run.kind, run.domain_file, run.task_file)
 
-    brfs_solver = algorithm_module(context, "brfs").Solver()
-    brfs_solver.environment = environment_of(context)
+    brfs_solver = algorithm_module(context, "brfs").Solver(environment_of(context))
     brfs_solver.options.event_handler = algorithm_module(context, "brfs").DefaultEventHandler()
 
     handler = cast("_IwEventHandler", algorithm_module(context, "iw").DefaultEventHandler())

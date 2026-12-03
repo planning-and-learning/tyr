@@ -211,7 +211,7 @@ def _check_labeled_node_plan_construction_ground(task: planning.ground.Task) -> 
 
     assert labeled_successor_nodes
     first_labeled_successor = labeled_successor_nodes[0]
-    assert type(first_labeled_successor.label()) is planning.ground.Transition
+    assert type(first_labeled_successor.label()) is planning.ground.TransitionVariant
     label = first_labeled_successor.label()
     assert GroundSuccessors(successor_generator, state_repository, axiom_evaluator).successor_node(
         start_node, label
@@ -244,7 +244,7 @@ def _check_labeled_node_plan_construction_lifted(task: planning.lifted.Task) -> 
 
     assert labeled_successor_nodes
     first_labeled_successor = labeled_successor_nodes[0]
-    assert type(first_labeled_successor.label()) is planning.lifted.Transition
+    assert type(first_labeled_successor.label()) is planning.lifted.TransitionVariant
     label = first_labeled_successor.label()
     assert LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).successor_node(
         start_node, label

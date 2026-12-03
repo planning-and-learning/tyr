@@ -10,7 +10,7 @@
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
-#include "tyr/planning/successors/transition_label.hpp"
+#include "tyr/planning/successors/transition_view.hpp"
 
 #include <concepts>
 #include <functional>
@@ -66,7 +66,7 @@ public:
     }
 
     /// The successor of `node` by one known transition, without enumerating the node (a plan replayed, a chosen action
-    /// applied): `transition` borrowed (TransitionLabel) or stored (TransitionView, or a labeled node's label that is). Its state is a builder of the
+    /// applied): `transition` borrowed (TransitionLabel) or stored (TransitionVariantView, or a labeled node's label that is). Its state is a builder of the
     /// repository's pool, its parent the node's state; none where the transition cannot happen. Nothing is closed under
     /// the axioms or registered.
     template<typename Transition>

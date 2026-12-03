@@ -42,23 +42,25 @@ void planning::ScheduleRecorder::end(planning::Timepoint start, planning::Timepo
 void planning::ScheduleRecorder::project(std::span<const planning::Timepoint> kept)
 {
     // Each kept timepoint's global one, in their new order (not the old one's: from a copy).
-    auto projected = urd::Store<urd::sequence<planning::Timepoint>>();
+    m_projected.clear();
     for (const auto old : kept)
-        projected.push_back(global.at(old.value));
-    global.assign(projected.begin(), projected.end());
+        m_projected.push_back(global.at(old.value));
+    global.assign(m_projected.begin(), m_projected.end());
 }
 
-planning::ScheduleRecorder::Schedule planning::ScheduleRecorder::solve() const
+planning::ScheduleRecorder::Schedule planning::ScheduleRecorder::solve()
 {
     if (!consistent)
         throw std::invalid_argument("schedule: no schedule meets the plan's temporal constraints.");
     // Every timepoint's earliest time, checked against every bound; each happening's duration by its start's timepoint.
-    auto times = urd::Store<urd::sequence<ygg::float_t>>();
+    auto& times = m_times;
+    times.clear();
     for (std::uint32_t t = 0; t < network.size(); ++t)
         times.push_back(network.earliest_time(planning::Timepoint(t)));
     if (!network.admits(times))
         throw std::invalid_argument("schedule: the schedule found violates a bound of the plan's temporal network.");
-    auto by_start = urd::Store<urd::sequence<ygg::float_t>>(times.size(), std::numeric_limits<ygg::float_t>::quiet_NaN());
+    auto& by_start = m_by_start;
+    by_start.assign(times.size(), std::numeric_limits<ygg::float_t>::quiet_NaN());
     for (const auto& duration : durations)
         by_start[duration.start.value] = times[duration.end.value] - times[duration.start.value];
     auto schedule = Schedule {};

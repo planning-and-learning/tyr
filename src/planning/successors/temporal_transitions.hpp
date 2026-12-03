@@ -150,27 +150,38 @@ struct NoRecording
 class TemporalStepper
 {
 public:
-    /// How the new happening relates to the parts.
-    struct Kind
+    /// How the new happening relates to the parts, one per kind of transition: an instantaneous action applied (nothing
+    /// beyond its reads and writes); a durative one started (its action binding, its duration bounds, and the timed
+    /// effects its start part enabled: each its effect and the range of `enabled_objects` its objects are, its start the
+    /// new timepoint); an open action ended (its position, and the bounds its duration constraints timed at the end give,
+    /// evaluated now); the next timed initial literals (their time, and how many happen at it).
+    struct Apply
     {
-        TransitionKind kind = TransitionKind::APPLY;
-        /// END: the position of the open action it ends.
-        std::uint32_t open = 0;
-        /// START: the action binding and its duration bounds.
+    };
+
+    struct Start
+    {
         ActionRowKey action;
         formalism::Bound min_duration = formalism::Bound { 0, false };
         formalism::Bound max_duration = formalism::unbounded;
-        /// TIMED_LITERAL: its time, and how many timed initial literals happen at it.
-        ygg::float_t time = 0;
-        std::uint32_t timed_literals = 0;
-        /// END: the bounds its duration constraints timed at the end give (evaluated now).
-        formalism::Bound end_min_duration = formalism::Bound { 0, false };
-        formalism::Bound end_max_duration = formalism::unbounded;
-        /// START: the timed effects its start part enabled (each its effect and the range of `enabled_objects` its objects
-        /// are; its start is the new timepoint).
         std::span<const EnabledEffect> enabled {};
         std::span<const urd::index<formalism::Object>> enabled_objects {};
     };
+
+    struct End
+    {
+        std::uint32_t open = 0;
+        formalism::Bound min_duration = formalism::Bound { 0, false };
+        formalism::Bound max_duration = formalism::unbounded;
+    };
+
+    struct TimedLiterals
+    {
+        ygg::float_t time = 0;
+        std::uint32_t count = 0;
+    };
+
+    using Kind = std::variant<Apply, Start, End, TimedLiterals>;
 
     /// Adds `happening` to `parts`: false if the network becomes inconsistent (the happening cannot be scheduled).
     /// The total-time of `accumulators` (the successor's) becomes the latest earliest time of a happening so far (it is
@@ -189,8 +200,8 @@ public:
         if (!bound(parts, kind, now))
             return false;  // an end's duration, a timed literal's time
         recording.record(network);
-        if (kind.kind == TransitionKind::END)
-            recording.end(parts.open[kind.open].start, now);
+        if (const auto* end = std::get_if<End>(&kind))
+            recording.end(parts.open[end->open].start, now);
         record(parts, happening, kind, now);
         if (!monitor(parts))
             return false;  // timed effects' over-all parts
@@ -204,16 +215,16 @@ private:
     /// duration constraints timed at the end), a timed literal's time. False if inconsistent.
     [[nodiscard]] static bool bound(TimelineBuilder& parts, const Kind& kind, Timepoint now)
     {
-        if (kind.kind == TransitionKind::END)
+        if (const auto* end = std::get_if<End>(&kind))
         {
-            const auto& open = parts.open[kind.open];
+            const auto& open = parts.open[end->open];
             return parts.network.constrain_between(open.start,
                                                    now,
-                                                   formalism::Bound::tighter_lower(open.min_duration, kind.end_min_duration),
-                                                   formalism::Bound::tighter_upper(open.max_duration, kind.end_max_duration));
+                                                   formalism::Bound::tighter_lower(open.min_duration, end->min_duration),
+                                                   formalism::Bound::tighter_upper(open.max_duration, end->max_duration));
         }
-        if (kind.kind == TransitionKind::TIMED_LITERAL)
-            return parts.network.constrain_between(Timepoint(0), now, formalism::Bound { kind.time, false }, formalism::Bound { kind.time, false });
+        if (const auto* timed = std::get_if<TimedLiterals>(&kind))
+            return parts.network.constrain_between(Timepoint(0), now, formalism::Bound { timed->time, false }, formalism::Bound { timed->time, false });
         return true;
     }
 
@@ -221,18 +232,19 @@ private:
     /// variables), an end closes its action (releasing them), timed literals advance the next one.
     void record(TimelineBuilder& parts, const Happening& happening, const Kind& kind, Timepoint now) const
     {
-        if (kind.kind == TransitionKind::END)
-            parts.frontier.release(parts.open[kind.open].start);
+        const auto* end = std::get_if<End>(&kind);
+        if (end != nullptr)
+            parts.frontier.release(parts.open[end->open].start);
         parts.frontier.record(happening, now);
-        if (kind.kind == TransitionKind::START)
+        if (const auto* start = std::get_if<Start>(&kind))
         {
             parts.frontier.protect(happening, now);
-            parts.open_action(kind.action, now, kind.min_duration, kind.max_duration, kind.enabled, kind.enabled_objects);
+            parts.open_action(start->action, now, start->min_duration, start->max_duration, start->enabled, start->enabled_objects);
         }
-        else if (kind.kind == TransitionKind::END)
-            parts.close_action(kind.open);
-        else if (kind.kind == TransitionKind::TIMED_LITERAL)
-            parts.next_timed_literal = TimedLiteralPosition(parts.next_timed_literal.value + kind.timed_literals);
+        else if (end != nullptr)
+            parts.close_action(end->open);
+        else if (const auto* timed = std::get_if<TimedLiterals>(&kind))
+            parts.next_timed_literal = TimedLiteralPosition(parts.next_timed_literal.value + timed->count);
     }
 
     /// Keeps the origin, the open actions' starts and the frontier's timepoints, numbered in a canonical order: the open
@@ -274,7 +286,7 @@ void timed_literal_transition(Workspace& workspace, const NodeBuilderView<Kind>&
     const auto source_state = node.state().unpack();
     const auto state_context = state_context_of(node, source_state);
     const auto timed_literals = task.task().timed_literals();
-    const auto label = urd::data<Transition>(TransitionKind::TIMED_LITERAL, {}, 0);
+    const auto label = [&](auto& transition) { build_timed_literal_transition(transition, node.context().builders()); };
     const auto next = state_context.timeline().next_timed_literal();
     if (next.value >= timed_literals.size())
     {
@@ -282,10 +294,7 @@ void timed_literal_transition(Workspace& workspace, const NodeBuilderView<Kind>&
         return;
     }
     const auto [begin, end] = next_timed_literals(timed_literals, next);
-    auto temporal = TemporalStepper::Kind {};
-    temporal.kind = TransitionKind::TIMED_LITERAL;
-    temporal.time = timed_literals[begin].time();
-    temporal.timed_literals = end - begin;
+    const auto temporal = TemporalStepper::Kind(TemporalStepper::TimedLiterals { .time = timed_literals[begin].time(), .count = end - begin });
     auto& fdr = *task.fdr_context();
 
     auto& distributions = workspace.outcome_distributions;
@@ -308,16 +317,15 @@ void timed_literal_transition(Workspace& workspace, const NodeBuilderView<Kind>&
                     happening.clear();
                     collect_timed_literals(timed_literals, begin, end, fdr, happening.effects);
                     auto accumulators = apply_fired_effects(state_context, happening.effects, state, workspace.successor_delta);
-                    workspace.scheduled = workspace.stepper.add(state.timeline,
-                                                                happening,
-                                                                temporal,
-                                                                accumulators,
-                                                                [&](TimelineBuilder& parts) { return monitor(state, parts); },
-                                                                recording);
-                    return accumulators;
+                    const auto scheduled = workspace.stepper.add(state.timeline,
+                                                                 happening,
+                                                                 temporal,
+                                                                 accumulators,
+                                                                 [&](TimelineBuilder& parts) { return monitor(state, parts); },
+                                                                 recording);
+                    return Applied { accumulators, scheduled };
                 },
-                outcome,
-                [&workspace] { return workspace.scheduled; });
+                outcome);
         });
 }
 

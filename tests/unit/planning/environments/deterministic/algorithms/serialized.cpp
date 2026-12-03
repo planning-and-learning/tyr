@@ -165,7 +165,7 @@ struct ScriptedSolver
 
     std::shared_ptr<std::deque<tyr::planning::SearchResult<GroundTag>>> results;
     tyr::planning::TaskPtr<GroundTag> task;
-    tyr::planning::StateRepositoryPtr<GroundTag> state_repository;
+    tyr::planning::StateRepositoryPtr<GroundTag> repository;
     tyr::planning::AxiomEvaluatorPtr<GroundTag> axiom_evaluator;
     Options options;
 
@@ -175,7 +175,7 @@ struct ScriptedSolver
                             tyr::planning::AxiomEvaluatorPtr<GroundTag> axiom_evaluator_ = nullptr) :
         results(std::make_shared<std::deque<tyr::planning::SearchResult<GroundTag>>>(std::move(results_))),
         task(std::move(task_)),
-        state_repository(std::move(state_repository_)),
+        repository(std::move(state_repository_)),
         axiom_evaluator(std::move(axiom_evaluator_))
     {
     }
@@ -184,10 +184,17 @@ struct ScriptedSolver
     {
         if (!start_node)
             start_node = options.start_node;
-        if (!task || !state_repository || !axiom_evaluator)
+        if (!task || !repository || !axiom_evaluator)
             throw std::invalid_argument("ScriptedSolver::normalize_start_node(): context is required.");
-        const auto node = tyr::planning::normalize_start_node(*task, *state_repository, *axiom_evaluator, start_node);
-        return tyr::planning::OwnedNodeRecordView<GroundTag>(urd::resolve(node, *state_repository).pack(), state_repository.get());
+        const auto node = tyr::planning::normalize_start_node(*task, *repository, *axiom_evaluator, start_node);
+        return tyr::planning::OwnedNodeRecordView<GroundTag>(urd::resolve(node, *repository).pack(), repository.get());
+    }
+
+    tyr::planning::StateRepository<GroundTag>& state_repository() const
+    {
+        if (!repository)
+            throw std::invalid_argument("ScriptedSolver::state_repository(): context is required.");
+        return *repository;
     }
 
     tyr::planning::SearchResult<GroundTag> solve()

@@ -20,11 +20,13 @@ template<TaskKind Kind>
 void bind_successor_serialization()
 {
     using Repository = StateRepository<Kind>;
-    ygg::python::bind_serialization(
-        boost::mp11::mp_list<
-            TransitionView<Kind>,
-            urd::borrowed_view<Transition, Repository, urd::builder<Transition, Repository>>,
-            urd::borrowed_view<Transition, Repository>> {});
+    boost::mp11::mp_for_each<boost::mp11::mp_list<ActionTransition, EndTransition, TimedLiteralTransition, InitialTransition, TransitionVariant>>(
+        [&]<typename T>(T)
+        {
+            ygg::python::bind_serialization(boost::mp11::mp_list<urd::index_view<T, Repository>,
+                                                                 urd::borrowed_view<T, Repository, urd::builder<T, Repository>>,
+                                                                 urd::borrowed_view<T, Repository>> {});
+        });
 }
 
 template void bind_successor_serialization<GroundTag>();

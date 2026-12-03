@@ -93,15 +93,14 @@ add_library(
     planning/states/state_repository.cpp
     planning/states/state_symbol_repository.cpp
 
-    planning/axioms/ground/axiom_evaluator.cpp
+    planning/axioms/axiom_evaluator.cpp
     planning/successors/ground/match_tree.cpp
     planning/successors/ground/successor_generator.cpp
-    planning/axioms/lifted/axiom_evaluator.cpp
-    planning/successors/lifted/effect_atom_index.cpp
     planning/successors/lifted/successor_generator.cpp
     planning/tasks/lifted/task_grounder.cpp
 
     planning/programs/lifted/action.cpp
+    planning/programs/lifted/effect_atom_index.cpp
     planning/programs/lifted/axiom.cpp
     planning/programs/common.cpp
     planning/programs/lifted/rpg.cpp
@@ -129,7 +128,6 @@ add_library(
     planning/environments/successors/successors.cpp
     planning/environments/deterministic/successors/successors.cpp
     planning/environments/deterministic/plans/plans.cpp
-    planning/tasks/task_utils.cpp
 )
 add_library(tyr::core ALIAS core)
 

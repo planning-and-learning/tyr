@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <nanobind/nanobind.h>
+#include <nanobind/stl/variant.h>
 #include <nanobind/stl/function.h>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/shared_ptr.h>
@@ -27,7 +28,7 @@
 #include <tyr/planning/nodes/node_view.hpp>
 #include <tyr/planning/states/state_repository.hpp>
 #include <tyr/planning/successors/successor_generator.hpp>
-#include <tyr/planning/successors/transition_label.hpp>
+#include <tyr/planning/successors/transition_view.hpp>
 #include <urd/python/bindings.hpp>
 #include <urd/python/owner.hpp>
 #include <utility>
@@ -113,7 +114,7 @@ void bind_deterministic_environment(nb::module_& m)
             nb::keep_alive<0, 1>())
         .def(
             "successor",
-            [](E& self, const NodeForm<Kind>& node, const TransitionChildView<Kind>& transition) -> std::optional<S>
+            [](E& self, const NodeForm<Kind>& node, const TransitionVariantChildView<Kind>& transition) -> std::optional<S>
             {
                 auto result = self.successor(urd::unpacked(node), transition);
                 if (result.state == nullptr)
@@ -126,9 +127,9 @@ void bind_deterministic_environment(nb::module_& m)
             "The successor of one known transition (a plan replayed, a chosen action applied), or None where it cannot happen.")
         .def(
             "replay_transitions",
-            [](E& self, const NodeForm<Kind>& node, const std::vector<TransitionChildView<Kind>>& transitions)
+            [](E& self, const NodeForm<Kind>& node, const std::vector<TransitionVariantChildView<Kind>>& transitions)
             {
-                auto plan = replay_transitions(self, urd::unpacked(node), std::span<const TransitionChildView<Kind>>(transitions));
+                auto plan = replay_transitions(self, urd::unpacked(node), std::span<const TransitionVariantChildView<Kind>>(transitions));
                 return OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), self.state_repository().get());
             },
             "node"_a,

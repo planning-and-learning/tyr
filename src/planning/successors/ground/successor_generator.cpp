@@ -4,7 +4,6 @@
 #include "tyr/planning/successors/successor_buffers.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 
-#include "../../nodes/metric.hpp"
 #include "../outcome_distributions.hpp"
 #include "../temporal_transitions.hpp"
 #include "../transition_workspace.hpp"
@@ -135,6 +134,9 @@ struct SuccessorGenerator<GroundTag>::Impl
 
     MatchTree& schema_match_tree(formalism::ActionVariantView<LiftedTag> action)
     {
+        // A schema from outside (a borrowed binding's): the task's repository holds it before it is read.
+        if (!definition->task->repository()->contains(action.index()))
+            throw std::invalid_argument("SuccessorGenerator: action schema does not belong to the task domain.");
         const auto it = evaluator.schema_match_trees.find(action);
         // Repository indices can collide across independent factories.
         if (it == evaluator.schema_match_trees.end() || &action.context() != &it->first.context())
@@ -142,44 +144,11 @@ struct SuccessorGenerator<GroundTag>::Impl
         return *it->second;
     }
 
-    /// The match tree of the action schema, or of all actions.
-    MatchTree& match_tree(std::optional<formalism::ActionVariantView<LiftedTag>> action) { return action ? schema_match_tree(*action) : *evaluator.action_match_tree; }
-
+    /// Whether the objects `objects` bind `action` to a ground action of the task: none if they do, else INAPPLICABLE (a
+    /// tuple the ground task does not have). Foreign schemas or objects, or a wrong arity, throw invalid_argument.
     template<typename Objects>
-    ActionBindingResult try_get_applicable_action_binding(const Source& node, formalism::ActionVariantView<LiftedTag> action, Objects objects);
+    std::optional<ActionBindingStatus> admit(formalism::ActionVariantView<LiftedTag> action, Objects objects);
 
-    template<typename Callback>
-    bool for_each_applicable_action(const Source& node, MatchTree& tree, Callback&& callback)
-    {
-        return for_each_applicable_action(node, tree, [](auto) { return true; }, std::forward<Callback>(callback), [] { return false; });
-    }
-
-    template<typename Accept, typename Callback, typename Stop>
-    bool for_each_applicable_action(const Source& node, MatchTree& tree, Accept accept, Callback callback, Stop stop)
-    {
-        if (stop())
-            return false;
-        const auto source_state = node.state().unpack();
-        const auto state_context = state_context_of(node, source_state);
-        tree.generate(state_context, evaluator.applicable_actions);
-        for (const auto action : evaluator.applicable_actions)
-        {
-            if (stop())
-                return false;
-            if (!accept(action))
-                continue;
-            assert(is_applicable(formalism::condition_of(action), state_context));
-            // A durative action's effects read ?duration, which its transition fixes: the transition checks them.
-            if (!definition->temporal)
-            {
-                if (!collect(action, state_context, evaluator.transitions.happening.effects, evaluator.transitions.families))
-                    continue;
-            }
-            if (!callback(action))
-                return false;
-        }
-        return true;
-    }
 
 
 
@@ -211,75 +180,48 @@ struct SuccessorGenerator<GroundTag>::Impl
         }
     }
 
-    /// The core: writes the successor of `node` by `action` into `out_state`, without axiom closure. An action with several
-    /// outcomes or happenings has no single successor state.
-    Accumulators generate(const Source& node, formalism::ActionVariantView<GroundTag> action, Builder& out_state, StateDelta& out_delta)
-    {
-        if (formalism::is_durative(action))
-            throw std::logic_error("SuccessorGenerator: a durative action in a task that is not temporal (it declares neither :durative-actions nor "
-                                   ":timed-initial-literals).");
-        const auto source_state = node.state().unpack();
-        const auto state_context = state_context_of(node, source_state);
-        // Enumeration checked that its effects are compatible.
-        auto& transitions = evaluator.transitions;
-        static_cast<void>(collect(action, state_context, transitions.happening.effects, transitions.families));
-        const auto accumulators = apply_fired_effects(state_context, transitions.happening.effects, out_state, out_delta);
-        evaluator.transitions.scheduled = true;
-        return accumulators;
-    }
-
-    /// The ground action of an action binding (SuccessorGenerator::ground_action).
+    /// The ground action of an interned action binding (TransitionPolicy::action_of).
     [[nodiscard]] formalism::ActionVariantView<GroundTag> ground_action(formalism::ActionRowView binding) const
     { return definition->action_binding_to_ground_action.at(binding); }
 
     // The operations SuccessorGenerator forwards to (successor_generator_impl.hpp).
 
-    template<formalism::ActionRowViewConcept Binding>
-    ActionBindingStatus check_action_binding(const Source& node, Binding binding)
-    { return try_get_applicable_action_binding(node, action_of(binding), binding.template resolve<formalism::Object>()).status; }
-
-    void validate_action_binding(ActionBindingView<GroundTag> binding)
-    {
-        const auto& repository = *definition->task->repository();
-        if (!repository.contains(binding))
-            throw std::invalid_argument("SuccessorGenerator: action binding does not belong to the task repository.");
-        if (definition->action_binding_to_ground_action.contains(binding))
-            return;
-        const auto action = binding.relation();
-        schema_match_tree(action);
-        const auto objects = binding.template resolve<formalism::Object>();
-        if (objects.size() != action.arity())
-            throw std::invalid_argument("SuccessorGenerator: object count does not match action arity.");
-        if (!std::ranges::all_of(objects, [&](const auto& value) { return repository.contains(value); }))
-            throw std::invalid_argument("SuccessorGenerator: object does not belong to the task repository.");
-    }
-
-    /// Validates the node and the filter's schema: the ground generator evaluates nothing ahead (its match trees find the
-    /// applicable actions when they are enumerated).
+    /// Computes into the evaluator the applicable actions of the node's state: those the filter's action's match tree
+    /// finds, or the match tree of all actions (SuccessorGenerator::applicable_actions; they are read through its handle).
     void evaluate(const Source& node, const ActionBindingFilter<GroundTag>& filter)
     {
         validate_task(definition->task, node);
-        if (filter.action.has_value())
-            schema_match_tree(*filter.action);
+        auto& tree = filter.action.has_value() ? schema_match_tree(*filter.action) : *evaluator.action_match_tree;
+        const auto source_state = node.state().unpack();
+        tree.generate(state_context_of(node, source_state), evaluator.applicable_actions);
     }
 
+    /// Calls `callback` with each evaluated applicable action (evaluate) the filter lets through and whose effects that fire
+    /// are compatible, as its row.
     bool for_each_applicable_action_binding(const Source& node,
                                             const ActionBindingFilter<GroundTag>& filter,
                                             const std::function<bool(ActionBindingView<GroundTag>)>& callback)
     {
-        auto& tree = filter.action.has_value() ? schema_match_tree(*filter.action) : *evaluator.action_match_tree;
-        return for_each_applicable_action(
-            node,
-            tree,
-            [&](const auto candidate) { return !filter.accept || filter.accept(formalism::row_of(candidate)); },
-            [&](const auto candidate) { return callback(formalism::row_of(candidate)); },
-            [&] { return filter.stop && filter.stop(); });
+        const auto stopped = [&] { return filter.stop && filter.stop(); };
+        if (stopped())
+            return false;
+        const auto source_state = node.state().unpack();
+        const auto state_context = state_context_of(node, source_state);
+        for (const auto action : evaluator.applicable_actions)
+        {
+            if (stopped())
+                return false;
+            if (filter.accept && !filter.accept(formalism::row_of(action)))
+                continue;
+            assert(is_applicable(formalism::condition_of(action), state_context));
+            // A durative action's effects read ?duration, which its transition fixes: the transition checks them.
+            if (!definition->temporal && !collect(action, state_context, evaluator.transitions.happening.effects, evaluator.transitions.families))
+                continue;
+            if (!callback(formalism::row_of(action)))
+                return false;
+        }
+        return true;
     }
-
-    /// generate() of the ground action a binding names.
-    template<formalism::ActionRowViewConcept Binding>
-    Accumulators generate(const Source& node, Binding binding, Builder& out_state, StateDelta& out_delta)
-    { return generate(node, ground_action_of(binding), out_state, out_delta); }
 
     /// What a transition of `binding` binds: its ground action.
     template<formalism::ActionRowViewConcept Binding>
@@ -324,11 +266,9 @@ SuccessorGenerator<GroundTag>::Impl::Evaluator::Evaluator(const Definition& defi
 }
 
 template<typename Objects>
-ActionBindingResult
-SuccessorGenerator<GroundTag>::Impl::try_get_applicable_action_binding(const Source& node, formalism::ActionVariantView<LiftedTag> action, Objects objects)
+std::optional<ActionBindingStatus> SuccessorGenerator<GroundTag>::Impl::admit(formalism::ActionVariantView<LiftedTag> action, Objects objects)
 {
     const auto& task = definition->task;
-    validate_task(task, node);
     schema_match_tree(action);
     if (objects.size() != action.arity())
         throw std::invalid_argument("SuccessorGenerator::check_action_binding(...): object count does not match action arity.");
@@ -338,7 +278,7 @@ SuccessorGenerator<GroundTag>::Impl::try_get_applicable_action_binding(const Sou
     const auto& target_repository = *task->repository();
     if (!std::ranges::all_of(indices, [&](const auto& value) { return source_repository.contains(value); })
         || !std::ranges::all_of(indices, [&](const auto& value) { return target_repository.contains(value); }))
-        return { ActionBindingStatus::INAPPLICABLE, std::nullopt };
+        return ActionBindingStatus::INAPPLICABLE;
     if (!std::ranges::all_of(objects, [&](const auto& value) { return target_repository.contains(value); }))
         throw std::invalid_argument("SuccessorGenerator::check_action_binding(...): object does not belong to the task repository.");
 
@@ -347,7 +287,7 @@ SuccessorGenerator<GroundTag>::Impl::try_get_applicable_action_binding(const Sou
     const auto by_index = [](const auto view) { return view.index(); };
     for (const auto object : indices)
         if (!std::ranges::binary_search(constants, object, {}, by_index) && !std::ranges::binary_search(task_objects, object, {}, by_index))
-            return { ActionBindingStatus::INAPPLICABLE, std::nullopt };
+            return ActionBindingStatus::INAPPLICABLE;
 
     auto checked = evaluator.transitions.buffers.draw<urd::data<ygg::Row<formalism::ActionVariant<LiftedTag>>>>();
     auto& lookup = *checked;
@@ -356,16 +296,9 @@ SuccessorGenerator<GroundTag>::Impl::try_get_applicable_action_binding(const Sou
     for (const auto object : indices)
         lookup.values.push_back(object.value);
     const auto binding = task->repository()->find(lookup);
-    if (!binding)
-        return { ActionBindingStatus::INAPPLICABLE, std::nullopt };
-    const auto found = definition->action_binding_to_ground_action.find(*binding);
-    if (found == definition->action_binding_to_ground_action.end())
-        return { ActionBindingStatus::INAPPLICABLE, std::nullopt };
-    const auto source_state = node.state().unpack();
-    const auto state = state_context_of(node, source_state);
-    if (!is_applicable(formalism::condition_of(found->second), state) || !collect(found->second, state, evaluator.transitions.happening.effects, evaluator.transitions.families))
-        return { ActionBindingStatus::INAPPLICABLE, std::nullopt };
-    return { ActionBindingStatus::APPLICABLE, binding };
+    if (!binding || !definition->action_binding_to_ground_action.contains(*binding))
+        return ActionBindingStatus::INAPPLICABLE;
+    return std::nullopt;
 }
 
 namespace
@@ -421,23 +354,16 @@ struct TransitionPolicy<GroundTag, Impl_>
             apply();
     }
 
-    static urd::flat_optional<ActionRowKey> label_binding(formalism::ActionVariantView<GroundTag> action)
-    { return urd::flat_optional<ActionRowKey>(formalism::row_of(action).index()); }
-
     static auto intern(Impl& /*impl*/, formalism::ActionVariantView<GroundTag> action) { return formalism::row_of(action).index(); }
+
+    /// A binding's admission (check_action_binding): a ground action of the task.
+    template<formalism::ActionRowViewConcept Binding>
+    static std::optional<ActionBindingStatus> admit(Impl& impl, Binding binding)
+    { return impl.admit(::tyr::planning::action_of(binding), binding.template resolve<formalism::Object>()); }
 
     template<typename Part>
     static bool can_end(Impl& /*impl*/, Binder /*binder*/, Part /*part*/, const StateContext<GroundTag>& /*context*/)
     { return true; }
-
-    template<typename Out>
-    static void finish(Impl& /*impl*/,
-                       Out& /*out*/,
-                       const NodeBuilderView<GroundTag>& /*node*/,
-                       formalism::ActionVariantView<GroundTag> /*binding*/,
-                       const urd::data<Transition>& /*label*/)
-    {
-    }
 };
 
 }  // namespace tyr::planning
