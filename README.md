@@ -70,8 +70,10 @@ objects it was built from.
   literals).
 - `nondeterministic`: a transition has several outcomes, all listed, without probabilities (`oneof`).
 - `probabilistic`: all of a transition's outcomes listed, each with its probability (probabilistic effects).
-- `general`: all of a transition's distributions over outcomes listed, each with all its outcomes and their
-  probabilities (both, in any nesting).
+- `general`: an adversary picks a distribution over outcomes, chance an outcome of it (both, in any nesting). Each
+  successor is of the kind its shape is: deterministic (one distribution of one outcome), nondeterministic (several of
+  one outcome each), probabilistic (one of several outcomes), or general (all its distributions, each with all its
+  outcomes and their probabilities).
 
 One call gives a node's successors, their states closed under the axioms. With interning (the default) the states are
 registered in the state repository and the labels interned; with `insert=False` nothing is stored.
@@ -83,14 +85,31 @@ nondeterministic = lifted.nondeterministic.Environment(successor_generator, stat
 probabilistic = lifted.probabilistic.Environment(successor_generator, state_repository, axiom_evaluator)
 general = lifted.general.Environment(successor_generator, state_repository, axiom_evaluator)
 
-for labeled_node in deterministic.successors(initial_node):
-    label, node = labeled_node.label(), labeled_node.node()
+for successor in deterministic.successors(initial_node):
+    label, node = successor.label(), successor.node()
 
 # Without interning: the states are builders of their own.
-for labeled_node in deterministic.successors(initial_node, insert=False):
-    label, node = labeled_node.label(), labeled_node.node()
+for successor in deterministic.successors(initial_node, insert=False):
+    label, node = successor.label(), successor.node()
 
-for successor in general.successors(initial_node):
+for successor in nondeterministic.successors(initial_node):
+    for outcome in successor.outcomes():
+        node = outcome.node()
+
+for successor in probabilistic.successors(initial_node):
+    for outcome in successor.outcomes():
+        node, probability = outcome.node(), outcome.probability()
+
+by_kind = general.successors(initial_node)
+for successor in by_kind.deterministic:
+    node = successor.node()
+for successor in by_kind.nondeterministic:
+    for outcome in successor.outcomes():
+        node = outcome.node()
+for successor in by_kind.probabilistic:
+    for outcome in successor.outcomes():
+        node, probability = outcome.node(), outcome.probability()
+for successor in by_kind.general:
     for distribution in successor.distributions():
         for outcome in distribution.outcomes():
             node, probability = outcome.node(), outcome.probability()
@@ -109,43 +128,51 @@ otherwise it always can). `insert` raises on a successor not closed under the ax
 continues; one that returns `False` stops.
 
 ```py
-labeled_nodes = []
+successors = []
 
 
-def visit_interned(successor: lifted.deterministic.SuccessorBuilder) -> None:
+def visit_interned(successor) -> None:
     state_repository.find(successor)  # the lookup
-    axiom_evaluator.extend(successor)  # the axiom step, unless found
-    if successor_generator.applicable(successor):
-        labeled_nodes.append(state_repository.insert(successor))  # a labeled node: its node and its label
+    axiom_evaluator.extend(successor, state_repository)  # the axiom step, unless found
+    if successor_generator.applicable(successor, state_repository):
+        successors.append(state_repository.insert(successor))  # its node and its label, interned
 
 
 deterministic.for_each_successor(initial_node, visit_interned)
 
-own_labeled_nodes = []
+own_successors = []
 
 
-def visit(successor: lifted.deterministic.SuccessorBuilder) -> None:
-    axiom_evaluator.extend(successor)
-    if successor_generator.applicable(successor):
-        own_labeled_nodes.append(successor.labeled_node())  # without interning: its state and label its own
+def visit(successor) -> None:
+    axiom_evaluator.extend(successor, state_repository)
+    if successor_generator.applicable(successor, state_repository):
+        own_successors.append(successor.view(state_repository).clone())  # without interning: its state and label its own
 
 
 deterministic.for_each_successor(initial_node, visit)
 
-# One known transition (a plan replayed, a chosen action applied).
-successor = deterministic.successor(initial_node, labeled_nodes[0].label())
+# One known transition (a plan replayed, a chosen action applied): None where it cannot happen.
+for kept in successors:
+    replayed = deterministic.successor(initial_node, kept.label())
 
+# The steps are the same in every environment: one visitor serves them all.
 interned = []
 
 
-def visit_outcomes(successor: lifted.nondeterministic.SuccessorBuilder) -> None:
+def keep(successor) -> None:
     state_repository.find(successor)
-    axiom_evaluator.extend(successor)
-    if successor_generator.applicable(successor):
+    axiom_evaluator.extend(successor, state_repository)
+    if successor_generator.applicable(successor, state_repository):
         interned.append(state_repository.insert(successor))  # its outcomes and its label
 
 
-nondeterministic.for_each_successor(initial_node, visit_outcomes)
+nondeterministic.for_each_successor(initial_node, keep)
+probabilistic.for_each_successor(initial_node, keep)
+general.for_each_successor(initial_node, keep)  # each successor as the builder of its kind
+
+# One known transition, as the builder of its kind: None where it cannot happen.
+for kept in successors:
+    replayed = general.successor(initial_node, kept.label())
 ```
 
 ## C++ Interface
@@ -173,7 +200,8 @@ const auto root = state_repository->initial_node(*axiom_evaluator);
 
 The environments are `Environment<E, Kind>` with `E` one of `DeterministicTag`, `NondeterministicTag`,
 `ProbabilisticTag` and `GeneralTag`, as in Python; constructing one that does not fit the task throws
-`std::invalid_argument`.
+`std::invalid_argument`. The environments where nature acts (every one but the deterministic) are the
+`NatureEnvironment` tags: their successors have outcomes, which the same steps close and register.
 
 ```cpp
 // A task without oneof and probabilistic effects fits all four.
@@ -195,7 +223,30 @@ for (const auto& successor : deterministic.successors(root, /* insert = */ false
     const auto node = successor.node();
 }
 
-for (const auto& successor : general.successors(root))
+for (const auto& successor : nondeterministic.successors(root))
+    for (const auto outcome : successor.outcomes())
+        const auto node = outcome.node();
+
+for (const auto& successor : probabilistic.successors(root))
+    for (const auto outcome : successor.outcomes())
+    {
+        const auto node = outcome.node();
+        const auto probability = outcome.probability();
+    }
+
+const auto by_kind = general.successors(root);
+for (const auto& successor : by_kind.deterministic)
+    const auto node = successor.node();
+for (const auto& successor : by_kind.nondeterministic)
+    for (const auto outcome : successor.outcomes())
+        const auto node = outcome.node();
+for (const auto& successor : by_kind.probabilistic)
+    for (const auto outcome : successor.outcomes())
+    {
+        const auto node = outcome.node();
+        const auto probability = outcome.probability();
+    }
+for (const auto& successor : by_kind.general)
     for (const auto distribution : successor.distributions())
         for (const auto outcome : distribution.outcomes())
         {
@@ -223,21 +274,37 @@ deterministic.for_each_successor(root,
                                  {
                                      axiom_evaluator->extend(successor, *state_repository);
                                      if (successor_generator->applicable(successor, *state_repository))
-                                         own_successors.push_back(urd::take(successor));  // without interning: its state and label its own
+                                         own_successors.push_back(std::exchange(successor, {}));  // without interning: its state and label its own
                                  });
 
 // One known transition (a plan replayed, a chosen action applied): none where it cannot happen.
-auto successor = deterministic.successor(root, successors[0].label);
+for (const auto& kept : successors)
+    auto replayed = deterministic.successor(root, kept.label);
 
-auto interned = std::vector<SuccessorBuilder<NondeterministicTag, Kind>> {};
-nondeterministic.for_each_successor(root,
-                                    [&](SuccessorBuilder<NondeterministicTag, Kind>& successor)
-                                    {
-                                        state_repository->find(successor);
-                                        axiom_evaluator->extend(successor, *state_repository);
-                                        if (successor_generator->applicable(successor, *state_repository))
-                                            interned.push_back(state_repository->insert(successor));  // its outcomes and its label
-                                    });
+// The steps are the same where nature acts (NatureEnvironment): one visitor serves those environments.
+const auto keep = [&]<NatureEnvironment E>(SuccessorBuilder<E, Kind>& successor)
+{
+    state_repository->find(successor);
+    axiom_evaluator->extend(successor, *state_repository);
+    if (successor_generator->applicable(successor, *state_repository))
+        state_repository->insert(successor);  // its outcomes and its label
+};
+nondeterministic.for_each_successor(root, keep);
+probabilistic.for_each_successor(root, keep);
+
+// The general environment calls back with each successor as the builder of its kind: one visitor for every environment.
+general.for_each_successor(root,
+                           [&]<EnvironmentTag E>(SuccessorBuilder<E, Kind>& successor)
+                           {
+                               state_repository->find(successor);
+                               axiom_evaluator->extend(successor, *state_repository);
+                               if (successor_generator->applicable(successor, *state_repository))
+                                   state_repository->insert(successor);
+                           });
+
+// One known transition, as the builder of its kind (a std::variant); none where it cannot happen.
+for (const auto& kept : successors)
+    auto replayed = general.successor(root, kept.label);
 ```
 
 ## Dependencies

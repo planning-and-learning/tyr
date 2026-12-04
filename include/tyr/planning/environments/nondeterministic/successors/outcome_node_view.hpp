@@ -11,7 +11,7 @@
 
 #include <urd/elements/view.hpp>
 
-/// One outcome of a transition in the nondeterministic environment, listed without a probability: its node, whether it fails and its reward.
+/// One outcome of a transition in the nondeterministic environment, listed without a probability: its node and whether it fails (what reaching it earns: reward).
 template<::tyr::TaskKind Kind, typename V>
 struct urd::view_mixin<::tyr::planning::OutcomeNode<::tyr::NondeterministicTag, Kind>, V>
 {
@@ -23,8 +23,6 @@ public:
 
     [[nodiscard]] auto failed() const noexcept { return self().template member<&urd::record_of<V>::failed>(); }
 
-    /// What reaching it earns (PPDDL): the change of the task's (reward).
-    [[nodiscard]] auto reward() const noexcept { return self().template member<&urd::record_of<V>::reward>(); }
 };
 
 #endif

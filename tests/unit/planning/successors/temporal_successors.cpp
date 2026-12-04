@@ -8,6 +8,7 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
+#include "tyr/planning/environments/general/environment.hpp"
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/environment.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
@@ -129,13 +130,37 @@ struct Services
     planning::NodeBuilder<Kind> initial_node() { return repository->initial_node(*axiom_evaluator).release(); }
 };
 
+/// Calls `reached` with the node of each outcome of `successor` (a general environment's successor of any kind) that did
+/// not fail; a deterministic successor has one.
+template<TaskKind Kind, typename S, typename Reached>
+void for_each_reached(S& successor, Reached reached)
+{
+    if constexpr (std::same_as<S, planning::SuccessorBuilder<tyr::DeterministicTag, Kind>>)
+    {
+        reached(urd::built(successor.node));
+    }
+    else if constexpr (std::same_as<S, planning::SuccessorBuilder<tyr::GeneralTag, Kind>>)
+    {
+        for (auto& distribution : successor.distributions)
+            for (auto& child : urd::built(distribution).outcomes)
+                if (!urd::built(child).failed)
+                    reached(urd::built(urd::built(child).node));
+    }
+    else
+    {
+        for (auto& child : successor.outcomes)
+            if (!urd::built(child).failed)
+                reached(urd::built(urd::built(child).node));
+    }
+}
+
 /// Calls `callback` with each applicable successor of `node` in the general environment, its outcome states closed under
 /// the axioms and registered (a node of one is moved out of it); false from `callback` stops.
 template<TaskKind Kind, typename Callback>
 void for_each_registered_successor(Services<Kind>& services, const planning::NodeBuilder<Kind>& node, Callback callback)
 {
     services.general.for_each_successor(view_of(node, *services.repository),
-                                        [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
+                                        [&]<typename S>(S& successor)
                                         {
                                             // The axiom step: a transition whose outcomes all fail there is not applicable.
                                             services.repository->find(successor);
@@ -170,17 +195,15 @@ std::pair<std::vector<std::vector<Label>>, std::optional<std::size_t>> explore(c
         for (const auto& node : layer)
             for_each_registered_successor(services,
                                           node,
-                                          [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
+                                          [&]<typename S>(S& successor)
                                           {
                                               labels.push_back(label_of(urd::resolve(std::as_const(successor), std::as_const(*state_repository)).label()));
-                                              for (auto& distribution : successor.distributions)
-                                                  for (auto& child : urd::built(distribution).outcomes)
-                                                  {
-                                                      auto& outcome = urd::built(child);
-                                                      const auto& reached = urd::built(outcome.node);
-                                                      if (!outcome.failed && seen.insert(view_of(reached, *state_repository).state().index()).second)
-                                                          next.push_back(urd::clone(reached));
-                                                  }
+                                              for_each_reached<Kind>(successor,
+                                                                     [&](const planning::NodeBuilder<Kind>& reached)
+                                                                     {
+                                                                         if (seen.insert(view_of(reached, *state_repository).state().index()).second)
+                                                                             next.push_back(urd::clone(reached));
+                                                                     });
                                               return true;
                                           });
         std::ranges::sort(labels);
@@ -249,11 +272,15 @@ std::optional<planning::NodeBuilder<Kind>> step(Services<Kind>& services, const 
     auto result = std::optional<planning::NodeBuilder<Kind>>();
     for_each_registered_successor(services,
                                   node,
-                                  [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
+                                  [&]<typename S>(S& successor)
                                   {
                                       if (matches(label_of(urd::resolve(std::as_const(successor), std::as_const(*services.repository)).label())))
-                                          result =
-                                              urd::clone(urd::built(urd::built(urd::built(successor.distributions.front()).outcomes.front()).node));
+                                          for_each_reached<Kind>(successor,
+                                                                 [&](const planning::NodeBuilder<Kind>& reached)
+                                                                 {
+                                                                     if (!result)
+                                                                         result = urd::clone(reached);
+                                                                 });
                                       return !result;
                                   });
     return result;
@@ -447,22 +474,26 @@ std::pair<std::vector<Reached>, std::vector<Label>> deterministic_successors(Ser
     return { reached, failed };
 }
 
-/// The general environment's successors of `node` (each with one distribution of one outcome in a task without oneof and
-/// probabilistic effects), in the same form.
+/// The general environment's successors of `node` (each deterministic in a task without oneof and probabilistic
+/// effects), in the same form.
 template<TaskKind Kind>
 std::vector<Reached> general_successors(Services<Kind>& services, const planning::NodeBuilder<Kind>& node)
 {
     auto reached = std::vector<Reached>();
     for_each_registered_successor(services,
                                   node,
-                                  [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
+                                  [&]<typename S>(S& successor)
                                   {
-                                      const auto [kind, name, open] = label_of(urd::resolve(std::as_const(successor), std::as_const(*services.repository)).label());
-                                      EXPECT_EQ(successor.distributions.size(), 1);
-                                      const auto& outcomes = urd::built(successor.distributions.front()).outcomes;
-                                      EXPECT_EQ(outcomes.size(), 1);
-                                      const auto& outcome = urd::built(urd::built(outcomes.front()).node);
-                                      reached.emplace_back(kind, name, open, urd::built(outcome.state).index.value, outcome.metric);
+                                      if constexpr (std::same_as<S, planning::SuccessorBuilder<tyr::DeterministicTag, Kind>>)
+                                      {
+                                          const auto [kind, name, open] = label_of(urd::resolve(std::as_const(successor), std::as_const(*services.repository)).label());
+                                          const auto& outcome = urd::built(successor.node);
+                                          reached.emplace_back(kind, name, open, urd::built(outcome.state).index.value, outcome.metric);
+                                      }
+                                      else
+                                      {
+                                          ADD_FAILURE() << "a successor that is not deterministic";
+                                      }
                                       return true;
                                   });
     std::ranges::sort(reached);

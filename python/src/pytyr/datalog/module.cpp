@@ -32,10 +32,10 @@ void bind_module_definitions(nb::module_& m)
         .def_rw("num_rules_fired", &GroundQueueStatistics::num_rules_fired)
         .def_rw("num_facts_derived", &GroundQueueStatistics::num_facts_derived);
 
-    auto ground_module = m.def_submodule("ground");
+    auto ground_module = m.def_submodule("ground", "Evaluation of ground Datalog programs.");
     bind_ground_module_definitions(ground_module);
 
-    auto lifted_module = m.def_submodule("lifted");
+    auto lifted_module = m.def_submodule("lifted", "Evaluation of lifted Datalog programs.");
     bind_lifted_module_definitions(lifted_module);
 }
 

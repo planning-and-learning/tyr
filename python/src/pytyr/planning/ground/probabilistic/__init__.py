@@ -8,11 +8,11 @@ All of a transition's outcomes listed, each with its probability (probabilistic 
 # Import all classes for better IDE support
 
 from pytyr._pytyr.planning.ground.probabilistic import (
-    Environment as Environment,
-    OutcomeNodeBuilder as OutcomeNodeBuilder,
-    OutcomeNodeBuilderView as OutcomeNodeBuilderView,
-    OwnedOutcomeNodeBuilderView as OwnedOutcomeNodeBuilderView,
-    OwnedSuccessorBuilderView as OwnedSuccessorBuilderView,
-    SuccessorBuilder as SuccessorBuilder,
-    SuccessorBuilderView as SuccessorBuilderView,
+    Environment,
+    OutcomeNodeBuilder,
+    OutcomeNodeBuilderView,
+    OwnedOutcomeNodeBuilderView,
+    OwnedSuccessorBuilderView,
+    SuccessorBuilder,
+    SuccessorBuilderView,
 )

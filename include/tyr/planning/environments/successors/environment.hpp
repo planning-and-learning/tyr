@@ -7,7 +7,6 @@
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
-#include "tyr/planning/environments/general/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
@@ -21,12 +20,11 @@
 namespace tyr::planning
 {
 
-/// An environment in which nature acts, one class for the three (nondeterministic: a transition's outcomes, all listed,
-/// without probabilities; probabilistic: all its outcomes, each with its probability; general: all its distributions
-/// over outcomes, each with all its outcomes and their probabilities): a successor is its
-/// label and its outcomes (in the general one its distributions of them). It generates; the steps on a successor are its
-/// services'.
-template<NatureEnvironment E, TaskKind Kind>
+/// An environment that lists a transition's outcomes directly, one class for the two (nondeterministic: a transition's
+/// outcomes, all listed, without probabilities; probabilistic: all its outcomes, each with its probability): a successor
+/// is its label and its outcomes. It generates; the steps on a successor are its services'. The general environment:
+/// tyr/planning/environments/general/environment.hpp.
+template<OutcomeEnvironment E, TaskKind Kind>
 class Environment<E, Kind>
 {
 public:

@@ -5,20 +5,20 @@
 # Import all classes for better IDE support
 
 from pytyr._pytyr.datalog import (
-    BaseAnnotation as BaseAnnotation,
-    FluentFactSets as FluentFactSets,
-    GroundQueueStatistics as GroundQueueStatistics,
-    MaxMinCostAnnotationPolicy as MaxMinCostAnnotationPolicy,
-    MaxTerminationPolicy as MaxTerminationPolicy,
-    NoAnnotationPolicy as NoAnnotationPolicy,
-    NoTerminationPolicy as NoTerminationPolicy,
-    ProgramStatistics as ProgramStatistics,
-    RuleCostPolicy as RuleCostPolicy,
-    StaticFactSets as StaticFactSets,
-    SumMinCostAnnotationPolicy as SumMinCostAnnotationPolicy,
-    SumTerminationPolicy as SumTerminationPolicy,
+    BaseAnnotation,
+    FluentFactSets,
+    GroundQueueStatistics,
+    MaxMinCostAnnotationPolicy,
+    MaxTerminationPolicy,
+    NoAnnotationPolicy,
+    NoTerminationPolicy,
+    ProgramStatistics,
+    RuleCostPolicy,
+    StaticFactSets,
+    SumMinCostAnnotationPolicy,
+    SumTerminationPolicy,
 )
 from pytyr.datalog import (
-    ground as ground,
-    lifted as lifted,
+    ground,
+    lifted,
 )

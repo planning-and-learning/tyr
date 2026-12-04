@@ -10,6 +10,7 @@
 #include "planning/parser.hpp"
 #include "planning/successors/initial_successor_tables.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
+#include "tyr/planning/environments/general/environment.hpp"
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/environment.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
@@ -32,6 +33,7 @@
 #include <urd/elements/clone.hpp>
 #include <urd/testing/allocations.hpp>
 #include <utility>
+#include <variant>
 #include <vector>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/execution/onetbb.hpp>
@@ -135,20 +137,27 @@ boost::json::value serialized_initial_successors(const planning::TaskPtr<Kind>& 
     const auto initial = repository->initial_node(*axiom_evaluator);
     auto dictionaries = ygg::serialization::Dictionaries {};
     register_initial_successor_tables<Kind>(dictionaries);
-    // The generator's successors as it writes them (builders), each kept as a clone: they outlive the tables, which read
-    // them (each as its borrowed view).
-    auto successors = std::vector<planning::OwnedSuccessorBuilderView<tyr::GeneralTag, Kind>> {};
-    const auto keep = [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
+    // The generator's successors as it writes them (builders, each of its kind), each kept as a clone: they outlive the
+    // tables, which read them (each as its borrowed view).
+    using Kept = std::variant<planning::OwnedSuccessorBuilderView<tyr::DeterministicTag, Kind>,
+                              planning::OwnedSuccessorBuilderView<tyr::NondeterministicTag, Kind>,
+                              planning::OwnedSuccessorBuilderView<tyr::ProbabilisticTag, Kind>,
+                              planning::OwnedSuccessorBuilderView<tyr::GeneralTag, Kind>>;
+    auto successors = std::vector<Kept> {};
+    const auto keep = [&]<typename S>(S& successor)
     {
         // The axiom step, without interning: a transition whose outcomes all fail there is not applicable.
         axiom_evaluator->extend(successor, *repository);
         if (generator->applicable(successor, *repository))
-            successors.emplace_back(urd::clone(successor), repository.get());
+            successors.emplace_back(std::in_place_type<urd::owning_view<urd::kind_of_t<S>, planning::StateRepository<Kind>, S>>,
+                                    urd::clone(successor),
+                                    repository.get());
     };
     environment.for_each_successor(initial, keep);
     auto serialized = boost::json::array {};
-    for (const planning::SuccessorBuilderView<tyr::GeneralTag, Kind>& successor : successors)
-        serialized.push_back(dictionaries.serialize(successor));
+    for (const auto& successor : successors)
+        serialized.push_back(std::visit([&]<typename T, typename C, typename R>(const urd::owning_view<T, C, R>& owned) { return dictionaries.serialize(urd::borrowed_view<T, C, R>(owned)); },
+                                             successor));
     return boost::json::object { { "successors", std::move(serialized) }, { "tables", dictionaries.tables() } };
 }
 
@@ -164,7 +173,7 @@ void expect_no_allocations_after_warmup(const planning::TaskPtr<Kind>& task, con
     auto generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
     auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, repository, axiom_evaluator);
     const auto initial = repository->initial_node(*axiom_evaluator);
-    const auto visit = [](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& /*successor*/) {};
+    const auto visit = []<typename S>(S& /*successor*/) {};
     const auto expand = [&] { return environment.for_each_successor(initial, visit); };
     ASSERT_TRUE(expand());
     ASSERT_TRUE(expand());

@@ -232,7 +232,7 @@ void SuccessorGenerator<Kind>::generate_successor(const ApplicableActions<Kind>&
     const auto& node = node_of(actions, binding);
     using Policy = TransitionPolicy<Kind, Impl>;
     auto nothing = NoRecording {};
-    action_transition<Policy>(*m_impl, m_impl->evaluator.transitions, m_impl->definition->temporal, Policy::binder(*m_impl), node, repository, m_impl->transition_binding(binding), nothing, building(node, repository), out);
+    action_transition<Policy>(*m_impl, m_impl->evaluator.transitions, m_impl->definition->temporal, Policy::binder(*m_impl), node, repository, m_impl->transition_binding(binding), nothing, building(repository), out);
 }
 
 template<TaskKind Kind>
@@ -242,7 +242,7 @@ void SuccessorGenerator<Kind>::generate_end_successor(const Source& node, std::u
     validate_task(m_impl->definition->task, node);
     using Policy = TransitionPolicy<Kind, Impl>;
     auto nothing = NoRecording {};
-    end_transition<Policy>(*m_impl, m_impl->evaluator.transitions, Policy::binder(*m_impl), node, repository, open, nothing, building(node, repository), out);
+    end_transition<Policy>(*m_impl, m_impl->evaluator.transitions, Policy::binder(*m_impl), node, repository, open, nothing, building(repository), out);
 }
 
 template<TaskKind Kind>
@@ -259,7 +259,7 @@ void SuccessorGenerator<Kind>::generate_timed_literal_successor(const Source& no
         [&](const Builder& state, TimelineBuilder& parts)
         { return monitor_open_actions<Policy>(*m_impl, Policy::monitor_binder(*m_impl), repository, state, parts); },
         nothing,
-        building(node, repository),
+        building(repository),
         out);
 }
 
@@ -277,7 +277,7 @@ template<NatureEnvironment E>
 void SuccessorGenerator<Kind>::generate_initial_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out)
 {
     validate_task(m_impl->definition->task, node);
-    initial_transition(node, repository, building(node, repository), out);
+    initial_transition(node, repository, building(repository), out);
 }
 
 }  // namespace tyr::planning

@@ -22,10 +22,9 @@ struct builder<::tyr::planning::OutcomeNode<::tyr::NondeterministicTag, Kind>, C
 {
     urd::child<::tyr::planning::Node<Kind>, C> node;
     bool failed;
-    ygg::float_t reward;
 
     static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"node", &builder::node>, urd::field<"failed", &builder::failed>, urd::field<"reward", &builder::reward>> {}; }
+    { return urd::Fields<urd::field<"node", &builder::node>, urd::field<"failed", &builder::failed>> {}; }
 };
 }
 

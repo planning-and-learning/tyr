@@ -8,6 +8,7 @@
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
@@ -24,13 +25,18 @@ namespace tyr::tests
 /// The tables the initial successors fixture is written in (tests/support/generators/planning/successors/
 /// generate_initial_successors.py registers the same): a successor, its label and the label's action binding (its action
 /// and objects by name), its
-/// distributions and outcomes, an outcome's node and state; a state's storages (generically, by their fields).
+/// distributions and outcomes, an outcome's node and state; a state's storages (generically, by their fields). A successor
+/// of each kind the general environment gives (deterministic, nondeterministic, probabilistic, general) and the outcomes
+/// of each are tables of their own.
 template<TaskKind Kind>
 void register_initial_successor_tables(ygg::serialization::Dictionaries& dictionaries)
 {
     using Repository = planning::StateRepository<Kind>;
     using Indices = urd::Store<urd::sequence<std::string>>;
     dictionaries.template register_table<planning::SuccessorBuilderView<tyr::GeneralTag, Kind>>("successors", "S");
+    dictionaries.template register_table<planning::SuccessorBuilderView<tyr::DeterministicTag, Kind>>("deterministic_successors", "Z");
+    dictionaries.template register_table<planning::SuccessorBuilderView<tyr::NondeterministicTag, Kind>>("nondeterministic_successors", "Y");
+    dictionaries.template register_table<planning::SuccessorBuilderView<tyr::ProbabilisticTag, Kind>>("probabilistic_successors", "X");
     dictionaries.template register_table<urd::borrowed_view<planning::TransitionVariant, Repository, urd::builder<planning::TransitionVariant, Repository>>>("labels",
                                                                                                                                            "L");
     // The record of its kind a label is: each kind a table of its own.
@@ -61,6 +67,16 @@ void register_initial_successor_tables(ygg::serialization::Dictionaries& diction
     dictionaries.template register_table<urd::borrowed_view<planning::OutcomeNode<tyr::GeneralTag, Kind>,
                                                             Repository,
                                                             urd::builder<planning::OutcomeNode<tyr::GeneralTag, Kind>, Repository>>>("outcomes", "O");
+    dictionaries.template register_table<urd::borrowed_view<planning::OutcomeNode<tyr::NondeterministicTag, Kind>,
+                                                            Repository,
+                                                            urd::builder<planning::OutcomeNode<tyr::NondeterministicTag, Kind>, Repository>>>(
+        "nondeterministic_outcomes",
+        "U");
+    dictionaries.template register_table<urd::borrowed_view<planning::OutcomeNode<tyr::ProbabilisticTag, Kind>,
+                                                            Repository,
+                                                            urd::builder<planning::OutcomeNode<tyr::ProbabilisticTag, Kind>, Repository>>>(
+        "probabilistic_outcomes",
+        "V");
     dictionaries.template register_table<planning::NodeBuilderView<Kind>>("nodes", "N");
     // A state and its storages, built (as the generator writes them).
     dictionaries.template register_table<planning::StateBuilderView<Kind>>("states", "s");

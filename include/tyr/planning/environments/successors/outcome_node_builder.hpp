@@ -23,14 +23,12 @@ struct builder<::tyr::planning::OutcomeNode<E, Kind>, C>
     urd::child<::tyr::planning::Node<Kind>, C> node;
     ygg::float_t probability;
     bool failed;
-    ygg::float_t reward;
 
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"node", &builder::node>,
                            urd::field<"probability", &builder::probability>,
-                           urd::field<"failed", &builder::failed>,
-                           urd::field<"reward", &builder::reward>> {};
+                           urd::field<"failed", &builder::failed>> {};
     }
 };
 }

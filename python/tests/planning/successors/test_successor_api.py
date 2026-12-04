@@ -29,17 +29,18 @@ def test_the_three_levels_agree() -> None:
     successor_generator = lifted.SuccessorGenerator(task, execution_context)
     initial_node = state_repository.initial_node(axiom_evaluator)
 
-    # Every step at once: kept, in the general environment each a classical action's one distribution of one outcome.
+    # Every step at once: kept, in the general environment each a classical action's successor deterministic.
     general = lifted.general.Environment(successor_generator, state_repository, axiom_evaluator)
-    simple = general.successors(initial_node)
-    simple_metrics = sorted(successor.distributions()[0].outcomes()[0].node().metric() for successor in simple)
+    by_kind = general.successors(initial_node)
+    simple = by_kind.deterministic
+    simple_metrics = sorted(successor.node().metric() for successor in simple)
     assert simple
-    assert all(len(successor.distributions()) == 1 for successor in simple)
+    assert not by_kind.nondeterministic and not by_kind.probabilistic and not by_kind.general
 
     # The steps apart, in place on the successor: the lookup, the axiom step, whether it can happen, interning.
-    kept: list[lifted.general.SuccessorBuilder] = []
+    kept: list[lifted.deterministic.OwnedSuccessorBuilderView] = []
 
-    def visit(successor: lifted.general.SuccessorBuilder) -> None:
+    def visit(successor: lifted.deterministic.SuccessorBuilder) -> None:
         state_repository.find(successor)
         axiom_evaluator.extend(successor, state_repository)
         assert successor_generator.applicable(successor, state_repository)
@@ -48,7 +49,7 @@ def test_the_three_levels_agree() -> None:
     assert general.for_each_successor(initial_node, visit)
     assert len(kept) == len(simple)
     assert (
-        sorted(successor.view(state_repository).distributions()[0].outcomes()[0].node().metric() for successor in kept)
+        sorted(successor.node().metric() for successor in kept)
         == simple_metrics
     )
 
@@ -116,7 +117,7 @@ def test_the_three_levels_agree() -> None:
 
     # Where nature acts, without interning: the same outcomes.
     unstored = general.successors(initial_node, insert=False)
-    assert len(unstored) == len(simple)
+    assert len(unstored.deterministic) == len(simple)
 
     # A classical task fits every environment: under an adversary or chance alone, one outcome per transition.
     for environment in (

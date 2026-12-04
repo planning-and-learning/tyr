@@ -51,6 +51,9 @@ SLOW = {
 def register_tables(module: ModuleType, dictionaries: Dictionaries) -> None:
     """The fixture's tables, as initial_successor_tables.hpp registers them."""
     dictionaries.register_table(module.general.SuccessorBuilderView, "successors", "S")
+    dictionaries.register_table(module.deterministic.SuccessorBuilderView, "deterministic_successors", "Z")
+    dictionaries.register_table(module.nondeterministic.SuccessorBuilderView, "nondeterministic_successors", "Y")
+    dictionaries.register_table(module.probabilistic.SuccessorBuilderView, "probabilistic_successors", "X")
     dictionaries.register_table(module.TransitionVariantBuilderView, "labels", "L")
     dictionaries.register_table(module.ActionTransitionBuilderView, "action_transitions", "P")
     dictionaries.register_table(module.EndTransitionBuilderView, "end_transitions", "E")
@@ -62,6 +65,8 @@ def register_tables(module: ModuleType, dictionaries: Dictionaries) -> None:
     dictionaries.register_table(formalism.Object, "objects", "o", fields=["name"])
     dictionaries.register_table(module.general.DistributionBuilderView, "distributions", "D")
     dictionaries.register_table(module.general.OutcomeNodeBuilderView, "outcomes", "O")
+    dictionaries.register_table(module.nondeterministic.OutcomeNodeBuilderView, "nondeterministic_outcomes", "U")
+    dictionaries.register_table(module.probabilistic.OutcomeNodeBuilderView, "probabilistic_outcomes", "V")
     dictionaries.register_table(module.NodeBuilderView, "nodes", "N")
     # A state and its storages, built (as the generator writes them).
     dictionaries.register_table(module.StateBuilderView, "states", "s")
@@ -81,14 +86,15 @@ def serialized_initial_successors(module: ModuleType, task: ground.Task | lifted
     node = repository.initial_node(evaluator)
     dictionaries = Dictionaries()
     register_tables(module, dictionaries)
-    # The environment's successors (builders), their states closed under the axioms and none registered, each kept.
-    successors: list[ground.general.OwnedSuccessorBuilderView | lifted.general.OwnedSuccessorBuilderView] = []
+    # The environment's successors (builders, each of its kind), their states closed under the axioms and none
+    # registered, each kept.
+    successors: list[Any] = []
 
-    def keep(successor: ground.general.SuccessorBuilder | lifted.general.SuccessorBuilder) -> None:
+    def keep(successor: Any) -> None:
         # The axiom step, without interning: a transition whose outcomes all fail there is not applicable.
-        evaluator.extend(successor)
-        if generator.applicable(successor):
-            successors.append(successor.view().clone())
+        evaluator.extend(successor, repository)
+        if generator.applicable(successor, repository):
+            successors.append(successor.view(repository).clone())
 
     module.general.Environment(generator, repository, evaluator).for_each_successor(node, keep)
     serialized = [dictionaries.serialize(successor) for successor in successors]

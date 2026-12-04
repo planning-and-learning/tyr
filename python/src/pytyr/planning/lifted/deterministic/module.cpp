@@ -27,15 +27,15 @@ void bind_lifted_deterministic_module_definitions(nb::module_& m)
     bind_search_result<LiftedTag>(m, "SearchResult");
 
     // A search algorithm each.
-    auto astar_eager_module = m.def_submodule("astar_eager");
+    auto astar_eager_module = m.def_submodule("astar_eager", "Eager A* search on lifted tasks.");
     astar_eager::bind_lifted_module_definitions(astar_eager_module);
-    auto brfs_module = m.def_submodule("brfs");
+    auto brfs_module = m.def_submodule("brfs", "Breadth-first search on lifted tasks.");
     brfs::bind_lifted_module_definitions(brfs_module);
-    auto gbfs_lazy_module = m.def_submodule("gbfs_lazy");
+    auto gbfs_lazy_module = m.def_submodule("gbfs_lazy", "Lazy greedy best-first search on lifted tasks.");
     gbfs_lazy::bind_lifted_module_definitions(gbfs_lazy_module);
-    auto iw_module = m.def_submodule("iw");
+    auto iw_module = m.def_submodule("iw", "Iterated width search (IW) on lifted tasks.");
     iw::bind_lifted_module_definitions(iw_module);
-    auto siw_module = m.def_submodule("siw");
+    auto siw_module = m.def_submodule("siw", "Serialized iterated width search (SIW) on lifted tasks.");
     siw::bind_lifted_module_definitions(siw_module);
 }
 

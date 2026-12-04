@@ -11,7 +11,7 @@
 
 #include <urd/elements/view.hpp>
 
-/// One outcome of a transition, listed with its probability: its node, its probability, whether it fails and its reward.
+/// One outcome of a transition, listed with its probability: its node, its probability and whether it fails (what reaching it earns: reward).
 template<::tyr::ChanceEnvironment E, ::tyr::TaskKind Kind, typename V>
 struct urd::view_mixin<::tyr::planning::OutcomeNode<E, Kind>, V>
 {
@@ -25,8 +25,6 @@ public:
 
     [[nodiscard]] auto failed() const noexcept { return self().template member<&urd::record_of<V>::failed>(); }
 
-    /// What reaching it earns (PPDDL): the change of the task's (reward) (its goal reward is the task's: goal_reward).
-    [[nodiscard]] auto reward() const noexcept { return self().template member<&urd::record_of<V>::reward>(); }
 };
 
 #endif

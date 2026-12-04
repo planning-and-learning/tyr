@@ -48,6 +48,11 @@ void bind_environment_successor_serialization();
 template<TaskKind Kind>
 using NodeForm = urd::child_view<Node<Kind>, StateRepository<Kind>>;
 
+/// A state as Python passes one where a state is taken: its interned view, or a builder's view (or one that owns or shares
+/// it: a subclass).
+template<TaskKind Kind>
+using StateForm = urd::child_view<State<Kind>, StateRepository<Kind>>;
+
 }  // namespace tyr::planning
 
 #endif

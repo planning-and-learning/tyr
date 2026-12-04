@@ -10,6 +10,6 @@
 namespace tyr::planning
 {
 
-void bind_lifted_general_module_definitions(nb::module_& m) { bind_nature_environment<GeneralTag, LiftedTag>(m); }
+void bind_lifted_general_module_definitions(nb::module_& m) { bind_general_environment<LiftedTag>(m); }
 
 }  // namespace tyr::planning

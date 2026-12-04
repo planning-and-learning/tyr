@@ -14,16 +14,25 @@ from pytyr.planning import ground, lifted
 Summary = tuple[str, list[tuple[int, float]]]
 
 
-def _summary(successor: ground.general.SuccessorBuilderView | lifted.general.SuccessorBuilderView) -> Summary:
-    """A successor's label and each distribution's size and probability sum.
+def _summary(module: ModuleType, successor: object) -> Summary:
+    """A successor of the general environment (a view of one of its kinds): its label, and each distribution's size and
+    probability sum (a deterministic successor one distribution of one outcome, a nondeterministic one one of one outcome
+    per outcome, a probabilistic one one of its outcomes).
 
     The label is its transition: its kind and its action binding.
     """
-    sizes = sorted(
-        (len(distribution.outcomes()), float(sum(outcome.probability() for outcome in distribution.outcomes())))
-        for distribution in successor.distributions()
-    )
-    return (str(successor.label()), sizes)
+    if isinstance(successor, module.deterministic.SuccessorBuilderView):
+        sizes = [(1, 1.0)]
+    elif isinstance(successor, module.nondeterministic.SuccessorBuilderView):
+        sizes = [(1, 1.0) for _ in successor.outcomes()]
+    elif isinstance(successor, module.probabilistic.SuccessorBuilderView):
+        sizes = [(len(successor.outcomes()), float(sum(outcome.probability() for outcome in successor.outcomes())))]
+    else:
+        sizes = [
+            (len(distribution.outcomes()), float(sum(outcome.probability() for outcome in distribution.outcomes())))
+            for distribution in successor.distributions()
+        ]
+    return (str(successor.label()), sorted(sizes))
 
 
 def _lifted_task(name: str) -> lifted.Task:
@@ -41,13 +50,14 @@ def _summaries(module: ModuleType, task: ground.Task | lifted.Task) -> list[Summ
     result: list[Summary] = []
     environment = module.general.Environment(generator, repository, evaluator)
 
-    def collect(successor: ground.general.SuccessorBuilder | lifted.general.SuccessorBuilder) -> None:
-        distributions = len(successor.view(repository).distributions())
+    def collect(successor: object) -> None:
+        # Each successor as the builder of its kind.
+        built = len(_summary(module, successor.view(repository))[1])
         repository.find(successor)
         evaluator.extend(successor, repository)
         assert generator.applicable(successor, repository)
-        summary = _summary(repository.insert(successor).view(repository))  # its label stored: written alike ground and lifted
-        assert len(summary[1]) == distributions
+        summary = _summary(module, repository.insert(successor).view(repository))  # its label stored: alike ground and lifted
+        assert len(summary[1]) == built
         result.append(summary)
 
     environment.for_each_successor(repository.initial_node(evaluator), collect)

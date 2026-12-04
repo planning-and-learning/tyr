@@ -170,12 +170,12 @@ std::span<const urd::index<formalism::Object>> keep_objects(typename Policy::Imp
  * Over-all conditions and the monitor
  */
 
-/// Fills an outcome of a successor of `node` by writing the applied state into a state builder of `repository`, the one
-/// the successor is written into (not closed under the axioms).
+/// Fills an outcome of a successor by writing the applied state into a state builder of `repository`, the one the
+/// successor is written into (not closed under the axioms).
 template<TaskKind Kind>
-auto building(const NodeBuilderView<Kind>& node, const StateRepository<Kind>& repository)
+auto building(const StateRepository<Kind>& repository)
 {
-    return [&node, &repository](auto apply, auto& outcome) { return build_outcome(node, repository, outcome, apply); };
+    return [&repository](auto apply, auto& outcome) { return build_outcome(repository, outcome, apply); };
 }
 
 /// Fills a deterministic successor (its single outcome) by writing the applied state into its state builder.

@@ -13,9 +13,9 @@ _import_module("pyyggdrasil")
 _import_module("pyvefr")
 
 from pytyr import (
-    datalog as datalog,
-    formalism as formalism,
-    planning as planning,
+    datalog,
+    formalism,
+    planning,
 )
 
 

@@ -116,10 +116,10 @@ void bind_module_definitions(nb::module_& m)
 
     bind_transition(m);
 
-    auto ground_module = m.def_submodule("ground");
+    auto ground_module = m.def_submodule("ground", "Planning on ground tasks.");
     bind_ground_module_definitions(ground_module);
 
-    auto lifted_module = m.def_submodule("lifted");
+    auto lifted_module = m.def_submodule("lifted", "Planning on lifted tasks.");
     bind_lifted_module_definitions(lifted_module);
 
     /**

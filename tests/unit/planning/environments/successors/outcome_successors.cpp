@@ -9,6 +9,7 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
+#include "tyr/planning/environments/general/environment.hpp"
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/environment.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
@@ -57,6 +58,42 @@ struct Summary
     auto operator<=>(const Summary&) const = default;
 };
 
+/// The distributions of a successor of the general environment (a view of one of its kinds): each one's number of outcomes
+/// and the sum of their probabilities.
+template<TaskKind Kind, typename View>
+std::vector<std::pair<std::size_t, double>> distributions_of(const View& successor)
+{
+    using T = typename urd::view_kind<View>::type;
+    auto result = std::vector<std::pair<std::size_t, double>> {};
+    if constexpr (std::same_as<T, planning::Successor<tyr::DeterministicTag, Kind>>)
+    {
+        result.emplace_back(1, 1.0);
+    }
+    else if constexpr (std::same_as<T, planning::Successor<tyr::NondeterministicTag, Kind>>)
+    {
+        for ([[maybe_unused]] const auto outcome : successor.outcomes())
+            result.emplace_back(1, 1.0);
+    }
+    else if constexpr (std::same_as<T, planning::Successor<tyr::ProbabilisticTag, Kind>>)
+    {
+        auto sum = 0.0;
+        for (const auto outcome : successor.outcomes())
+            sum += outcome.probability();
+        result.emplace_back(successor.outcomes().size(), sum);
+    }
+    else
+    {
+        for (const auto distribution : successor.distributions())
+        {
+            auto sum = 0.0;
+            for (const auto outcome : distribution.outcomes())
+                sum += outcome.probability();
+            result.emplace_back(distribution.outcomes().size(), sum);
+        }
+    }
+    return result;
+}
+
 /// The summaries of the successors of the task's initial state.
 template<TaskKind Kind>
 std::vector<Summary> initial_successors(const planning::TaskPtr<Kind>& task)
@@ -92,19 +129,13 @@ std::vector<Summary> initial_successors(const planning::TaskPtr<Kind>& task)
                                                         });
                                     });
             });
-        for (const auto distribution : successor.distributions())
-        {
-            auto sum = 0.0;
-            for (const auto outcome : distribution.outcomes())
-                sum += outcome.probability();
-            summary.distributions.emplace_back(distribution.outcomes().size(), sum);
-        }
+        summary.distributions = distributions_of<Kind>(successor);
         std::ranges::sort(summary.distributions);
         result.push_back(std::move(summary));
         return true;
     };
     environment.for_each_successor(initial_node,
-                                   [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
+                                   [&]<typename S>(S& successor)
                                    {
                                        // After the steps (its states closed and registered), the same successor.
                                        const auto built = summarize(urd::resolve(std::as_const(successor), std::as_const(*state_repository)));
@@ -372,21 +403,24 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
                                                               }));
     EXPECT_EQ(visited, 1);
 
-    // The general environment: one distribution of one outcome, registered by the steps.
+    // The general environment: each successor deterministic (one distribution of one outcome), registered by the steps.
     auto general = std::vector<StateIndex> {};
-    EXPECT_TRUE(c.template environment<tyr::GeneralTag>().for_each_successor(
-        c.initial_node,
-        [&](planning::SuccessorBuilder<tyr::GeneralTag, Kind>& successor)
-        {
-            c.state_repository->find(successor);
-            c.axiom_evaluator->extend(successor, *c.state_repository);
-            EXPECT_TRUE(c.generator->applicable(successor, *c.state_repository));
-            const auto interned = c.state_repository->insert(successor);
-            EXPECT_EQ(interned.distributions.size(), 1);
-            const auto& outcomes = urd::built(interned.distributions.front()).outcomes;
-            EXPECT_EQ(outcomes.size(), 1);
-            general.push_back(urd::built(urd::built(urd::built(outcomes.front()).node).state).index);
-        }));
+    EXPECT_TRUE(c.template environment<tyr::GeneralTag>().for_each_successor(c.initial_node,
+                                                                             [&]<typename S>(S& successor)
+                                                                             {
+                                                                                 if constexpr (std::same_as<S, planning::SuccessorBuilder<tyr::DeterministicTag, Kind>>)
+                                                                                 {
+                                                                                     c.state_repository->find(successor);
+                                                                                     c.axiom_evaluator->extend(successor, *c.state_repository);
+                                                                                     EXPECT_TRUE(c.generator->applicable(successor, *c.state_repository));
+                                                                                     const auto interned = c.state_repository->insert(successor);
+                                                                                     general.push_back(urd::built(urd::built(interned.node).state).index);
+                                                                                 }
+                                                                                 else
+                                                                                 {
+                                                                                     ADD_FAILURE() << "a successor that is not deterministic";
+                                                                                 }
+                                                                             }));
     EXPECT_EQ(general, all);
 
     // An adversary or chance alone: one outcome.
@@ -424,8 +458,10 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
         EXPECT_EQ(registered, all);
 
         auto drawn = std::vector<StateIndex> {};
-        for (const auto& successor : d.template environment<tyr::GeneralTag>().successors(node))
-            drawn.push_back(successor.distributions()[0].outcomes()[0].node().state().unpack().pack().index());
+        const auto successors = d.template environment<tyr::GeneralTag>().successors(node);
+        EXPECT_TRUE(successors.nondeterministic.empty() && successors.probabilistic.empty() && successors.general.empty());
+        for (const auto& successor : successors.deterministic)
+            drawn.push_back(successor.node().state().unpack().pack().index());
         EXPECT_EQ(drawn, all);
     }
 }

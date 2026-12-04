@@ -237,6 +237,7 @@
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 #include "tyr/planning/environments/deterministic/plans/plans.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
+#include "tyr/planning/environments/general/environment.hpp"
 #include "tyr/planning/environments/successors/environment.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/heuristics/blind.hpp"

@@ -10,6 +10,6 @@
 namespace tyr::planning
 {
 
-void bind_ground_general_module_definitions(nb::module_& m) { bind_nature_environment<GeneralTag, GroundTag>(m); }
+void bind_ground_general_module_definitions(nb::module_& m) { bind_general_environment<GroundTag>(m); }
 
 }  // namespace tyr::planning

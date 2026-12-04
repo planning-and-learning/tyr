@@ -52,7 +52,8 @@ Requirements
      - Not supported (PDDL 3): a task with constraints, a goal's modal parts, preferences or ``is-violated`` is rejected
        (``ValueError``).
    * - ``:rewards``, ``:mdp``
-     - Supported: the ``(reward)`` fluent is an ordinary numeric fluent, an outcome's reward its change; the goal reward
+     - Supported: the ``(reward)`` fluent is an ordinary numeric fluent, a step's reward its change (``reward(from_state,
+       to_state)``); the goal reward
        is the task's (``goal_reward``); probabilistic initial states are the initial distribution (the successor of the
        initial node by the initial transition: ``Environment.successor(initial_node, initial_transition)``).
    * - ``:object-fluents``, ``:continuous-effects``
@@ -128,8 +129,8 @@ heuristics (``add``, ``max``, ``FF``) and ``LM-cut`` reject one, as their relaxa
 action or timed initial literal.
 
 Nodes carry what solvers read: their state (its fluent facts, derived atoms, numeric values, temporal part with its
-durations' bounds), their metric with its direction and cost, and their accumulators; an outcome where nature acts carries its
-probability and its reward (the change of ``(reward)``, PPDDL). A task whose initial state is uncertain (PPDDL's
+durations' bounds), their metric with its direction and cost, and their accumulators; an outcome where chance acts carries its
+probability; what a step earns is ``reward(from_state, to_state)``, the change of ``(reward)`` (PPDDL). A task whose initial state is uncertain (PPDDL's
 probabilistic initial effects) has an initial distribution in the environments where nature acts
 (the successor of the initial node by the initial transition, ``Environment.successor(initial_node,
 initial_transition)``: an outcome per joint initial outcome, its probability their product, summing to 1); the

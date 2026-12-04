@@ -162,7 +162,8 @@ struct State
 
 /// An environment: what a transition leads to, as tyr lists it, and the generation of a node's successors there over the
 /// three services (successor generator, state repository, axiom evaluator): tyr/planning/environments/deterministic/
-/// environment.hpp, and for the environments where nature acts tyr/planning/environments/successors/environment.hpp.
+/// environment.hpp, tyr/planning/environments/successors/environment.hpp for the nondeterministic and probabilistic ones,
+/// and tyr/planning/environments/general/environment.hpp.
 template<typename E, TaskKind Kind>
 class Environment;
 

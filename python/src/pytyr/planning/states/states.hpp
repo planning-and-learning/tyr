@@ -56,6 +56,15 @@ void bind_states(nb::module_& m)
     urd::python::bind_view<StateBuilderView<Kind>>(m);
     urd::python::bind_view<SharedStateBuilderView<Kind>>(m);
     bind_state_serialization<Kind>();
+
+    using namespace nb::literals;
+    m.def(
+        "reward",
+        [](const StateForm<Kind>& from, const StateForm<Kind>& to) { return reward<Kind>(urd::unpacked(from), urd::unpacked(to)); },
+        "from_state"_a,
+        "to_state"_a,
+        "What reaching `to_state` from `from_state` earns (PPDDL): the change of the task's (reward). Raises ValueError where "
+        "the task has none.");
 }
 
 template<TaskKind Kind>

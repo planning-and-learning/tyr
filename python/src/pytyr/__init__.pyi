@@ -1,9 +1,9 @@
 from pathlib import Path
 
 from . import (
-    datalog as datalog,
-    formalism as formalism,
-    planning as planning,
+    datalog,
+    formalism,
+    planning,
 )
 
 __version__: str

@@ -89,7 +89,7 @@ def test_rewards_and_the_goal_reward_are_exposed(module: ModuleType) -> None:
     (flip,) = environment.successors(initial)
     outcomes = flip.outcomes()
     assert sorted(round(outcome.probability(), 6) for outcome in outcomes) == [round(1 / 3, 6), round(2 / 3, 6)]
-    assert all(outcome.reward() == -1 for outcome in outcomes)
+    assert all(module.reward(initial.state(), outcome.node().state()) == -1 for outcome in outcomes)
 
 
 @pytest.mark.parametrize("module", [lifted, ground])
