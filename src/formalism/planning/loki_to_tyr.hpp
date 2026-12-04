@@ -25,7 +25,7 @@
 #include <string>
 #include <unordered_set>
 #include <urd/elements/equal_to.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/hash.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/kinds.hpp>
@@ -180,7 +180,7 @@ private:
         if constexpr (std::ranges::sized_range<Range>)
             output.reserve(output.size() + std::ranges::size(input));
         for (auto&& element : input)
-            output.emplace_back() = this->translate_lifted(element, builder, context);
+            urd::assign(output.emplace_back(), this->translate_lifted(element, builder, context));
     }
 
     Term translate_lifted(loki::formalism::TermView element, Builder& builder, Repository& context);
@@ -300,7 +300,7 @@ private:
         if constexpr (std::ranges::sized_range<Range>)
             output.reserve(output.size() + std::ranges::size(input));
         for (auto&& element : input)
-            output.emplace_back() = this->translate_grounded(element, builder, context);
+            urd::assign(output.emplace_back(), this->translate_grounded(element, builder, context));
     }
 
     urd::index<Object> translate_grounded(loki::formalism::TermView element, Builder& builder, Repository& context);

@@ -11,7 +11,7 @@
 
 #include <concepts>
 #include <optional>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/index.hpp>
 
 namespace tyr::planning
@@ -28,7 +28,7 @@ struct SuccessorHint
     const urd::data<State<Kind>>* parent;
     /// The parent's builder (the one its view reads, which outlives a view converted for the hint): its derived atoms,
     /// which a successor's are compared with.
-    const urd::builder<State<Kind>, StateRepository<Kind>>* parent_state;
+    const StateBuilder<Kind>* parent_state;
     /// The exact changes from the parent: its fluent facts' and numeric values'.
     const StateDelta* delta;
 };

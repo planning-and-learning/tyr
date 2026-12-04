@@ -20,7 +20,7 @@
 #include <fmt/format.h>
 #include <gtest/gtest.h>
 #include <string>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/view.hpp>
 #include <utility>

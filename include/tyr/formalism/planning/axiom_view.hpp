@@ -16,7 +16,7 @@
 #include <fmt/base.h>
 #include <ranges>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/view.hpp>
 #include <yggdrasil/formalism/row_view.hpp>

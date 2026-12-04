@@ -6,12 +6,11 @@
 
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/successors/transition_data.hpp"
 
 #include <cstdint>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/view_decl.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
@@ -24,8 +23,7 @@ namespace urd
 template<typename C>
 struct builder<::tyr::planning::ActionTransition, C>
 {
-    urd::key<::tyr::planning::ActionTransition> index;
-    urd::built_t<urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>, C> binding;
+    urd::child<ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>, C> binding;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"binding", &builder::binding>> {}; }
 };
@@ -34,9 +32,8 @@ struct builder<::tyr::planning::ActionTransition, C>
 template<typename C>
 struct builder<::tyr::planning::EndTransition, C>
 {
-    urd::key<::tyr::planning::EndTransition> index;
-    urd::built_t<urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>, C> binding;
-    urd::built_t<std::uint32_t, C> open;
+    urd::child<ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>, C> binding;
+    std::uint32_t open;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"binding", &builder::binding>, urd::field<"open", &builder::open>> {}; }
 };
@@ -45,7 +42,6 @@ struct builder<::tyr::planning::EndTransition, C>
 template<typename C>
 struct builder<::tyr::planning::TimedLiteralTransition, C>
 {
-    urd::key<::tyr::planning::TimedLiteralTransition> index;
 
     static constexpr auto fields() noexcept { return urd::Fields<> {}; }
 };
@@ -54,17 +50,15 @@ struct builder<::tyr::planning::TimedLiteralTransition, C>
 template<typename C>
 struct builder<::tyr::planning::InitialTransition, C>
 {
-    urd::key<::tyr::planning::InitialTransition> index;
 
     static constexpr auto fields() noexcept { return urd::Fields<> {}; }
 };
 
-/// The builder of a transition: the one of its kinds it is (interned, or built).
+/// The builder of a transition (a builder only: stored nowhere): the one of its kinds it is, built.
 template<typename C>
 struct builder<::tyr::planning::TransitionVariant, C>
 {
-    urd::key<::tyr::planning::TransitionVariant> index;
-    urd::built_t<::tyr::planning::TransitionIndexVariant, C> variant;
+    std::variant<urd::child<::tyr::planning::ActionTransition, C>, urd::child<::tyr::planning::EndTransition, C>, urd::child<::tyr::planning::TimedLiteralTransition, C>, urd::child<::tyr::planning::InitialTransition, C>> variant;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"variant", &builder::variant>> {}; }
 };

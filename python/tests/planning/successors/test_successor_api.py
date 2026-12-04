@@ -79,11 +79,11 @@ def test_the_three_levels_agree() -> None:
     assert metrics == []
 
     # arrange sees every label and returns the positions to generate, in order: here the last transition only, whose
-    # label it keeps (stored) to apply it again below.
-    picked: list[lifted.TransitionVariant] = []
+    # label it keeps (a copy: the label is borrowed during the call) to apply it again below.
+    picked: list[lifted.OwnedTransitionVariantBuilderView] = []
 
     def last_only(labels: Sequence[LiftedTransitionLabel]) -> list[int]:
-        picked.append(state_repository.insert(labels[-1]))
+        picked.append(labels[-1].clone())
         return [len(labels) - 1]
 
     assert deterministic.for_each_successor(initial_node, visit_state, arrange=last_only)
@@ -101,7 +101,7 @@ def test_the_three_levels_agree() -> None:
     axiom_evaluator.extend(successor, state_repository)
     applied = state_repository.insert(successor)
     assert applied.node().metric() == metrics[0]
-    assert applied.pack().label == picked[0].index()
+    assert str(applied.label()) == str(picked[0])
     # Interning consumed the successor.
     with pytest.raises(ValueError, match="consumed"):
         state_repository.insert(successor)

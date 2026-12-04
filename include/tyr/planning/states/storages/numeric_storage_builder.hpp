@@ -13,7 +13,7 @@
 #include <cstddef>
 #include <limits>
 #include <span>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
@@ -28,7 +28,7 @@ template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::NumericStorage<Kind>, C>
 {
     urd::key<::tyr::planning::NumericStorage<Kind>> index;
-    urd::built_t<urd::flat_vector<ygg::float_t>, C> values;
+    std::vector<ygg::float_t> values;
 
     void set(urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> term, ygg::float_t value)
     {

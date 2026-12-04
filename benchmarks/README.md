@@ -9,7 +9,6 @@ planning/                                  by the component each measures
     astar_eager/astar_blind.cpp            A* with blind heuristic, parallel search
     gbfs_lazy/gbfs.cpp                     GBFS with add, FF, or LM-cut heuristic
   successor_generator.cpp                  Initial-state successors and bindings
-  {ground,lifted}/schema_selection.cpp
 support/
   common.hpp                               what the planning benchmarks share
 suites/
@@ -23,9 +22,7 @@ tools/
 ```
 
 The GBFS benchmarks run full searches with each heuristic, so they live with the
-search algorithm. Schema-selection benchmarks retain backend-specific diagnostics: ground
-match-tree construction and queries; lifted program construction, workers, and
-allocator deltas.
+search algorithm.
 
 ## Build
 
@@ -46,7 +43,6 @@ All executables are in `build-release/benchmarks/planning/`. Each target has a
 | `astar_blind` | A* blind search with configurable search workers |
 | `gbfs_rpg_add`, `gbfs_rpg_ff`, `gbfs_lmcut` | GBFS with the selected heuristic |
 | `successors` | All applicable bindings and labeled successors |
-| `schema_selection` | Selected-schema queries and construction diagnostics |
 
 Build only the targets needed for an experiment, or use `benchmarks_planning`
 for all of them. Build commands use 24 cores; run measurements after building.
@@ -149,11 +145,6 @@ parsing and grounding are excluded. GBFS uses one search worker. FF's
 `evaluation_threads:1` and `evaluation_threads:8` variants vary Datalog evaluation
 threads, which are separate from search workers. These timings are comparable
 between backends within an objective, not between GBFS and A*.
-
-Schema-selection benchmarks use the same runtime suites. Their global-filter and
-per-schema pairs check result equality before timing. Ground diagnostics retain
-both the global match tree and schema trees. Lifted allocation counters use glibc `mallinfo2()` when available;
-they measure retained allocator bytes, not peak memory or RSS.
 
 ## Results and comparison
 

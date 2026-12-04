@@ -5,17 +5,17 @@
 #define TYR_FORMALISM_PLANNING_INVARIANTS_PROOF_HPP_
 
 #include "tyr/declarations.hpp"
-#include "tyr/formalism/atom_data.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/planning/action_effects.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/invariant_builder.hpp"
+#include "utils.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/data.hpp>
 #include <vector>
 
@@ -32,7 +32,7 @@ bool is_operator_too_heavy(ActionVariantView<LiftedTag> op, const urd::builder<I
 bool is_add_effect_unbalanced(ActionVariantView<LiftedTag> op,
                               ConditionalEffectView<LiftedTag> effect,
                               OutcomePath path,
-                              const urd::data<Atom<LiftedTag, FluentTag>>& add_atom,
+                              const AtomBuilder<FluentTag>& add_atom,
                               const urd::builder<Invariant, Repository>& inv);
 
 /// The add effect that threatens a candidate: its action (by position), its conditional effect (one of the action's or of an

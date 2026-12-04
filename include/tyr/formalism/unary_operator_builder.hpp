@@ -9,7 +9,7 @@
 #include "tyr/formalism/unary_operator_data.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
@@ -17,13 +17,13 @@
 namespace urd
 {
 
-/// The builder of UnaryOperator: its record's members, each in its built form (urd::built_t).
+/// The builder of UnaryOperator: its record's members, each the counterpart of its record's.
 template<::tyr::TaskKind T, ::tyr::formalism::ArithmeticOperatorKindOnly O, typename C>
 struct builder<::tyr::formalism::UnaryOperator<T, O>, C>
 {
     urd::key<::tyr::formalism::UnaryOperator<T, O>> index;
-    urd::built_t<O, C> operation = O::Sub;
-    urd::built_t<::tyr::formalism::FunctionExpression<T>, C> operand;
+    O operation = O::Sub;
+    std::variant<ygg::float_t, urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>, ::tyr::formalism::Duration> operand;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"operation", &builder::operation>, urd::field<"operand", &builder::operand>> {}; }
 };

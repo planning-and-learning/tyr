@@ -13,7 +13,7 @@
 #include <cstddef>
 #include <limits>
 #include <span>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
@@ -28,7 +28,7 @@ template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::AtomStorage<Kind>, C>
 {
     urd::key<::tyr::planning::AtomStorage<Kind>> index;
-    urd::built_t<::tyr::planning::StateBitWords, C> indices;
+    ::tyr::planning::StateBits indices;
 
     void set(urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>> atom) { indices.insert(static_cast<ygg::uint_t>(atom.value)); }
 

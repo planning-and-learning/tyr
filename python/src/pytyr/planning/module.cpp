@@ -14,7 +14,6 @@
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
-#include "tyr/planning/successors/transition_data.hpp"
 
 #include <cstdint>
 #include <fmt/format.h>
@@ -66,13 +65,6 @@ void bind_transition(nb::module_& m)
     ygg::python::bind_serialization(boost::mp11::mp_list<TimelineBuilderView,
                                                          urd::borrowed_view<TemporalNetwork, StateSymbolRepository, TemporalNetworkBuilder>,
                                                          urd::borrowed_view<Frontier, StateSymbolRepository, FrontierBuilder>> {});
-    // A transition's records, one per kind, and the one it is (each kind's builders and views: bind_successors).
-    boost::mp11::mp_for_each<boost::mp11::mp_list<ActionTransition, EndTransition, TimedLiteralTransition, InitialTransition, TransitionVariant>>(
-        [&]<typename T>(T)
-        {
-            urd::python::bind_index<T>(m);
-            urd::python::bind_data<T>(m);
-        });
     // What a plan accumulated by a node (total-cost, total-time): what its metric reads.
     auto accumulators = nb::class_<Accumulators>(m, "Accumulators");
     accumulators.def(nb::init<>());

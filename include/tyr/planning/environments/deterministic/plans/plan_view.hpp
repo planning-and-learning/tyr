@@ -8,7 +8,6 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_builder.hpp"
-#include "tyr/planning/environments/deterministic/plans/plan_data.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/formalism/planning/metric_view.hpp"
 
@@ -16,7 +15,7 @@
 #include <fmt/base.h>
 #include <ranges>
 #include <urd/elements/data.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/view.hpp>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formatting/without_format_spec.hpp>
@@ -67,26 +66,16 @@ public:
     /// Its cost to minimize: its metric under minimize, its negation under maximize; 0 where it has no step.
     [[nodiscard]] ygg::float_t cost() const { return empty() ? ygg::float_t { 0 } : ::tyr::formalism::normalized_cost(goal_node().context().task()->task().direction(), metric()); }
 
-    /// Its record (urd::pack): its nodes' keys (a built node's own index: none where it is not interned). A plan's
-    /// builder's only.
-    [[nodiscard]] urd::data<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>> pack() const
-        requires urd::Builder<urd::record_of<V>>
-    { return urd::pack(self()); }
-
     static constexpr auto functions() noexcept
     {
-        constexpr auto read = urd::Functions<urd::function<"length", &view_mixin::length>,
-                                             urd::function<"empty", &view_mixin::empty>,
-                                             urd::function<"goal_node", &view_mixin::goal_node>,
-                                             urd::function<"times", &view_mixin::times>,
-                                             urd::function<"durations", &view_mixin::durations>,
-                                             urd::function<"metric", &view_mixin::metric>,
-                                             urd::function<"total_cost", &view_mixin::total_cost>,
-                                             urd::function<"cost", &view_mixin::cost>> {};
-        if constexpr (urd::Builder<urd::record_of<V>>)
-            return urd::Functions<urd::function<"pack", &view_mixin::pack>> {} + read;
-        else
-            return read;
+        return urd::Functions<urd::function<"length", &view_mixin::length>,
+                              urd::function<"empty", &view_mixin::empty>,
+                              urd::function<"goal_node", &view_mixin::goal_node>,
+                              urd::function<"times", &view_mixin::times>,
+                              urd::function<"durations", &view_mixin::durations>,
+                              urd::function<"metric", &view_mixin::metric>,
+                              urd::function<"total_cost", &view_mixin::total_cost>,
+                              urd::function<"cost", &view_mixin::cost>> {};
     }
 };
 
@@ -105,15 +94,6 @@ template<::tyr::TaskKind Kind, typename R>
 struct fmt::formatter<urd::owning_view<tyr::planning::Plan<tyr::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, R>, char> :
     fmt::formatter<urd::borrowed_view<tyr::planning::Plan<tyr::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, R>, char>
 {
-};
-
-template<::tyr::TaskKind Kind, typename K>
-struct fmt::formatter<urd::index_view<tyr::planning::Plan<tyr::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, K>, char> :
-    ygg::without_format_spec
-{
-    fmt::format_context::iterator
-    format(const urd::index_view<tyr::planning::Plan<tyr::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, K>& value,
-           fmt::format_context& ctx) const;
 };
 
 #endif

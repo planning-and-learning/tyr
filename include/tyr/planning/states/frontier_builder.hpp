@@ -14,7 +14,7 @@
 #include <array>
 #include <cstdint>
 #include <tuple>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <limits>
 #include <urd/elements/concepts.hpp>
@@ -39,9 +39,9 @@ struct builder<::tyr::planning::Frontier, C>
     using Bound = ::tyr::formalism::Bound;
     using Timepoint = ::tyr::planning::Timepoint;
     using Network = builder<::tyr::planning::TemporalNetwork, C>;
-    using VariableEntries = urd::built_t<urd::flat_vector<VariableEntry>, C>;
-    using TermEntries = urd::built_t<urd::flat_vector<TermEntry>, C>;
-    using Timepoints = urd::built_t<urd::flat_vector<Timepoint>, C>;
+    using VariableEntries = std::vector<VariableEntry>;
+    using TermEntries = std::vector<TermEntry>;
+    using Timepoints = std::vector<Timepoint>;
 
     // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): its record's members.
 

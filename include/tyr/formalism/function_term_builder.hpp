@@ -12,7 +12,7 @@
 #include "tyr/formalism/function_term_view.hpp"
 #include "tyr/formalism/parameters_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
@@ -22,25 +22,25 @@
 namespace urd
 {
 
-/// The builder of FunctionTerm: its record's members, each in its built form (urd::built_t).
+/// The builder of FunctionTerm: its record's members, each the counterpart of its record's.
 template<::tyr::formalism::FactKind F, typename C>
 struct builder<::tyr::formalism::FunctionTerm<::tyr::LiftedTag, F>, C>
 {
     urd::key<::tyr::formalism::FunctionTerm<::tyr::LiftedTag, F>> index;
-    urd::built_t<urd::index<::tyr::formalism::Parameters>, C> parameters;
-    urd::built_t<urd::index<::tyr::formalism::Function<F>>, C> function;
-    urd::built_t<::tyr::formalism::TermList, C> terms;
+    urd::child<::tyr::formalism::Parameters, C> parameters;
+    urd::child<::tyr::formalism::Function<F>, C> function;
+    std::vector<std::variant<urd::child<::tyr::formalism::Object, C>, ::tyr::formalism::ParameterPosition>> terms;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"parameters", &builder::parameters>, urd::field<"function", &builder::function>, urd::field<"terms", &builder::terms>> {}; }
 };
 
-/// The builder of FunctionTerm: its record's members, each in its built form (urd::built_t).
+/// The builder of FunctionTerm: its record's members, each the counterpart of its record's.
 template<::tyr::formalism::FactKind F, typename C>
 struct builder<::tyr::formalism::FunctionTerm<::tyr::GroundTag, F>, C>
 {
     urd::key<::tyr::formalism::FunctionTerm<::tyr::GroundTag, F>> index;
-    urd::built_t<urd::key<::tyr::formalism::Function<F>, ygg::Row<::tyr::formalism::Function<F>>>, C> row;
+    urd::child<ygg::Row<::tyr::formalism::Function<F>>, C> row;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"row", &builder::row>> {}; }
 };

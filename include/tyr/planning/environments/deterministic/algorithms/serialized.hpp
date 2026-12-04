@@ -24,7 +24,7 @@
 #include <limits>
 #include <optional>
 #include <stdexcept>
-#include <urd/elements/child_view.hpp>
+#include <urd/elements/child.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/clone.hpp>
 #include <urd/elements/copy.hpp>
@@ -41,7 +41,7 @@ template<TaskKind Kind, std::copy_constructible Stats = tyr::planning::Statistic
 struct Options
 {
     /// Optional initial node for the first subsearch; when a subsearch runs, it must belong to the subsolver's task.
-    std::optional<OwnedNodeRecordView<Kind>> start_node = std::nullopt;
+    std::optional<OwnedNodeBuilderView<Kind>> start_node = std::nullopt;
     EventHandlerPtr<Kind, Stats> event_handler = nullptr;
     GoalStrategyPtr<Kind> subgoal_strategy = nullptr;
     GoalStrategyPtr<Kind> goal_strategy = nullptr;
@@ -55,41 +55,36 @@ struct Options
 namespace detail
 {
 
-/// A packed node's record (its state's key and its metric).
-template<TaskKind Kind, typename V>
-urd::data<Node<Kind>> record_of(const V& node)
-{ return urd::data<Node<Kind>>(node.state().index(), node.metric(), node.accumulators()); }
-
-/// A node of a plan kept apart from it, packed (urd::pack: the record of the form it holds).
+/// A node of a plan kept apart from it, its state by its key (keyed_node).
 template<TaskKind Kind, typename... Vs>
-OwnedNodeRecordView<Kind> kept(const urd::child_view<Node<Kind>, Vs...>& node)
-{ return OwnedNodeRecordView<Kind>(urd::pack(node), &node.context()); }
+OwnedNodeBuilderView<Kind> kept(const urd::child_view<Node<Kind>, Vs...>& node)
+{ return OwnedNodeBuilderView<Kind>(keyed_node<Kind>(node), &node.context()); }
 
-/// The plan from `start` (a record of `repository`'s) through `steps` (successors of `repository`, built), its start
-/// node unpacked from `repository` and its steps moved into it, each a builder of the repository's pool.
+/// The plan from `start` (a node of `repository`'s, its state by its key) through `steps` (successors of `repository`,
+/// built), its start node built (built_node) and its steps moved into it, each a builder of the repository's pool.
 template<TaskKind Kind>
-OwnedPlanBuilderView<DeterministicTag, Kind> make_plan(const StateRepository<Kind>& repository, const urd::data<Node<Kind>>& start, SuccessorList<DeterministicTag, Kind> steps)
+OwnedPlanBuilderView<DeterministicTag, Kind> make_plan(const StateRepository<Kind>& repository, const OwnedNodeBuilderView<Kind>& start, SuccessorList<DeterministicTag, Kind> steps)
 {
     auto plan = PlanBuilder<DeterministicTag, Kind>();
-    urd::builder_of(plan.start_node, repository.builders()) = urd::record(urd::resolve(start, repository).unpack());
+    urd::builder_of(plan.start_node, repository.builders()) = built_node<Kind>(start);
     plan.successors.reserve(steps.size());
     for (auto& step : steps)
         urd::builder_of(plan.successors.emplace_back(), repository.builders()) = std::move(step);
     return OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), &repository);
 }
 
-/// The node a plan ends in (built, as make_plan makes it), packed.
+/// The node a plan ends in, kept by its state's key (keyed_node).
 template<TaskKind Kind>
-OwnedNodeRecordView<Kind> goal_of(const OwnedPlanBuilderView<DeterministicTag, Kind>& plan)
-{ return OwnedNodeRecordView<Kind>(urd::pack(plan.goal_node()), &plan.context()); }
+OwnedNodeBuilderView<Kind> goal_of(const OwnedPlanBuilderView<DeterministicTag, Kind>& plan)
+{ return OwnedNodeBuilderView<Kind>(keyed_node<Kind>(plan.goal_node()), &plan.context()); }
 
 template<TaskKind Kind>
-SearchResult<Kind> make_empty_result(const OwnedNodeRecordView<Kind>& start_node, SearchStatus status)
+SearchResult<Kind> make_empty_result(const OwnedNodeBuilderView<Kind>& start_node, SearchStatus status)
 {
     auto result = SearchResult<Kind> {};
     result.status = status;
     result.goal_node = start_node;
-    result.plan.emplace(make_plan(start_node.context(), record_of<Kind>(start_node), SuccessorList<DeterministicTag, Kind> {}));
+    result.plan.emplace(make_plan(start_node.context(), start_node, SuccessorList<DeterministicTag, Kind> {}));
     return result;
 }
 
@@ -99,7 +94,7 @@ SearchResult<Kind> make_empty_result(const OwnedNodeRecordView<Kind>& start_node
 template<TaskKind Kind, SolverConcept<Kind> Solver>
 void append_plan(Solver& solver,
                  const PlanBuilderView<DeterministicTag, Kind>& subplan,
-                 OwnedNodeRecordView<Kind>& current_node,
+                 OwnedNodeBuilderView<Kind>& current_node,
                  SuccessorList<DeterministicTag, Kind>& successors)
 {
     auto previous_metric = solver.normalize_start_node(kept(subplan.start_node())).metric();
@@ -113,15 +108,13 @@ void append_plan(Solver& solver,
         if (!std::isfinite(cumulative_metric))
             throw std::runtime_error("serialized::find_solution(...): cumulative plan metric is not finite.");
         current_node =
-            OwnedNodeRecordView<Kind>(urd::data<Node<Kind>>(normalized_succ_node.state().index(), cumulative_metric), &normalized_succ_node.context());
+            OwnedNodeBuilderView<Kind>(keyed_node<Kind>(normalized_succ_node.state().index(), cumulative_metric), &normalized_succ_node.context());
         auto& labeled = successors.emplace_back();
-        // Its label, a transition of the subplan's repository, copied into the solver's (the repositories need not share
-        // their transitions).
+        // Its label, built in the subplan's repository, cloned into the solver's pools (they outlive the subplan's).
         auto& repository = solver.state_repository();
-        labeled.label = urd::copy(urd::interned_view(labeled_succ_node.label()), repository, repository.builders());
-        const auto current_record = record_of<Kind>(current_node);
-        urd::builder_of(labeled.node, current_node.context().builders()) =
-            urd::clone(urd::record(urd::resolve(current_record, current_node.context()).unpack()));
+        const auto label = std::get<TransitionLabel<Kind>>(labeled_succ_node.label().form());
+        urd::builder_of(labeled.label, repository.builders()) = urd::clone(urd::record(label), repository.builders());
+        urd::builder_of(labeled.node, current_node.context().builders()) = built_node<Kind>(current_node);
         previous_metric = normalized_succ_node.metric();
     }
 }
@@ -129,12 +122,12 @@ void append_plan(Solver& solver,
 template<TaskKind Kind>
 struct ReachedSubgoal
 {
-    OwnedNodeRecordView<Kind> node;
+    OwnedNodeBuilderView<Kind> node;
     size_t plan_position;
 };
 
 template<TaskKind Kind>
-std::optional<size_t> find_reached_subgoal(const urd::Store<urd::sequence<ReachedSubgoal<Kind>>>& reached_subgoals, const OwnedNodeRecordView<Kind>& node)
+std::optional<size_t> find_reached_subgoal(const urd::Store<urd::sequence<ReachedSubgoal<Kind>>>& reached_subgoals, const OwnedNodeBuilderView<Kind>& node)
 {
     for (const auto& reached_subgoal : reached_subgoals)
     {
@@ -148,7 +141,7 @@ std::optional<size_t> find_reached_subgoal(const urd::Store<urd::sequence<Reache
 /// Whether the dynamic goal of `strategy` holds in the state of `node`, seeded by `seed` (both registered states, read
 /// unpacked).
 template<TaskKind Kind>
-bool is_dynamic_goal_satisfied(GoalStrategy<Kind>& strategy, const StateBuilderView<Kind>& seed, const OwnedNodeRecordView<Kind>& node)
+bool is_dynamic_goal_satisfied(GoalStrategy<Kind>& strategy, const StateBuilderView<Kind>& seed, const OwnedNodeBuilderView<Kind>& node)
 {
     const auto state = node.context().registered_state(node.state().index());
     return strategy.is_dynamic_goal_satisfied(seed, urd::resolve(*state, node.context()));
@@ -227,7 +220,7 @@ SearchResult<Kind> find_solution(Solver& solver, const Options<Kind, Stats>& opt
             result.status = SearchStatus::OUT_OF_TIME;
             if (!combined_successors.empty())
             {
-                result.plan = detail::make_plan(state_repository, detail::record_of<Kind>(combined_start_node), std::move(combined_successors));
+                result.plan = detail::make_plan(state_repository, combined_start_node, std::move(combined_successors));
                 result.goal_node = detail::goal_of(*result.plan);
             }
             return finalize(std::move(result));
@@ -264,13 +257,13 @@ SearchResult<Kind> find_solution(Solver& solver, const Options<Kind, Stats>& opt
 
         auto current_node = combined_successors.empty() ?
                                 combined_start_node :
-                                OwnedNodeRecordView<Kind>(urd::pack(urd::built(combined_successors.back().node)), &state_repository);
+                                OwnedNodeBuilderView<Kind>(keyed_node<Kind>(urd::resolve(urd::built(combined_successors.back().node), state_repository)), &state_repository);
         if (sub_result.plan->empty())
         {
             auto result = SearchResult<Kind> {};
             result.status =
                 detail::is_dynamic_goal_satisfied(*options.goal_strategy, final_goal_seed, current_node) ? SearchStatus::SOLVED : SearchStatus::EXHAUSTED;
-            result.plan = detail::make_plan(state_repository, detail::record_of<Kind>(combined_start_node), std::move(combined_successors));
+            result.plan = detail::make_plan(state_repository, combined_start_node, std::move(combined_successors));
             result.goal_node = current_node;
 
             return finalize(std::move(result));
@@ -282,7 +275,7 @@ SearchResult<Kind> find_solution(Solver& solver, const Options<Kind, Stats>& opt
         {
             auto result = SearchResult<Kind> {};
             result.status = SearchStatus::SOLVED;
-            result.plan = detail::make_plan(state_repository, detail::record_of<Kind>(combined_start_node), std::move(combined_successors));
+            result.plan = detail::make_plan(state_repository, combined_start_node, std::move(combined_successors));
             result.goal_node = detail::goal_of(*result.plan);
 
             return finalize(std::move(result));
@@ -292,20 +285,20 @@ SearchResult<Kind> find_solution(Solver& solver, const Options<Kind, Stats>& opt
         {
             auto result = SearchResult<Kind> {};
             result.status = SearchStatus::CYCLE;
-            result.plan = detail::make_plan(state_repository, detail::record_of<Kind>(combined_start_node), std::move(combined_successors));
+            result.plan = detail::make_plan(state_repository, combined_start_node, std::move(combined_successors));
             result.goal_node = detail::goal_of(*result.plan);
             result.cycle_range = std::pair<size_t, size_t> { *cycle_begin, result.plan->length() };
 
             return finalize(std::move(result));
         }
 
-        current_start_node = OwnedNodeRecordView<Kind>(urd::data<Node<Kind>>(current_node.state().index(), 0), &current_node.context());
+        current_start_node = OwnedNodeBuilderView<Kind>(keyed_node<Kind>(current_node.state().index(), 0), &current_node.context());
         reached_subgoals.push_back(detail::ReachedSubgoal<Kind> { current_start_node, combined_successors.size() });
     }
 
     auto result = SearchResult<Kind> {};
     result.status = SearchStatus::EXHAUSTED;
-    result.plan = detail::make_plan(state_repository, detail::record_of<Kind>(combined_start_node), std::move(combined_successors));
+    result.plan = detail::make_plan(state_repository, combined_start_node, std::move(combined_successors));
     result.goal_node = detail::goal_of(*result.plan);
     return finalize(std::move(result));
 }
@@ -322,7 +315,7 @@ struct Solver
     Subsolver subsolver;
     Options<Kind> options;
 
-    OwnedNodeRecordView<Kind> normalize_start_node(std::optional<OwnedNodeRecordView<Kind>> start_node)
+    OwnedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedNodeBuilderView<Kind>> start_node)
     {
         if (!start_node)
             start_node = options.start_node;

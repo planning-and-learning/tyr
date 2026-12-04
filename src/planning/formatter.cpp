@@ -193,13 +193,6 @@ fmt::formatter<urd::borrowed_view<tyr::planning::Plan<tyr::DeterministicTag, Kin
     fmt::format_context& ctx) const
 { return write_plan(value, ctx); }
 
-template<::tyr::TaskKind Kind, typename K>
-fmt::format_context::iterator
-fmt::formatter<urd::index_view<tyr::planning::Plan<tyr::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, K>>::format(
-    const urd::index_view<tyr::planning::Plan<tyr::DeterministicTag, Kind>, tyr::planning::StateRepository<Kind>, K>& value,
-    fmt::format_context& ctx) const
-{ return write_plan(value, ctx); }
-
 template<::tyr::TaskKind Kind>
 fmt::format_context::iterator fmt::formatter<::tyr::planning::SharedStateBuilderView<Kind>>::format(const ::tyr::planning::StateBuilderView<Kind>& value,
                                                                                                     fmt::format_context& ctx) const
@@ -213,14 +206,10 @@ fmt::format_context::iterator fmt::formatter<::tyr::planning::StateBuilderView<K
 template struct fmt::formatter<tyr::planning::iw::Statistics<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::siw::Statistics<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::PlanBuilderView<tyr::DeterministicTag, ::tyr::GroundTag>>;
-template struct fmt::formatter<tyr::planning::PlanRecordView<tyr::DeterministicTag, ::tyr::GroundTag>>;
-template struct fmt::formatter<tyr::planning::PlanView<tyr::DeterministicTag, ::tyr::GroundTag>>;
 template struct fmt::formatter<::tyr::planning::SharedStateBuilderView<::tyr::GroundTag>>;
 template struct fmt::formatter<::tyr::planning::StateBuilderView<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::iw::Statistics<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::siw::Statistics<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::PlanBuilderView<tyr::DeterministicTag, ::tyr::LiftedTag>>;
-template struct fmt::formatter<tyr::planning::PlanRecordView<tyr::DeterministicTag, ::tyr::LiftedTag>>;
-template struct fmt::formatter<tyr::planning::PlanView<tyr::DeterministicTag, ::tyr::LiftedTag>>;
 template struct fmt::formatter<::tyr::planning::SharedStateBuilderView<::tyr::LiftedTag>>;
 template struct fmt::formatter<::tyr::planning::StateBuilderView<::tyr::LiftedTag>>;

@@ -53,7 +53,7 @@
 #include <oneapi/tbb/parallel_for_each.h>
 #include <optional>
 #include <span>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
 #include <urd/repr/sequences/sequence.hpp>

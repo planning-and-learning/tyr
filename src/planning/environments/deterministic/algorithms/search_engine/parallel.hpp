@@ -96,8 +96,7 @@ public:
             return std::nullopt;
         assert(repository.shares_storage_with(*engine.worker(owner).state_repository));
         return PreparedTarget { owner,
-                                NodeBuilder<Kind> { .index = {},
-                                                    .state = std::move(target),
+                                NodeBuilder<Kind> { .state = std::move(target),
                                                     .metric = metric,
                                                     .total_cost = accumulators.total_cost,
                                                     .total_time = accumulators.total_time } };
@@ -162,8 +161,7 @@ public:
             return std::nullopt;
         const auto state_owner = owner(target->index, num_workers);
         return PreparedTarget { state_owner,
-                                NodeBuilder<Kind> { .index = {},
-                                                    .state = std::move(target),
+                                NodeBuilder<Kind> { .state = std::move(target),
                                                     .metric = metric,
                                                     .total_cost = accumulators.total_cost,
                                                     .total_time = accumulators.total_time } };
@@ -832,7 +830,7 @@ public:
             callback(*worker);
     }
 
-    std::pair<OwnedPlanBuilderView<DeterministicTag, Kind>, OwnedNodeRecordView<Kind>> reconstruct_solution(WorkerStateIndex<Kind> goal,
+    std::pair<OwnedPlanBuilderView<DeterministicTag, Kind>, OwnedNodeBuilderView<Kind>> reconstruct_solution(WorkerStateIndex<Kind> goal,
                                                                                                             const OptionsT<SearchPolicy>& options)
     {
         auto views = urd::Store<urd::sequence<WorkerSearchSpaceView<Kind, SearchNodeT<SearchPolicy>>>> {};
@@ -854,7 +852,7 @@ public:
                                                                                  *m_caller_state_repository,
                                                                                  options.cost_mode);
         auto owned = OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), m_caller_state_repository);
-        auto goal_node = OwnedNodeRecordView<Kind>(urd::pack(owned.goal_node()), m_caller_state_repository);
+        auto goal_node = OwnedNodeBuilderView<Kind>(keyed_node<Kind>(owned.goal_node()), m_caller_state_repository);
         return { std::move(owned), std::move(goal_node) };
     }
 

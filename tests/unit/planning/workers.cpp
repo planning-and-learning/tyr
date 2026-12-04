@@ -188,8 +188,7 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_FALSE(exhaustive_goal_worker->is_dynamic_goal_satisfied(tyr::tests::built_state(worker_initial), tyr::tests::built_state(worker_initial)));
 
     // A state being built is a goal exactly where it is, registered.
-    auto pool = urd::Store<urd::slots<urd::builder<tyr::planning::State<Kind>, tyr::planning::StateRepository<Kind>>>> {};
-    auto building = pool.make_unique();
+    auto building = source_state_repository->state_builder();
     building->assign(tyr::tests::built_state(source_initial));
     const auto built = urd::resolve(*building, *source_state_repository);
     static_assert(std::same_as<std::remove_cvref_t<decltype(built)>, tyr::planning::StateBuilderView<Kind>>);

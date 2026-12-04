@@ -10,24 +10,24 @@
 #include "tyr/planning/successors/ground/match_tree/declarations.hpp"
 #include "tyr/planning/successors/ground/match_tree/nodes/atom_data.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 
 namespace urd
 {
 
-/// The builder of AtomSelectorNode: its record's members, each in its built form (urd::built_t).
+/// The builder of AtomSelectorNode: its record's members, each the counterpart of its record's.
 template<typename Tag, typename C>
 struct builder<::tyr::planning::match_tree::AtomSelectorNode<Tag>, C>
 {
     urd::key<::tyr::planning::match_tree::AtomSelectorNode<Tag>> index;
-    urd::built_t<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>, ::tyr::formalism::Repository> atom;
-    urd::built_t<urd::flat_optional<::tyr::planning::match_tree::Node<Tag>>, C> true_child;
-    urd::built_t<urd::flat_optional<::tyr::planning::match_tree::Node<Tag>>, C> false_child;
-    urd::built_t<urd::flat_optional<::tyr::planning::match_tree::Node<Tag>>, C> dontcare_child;
+    urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, ::tyr::formalism::Repository> atom;
+    std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> true_child;
+    std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> false_child;
+    std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> dontcare_child;
 
     static constexpr auto fields() noexcept
     {

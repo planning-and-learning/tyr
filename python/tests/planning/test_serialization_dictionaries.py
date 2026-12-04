@@ -126,9 +126,11 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     dictionaries.register_table(state_type, "visited", "s")
     dictionaries.register_table(node_type, "nodes", "v")
     module = ground if backend == "ground" else lifted
-    dictionaries.register_table(module.TransitionVariant, "transitions", "t")
-    dictionaries.register_table(module.ActionTransition, "action_transitions", "c")
-    dictionaries.register_table(formalism.RowActionVariantLifted, "actions", "a")
+    dictionaries.register_table(module.TransitionVariantBuilderView, "transitions", "t")
+    dictionaries.register_table(module.ActionTransitionBuilderView, "action_transitions", "c")
+    # A ground label's binding is its ground action's row (interned); a lifted one's a row of the label's own.
+    row_type = formalism.RowActionVariantLifted if backend == "ground" else formalism.RowActionVariantLiftedBuilderView
+    dictionaries.register_table(row_type, "actions", "a")
     dictionaries.register_table(formalism.ActionVariantLifted, "action_schemas", "A", fields=["name"])
     # A state is serialized by its fields, the references to its storages, each in a table of its own.
     dictionaries.register_table(module.FactStorageBuilderView, "fact_storages", "F")
@@ -149,13 +151,11 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     label = step.label()
     # A plan's label is its transition: the record of its kind (an action's: its action binding, a row).
     assert dictionaries.serialize(label) == "t0"
-    assert dictionaries.table(module.TransitionVariant) == [{"variant": "c0"}]
-    assert dictionaries.table(module.ActionTransition) == [{"binding": "a0"}]
-    assert dictionaries.table(formalism.RowActionVariantLifted) == [{"relation": "A0", "values": []}]
+    assert dictionaries.table(module.TransitionVariantBuilderView) == [{"variant": "c0"}]
+    assert dictionaries.table(module.ActionTransitionBuilderView) == [{"binding": "a0"}]
+    assert dictionaries.table(row_type) == [{"relation": "A0", "values": []}]
     assert dictionaries.table(formalism.ActionVariantLifted) == [{"name": "finish"}]
-    assert list(formalism.RowActionVariantLifted.Fields.__members__) == list(
-        _rows(dictionaries.table(formalism.RowActionVariantLifted))[0]
-    )
+    assert list(formalism.RowActionVariantLifted.Fields.__members__) == list(_rows(dictionaries.table(row_type))[0])
     assert [row["state"] for row in _rows(dictionaries.table(node_type))] == ["s0", "s1"]
     assert dictionaries.serialize(start) == "v0"
     states = _rows(dictionaries.table(state_type))

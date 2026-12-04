@@ -9,7 +9,7 @@
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -18,12 +18,9 @@
 namespace tyr::planning
 {
 
-/// Lists of nodes: being built or held (their builders) and packed (their records).
+/// A list of nodes (builders only: built, or kept by their states' keys).
 template<TaskKind Kind>
-using NodeList = urd::Store<urd::sequence<urd::builder<Node<Kind>, StateRepository<Kind>>>>;
-
-template<TaskKind Kind>
-using NodeRecordList = urd::Store<urd::sequence<urd::data<Node<Kind>>>>;
+using NodeList = urd::Store<urd::sequence<NodeBuilder<Kind>>>;
 
 }
 

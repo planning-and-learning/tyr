@@ -25,13 +25,12 @@ namespace tyr::formalism::invariant
 
 namespace
 {
-/// A ground atom as a lifted atom's record: its objects as its terms, so that it is matched against the patterns.
-urd::data<Atom<LiftedTag, FluentTag>> lifted_record(AtomView<GroundTag, FluentTag> atom)
+/// A ground atom's objects as terms, so that it is matched against the patterns.
+std::vector<Term> ground_terms(AtomView<GroundTag, FluentTag> atom)
 {
-    auto result = urd::data<Atom<LiftedTag, FluentTag>>();
-    result.predicate = atom.predicate().index();
+    auto result = std::vector<Term>();
     for (const auto object : atom.row().template resolve<::tyr::formalism::Object>())
-        result.terms.push_back(Term(object.index()));
+        result.push_back(Term(object.index()));
     return result;
 }
 }
@@ -123,7 +122,8 @@ Matcher::Matcher(InvariantMatchDataList invariant_match_data) : m_invariant_matc
 void Matcher::query(AtomView<GroundTag, FluentTag> ground_atom, QueryResult& result, QueryWorkspace& workspace) const
 {
     result.matches.clear();
-    const auto atom = lifted_record(ground_atom);
+    const auto predicate = ground_atom.predicate().index();
+    const auto terms = ground_terms(ground_atom);
 
     for (size_t invariant_index = 0; invariant_index < m_invariant_match_data.size(); ++invariant_index)
     {
@@ -135,17 +135,13 @@ void Matcher::query(AtomView<GroundTag, FluentTag> ground_atom, QueryResult& res
 
         workspace.matches.clear();
 
-        // Each atom of the invariant is a pattern, read as its record.
+        // Each atom of the invariant of the ground atom's predicate is a pattern.
         for (const auto part : data.invariant().atoms())
         {
-            const auto& pattern = *part.context()[part.index()];
-            if (pattern.predicate != atom.predicate)
+            if (part.predicate().index() != predicate)
                 continue;
 
-            if (pattern.terms.size() != atom.terms.size())
-                continue;
-
-            auto sigma = match_invariant_against_ground_atom(data.invariant().num_rigid_variables(), data.invariant().num_counted_variables(), pattern, atom);
+            auto sigma = match_invariant_against_ground_atom(data.invariant().num_rigid_variables(), data.invariant().num_counted_variables(), part, terms);
             if (!sigma.has_value())
                 continue;
 

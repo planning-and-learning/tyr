@@ -191,7 +191,7 @@ void StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSa
                                                                                                       const SuccessorHint<GroundTag>& hint) const
 {
     // Derived atoms lie within the stored row, so the blocks that differ are written there.
-    const auto from = hint.parent_state->atom_storage.indices.significant_words();
+    const auto from = urd::built(hint.parent_state->atom_storage).indices.significant_words();
     const auto to = unpacked.indices.significant_words();
     m_writes.clear();
     for (std::size_t i = 0; i < m_buffer.size(); ++i)

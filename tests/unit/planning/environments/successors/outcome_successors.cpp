@@ -32,7 +32,7 @@
 #include <stdexcept>
 #include <string>
 #include <tuple>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/view.hpp>
 #include <utility>
@@ -403,23 +403,12 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     EXPECT_EQ(outcome_states(tyr::NondeterministicTag {}), all);
     EXPECT_EQ(outcome_states(tyr::ProbabilisticTag {}), all);
 
-    // A node whose state is interned (its key assigned, or the node built from its record) has the successors of the
-    // node whose state is built: the generator and the steps unpack it. In a repository of its own, so that every step
-    // runs (the lookup misses, the axioms close, registering stores a state by its parent).
-    for (const auto from_record : { false, true })
+    // A node whose state is interned (kept by its key: keyed_node) has the successors of the node whose state is built:
+    // the generator and the steps unpack it. In a repository of its own, so that every step runs (the lookup misses, the
+    // axioms close, registering stores a state by its parent).
     {
         auto d = Components<Kind>(task);
-        const auto record = d.initial_node.pack();
-        auto interned = planning::NodeBuilder<Kind> {};
-        if (from_record)
-        {
-            urd::build_from(planning::NodeRecordView<Kind>(&record, d.state_repository.get()), interned);
-        }
-        else
-        {
-            interned.state = record.state;
-            interned.metric = record.metric;
-        }
+        auto interned = planning::keyed_node<Kind>(d.initial_node);
         ASSERT_TRUE(std::holds_alternative<urd::key<planning::State<Kind>>>(interned.state));
         const auto node = planning::NodeBuilderView<Kind>(&interned, d.state_repository.get());
 

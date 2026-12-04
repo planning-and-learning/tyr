@@ -5,29 +5,28 @@
 #define TYR_PLANNING_NODES_NODE_BUILDER_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/nodes/node_data.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
 {
-/// The builder of a search node (its index set where it is interned): its state a child (urd::child: interned, its key;
-/// built, its builder held by its handle, registered or not; or a record of its own; none until one is given), its
-/// metric and its accumulators (node_data.hpp). The functions that make nodes make them with their states built (state
-/// builders of their repository's pool).
+/// The builder of a search node (a builder only: stored nowhere): its state a child (urd::child: interned, its key; built,
+/// its builder held by its handle, registered or not; or a record of its own; none until one is given), its metric and
+/// its accumulators. The functions that make nodes make them with their states built (state builders of their
+/// repository's pool); a node kept apart from them holds its state's key (keyed_node).
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Node<Kind>, C>
 {
-    urd::key<::tyr::planning::Node<Kind>> index;
-    urd::built_t<urd::key<::tyr::planning::State<Kind>>, C> state;
-    urd::built_t<ygg::float_t, C> metric;
-    urd::built_t<ygg::float_t, C> total_cost;
-    urd::built_t<ygg::float_t, C> total_time;
+    urd::child<::tyr::planning::State<Kind>, C> state;
+    ygg::float_t metric;
+    ygg::float_t total_cost;
+    ygg::float_t total_time;
 
     static constexpr auto fields() noexcept
     {
@@ -37,6 +36,33 @@ struct builder<::tyr::planning::Node<Kind>, C>
                            urd::field<"total_time", &builder::total_time>> {};
     }
 };
+}
+
+namespace tyr::planning
+{
+/// A node that holds its state by its key (a registered state): what is kept of a node apart from the search that made it
+/// (a start node, a goal node, a step of a trajectory).
+template<TaskKind Kind>
+NodeBuilder<Kind> keyed_node(urd::index<State<Kind>> state, ygg::float_t metric, Accumulators accumulators = {})
+{
+    return NodeBuilder<Kind> { .state = state, .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time };
+}
+
+/// The node a view of one reads, kept beyond it: its state by its key (registered), its metric and its accumulators.
+template<TaskKind Kind, typename V>
+NodeBuilder<Kind> keyed_node(const V& node)
+{ return keyed_node<Kind>(node.state().index(), node.metric(), node.accumulators()); }
+
+/// The node a view of one reads (its state registered), its state built: the registered state's builder from the node's
+/// repository (its index kept), its metric and its accumulators. What a plan holds: every node of a plan built.
+template<TaskKind Kind, typename V>
+NodeBuilder<Kind> built_node(const V& node)
+{
+    return NodeBuilder<Kind> { .state = node.context().registered_state(node.state().index()),
+                               .metric = node.metric(),
+                               .total_cost = node.total_cost(),
+                               .total_time = node.total_time() };
+}
 }
 
 #endif

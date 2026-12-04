@@ -8,7 +8,7 @@
 #include "tyr/formalism/declarations.hpp"
 
 #include <urd/elements/data.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <utility>
 #include <yggdrasil/core/config.hpp>

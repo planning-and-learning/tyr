@@ -23,7 +23,7 @@
 #include <limits>
 #include <optional>
 #include <tuple>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <vector>

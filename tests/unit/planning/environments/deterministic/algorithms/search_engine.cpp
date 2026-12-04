@@ -1515,8 +1515,8 @@ void expect_plan_replays(const SearchContext<Kind>& context, const tyr::planning
     auto node = tyr::tests::packed<Kind>(plan.start_node());
     for (const auto& labeled_node : plan.successors())
     {
-        // A plan's transitions are stored in its repository.
-        const auto transition = urd::interned_view(labeled_node.label());
+        // A plan's transitions are its own: each successor's label, replayed as it reads.
+        const auto transition = labeled_node.label();
         const auto source = tyr::tests::unpacked(node);
         auto successor = context.environment->successor(source, transition);
         ASSERT_TRUE(successor.has_value());

@@ -16,16 +16,12 @@
 namespace tyr::planning
 {
 
-/// A search node, as a stored record (S4): its index, record, builder and interned view, and its views (a builder's
-/// borrowed and owned view, a record's borrowed and owned view: a node handed out on its own is owned), each borrowed
-/// as C++ names them.
+/// A search node, a builder only (stored nowhere): its builder and its views (borrowed, owned: a node handed out on its
+/// own, and shared: what unpack() gives), as C++ names them.
 template<TaskKind Kind>
 void bind_nodes(nb::module_& m)
 {
-    urd::python::bind_record<Node<Kind>, StateRepository<Kind>>(m);
-    urd::python::bind_record_views<Node<Kind>, StateRepository<Kind>>(m);
-    urd::python::bind_view<OwnedNodeBuilderView<Kind>>(m);
-    urd::python::bind_view<OwnedNodeRecordView<Kind>>(m);
+    urd::python::bind_builder_kind<Node<Kind>, StateRepository<Kind>>(m);
     urd::python::bind_view<SharedNodeBuilderView<Kind>>(m);
     bind_node_serialization<Kind>();
 }

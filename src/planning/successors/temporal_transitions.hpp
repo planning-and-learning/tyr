@@ -127,7 +127,7 @@ void collect_timed_literals(TimedLiterals timed_literals, std::uint32_t begin, s
     {
         const auto literal = timed_literals[i].literal();
         const auto fact = fdr.fact(literal.atom());
-        const auto data = urd::make<formalism::FDRFact<formalism::FluentTag>>(fact.variable(), fact.value());
+        const auto data = urd::data<formalism::FDRFact<formalism::FluentTag>>(fact.variable().index(), fact.value());
         if (literal.polarity())
             fired.add_add(data);
         else
@@ -280,17 +280,23 @@ private:
 /// (an open over-all condition is the axiom step's to check; `monitor(state, parts)` disables the timed effects whose
 /// over-all part fails). The total-time the successor accumulates is the makespan. Written into `out`.
 template<TaskKind Kind, typename Workspace, typename Monitor, typename Recording, typename Make, typename Out>
-void timed_literal_transition(Workspace& workspace, const NodeBuilderView<Kind>& node, Monitor monitor, Recording& recording, Make make, Out& out)
+void timed_literal_transition(Workspace& workspace,
+                              const NodeBuilderView<Kind>& node,
+                              const StateRepository<Kind>& repository,
+                              Monitor monitor,
+                              Recording& recording,
+                              Make make,
+                              Out& out)
 {
     const auto& task = *node.context().task();
     const auto source_state = node.state().unpack();
     const auto state_context = state_context_of(node, source_state);
     const auto timed_literals = task.task().timed_literals();
-    const auto label = [&](auto& transition) { build_timed_literal_transition(transition, node.context().builders()); };
+    const auto label = [&](auto& transition) { build_timed_literal_transition(transition, repository.builders()); };
     const auto next = state_context.timeline().next_timed_literal();
     if (next.value >= timed_literals.size())
     {
-        start_successor(out, node.context(), label);
+        start_successor(out, repository, label);
         return;
     }
     const auto [begin, end] = next_timed_literals(timed_literals, next);
@@ -302,7 +308,7 @@ void timed_literal_transition(Workspace& workspace, const NodeBuilderView<Kind>&
     const auto set = distributions.unit();
     write_successor(
         out,
-        node.context(),
+        repository,
         label,
         distributions,
         set,
@@ -310,14 +316,14 @@ void timed_literal_transition(Workspace& workspace, const NodeBuilderView<Kind>&
         [&](auto /*picks*/, auto& outcome)
         {
             return make(
-                [&](urd::builder<planning::State<Kind>, StateRepository<Kind>>& state)
+                [&](planning::StateBuilder<Kind>& state)
                 {
                     // The parent's facts, numeric values and temporal part with the literals applied; their writes the happening's.
                     auto& happening = workspace.happening;
                     happening.clear();
                     collect_timed_literals(timed_literals, begin, end, fdr, happening.effects);
                     auto accumulators = apply_fired_effects(state_context, happening.effects, state);
-                    const auto scheduled = workspace.stepper.add(state.timeline,
+                    const auto scheduled = workspace.stepper.add(urd::built(state.timeline),
                                                                  happening,
                                                                  temporal,
                                                                  accumulators,

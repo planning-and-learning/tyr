@@ -9,24 +9,24 @@
 #include "tyr/formalism/planning/initial_outcome_data.hpp"
 #include "tyr/formalism/planning/initial_outcome_view.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
 {
 
-/// The builder of InitialOutcome: its record's members, each in its built form (urd::built_t).
+/// The builder of InitialOutcome: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::InitialOutcome, C>
 {
     urd::key<::tyr::formalism::InitialOutcome> index;
-    urd::built_t<ygg::uint_t, C> choice;
-    urd::built_t<ygg::float_t, C> probability;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, C> literals;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, C> fterm_values;
+    ygg::uint_t choice;
+    ygg::float_t probability;
+    std::vector<urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> literals;
+    std::vector<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fterm_values;
 
     static constexpr auto fields() noexcept
     {

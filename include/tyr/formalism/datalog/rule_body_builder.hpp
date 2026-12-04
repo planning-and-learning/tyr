@@ -12,24 +12,24 @@
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/literal_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 
 namespace urd
 {
 
-/// The builder of RuleBody: its record's members, each in its built form (urd::built_t).
+/// The builder of RuleBody: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::RuleBody<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::formalism::RuleBody<::tyr::GroundTag>> index;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, C> static_literals;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, C> fluent_literals;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, C> derived_literals;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, C>
+    std::vector<urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_literals;
+    std::vector<urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_literals;
+    std::vector<urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>> derived_literals;
+    std::vector<urd::child<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>, C>>
         numeric_constraints;
 
     static constexpr auto fields() noexcept

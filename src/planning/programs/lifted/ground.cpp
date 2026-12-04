@@ -65,14 +65,14 @@ void append_from_condition(formalism::ConjunctiveConditionView<LiftedTag> cond,
 {
     // Keep negated static atoms because they are monotonic
     for (const auto literal : cond.template literals<formalism::StaticTag>())
-        conj_cond.static_literals.push_back(literal);
+        urd::append(conj_cond.static_literals, literal);
     for (const auto literal : cond.template literals<formalism::FluentTag>())
         if (literal.polarity())
-            conj_cond.fluent_literals.push_back(literal);
+            urd::append(conj_cond.fluent_literals, literal);
 
     for (const auto literal : cond.template literals<formalism::DerivedTag>())
         if (literal.polarity())
-            conj_cond.derived_literals.push_back(literal);
+            urd::append(conj_cond.derived_literals, literal);
 };
 
 auto create_applicability_literal(formalism::ActionVariantView<LiftedTag> action, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
@@ -92,15 +92,15 @@ auto create_applicability_rule(formalism::ActionVariantView<LiftedTag> action, f
     auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(context.builder());
 
     for (const auto variable : formalism::variables_of(action))
-        conj_cond->variables.push_back(variable);
+        urd::append(conj_cond->variables, variable);
     append_from_condition(formalism::condition_of(action), *conj_cond);
 
     const auto new_conj_cond = context.destination().insert(*conj_cond, context.builder()).first;
 
     for (const auto variable : new_conj_cond.variables())
-        rule->variables.push_back(variable);
+        urd::append(rule->variables, variable);
     rule->body = new_conj_cond;
-    rule->derived_heads.push_back(create_applicability_atom(action, context).first);
+    urd::append(rule->derived_heads, create_applicability_atom(action, context).first);
 
     return context.destination().insert(*rule, context.builder());
 }
@@ -122,15 +122,15 @@ auto create_applicability_rule(formalism::AxiomView<LiftedTag> axiom, formalism:
     auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(context.builder());
 
     for (const auto variable : axiom.variables())
-        conj_cond->variables.push_back(variable);
+        urd::append(conj_cond->variables, variable);
     append_from_condition(axiom.body(), *conj_cond);
 
     const auto new_conj_cond = context.destination().insert(*conj_cond, context.builder()).first;
 
     for (const auto variable : new_conj_cond.variables())
-        rule->variables.push_back(variable);
+        urd::append(rule->variables, variable);
     rule->body = new_conj_cond;
-    rule->derived_heads.push_back(create_applicability_atom(axiom, context).first);
+    urd::append(rule->derived_heads, create_applicability_atom(axiom, context).first);
 
     return context.destination().insert(*rule, context.builder());
 }
@@ -146,23 +146,23 @@ auto create_ground_cond_effect_rule(formalism::ActionVariantView<LiftedTag> acti
     auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(context.builder());
 
     for (const auto variable : formalism::variables_of(action))
-        conj_cond->variables.push_back(variable);
+        urd::append(conj_cond->variables, variable);
     for (const auto literal : formalism::condition_of(action).literals<formalism::StaticTag>())
-        conj_cond->static_literals.push_back(literal);
-    conj_cond->derived_literals.push_back(create_applicability_literal(action, context).first);
+        urd::append(conj_cond->static_literals, literal);
+    urd::append(conj_cond->derived_literals, create_applicability_literal(action, context).first);
 
     for (const auto variable : cond_eff.variables())
-        conj_cond->variables.push_back(variable);
+        urd::append(conj_cond->variables, variable);
     append_from_condition(cond_eff.condition(), *conj_cond);
 
     const auto new_conj_cond = context.destination().insert(*conj_cond, context.builder()).first;
 
     for (const auto variable : new_conj_cond.variables())
-        rule->variables.push_back(variable);
+        urd::append(rule->variables, variable);
     rule->body = new_conj_cond;
     for (const auto literal : cond_eff.effect().literals())
         if (literal.polarity())  /// ignore delete effects
-            rule->fluent_heads.push_back(literal.atom());
+            urd::append(rule->fluent_heads, literal.atom());
     if (effect_predicate)
     {
         auto effect_parameters = formalism::checkout<formalism::Parameters>(context.builder());
@@ -171,8 +171,8 @@ auto create_ground_cond_effect_rule(formalism::ActionVariantView<LiftedTag> acti
         effect_atom->parameters = context.destination().insert(*effect_parameters, context.builder()).first;
         effect_atom->predicate = *effect_predicate;
         for (ygg::uint_t i = 0; i < effect_predicate->arity(); ++i)
-            effect_atom->terms.emplace_back() = formalism::Term(formalism::ParameterPosition(i));
-        rule->derived_heads.push_back(context.destination().insert(*effect_atom, context.builder()).first);
+            urd::assign(effect_atom->terms.emplace_back(), formalism::Term(formalism::ParameterPosition(i)));
+        urd::append(rule->derived_heads, context.destination().insert(*effect_atom, context.builder()).first);
     }
 
     return context.destination().insert(*rule, context.builder());
@@ -187,17 +187,17 @@ auto create_effect_rule(formalism::AxiomView<LiftedTag> axiom,
     auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(context.builder());
 
     for (const auto variable : axiom.variables())
-        conj_cond->variables.push_back(variable);
+        urd::append(conj_cond->variables, variable);
     for (const auto literal : axiom.body().literals<formalism::StaticTag>())
-        conj_cond->static_literals.push_back(literal);
-    conj_cond->derived_literals.push_back(create_applicability_literal(axiom, context).first);
+        urd::append(conj_cond->static_literals, literal);
+    urd::append(conj_cond->derived_literals, create_applicability_literal(axiom, context).first);
 
     const auto new_conj_cond = context.destination().insert(*conj_cond, context.builder()).first;
 
     for (const auto variable : new_conj_cond.variables())
-        rule->variables.push_back(variable);
+        urd::append(rule->variables, variable);
     rule->body = new_conj_cond;
-    rule->derived_heads.push_back(effect);
+    urd::append(rule->derived_heads, effect);
 
     return context.destination().insert(*rule, context.builder());
 }
@@ -213,11 +213,11 @@ void translate_action_to_ground_rules(formalism::ActionVariantView<LiftedTag> ac
     [[maybe_unused]] const auto [it, inserted] = predicate_to_actions.emplace(applicability_predicate, action);
     assert(inserted);
 
-    program.derived_predicates.push_back(applicability_predicate);
+    urd::append(program.derived_predicates, applicability_predicate);
 
     const auto applicability_rule = create_applicability_rule(action, context).first;
 
-    program.rules.push_back(applicability_rule);
+    urd::append(program.rules, applicability_rule);
 
     // Every flat effect the action may apply, those of every outcome of its choices too (reachability over all outcomes),
     // each once: outcomes may share an effect.
@@ -234,12 +234,12 @@ void translate_action_to_ground_rules(formalism::ActionVariantView<LiftedTag> ac
             predicate->name = create_triggered_name(action, cond_eff);
             predicate->arity = action.arity() + cond_eff.arity();
             effect_predicate = context.destination().insert(*predicate, context.builder()).first;
-            program.derived_predicates.push_back(*effect_predicate);
+            urd::append(program.derived_predicates, *effect_predicate);
         }
         if (!effect_predicate && std::ranges::none_of(cond_eff.effect().literals(), [](const auto literal) { return literal.polarity(); }))
             return;
 
-        program.rules.push_back(create_ground_cond_effect_rule(action, cond_eff, effect_predicate, context).first);
+        urd::append(program.rules, create_ground_cond_effect_rule(action, cond_eff, effect_predicate, context).first);
         if (effect_predicate)
             effect_to_predicate.emplace(std::pair(action, cond_eff), *effect_predicate);
     };
@@ -253,15 +253,15 @@ void translate_axiom_to_delete_free_axiom_rules(formalism::AxiomView<LiftedTag> 
 {
     const auto applicability_predicate = create_applicability_predicate(axiom, context).first;
 
-    program.derived_predicates.push_back(applicability_predicate);
+    urd::append(program.derived_predicates, applicability_predicate);
 
     predicate_to_axioms[applicability_predicate].push_back(axiom);
 
     const auto applicability_rule = create_applicability_rule(axiom, context).first;
 
-    program.rules.push_back(applicability_rule);
+    urd::append(program.rules, applicability_rule);
 
-    program.rules.push_back(create_effect_rule(axiom, axiom.head(), context).first);
+    urd::append(program.rules, create_effect_rule(axiom, axiom.head(), context).first);
 }
 
 auto create_ground_program(formalism::TaskView<LiftedTag> task,

@@ -16,40 +16,40 @@
 #include "tyr/formalism/planning/domain_view.hpp"
 #include "tyr/formalism/predicate_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 
 namespace urd
 {
 
-/// The builder of Domain: its record's members, each in its built form (urd::built_t).
+/// The builder of Domain: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::Domain, C>
 {
     urd::key<::tyr::formalism::Domain> index;
-    urd::built_t<urd::flat_string, C> name;
-    urd::built_t<urd::flat_vector<::tyr::formalism::RequirementKind>, C> requirements;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>>>, C> static_predicates;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>>>, C> fluent_predicates;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>>, C> derived_predicates;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>>, C> static_functions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>>, C> fluent_functions;
-    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::TotalCostTag>>>, C> total_cost_function;
-    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::TotalTimeTag>>>, C> total_time_function;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Object>>, C> constants;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>, C> actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>>, C> deterministic_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::NondeterministicTag>>>, C> nondeterministic_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>>, C> probabilistic_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::GeneralTag>>>, C> general_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::DeterministicTag>>>, C> deterministic_durative_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>>>, C> nondeterministic_durative_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>>, C> probabilistic_durative_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>>>, C> general_durative_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, C> axioms;
+    urd::flat_string name;
+    std::vector<::tyr::formalism::RequirementKind> requirements;
+    std::vector<urd::child<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>, C>> static_predicates;
+    std::vector<urd::child<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>, C>> fluent_predicates;
+    std::vector<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>> derived_predicates;
+    std::vector<urd::child<::tyr::formalism::Function<::tyr::formalism::StaticTag>, C>> static_functions;
+    std::vector<urd::child<::tyr::formalism::Function<::tyr::formalism::FluentTag>, C>> fluent_functions;
+    std::optional<urd::child<::tyr::formalism::Function<::tyr::formalism::TotalCostTag>, C>> total_cost_function;
+    std::optional<urd::child<::tyr::formalism::Function<::tyr::formalism::TotalTimeTag>, C>> total_time_function;
+    std::vector<urd::child<::tyr::formalism::Object, C>> constants;
+    std::vector<urd::child<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, C>> actions;
+    std::vector<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>, C>> deterministic_actions;
+    std::vector<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::NondeterministicTag>, C>> nondeterministic_actions;
+    std::vector<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::ProbabilisticTag>, C>> probabilistic_actions;
+    std::vector<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::GeneralTag>, C>> general_actions;
+    std::vector<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::DeterministicTag>, C>> deterministic_durative_actions;
+    std::vector<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>, C>> nondeterministic_durative_actions;
+    std::vector<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>, C>> probabilistic_durative_actions;
+    std::vector<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>, C>> general_durative_actions;
+    std::vector<urd::child<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>> axioms;
 
     static constexpr auto fields() noexcept
     {

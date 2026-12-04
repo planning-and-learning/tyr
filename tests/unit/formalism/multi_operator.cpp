@@ -16,7 +16,7 @@
 #include <type_traits>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/view.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -32,7 +32,7 @@ namespace tyr::tests::formalism_multi_operator
 template<typename Entity>
 concept MultiOperatorContract = std::constructible_from<urd::index<Entity>, ygg::uint_t> && std::totally_ordered<urd::index<Entity>>
                                 && std::totally_ordered<urd::data<Entity>> && std::totally_ordered<urd::index_view<Entity, tyr::formalism::Repository>>
-                                && std::same_as<std::remove_cvref_t<std::tuple_element_t<0, urd::detail::identity_t<urd::data<Entity>>>>,
+                                && std::same_as<std::remove_cvref_t<std::tuple_element_t<0, urd::identity_t<urd::data<Entity>>>>,
                                                 std::remove_cvref_t<decltype(urd::data<Entity>::operation)>>
                                 && requires(urd::data<Entity>& data, const urd::index_view<Entity, tyr::formalism::Repository>& view) {
                                        data.index;

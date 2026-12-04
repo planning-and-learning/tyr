@@ -13,7 +13,7 @@
 #include <functional>
 #include <optional>
 #include <type_traits>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/segmented.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -67,7 +67,7 @@ struct ActionBindingFilter
 /// Borrowed lists append distinct builders without invalidating previous outputs or the source.
 /// Callers keep those builders alive and unchanged for as long as their views are used.
 template<TaskKind Kind>
-using SuccessorBuilders = urd::Store<urd::sequence<urd::builder<State<Kind>, StateRepository<Kind>>>, urd::stable_refs>;
+using SuccessorBuilders = urd::Store<urd::sequence<StateBuilder<Kind>>, urd::stable_refs>;
 
 }
 

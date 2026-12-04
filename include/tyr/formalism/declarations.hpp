@@ -19,7 +19,7 @@
 #include <tuple>
 #include <type_traits>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -119,12 +119,14 @@ concept ArithmeticOperatorKindOnly = std::same_as<T, ArithmeticOperatorKind>;
 struct Variable
 {
     static constexpr std::string_view name = "Variable";
+    using storage = urd::interned;
 };
 
 /// The variables of a scope, by parameter index (parameters_data.hpp).
 struct Parameters
 {
     static constexpr std::string_view name = "Parameters";
+    using storage = urd::interned;
 };
 
 using Object = ::ygg::formalism::Object;
@@ -139,12 +141,14 @@ template<FactKind T>
 struct Predicate
 {
     static constexpr std::string_view name = urd::joined_name<"Predicate", T::name>;
+    using storage = urd::interned;
 };
 
 template<FactKind T>
 struct Function
 {
     static constexpr std::string_view name = urd::joined_name<"Function", T::name>;
+    using storage = urd::interned;
 };
 
 /**
@@ -155,30 +159,35 @@ template<TaskKind T, OperatorKind O>
 struct UnaryOperator
 {
     static constexpr std::string_view name = urd::joined_name<"UnaryOperator", T::name, ::tyr::formalism::operator_kind_name<O>>;
+    using storage = urd::interned;
 };
 
 template<TaskKind T, OperatorKind O>
 struct BinaryOperator
 {
     static constexpr std::string_view name = urd::joined_name<"BinaryOperator", T::name, ::tyr::formalism::operator_kind_name<O>>;
+    using storage = urd::interned;
 };
 
 template<TaskKind T, OperatorKind O>
 struct MultiOperator
 {
     static constexpr std::string_view name = urd::joined_name<"MultiOperator", T::name, ::tyr::formalism::operator_kind_name<O>>;
+    using storage = urd::interned;
 };
 
 template<TaskKind T, FactKind F>
 struct Atom
 {
     static constexpr std::string_view name = urd::joined_name<"Atom", T::name, F::name>;
+    using storage = urd::interned;
 };
 
 template<TaskKind T, FactKind F>
 struct Literal
 {
     static constexpr std::string_view name = urd::joined_name<"Literal", T::name, F::name>;
+    using storage = urd::interned;
 };
 
 /// A conjunctive condition: its variables (lifted), literals and numeric constraints. Its lifted form is shared by
@@ -188,12 +197,14 @@ template<TaskKind T>
 struct ConjunctiveCondition
 {
     static constexpr std::string_view name = urd::joined_name<"ConjunctiveCondition", T::name>;
+    using storage = urd::interned;
 };
 
 template<TaskKind T, FactKind F>
 struct FunctionTerm
 {
     static constexpr std::string_view name = urd::joined_name<"FunctionTerm", T::name, F::name>;
+    using storage = urd::interned;
 };
 
 template<TaskKind T, FactKind F>
@@ -201,6 +212,7 @@ template<TaskKind T, FactKind F>
 struct FunctionTermValue
 {
     static constexpr std::string_view name = urd::joined_name<"FunctionTermValue", T::name, F::name>;
+    using storage = urd::interned;
 };
 
 template<TaskKind T, FactKind F>
@@ -208,6 +220,7 @@ template<TaskKind T, FactKind F>
 struct NumericEffect
 {
     static constexpr std::string_view name = urd::joined_name<"NumericEffect", T::name, F::name>;
+    using storage = urd::interned;
 };
 
 
@@ -229,16 +242,19 @@ using FunctionExpressionList = urd::flat_vector<FunctionExpression<T>>;
 struct MetricUnaryOperator
 {
     static constexpr std::string_view name = "MetricUnaryOperator";
+    using storage = urd::interned;
 };
 
 struct MetricBinaryOperator
 {
     static constexpr std::string_view name = "MetricBinaryOperator";
+    using storage = urd::interned;
 };
 
 struct MetricMultiOperator
 {
     static constexpr std::string_view name = "MetricMultiOperator";
+    using storage = urd::interned;
 };
 
 /// A metric's expression (ground): a number, an arithmetic operator of its own, a static or fluent function term, or an
@@ -291,12 +307,14 @@ template<TaskKind T>
 struct ConditionalEffect
 {
     static constexpr std::string_view name = urd::joined_name<"ConditionalEffect", T::name>;
+    using storage = urd::interned;
 };
 
 template<TaskKind T>
 struct ConjunctiveEffect
 {
     static constexpr std::string_view name = urd::joined_name<"ConjunctiveEffect", T::name>;
+    using storage = urd::interned;
 };
 
 /// One outcome of a choice of nature in environment E: the flat conditional effects that happen when nature picks it,
@@ -305,6 +323,7 @@ template<TaskKind T, NatureEnvironment E>
 struct Outcome
 {
     static constexpr std::string_view name = urd::joined_name<"Outcome", T::name, E::name>;
+    using storage = urd::interned;
 };
 
 /// The environments with oneofs: a nondeterministic one, and the general one (whose outcomes nest both kinds of choice).
@@ -317,6 +336,7 @@ template<TaskKind T, OneOfEnvironment E>
 struct OneOfEffect
 {
     static constexpr std::string_view name = urd::joined_name<"OneOfEffect", T::name, E::name>;
+    using storage = urd::interned;
 };
 
 /// A probabilistic effect under its forall variables and when condition: when it fires, for each binding of its
@@ -325,6 +345,7 @@ template<TaskKind T, ChanceEnvironment E>
 struct ProbabilisticEffect
 {
     static constexpr std::string_view name = urd::joined_name<"ProbabilisticEffect", T::name, E::name>;
+    using storage = urd::interned;
 };
 
 /// A choice of the general environment: a oneof or a probabilistic effect, held in place (no record of its own).
@@ -361,6 +382,7 @@ using Choice = typename choice_of<T, E>::type;
 struct TimedLiteral
 {
     static constexpr std::string_view name = "TimedLiteral";
+    using storage = urd::interned;
 };
 
 
@@ -369,6 +391,7 @@ struct TimedLiteral
 struct InitialOutcome
 {
     static constexpr std::string_view name = "InitialOutcome";
+    using storage = urd::interned;
 };
 
 /// A durative action whose effects need environment E: its start (an Action<T, E>), its duration, over-all condition,
@@ -377,6 +400,7 @@ template<TaskKind T, EnvironmentTag E>
 struct DurativeAction
 {
     static constexpr std::string_view name = urd::joined_name<"DurativeAction", T::name, E::name>;
+    using storage = urd::interned;
 };
 
 /// An action whose effects need environment E: a deterministic one has none of nature's choices, the others the choices
@@ -385,6 +409,7 @@ template<TaskKind T, EnvironmentTag E>
 struct Action
 {
     static constexpr std::string_view name = urd::joined_name<"Action", T::name, E::name>;
+    using storage = urd::interned;
 };
 
 /// An action or a durative action of any environment, interned: what an action binding binds (its rows) and a label
@@ -394,6 +419,7 @@ template<TaskKind T>
 struct ActionVariant
 {
     static constexpr std::string_view name = urd::joined_name<"ActionVariant", T::name>;
+    using storage = urd::interned;
 };
 
 using EnvironmentTags = boost::mp11::mp_list<DeterministicTag, NondeterministicTag, ProbabilisticTag, GeneralTag>;
@@ -419,39 +445,46 @@ template<TaskKind T>
 struct Axiom
 {
     static constexpr std::string_view name = urd::joined_name<"Axiom", T::name>;
+    using storage = urd::interned;
 };
 
 struct Metric
 {
     static constexpr std::string_view name = "Metric";
+    using storage = urd::interned;
 };
 
 template<TaskKind T>
 struct Task
 {
     static constexpr std::string_view name = urd::joined_name<"Task", T::name>;
+    using storage = urd::interned;
 };
 
 struct Domain
 {
     static constexpr std::string_view name = "Domain";
+    using storage = urd::interned;
 };
 
 template<FactKind T>
 struct FDRVariable
 {
     static constexpr std::string_view name = urd::joined_name<"FDRVariable", T::name>;
+    using storage = urd::interned;
 };
 
 struct Invariant
 {
     static constexpr std::string_view name = "Invariant";
+    using storage = urd::interned;
 };
 
 template<FactKind T>
 struct FDRFact
 {
     static constexpr std::string_view name = urd::joined_name<"FDRFact", T::name>;
+    using storage = urd::interned;
 };
 
 /// The bounds a durative action puts on its duration at one of its two instants (its start's or its end's), held in place
@@ -460,6 +493,7 @@ template<TaskKind T>
 struct DurationBounds
 {
     static constexpr std::string_view name = urd::joined_name<"DurationBounds", T::name>;
+    using storage = urd::interned;
 };
 
 /// A conditional effect of a durative action at its end whose condition is timed earlier too (PDDL 2.1's
@@ -469,6 +503,7 @@ template<TaskKind T>
 struct TimedEffect
 {
     static constexpr std::string_view name = urd::joined_name<"TimedEffect", T::name>;
+    using storage = urd::interned;
 };
 
 /// The body of a ground rule (and a program's goal): its static, fluent and derived literals and numeric constraints. A
@@ -478,6 +513,7 @@ template<TaskKind T>
 struct RuleBody
 {
     static constexpr std::string_view name = urd::joined_name<"RuleBody", T::name>;
+    using storage = urd::interned;
 };
 
 /// A rule: its heads, fluent atoms, are derived from one instantiation of its body.
@@ -485,12 +521,14 @@ template<TaskKind T>
 struct Rule
 {
     static constexpr std::string_view name = urd::joined_name<"Rule", T::name>;
+    using storage = urd::interned;
 };
 
 template<TaskKind T>
 struct Program
 {
     static constexpr std::string_view name = urd::joined_name<"Program", T::name>;
+    using storage = urd::interned;
 };
 
 /**

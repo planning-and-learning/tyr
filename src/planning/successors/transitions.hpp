@@ -13,6 +13,7 @@
 #include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/grounder.hpp"
+#include "tyr/formalism/planning/initial_outcome_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/successors/firing.hpp"
@@ -20,7 +21,6 @@
 #include "tyr/planning/successors/applicability_lifted.hpp"
 #include "tyr/planning/successors/effect_binder.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
-#include "tyr/planning/successors/transition_data.hpp"
 
 #include <algorithm>
 #include <boost/compat/function_ref.hpp>
@@ -29,6 +29,7 @@
 #include <optional>
 #include <span>
 #include <variant>
+#include <vector>
 
 namespace tyr::planning
 {
@@ -169,11 +170,12 @@ std::span<const urd::index<formalism::Object>> keep_objects(typename Policy::Imp
  * Over-all conditions and the monitor
  */
 
-/// Fills an outcome by writing the applied state into a state builder of `node`'s repository (not closed under the axioms).
+/// Fills an outcome of a successor of `node` by writing the applied state into a state builder of `repository`, the one
+/// the successor is written into (not closed under the axioms).
 template<TaskKind Kind>
-auto building(const NodeBuilderView<Kind>& node)
+auto building(const NodeBuilderView<Kind>& node, const StateRepository<Kind>& repository)
 {
-    return [&node](auto apply, auto& outcome) { return build_outcome(node, outcome, apply); };
+    return [&node, &repository](auto apply, auto& outcome) { return build_outcome(node, repository, outcome, apply); };
 }
 
 /// Fills a deterministic successor (its single outcome) by writing the applied state into its state builder.
@@ -277,6 +279,7 @@ void apply_transition(typename Policy::Impl& impl,
                       bool temporal_task,
                       typename Policy::Binder binder,
                       const NodeBuilderView<typename Policy::Kind>& node,
+                      const StateRepository<typename Policy::Kind>& repository,
                       const StateContext<typename Policy::Kind>& context,
                       const Label& label,
                       std::span<const BoundEffects<typename Policy::Kind>> effects,
@@ -302,7 +305,7 @@ void apply_transition(typename Policy::Impl& impl,
     const void* collected = nullptr;
     write_successor(
         out,
-        node.context(),
+        repository,
         label,
         workspace.outcome_distributions,
         set,
@@ -325,13 +328,13 @@ void apply_transition(typename Policy::Impl& impl,
                     auto accumulators = apply_fired_effects(context, workspace.happening.effects, state);
                     auto& happening = workspace.happening;
                     const auto scheduled = !temporal_task
-                                           || workspace.stepper.add(state.timeline,
+                                           || workspace.stepper.add(urd::built(state.timeline),
                                                                     happening,
                                                                     temporal,
                                                                     accumulators,
                                                                     [&](TimelineBuilder& parts)
                                                                     {
-                                                                        return monitor_open_actions<Policy>(impl, Policy::monitor_binder(impl), node.context(), state, parts);
+                                                                        return monitor_open_actions<Policy>(impl, Policy::monitor_binder(impl), repository, state, parts);
                                                                     },
                                                                     recording);
                     return Applied { accumulators, scheduled };
@@ -398,6 +401,7 @@ void action_transition(typename Policy::Impl& impl,
                        bool temporal_task,
                        typename Policy::Binder binder,
                        const NodeBuilderView<typename Policy::Kind>& node,
+                       const StateRepository<typename Policy::Kind>& repository,
                        Binding binding,
                        Recording& recording,
                        Make make,
@@ -421,7 +425,7 @@ void action_transition(typename Policy::Impl& impl,
     }
 
     // Its label: the binding's row (a ground action's own).
-    const auto label = [&](auto& transition) { build_action_transition(transition, node.context().builders(), label_row(binding)); };
+    const auto label = [&](auto& transition) { build_action_transition(transition, repository.builders(), label_row(binding)); };
     auto temporal = TemporalStepper::Kind {};
     auto applicable = true;
     // Its effects' context: a start's ?duration the duration its bounds fix.
@@ -448,7 +452,7 @@ void action_transition(typename Policy::Impl& impl,
         action.variant());
 
     if (!applicable)
-        start_successor(out, node.context(), label);
+        start_successor(out, repository, label);
     else
     {
         auto firing = [&](formalism::ActionVariantView<Kind> effect_action, formalism::ConditionalEffectView<Kind> effect, auto apply)
@@ -456,7 +460,7 @@ void action_transition(typename Policy::Impl& impl,
         const auto set = std::visit([&](auto record) { return outcome_set<Policy>(impl, workspace, binder, action, formalism::instantaneous_of(record), firing); }, action.variant());
         workspace.transition_parts.clear();
         workspace.transition_parts.push_back(BoundEffects<Kind> { action, formalism::effects_of(action), objects });
-        apply_transition<Policy>(impl, workspace, temporal_task, binder, node, context, label, std::span<const BoundEffects<Kind>>(workspace.transition_parts), set, firing, temporal, recording, make, out);
+        apply_transition<Policy>(impl, workspace, temporal_task, binder, node, repository, context, label, std::span<const BoundEffects<Kind>>(workspace.transition_parts), set, firing, temporal, recording, make, out);
     }
 }
 
@@ -469,6 +473,7 @@ void end_transition(typename Policy::Impl& impl,
                     TransitionWorkspace<typename Policy::Kind>& workspace,
                     typename Policy::Binder binder,
                     const NodeBuilderView<typename Policy::Kind>& node,
+                    const StateRepository<typename Policy::Kind>& repository,
                     std::uint32_t open,
                     Recording& recording,
                     Make make,
@@ -481,7 +486,7 @@ void end_transition(typename Policy::Impl& impl,
     const auto& open_action = parent_parts.open[open];
     const auto& task_repository = *node.context().task()->repository();
     const auto row = urd::resolve(open_action.action, task_repository);
-    const auto label = [&](auto& transition) { build_end_transition(transition, node.context().builders(), row, open); };
+    const auto label = [&](auto& transition) { build_end_transition(transition, repository.builders(), row, open); };
     with_open<Policy>(impl, binder,
               task_repository,
               open_action,
@@ -492,7 +497,7 @@ void end_transition(typename Policy::Impl& impl,
                       part.end_bounds(), [&](auto bound) { return value_of(bound, state_context, binder); }, open_action.min_duration, open_action.max_duration);
                   if (!bounds || !holds(binder, end.condition(), state_context))
                   {
-                      start_successor(out, node.context(), label);
+                      start_successor(out, repository, label);
                       return;
                   }
                   const auto action = Policy::action_of(impl, row);
@@ -553,6 +558,7 @@ void end_transition(typename Policy::Impl& impl,
                   const auto temporal = TemporalStepper::Kind(TemporalStepper::End { .open = open, .min_duration = bounds->first, .max_duration = bounds->second });
                   apply_transition<Policy>(impl, workspace, /* an end: temporal */ true, binder,
                                    node,
+                                   repository,
                                    effect_context,
                                    label,
                                    std::span<const BoundEffects<Kind>>(workspace.transition_parts),
@@ -563,6 +569,80 @@ void end_transition(typename Policy::Impl& impl,
                                    make,
                                    out);
               });
+}
+
+/// Writes into `out` the successor of the task's initial outcomes from `node`, the initial node (PPDDL's probabilistic
+/// initial effects; the environment's successor checks that it is): each effect picks one of its
+/// outcomes by its probability, independently of the others (a mixture per effect, their product), and each joint pick is
+/// an outcome whose state is the node's with the picked outcomes' deletes, then their adds (an add wins, as in PDDL), then
+/// their values; nothing else changes, its accumulators the node's. A task without probabilistic initial effects has one
+/// outcome, the node's state. Its label is the initial transition.
+template<TaskKind Kind, typename Make, typename Out>
+void initial_transition(const NodeBuilderView<Kind>& node, const StateRepository<Kind>& repository, Make make, Out& out)
+{
+    const auto& task = *node.context().task();
+    auto& fdr = *task.fdr_context();
+    const auto source_state = node.state().unpack();
+    const auto accumulators = node.accumulators();
+    const auto label = [&](auto& transition) { build_initial_transition(transition, repository.builders()); };
+
+    // The outcomes of each probabilistic initial effect, by effect.
+    auto choices = std::vector<std::vector<formalism::InitialOutcomeView>>();
+    for (const auto outcome : task.task().initial_outcomes())
+    {
+        if (choices.size() <= outcome.choice())
+            choices.resize(outcome.choice() + 1);
+        choices[outcome.choice()].push_back(outcome);
+    }
+    // ponytail: the distributions built per call (a task has one initial distribution: no workspace kept for it).
+    auto distributions = OutcomeDistributions<formalism::InitialOutcomeView> {};
+    auto probabilities = std::vector<ygg::float_t>();
+    auto set = distributions.unit();
+    for (const auto& outcomes : choices)
+    {
+        const auto base = distributions.begin_operands();
+        probabilities.clear();
+        for (const auto outcome : outcomes)
+        {
+            distributions.push_operand(distributions.single(outcome));
+            probabilities.push_back(outcome.probability());
+        }
+        set = distributions.product(set, distributions.mixture_of_operands(base, probabilities));
+    }
+
+    write_successor(
+        out,
+        repository,
+        label,
+        distributions,
+        set,
+        [](auto /*picks*/) { return true; },
+        [&](auto picks, auto& outcome)
+        {
+            return make(
+                [&](StateBuilder<Kind>& state)
+                {
+                    state.assign_unextended_part(source_state);
+                    state.clear_extended_part();
+                    for (const auto polarity : { false, true })
+                        for (const auto picked : picks)
+                            for (const auto literal : picked.literals())
+                            {
+                                if (literal.polarity() != polarity)
+                                    continue;
+                                const auto fact = fdr.fact(literal.atom());
+                                if (polarity)
+                                    state.set(fact);
+                                else if (source_state.fact_storage().get(fact.variable().index()) == fact.value())
+                                    state.set(urd::data<formalism::FDRFact<formalism::FluentTag>> { fact.variable().index(), formalism::FDRValue::none() });
+                            }
+                    for (const auto picked : picks)
+                        for (const auto value : picked.fterm_values())
+                            state.set(value.fterm().index(), value.value());
+                    return Applied { accumulators, true };
+                },
+                outcome);
+        });
 }
 
 }  // namespace tyr::planning

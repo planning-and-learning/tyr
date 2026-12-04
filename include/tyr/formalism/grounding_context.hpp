@@ -7,7 +7,7 @@
 #include "tyr/formalism/declarations.hpp"
 
 #include <cassert>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 
 namespace tyr::formalism

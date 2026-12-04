@@ -7,7 +7,7 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/planning/invariant_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 
 namespace tyr::formalism::invariant
 {

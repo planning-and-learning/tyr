@@ -115,7 +115,7 @@ void materialize_goal(RPGDefinition<Kind>& definition, Workspace& workspace, for
         // The goal's atom, the task's: the program is a layer over the task's repository.
         literal->atom = *atom;
         literal->polarity = true;
-        condition->fluent_literals.push_back(grounding_context.destination().insert(*literal, grounding_context.builder()).first);
+        urd::append(condition->fluent_literals, grounding_context.destination().insert(*literal, grounding_context.builder()).first);
     }
 
     workspace.tp.set_goals(grounding_context.destination().insert(*condition, grounding_context.builder()).first);

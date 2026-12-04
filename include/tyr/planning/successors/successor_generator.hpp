@@ -86,7 +86,7 @@ class SuccessorGenerator
 private:
     struct Impl;
     using Source = NodeBuilderView<Kind>;
-    using Builder = urd::builder<State<Kind>, StateRepository<Kind>>;
+    using Builder = StateBuilder<Kind>;
 
     explicit SuccessorGenerator(std::unique_ptr<Impl> impl) noexcept;
     explicit SuccessorGenerator(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context);
@@ -124,53 +124,65 @@ public:
     /// generating a successor of the borrowed binding (with `actions`) are supported inside.
     bool for_each_applicable_action_binding(const ApplicableActions<Kind>& actions, const std::function<bool(ActionBindingView<Kind>)>& callback);
 
-    /// Writes into `out` the deterministic successor of the node of `actions` by applying or starting `binding` (an
-    /// interned or a borrowed row of this task, of a schema `actions` were evaluated for): its state,
-    /// neither closed under the axioms nor registered, its auxiliary value and its exact changes relative to `node`;
+    /// Writes into `out`, a successor of `repository` (its parts drawn from that repository's builders, never from the
+    /// node's), the deterministic successor of the node of `actions` by applying or starting `binding` (an interned or a
+    /// borrowed row of this task, of a schema `actions` were evaluated for): its label, and its state, neither closed
+    /// under the axioms nor registered, with its exact changes relative to the node's;
     /// whether the transition can happen (false: `out` holds nothing to read). In a temporal task it is the single outcome
     /// of the happening within the state's temporal network (generate_successor of an environment where nature acts gives
     /// the same). Nodes from it, into builders or registered: tyr/planning/environments/successors/successors.hpp.
     template<formalism::ActionRowViewConcept Binding>
-    bool generate_successor(const ApplicableActions<Kind>& actions, Binding binding, SuccessorBuilder<DeterministicTag, Kind>& out);
+    bool generate_successor(const ApplicableActions<Kind>& actions, Binding binding, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out);
 
     /// As generate_successor, its happening's temporal network recorded into `recorder` (a plan's schedule: schedule_plan).
     template<formalism::ActionRowViewConcept Binding>
-    bool generate_successor(const ApplicableActions<Kind>& actions, Binding binding, SuccessorBuilder<DeterministicTag, Kind>& out, ScheduleRecorder& recorder);
+    bool generate_successor(const ApplicableActions<Kind>& actions, Binding binding, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, ScheduleRecorder& recorder);
 
     /// The deterministic successor of ending the open durative action at position `open` among the node's (false if its
     /// end condition does not hold, or it cannot be scheduled).
-    bool generate_end_successor(const Source& node, std::uint32_t open, SuccessorBuilder<DeterministicTag, Kind>& out);
+    bool generate_end_successor(const Source& node, std::uint32_t open, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out);
 
     /// As generate_end_successor, recorded into `recorder`.
-    bool generate_end_successor(const Source& node, std::uint32_t open, SuccessorBuilder<DeterministicTag, Kind>& out, ScheduleRecorder& recorder);
+    bool generate_end_successor(const Source& node, std::uint32_t open, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, ScheduleRecorder& recorder);
 
     /// The deterministic successor of the next timed initial literals (false once all happened, or if they cannot be
     /// scheduled).
-    bool generate_timed_literal_successor(const Source& node, SuccessorBuilder<DeterministicTag, Kind>& out);
+    bool generate_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out);
 
     /// As generate_timed_literal_successor, recorded into `recorder`.
-    bool generate_timed_literal_successor(const Source& node, SuccessorBuilder<DeterministicTag, Kind>& out, ScheduleRecorder& recorder);
+    bool generate_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, ScheduleRecorder& recorder);
+
+    /// The deterministic successor of the task's initial outcomes from `node`, the initial node (one outcome: a task with
+    /// probabilistic initial effects is not deterministic, std::logic_error).
+    bool generate_initial_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out);
 
     // Successors with outcomes, over happenings: applying an instantaneous action binding, starting a durative one, ending
     // an open one, or the next timed initial literals; their times stay flexible within the state's temporal network. An
     // action with oneof or probabilistic effects has several outcomes, a deterministic one a distribution of one. Each is
-    // written into `out` (its earlier contents go): its label's binding as given (an interned row as its key, a borrowed
-    // one copied), its outcome states into state builders of `node`'s repository, neither closed under the axioms nor
-    // registered (extend, applicable, insert: tyr/planning/environments/successors/successors.hpp). A transition whose
+    // written into `out`, a successor of `repository` (its earlier contents go; its parts drawn from that repository's
+    // builders, never from the node's): its label's binding as given (an interned row as its key, a borrowed one copied),
+    // its outcome states into state builders of `repository`, neither closed under the axioms nor registered (extend,
+    // applicable, insert: tyr/planning/environments/successors/successors.hpp). A transition whose
     // effects conflict in some joint outcome, or whose outcomes all fail, has no distributions (it is not applicable).
 
     template<NatureEnvironment E, formalism::ActionRowViewConcept Binding>
-    void generate_successor(const ApplicableActions<Kind>& actions, Binding binding, urd::builder<Successor<E, Kind>, StateRepository<Kind>>& out);
+    void generate_successor(const ApplicableActions<Kind>& actions, Binding binding, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out);
 
     /// The successor of ending the open durative action at position `open` among the node's (no distributions if its end
     /// condition does not hold, or it cannot be scheduled).
     template<NatureEnvironment E>
-    void generate_end_successor(const Source& node, std::uint32_t open, urd::builder<Successor<E, Kind>, StateRepository<Kind>>& out);
+    void generate_end_successor(const Source& node, std::uint32_t open, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out);
 
     /// The successor of the next timed initial literals (no distributions once all happened, or if they cannot be
     /// scheduled).
     template<NatureEnvironment E>
-    void generate_timed_literal_successor(const Source& node, urd::builder<Successor<E, Kind>, StateRepository<Kind>>& out);
+    void generate_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out);
+
+    /// The successor of the task's initial outcomes from `node`, the initial node (PPDDL's probabilistic initial effects:
+    /// an outcome per joint pick of the effects' outcomes, its probability their product). Not checked here that `node` is
+    /// the initial node (that needs the axiom evaluator): the environment's successor checks it.
+    template<NatureEnvironment E>
+    void generate_initial_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out);
 
     [[nodiscard]] SuccessorGeneratorPtr<Kind> make_worker(ygg::ExecutionContextPtr execution_context) const;
 
@@ -200,13 +212,13 @@ private:
 
     /// The deterministic transitions, recording into `recording` (a ScheduleRecorder, or nothing).
     template<typename Recording, formalism::ActionRowViewConcept Binding>
-    bool write_successor(const ApplicableActions<Kind>& actions, Binding binding, SuccessorBuilder<DeterministicTag, Kind>& out, Recording& recording);
+    bool write_successor(const ApplicableActions<Kind>& actions, Binding binding, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, Recording& recording);
 
     template<typename Recording>
-    bool write_end_successor(const Source& node, std::uint32_t open, SuccessorBuilder<DeterministicTag, Kind>& out, Recording& recording);
+    bool write_end_successor(const Source& node, std::uint32_t open, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, Recording& recording);
 
     template<typename Recording>
-    bool write_timed_literal_successor(const Source& node, SuccessorBuilder<DeterministicTag, Kind>& out, Recording& recording);
+    bool write_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, Recording& recording);
 
     std::unique_ptr<Impl> m_impl;
     /// Whether an ApplicableActions holds this generator's evaluation.

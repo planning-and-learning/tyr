@@ -52,9 +52,8 @@ void bind_states(nb::module_& m)
     urd::python::bind_view<AtomStorageBuilderView<Kind>>(m);
     urd::python::bind_view<NumericStorageBuilderView<Kind>>(m);
     urd::python::bind_record<State<Kind>, StateRepository<Kind>>(m);
-    // Its builder's view, and the view of a state held as a record of its own, not interned: the forms a node's state
-    // takes (urd::child).
-    urd::python::bind_record_views<State<Kind>, StateRepository<Kind>>(m);
+    // Its builder's view: with its interned view (bind_record), the forms a node's state takes (urd::child).
+    urd::python::bind_view<StateBuilderView<Kind>>(m);
     urd::python::bind_view<SharedStateBuilderView<Kind>>(m);
     bind_state_serialization<Kind>();
 }
@@ -95,7 +94,8 @@ void bind_state_repository(nb::module_& m, const std::string& name)
             "insert",
             [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor) { return OwnedSuccessorBuilderView<DeterministicTag, Kind>(self.insert(successor), &self); },
             "successor"_a,
-            "A deterministic successor interned, taken (the one given is left empty), owned.")
+            nb::keep_alive<0, 1>(),
+            "A deterministic successor interned, taken (the one given is left empty), owned (it keeps the repository alive).")
         .def(
             "insert",
             [](T& self, SuccessorBuilder<NondeterministicTag, Kind>& successor) { return self.insert(successor); },
@@ -114,11 +114,6 @@ void bind_state_repository(nb::module_& m, const std::string& name)
             "successor"_a,
             nb::keep_alive<0, 1>(),
             "A successor interned: the successor kept (the one given is left empty).")
-        .def(
-            "insert",
-            [](T& self, const TransitionLabel<Kind>& transition) { return self.insert(urd::record(transition), self.builders()).first; },
-            "transition"_a,
-            "A transition stored (a label: its records, a binding's own row into the task's repository, first).")
         .def("worker_index", &T::worker_index)
         .def("layer", &T::layer)
         .def(

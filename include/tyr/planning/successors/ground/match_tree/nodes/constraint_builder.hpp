@@ -10,24 +10,24 @@
 #include "tyr/formalism/enums.hpp"
 #include "tyr/planning/successors/ground/match_tree/declarations.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 
 namespace urd
 {
 
-/// The builder of NumericConstraintSelectorNode: its record's members, each in its built form (urd::built_t).
+/// The builder of NumericConstraintSelectorNode: its record's members, each the counterpart of its record's.
 template<typename Tag, typename C>
 struct builder<::tyr::planning::match_tree::NumericConstraintSelectorNode<Tag>, C>
 {
     urd::key<::tyr::planning::match_tree::NumericConstraintSelectorNode<Tag>> index;
-    urd::built_t<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>, ::tyr::formalism::Repository>
+    urd::child<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>, ::tyr::formalism::Repository>
         constraint;
-    urd::built_t<urd::flat_optional<::tyr::planning::match_tree::Node<Tag>>, C> true_child;
-    urd::built_t<urd::flat_optional<::tyr::planning::match_tree::Node<Tag>>, C> dontcare_child;
+    std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> true_child;
+    std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> dontcare_child;
 
     static constexpr auto fields() noexcept
     {

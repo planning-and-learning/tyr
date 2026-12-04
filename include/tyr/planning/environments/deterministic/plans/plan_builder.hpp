@@ -7,27 +7,25 @@
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
-#include "tyr/planning/environments/deterministic/plans/plan_data.hpp"
 #include "tyr/planning/nodes/node_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/index.hpp>
 
 namespace urd
 {
-/// The builder of a plan (its index set where it is interned): its start node and its successors, each a child
-/// (interned, or built: the functions that make plans make them built, builders of the repository's pool, their states
-/// unpacked, registered or not, their labels interned); and, of a temporal plan, its schedule (schedule_plan: plan_data.hpp).
+/// The builder of a plan (a builder only: stored nowhere): its start node (built, or a node's record held) and its
+/// successors, each a built child (builders of the repository's pool, their states unpacked, registered or not, their
+/// labels their own); and, of a temporal plan, its schedule (schedule_plan).
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, C>
 {
-    urd::key<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>> index;
-    urd::built_t<urd::index<::tyr::planning::Node<Kind>>, C> start_node;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>>>, C> successors;
-    urd::built_t<urd::flat_vector<ygg::float_t>, C> times;
-    urd::built_t<urd::flat_vector<ygg::float_t>, C> durations;
-    urd::built_t<ygg::float_t, C> schedule_metric = 0;
+    urd::child<::tyr::planning::Node<Kind>, C> start_node;
+    std::vector<urd::child<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>, C>> successors;
+    std::vector<ygg::float_t> times;
+    std::vector<ygg::float_t> durations;
+    ygg::float_t schedule_metric = 0;
 
     static constexpr auto fields() noexcept
     {

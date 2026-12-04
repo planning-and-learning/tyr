@@ -47,11 +47,11 @@ def _check_callback_visits(
 
 
 def relation_of(
-    transition: planning.ground.TransitionVariant | planning.lifted.TransitionVariant,
+    transition: planning.ground.TransitionVariantBuilderView | planning.lifted.TransitionVariantBuilderView,
 ) -> formalism.ActionVariantLifted:
-    """The action a stored transition applies."""
+    """The action a transition applies."""
     action = transition.variant()
-    assert isinstance(action, planning.ground.ActionTransition | planning.lifted.ActionTransition)
+    assert isinstance(action, planning.ground.ActionTransitionBuilderView | planning.lifted.ActionTransitionBuilderView)
     return action.binding().relation()
 
 
@@ -81,9 +81,9 @@ def _check_action_binding_api_ground(task: planning.ground.Task) -> None:
 
     assert type(binding) is formalism.RowActionVariantLifted
     assert binding.relation().arity() == len(list(binding.resolve_objects()))
-    assert successors.successor_node(start_node, transition).pack().view(state_repository).unpack() == binding_successor
+    assert successors.successor_node(start_node, transition) == binding_successor
     assert any(
-        label_of(labeled_successor) == transition.index() and node_of(labeled_successor) == binding_successor
+        label_of(labeled_successor) == str(transition) and node_of(labeled_successor) == binding_successor
         for labeled_successor in labeled_successor_nodes
     )
 
@@ -103,11 +103,12 @@ def _check_action_binding_api_lifted(task: planning.lifted.Task) -> None:
     binding = transition.variant().binding()
     binding_successor = successors.successor_node(start_node, transition)
 
-    assert type(binding) is formalism.RowActionVariantLifted
+    # A lifted label owns its binding: a row of its own (the generator's borrowed binding copied).
+    assert type(binding) is formalism.RowActionVariantLiftedBuilderView
     assert binding.relation().arity() == len(list(binding.resolve_objects()))
-    assert successors.successor_node(start_node, transition).pack().view(state_repository).unpack() == binding_successor
+    assert successors.successor_node(start_node, transition) == binding_successor
     assert any(
-        label_of(labeled_successor) == transition.index() and node_of(labeled_successor) == binding_successor
+        label_of(labeled_successor) == str(transition) and node_of(labeled_successor) == binding_successor
         for labeled_successor in labeled_successor_nodes
     )
 
@@ -132,21 +133,21 @@ def _check_action_schema_successors_ground(task: planning.ground.Task) -> None:
         successors = GroundSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
             node
         )
-        packed = [node_of(successor).pack() for successor in successors]
+        packed = [node_of(successor) for successor in successors]
         packed_plan = planning.ground.deterministic.PlanBuilder(start_node=node, successors=successors).view(
             state_repository
         )
         assert [
-            (step.label(), record.view(state_repository).unpack())
+            (step.label(), record)
             for step, record in zip(packed_plan.successors(), packed, strict=True)
         ] == [(successor.label(), successor.node()) for successor in all_successors]
         packed_nodes = [
-            successor.pack()
+            successor
             for successor in GroundSuccessors(successor_generator, state_repository, axiom_evaluator).successor_nodes(
                 node
             )
         ]
-        assert [successor.view(state_repository).unpack() for successor in packed_nodes] == [
+        assert [successor for successor in packed_nodes] == [
             successor.node() for successor in all_successors
         ]
         assert Counter(
@@ -170,21 +171,21 @@ def _check_action_schema_successors_ground(task: planning.ground.Task) -> None:
             successors = GroundSuccessors(
                 successor_generator, state_repository, axiom_evaluator
             ).labeled_successor_nodes(node, action=action)
-            packed = [node_of(successor).pack() for successor in successors]
+            packed = [node_of(successor) for successor in successors]
             packed_plan = planning.ground.deterministic.PlanBuilder(
                 start_node=node, successors=successors
             ).view(state_repository)
             assert {
-                step.label(): record.view(state_repository).unpack()
+                step.label(): record
                 for step, record in zip(packed_plan.successors(), packed, strict=True)
             } == expected
             packed_nodes = [
-                successor.pack()
+                successor
                 for successor in GroundSuccessors(
                     successor_generator, state_repository, axiom_evaluator
                 ).successor_nodes(node, action=action)
             ]
-            assert Counter(successor.view(state_repository).unpack() for successor in packed_nodes) == Counter(
+            assert Counter(successor for successor in packed_nodes) == Counter(
                 expected.values()
             )
             if action.variant().original_name() == "drop":
@@ -211,21 +212,21 @@ def _check_action_schema_successors_lifted(task: planning.lifted.Task) -> None:
         successors = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).labeled_successor_nodes(
             node
         )
-        packed = [node_of(successor).pack() for successor in successors]
+        packed = [node_of(successor) for successor in successors]
         packed_plan = planning.lifted.deterministic.PlanBuilder(start_node=node, successors=successors).view(
             state_repository
         )
         assert [
-            (step.label(), record.view(state_repository).unpack())
+            (step.label(), record)
             for step, record in zip(packed_plan.successors(), packed, strict=True)
         ] == [(successor.label(), successor.node()) for successor in all_successors]
         packed_nodes = [
-            successor.pack()
+            successor
             for successor in LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).successor_nodes(
                 node
             )
         ]
-        assert [successor.view(state_repository).unpack() for successor in packed_nodes] == [
+        assert [successor for successor in packed_nodes] == [
             successor.node() for successor in all_successors
         ]
         assert Counter(
@@ -249,21 +250,21 @@ def _check_action_schema_successors_lifted(task: planning.lifted.Task) -> None:
             successors = LiftedSuccessors(
                 successor_generator, state_repository, axiom_evaluator
             ).labeled_successor_nodes(node, action=action)
-            packed = [node_of(successor).pack() for successor in successors]
+            packed = [node_of(successor) for successor in successors]
             packed_plan = planning.lifted.deterministic.PlanBuilder(
                 start_node=node, successors=successors
             ).view(state_repository)
             assert {
-                step.label(): record.view(state_repository).unpack()
+                step.label(): record
                 for step, record in zip(packed_plan.successors(), packed, strict=True)
             } == expected
             packed_nodes = [
-                successor.pack()
+                successor
                 for successor in LiftedSuccessors(
                     successor_generator, state_repository, axiom_evaluator
                 ).successor_nodes(node, action=action)
             ]
-            assert Counter(successor.view(state_repository).unpack() for successor in packed_nodes) == Counter(
+            assert Counter(successor for successor in packed_nodes) == Counter(
                 expected.values()
             )
             if action.variant().original_name() == "drop":

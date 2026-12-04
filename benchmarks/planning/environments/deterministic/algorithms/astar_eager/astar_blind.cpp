@@ -7,8 +7,7 @@
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/astar_eager.hpp"
 #include "tyr/planning/heuristics/blind.hpp"
-#include "tyr/planning/successors/ground/successor_generator.hpp"
-#include "tyr/planning/successors/lifted/successor_generator.hpp"
+#include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -174,7 +173,7 @@ void run(benchmark::State& state, const BenchmarkCase& benchmark_case, PreparedC
             search_options.search_budget.max_num_states = options.max_states;
             search_options.search_budget.max_time = std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(options.search_timeout));
             const auto initial_node = repository->initial_node(*axiom_evaluator);
-            search_options.start_node = tyr::planning::OwnedNodeRecordView<Kind>(initial_node.pack(), repository.get());
+            search_options.start_node = initial_node;
             const auto worker_setup_seconds = std::chrono::duration<double>(Clock::now() - worker_setup_start).count();
 
             auto environment = tyr::planning::Environment<tyr::DeterministicTag, Kind>(successor_generator, repository, axiom_evaluator);

@@ -7,7 +7,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/core/buffers.hpp>
 #include <yggdrasil/formalism/row_data.hpp>

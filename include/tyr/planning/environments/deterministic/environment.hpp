@@ -36,9 +36,9 @@ public:
     /// unless the environment gives the task its exact successors (supports), or where the services are not of one task.
     Environment(SuccessorGeneratorPtr<Kind> successor_generator, StateRepositoryPtr<Kind> state_repository, AxiomEvaluatorPtr<Kind> axiom_evaluator);
 
-    /// Every step at once: the successors of `node` (of the repository) that can happen, as successors, their states
-    /// closed under the axioms. With `insert` (the default) the states are registered and the labels interned; without,
-    /// nothing is: the states stay builders and a borrowed label a transition of the successor's own.
+    /// Every step at once: the successors of `node` (of the repository) that can happen, kept, their states closed under
+    /// the axioms. With `insert` (the default) the states are registered; without, they stay builders. Each label is the
+    /// successor's own.
     std::vector<OwnedSuccessorBuilderView<DeterministicTag, Kind>> successors(const NodeBuilderView<Kind>& node, bool insert = true);
 
     /// Calls `visit` with each successor of `node` that `options` let through: its applicable action bindings, then, in a
@@ -66,9 +66,10 @@ public:
     }
 
     /// The successor of `node` by one known transition, without enumerating the node (a plan replayed, a chosen action
-    /// applied): `transition` borrowed (TransitionLabel) or stored (TransitionVariantView, or a successor's label that is). Its state is a builder of the
-    /// repository's pool, its parent the node's state; none where the transition cannot happen. Nothing is closed under
-    /// the axioms or registered.
+    /// applied): `transition` a label (TransitionLabel), or a successor's label as its view reads it. Its state is a
+    /// builder of the repository's pool, its parent the node's state; none where the transition cannot happen. Nothing is
+    /// closed under the axioms or registered. The initial transition follows the initial node only (std::invalid_argument
+    /// from any other).
     template<typename Transition>
     std::optional<SuccessorBuilder<DeterministicTag, Kind>> successor(const NodeBuilderView<Kind>& node, const Transition& transition);
 

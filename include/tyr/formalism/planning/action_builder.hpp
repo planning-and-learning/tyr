@@ -13,13 +13,14 @@
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_builder.hpp"
 #include "tyr/formalism/planning/one_of_effect_builder.hpp"
+#include "tyr/formalism/planning/outcome_builder.hpp"
 #include "tyr/formalism/planning/probabilistic_effect_builder.hpp"
 #include "tyr/formalism/variable_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/core/config.hpp>
@@ -29,17 +30,17 @@
 namespace urd
 {
 
-/// The builder of Action: its record's members, each in its built form (urd::built_t).
+/// The builder of Action: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>, C>
 {
     urd::key<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>> index;
-    urd::built_t<urd::flat_string, C> name;
-    urd::built_t<urd::flat_string, C> original_name;
-    urd::built_t<ygg::uint_t, C> original_arity = 0;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Variable>>, C> variables;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>, C> condition;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>>, C> effects;
+    urd::flat_string name;
+    urd::flat_string original_name;
+    ygg::uint_t original_arity = 0;
+    std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
+    urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
+    std::vector<urd::child<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>> effects;
 
     static constexpr auto fields() noexcept
     {
@@ -61,18 +62,18 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTa
     }
 };
 
-/// The builder of Action: its record's members, each in its built form (urd::built_t).
+/// The builder of Action: its record's members, each the counterpart of its record's.
 template<::tyr::NatureEnvironment E, typename C>
 struct builder<::tyr::formalism::Action<::tyr::LiftedTag, E>, C>
 {
     urd::key<::tyr::formalism::Action<::tyr::LiftedTag, E>> index;
-    urd::built_t<urd::flat_string, C> name;
-    urd::built_t<urd::flat_string, C> original_name;
-    urd::built_t<ygg::uint_t, C> original_arity = 0;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Variable>>, C> variables;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>, C> condition;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>>, C> effects;
-    urd::built_t<urd::flat_vector<::tyr::formalism::Choice<::tyr::LiftedTag, E>>, C> choices;
+    urd::flat_string name;
+    urd::flat_string original_name;
+    ygg::uint_t original_arity = 0;
+    std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
+    urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
+    std::vector<urd::child<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>> effects;
+    std::vector<::tyr::formalism::ChoiceChild<::tyr::LiftedTag, E, C>> choices;
 
     static constexpr auto fields() noexcept
     {
@@ -96,14 +97,14 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag, E>, C>
     }
 };
 
-/// The builder of Action: its record's members, each in its built form (urd::built_t).
+/// The builder of Action: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>, C>
 {
     urd::key<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>> index;
-    urd::built_t<urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>, C> row;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>, C> condition;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>>, C> effects;
+    urd::child<ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>, C> row;
+    urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> condition;
+    std::vector<urd::child<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>, C>> effects;
 
     static constexpr auto fields() noexcept
     {
@@ -113,15 +114,15 @@ struct builder<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTa
     }
 };
 
-/// The builder of Action: its record's members, each in its built form (urd::built_t).
+/// The builder of Action: its record's members, each the counterpart of its record's.
 template<::tyr::NatureEnvironment E, typename C>
 struct builder<::tyr::formalism::Action<::tyr::GroundTag, E>, C>
 {
     urd::key<::tyr::formalism::Action<::tyr::GroundTag, E>> index;
-    urd::built_t<urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>, C> row;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>, C> condition;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>>, C> effects;
-    urd::built_t<urd::flat_vector<::tyr::formalism::Choice<::tyr::GroundTag, E>>, C> choices;
+    urd::child<ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>, C> row;
+    urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> condition;
+    std::vector<urd::child<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>, C>> effects;
+    std::vector<::tyr::formalism::ChoiceChild<::tyr::GroundTag, E, C>> choices;
 
     static constexpr auto fields() noexcept
     {

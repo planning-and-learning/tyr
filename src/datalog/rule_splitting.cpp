@@ -31,6 +31,9 @@
 #include "tyr/formalism/variable_view.hpp"
 
 #include <algorithm>
+#include <concepts>
+#include <type_traits>
+#include <variant>
 #include <boost/mp11.hpp>
 #include <optional>
 #include <string>
@@ -89,7 +92,7 @@ public:
             variables.push_back(variable.index());
         auto parameters = formalism::checkout<formalism::Parameters>(m_context->builder());
         for (const auto variable : variables)
-            parameters->variables.push_back(m_context->destination().view(variable));
+            urd::append(parameters->variables, m_context->destination().view(variable));
         m_parameters = m_context->destination().insert(*parameters, m_context->builder()).first.index();
         auto body = Body {};
         for (const auto literal : condition.literals<formalism::StaticTag>())
@@ -124,7 +127,7 @@ public:
             auto projection_heads = RuleHeads {};
             projection_heads.template get<formalism::DerivedTag>().push_back(urd::resolve(atom, m_context->destination()).atom().index());
             const auto [projection_rule, positions] = emit_rule(variables, projected, projection_heads, static_cast<ygg::float_t>(0));
-            m_program->rules.push_back(m_context->destination().view(projection_rule));
+            urd::append(m_program->rules, m_context->destination().view(projection_rule));
             m_splitting->origins.emplace(projection_rule, RuleSplitting::Origin { variables.size(), positions });
             m_splitting->projection_rules.emplace(urd::resolve(atom, m_context->destination()).atom().predicate().index(), projection_rule);
         }
@@ -255,11 +258,20 @@ private:
         predicate->name = "__tyr_domain_" + std::to_string(m_domain_literals.size());
         predicate->arity = 1;
         const auto new_predicate = m_context->destination().insert(*predicate, m_context->builder()).first.index();
-        m_program->static_predicates.push_back(m_context->destination().view(new_predicate));
+        urd::append(m_program->static_predicates, m_context->destination().view(new_predicate));
 
         auto pattern = urd::Store<urd::sequence<formalism::Term>> {};
         for (const auto term : atom.terms())
-            urd::append(pattern, term);
+            // ponytail: urd::assign writes std::variants, not a Store's flat variant; the term's key written by hand.
+            std::visit(
+                [&pattern](const auto& alternative)
+                {
+                    if constexpr (std::same_as<std::remove_cvref_t<decltype(alternative)>, formalism::ParameterPosition>)
+                        pattern.emplace_back(alternative);
+                    else
+                        pattern.emplace_back(alternative.index());
+                },
+                term);
         const auto atom_parameters = formalism::collect_parameters(atom);
         const auto sigma = Substitution(urd::Store<urd::sequence<formalism::ParameterPosition>>(atom_parameters.begin(), atom_parameters.end()));
 
@@ -281,7 +293,7 @@ private:
                     domain_binding->values.push_back(object.value);
                     auto ground_atom = formalism::checkout<formalism::Atom<GroundTag, formalism::StaticTag>>(m_context->builder());
                     ground_atom->row = m_context->destination().insert(*domain_binding, m_context->builder()).first;
-                    m_program->static_atoms.push_back(m_context->destination().insert(*ground_atom, m_context->builder()).first);
+                    urd::append(m_program->static_atoms, m_context->destination().insert(*ground_atom, m_context->builder()).first);
                 }
             }
         }
@@ -298,7 +310,7 @@ private:
         predicate->name = "__tyr_projection_" + std::to_string(m_num_projections++);
         predicate->arity = kept.size();
         const auto new_predicate = m_context->destination().insert(*predicate, m_context->builder()).first.index();
-        m_program->derived_predicates.push_back(m_context->destination().view(new_predicate));
+        urd::append(m_program->derived_predicates, m_context->destination().view(new_predicate));
         return create_literal<formalism::DerivedTag>(new_predicate, kept);
     }
 
@@ -311,7 +323,7 @@ private:
         atom->parameters = destination.view(m_parameters);
         atom->predicate = destination.view(predicate);
         for (const auto parameter : parameters)
-            atom->terms.emplace_back() = formalism::Term(parameter);
+            urd::assign(atom->terms.emplace_back(), formalism::Term(parameter));
         auto literal = formalism::checkout<formalism::Literal<LiftedTag, F>>(m_context->builder());
         literal->atom = m_context->destination().insert(*atom, m_context->builder()).first;
         literal->polarity = true;
@@ -330,8 +342,8 @@ private:
         data->predicate = atom.predicate();
         for (const auto term : atom.terms())
         {
-            const auto value = urd::as_member<formalism::Term>(term);
-            data->terms.emplace_back() = formalism::unification::is_parameter(value) ? formalism::Term(local.at(formalism::unification::parameter(value))) : value;
+            const auto value = urd::detail::as_member<formalism::Term>(term);
+            urd::assign(data->terms.emplace_back(), formalism::unification::is_parameter(value) ? formalism::Term(local.at(formalism::unification::parameter(value))) : value);
         }
         return m_context->destination().insert(*data, m_context->builder()).first.index();
     }
@@ -362,26 +374,26 @@ private:
 
         auto condition = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(m_context->builder());
         for (const auto position : positions)
-            condition->variables.push_back(m_context->destination().view(variables[position]));
+            urd::append(condition->variables, m_context->destination().view(variables[position]));
         auto parameters = formalism::checkout<formalism::Parameters>(m_context->builder());
         parameters->variables = condition->variables;
         const auto rule_parameters = m_context->destination().insert(*parameters, m_context->builder()).first.index();
         for (const auto literal : body.static_literals)
-            condition->static_literals.push_back(m_context->destination().view(renumber(literal, local, rule_parameters)));
+            urd::append(condition->static_literals, m_context->destination().view(renumber(literal, local, rule_parameters)));
         for (const auto literal : body.fluent_literals)
-            condition->fluent_literals.push_back(m_context->destination().view(renumber(literal, local, rule_parameters)));
+            urd::append(condition->fluent_literals, m_context->destination().view(renumber(literal, local, rule_parameters)));
         for (const auto literal : body.derived_literals)
-            condition->derived_literals.push_back(m_context->destination().view(renumber(literal, local, rule_parameters)));
+            urd::append(condition->derived_literals, m_context->destination().view(renumber(literal, local, rule_parameters)));
         const auto new_condition = m_context->destination().insert(*condition, m_context->builder()).first;
 
         auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(m_context->builder());
         for (const auto variable : new_condition.variables())
-            rule->variables.push_back(variable);
+            urd::append(rule->variables, variable);
         rule->body = new_condition;
         for (const auto head : heads.template get<formalism::FluentTag>())
-            rule->fluent_heads.push_back(m_context->destination().view(renumber(urd::resolve(head, m_context->destination()), local, rule_parameters)));
+            urd::append(rule->fluent_heads, m_context->destination().view(renumber(urd::resolve(head, m_context->destination()), local, rule_parameters)));
         for (const auto head : heads.template get<formalism::DerivedTag>())
-            rule->derived_heads.push_back(m_context->destination().view(renumber(urd::resolve(head, m_context->destination()), local, rule_parameters)));
+            urd::append(rule->derived_heads, m_context->destination().view(renumber(urd::resolve(head, m_context->destination()), local, rule_parameters)));
         rule->cost = cost;
         return { m_context->destination().insert(*rule, m_context->builder()).first.index(), std::move(positions) };
     }
@@ -422,13 +434,13 @@ formalism::ProgramView<LiftedTag> split_rules(formalism::ProgramView<LiftedTag> 
             });
         if (const auto main_rule = splitter.split(rule.body(), heads, rule.cost()))
         {
-            result->rules.push_back(repository.view(*main_rule));
+            urd::append(result->rules, repository.view(*main_rule));
             splitting.rules.emplace(rule.index(), *main_rule);
         }
         else
         {
             // The rule as it is: the output's layer stands on the source's.
-            result->rules.push_back(rule);
+            urd::append(result->rules, rule);
             splitting.rules.emplace(rule.index(), rule.index());
         }
     }

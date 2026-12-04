@@ -15,25 +15,25 @@
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 #include "tyr/formalism/variable_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 
 namespace urd
 {
 
-/// The builder of ConjunctiveCondition: its record's members, each in its built form (urd::built_t).
+/// The builder of ConjunctiveCondition: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> index;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Variable>>, C> variables;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::StaticTag>>>, C> static_literals;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, C> fluent_literals;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>>>, C> derived_literals;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>>>, C>
+    std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
+    std::vector<urd::child<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::StaticTag>, C>> static_literals;
+    std::vector<urd::child<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>> fluent_literals;
+    std::vector<urd::child<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>, C>> derived_literals;
+    std::vector<urd::child<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>, C>>
         numeric_constraints;
 
     static constexpr auto fields() noexcept
@@ -46,16 +46,16 @@ struct builder<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C>
     }
 };
 
-/// The builder of ConjunctiveCondition: its record's members, each in its built form (urd::built_t).
+/// The builder of ConjunctiveCondition: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> index;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, C> static_literals;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, C> derived_literals;
-    urd::built_t<urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, C> positive_facts;
-    urd::built_t<urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, C> negative_facts;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, C>
+    std::vector<urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_literals;
+    std::vector<urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>> derived_literals;
+    std::vector<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>> positive_facts;
+    std::vector<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>> negative_facts;
+    std::vector<urd::child<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>, C>>
         numeric_constraints;
 
     static constexpr auto fields() noexcept

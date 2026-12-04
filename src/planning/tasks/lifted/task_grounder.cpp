@@ -63,7 +63,7 @@
 #include <urd/config.hpp>
 #include <urd/elements/copy.hpp>
 #include <urd/elements/equal_to.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/hash.hpp>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
@@ -194,7 +194,7 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
 
         URD_ASSUME(remapped.literal.has_value());  // Mapped literals are present.
 
-        fdr_conj_cond->derived_literals.push_back(*remapped.literal);
+        urd::append(fdr_conj_cond->derived_literals, *remapped.literal);
     }
 
     for (const auto fact : element.facts<formalism::PositiveTag>())
@@ -209,7 +209,7 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
 
         URD_ASSUME(remapped_fdr_fact.fact.has_value());  // Mapped facts are present.
 
-        fdr_conj_cond->positive_facts.push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(remapped_fdr_fact.fact->variable(), remapped_fdr_fact.fact->value()));
+        urd::append(fdr_conj_cond->positive_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(remapped_fdr_fact.fact->variable().index(), remapped_fdr_fact.fact->value()));
     }
 
     for (const auto fact : element.facts<formalism::NegativeTag>())
@@ -224,7 +224,7 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
 
         URD_ASSUME(remapped_fdr_fact.fact.has_value());  // Mapped facts are present.
 
-        fdr_conj_cond->negative_facts.push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(remapped_fdr_fact.fact->variable(), remapped_fdr_fact.fact->value()));
+        urd::append(fdr_conj_cond->negative_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(remapped_fdr_fact.fact->variable().index(), remapped_fdr_fact.fact->value()));
     }
 
     for (const auto numeric_constraint : element.numeric_constraints())
@@ -268,9 +268,9 @@ ground_pruned(formalism::ConjunctiveConditionView<LiftedTag> element,
             return std::nullopt;
 
         if (literal.polarity())
-            conj_cond->positive_facts.push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable(), new_fact->value()));
+            urd::append(conj_cond->positive_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value()));
         else
-            conj_cond->negative_facts.push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable(), new_fact->value()));
+            urd::append(conj_cond->negative_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value()));
     }
 
     for (const auto literal : element.template literals<formalism::DerivedTag>())
@@ -286,11 +286,11 @@ ground_pruned(formalism::ConjunctiveConditionView<LiftedTag> element,
 
         URD_ASSUME(remapped.literal.has_value());  // Mapped literals are present.
 
-        conj_cond->derived_literals.push_back(*remapped.literal);
+        urd::append(conj_cond->derived_literals, *remapped.literal);
     }
 
     for (const auto numeric_constraint : element.numeric_constraints())
-        conj_cond->numeric_constraints.push_back(ground(numeric_constraint, context).first);
+        urd::append(conj_cond->numeric_constraints, ground(numeric_constraint, context).first);
 
     return context.destination().insert(*conj_cond, context.builder()).first;
 }
@@ -319,14 +319,14 @@ ground_pruned(formalism::ConjunctiveEffectView<LiftedTag> element,
             return std::nullopt;
 
         if (literal.polarity())
-            conj_eff->add_facts.push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable(), new_fact->value()));
+            urd::append(conj_eff->add_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value()));
         else
-            conj_eff->del_facts.push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable(), new_fact->value()));
+            urd::append(conj_eff->del_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value()));
     }
     for (const auto numeric_effect : element.numeric_effects())
-        conj_eff->numeric_effects.push_back(ground(numeric_effect, context).first);
+        urd::append(conj_eff->numeric_effects, ground(numeric_effect, context).first);
     if (element.total_cost_effect().has_value())
-        conj_eff->total_cost_effect = ground(element.total_cost_effect().value(), context).first;
+        urd::assign(conj_eff->total_cost_effect, ground(element.total_cost_effect().value(), context).first);
 
     // Prune no-op effects
     if (conj_eff->add_facts.empty() && conj_eff->del_facts.empty() && conj_eff->numeric_effects.empty() && !conj_eff->total_cost_effect)
@@ -393,7 +393,7 @@ ground_pruned_action(formalism::ActionView<LiftedTag, E> element,
                                     const auto ground_cond_effect_or_nullopt =
                                         ground_pruned(cond_effect, fluent_atoms, derived_atoms, static_state, context, fdr_context);
                                     if (ground_cond_effect_or_nullopt.has_value())
-                                        action->effects.push_back(*ground_cond_effect_or_nullopt);
+                                        urd::append(action->effects, *ground_cond_effect_or_nullopt);
                                 });
     auto changes = !action->effects.empty();
     if constexpr (NatureEnvironment<E>)
@@ -657,7 +657,7 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     for (const auto atom : task.atoms<formalism::StaticTag>())
     {
         const auto copied = repository->view(urd::copy(atom, *repository, builder));
-        ground_task->static_atoms.push_back(copied);
+        urd::append(ground_task->static_atoms, copied);
         static_atoms.push_back(copied.index());
     }
     for (const auto atom : fluent_atoms)
@@ -668,7 +668,7 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     for (const auto fterm_value : task.fterm_values<formalism::StaticTag>())
     {
         const auto copied = repository->view(urd::copy(fterm_value, *repository, builder));
-        ground_task->static_fterm_values.push_back(copied);
+        urd::append(ground_task->static_fterm_values, copied);
         static_fterm_values.push_back(copied.index());
     }
     for (const auto fterm_value : task.fterm_values<formalism::FluentTag>())
@@ -687,12 +687,12 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
 
     /// --- Create FDR variables
     for (const auto variable : fdr_context->variables())
-        ground_task->fluent_variables.push_back(variable);
+        urd::append(ground_task->fluent_variables, variable);
 
     /// --- Create FDR fluent facts
     for (const auto atom : task.atoms<formalism::FluentTag>())
         if (const auto fact = std::as_const(*fdr_context).fact(repository->view(urd::copy(atom, *repository, builder))))
-            ground_task->fluent_facts.push_back(urd::make<formalism::FDRFact<formalism::FluentTag>>(fact->variable(), fact->value()));
+            urd::append(ground_task->fluent_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(fact->variable().index(), fact->value()));
 
     const auto static_state = StaticState(urd::resolve(static_atoms, *repository), urd::resolve(static_fterm_values, *repository));
 
@@ -805,7 +805,7 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
 
                     if (is_consistent(ground_axiom, fluent_assign, derived_assign))
                     {
-                        ground_task->ground_axioms.push_back(ground_axiom);
+                        urd::append(ground_task->ground_axioms, ground_axiom);
                     }
                 }
             }

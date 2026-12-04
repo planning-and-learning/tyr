@@ -9,21 +9,21 @@
 #include "tyr/formalism/parameters_view.hpp"
 #include "tyr/formalism/variable_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 
 namespace urd
 {
 
-/// The builder of Parameters: its record's members, each in its built form (urd::built_t).
+/// The builder of Parameters: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::Parameters, C>
 {
     urd::key<::tyr::formalism::Parameters> index;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Variable>>, C> variables;
+    std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"variables", &builder::variables>> {}; }
 };

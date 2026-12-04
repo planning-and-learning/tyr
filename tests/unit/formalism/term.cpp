@@ -9,7 +9,7 @@
 #include <cista/containers/variant.h>
 #include <concepts>
 #include <gtest/gtest.h>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/view.hpp>
 #include <variant>
 
@@ -43,5 +43,5 @@ TEST(TyrFormalismTerm, ReadoutFollowsReferencedObjectsToTheirLayer)
     EXPECT_EQ(&std::get<tyr::formalism::ObjectView>(parent_term).context(), &parent);
     EXPECT_EQ(&std::get<tyr::formalism::ObjectView>(child_term).context(), &child);
     EXPECT_EQ(std::get<tyr::formalism::ParameterPosition>(parameter), tyr::formalism::ParameterPosition(0));
-    EXPECT_EQ(urd::as_member<tyr::formalism::Term>(child_term), Term(child_object.index()));
+    EXPECT_EQ(urd::detail::as_member<tyr::formalism::Term>(child_term), Term(child_object.index()));
 }

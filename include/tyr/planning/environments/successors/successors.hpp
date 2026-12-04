@@ -26,7 +26,7 @@
 #include <span>
 #include <stdexcept>
 #include <type_traits>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/content.hpp>
 #include <vector>
 #include <yggdrasil/core/config.hpp>
@@ -73,7 +73,7 @@ struct SuccessorOptions : ActionBindingFilter<Kind>
 /// Empties what nature picks from in a successor being built: its outcomes, or in the general environment its
 /// distributions (they go back to their pool). A successor with none is not applicable.
 template<NatureEnvironment E, TaskKind Kind>
-void clear_outcomes(urd::builder<Successor<E, Kind>, StateRepository<Kind>>& out)
+void clear_outcomes(SuccessorBuilder<E, Kind>& out)
 {
     if constexpr (std::same_as<E, GeneralTag>)
         out.distributions.clear();
@@ -83,7 +83,7 @@ void clear_outcomes(urd::builder<Successor<E, Kind>, StateRepository<Kind>>& out
 
 /// Whether a successor being built is applicable: nature has something to pick from.
 template<NatureEnvironment E, TaskKind Kind>
-bool has_outcomes(const urd::builder<Successor<E, Kind>, StateRepository<Kind>>& out)
+bool has_outcomes(const SuccessorBuilder<E, Kind>& out)
 {
     if constexpr (std::same_as<E, GeneralTag>)
         return !out.distributions.empty();
@@ -137,21 +137,21 @@ struct Applied
 /// in place (a builder of the repository's pool where it holds none), nothing for nature to pick from yet (the transition
 /// is not applicable unless something is added). What it held earlier goes back to its pool.
 template<NatureEnvironment E, TaskKind Kind, typename Label>
-void start_successor(urd::builder<Successor<E, Kind>, StateRepository<Kind>>& out, const StateRepository<Kind>& repository, const Label& label)
+void start_successor(SuccessorBuilder<E, Kind>& out, const StateRepository<Kind>& repository, const Label& label)
 {
     label(urd::builder_of(out.label, repository.builders()));
     clear_outcomes(out);
 }
 
-/// Fills `outcome` (an outcome's builder, of any environment) with the node of `apply(builder) -> Applied`, written
-/// into a state builder of `node`'s repository: its node a builder of the repository's pool (a built child), its state
+/// Fills `outcome` (an outcome's builder of a successor of `node`, of any environment) with the node of `apply(builder) ->
+/// Applied`, written into a state builder of `repository` (the one the successor is written into): its node a builder of
+/// the repository's pool (a built child), its state
 /// that state builder (a built child), neither closed under the axioms nor registered (extend, applicable, insert; its
 /// metric extend's, which reads the state closed), and its reward: the change of the task's (reward) to `node`'s state.
 /// Returns whether the happening fits the state's temporal network (true where the task is not temporal).
 template<TaskKind Kind, typename Outcome, typename Apply>
-bool build_outcome(const NodeBuilderView<Kind>& node, Outcome& outcome, Apply apply)
+bool build_outcome(const NodeBuilderView<Kind>& node, const StateRepository<Kind>& repository, Outcome& outcome, Apply apply)
 {
-    const auto& repository = node.context();
     auto state = repository.state_builder();
     const auto [accumulators, scheduled] = apply(*state);
     auto& built_node = urd::builder_of(outcome.node, repository.builders());

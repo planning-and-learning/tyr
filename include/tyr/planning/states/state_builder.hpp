@@ -50,7 +50,7 @@
 #include <stdexcept>
 #include <tuple>
 #include <type_traits>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/handle.hpp>
@@ -76,10 +76,12 @@ struct builder<::tyr::planning::State<Kind>, C>
     // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): its record's members, read and written by
     // name as the record's are.
     urd::key<::tyr::planning::State<Kind>> index;
-    urd::built_t<urd::key<::tyr::planning::FactStorage<Kind>>, C> fact_storage;
-    urd::built_t<urd::key<::tyr::planning::AtomStorage<Kind>>, C> atom_storage;
-    urd::built_t<urd::key<::tyr::planning::NumericStorage<Kind>>, C> numeric_storage;
-    urd::built_t<urd::key<::tyr::planning::Timeline>, C> timeline;
+    // Its parts, each a child: built while the state is (its repository checks their builders out with it:
+    // StateRepository::state_builder), the key of a stored part where a lookup gave it back.
+    urd::child<::tyr::planning::FactStorage<Kind>, C> fact_storage;
+    urd::child<::tyr::planning::AtomStorage<Kind>, C> atom_storage;
+    urd::child<::tyr::planning::NumericStorage<Kind>, C> numeric_storage;
+    urd::child<::tyr::planning::Timeline, C> timeline;
 
     /// The state it is built from, registered or not, where it is a successor: the state repository's find and insert
     /// store it as its changes to it where the parent's storage is the repository's (its record's members do not hold
@@ -92,62 +94,70 @@ struct builder<::tyr::planning::State<Kind>, C>
 
     void set(urd::index<::tyr::planning::State<Kind>> state) { index = state; }
 
-    void set(urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>> fact) { fact_storage.set(fact); }
+    void set(urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>> fact) { urd::built(fact_storage).set(fact); }
 
     void set(urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> fterm, ygg::float_t value)
-    { numeric_storage.set(fterm, value); }
+    { urd::built(numeric_storage).set(fterm, value); }
 
     /// The value an effect gives `fterm`: a number, or none (it then depends on a duration not fixed yet: its temporal
     /// part's value).
     void set(urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> fterm, std::optional<ygg::float_t> value)
     {
         if (value.has_value())
-            numeric_storage.set(fterm, *value);
+            urd::built(numeric_storage).set(fterm, *value);
         else
-            numeric_storage.unset(fterm);
+            urd::built(numeric_storage).unset(fterm);
     }
 
-    void set(urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>> atom) { atom_storage.set(atom); }
+    void set(urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>> atom) { urd::built(atom_storage).set(atom); }
 
     /// A fact's view (borrowed or computed): its fact set.
     template<urd::ViewOf<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>> V>
     void set(const V& fact)
-    { set(urd::make<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>(fact.variable(), fact.value())); }
+    { set(urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>(fact.variable().index(), fact.value())); }
 
     void set(::tyr::formalism::FunctionTermView<::tyr::GroundTag, ::tyr::formalism::FluentTag> view, ygg::float_t value) { set(view.index(), value); }
 
     void set(::tyr::formalism::AtomView<::tyr::GroundTag, ::tyr::formalism::DerivedTag> view) { set(view.index()); }
 
+    /// Empties it: its parts' builders emptied (their buffers kept), its index none.
     void clear()
     {
         index = {};
-        urd::clear_fields(*this);
+        clear_unextended_part();
+        clear_extended_part();
         parent.reset();
         delta.clear();
     }
 
     void clear_unextended_part()
     {
-        urd::clear_fields(fact_storage);
-        urd::clear_fields(numeric_storage);
-        urd::clear_fields(timeline);
+        urd::clear_fields(urd::built(fact_storage));
+        urd::clear_fields(urd::built(numeric_storage));
+        urd::clear_fields(urd::built(timeline));
     }
 
-    void clear_extended_part() { urd::clear_fields(atom_storage); }
+    void clear_extended_part() { urd::clear_fields(urd::built(atom_storage)); }
 
     /// Takes a state's facts, numeric values and agenda (a view of it: registered, or another builder's).
     template<typename V>
     void assign_unextended_part(const V& state)
     {
-        urd::build_from(state.fact_storage(), fact_storage);
-        urd::build_from(state.numeric_storage(), numeric_storage);
-        urd::build_from(state.timeline(), timeline);
+        urd::build_from(state.fact_storage(), urd::built(fact_storage));
+        urd::build_from(state.numeric_storage(), urd::built(numeric_storage));
+        urd::build_from(state.timeline(), urd::built(timeline));
     }
+
+    /// Takes a state's derived atoms (a view of it: registered, or another builder's).
+    template<typename V>
+    void assign_extended_part(const V& state)
+    { urd::build_from(state.atom_storage(), urd::built(atom_storage)); }
 
     /// Takes a state whole: its storages and its index (none for a state being built).
     void assign(const ::tyr::planning::StateBuilderView<Kind>& state)
     {
-        urd::build_from(state, *this);
+        assign_unextended_part(state);
+        assign_extended_part(state);
         index = state.pack().index();
         parent.reset();
         delta.clear();
@@ -155,7 +165,7 @@ struct builder<::tyr::planning::State<Kind>, C>
 
     void resize_fluent_facts(size_t size)
         requires std::same_as<Kind, ::tyr::GroundTag>
-    { fact_storage.resize(size); }
+    { urd::built(fact_storage).resize(size); }
 
     static constexpr auto fields() noexcept
     {
@@ -194,6 +204,7 @@ struct builder<::tyr::planning::State<Kind>, C>
             urd::function<"clear_unextended_part", &builder::clear_unextended_part>,
             urd::function<"clear_extended_part", &builder::clear_extended_part>,
             urd::function<"assign_unextended_part", &builder::template assign_unextended_part<::tyr::planning::StateBuilderView<Kind>>, urd::arg<"state">>,
+            urd::function<"assign_extended_part", &builder::template assign_extended_part<::tyr::planning::StateBuilderView<Kind>>, urd::arg<"state">>,
             urd::function<"assign", &builder::assign, urd::arg<"state">>> {};
         // resize_fluent_facts, where it has it (a ground state: a value per FDR variable).
         if constexpr (std::same_as<Kind, ::tyr::GroundTag>)

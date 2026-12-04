@@ -56,28 +56,17 @@ SuccessorOptions<Kind> options_of(const std::optional<formalism::ActionVariantVi
     return options;
 }
 
-/// A successor of environment E and its parts (its outcome nodes, and in the general environment its distributions), as
-/// records (S4), bound into that environment's submodule: their records, builders and views, each borrowed view bound
-/// before the owned one, which lends it.
+/// A successor of environment E and its parts (its outcome nodes, and in the general environment its distributions),
+/// builders only (stored nowhere), bound into that environment's submodule: their builders and their builders' views.
 template<NatureEnvironment E, TaskKind Kind>
 void bind_environment_successors(nb::module_& m)
 {
     using Repository = StateRepository<Kind>;
-    urd::python::bind_record<OutcomeNode<E, Kind>, Repository>(m);
-    urd::python::bind_record_views<OutcomeNode<E, Kind>, Repository>(m);
+    urd::python::bind_builder_kind<OutcomeNode<E, Kind>, Repository>(m);
     if constexpr (std::same_as<E, GeneralTag>)
-    {
-        urd::python::bind_record<Distribution<Kind>, Repository>(m);
-        urd::python::bind_record_views<Distribution<Kind>, Repository>(m);
-    }
-    // The successor record's index, record, builder (what the environment writes: SuccessorBuilder) and views.
-    urd::python::bind_index<Successor<E, Kind>>(m);
-    urd::python::bind_data<Successor<E, Kind>>(m);
-    urd::python::bind_builder<Successor<E, Kind>, Repository>(m);
-    urd::python::bind_view<urd::index_view<Successor<E, Kind>, Repository>>(m);
-    urd::python::bind_record_views<Successor<E, Kind>, Repository>(m);
-    urd::python::bind_view<OwnedSuccessorBuilderView<E, Kind>>(m);
-    urd::python::bind_view<OwnedSuccessorRecordView<E, Kind>>(m);
+        urd::python::bind_builder_kind<Distribution<Kind>, Repository>(m);
+    // The successor's builder (what the environment writes: SuccessorBuilder) and its views.
+    urd::python::bind_builder_kind<Successor<E, Kind>, Repository>(m);
     bind_environment_successor_serialization<E, Kind>();
 }
 
@@ -108,7 +97,7 @@ void bind_nature_environment(nb::module_& m)
             "node"_a,
             "insert"_a = true,
             "Every step at once: the successors of the transitions that can happen, their states closed under the axioms; "
-            "registered and their labels interned unless `insert` is False.")
+            "registered unless `insert` is False; each label the successor's own.")
         .def(
             "for_each_successor",
             [](Env& self,
@@ -150,12 +139,8 @@ void bind_nature_environment(nb::module_& m)
             "transition"_a,
             nb::keep_alive<0, 1>(),
             "The successor of one known transition, without enumerating the node: one that cannot happen has nothing to pick "
-            "from.")
-        .def("initial_successor",
-             &Env::initial_successor,
-             nb::keep_alive<0, 1>(),
-             "The task's initial distribution (PPDDL's probabilistic initial effects): a successor of kind INITIAL, each outcome "
-             "with its probability (they sum to 1), nothing closed under the axioms or registered.");
+            "from. The initial transition from the initial node gives the task's initial distribution (PPDDL's probabilistic "
+            "initial effects): each outcome with its probability (they sum to 1); from any other node, ValueError.");
 }
 
 }  // namespace tyr::planning

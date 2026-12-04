@@ -10,7 +10,7 @@
 #include "tyr/formalism/planning/metric_data.hpp"
 #include "tyr/formalism/planning/metric_view.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
@@ -18,13 +18,13 @@
 namespace urd
 {
 
-/// The builder of Metric: its record's members, each in its built form (urd::built_t).
+/// The builder of Metric: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::Metric, C>
 {
     urd::key<::tyr::formalism::Metric> index;
-    urd::built_t<::tyr::formalism::OptimizationDirection, C> optimization_direction = ::tyr::formalism::OptimizationDirection::Minimize;
-    urd::built_t<::tyr::formalism::MetricExpression, C> fexpr;
+    ::tyr::formalism::OptimizationDirection optimization_direction = ::tyr::formalism::OptimizationDirection::Minimize;
+    std::variant<ygg::float_t, urd::child<::tyr::formalism::MetricUnaryOperator, C>, urd::child<::tyr::formalism::MetricBinaryOperator, C>, urd::child<::tyr::formalism::MetricMultiOperator, C>, urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>, urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>, urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>, C>, urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::TotalTimeTag>, C>> fexpr;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"optimization_direction", &builder::optimization_direction>, urd::field<"fexpr", &builder::fexpr>> {}; }

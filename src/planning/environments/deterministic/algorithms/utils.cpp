@@ -21,7 +21,7 @@ template<TaskKind Kind>
 NodeBuilder<Kind> normalize_start_node(Task<Kind>& task,
                                        StateRepository<Kind>& state_repository,
                                        AxiomEvaluator<Kind>& axiom_evaluator,
-                                       const std::optional<OwnedNodeRecordView<Kind>>& start_node)
+                                       const std::optional<OwnedNodeBuilderView<Kind>>& start_node)
 {
     if (state_repository.task().get() != &task)
         throw std::invalid_argument("normalize_start_node(...): state repository belongs to a different task.");
@@ -49,9 +49,9 @@ NodeBuilder<Kind> normalize_start_node(Task<Kind>& task,
 template NodeBuilder<GroundTag> normalize_start_node(Task<GroundTag>& task,
                                                      StateRepository<GroundTag>& state_repository,
                                                      AxiomEvaluator<GroundTag>& axiom_evaluator,
-                                                     const std::optional<OwnedNodeRecordView<GroundTag>>& start_node);
+                                                     const std::optional<OwnedNodeBuilderView<GroundTag>>& start_node);
 template NodeBuilder<LiftedTag> normalize_start_node(Task<LiftedTag>& task,
                                                      StateRepository<LiftedTag>& state_repository,
                                                      AxiomEvaluator<LiftedTag>& axiom_evaluator,
-                                                     const std::optional<OwnedNodeRecordView<LiftedTag>>& start_node);
+                                                     const std::optional<OwnedNodeBuilderView<LiftedTag>>& start_node);
 }

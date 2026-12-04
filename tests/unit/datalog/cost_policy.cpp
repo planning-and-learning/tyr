@@ -18,7 +18,7 @@
 
 #include <gtest/gtest.h>
 #include <string>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/memory.hpp>
 #include <yggdrasil/formalism/declarations.hpp>

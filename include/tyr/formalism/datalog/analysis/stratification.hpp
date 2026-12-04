@@ -14,7 +14,7 @@
 #include <urd/store.hpp>
 // for Program (ptr only), Rule
 
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <yggdrasil/formatting/cista_formatters.hpp>
 
 namespace tyr::formalism::analysis

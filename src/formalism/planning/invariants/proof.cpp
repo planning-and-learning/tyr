@@ -5,7 +5,6 @@
 
 #include "constraints.hpp"
 #include "tyr/declarations.hpp"
-#include "tyr/formalism/atom_data.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/planning/action_effects.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
@@ -38,20 +37,20 @@ namespace
 /// or entailed.
 struct Conjunction
 {
-    std::vector<std::pair<urd::data<Atom<LiftedTag, StaticTag>>, bool>> static_literals;
-    std::vector<std::pair<urd::data<Atom<LiftedTag, FluentTag>>, bool>> fluent_literals;
-    std::vector<std::pair<urd::data<Atom<LiftedTag, DerivedTag>>, bool>> derived_literals;
+    std::vector<std::pair<AtomBuilder<StaticTag>, bool>> static_literals;
+    std::vector<std::pair<AtomBuilder<FluentTag>, bool>> fluent_literals;
+    std::vector<std::pair<AtomBuilder<DerivedTag>, bool>> derived_literals;
 };
 
 /// The literals of `condition` appended, each atom renamed by `sigma` where one is given.
 template<FactKind T>
-void append_literals(std::vector<std::pair<urd::data<Atom<LiftedTag, T>>, bool>>& out,
+void append_literals(std::vector<std::pair<AtomBuilder<T>, bool>>& out,
                      ConjunctiveConditionView<LiftedTag> condition,
                      const unification::SubstitutionFunction<Term>* sigma)
 {
     for (const auto literal : condition.template literals<T>())
     {
-        auto atom = urd::clone(*literal.atom().context()[literal.atom().index()]);
+        auto atom = atom_builder(literal.atom());
         if (sigma != nullptr)
             atom = unification::apply_substitution(atom, *sigma);
         out.emplace_back(std::move(atom), literal.polarity());
@@ -111,7 +110,7 @@ struct EffectAtomRef
 {
     ConditionalEffectView<LiftedTag> effect;
     std::vector<OutcomeStep> path;  ///< where the effect is in the action (empty: one of the action's own effects)
-    urd::data<Atom<LiftedTag, FluentTag>> atom;
+    AtomBuilder<FluentTag> atom;
 };
 
 /// The atoms of the candidate's predicates that the action adds (or deletes: an overridden delete deletes nothing).
@@ -126,8 +125,8 @@ std::vector<EffectAtomRef> collect_relevant_effect_atoms(ActionVariantView<Lifte
             if (literal.polarity() != polarity || (!polarity && is_overridden_delete(effect, literal)))
                 continue;
 
-            auto atom = urd::clone(*literal.atom().context()[literal.atom().index()]);
-            if (has_predicate(inv, atom.predicate))
+            auto atom = atom_builder(literal.atom());
+            if (has_predicate(inv, predicate_of(atom)))
                 result.push_back(EffectAtomRef { effect, std::vector<OutcomeStep>(path.begin(), path.end()), std::move(atom) });
         }
     };
@@ -147,7 +146,7 @@ std::size_t max_num_effect_variables(ActionVariantView<LiftedTag> op)
 /// What holds when the action applies and the add effect adds something new: the precondition, the add effect's condition
 /// and the added atom being false (Helmert 2009, Fig. 7: o'.precond ∧ e.cond ∧ ¬e.atom).
 Conjunction
-build_add_effect_produced(ActionVariantView<LiftedTag> op, ConditionalEffectView<LiftedTag> add_effect, const urd::data<Atom<LiftedTag, FluentTag>>& add_atom)
+build_add_effect_produced(ActionVariantView<LiftedTag> op, ConditionalEffectView<LiftedTag> add_effect, const AtomBuilder<FluentTag>& add_atom)
 {
     auto produced = Conjunction();
     append_condition(produced, condition_of(op), nullptr);
@@ -160,8 +159,8 @@ build_add_effect_produced(ActionVariantView<LiftedTag> op, ConditionalEffectView
 /// has no candidate.
 template<FactKind T>
 bool add_entailment(ConstraintSystem& system,
-                    const std::vector<std::pair<urd::data<Atom<LiftedTag, T>>, bool>>& required,
-                    const std::vector<std::pair<urd::data<Atom<LiftedTag, T>>, bool>>& produced)
+                    const std::vector<std::pair<AtomBuilder<T>, bool>>& required,
+                    const std::vector<std::pair<AtomBuilder<T>, bool>>& produced)
 {
     for (const auto& [lit_atom, lit_polarity] : required)
     {
@@ -169,14 +168,14 @@ bool add_entailment(ConstraintSystem& system,
 
         for (const auto& [match_atom, match_polarity] : produced)
         {
-            if (match_polarity != lit_polarity || match_atom.predicate != lit_atom.predicate)
+            if (match_polarity != lit_polarity || predicate_of(match_atom) != predicate_of(lit_atom))
                 continue;
 
             urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> eqs;
             eqs.reserve(lit_atom.terms.size());
 
             for (size_t i = 0; i < lit_atom.terms.size(); ++i)
-                eqs.emplace_back(make_constraint_term(lit_atom.terms[i]), make_constraint_term(match_atom.terms[i]));
+                eqs.emplace_back(make_constraint_term(term_of(lit_atom.terms[i])), make_constraint_term(term_of(match_atom.terms[i])));
 
             possibilities.emplace_back(std::move(eqs));
         }
@@ -242,9 +241,9 @@ ConstraintSystem make_param_system(ActionVariantView<LiftedTag> op, ConditionalE
 
 /// The delete effect balances the add effect if its condition and the deleted atom are entailed by what produced the add:
 /// every required literal equals some literal of the same predicate and sign in `produced`.
-std::optional<ConstraintSystem> make_balance_system(const urd::data<Atom<LiftedTag, FluentTag>>& add_atom,
+std::optional<ConstraintSystem> make_balance_system(const AtomBuilder<FluentTag>& add_atom,
                                                     const Conjunction& del_condition,
-                                                    const urd::data<Atom<LiftedTag, FluentTag>>& del_atom,
+                                                    const AtomBuilder<FluentTag>& del_atom,
                                                     const Conjunction& produced)
 {
     ConstraintSystem system;
@@ -299,8 +298,8 @@ bool is_operator_too_heavy(ActionVariantView<LiftedTag> op, const urd::builder<I
             auto lhs_atom = unification::apply_substitution(eff1.atom, lhs_sigma);
             auto rhs_atom = unification::apply_substitution(eff2.atom, rhs_sigma);
 
-            const auto* lhs_pattern = find_part(inv, lhs_atom.predicate);
-            const auto* rhs_pattern = find_part(inv, rhs_atom.predicate);
+            const auto* lhs_pattern = find_part(inv, predicate_of(lhs_atom));
+            const auto* rhs_pattern = find_part(inv, predicate_of(rhs_atom));
 
             if (lhs_pattern == nullptr || rhs_pattern == nullptr)
                 continue;
@@ -330,10 +329,10 @@ bool is_operator_too_heavy(ActionVariantView<LiftedTag> op, const urd::builder<I
 bool is_add_effect_unbalanced(ActionVariantView<LiftedTag> op,
                               ConditionalEffectView<LiftedTag> add_effect,
                               OutcomePath path,
-                              const urd::data<Atom<LiftedTag, FluentTag>>& add_atom,
+                              const AtomBuilder<FluentTag>& add_atom,
                               const urd::builder<Invariant, Repository>& inv)
 {
-    const auto* add_pattern = find_part(inv, add_atom.predicate);
+    const auto* add_pattern = find_part(inv, predicate_of(add_atom));
     if (add_pattern == nullptr)
         return true;
 
@@ -352,7 +351,7 @@ bool is_add_effect_unbalanced(ActionVariantView<LiftedTag> op,
 
     for (const auto& del_ref : del_effects)
     {
-        const auto* del_pattern = find_part(inv, del_ref.atom.predicate);
+        const auto* del_pattern = find_part(inv, predicate_of(del_ref.atom));
         if (del_pattern == nullptr || !happens_with(del_ref.path, path))
             continue;
 
@@ -397,8 +396,8 @@ ProofResult prove_invariant(const urd::builder<Invariant, Repository>& inv, cons
                 if (!literal.polarity())
                     continue;
 
-                const auto add_atom = urd::clone(*literal.atom().context()[literal.atom().index()]);
-                if (!has_predicate(inv, add_atom.predicate))
+                const auto add_atom = atom_builder(literal.atom());
+                if (!has_predicate(inv, predicate_of(add_atom)))
                     continue;
 
                 if (is_add_effect_unbalanced(op, effect, path, add_atom, inv))

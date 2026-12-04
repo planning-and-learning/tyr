@@ -15,7 +15,7 @@
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
-#include "tyr/planning/successors/transition_data.hpp"
+#include "tyr/planning/successors/transition_builder.hpp"
 #include "tyr/planning/successors/transition_view.hpp"
 
 #include <concepts>
@@ -24,7 +24,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
-#include <variant>
 
 // The successors the benchmarks time, composed from a generator and
 // tyr/planning/environments/successors/successors.hpp as a caller does.
@@ -47,26 +46,10 @@ formalism::ActionRowView interned_binding(planning::SuccessorGenerator<Kind>& ge
     }
 }
 
-/// The transition applying the interned `binding`, stored in `repository`: a successor's label.
-template<TaskKind Kind>
-urd::index<planning::TransitionVariant> transition_of(planning::StateRepository<Kind>& repository, formalism::ActionRowView binding)
-{
-    auto action = urd::data<planning::ActionTransition>(binding.index());
-    auto transition = urd::data<planning::TransitionVariant>(planning::TransitionIndexVariant(repository.insert(action).first.index()));
-    return repository.insert(transition).first.index();
-}
-
-/// The action binding a stored successor's label applies, through its task's repository.
-template<typename Label>
-formalism::ActionRowView label_binding(const Label& label)
-{
-    const auto transition = urd::interned_view(label);
-    const auto variant = transition.variant();
-    const auto* action = std::get_if<0>(&variant);
-    if (action == nullptr)
-        throw std::invalid_argument("label_binding: only an action's transition has an action binding of its own.");
-    return urd::resolve(action->binding().index(), *transition.context().task()->repository());
-}
+/// Labels `successor` by the transition applying the interned `binding` (its key held, as a caller's label is built).
+template<TaskKind Kind, typename Successor>
+void label_by(Successor& successor, planning::StateRepository<Kind>& repository, formalism::ActionRowView binding)
+{ planning::build_action_transition(urd::builder_of(successor.label, repository.builders()), repository.builders(), binding); }
 
 /// The registered successor by `binding` of the node of `actions` (its applicable actions; its state stored as its
 /// changes to the node's).
@@ -83,26 +66,13 @@ planning::NodeBuilder<Kind> registered_successor(planning::SuccessorGenerator<Ki
     auto state = repository.state_builder();
     state->parent = node.state().unpack();
     urd::builder_of(successor.node, repository.builders()).state = std::move(state);
-    if (!generator.generate_successor(actions, binding, successor))
+    if (!generator.generate_successor(actions, binding, repository, successor))
         throw std::invalid_argument("successor: the transition cannot happen.");
     repository.find(successor);
     axiom_evaluator.extend(successor, repository);
     if (auto& registered = planning::state_of(successor); registered.index.is_none())
         repository.insert(registered);
-    return urd::take(urd::built(successor.node));
-}
-
-template<TaskKind Kind, typename Binding>
-planning::NodeBuilder<Kind> registered_successor(planning::SuccessorGenerator<Kind>& generator,
-                                                 const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
-                                                 Binding binding,
-                                                 planning::StateRepository<Kind>& repository,
-                                                 planning::AxiomEvaluator<Kind>& axiom_evaluator)
-{
-    // The applicable actions of `binding`'s schema, evaluated for it alone.
-    const auto actions =
-        generator.applicable_actions(node, planning::ActionBindingFilter<Kind> { .action = planning::action_of(binding), .accept = {}, .stop = {} });
-    return registered_successor(generator, actions, binding, repository, axiom_evaluator);
+    return std::exchange(urd::built(successor.node), {});
 }
 
 /// The registered successors of the applicable bindings `filter` reports, each labeled by its transition, stored.
@@ -121,7 +91,7 @@ void labeled_successors(planning::SuccessorGenerator<Kind>& generator,
                                                  {
                                                      const auto binding = interned_binding<Kind>(generator, borrowed);
                                                      auto& labeled = out_successors.emplace_back();
-                                                     labeled.label = transition_of(repository, binding);
+                                                     label_by(labeled, repository, binding);
                                                      urd::builder_of(labeled.node, repository.builders()) =
                                                          registered_successor(generator, actions, binding, repository, axiom_evaluator);
                                                      return true;

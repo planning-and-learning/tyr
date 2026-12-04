@@ -34,7 +34,7 @@
 #include <cstdint>
 #include <span>
 #include <stdexcept>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/content.hpp>
 #include <urd/elements/handle.hpp>
@@ -246,7 +246,7 @@ private:
 /// conflict in some joint outcome, or if every outcome fails (the transition is not applicable). A set that does not have
 /// the environment's shape is a task the environment does not fit (require): std::logic_error.
 template<NatureEnvironment E, TaskKind Kind, typename Label, typename Pick, typename Fires, typename Make>
-void write_successor(urd::builder<Successor<E, Kind>, StateRepository<Kind>>& out,
+void write_successor(SuccessorBuilder<E, Kind>& out,
                      const StateRepository<Kind>& repository,
                      const Label& label,
                      const OutcomeDistributions<Pick>& distributions,

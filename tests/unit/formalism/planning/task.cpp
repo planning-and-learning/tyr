@@ -11,7 +11,7 @@
 
 #include <concepts>
 #include <cstddef>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/view.hpp>
 #include <yggdrasil/core/config.hpp>

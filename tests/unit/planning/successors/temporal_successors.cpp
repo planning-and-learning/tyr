@@ -159,7 +159,7 @@ std::pair<std::vector<std::vector<Label>>, std::optional<std::size_t>> explore(c
     auto layers = std::vector<std::vector<Label>>();
     auto goal_depth = std::optional<std::size_t>();
     auto seen = std::set<urd::index<planning::State<Kind>>> {};
-    seen.insert(view_of(initial, *state_repository).pack().state);
+    seen.insert(view_of(initial, *state_repository).state().index());
     auto layer = std::vector<planning::NodeBuilder<Kind>>();
     layer.push_back(std::move(initial));
     const auto goal = task->task().goal();
@@ -178,7 +178,7 @@ std::pair<std::vector<std::vector<Label>>, std::optional<std::size_t>> explore(c
                                                   {
                                                       auto& outcome = urd::built(child);
                                                       const auto& reached = urd::built(outcome.node);
-                                                      if (!outcome.failed && seen.insert(view_of(reached, *state_repository).pack().state).second)
+                                                      if (!outcome.failed && seen.insert(view_of(reached, *state_repository).state().index()).second)
                                                           next.push_back(urd::clone(reached));
                                                   }
                                               return true;
@@ -493,8 +493,7 @@ void expect_deterministic_temporal_successors(const planning::TaskPtr<Kind>& tas
             for (const auto& [kind, name, open, state, metric] : deterministic)
                 if (seen.insert(state).second)
                 {
-                    const auto record = urd::data<planning::Node<Kind>>(urd::index<planning::State<Kind>> { state }, metric);
-                    next.push_back(urd::clone(urd::record(urd::resolve(record, std::as_const(*repository)).unpack())));
+                    next.push_back(planning::keyed_node<Kind>(urd::index<planning::State<Kind>> { state }, metric));
                 }
         }
         layer = std::move(next);

@@ -152,8 +152,7 @@ public:
         const auto metric = engine.evaluate_successor_metric(*worker.state_repository, *target, accumulators);
         if (!detail::register_successor_state(*worker.successor_generator, *worker.state_repository, *worker.axiom_evaluator, *target))
             return AcceptanceResult::DISCARDED;
-        auto node = NodeBuilder<Kind> { .index = {},
-                                        .state = std::move(target),
+        auto node = NodeBuilder<Kind> { .state = std::move(target),
                                         .metric = metric,
                                         .total_cost = accumulators.total_cost,
                                         .total_time = accumulators.total_time };
@@ -245,19 +244,19 @@ public:
     void for_each(Callback&& callback)
     { std::forward<Callback>(callback)(m_worker); }
 
-    std::pair<OwnedPlanBuilderView<DeterministicTag, Kind>, OwnedNodeRecordView<Kind>> reconstruct_solution(WorkerStateIndex<Kind> goal,
+    std::pair<OwnedPlanBuilderView<DeterministicTag, Kind>, OwnedNodeBuilderView<Kind>> reconstruct_solution(WorkerStateIndex<Kind> goal,
                                                                                                             const OptionsT<SearchPolicy>& options)
     {
         auto& worker = get(goal.worker);
         const auto& search_node = worker.search_node(goal.state);
-        const auto node = urd::data<Node<Kind>>(goal.state, search_node.g_value);
+        const auto node = keyed_node<Kind>(goal.state, search_node.g_value);
         auto plan = PlanReconstructionPolicy<SequentialSearch>::extract_total_ordered_plan(worker.environment,
                                                                                            search_node,
                                                                                            node,
                                                                                            worker.search.search_nodes(),
                                                                                            options.cost_mode);
         return { OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), worker.state_repository.get()),
-                 OwnedNodeRecordView<Kind>(node, worker.state_repository.get()) };
+                 OwnedNodeBuilderView<Kind>(node, worker.state_repository.get()) };
     }
 
 private:

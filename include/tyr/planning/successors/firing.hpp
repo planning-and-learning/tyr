@@ -20,8 +20,8 @@
 #include <boost/compat/function_ref.hpp>
 #include <cstdint>
 #include <span>
-#include <urd/elements/builder.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/pack.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -66,7 +66,7 @@ bool collect(formalism::ActionVariantView<LiftedTag> action,
 template<TaskKind Kind>
 Accumulators apply_fired_effects(const StateContext<Kind>& parent,
                                  const FiredEffects& fired,
-                                 urd::builder<State<Kind>, StateRepository<Kind>>& successor);
+                                 StateBuilder<Kind>& successor);
 }  // namespace tyr::planning
 
 #endif

@@ -5,9 +5,8 @@
 #define TYR_PLANNING_SUCCESSORS_TRANSITION_VIEW_HPP_
 
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/successors/transition_data.hpp"
 
-#include <urd/elements/child_view.hpp>
+#include <urd/elements/child.hpp>
 #include <urd/elements/view.hpp>
 #include <variant>
 
@@ -49,8 +48,9 @@ public:
 namespace tyr::planning
 {
 
-/// Calls `f` with the view of the record a transition is (its kind's: an ActionTransition, EndTransition,
-/// TimedLiteralTransition or InitialTransition), for any reading of it (a stored one's view, a builder's or a record's).
+/// Calls `f` with the view of the builder a transition is (its kind's: an ActionTransition, EndTransition,
+/// TimedLiteralTransition or InitialTransition), for any reading of it (a label, or a successor's label as its view
+/// reads it).
 template<typename Reading, typename F>
 decltype(auto) visit_transition(const Reading& transition, F&& f)
 {

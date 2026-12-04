@@ -45,7 +45,7 @@ InvariantView insert(urd::builder<Invariant, Repository>& invariant, Builder& bu
     {
         auto variable = checkout<Variable>(builder);
         variable->name = fmt::format("?v{}", position);
-        parameters->variables.push_back(repository.insert(*variable, builder).first);
+        urd::append(parameters->variables, repository.insert(*variable, builder).first);
     }
     const auto parameters_index = repository.insert(*parameters, builder).first.index();
     for (auto& part : invariant.atoms)

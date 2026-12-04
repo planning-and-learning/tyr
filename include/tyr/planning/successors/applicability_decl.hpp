@@ -17,7 +17,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/view.hpp>
 #include <yggdrasil/core/config.hpp>
 
@@ -39,7 +39,7 @@ public:
     }
 
     /// From a state being built (its builder), read through its state repository.
-    StateContext(const StateRepository<Kind>& repository, const urd::builder<State<Kind>, StateRepository<Kind>>& state, Accumulators accumulators = {}) :
+    StateContext(const StateRepository<Kind>& repository, const StateBuilder<Kind>& state, Accumulators accumulators = {}) :
         StateContext(*repository.task(), StateBuilderView<Kind>(&state, &repository), accumulators)
     {
     }

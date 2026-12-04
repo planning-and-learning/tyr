@@ -35,8 +35,8 @@ public:
     Environment(SuccessorGeneratorPtr<Kind> successor_generator, StateRepositoryPtr<Kind> state_repository, AxiomEvaluatorPtr<Kind> axiom_evaluator);
 
     /// Every step at once: the successors of `node` (of the repository) that can happen, kept, their states closed under
-    /// the axioms. With `insert` (the default) the states are registered and the labels interned; without, nothing is:
-    /// the states stay builders and a borrowed label a transition of the successor's own.
+    /// the axioms. With `insert` (the default) the states are registered; without, they stay builders. Each label is the
+    /// successor's own.
     std::vector<OwnedSuccessorBuilderView<E, Kind>> successors(const NodeBuilderView<Kind>& node, bool insert = true);
 
     /// Calls `visit` with each successor of `node` that `options` let through: its applicable action bindings, then, in a
@@ -63,16 +63,13 @@ public:
     }
 
     /// The successor of `node` by one known transition, without enumerating the node (a plan replayed, a chosen action
-    /// applied): `transition` borrowed (TransitionLabel) or stored (TransitionVariantView, or a successor's label that is). A successor builder of the
-    /// repository, with no outcome where the transition cannot happen. Nothing is closed under the axioms or
-    /// registered.
+    /// applied): `transition` a label (TransitionLabel), or a successor's label as its view reads it. A successor builder
+    /// of the repository, with no outcome where the transition cannot happen. Nothing is closed under the axioms or
+    /// registered. The initial transition from the initial node gives the task's initial distribution: an outcome per
+    /// joint outcome of its probabilistic initial effects (PPDDL), each with its probability (they sum to 1; one outcome,
+    /// the initial state, where the initial state is certain); from any other node it is std::invalid_argument.
     template<typename Transition>
     SuccessorBuilder<E, Kind> successor(const NodeBuilderView<Kind>& node, const Transition& transition);
-
-    /// The task's initial distribution: its successor of kind INITIAL, an outcome per joint outcome of its probabilistic
-    /// initial effects (PPDDL), each with its probability (they sum to 1; one outcome, the initial state, where the
-    /// initial state is certain), a builder of the repository: nothing is closed under the axioms or registered.
-    SuccessorBuilder<E, Kind> initial_successor();
 
     /// The services it was made from.
     [[nodiscard]] const SuccessorGeneratorPtr<Kind>& successor_generator() const noexcept { return m_successor_generator; }

@@ -9,7 +9,7 @@
 #include "tyr/formalism/binary_operator_view.hpp"
 #include "tyr/formalism/declarations.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
@@ -17,14 +17,14 @@
 namespace urd
 {
 
-/// The builder of BinaryOperator: its record's members, each in its built form (urd::built_t).
+/// The builder of BinaryOperator: its record's members, each the counterpart of its record's.
 template<::tyr::TaskKind T, ::tyr::formalism::OperatorKind O, typename C>
 struct builder<::tyr::formalism::BinaryOperator<T, O>, C>
 {
     urd::key<::tyr::formalism::BinaryOperator<T, O>> index;
-    urd::built_t<O, C> operation {};
-    urd::built_t<::tyr::formalism::FunctionExpression<T>, C> left_operand;
-    urd::built_t<::tyr::formalism::FunctionExpression<T>, C> right_operand;
+    O operation {};
+    std::variant<ygg::float_t, urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>, ::tyr::formalism::Duration> left_operand;
+    std::variant<ygg::float_t, urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>, ::tyr::formalism::Duration> right_operand;
 
     static constexpr auto fields() noexcept
     {

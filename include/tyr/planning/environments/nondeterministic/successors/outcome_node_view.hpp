@@ -7,7 +7,6 @@
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/nondeterministic/successors/outcome_node_builder.hpp"
-#include "tyr/planning/environments/nondeterministic/successors/outcome_node_data.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 
 #include <urd/elements/view.hpp>

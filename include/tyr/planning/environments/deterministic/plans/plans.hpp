@@ -8,7 +8,6 @@
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_builder.hpp"
-#include "tyr/planning/nodes/node_data.hpp"
 #include "tyr/planning/successors/transition_view.hpp"
 
 #include <span>
@@ -19,8 +18,8 @@ namespace tyr::planning
 {
 
 /// The plan from `initial` (a node of the environment's state repository) through a known applicable action
-/// sequence (each action applied, or started where it is durative), each step's transition stored and its successor
-/// registered. std::invalid_argument where an action cannot happen, violates an open durative action's over-all
+/// sequence (each action applied, or started where it is durative), each step's transition its successor's own label and
+/// its successor registered. std::invalid_argument where an action cannot happen, violates an open durative action's over-all
 /// condition, or the last node does not reach the goal (as a search checks it: ConjunctiveGoalStrategy). A temporal plan
 /// gets its schedule (schedule_plan), which validates it.
 template<TaskKind Kind>

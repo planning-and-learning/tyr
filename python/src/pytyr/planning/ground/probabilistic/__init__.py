@@ -11,12 +11,8 @@ from pytyr._pytyr.planning.ground.probabilistic import (
     Environment as Environment,
     OutcomeNodeBuilder as OutcomeNodeBuilder,
     OutcomeNodeBuilderView as OutcomeNodeBuilderView,
-    OutcomeNodeData as OutcomeNodeData,
-    OutcomeNodeRecordView as OutcomeNodeRecordView,
+    OwnedOutcomeNodeBuilderView as OwnedOutcomeNodeBuilderView,
     OwnedSuccessorBuilderView as OwnedSuccessorBuilderView,
-    OwnedSuccessorRecordView as OwnedSuccessorRecordView,
     SuccessorBuilder as SuccessorBuilder,
     SuccessorBuilderView as SuccessorBuilderView,
-    SuccessorData as SuccessorData,
-    SuccessorRecordView as SuccessorRecordView,
 )

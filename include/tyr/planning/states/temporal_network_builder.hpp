@@ -12,7 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <yggdrasil/core/config.hpp>
@@ -35,7 +35,7 @@ struct builder<::tyr::planning::TemporalNetwork, C>
     // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): its record's members.
     /// Its timepoints' number, and the tightest bound on each difference of two of them, row by row (the origin first).
     std::uint32_t timepoints;
-    urd::built_t<urd::flat_vector<::tyr::formalism::Bound>, C> bounds;
+    std::vector<::tyr::formalism::Bound> bounds;
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
     /// The network of the origin alone.
@@ -183,7 +183,7 @@ struct builder<::tyr::planning::TemporalNetwork, C>
     }
 
     /// A network's bounds, row by row: what it holds, and what a projection is written into.
-    using Bounds = urd::built_t<urd::flat_vector<::tyr::formalism::Bound>, C>;
+    using Bounds = std::vector<::tyr::formalism::Bound>;
 
     /// Keeps only the timepoints `kept` (the origin first), in that order: the minimal network restricted to them, which
     /// implies exactly what the full one implies about them. Written into `projected` (the caller's, pooled), which it

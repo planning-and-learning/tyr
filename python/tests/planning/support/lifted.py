@@ -7,7 +7,7 @@ from pypddl_datasets import fetch_task
 from pytyr import planning
 from pytyr.formalism import Parser
 
-Node = planning.lifted.Node | planning.lifted.NodeBuilderView | planning.lifted.NodeRecordView
+Node = planning.lifted.NodeBuilderView
 
 
 StateBuilderView = planning.lifted.StateBuilderView

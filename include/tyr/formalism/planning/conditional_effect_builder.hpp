@@ -12,23 +12,23 @@
 #include "tyr/formalism/planning/conjunctive_effect_builder.hpp"
 #include "tyr/formalism/variable_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 
 namespace urd
 {
 
-/// The builder of ConditionalEffect: its record's members, each in its built form (urd::built_t).
+/// The builder of ConditionalEffect: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>> index;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Variable>>, C> variables;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>, C> condition;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>>, C> effect;
+    std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
+    urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
+    urd::child<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>, C> effect;
 
     static constexpr auto fields() noexcept
     {
@@ -37,13 +37,13 @@ struct builder<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>
     }
 };
 
-/// The builder of ConditionalEffect: its record's members, each in its built form (urd::built_t).
+/// The builder of ConditionalEffect: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>> index;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>, C> condition;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>>, C> effect;
+    urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> condition;
+    urd::child<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>, C> effect;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"condition", &builder::condition>, urd::field<"effect", &builder::effect>> {}; }
 };

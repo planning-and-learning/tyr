@@ -10,23 +10,54 @@
 #include "tyr/formalism/planning/outcome_data.hpp"
 #include "tyr/formalism/planning/outcome_view.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <boost/mp11/list.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+
+namespace tyr::formalism
+{
+/// The counterpart, in a builder read through C, of the choices an action, outcome or durative action of environment E
+/// holds (Choice<T, E>, choice_of): a child of its oneof (nondeterministic), of its probabilistic effect (probabilistic),
+/// or of either (general: urd::child_variant).
+template<TaskKind T, NatureEnvironment E, typename C>
+struct choice_child_of;
+
+template<TaskKind T, typename C>
+struct choice_child_of<T, NondeterministicTag, C>
+{
+    using type = urd::child<OneOfEffect<T, NondeterministicTag>, C>;
+};
+
+template<TaskKind T, typename C>
+struct choice_child_of<T, ProbabilisticTag, C>
+{
+    using type = urd::child<ProbabilisticEffect<T, ProbabilisticTag>, C>;
+};
+
+template<TaskKind T, typename C>
+struct choice_child_of<T, GeneralTag, C>
+{
+    using type = urd::child_variant<boost::mp11::mp_list<OneOfEffect<T, GeneralTag>, ProbabilisticEffect<T, GeneralTag>>, C>;
+};
+
+template<TaskKind T, NatureEnvironment E, typename C>
+using ChoiceChild = typename choice_child_of<T, E, C>::type;
+}  // namespace tyr::formalism
 
 namespace urd
 {
 
-/// The builder of Outcome: its record's members, each in its built form (urd::built_t).
+/// The builder of Outcome: its record's members, each the counterpart of its record's.
 template<::tyr::TaskKind T, ::tyr::NatureEnvironment E, typename C>
 struct builder<::tyr::formalism::Outcome<T, E>, C>
 {
     urd::key<::tyr::formalism::Outcome<T, E>> index;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>>, C> effects;
-    urd::built_t<urd::flat_vector<::tyr::formalism::Choice<T, E>>, C> choices;
+    std::vector<urd::child<::tyr::formalism::ConditionalEffect<T>, C>> effects;
+    std::vector<::tyr::formalism::ChoiceChild<T, E, C>> choices;
 
     static constexpr auto fields() noexcept
     {

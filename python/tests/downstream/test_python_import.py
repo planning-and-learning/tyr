@@ -42,7 +42,7 @@ def test_downstream_python_binding_imports_public_pytyr_api_and_links_tyr_core(t
         pytest.skip("pytyr was not installed with a shared tyr::core library")
 
     tyr_include_dir = pytyr_prefix / "include"
-    if not (tyr_include_dir / "tyr" / "formalism" / "planning" / "repository.hpp").exists():
+    if not (tyr_include_dir / "tyr" / "formalism" / "repository.hpp").exists():
         pytest.skip("pytyr was not installed with Tyr C++ public headers")
 
     tyr_cmake_dir = pytyr_prefix / "lib" / "cmake" / "tyr"

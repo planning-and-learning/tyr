@@ -71,18 +71,18 @@ auto create_axiom_rule(formalism::AxiomView<LiftedTag> axiom, formalism::Groundi
 
     const auto body = axiom.body();
     for (const auto variable : axiom.variables())
-        conj_cond->variables.push_back(variable);
+        urd::append(conj_cond->variables, variable);
     for (const auto literal : body.literals<formalism::StaticTag>())
-        conj_cond->static_literals.push_back(literal);
+        urd::append(conj_cond->static_literals, literal);
     for (const auto literal : body.literals<formalism::FluentTag>())
-        conj_cond->fluent_literals.push_back(literal);
+        urd::append(conj_cond->fluent_literals, literal);
     for (const auto literal : body.literals<formalism::DerivedTag>())
-        conj_cond->derived_literals.push_back(literal);
+        urd::append(conj_cond->derived_literals, literal);
     for (const auto numeric_constraint : body.numeric_constraints())
-        conj_cond->numeric_constraints.push_back(numeric_constraint);
+        urd::append(conj_cond->numeric_constraints, numeric_constraint);
 
     rule->body = context.destination().insert(*conj_cond, context.builder()).first;
-    rule->derived_heads.push_back(axiom.head());
+    urd::append(rule->derived_heads, axiom.head());
 
     return context.destination().insert(*rule, context.builder());
 }
@@ -96,9 +96,9 @@ auto create_axiom_program(formalism::TaskView<LiftedTag> task, formalism::Reposi
     translate_task_symbols(task, *program);
 
     for (const auto axiom : task.domain().axioms())
-        program->rules.push_back(create_axiom_rule(axiom, context).first);
+        urd::append(program->rules, create_axiom_rule(axiom, context).first);
     for (const auto axiom : task.axioms())
-        program->rules.push_back(create_axiom_rule(axiom, context).first);
+        urd::append(program->rules, create_axiom_rule(axiom, context).first);
 
     return repository.insert(*program, builder).first;
 }

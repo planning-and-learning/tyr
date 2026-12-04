@@ -6,22 +6,20 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/environments/general/successors/distribution_data.hpp"
 #include "tyr/planning/environments/successors/outcome_node_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <vector>
 
 namespace urd
 {
-/// The builder of a distribution: its outcomes, each a child (interned, or built: a builder from the repository's pool,
-/// as generating a successor makes them).
+/// The builder of a distribution (a builder only: stored nowhere): its outcomes, each a built child (a builder from the
+/// repository's pool, as generating a successor makes them).
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Distribution<Kind>, C>
 {
-    urd::key<::tyr::planning::Distribution<Kind>> index;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::planning::OutcomeNode<::tyr::GeneralTag, Kind>>>, C> outcomes;
+    std::vector<urd::child<::tyr::planning::OutcomeNode<::tyr::GeneralTag, Kind>, C>> outcomes;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"outcomes", &builder::outcomes>> {}; }
 };

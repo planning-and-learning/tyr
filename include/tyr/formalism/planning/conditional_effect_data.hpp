@@ -10,7 +10,7 @@
 #include <type_traits>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <utility>

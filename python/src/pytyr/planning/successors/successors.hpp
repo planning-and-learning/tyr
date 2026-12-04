@@ -19,19 +19,14 @@
 namespace tyr::planning
 {
 
-/// A transition's label as records (S4): its builder and views (its record is bound once, for both kinds), alike in every
-/// environment.
+/// A transition's label, one kind per transition and the one it is: builders only (a transition is stored nowhere), each
+/// bound with its builder's views, alike in every environment.
 template<TaskKind Kind>
 void bind_successors(nb::module_& m)
 {
     using Repository = StateRepository<Kind>;
     boost::mp11::mp_for_each<boost::mp11::mp_list<ActionTransition, EndTransition, TimedLiteralTransition, InitialTransition, TransitionVariant>>(
-        [&]<typename T>(T)
-        {
-            urd::python::bind_builder<T, Repository>(m);
-            urd::python::bind_view<urd::index_view<T, Repository>>(m);
-            urd::python::bind_record_views<T, Repository>(m);
-        });
+        [&]<typename T>(T) { urd::python::bind_builder_kind<T, Repository>(m); });
     bind_successor_serialization<Kind>();
 }
 

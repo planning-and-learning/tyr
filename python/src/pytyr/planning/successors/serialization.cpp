@@ -14,8 +14,8 @@
 namespace tyr::planning
 {
 
-/// The serialization hooks of a task kind's label views (a stored transition's, a transition's builder view and record
-/// view), once they are bound: alike in every environment.
+/// The serialization hooks of a task kind's label views (a transition's builder view), once they are bound: alike in every
+/// environment.
 template<TaskKind Kind>
 void bind_successor_serialization()
 {
@@ -23,9 +23,7 @@ void bind_successor_serialization()
     boost::mp11::mp_for_each<boost::mp11::mp_list<ActionTransition, EndTransition, TimedLiteralTransition, InitialTransition, TransitionVariant>>(
         [&]<typename T>(T)
         {
-            ygg::python::bind_serialization(boost::mp11::mp_list<urd::index_view<T, Repository>,
-                                                                 urd::borrowed_view<T, Repository, urd::builder<T, Repository>>,
-                                                                 urd::borrowed_view<T, Repository>> {});
+            ygg::python::bind_serialization(boost::mp11::mp_list<urd::borrowed_view<T, Repository, urd::builder<T, Repository>>> {});
         });
 }
 

@@ -8,7 +8,7 @@
 #include "tyr/formalism/parameters_data.hpp"
 #include "tyr/formalism/variable_view.hpp"
 
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/view.hpp>
 
 namespace urd

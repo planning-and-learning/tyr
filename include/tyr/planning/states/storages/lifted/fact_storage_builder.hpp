@@ -27,7 +27,7 @@ template<typename C>
 struct builder<::tyr::planning::FactStorage<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::planning::FactStorage<::tyr::LiftedTag>> index;
-    urd::built_t<::tyr::planning::StateBitWords, C> indices;
+    ::tyr::planning::StateBits indices;
 
     void set(urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>> fact)
     {

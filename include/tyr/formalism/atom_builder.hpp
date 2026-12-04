@@ -11,7 +11,7 @@
 #include "tyr/formalism/parameters_builder.hpp"
 #include "tyr/formalism/predicate_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
@@ -21,14 +21,14 @@
 namespace urd
 {
 
-/// The builder of Atom: its record's members, each in its built form (urd::built_t).
+/// The builder of Atom: its record's members, each the counterpart of its record's.
 template<::tyr::formalism::FactKind F, typename C>
 struct builder<::tyr::formalism::Atom<::tyr::LiftedTag, F>, C>
 {
     urd::key<::tyr::formalism::Atom<::tyr::LiftedTag, F>> index;
-    urd::built_t<urd::index<::tyr::formalism::Parameters>, C> parameters;
-    urd::built_t<urd::index<::tyr::formalism::Predicate<F>>, C> predicate;
-    urd::built_t<::tyr::formalism::TermList, C> terms;
+    urd::child<::tyr::formalism::Parameters, C> parameters;
+    urd::child<::tyr::formalism::Predicate<F>, C> predicate;
+    std::vector<std::variant<urd::child<::tyr::formalism::Object, C>, ::tyr::formalism::ParameterPosition>> terms;
 
     static constexpr auto fields() noexcept
     {
@@ -37,12 +37,12 @@ struct builder<::tyr::formalism::Atom<::tyr::LiftedTag, F>, C>
     }
 };
 
-/// The builder of Atom: its record's members, each in its built form (urd::built_t).
+/// The builder of Atom: its record's members, each the counterpart of its record's.
 template<::tyr::formalism::FactKind F, typename C>
 struct builder<::tyr::formalism::Atom<::tyr::GroundTag, F>, C>
 {
     urd::key<::tyr::formalism::Atom<::tyr::GroundTag, F>> index;
-    urd::built_t<urd::key<::tyr::formalism::Predicate<F>, ygg::Row<::tyr::formalism::Predicate<F>>>, C> row;
+    urd::child<ygg::Row<::tyr::formalism::Predicate<F>>, C> row;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"row", &builder::row>> {}; }
 };

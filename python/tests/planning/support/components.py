@@ -12,24 +12,17 @@ from pyyggdrasil.execution import ExecutionContext
 from pytyr import formalism, planning
 from pytyr.formalism import Parser
 
-GroundNode = planning.ground.Node | planning.ground.NodeBuilderView | planning.ground.NodeRecordView
+GroundNode = planning.ground.NodeBuilderView
 
 
-LiftedNode = planning.lifted.Node | planning.lifted.NodeBuilderView | planning.lifted.NodeRecordView
+LiftedNode = planning.lifted.NodeBuilderView
 
 
-GroundLabel = (
-    planning.ground.TransitionVariant
-    | planning.ground.TransitionVariantBuilderView
-    | planning.ground.TransitionVariantRecordView
-)
+# A label: a transition built (stored nowhere), borrowed or owned.
+GroundLabel = planning.ground.TransitionVariantBuilderView
 
 
-LiftedLabel = (
-    planning.lifted.TransitionVariant
-    | planning.lifted.TransitionVariantBuilderView
-    | planning.lifted.TransitionVariantRecordView
-)
+LiftedLabel = planning.lifted.TransitionVariantBuilderView
 
 
 # A transition a node offers, borrowed: a transition built.
@@ -52,17 +45,9 @@ LiftedSuccessor = (
 GRIPPER = fetch_task("classical/tests/gripper/test-1.pddl")
 
 
-# A successor of any form: stored, a builder's or a record's (a plan's steps are read as one of these).
-GroundAnySuccessor = (
-    planning.ground.deterministic.Successor
-    | planning.ground.deterministic.SuccessorBuilderView
-    | planning.ground.deterministic.SuccessorRecordView
-)
-LiftedAnySuccessor = (
-    planning.lifted.deterministic.Successor
-    | planning.lifted.deterministic.SuccessorBuilderView
-    | planning.lifted.deterministic.SuccessorRecordView
-)
+# A successor (a builder only: stored nowhere), borrowed or owned (a plan's steps are read as one of these).
+GroundAnySuccessor = planning.ground.deterministic.SuccessorBuilderView
+LiftedAnySuccessor = planning.lifted.deterministic.SuccessorBuilderView
 
 
 @overload
@@ -76,20 +61,20 @@ def node_of(labeled: LiftedAnySuccessor) -> planning.lifted.SharedNodeBuilderVie
 def node_of(
     labeled: GroundAnySuccessor | LiftedAnySuccessor,
 ) -> planning.ground.SharedNodeBuilderView | planning.lifted.SharedNodeBuilderView:
-    """A successor's node, unpacked: its forms (stored, a builder's, a record's) read as one."""
+    """A successor's node, unpacked: its forms (a builder's, a record's) read as one."""
     return labeled.node().unpack()
 
 
-def label_of(labeled: GroundSuccessor | LiftedSuccessor) -> planning.TransitionVariantIndex:
-    """A successor's label, by its key: the stored transition that reached it."""
-    return labeled.pack().label
+def label_of(labeled: GroundSuccessor | LiftedSuccessor) -> str:
+    """A successor's label, by its content: the transition that reached it, as it prints."""
+    return str(labeled.label())
 
 
 class GroundSuccessors:
     """Ground successors composed as a caller does, in the deterministic environment over the services.
 
     Each successor is looked up, closed under the axioms, checked and interned (find, extend, applicable, insert), its
-    label a stored transition.
+    label its own.
     """
 
     def __init__(
@@ -135,7 +120,7 @@ class GroundSuccessors:
         callback: Callable[[GroundSuccessor], bool],
         action: formalism.ActionVariantLifted | None = None,
     ) -> bool:
-        """Visit node's successors labeled by their stored transitions until callback returns False."""
+        """Visit node's successors labeled by their transitions until callback returns False."""
 
         def visit(successor: planning.ground.deterministic.SuccessorBuilder) -> bool:
             labeled = self.register(successor)
@@ -165,20 +150,20 @@ class GroundSuccessors:
     def labeled_successor_nodes(
         self, node: GroundNode, action: formalism.ActionVariantLifted | None = None
     ) -> list[GroundSuccessor]:
-        """Node's successors labeled by their stored transitions."""
+        """Node's successors labeled by their transitions."""
         result: list[GroundSuccessor] = []
         self.for_each_labeled_successor_node(node, lambda successor: result.append(successor) or True, action=action)
         return result
 
     def applicable_transitions(
         self, node: GroundNode, action: formalism.ActionVariantLifted | None = None
-    ) -> list[planning.ground.TransitionVariant]:
-        """Node's applicable transitions, stored."""
-        result: list[planning.ground.TransitionVariant] = []
+    ) -> list[planning.ground.OwnedTransitionVariantBuilderView]:
+        """Node's applicable transitions, each kept (a copy of its label)."""
+        result: list[planning.ground.OwnedTransitionVariantBuilderView] = []
 
         # Labels only: arrange sees every transition's label and has none generated.
         def collect(labels: Sequence[GroundTransitionLabel]) -> list[int]:
-            result.extend(self.repository.insert(label) for label in labels)
+            result.extend(label.clone() for label in labels)
             return []
 
         self.environment.for_each_successor(node, lambda _successor: None, action=action, arrange=collect)
@@ -189,7 +174,7 @@ class LiftedSuccessors:
     """Lifted successors composed as a caller does, in the deterministic environment over the services.
 
     Each successor is looked up, closed under the axioms, checked and interned (find, extend, applicable, insert), its
-    label a stored transition.
+    label its own.
     """
 
     def __init__(
@@ -235,7 +220,7 @@ class LiftedSuccessors:
         callback: Callable[[LiftedSuccessor], bool],
         action: formalism.ActionVariantLifted | None = None,
     ) -> bool:
-        """Visit node's successors labeled by their stored transitions until callback returns False."""
+        """Visit node's successors labeled by their transitions until callback returns False."""
 
         def visit(successor: planning.lifted.deterministic.SuccessorBuilder) -> bool:
             labeled = self.register(successor)
@@ -265,20 +250,20 @@ class LiftedSuccessors:
     def labeled_successor_nodes(
         self, node: LiftedNode, action: formalism.ActionVariantLifted | None = None
     ) -> list[LiftedSuccessor]:
-        """Node's successors labeled by their stored transitions."""
+        """Node's successors labeled by their transitions."""
         result: list[LiftedSuccessor] = []
         self.for_each_labeled_successor_node(node, lambda successor: result.append(successor) or True, action=action)
         return result
 
     def applicable_transitions(
         self, node: LiftedNode, action: formalism.ActionVariantLifted | None = None
-    ) -> list[planning.lifted.TransitionVariant]:
-        """Node's applicable transitions, stored."""
-        result: list[planning.lifted.TransitionVariant] = []
+    ) -> list[planning.lifted.OwnedTransitionVariantBuilderView]:
+        """Node's applicable transitions, each kept (a copy of its label)."""
+        result: list[planning.lifted.OwnedTransitionVariantBuilderView] = []
 
         # Labels only: arrange sees every transition's label and has none generated.
         def collect(labels: Sequence[LiftedTransitionLabel]) -> list[int]:
-            result.extend(self.repository.insert(label) for label in labels)
+            result.extend(label.clone() for label in labels)
             return []
 
         self.environment.for_each_successor(node, lambda _successor: None, action=action, arrange=collect)

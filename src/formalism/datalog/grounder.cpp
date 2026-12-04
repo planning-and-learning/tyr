@@ -14,13 +14,13 @@ std::pair<RuleBodyView<GroundTag>, bool> ground(RuleBodyView<LiftedTag> element,
     auto conj_cond = checkout<RuleBody<GroundTag>>(context.builder());
 
     for (const auto literal : element.template literals<StaticTag>())
-        conj_cond->static_literals.push_back(ground(literal, context).first);
+        urd::append(conj_cond->static_literals, ground(literal, context).first);
     for (const auto literal : element.template literals<FluentTag>())
-        conj_cond->fluent_literals.push_back(ground(literal, context).first);
+        urd::append(conj_cond->fluent_literals, ground(literal, context).first);
     for (const auto literal : element.template literals<DerivedTag>())
-        conj_cond->derived_literals.push_back(ground(literal, context).first);
+        urd::append(conj_cond->derived_literals, ground(literal, context).first);
     for (const auto numeric_constraint : element.numeric_constraints())
-        conj_cond->numeric_constraints.push_back(ground(numeric_constraint, context).first);
+        urd::append(conj_cond->numeric_constraints, ground(numeric_constraint, context).first);
 
     return context.destination().insert(*conj_cond, context.builder());
 }

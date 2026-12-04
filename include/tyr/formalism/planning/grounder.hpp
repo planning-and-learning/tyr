@@ -36,7 +36,7 @@
 #include <map>
 #include <optional>
 #include <urd/elements/children.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/view.hpp>
 #include <utility>
 #include <variant>
@@ -216,7 +216,7 @@ void ground_nested_choices(Choices choices,
             {
                 auto outcome = checkout<Outcome<GroundTag, E>>(context.builder());
                 for (const auto effect : outcome_effects[o])
-                    outcome->effects.push_back(effect);
+                    urd::append(outcome->effects, effect);
                 ground_nested_choices<E>(outcomes[static_cast<std::ptrdiff_t>(o)].choices(),
                                       choice_binding,
                                       action_arity,
@@ -226,14 +226,14 @@ void ground_nested_choices(Choices choices,
                                       ground_effect,
                                       outcome->choices);
                 changes = changes || !outcome->effects.empty() || !outcome->choices.empty();
-                ground_choice->outcomes.push_back(context.destination().insert(*outcome, context.builder()).first);
+                urd::append(ground_choice->outcomes, context.destination().insert(*outcome, context.builder()).first);
             }
             if (!changes)
                 continue;
             if constexpr (is_probabilistic_effect_record<LiftedChoice>)
                 for (const auto probability : choice.probabilities())
                     ground_choice->probabilities.push_back(probability);
-            out.push_back(Choice<GroundTag, E>(context.destination().insert(*ground_choice, context.builder()).first.index()));
+            urd::append(out, Choice<GroundTag, E>(context.destination().insert(*ground_choice, context.builder()).first.index()));
         }
         });
     set_binding(enclosing);
@@ -277,7 +277,7 @@ void ground_duration_bounds(DurationBoundsView<LiftedTag> bounds, GroundingConte
     const auto ground_list = [&](auto lifted, auto& ground_list_out)
     {
         for (const auto bound : lifted)
-            ground_list_out.emplace_back() = ground(bound, context);
+            urd::assign(ground_list_out.emplace_back(), ground(bound, context));
     };
     ground_list(bounds.min(), out.min);
     ground_list(bounds.strict_min(), out.strict_min);
@@ -316,7 +316,7 @@ std::optional<DurativeActionView<GroundTag, E>> ground_durative_action(DurativeA
                                     const auto over_all_condition = ground_condition(timed.over_all_condition());
                                     const auto effect = ground_effect(timed.effect());
                                     if (start_condition && over_all_condition && effect)
-                                        part->timed_effects.push_back(urd::data<TimedEffect<GroundTag>>(start_condition->index(), over_all_condition->index(), effect->index()));
+                                        urd::append(part->timed_effects, urd::data<TimedEffect<GroundTag>>(start_condition->index(), over_all_condition->index(), effect->index()));
                                 });
     return context.destination().insert(*part, context.builder()).first;
 }

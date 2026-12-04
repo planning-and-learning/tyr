@@ -8,23 +8,23 @@
 #include "tyr/formalism/function_data.hpp"
 #include "tyr/formalism/function_view.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
 {
 
-/// The builder of Function: its record's members, each in its built form (urd::built_t).
+/// The builder of Function: its record's members, each the counterpart of its record's.
 template<::tyr::formalism::FactKind T, typename C>
 struct builder<::tyr::formalism::Function<T>, C>
 {
     urd::key<::tyr::formalism::Function<T>> index;
-    urd::built_t<urd::flat_string, C> name;
-    urd::built_t<ygg::uint_t, C> arity = 0;
+    urd::flat_string name;
+    ygg::uint_t arity = 0;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"name", &builder::name>, urd::field<"arity", &builder::arity>> {}; }
 };

@@ -74,7 +74,7 @@ template<TaskKind Kind>
 bool register_successor_state(SuccessorGenerator<Kind>& successor_generator,
                               StateRepository<Kind>& repository,
                               AxiomEvaluator<Kind>& axiom_evaluator,
-                              urd::builder<State<Kind>, StateRepository<Kind>>& state)
+                              StateBuilder<Kind>& state)
 {
     if (repository.find(state).has_value())
         return true;
@@ -302,9 +302,9 @@ private:
         if (root_worker.goal_strategy->is_dynamic_goal_satisfied(start_node_state, start_node_state))
         {
             auto plan = PlanBuilder<DeterministicTag, Kind>();
-            urd::builder_of(plan.start_node, m_start_node_repository->builders()) = urd::record(start_node().unpack());
+            urd::builder_of(plan.start_node, m_start_node_repository->builders()) = built_node<Kind>(start_node());
             m_result.plan.emplace(std::move(plan), m_start_node_repository);
-            m_result.goal_node = OwnedNodeRecordView<Kind>(urd::pack(m_result.plan->goal_node()), m_start_node_repository);
+            m_result.goal_node = OwnedNodeBuilderView<Kind>(keyed_node<Kind>(m_result.plan->goal_node()), m_start_node_repository);
             finalize(SearchStatus::SOLVED);
             call_root_event([&](auto& handler) { handler.on_solved(*m_result.plan); });
             return std::move(m_result);
@@ -495,13 +495,13 @@ private:
     }
 
     ygg::float_t evaluate_successor_metric(const StateRepository<Kind>& repository,
-                                           const urd::builder<State<Kind>, StateRepository<Kind>>& state,
+                                           const StateBuilder<Kind>& state,
                                            const Accumulators& accumulators)
     { return planning::evaluate_successor_metric(repository, state, accumulators); }
 
     void solve(WorkerData& worker, const NodeBuilderView<Kind>& node)
     {
-        const auto goal = WorkerStateIndex<Kind> { worker.index, node.pack().state };
+        const auto goal = WorkerStateIndex<Kind> { worker.index, node.state().index() };
         if (m_execution.consider_goal(goal, node.metric(), SearchPolicy::terminate_on_goal))
             call_worker_event(worker, [&](auto& handler) { handler.on_expand_goal_node(node); });
     }

@@ -8,23 +8,23 @@
 #include "tyr/formalism/planning/fdr_variable_builder.hpp"
 #include "tyr/planning/successors/ground/match_tree/declarations.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 
 namespace urd
 {
 
-/// The builder of VariableSelectorNode: its record's members, each in its built form (urd::built_t).
+/// The builder of VariableSelectorNode: its record's members, each the counterpart of its record's.
 template<typename Tag, typename C>
 struct builder<::tyr::planning::match_tree::VariableSelectorNode<Tag>, C>
 {
     urd::key<::tyr::planning::match_tree::VariableSelectorNode<Tag>> index;
-    urd::built_t<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>, ::tyr::formalism::Repository> variable;
-    urd::built_t<urd::flat_vector<urd::flat_optional<::tyr::planning::match_tree::Node<Tag>>>, C> domain_children;
-    urd::built_t<urd::flat_optional<::tyr::planning::match_tree::Node<Tag>>, C> dontcare_child;
+    urd::child<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>, ::tyr::formalism::Repository> variable;
+    std::vector<std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>>> domain_children;
+    std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> dontcare_child;
 
     static constexpr auto fields() noexcept
     {

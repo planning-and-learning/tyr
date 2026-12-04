@@ -102,8 +102,8 @@ void require_goal(const NodeBuilderView<Kind>& node, std::string_view what)
         throw std::invalid_argument(std::string(what) + ": the plan does not reach the goal.");
 }
 
-/// The plan from `initial` through `count` known transitions, the i-th `transition(i)` (a stored transition's view, or a
-/// successor's label),
+/// The plan from `initial` through `count` known transitions, the i-th `transition(i)` (a label, or a successor's label
+/// as its view reads it),
 /// each successor registered; validated and scheduled as replay_plan says.
 template<TaskKind Kind, typename TransitionOf>
 PlanBuilder<DeterministicTag, Kind>
@@ -132,14 +132,15 @@ PlanBuilder<DeterministicTag, Kind>
 replay_plan(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const formalism::ActionRowView> actions)
 {
     auto& states = *environment.state_repository();
+    // Each step's label built in turn, valid for its step: the successor keeps a label of its own.
+    auto label = TransitionVariantBuilder<Kind> {};
     return replay(environment,
                   initial,
                   actions.size(),
                   [&](std::size_t i)
                   {
-                      auto action = urd::data<ActionTransition>(actions[i].index());
-                      auto transition = urd::data<TransitionVariant>(TransitionIndexVariant(states.insert(action).first.index()));
-                      return urd::resolve(states.insert(transition).first.index(), std::as_const(states));
+                      build_action_transition(label, states.builders(), actions[i]);
+                      return TransitionLabel<Kind>(&label, &states);
                   });
 }
 
@@ -147,11 +148,7 @@ template<TaskKind Kind>
 PlanBuilder<DeterministicTag, Kind>
 replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const TransitionLabel<Kind>> transitions)
 {
-    auto& states = *environment.state_repository();
-    return replay(environment,
-                  initial,
-                  transitions.size(),
-                  [&](std::size_t i) { return states.insert(urd::record(transitions[i]), states.builders()).first; });
+    return replay(environment, initial, transitions.size(), [&](std::size_t i) { return transitions[i]; });
 }
 
 template<TaskKind Kind>

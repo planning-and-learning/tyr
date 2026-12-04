@@ -9,22 +9,22 @@
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_position.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <variant>
 
 namespace urd
 {
 
-/// The builder of Object: its record's members, each in its built form (urd::built_t).
+/// The builder of Object: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::Object, C>
 {
     urd::key<::tyr::formalism::Object> index;
-    urd::built_t<urd::flat_string, C> name;
+    urd::flat_string name;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"name", &builder::name>> {}; }
 };

@@ -586,8 +586,8 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
         auto repository = tyr::planning::StateRepository<Kind>::create(task);
         auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution);
         retained_repository = repository;
-        const auto initial = tyr::tests::owned_initial_node(*repository, *axioms).pack();
-        const auto start = urd::data<tyr::planning::Node<Kind>>(initial.state, 11, tyr::planning::Accumulators { 11, 0 });
+        const auto initial = tyr::tests::owned_initial_node(*repository, *axioms);
+        const auto start = tyr::planning::keyed_node<Kind>(initial.state().index(), 11, tyr::planning::Accumulators { 11, 0 });
         const auto start_node = tyr::tests::owned_node(*repository, start);
         // The initial node is no goal node: the empty plan does not reach the goal.
         EXPECT_THROW(static_cast<void>(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start_node, {})),
@@ -653,7 +653,7 @@ void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
         tyr::planning::PlanReconstructionPolicy<tyr::planning::SequentialSearch>::extract_total_ordered_plan(
             *tyr::tests::deterministic_environment(generator, repository, axiom_evaluator),
             final_search_node,
-            final_node.pack(),
+            tyr::planning::keyed_node<Kind>(final_node),
             search_nodes,
             CostMode::GENERAL),
         repository.get());
@@ -1117,7 +1117,7 @@ std::optional<uint64_t> find_weighted_astar_seed(tyr::planning::SuccessorGenerat
     for (const auto action : tyr::tests::get_applicable_action_bindings(generator, start, {}))
     {
         auto state_successor = tyr::tests::successor_into<Kind>(state_repository, state_repository.state_builder());
-        EXPECT_TRUE(generator.generate_successor(tyr::tests::actions_for(generator, start, action), action, state_successor));
+        EXPECT_TRUE(generator.generate_successor(tyr::tests::actions_for(generator, start, action), action, state_repository, state_successor));
         const auto total_cost = tyr::planning::accumulators_of(state_successor).total_cost;
         auto state = tyr::tests::take_state(state_successor);
         if (total_cost == 100)

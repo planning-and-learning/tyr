@@ -13,26 +13,26 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/variable_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
 {
 
-/// The builder of Rule: its record's members, each in its built form (urd::built_t).
+/// The builder of Rule: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::Rule<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::formalism::Rule<::tyr::LiftedTag>> index;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Variable>>, C> variables;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>, C> body;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, C> fluent_heads;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>>>, C> derived_heads;
-    urd::built_t<ygg::float_t, C> cost { 0 };  ///< The edge cost of deriving a head.
+    std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
+    urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> body;
+    std::vector<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>> fluent_heads;
+    std::vector<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>, C>> derived_heads;
+    ygg::float_t cost { 0 };  ///< The edge cost of deriving a head.
 
     static constexpr auto fields() noexcept
     {
@@ -44,15 +44,15 @@ struct builder<::tyr::formalism::Rule<::tyr::LiftedTag>, C>
     }
 };
 
-/// The builder of Rule: its record's members, each in its built form (urd::built_t).
+/// The builder of Rule: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::Rule<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::formalism::Rule<::tyr::GroundTag>> index;
-    urd::built_t<urd::index<::tyr::formalism::RuleBody<::tyr::GroundTag>>, C> body;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, C> fluent_heads;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, C> derived_heads;
-    urd::built_t<ygg::float_t, C> cost { 0 };  ///< The edge cost of deriving a head.
+    urd::child<::tyr::formalism::RuleBody<::tyr::GroundTag>, C> body;
+    std::vector<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_heads;
+    std::vector<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>> derived_heads;
+    ygg::float_t cost { 0 };  ///< The edge cost of deriving a head.
 
     static constexpr auto fields() noexcept
     {

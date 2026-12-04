@@ -9,7 +9,7 @@
 #include "tyr/formalism/planning/timed_literal_data.hpp"
 #include "tyr/formalism/planning/timed_literal_view.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
@@ -18,13 +18,13 @@
 namespace urd
 {
 
-/// The builder of TimedLiteral: its record's members, each in its built form (urd::built_t).
+/// The builder of TimedLiteral: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::TimedLiteral, C>
 {
     urd::key<::tyr::formalism::TimedLiteral> index;
-    urd::built_t<ygg::float_t, C> time = 0;
-    urd::built_t<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>, C> literal;
+    ygg::float_t time = 0;
+    urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C> literal;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"time", &builder::time>, urd::field<"literal", &builder::literal>> {}; }
 };

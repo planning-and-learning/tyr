@@ -11,7 +11,7 @@
 #include "tyr/formalism/planning/timed_effect_data.hpp"
 #include "tyr/formalism/planning/timed_effect_view.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
@@ -19,13 +19,13 @@
 namespace urd
 {
 
-/// The builder of TimedEffect: its record's members, each in its built form (urd::built_t).
+/// The builder of TimedEffect: its record's members, each the counterpart of its record's.
 template<::tyr::TaskKind T, typename C>
 struct builder<::tyr::formalism::TimedEffect<T>, C>
 {
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<T>>, C> start_condition;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<T>>, C> over_all_condition;
-    urd::built_t<urd::index<::tyr::formalism::ConditionalEffect<T>>, C> effect;
+    urd::child<::tyr::formalism::ConjunctiveCondition<T>, C> start_condition;
+    urd::child<::tyr::formalism::ConjunctiveCondition<T>, C> over_all_condition;
+    urd::child<::tyr::formalism::ConditionalEffect<T>, C> effect;
 
     static constexpr auto fields() noexcept
     {

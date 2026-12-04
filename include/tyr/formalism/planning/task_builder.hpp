@@ -23,37 +23,37 @@
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/predicate_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
 {
 
-/// The builder of Task: its record's members, each in its built form (urd::built_t).
+/// The builder of Task: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::Task<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::formalism::Task<::tyr::LiftedTag>> index;
-    urd::built_t<urd::flat_string, C> name;
-    urd::built_t<urd::flat_vector<::tyr::formalism::RequirementKind>, C> requirements;
-    urd::built_t<urd::index<::tyr::formalism::Domain>, C> domain;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>>, C> derived_predicates;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Object>>, C> objects;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, C> static_atoms;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, C> fluent_atoms;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, C> static_fterm_values;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, C> fluent_fterm_values;
-    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>>, C> total_cost_fterm_value;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>, C> goal;
-    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::Metric>>, C> metric;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, C> axioms;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>>, C> timed_literals;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>>, C> initial_outcomes;
-    urd::built_t<urd::flat_optional<ygg::float_t>, C> goal_reward;
+    urd::flat_string name;
+    std::vector<::tyr::formalism::RequirementKind> requirements;
+    urd::child<::tyr::formalism::Domain, C> domain;
+    std::vector<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>> derived_predicates;
+    std::vector<urd::child<::tyr::formalism::Object, C>> objects;
+    std::vector<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_atoms;
+    std::vector<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_atoms;
+    std::vector<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_fterm_values;
+    std::vector<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_fterm_values;
+    std::optional<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>, C>> total_cost_fterm_value;
+    urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> goal;
+    std::optional<urd::child<::tyr::formalism::Metric, C>> metric;
+    std::vector<urd::child<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>> axioms;
+    std::vector<urd::child<::tyr::formalism::TimedLiteral, C>> timed_literals;
+    std::vector<urd::child<::tyr::formalism::InitialOutcome, C>> initial_outcomes;
+    std::optional<ygg::float_t> goal_reward;
 
     static constexpr auto fields() noexcept
     {
@@ -76,40 +76,40 @@ struct builder<::tyr::formalism::Task<::tyr::LiftedTag>, C>
     }
 };
 
-/// The builder of Task: its record's members, each in its built form (urd::built_t).
+/// The builder of Task: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::Task<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::formalism::Task<::tyr::GroundTag>> index;
-    urd::built_t<urd::flat_string, C> name;
-    urd::built_t<urd::flat_vector<::tyr::formalism::RequirementKind>, C> requirements;
-    urd::built_t<urd::index<::tyr::formalism::Domain>, C> domain;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>>, C> derived_predicates;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Object>>, C> objects;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, C> static_atoms;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, C> fluent_atoms;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, C> derived_atoms;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, C> static_fterm_values;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, C> fluent_fterm_values;
-    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>>, C> total_cost_fterm_value;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>, C> goal;
-    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::Metric>>, C> metric;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, C> axioms;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>>, C> timed_literals;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>>, C> initial_outcomes;
-    urd::built_t<urd::flat_optional<ygg::float_t>, C> goal_reward;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>>, C> fluent_variables;
-    urd::built_t<urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, C> fluent_facts;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::ActionVariant<::tyr::GroundTag>>>, C> ground_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>>, C> deterministic_ground_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, C> nondeterministic_ground_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, C> probabilistic_ground_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::GeneralTag>>>, C> general_ground_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>>>, C> deterministic_ground_durative_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, C> nondeterministic_ground_durative_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, C> probabilistic_ground_durative_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>>, C> general_ground_durative_actions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>>, C> ground_axioms;
+    urd::flat_string name;
+    std::vector<::tyr::formalism::RequirementKind> requirements;
+    urd::child<::tyr::formalism::Domain, C> domain;
+    std::vector<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>> derived_predicates;
+    std::vector<urd::child<::tyr::formalism::Object, C>> objects;
+    std::vector<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_atoms;
+    std::vector<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_atoms;
+    std::vector<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>> derived_atoms;
+    std::vector<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_fterm_values;
+    std::vector<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_fterm_values;
+    std::optional<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>, C>> total_cost_fterm_value;
+    urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> goal;
+    std::optional<urd::child<::tyr::formalism::Metric, C>> metric;
+    std::vector<urd::child<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>> axioms;
+    std::vector<urd::child<::tyr::formalism::TimedLiteral, C>> timed_literals;
+    std::vector<urd::child<::tyr::formalism::InitialOutcome, C>> initial_outcomes;
+    std::optional<ygg::float_t> goal_reward;
+    std::vector<urd::child<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>, C>> fluent_variables;
+    std::vector<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>> fluent_facts;
+    std::vector<urd::child<::tyr::formalism::ActionVariant<::tyr::GroundTag>, C>> ground_actions;
+    std::vector<urd::child<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>, C>> deterministic_ground_actions;
+    std::vector<urd::child<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::NondeterministicTag>, C>> nondeterministic_ground_actions;
+    std::vector<urd::child<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::ProbabilisticTag>, C>> probabilistic_ground_actions;
+    std::vector<urd::child<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::GeneralTag>, C>> general_ground_actions;
+    std::vector<urd::child<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>, C>> deterministic_ground_durative_actions;
+    std::vector<urd::child<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>, C>> nondeterministic_ground_durative_actions;
+    std::vector<urd::child<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>, C>> probabilistic_ground_durative_actions;
+    std::vector<urd::child<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>, C>> general_ground_durative_actions;
+    std::vector<urd::child<::tyr::formalism::Axiom<::tyr::GroundTag>, C>> ground_axioms;
 
     static constexpr auto fields() noexcept
     {

@@ -17,7 +17,7 @@ namespace tyr::formalism
 urd::data<FDRFact<FluentTag>> ground(AtomView<LiftedTag, FluentTag> element, GroundingContext<Builder, Repository>& context, FDRContext& fdr)
 {
     const auto fact = fdr.fact(ground(element, context).first);
-    return urd::make<FDRFact<FluentTag>>(fact.variable(), fact.value());
+    return urd::data<FDRFact<FluentTag>>(fact.variable().index(), fact.value());
 }
 
 urd::data<FDRFact<FluentTag>> ground(LiteralView<LiftedTag, FluentTag> element, GroundingContext<Builder, Repository>& context, FDRContext& fdr)
@@ -35,18 +35,18 @@ ground(ConjunctiveConditionView<LiftedTag> element, GroundingContext<Builder, Re
     auto conj_cond = checkout<ConjunctiveCondition<GroundTag>>(context.builder());
 
     for (const auto literal : element.template literals<StaticTag>())
-        conj_cond->static_literals.push_back(ground(literal, context).first);
+        urd::append(conj_cond->static_literals, ground(literal, context).first);
     for (const auto literal : element.template literals<FluentTag>())
     {
         if (literal.polarity())
-            conj_cond->positive_facts.push_back(ground(literal.atom(), context, fdr));
+            urd::append(conj_cond->positive_facts, ground(literal.atom(), context, fdr));
         else
-            conj_cond->negative_facts.push_back(ground(literal.atom(), context, fdr));
+            urd::append(conj_cond->negative_facts, ground(literal.atom(), context, fdr));
     }
     for (const auto literal : element.template literals<DerivedTag>())
-        conj_cond->derived_literals.push_back(ground(literal, context).first);
+        urd::append(conj_cond->derived_literals, ground(literal, context).first);
     for (const auto numeric_constraint : element.numeric_constraints())
-        conj_cond->numeric_constraints.push_back(ground(numeric_constraint, context).first);
+        urd::append(conj_cond->numeric_constraints, ground(numeric_constraint, context).first);
 
     return context.destination().insert(*conj_cond, context.builder());
 }
@@ -60,14 +60,14 @@ ground(ConjunctiveEffectView<LiftedTag> element, GroundingContext<Builder, Repos
     {
         const auto new_fact = ground(literal.atom(), context, fdr);
         if (literal.polarity())
-            conj_eff->add_facts.push_back(new_fact);
+            urd::append(conj_eff->add_facts, new_fact);
         else
-            conj_eff->del_facts.push_back(new_fact);
+            urd::append(conj_eff->del_facts, new_fact);
     }
     for (const auto numeric_effect : element.numeric_effects())
-        conj_eff->numeric_effects.push_back(ground(numeric_effect, context).first);
+        urd::append(conj_eff->numeric_effects, ground(numeric_effect, context).first);
     if (element.total_cost_effect().has_value())
-        conj_eff->total_cost_effect = ground(element.total_cost_effect().value(), context).first;
+        urd::assign(conj_eff->total_cost_effect, ground(element.total_cost_effect().value(), context).first);
 
     return context.destination().insert(*conj_eff, context.builder());
 }

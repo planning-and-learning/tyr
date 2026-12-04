@@ -19,7 +19,7 @@
 #include <string>
 #include <urd/elements/copy.hpp>
 #include <urd/elements/data.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/view.hpp>
 #include <yggdrasil/core/config.hpp>
@@ -144,7 +144,7 @@ TEST(TyrFormalismPlanningCopy, RemapsLiftedFunctionTerms)
     auto builder = tyr::formalism::Builder {};
     const auto copied = destination.view(urd::copy(term, destination, builder));
     EXPECT_EQ(copied.function(), target_function);
-    EXPECT_EQ(urd::as_member<tyr::formalism::Term>(copied.terms()[0]), urd::as_member<tyr::formalism::Term>(term.terms()[0]));
+    EXPECT_EQ(urd::detail::as_member<tyr::formalism::Term>(copied.terms()[0]), urd::detail::as_member<tyr::formalism::Term>(term.terms()[0]));
     EXPECT_EQ(urd::copy(term, destination, builder), copied.index());  // interned once
 }
 

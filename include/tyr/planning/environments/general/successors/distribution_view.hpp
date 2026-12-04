@@ -7,7 +7,6 @@
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/general/successors/distribution_builder.hpp"
-#include "tyr/planning/environments/general/successors/distribution_data.hpp"
 #include "tyr/planning/environments/successors/outcome_node_view.hpp"
 
 #include <urd/elements/view.hpp>

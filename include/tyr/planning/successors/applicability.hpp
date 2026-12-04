@@ -57,7 +57,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <urd/elements/equal_to.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/hash.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/kinds.hpp>

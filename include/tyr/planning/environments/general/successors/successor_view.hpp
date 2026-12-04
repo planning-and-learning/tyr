@@ -8,7 +8,6 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/general/successors/distribution_view.hpp"
 #include "tyr/planning/environments/general/successors/successor_builder.hpp"
-#include "tyr/planning/environments/general/successors/successor_data.hpp"
 #include "tyr/planning/successors/transition_view.hpp"
 
 #include <urd/elements/view.hpp>

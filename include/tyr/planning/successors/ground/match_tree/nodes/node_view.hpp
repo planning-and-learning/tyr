@@ -17,7 +17,7 @@
 #include "tyr/planning/successors/ground/match_tree/nodes/negative_fact_data.hpp"
 #include "tyr/planning/successors/ground/match_tree/nodes/variable_data.hpp"
 
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/view.hpp>
 #include <utility>
 

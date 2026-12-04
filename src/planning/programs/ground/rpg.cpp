@@ -73,7 +73,7 @@ void fill_delete_free_condition(formalism::ConjunctiveConditionView<GroundTag> c
 {
     for (const auto fact : condition.template facts<formalism::PositiveTag>())
         if (const auto literal = create_fact_literal(fact, true, context.grounding_context))
-            result.fluent_literals.push_back(*literal);
+            urd::append(result.fluent_literals, *literal);
 }
 
 formalism::RuleBodyView<GroundTag> create_delete_free_condition(formalism::ConjunctiveConditionView<GroundTag> condition, GroundProgramBuildContext& context)
@@ -104,7 +104,7 @@ create_ground_atom_rule(formalism::RuleBodyView<GroundTag> body,
 {
     auto rule = formalism::checkout<formalism::Rule<GroundTag>>(context.builder);
     rule->body = body;
-    rule->fluent_heads = heads;
+    urd::assign(rule->fluent_heads, heads);
     rule->cost = cost;
     return context.grounding_context.destination().insert(*rule, context.builder);
 }
@@ -133,7 +133,7 @@ void translate_action_to_delete_free_rules(formalism::ActionVariantView<GroundTa
         {
             const auto [rule, inserted] = create_ground_atom_rule(body, heads, context, 1);
             if (inserted)
-                program.rules.push_back(rule);
+                urd::append(program.rules, rule);
             rule_to_action[rule.index()].push_back(action);
         }
     };
@@ -152,9 +152,9 @@ create_rpg_ground_program(formalism::TaskView<GroundTag> task, RPGProgram<Ground
         fluent_atoms.insert(atom);
     for (const auto fact : task.fluent_facts())
         if (const auto atom = fact.atom(); atom && fluent_atoms.insert(*atom).second)
-            context.program->fluent_atoms.push_back(*atom);
+            urd::append(context.program->fluent_atoms, *atom);
 
-    context.program->goal = create_delete_free_condition(task.goal(), context);
+    urd::assign(context.program->goal, create_delete_free_condition(task.goal(), context));
 
     for (const auto action : task.ground_actions())
         translate_action_to_delete_free_rules(action, *context.program, context, mapping);

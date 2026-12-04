@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd

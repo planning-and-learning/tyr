@@ -24,7 +24,7 @@ template<TaskKind Kind>
 struct Options
 {
     /// Optional initial node for the first serialized IW subsearch; when a subsearch runs, it must belong to the underlying solver's task.
-    std::optional<OwnedNodeRecordView<Kind>> start_node = std::nullopt;
+    std::optional<OwnedNodeBuilderView<Kind>> start_node = std::nullopt;
     EventHandlerPtr<Kind> event_handler = nullptr;
     GoalStrategyPtr<Kind> subgoal_strategy = nullptr;
     GoalStrategyPtr<Kind> goal_strategy = nullptr;
@@ -68,7 +68,7 @@ public:
 
     [[nodiscard]] const iw::Solver<Kind>& iw_solver() const noexcept { return m_iw_solver; }
 
-    OwnedNodeRecordView<Kind> normalize_start_node(std::optional<OwnedNodeRecordView<Kind>> start_node)
+    OwnedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedNodeBuilderView<Kind>> start_node)
     {
         if (!start_node)
             start_node = options.start_node;

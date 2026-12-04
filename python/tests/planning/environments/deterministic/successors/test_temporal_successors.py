@@ -17,9 +17,9 @@ Reached = tuple[str, int, int, float]
 
 
 def kind_of(
-    label: ground.TransitionVariant | lifted.TransitionVariant,
+    label: ground.TransitionVariantBuilderView | lifted.TransitionVariantBuilderView,
 ) -> tuple[str, int]:
-    """A stored transition's kind (the class of the record it is) and the open action it ends (0 if none)."""
+    """A transition's kind (the class of the builder it is) and the open action it ends (0 if none)."""
     transition = label.variant()
     return type(transition).__name__, transition.open() if hasattr(transition, "open") else 0
 

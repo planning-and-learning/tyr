@@ -24,11 +24,11 @@
 #include <string_view>
 #include <tuple>
 #include <urd/config.hpp>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/view.hpp>
 #include <urd/format.hpp>
@@ -176,25 +176,6 @@ struct compressed_form<S>
     template<auto Member>
     [[nodiscard]] static auto read(const ref& stored)
     { return stored.pool().unpack(stored.key()); }
-};
-
-/// A state's storage is built as its builder, held in place by the state's builder (a state builder is its storages):
-/// none is a child, so a state builder is always unpacked. It is made only through its context (no assign): a storage's
-/// record lies in its pool.
-template<::tyr::planning::StateStorageKind S, typename C>
-struct built_form<key<S>, C>
-{
-    using type = builder<S, C>;
-};
-
-/// A state's bits are built as their dense set, the words a record holds written into it (in place: its buffer kept).
-template<typename C>
-struct built_form<::tyr::planning::StateBitWords, C>
-{
-    using type = ::tyr::planning::StateBits;
-
-    static void assign(const ::tyr::planning::StateBitWords& bits, type& into)
-    { into.assign_words(std::span<const word_t>(bits.words.data(), bits.words.size())); }
 };
 
 }  // namespace urd

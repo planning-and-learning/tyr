@@ -18,7 +18,7 @@
 #include <tuple>
 #include <utility>
 #include <variant>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
@@ -36,12 +36,12 @@ struct builder<::tyr::planning::Timeline, C>
 {
     // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): its record's members.
     urd::key<::tyr::planning::Timeline> index;
-    urd::built_t<urd::flat_vector<::tyr::planning::OpenAction>, C> open;
-    urd::built_t<urd::data<::tyr::planning::Frontier>, C> frontier;
-    urd::built_t<::tyr::planning::TimedLiteralPosition, C> next_timed_literal;
-    urd::built_t<urd::data<::tyr::planning::TemporalNetwork>, C> network;
-    urd::built_t<urd::flat_vector<::tyr::planning::EnabledEffect>, C> enabled;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Object>>, C> enabled_objects;
+    std::vector<::tyr::planning::OpenAction> open;
+    urd::builder<::tyr::planning::Frontier, C> frontier;
+    ::tyr::planning::TimedLiteralPosition next_timed_literal;
+    urd::builder<::tyr::planning::TemporalNetwork, C> network;
+    std::vector<::tyr::planning::EnabledEffect> enabled;
+    std::vector<urd::child<::tyr::formalism::Object, C>> enabled_objects;
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
     /// Opens the action `action` a start at `now` starts, within [min_duration, max_duration], and the timed effects its start part enabled (`enabled_effects`, their objects ranges of `objects`).
@@ -131,14 +131,6 @@ struct builder<::tyr::planning::Timeline, C>
                            urd::field<"enabled", &builder::enabled>,
                            urd::field<"enabled_objects", &builder::enabled_objects>> {};
     }
-};
-
-/// A state's timeline is built as its builder, held in place by the state's builder as its storages are (a state builder is
-/// always unpacked), read through the repository its record is in (urd::record_context: the state symbol repository).
-template<typename C>
-struct built_form<key<::tyr::planning::Timeline>, C>
-{
-    using type = builder<::tyr::planning::Timeline, record_context_t<::tyr::planning::Timeline, C>>;
 };
 
 }  // namespace urd

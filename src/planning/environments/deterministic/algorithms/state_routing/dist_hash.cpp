@@ -38,7 +38,7 @@ void DistHash<Kind, LMCutDistHashTag>::initialize(const StateBuilderView<Kind>& 
     for (const auto atom : atoms)
     {
         const auto fact = task->fdr_context()->fact(atom);
-        m_features.push_back(Feature { atom.index(), urd::make<formalism::FDRFact<formalism::FluentTag>>(fact.variable(), fact.value()) });
+        m_features.push_back(Feature { atom.index(), urd::data<formalism::FDRFact<formalism::FluentTag>>(fact.variable().index(), fact.value()) });
     }
 
     m_initialized = true;

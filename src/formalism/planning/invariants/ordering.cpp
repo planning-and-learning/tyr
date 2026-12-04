@@ -16,7 +16,7 @@
 #include <random>
 #include <string>
 #include <type_traits>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -63,7 +63,7 @@ Residual compute_residual(InvariantView invariant, const Predicates& taken)
                     if constexpr (std::is_same_v<T, ParameterPosition>)
                         counted = counted || arg.value >= r;
                 },
-                urd::as_member<Term>(term));
+                urd::detail::as_member<Term>(term));
     }
     residual.informative = residual.atoms > 1 || (residual.atoms == 1 && counted);
     return residual;

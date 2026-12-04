@@ -40,7 +40,7 @@ auto StateComponentRepository<AtomStorage<Kind>, TreeBitset, ThreadSafe>::insert
 template<TaskKind Kind, bool ThreadSafe>
 void StateComponentRepository<AtomStorage<Kind>, TreeBitset, ThreadSafe>::flips_to_parent(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const
 {
-    const auto from = hint.parent_state->atom_storage.indices.significant_words();
+    const auto from = urd::built(hint.parent_state->atom_storage).indices.significant_words();
     const auto to = unpacked.indices.significant_words();
     m_flips.clear();
     for (std::size_t i = 0; i < 2 * std::max(from.size(), to.size()); ++i)

@@ -51,7 +51,7 @@
 #include <gtl/phmap.hpp>
 #include <stddef.h>
 #include <type_traits>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/maps/std_map.hpp>

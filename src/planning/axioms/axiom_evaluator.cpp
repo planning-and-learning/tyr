@@ -59,7 +59,7 @@
 #include <optional>
 #include <span>
 #include <urd/elements/equal_to.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/hash.hpp>
 #include <urd/elements/less.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -152,7 +152,7 @@ const ygg::ExecutionContextPtr& AxiomEvaluator<Kind>::execution_context() const 
 { return m_impl->evaluator.execution_context; }
 
 template<TaskKind Kind>
-void AxiomEvaluator<Kind>::extend(urd::builder<State<Kind>, StateRepository<Kind>>& state_builder, const StateRepository<Kind>& repository)
+void AxiomEvaluator<Kind>::extend(StateBuilder<Kind>& state_builder, const StateRepository<Kind>& repository)
 {
     auto& evaluator = m_impl->evaluator;
     if (!evaluator.workspace)

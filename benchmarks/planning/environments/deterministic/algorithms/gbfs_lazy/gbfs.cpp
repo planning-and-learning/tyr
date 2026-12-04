@@ -10,8 +10,7 @@
 #include "tyr/planning/heuristics/rpg_add.hpp"
 #include "tyr/planning/heuristics/rpg_ff.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
-#include "tyr/planning/successors/ground/successor_generator.hpp"
-#include "tyr/planning/successors/lifted/successor_generator.hpp"
+#include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -85,7 +84,7 @@ try
         auto heuristic = Heuristic::create(task, execution_context);
         auto options = tyr::planning::gbfs_lazy::Options<Kind>();
         const auto initial_node = state_repository->initial_node(*axiom_evaluator);
-        options.start_node = tyr::planning::OwnedNodeRecordView<Kind>(initial_node.pack(), state_repository.get());
+        options.start_node = initial_node;
         const auto initial_state = initial_node.state().unpack();
         initial_h_value = heuristic->evaluate(initial_state);
 

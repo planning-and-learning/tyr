@@ -16,7 +16,7 @@
 #include "tyr/formalism/predicate_builder.hpp"
 
 #include <optional>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <variant>
 #include <vector>
@@ -24,24 +24,24 @@
 namespace urd
 {
 
-/// The builder of Program: its record's members, each in its built form (urd::built_t).
+/// The builder of Program: its record's members, each the counterpart of its record's.
 template<::tyr::TaskKind T, typename C>
 struct builder<::tyr::formalism::Program<T>, C>
 {
     urd::key<::tyr::formalism::Program<T>> index;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>>>, C> static_predicates;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>>>, C> fluent_predicates;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>>, C> derived_predicates;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>>, C> static_functions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>>, C> fluent_functions;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Object>>, C> objects;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, C> static_atoms;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, C> fluent_atoms;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, C> derived_atoms;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, C> static_fterm_values;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, C> fluent_fterm_values;
-    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::RuleBody<::tyr::GroundTag>>>, C> goal;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Rule<T>>>, C> rules;
+    std::vector<urd::child<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>, C>> static_predicates;
+    std::vector<urd::child<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>, C>> fluent_predicates;
+    std::vector<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>> derived_predicates;
+    std::vector<urd::child<::tyr::formalism::Function<::tyr::formalism::StaticTag>, C>> static_functions;
+    std::vector<urd::child<::tyr::formalism::Function<::tyr::formalism::FluentTag>, C>> fluent_functions;
+    std::vector<urd::child<::tyr::formalism::Object, C>> objects;
+    std::vector<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_atoms;
+    std::vector<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_atoms;
+    std::vector<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>> derived_atoms;
+    std::vector<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_fterm_values;
+    std::vector<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_fterm_values;
+    std::optional<urd::child<::tyr::formalism::RuleBody<::tyr::GroundTag>, C>> goal;
+    std::vector<urd::child<::tyr::formalism::Rule<T>, C>> rules;
 
     static constexpr auto fields() noexcept
     {
@@ -74,7 +74,7 @@ void list_except_rules(ProgramView<T> element, urd::builder<Program<T>, Reposito
     const auto list_all = [&](const auto elements, auto& destination)
     {
         for (const auto e : elements)
-            destination.push_back(e);
+            urd::append(destination, e);
     };
 
     list_all(element.template predicates<StaticTag>(), result.static_predicates);
@@ -90,7 +90,7 @@ void list_except_rules(ProgramView<T> element, urd::builder<Program<T>, Reposito
     list_all(element.template fterm_values<FluentTag>(), result.fluent_fterm_values);
 
     if (const auto goal = element.goal())
-        result.goal = *goal;
+        urd::assign(result.goal, *goal);
 }
 
 }

@@ -69,13 +69,13 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
     const auto append_condition = [&](auto condition, auto& conj_cond)
     {
         for (const auto literal : condition.template literals<formalism::StaticTag>())
-            conj_cond.static_literals.push_back(literal);
+            urd::append(conj_cond.static_literals, literal);
         for (const auto literal : condition.template literals<formalism::FluentTag>())
-            conj_cond.fluent_literals.push_back(literal);
+            urd::append(conj_cond.fluent_literals, literal);
         for (const auto literal : condition.template literals<formalism::DerivedTag>())
-            conj_cond.derived_literals.push_back(literal);
+            urd::append(conj_cond.derived_literals, literal);
         for (const auto numeric_constraint : condition.numeric_constraints())
-            conj_cond.numeric_constraints.push_back(numeric_constraint);
+            urd::append(conj_cond.numeric_constraints, numeric_constraint);
     };
 
     for (const auto action : task.domain().actions())
@@ -85,15 +85,15 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
         [[maybe_unused]] const auto [it, inserted] = predicate_to_actions.emplace(applicability_predicate, action);
         assert(inserted);
 
-        program->derived_predicates.push_back(applicability_predicate);
+        urd::append(program->derived_predicates, applicability_predicate);
 
         // The action's rule: its body is the action's precondition.
         auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(builder);
         for (const auto variable : formalism::variables_of(action))
-            rule->variables.push_back(variable);
+            urd::append(rule->variables, variable);
         rule->body = formalism::condition_of(action);
-        rule->derived_heads.push_back(create_applicability_atom(action, context).first);
-        program->rules.push_back(repository.insert(*rule, builder).first);
+        urd::append(rule->derived_heads, create_applicability_atom(action, context).first);
+        urd::append(program->rules, repository.insert(*rule, builder).first);
 
         // A rule per conditional effect with variables or a condition, those of every outcome of the action's choices too, each
         // once: its atoms are the bindings for which the effect fires.
@@ -108,14 +108,14 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
             effect_predicate->name = create_triggered_name(action, cond_eff);
             effect_predicate->arity = action.arity() + cond_eff.arity();
             const auto new_effect_predicate = repository.insert(*effect_predicate, builder).first;
-            program->derived_predicates.push_back(new_effect_predicate);
+            urd::append(program->derived_predicates, new_effect_predicate);
 
             auto effect_rule = formalism::checkout<formalism::Rule<LiftedTag>>(builder);
             auto effect_condition = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
             for (const auto variable : formalism::variables_of(action))
-                effect_condition->variables.push_back(variable);
+                urd::append(effect_condition->variables, variable);
             for (const auto variable : cond_eff.variables())
-                effect_condition->variables.push_back(variable);
+                urd::append(effect_condition->variables, variable);
             effect_rule->variables = effect_condition->variables;
             append_condition(formalism::condition_of(action), *effect_condition);
             append_condition(condition, *effect_condition);
@@ -127,10 +127,10 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
             effect_atom->parameters = repository.insert(*effect_parameters, builder).first;
             effect_atom->predicate = new_effect_predicate;
             for (ygg::uint_t i = 0; i < new_effect_predicate.arity(); ++i)
-                effect_atom->terms.emplace_back() = formalism::Term(formalism::ParameterPosition(i));
-            effect_rule->derived_heads.push_back(repository.insert(*effect_atom, builder).first);
+                urd::assign(effect_atom->terms.emplace_back(), formalism::Term(formalism::ParameterPosition(i)));
+            urd::append(effect_rule->derived_heads, repository.insert(*effect_atom, builder).first);
 
-            program->rules.push_back(repository.insert(*effect_rule, builder).first);
+            urd::append(program->rules, repository.insert(*effect_rule, builder).first);
             effect_to_predicate.emplace(std::pair(action, cond_eff), new_effect_predicate);
         };
         formalism::for_each_effect(action, [&](auto effect, formalism::OutcomePath /*path*/) { visit_effect(effect); });
@@ -163,12 +163,12 @@ auto create_action_datalog_program(const formalism::PlanningTask<LiftedTag>& pla
     for (const auto& [predicate, action] : mapping)
     {
         schema->rules.clear();
-        schema->rules.push_back(repository->view(rule_of.at(predicate)));
+        urd::append(schema->rules, repository->view(rule_of.at(predicate)));
         auto seen = urd::Store<urd::set<formalism::PredicateView<formalism::DerivedTag>>> {};
         const auto visit_effect = [&](formalism::ConditionalEffectView<LiftedTag> effect)
         {
             if (const auto it = effect_to_predicate.find(std::pair(action, effect)); it != effect_to_predicate.end() && seen.insert(it->second).second)
-                schema->rules.push_back(repository->view(rule_of.at(it->second)));
+                urd::append(schema->rules, repository->view(rule_of.at(it->second)));
         };
         formalism::for_each_effect(action, [&](auto effect, formalism::OutcomePath /*path*/) { visit_effect(effect); });
         schema_programs.try_emplace(action, repository->insert(*schema, builder).first);

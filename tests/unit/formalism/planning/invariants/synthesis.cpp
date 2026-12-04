@@ -33,7 +33,7 @@
 #include <set>
 #include <string>
 #include <urd/elements/clone.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -142,7 +142,7 @@ std::string invariant_text(tyr::formalism::InvariantView invariant)
     {
         auto terms = urd::Store<urd::sequence<tyr::formalism::Term>> {};
         for (const auto term : atom.terms())
-            terms.push_back(urd::as_member<tyr::formalism::Term>(term));
+            terms.push_back(urd::detail::as_member<tyr::formalism::Term>(term));
         atoms.push_back(atom_text(atom.predicate().name().view(), terms));
     }
     return invariant_text(invariant.num_rigid_variables(), invariant.num_counted_variables(), std::move(atoms));

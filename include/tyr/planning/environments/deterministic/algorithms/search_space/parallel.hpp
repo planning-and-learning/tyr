@@ -90,8 +90,8 @@ struct PlanReconstructionPolicy<ParallelSearch>
         }
         std::reverse(trajectory.begin(), trajectory.end());
 
-        // Each step's transition, as its worker's repository stores it: the plan's are copied into the caller's.
-        auto labels = std::vector<TransitionVariantView<Kind>> {};
+        // Each step's transition, cloned out of its worker's pools into the caller's (they outlive the workers).
+        auto labels = std::vector<TransitionVariantBuilder<Kind>> {};
         labels.reserve(trajectory.size() - 1);
 
         for (size_t i = 1; i < trajectory.size(); ++i)
@@ -107,9 +107,7 @@ struct PlanReconstructionPolicy<ParallelSearch>
             auto& generator = *environment.successor_generator();
             auto& repository = *environment.state_repository();
             auto& axiom_evaluator = *environment.axiom_evaluator();
-            const auto source_record =
-                urd::data<Node<Kind>>(trajectory[i - 1].state, source_search_node.g_value, source_search_node.accumulators);
-            auto source_node = urd::clone(urd::record(urd::resolve(source_record, std::as_const(repository)).unpack()));
+            const auto source_node = keyed_node<Kind>(trajectory[i - 1].state, source_search_node.g_value, source_search_node.accumulators);
             const auto source_view = urd::resolve(source_node, repository);
             auto found = false;
             environment.for_each_successor(source_view,
@@ -125,10 +123,10 @@ struct PlanReconstructionPolicy<ParallelSearch>
                                                if (g_value != target_search_node.g_value)
                                                    return true;
                                                // Both states as interned (canonical), each in its worker's repository.
-                                               const auto state = repository.registered_state(urd::resolve(node, repository).pack().state);
+                                               const auto state = repository.registered_state(urd::resolve(node, repository).state().index());
                                                if (!urd::equal_content(urd::resolve(*state, repository), target_view))
                                                    return true;
-                                               labels.push_back(urd::resolve(std::get<urd::key_t<TransitionVariant>>(labeled.label), std::as_const(repository)));
+                                               labels.push_back(urd::clone(urd::built(labeled.label), caller_state_repository.builders()));
                                                found = true;
                                                return false;
                                            });
@@ -137,15 +135,13 @@ struct PlanReconstructionPolicy<ParallelSearch>
         }
 
         auto plan = PlanBuilder<DeterministicTag, Kind>();
-        urd::builder_of(plan.start_node, caller_state_repository.builders()) =
-            urd::clone(*caller_state_repository.unpack(materialize(trajectory.front(), workers, caller_state_repository)));
+        urd::builder_of(plan.start_node, caller_state_repository.builders()) = materialize(trajectory.front(), workers, caller_state_repository);
         plan.successors.reserve(labels.size());
         for (size_t i = 0; i < labels.size(); ++i)
         {
             auto& labeled = urd::builder_of(plan.successors.emplace_back(), caller_state_repository.builders());
-            labeled.label = urd::copy(labels[i], caller_state_repository, caller_state_repository.builders());
-            urd::builder_of(labeled.node, caller_state_repository.builders()) =
-                urd::clone(*caller_state_repository.unpack(materialize(trajectory[i + 1], workers, caller_state_repository)));
+            urd::builder_of(labeled.label, caller_state_repository.builders()) = std::move(labels[i]);
+            urd::builder_of(labeled.node, caller_state_repository.builders()) = materialize(trajectory[i + 1], workers, caller_state_repository);
         }
 
         return plan;
@@ -164,15 +160,16 @@ private:
     static const SearchNode& search_node(WorkerStateIndex<Kind> state, std::span<const WorkerSearchSpaceView<Kind, SearchNode>> workers)
     { return worker(state, workers).search_node(state.state); }
 
-    /// A worker's state as a packed node of the caller's repository: the state registered there, and its g value.
+    /// A worker's state as a node of the caller's repository, built: the state registered there (the builder its insert
+    /// gives), and its g value.
     template<TaskKind Kind, SearchNodeConcept<WorkerStateIndex<Kind>> SearchNode>
-    static urd::data<Node<Kind>>
+    static NodeBuilder<Kind>
     materialize(WorkerStateIndex<Kind> state, std::span<const WorkerSearchSpaceView<Kind, SearchNode>> workers, StateRepository<Kind>& caller_repository)
     {
         const auto& owner = worker(state, workers);
         const auto source_state = owner.state_repository().registered_state(state.state);
-        const auto target_state = caller_repository.insert(urd::resolve(*source_state, owner.state_repository()));
-        return urd::data<Node<Kind>>(target_state->index, search_node(state, workers).g_value);
+        auto target_state = caller_repository.insert(urd::resolve(*source_state, owner.state_repository()));
+        return NodeBuilder<Kind> { .state = std::move(target_state), .metric = search_node(state, workers).g_value };
     }
 };
 

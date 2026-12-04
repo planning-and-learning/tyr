@@ -11,7 +11,7 @@
 #include <concepts>
 #include <cstddef>
 #include <memory>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <yggdrasil/execution/declarations.hpp>
 
 namespace tyr::planning
@@ -35,7 +35,7 @@ public:
     AxiomEvaluator(AxiomEvaluator&&) = delete;
     AxiomEvaluator& operator=(AxiomEvaluator&&) = delete;
 
-    void extend(urd::builder<State<Kind>, StateRepository<Kind>>& state_builder, const StateRepository<Kind>& repository);
+    void extend(StateBuilder<Kind>& state_builder, const StateRepository<Kind>& repository);
     /// The axiom step for a successor of any environment: closes each of its states under the axioms in place, read
     /// through `repository` (its states'), unless it has its index already (the lookup found it registered: it holds its
     /// derived atoms); where nature acts, each outcome's metric then.

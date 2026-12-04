@@ -9,7 +9,6 @@
 #include "tyr/planning/environments/nondeterministic/successors/outcome_node_view.hpp"
 #include "tyr/planning/environments/successors/outcome_node_view.hpp"
 #include "tyr/planning/environments/successors/successor_builder.hpp"
-#include "tyr/planning/environments/successors/successor_data.hpp"
 #include "tyr/planning/successors/transition_view.hpp"
 
 #include <urd/elements/view.hpp>

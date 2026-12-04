@@ -124,7 +124,7 @@ void insert_extended_state(const StateContext<LiftedTag>& state,
 /// derived in the state: each row copied into the task's repository (a ground program's is the task's already: its key)
 /// and its atom interned there, through `builder`; `derived_bindings` is scratch.
 template<TaskKind Kind, datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
-void read_derived_atoms_from_fact_set(urd::builder<State<Kind>, StateRepository<Kind>>& state,
+void read_derived_atoms_from_fact_set(StateBuilder<Kind>& state,
                                       formalism::Repository& repository,
                                       std::size_t num_task_derived_predicates,
                                       const datalog::ProgramWorkspace<Kind, AP, TP, CP>& workspace,

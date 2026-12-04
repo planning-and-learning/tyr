@@ -46,7 +46,7 @@
 #include <memory>
 #include <optional>
 #include <span>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
 #include <urd/repr/queues/queue.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -261,7 +261,7 @@ struct GeneratorStackEntry
         result(planning::match_tree::checkout<planning::match_tree::ElementGeneratorNode<Tag>>(builder))
     {
         for (const auto element : base_.elements)
-            result->elements.push_back(element);
+            urd::append(result->elements, element);
 
         // std::cout << "Num elements in generator node: " << result->elements.size() << std::endl;
     }
@@ -299,11 +299,11 @@ template<typename Tag>
 void push_result(AtomStackEntry<Tag>& el, const Node<Tag>& node, const Repository<Tag>& repository)
 {
     if (!el.explored_true_child())
-        el.result->true_child.emplace() = node;
+        urd::assign(el.result->true_child.emplace(), node);
     else if (!el.explored_false_child())
-        el.result->false_child.emplace() = node;
+        urd::assign(el.result->false_child.emplace(), node);
     else if (!el.explored_dontcare_child())
-        el.result->dontcare_child.emplace() = node;
+        urd::assign(el.result->dontcare_child.emplace(), node);
     else
         throw std::logic_error("Unexpected case.");
 }
@@ -336,11 +336,11 @@ void push_result(VariableStackEntry<Tag>& el, const Node<Tag>& node, const Repos
 {
     if (!el.explored_children())
     {
-        el.result->domain_children.at(el.forward.at(el.forward_pos)).emplace() = node;
+        urd::assign(el.result->domain_children.at(el.forward.at(el.forward_pos)).emplace(), node);
         ++el.forward_pos;
     }
     else if (!el.explored_dontcare_child())
-        el.result->dontcare_child.emplace() = node;
+        urd::assign(el.result->dontcare_child.emplace(), node);
     else
         throw std::logic_error("Unexpected case.");
 }
@@ -368,9 +368,9 @@ template<typename Tag>
 void push_result(NegativeFactStackEntry<Tag>& el, const Node<Tag>& node, const Repository<Tag>& repository)
 {
     if (!el.explored_true_child())
-        el.result->true_child.emplace() = node;
+        urd::assign(el.result->true_child.emplace(), node);
     else if (!el.explored_dontcare_child())
-        el.result->dontcare_child.emplace() = node;
+        urd::assign(el.result->dontcare_child.emplace(), node);
     else
         throw std::logic_error("Unexpected case.");
 }
@@ -398,9 +398,9 @@ template<typename Tag>
 void push_result(ConstraintStackEntry<Tag>& el, const Node<Tag>& node, const Repository<Tag>& repository)
 {
     if (!el.result->true_child && !el.true_elements.empty())
-        el.result->true_child.emplace() = node;
+        urd::assign(el.result->true_child.emplace(), node);
     else if (!el.result->dontcare_child && !el.dontcare_elements.empty())
-        el.result->dontcare_child.emplace() = node;
+        urd::assign(el.result->dontcare_child.emplace(), node);
     else
         throw std::logic_error("Unexpected case.");
 }
@@ -675,7 +675,7 @@ MatchTree<Tag>::MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalis
 
         for (const auto fact : element_condition.template facts<formalism::NegativeTag>())
         {
-            const auto key = urd::make<formalism::FDRFact<formalism::FluentTag>>(fact.variable(), fact.value());
+            const auto key = urd::data<formalism::FDRFact<formalism::FluentTag>>(fact.variable().index(), fact.value());
             occurrences[key].push_back(element);
             details[element][key] = std::monostate {};
         }

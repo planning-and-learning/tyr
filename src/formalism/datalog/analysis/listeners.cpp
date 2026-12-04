@@ -19,7 +19,7 @@
 #include <cista/containers/vector.h>
 #include <gtl/phmap.hpp>
 #include <type_traits>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/view.hpp>
 #include <urd/kinds.hpp>
 #include <urd/store.hpp>

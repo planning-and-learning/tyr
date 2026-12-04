@@ -49,8 +49,8 @@
 #include <ranges>
 #include <tuple>
 #include <type_traits>
-#include <urd/elements/builder.hpp>
-#include <urd/elements/child_view.hpp>
+#include <urd/elements/pack.hpp>
+#include <urd/elements/child.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/view.hpp>
@@ -66,19 +66,20 @@
 /// them through its task, and its index and packed form. Its context, the state repository of its task, must outlive the
 /// view and its ranges.
 template<::tyr::TaskKind Kind, typename V>
-struct urd::view_mixin<urd::builder<::tyr::planning::State<Kind>, ::tyr::planning::StateRepository<Kind>>, V>
+struct urd::view_mixin<::tyr::planning::StateBuilder<Kind>, V>
 {
 private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] auto fact_storage() const noexcept { return self().template member<&urd::record_of<V>::fact_storage>(); }
+    // Its parts as their builders' views: a state builder holds each part built (StateRepository::state_builder).
+    [[nodiscard]] auto fact_storage() const { return urd::built_view(self().template member<&urd::record_of<V>::fact_storage>()); }
 
-    [[nodiscard]] auto atom_storage() const noexcept { return self().template member<&urd::record_of<V>::atom_storage>(); }
+    [[nodiscard]] auto atom_storage() const { return urd::built_view(self().template member<&urd::record_of<V>::atom_storage>()); }
 
-    [[nodiscard]] auto numeric_storage() const noexcept { return self().template member<&urd::record_of<V>::numeric_storage>(); }
+    [[nodiscard]] auto numeric_storage() const { return urd::built_view(self().template member<&urd::record_of<V>::numeric_storage>()); }
 
-    [[nodiscard]] auto timeline() const noexcept { return self().template member<&urd::record_of<V>::timeline>(); }
+    [[nodiscard]] auto timeline() const { return urd::built_view(self().template member<&urd::record_of<V>::timeline>()); }
 
 
     [[nodiscard]] const auto& formalism_repository() const noexcept { return self().context().task()->repository(); }

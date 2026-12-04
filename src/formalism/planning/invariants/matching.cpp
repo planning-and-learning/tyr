@@ -19,6 +19,7 @@
 #include <optional>
 #include <urd/repr/sequences/sequence.hpp>
 #include <utility>
+#include <vector>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::formalism::invariant
@@ -42,8 +43,8 @@ std::optional<State> match_structure(const T& pattern, const T& element, State s
 
 std::optional<InvariantSubstitution> match_cover_against_atom(std::size_t num_rigid_variables,
                                                               std::size_t num_counted_variables,
-                                                              const urd::data<Atom<LiftedTag, FluentTag>>& pattern,
-                                                              const urd::data<Atom<LiftedTag, FluentTag>>& element)
+                                                              const AtomBuilder<FluentTag>& pattern,
+                                                              const AtomBuilder<FluentTag>& element)
 {
     auto state = TermMatchState {
         .sigma = InvariantSubstitution::from_range(ParameterPosition { static_cast<ygg::uint_t>(num_rigid_variables) }, num_counted_variables),
@@ -66,35 +67,33 @@ std::optional<InvariantSubstitution> match_cover_against_atom(std::size_t num_ri
 
 bool covers(std::size_t num_rigid_variables,
             std::size_t num_counted_variables,
-            const urd::data<Atom<LiftedTag, FluentTag>>& pattern,
-            const urd::data<Atom<LiftedTag, FluentTag>>& element)
+            const AtomBuilder<FluentTag>& pattern,
+            const AtomBuilder<FluentTag>& element)
 { return match_cover_against_atom(num_rigid_variables, num_counted_variables, pattern, element).has_value(); }
 
-bool covers(const urd::builder<Invariant, Repository>& inv, const urd::data<Atom<LiftedTag, FluentTag>>& element)
+bool covers(const urd::builder<Invariant, Repository>& inv, const AtomBuilder<FluentTag>& element)
 {
     return std::ranges::any_of(inv.atoms, [&](const auto& part) { return covers(inv.num_rigid_variables, inv.num_counted_variables, atom_of(part), element); });
 }
 
 std::optional<InvariantSubstitution> match_invariant_against_ground_atom(std::size_t num_rigid_variables,
                                                                          std::size_t num_counted_variables,
-                                                                         const urd::data<Atom<LiftedTag, FluentTag>>& pattern,
-                                                                         const urd::data<Atom<LiftedTag, FluentTag>>& ground_atom)
+                                                                         AtomView<LiftedTag, FluentTag> pattern,
+                                                                         const std::vector<Term>& ground_terms)
 {
+    const auto& pattern_terms = (*pattern.context()[pattern.index()]).terms;
+    if (pattern_terms.size() != ground_terms.size())
+        return std::nullopt;
+
     auto state = TermMatchState {
         .sigma = InvariantSubstitution::from_range(ParameterPosition { 0 }, num_rigid_variables + num_counted_variables),
         .counted = InvariantSubstitution {},
     };
+    for (std::size_t i = 0; i < ground_terms.size(); ++i)
+        if (!unification::match_term(pattern_terms[i], ground_terms[i], state, DefaultMatchPolicy {}))
+            return std::nullopt;
 
-    auto result = match_structure(pattern,
-                                  ground_atom,
-                                  std::move(state),
-                                  [&](const Term& lhs, const Term& rhs, TermMatchState& st) -> bool
-                                  { return unification::match_term(lhs, rhs, st, DefaultMatchPolicy {}); });
-
-    if (!result.has_value())
-        return std::nullopt;
-
-    return std::move(result->sigma);
+    return std::move(state.sigma);
 }
 
 }  // namespace tyr::formalism::invariant

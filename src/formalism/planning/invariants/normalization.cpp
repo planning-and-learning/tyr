@@ -13,7 +13,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <optional>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -46,7 +46,7 @@ bool uses_parameter(const urd::builder<Invariant, Repository>& inv, ParameterPos
 {
     return std::ranges::any_of(inv.atoms,
                                [&](const auto& part)
-                               { return std::ranges::any_of(atom_of(part).terms, [&](const Term& term) { return uses_parameter(term, parameter); }); });
+                               { return std::ranges::any_of(atom_of(part).terms, [&](const TermBuilder& term) { return uses_parameter(term_of(term), parameter); }); });
 }
 
 void remove_covered_atoms(urd::builder<Invariant, Repository>& inv)
@@ -95,19 +95,8 @@ void remove_unused_parameters(urd::builder<Invariant, Repository>& inv)
     for (auto& part : inv.atoms)
     {
         for (auto& term : atom_of(part).terms)
-        {
-            term = std::visit(
-                [&]<typename T>(const T& arg) -> Term
-                {
-                    if constexpr (std::is_same_v<T, ParameterPosition>)
-                        return Term(*remap[arg.value]);
-                    else if constexpr (std::is_same_v<T, urd::index<Object>>)
-                        return Term(arg);
-                    else
-                        static_assert(false, "Missing case");
-                },
-                term);
-        }
+            if (auto* parameter = std::get_if<ParameterPosition>(&term))
+                *parameter = *remap[parameter->value];
     }
 
     inv.num_rigid_variables = static_cast<ygg::uint_t>(new_num_rigid);

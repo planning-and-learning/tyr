@@ -150,7 +150,7 @@ public:
     }
 
     static SuccessorMetadata make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>&)
-    { return SuccessorMetadata { WorkerStateIndex<Kind> { worker, node.pack().state }, node.metric() }; }
+    { return SuccessorMetadata { WorkerStateIndex<Kind> { worker, node.state().index() }, node.metric() }; }
 
     void open_successor(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t, SearchNodeStatus, bool)
     { m_openlist.push(PoppedEntry { static_cast<ygg::uint_t>(g_value), state }); }

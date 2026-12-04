@@ -11,7 +11,7 @@
 #include <nanobind/trampoline.h>
 // A view handed to Python keeps its context alive through this caster: every source of the planning bindings sees
 // it here, so that no source returns a view without it.
-#include <urd/elements/child_view.hpp>
+#include <urd/elements/child.hpp>
 #include <urd/python/owner.hpp>
 
 namespace nb = nanobind;
@@ -44,10 +44,9 @@ void bind_successor_serialization();
 template<EnvironmentTag E, TaskKind Kind>
 void bind_environment_successor_serialization();
 
-/// A node of any form, as Python passes one where a node is taken: a stored one, a builder's view or a record's view (or
-/// one that owns or shares either: a subclass of these); read unpacked (urd::unpacked) where its contents are needed.
+/// A node as Python passes one where a node is taken: a builder's view (or one that owns or shares it: a subclass).
 template<TaskKind Kind>
-using NodeForm = urd::child_view<Node<Kind>, NodeView<Kind>, NodeBuilderView<Kind>, NodeRecordView<Kind>>;
+using NodeForm = urd::child_view<Node<Kind>, StateRepository<Kind>>;
 
 }  // namespace tyr::planning
 

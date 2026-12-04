@@ -17,7 +17,7 @@
 #include <cstdint>
 #include <ranges>
 #include <tuple>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
@@ -31,7 +31,7 @@ template<typename C>
 struct builder<::tyr::planning::FactStorage<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::planning::FactStorage<::tyr::GroundTag>> index;
-    urd::built_t<urd::flat_vector<ygg::uint_t>, C> values;
+    std::vector<ygg::uint_t> values;
 
     void set(urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>> fact)
     {

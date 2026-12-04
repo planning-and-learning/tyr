@@ -33,6 +33,21 @@ def _services(module: ModuleType, task: ground.Task | lifted.Task):  # noqa: ANN
     )
 
 
+def _initial_transition(module: ModuleType, repository):  # noqa: ANN001, ANN202: a module's state repository
+    """The initial transition, a label of its own (its builder and the view of it, which must outlive it)."""
+    label = module.TransitionVariantBuilder()
+    label.set_variant(module.InitialTransitionBuilder())
+    return label, label.view(repository)
+
+
+def _initial_distribution(module: ModuleType, environment):  # noqa: ANN001, ANN202: a module's environment
+    """The task's initial distribution: the successor of the initial node by the initial transition."""
+    repository = environment.state_repository()
+    initial_node = repository.initial_node(environment.axiom_evaluator())
+    _label, view = _initial_transition(module, repository)
+    return environment.successor(initial_node, view)
+
+
 @pytest.mark.parametrize("module", [lifted, ground])
 def test_a_probabilistic_initial_state_is_the_initial_distribution(module: ModuleType) -> None:
     """A coin (heads 0.6, else nothing) and a die (three faces): six initial outcomes, their probabilities summing to 1.
@@ -42,7 +57,7 @@ def test_a_probabilistic_initial_state_is_the_initial_distribution(module: Modul
     task = _task(module, TASKS / "ppddl/domain_initial.pddl", TASKS / "ppddl/initial-1.pddl")
     assert len(task.task().initial_outcomes()) == 2 + 3
     environment = module.probabilistic.Environment(*_services(module, task))
-    initial = environment.initial_successor()
+    initial = _initial_distribution(module, environment)
     assert isinstance(initial.view(environment.state_repository()).label().variant(), module.InitialTransitionBuilderView)
     outcomes = initial.view(environment.state_repository()).outcomes()
     assert len(outcomes) == 6
@@ -83,7 +98,7 @@ def test_an_ippc2004_task_has_probabilistic_successors(module: ModuleType) -> No
     task_files = fetch_task("probabilistic/tests/ippc2004-bw-nc-pc/test-1.pddl")
     task = _task(module, task_files.domain_path, task_files.task_path)
     environment = module.probabilistic.Environment(*_services(module, task))
-    initial_distribution = environment.initial_successor().view(environment.state_repository()).outcomes()
+    initial_distribution = _initial_distribution(module, environment).view(environment.state_repository()).outcomes()
     assert len(initial_distribution) == 1
     assert initial_distribution[0].probability() == 1
     initial = environment.state_repository().initial_node(environment.axiom_evaluator())
@@ -91,3 +106,7 @@ def test_an_ippc2004_task_has_probabilistic_successors(module: ModuleType) -> No
     assert successors
     for successor in successors:
         assert sum(outcome.probability() for outcome in successor.outcomes()) == pytest.approx(1.0)
+    # The initial transition follows the initial node only.
+    _label, view = _initial_transition(module, environment.state_repository())
+    with pytest.raises(ValueError, match="initial node only"):
+        environment.successor(successors[0].outcomes()[0].node(), view)

@@ -16,15 +16,11 @@
 namespace tyr::planning
 {
 
-/// A plan, as a stored record (S4): its index, record, builder and interned view, and its views, each borrowed view bound
-/// before the owned one, which lends it.
+/// A plan, a builder only (stored nowhere): its builder and its builder's views, borrowed and owned.
 template<TaskKind Kind>
 void bind_plans(nb::module_& m)
 {
-    urd::python::bind_record<Plan<DeterministicTag, Kind>, StateRepository<Kind>>(m);
-    urd::python::bind_record_views<Plan<DeterministicTag, Kind>, StateRepository<Kind>>(m);
-    urd::python::bind_view<OwnedPlanBuilderView<DeterministicTag, Kind>>(m);
-    urd::python::bind_view<OwnedPlanRecordView<DeterministicTag, Kind>>(m);
+    urd::python::bind_builder_kind<Plan<DeterministicTag, Kind>, StateRepository<Kind>>(m);
     bind_plan_serialization<Kind>();
 }
 

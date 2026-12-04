@@ -20,8 +20,7 @@ namespace tyr::planning
 template<TaskKind Kind>
 void bind_plan_serialization()
 {
-    ygg::python::bind_serialization(
-        boost::mp11::mp_list<PlanView<DeterministicTag, Kind>, PlanBuilderView<DeterministicTag, Kind>, PlanRecordView<DeterministicTag, Kind>> {});
+    ygg::python::bind_serialization(boost::mp11::mp_list<PlanBuilderView<DeterministicTag, Kind>> {});
 }
 
 template void bind_plan_serialization<GroundTag>();

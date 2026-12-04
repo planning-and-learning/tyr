@@ -29,7 +29,7 @@
 #include <string>
 #include <tyr/datalog/lifted/program.hpp>
 #include <urd/elements/copy.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>

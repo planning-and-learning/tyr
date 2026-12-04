@@ -40,16 +40,12 @@ namespace tyr::planning
 {
 
 /// The deterministic successor (a transition's label and the node it reaches: what the environment writes, and what a
-/// plan stores), as a record (S4): its record, builder and views, each borrowed view bound before the owned one, which
-/// lends it.
+/// plan holds), a builder only (stored nowhere): its builder and its builder's views, borrowed and owned.
 template<TaskKind Kind>
 void bind_deterministic_successors(nb::module_& m)
 {
     using Repository = StateRepository<Kind>;
-    urd::python::bind_record<Successor<DeterministicTag, Kind>, Repository>(m);
-    urd::python::bind_record_views<Successor<DeterministicTag, Kind>, Repository>(m);
-    urd::python::bind_view<OwnedSuccessorBuilderView<DeterministicTag, Kind>>(m);
-    urd::python::bind_view<OwnedSuccessorRecordView<DeterministicTag, Kind>>(m);
+    urd::python::bind_builder_kind<Successor<DeterministicTag, Kind>, Repository>(m);
     bind_environment_successor_serialization<DeterministicTag, Kind>();
 }
 
@@ -78,7 +74,7 @@ void bind_deterministic_environment(nb::module_& m)
             "node"_a,
             "insert"_a = true,
             "Every step at once: the successors of the transitions that can happen, their states closed under the axioms; "
-            "registered and their labels interned unless `insert` is False.")
+            "registered unless `insert` is False; each label the successor's own.")
         .def(
             "for_each_successor",
             [](E& self,
@@ -130,7 +126,7 @@ void bind_deterministic_environment(nb::module_& m)
             "node"_a,
             "transitions"_a,
             nb::keep_alive<0, 1>(),
-            "The plan from `node` (registered) through stored transitions (successors' labels), each successor "
+            "The plan from `node` (registered) through known transitions (successors' labels), each successor "
             "registered; validated (each step can happen, the goal holds) and, of a temporal task, scheduled: its times and "
             "durations at the earliest schedule, its metric there. Raises ValueError where a step cannot happen or no schedule exists.");
 }

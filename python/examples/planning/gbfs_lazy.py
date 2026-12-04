@@ -31,10 +31,8 @@ from pytyr.planning.lifted import (
     ConjunctiveGoalStrategy,
     FFRPGHeuristic,
     Heuristic,
-    Node,
+    NodeBuilder,
     NodeBuilderView,
-    NodeData,
-    NodeRecordView,
     StateIndex,
     StateRepository,
     SuccessorGenerator,
@@ -47,8 +45,8 @@ from pytyr.planning.lifted.deterministic import (
     SuccessorBuilderView,
 )
 
-# A node of any form: stored, a builder's (a successor's, or one returned on its own) or a record's.
-AnyNode = Node | NodeBuilderView | NodeRecordView
+# A node: a builder's view (a successor's, one returned on its own, or one kept by its state's index).
+AnyNode = NodeBuilderView
 
 
 class SearchNodeStatus(Enum):
@@ -60,6 +58,17 @@ class SearchNodeStatus(Enum):
     DEADEND = 3
     GOAL = 4
 
+
+
+def kept(node: AnyNode) -> NodeBuilder:
+    """The node `node` kept by its state's index: its g-value and accumulators with it."""
+    accumulators = node.accumulators()
+    return NodeBuilder(
+        state=node.state().unpack().pack().index(),
+        metric=node.metric(),
+        total_cost=accumulators.total_cost,
+        total_time=accumulators.total_time,
+    )
 
 def labeled_successor_nodes(environment: Environment, node: AnyNode) -> list[SuccessorBuilderView]:
     """The successors of `node`, each registered and labeled by its transition (stored).
@@ -97,9 +106,7 @@ def backtrack_plan(
     # The trajectory contains at least the goal state.
     forward_state_trajectory = list(reversed(backward_state_trajectory))
 
-    start = NodeData(
-        forward_state_trajectory[0], search_nodes[forward_state_trajectory[0]].g_value, 0.0, 0.0
-    )
+    start = NodeBuilder(state=forward_state_trajectory[0], metric=search_nodes[forward_state_trajectory[0]].g_value, total_cost=0.0, total_time=0.0)
     current_node: AnyNode = start.view(state_repository)
     successors: list[SuccessorBuilderView] = []
 
@@ -148,12 +155,12 @@ def find_solution(task: Task, environment: Environment, heuristic: Heuristic) ->
     search_nodes: dict[StateIndex, SearchNode] = {}
     search_nodes[initial_state_index] = SearchNode(initial_g_value, None, SearchNodeStatus.NEW)
 
-    # The queue holds packed nodes (a state's index and its g-value), cheap to keep: a packed node is read in place
+    # The queue holds nodes kept by their states' indices (and their g-values), cheap to keep: such a node is read in place
     # through its state repository (packed.view(state_repository)), its state unpacked from the repository on demand.
     # The step breaks ties in insertion order.
-    queue: PriorityQueue[tuple[float, float, int, NodeData]] = PriorityQueue()
+    queue: PriorityQueue[tuple[float, float, int, NodeBuilder]] = PriorityQueue()
     step = 0
-    queue.put((initial_h_value, initial_g_value, step, root.pack()))
+    queue.put((initial_h_value, initial_g_value, step, kept(root)))
 
     while not queue.empty():
         _, _, _, packed = queue.get()
@@ -197,9 +204,7 @@ def find_solution(task: Task, environment: Environment, heuristic: Heuristic) ->
             succ_search_node.status = SearchNodeStatus.OPEN
             step += 1
             accumulators = succ_node.accumulators()
-            succ_packed = NodeData(
-                succ_state_index, succ_g_value, accumulators.total_cost, accumulators.total_time
-            )
+            succ_packed = NodeBuilder(state=succ_state_index, metric=succ_g_value, total_cost=accumulators.total_cost, total_time=accumulators.total_time)
             queue.put((state_h_value, succ_g_value, step, succ_packed))
 
     return SearchResult(SearchStatus.EXHAUSTED)

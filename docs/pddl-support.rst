@@ -53,8 +53,8 @@ Requirements
        (``ValueError``).
    * - ``:rewards``, ``:mdp``
      - Supported: the ``(reward)`` fluent is an ordinary numeric fluent, an outcome's reward its change; the goal reward
-       is the task's (``goal_reward``); probabilistic initial states are the initial distribution
-       (``Environment.initial_successor()``).
+       is the task's (``goal_reward``); probabilistic initial states are the initial distribution (the successor of the
+       initial node by the initial transition: ``Environment.successor(initial_node, initial_transition)``).
    * - ``:object-fluents``, ``:continuous-effects``
      - Not parsed by loki.
 
@@ -131,8 +131,9 @@ Nodes carry what solvers read: their state (its fluent facts, derived atoms, num
 durations' bounds), their metric with its direction and cost, and their accumulators; an outcome where nature acts carries its
 probability and its reward (the change of ``(reward)``, PPDDL). A task whose initial state is uncertain (PPDDL's
 probabilistic initial effects) has an initial distribution in the environments where nature acts
-(``Environment.initial_successor()``: an outcome per joint initial outcome, its probability their product, summing to
-1); the deterministic environment rejects it (``ValueError``).
+(the successor of the initial node by the initial transition, ``Environment.successor(initial_node,
+initial_transition)``: an outcome per joint initial outcome, its probability their product, summing to 1); the
+deterministic environment rejects it (``ValueError``).
 
 Ground and lifted tasks support the same features; for a temporal task the grounder uses one binary variable per atom
 instead of synthesizing finite-domain variables. The relaxed planning graph heuristics take unit action costs.

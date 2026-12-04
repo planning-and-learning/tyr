@@ -10,10 +10,10 @@
 #include "tyr/formalism/planning/action_variant_data.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
@@ -22,12 +22,12 @@
 namespace urd
 {
 
-/// The builder of ActionVariant: its record's members, each in its built form (urd::built_t).
+/// The builder of ActionVariant: its record's members, each its counterpart (urd::counterpart): the action it is, a child.
 template<typename C>
 struct builder<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>> index;
-    urd::built_t<::tyr::formalism::ActionIndexVariant<::tyr::LiftedTag>, C> variant;
+    std::variant<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>, C>, urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::NondeterministicTag>, C>, urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::ProbabilisticTag>, C>, urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::GeneralTag>, C>, urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::DeterministicTag>, C>, urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>, C>, urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>, C>, urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>, C>> variant;
 
     static constexpr auto fields() noexcept
     {
@@ -40,12 +40,12 @@ struct builder<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, C>
     }
 };
 
-/// The builder of ActionVariant: its record's members, each in its built form (urd::built_t).
+/// The builder of ActionVariant: its record's members, each its counterpart (urd::counterpart): the action it is, a child.
 template<typename C>
 struct builder<::tyr::formalism::ActionVariant<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::formalism::ActionVariant<::tyr::GroundTag>> index;
-    urd::built_t<::tyr::formalism::ActionIndexVariant<::tyr::GroundTag>, C> variant;
+    std::variant<urd::child<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>, C>, urd::child<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::NondeterministicTag>, C>, urd::child<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::ProbabilisticTag>, C>, urd::child<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::GeneralTag>, C>, urd::child<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>, C>, urd::child<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>, C>, urd::child<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>, C>, urd::child<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>, C>> variant;
 
     static constexpr auto fields() noexcept
     {

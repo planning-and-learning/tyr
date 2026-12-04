@@ -11,7 +11,7 @@
 #include "tyr/formalism/numeric_effect_data.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
@@ -19,14 +19,14 @@
 namespace urd
 {
 
-/// The builder of NumericEffect: its record's members, each in its built form (urd::built_t).
+/// The builder of NumericEffect: its record's members, each the counterpart of its record's.
 template<::tyr::TaskKind T, ::tyr::formalism::NumericEffectFactKind F, typename C>
 struct builder<::tyr::formalism::NumericEffect<T, F>, C>
 {
     urd::key<::tyr::formalism::NumericEffect<T, F>> index;
-    urd::built_t<::tyr::formalism::NumericEffectOperatorKind, C> operation = ::tyr::formalism::default_numeric_effect_operator<F>;
-    urd::built_t<urd::index<::tyr::formalism::FunctionTerm<T, F>>, C> fterm;
-    urd::built_t<::tyr::formalism::FunctionExpression<T>, C> fexpr;
+    ::tyr::formalism::NumericEffectOperatorKind operation = ::tyr::formalism::default_numeric_effect_operator<F>;
+    urd::child<::tyr::formalism::FunctionTerm<T, F>, C> fterm;
+    std::variant<ygg::float_t, urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>, ::tyr::formalism::Duration> fexpr;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"operation", &builder::operation>, urd::field<"fterm", &builder::fterm>, urd::field<"fexpr", &builder::fexpr>> {}; }

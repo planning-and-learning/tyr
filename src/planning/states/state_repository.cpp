@@ -88,25 +88,49 @@ ygg::uint_t next_state_storage_identity() noexcept
     return next.fetch_add(1, std::memory_order_relaxed);
 }
 
-void insert_initial_fluent_facts(const Task<GroundTag>& task, urd::builder<State<GroundTag>, StateRepository<GroundTag>>& state)
+void insert_initial_fluent_facts(const Task<GroundTag>& task, StateBuilder<GroundTag>& state)
 {
     for (const auto fact : task.task().fluent_facts())
         state.set(fact);
 }
 
-void insert_initial_fluent_facts(const Task<LiftedTag>& task, urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>& state)
+void insert_initial_fluent_facts(const Task<LiftedTag>& task, StateBuilder<LiftedTag>& state)
 {
     for (const auto atom : task.task().template atoms<formalism::FluentTag>())
         state.set(task.fdr_context()->fact(atom));
 }
 
-void prepare_builder(const Task<GroundTag>& task, urd::builder<State<GroundTag>, StateRepository<GroundTag>>& state)
+/// A state builder's parts built: each part's builder, where it holds none, checked out from the repository's pools.
+template<TaskKind Kind>
+void check_out_parts(StateBuilder<Kind>& state, StateRepositoryBuilderStorage<Kind>& builders)
 {
+    urd::builder_of(state.fact_storage, builders);
+    urd::builder_of(state.atom_storage, builders);
+    urd::builder_of(state.numeric_storage, builders);
+    urd::builder_of(state.timeline, builders);
+}
+
+void prepare_builder(const Task<GroundTag>& task, StateBuilder<GroundTag>& state, StateRepositoryBuilderStorage<GroundTag>& builders)
+{
+    check_out_parts(state, builders);
     state.clear();
     state.resize_fluent_facts(task.task().fluent_variables().size());
 }
 
-void prepare_builder(const Task<LiftedTag>&, urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>& state) { state.clear(); }
+void prepare_builder(const Task<LiftedTag>&, StateBuilder<LiftedTag>& state, StateRepositoryBuilderStorage<LiftedTag>& builders)
+{
+    check_out_parts(state, builders);
+    state.clear();
+}
+
+/// A state builder that a lookup found stored given its derived atoms back built: the lookup gave back the stored
+/// part's key (urd::build_found_from), its builder is filled from it.
+template<TaskKind Kind>
+void rebuild_found_parts(StateBuilder<Kind>& state, const StateView<Kind>& stored, StateRepositoryBuilderStorage<Kind>& builders)
+{
+    urd::builder_of(state.atom_storage, builders);
+    state.assign_extended_part(stored);
+}
 
 }
 
@@ -264,39 +288,15 @@ std::size_t StateRepository<Kind>::layer() const noexcept
 { return m_impl->evaluator.storage->identity; }
 
 template<TaskKind Kind>
-std::shared_ptr<const urd::builder<State<Kind>, StateRepository<Kind>>> StateRepository<Kind>::unpack(urd::index<State<Kind>> state) const
+std::shared_ptr<const StateBuilder<Kind>> StateRepository<Kind>::unpack(urd::index<State<Kind>> state) const
 { return shared(registered_state(state)); }
 
 template<TaskKind Kind>
-std::shared_ptr<const urd::builder<State<Kind>, StateRepository<Kind>>> StateRepository<Kind>::unpack(const urd::data<State<Kind>>& record) const
+std::shared_ptr<const StateBuilder<Kind>> StateRepository<Kind>::unpack(const urd::data<State<Kind>>& record) const
 { return shared(unpacked(record)); }
 
 template<TaskKind Kind>
-std::shared_ptr<const urd::builder<Node<Kind>, StateRepository<Kind>>> StateRepository<Kind>::unpack(urd::index<Node<Kind>> node) const
-{
-    const auto& record = *(*this)[node];
-    return std::make_shared<const urd::builder<Node<Kind>, StateRepository<Kind>>>(
-        urd::builder<Node<Kind>, StateRepository<Kind>> { .index = node,
-                                                          .state = registered_state(record.state),
-                                                          .metric = record.metric,
-                                                          .total_cost = record.total_cost,
-                                                          .total_time = record.total_time });
-}
-
-template<TaskKind Kind>
-std::shared_ptr<const urd::builder<Node<Kind>, StateRepository<Kind>>> StateRepository<Kind>::unpack(const urd::data<Node<Kind>>& record) const
-{
-    // ponytail: one allocation per unpacked node; pool them as states are (shared()) if unpacking nodes becomes hot.
-    return std::make_shared<const urd::builder<Node<Kind>, StateRepository<Kind>>>(
-        urd::builder<Node<Kind>, StateRepository<Kind>> { .index = record.index,
-                                                          .state = registered_state(record.state),
-                                                          .metric = record.metric,
-                                                          .total_cost = record.total_cost,
-                                                          .total_time = record.total_time });
-}
-
-template<TaskKind Kind>
-std::shared_ptr<const urd::builder<State<Kind>, StateRepository<Kind>>> StateRepository<Kind>::shared(StateBuilderHandle<Kind> state) const
+std::shared_ptr<const StateBuilder<Kind>> StateRepository<Kind>::shared(StateBuilderHandle<Kind> state) const
 {
     // The handle in a slot that keeps the repository alive: the builder goes back to its pool with the last copy,
     // before the repository goes.
@@ -308,7 +308,7 @@ namespace
 /// What the pools store `state` as changes to: its parent and its changes, where the parent is registered in
 /// `repository`'s storage (its pools hold the parent's parts). None otherwise: it is stored whole.
 template<TaskKind Kind>
-std::optional<SuccessorHint<Kind>> parent_hint(const urd::builder<State<Kind>, StateRepository<Kind>>& state, const StateRepository<Kind>& repository)
+std::optional<SuccessorHint<Kind>> parent_hint(const StateBuilder<Kind>& state, const StateRepository<Kind>& repository)
 {
     if (!state.parent.has_value())
         return std::nullopt;
@@ -321,20 +321,25 @@ std::optional<SuccessorHint<Kind>> parent_hint(const urd::builder<State<Kind>, S
 }
 
 template<TaskKind Kind>
-std::optional<StateView<Kind>> StateRepository<Kind>::find(urd::builder<State<Kind>, StateRepository>& state)
+std::optional<StateView<Kind>> StateRepository<Kind>::find(StateBuilder<Kind>& state)
 {
     const auto hint = parent_hint(state, *this);
     auto found = hint.has_value() ? this->find(state, builders(), *hint) : this->find(state, builders());
     if (found.has_value())
+    {
+        rebuild_found_parts(state, *found, builders());
         state.parent.reset();
+    }
     return found;
 }
 
 template<TaskKind Kind>
-std::pair<StateView<Kind>, bool> StateRepository<Kind>::insert(urd::builder<State<Kind>, StateRepository>& state)
+std::pair<StateView<Kind>, bool> StateRepository<Kind>::insert(StateBuilder<Kind>& state)
 {
     const auto hint = parent_hint(state, *this);
     auto inserted = hint.has_value() ? this->insert(state, builders(), *hint) : this->insert(state, builders());
+    if (!inserted.second)
+        rebuild_found_parts(state, inserted.first, builders());
     state.parent.reset();
     return inserted;
 }
@@ -343,7 +348,7 @@ namespace
 {
 /// A state registered with every step: looked up, closed under the axioms where it is new, and registered.
 template<TaskKind Kind>
-void register_closed(StateRepository<Kind>& repository, AxiomEvaluator<Kind>& axiom_evaluator, urd::builder<State<Kind>, StateRepository<Kind>>& state)
+void register_closed(StateRepository<Kind>& repository, AxiomEvaluator<Kind>& axiom_evaluator, StateBuilder<Kind>& state)
 {
     if (!repository.find(state).has_value())
     {
@@ -364,7 +369,7 @@ template<TaskKind Kind>
 StateBuilderHandle<Kind> StateRepository<Kind>::state_builder() const
 {
     auto state = ygg::formalism::checkout<State<Kind>>(builders());
-    prepare_builder(*task(), *state);
+    prepare_builder(*task(), *state, builders());
     return state;
 }
 
@@ -376,7 +381,7 @@ StateBuilderHandle<Kind> StateRepository<Kind>::insert(const StateBuilderView<Ki
     auto state = state_builder();
     state->assign(source);
     state->index = {};
-    this->insert(*state, builders());
+    insert(*state);
     return state;
 }
 
@@ -429,8 +434,13 @@ StateRepository<Kind>::create_state(AxiomEvaluator<Kind>& axiom_evaluator,
 template<TaskKind Kind>
 StateBuilderHandle<Kind> StateRepository<Kind>::unpacked(const urd::data<State<Kind>>& record) const
 {
+    // Part by part: each storage read from its pool into its builder in place (unpack_built: its buffers reused, so a
+    // warm unpack allocates nothing); the timeline, a record of its own, built from it.
     auto state = state_builder();
-    urd::build_from(urd::borrowed_view<State<Kind>, StateRepository<Kind>>(&record, this), *state);
+    this->unpack_built(record.fact_storage, urd::built(state->fact_storage));
+    this->unpack_built(record.atom_storage, urd::built(state->atom_storage));
+    this->unpack_built(record.numeric_storage, urd::built(state->numeric_storage));
+    urd::build_from(urd::borrowed_view<State<Kind>, StateRepository<Kind>>(&record, this).timeline(), urd::built(state->timeline));
     return state;
 }
 
@@ -475,13 +485,13 @@ using LiftedStateRepository = StateRepository<LiftedTag>;
 
 }
 
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 18)
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 18)
-YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 0, 16)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 21)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 21)
+YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 0, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 2, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 3, 1)
-YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 0, 16)
+YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 0, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 2, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 3, 1)

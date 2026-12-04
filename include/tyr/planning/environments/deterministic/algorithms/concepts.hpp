@@ -20,16 +20,16 @@ template<TaskKind Kind>
 struct SearchResult;
 
 template<typename T, typename Kind>
-concept SolverConcept = TaskKind<Kind> && requires(T& solver, std::optional<OwnedNodeRecordView<Kind>> start_node) {
+concept SolverConcept = TaskKind<Kind> && requires(T& solver, std::optional<OwnedNodeBuilderView<Kind>> start_node) {
     { solver.solve() } -> std::same_as<SearchResult<Kind>>;
-    { solver.normalize_start_node(start_node) } -> std::same_as<OwnedNodeRecordView<Kind>>;
+    { solver.normalize_start_node(start_node) } -> std::same_as<OwnedNodeBuilderView<Kind>>;
     { solver.state_repository() } -> std::same_as<StateRepository<Kind>&>;
 };
 
 template<typename Options, typename Kind>
 concept SolverOptionsConcept = TaskKind<Kind>
                                && requires(Options& options,
-                                           std::optional<OwnedNodeRecordView<Kind>> start_node,
+                                           std::optional<OwnedNodeBuilderView<Kind>> start_node,
                                            GoalStrategyPtr<Kind> goal_strategy,
                                            std::optional<ygg::uint_t> max_num_states,
                                            std::optional<std::chrono::steady_clock::duration> max_time) {

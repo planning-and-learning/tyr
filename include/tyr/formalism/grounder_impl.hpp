@@ -76,8 +76,8 @@ std::pair<BinaryOperatorView<GroundTag, O>, bool> ground(BinaryOperatorView<Lift
     auto binary = checkout<BinaryOperator<GroundTag, O>>(context.builder());
 
     binary->operation = element.operation();
-    binary->left_operand = ground(element.left_operand(), context);
-    binary->right_operand = ground(element.right_operand(), context);
+    urd::assign(binary->left_operand, ground(element.left_operand(), context));
+    urd::assign(binary->right_operand, ground(element.right_operand(), context));
 
     return context.destination().insert(*binary, context.builder());
 }
@@ -110,7 +110,7 @@ std::pair<NumericEffectView<GroundTag, T>, bool> ground(NumericEffectView<Lifted
 
     numeric_effect->operation = element.operation();
     numeric_effect->fterm = ground(element.fterm(), context).first;
-    numeric_effect->fexpr = ground(element.fexpr(), context);
+    urd::assign(numeric_effect->fexpr, ground(element.fexpr(), context));
 
     return context.destination().insert(*numeric_effect, context.builder());
 }

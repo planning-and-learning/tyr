@@ -23,30 +23,35 @@ template<typename Tag>
 struct AtomSelectorNode
 {
     static constexpr std::string_view name = urd::joined_name<"AtomSelectorNode", Tag::name>;
+    using storage = urd::interned;
 };
 
 template<typename Tag>
 struct VariableSelectorNode
 {
     static constexpr std::string_view name = urd::joined_name<"VariableSelectorNode", Tag::name>;
+    using storage = urd::interned;
 };
 
 template<typename Tag>
 struct NegativeFactSelectorNode
 {
     static constexpr std::string_view name = urd::joined_name<"NegativeFactSelectorNode", Tag::name>;
+    using storage = urd::interned;
 };
 
 template<typename Tag>
 struct NumericConstraintSelectorNode
 {
     static constexpr std::string_view name = urd::joined_name<"NumericConstraintSelectorNode", Tag::name>;
+    using storage = urd::interned;
 };
 
 template<typename Tag>
 struct ElementGeneratorNode
 {
     static constexpr std::string_view name = urd::joined_name<"ElementGeneratorNode", Tag::name>;
+    using storage = urd::interned;
 };
 
 /// The node kinds of a match tree, in the order of the Node variant.

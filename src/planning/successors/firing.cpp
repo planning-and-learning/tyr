@@ -54,7 +54,7 @@
 #include <span>
 #include <urd/elements/children.hpp>
 #include <urd/elements/equal_to.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <vector>
 #include <yggdrasil/core/config.hpp>
 
@@ -67,10 +67,10 @@ namespace
 /// The value of `fterm` in the successor being built so far (its numeric storage's: NaN where it has no number), read
 /// through its numeric storage's view in the parent state's repository.
 template<TaskKind Kind>
-ygg::float_t value_so_far(const urd::builder<State<Kind>, StateRepository<Kind>>& successor,
+ygg::float_t value_so_far(const StateBuilder<Kind>& successor,
                           const StateContext<Kind>& state_context,
                           urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> fterm)
-{ return NumericStorageBuilderView<Kind>(&successor.numeric_storage, &state_context.numeric_storage().context()).get(fterm); }
+{ return NumericStorageBuilderView<Kind>(&urd::built(successor.numeric_storage), &state_context.numeric_storage().context()).get(fterm); }
 
 /// Collects the firing ground conditional effect `cond_effect` into `fired`: its facts, its numeric effects with their
 /// operands read in `state`, its total-cost effect. False where its numeric effects conflict with those collected before
@@ -87,9 +87,9 @@ bool collect_effect(formalism::ConditionalEffectView<GroundTag> cond_effect,
         return false;
 
     for (const auto fact : effect.template facts<formalism::NegativeTag>())
-        fired.add_delete(urd::make<formalism::FDRFact<formalism::FluentTag>>(fact.variable(), fact.value()));
+        fired.add_delete(urd::data<formalism::FDRFact<formalism::FluentTag>>(fact.variable().index(), fact.value()));
     for (const auto fact : effect.template facts<formalism::PositiveTag>())
-        fired.add_add(urd::make<formalism::FDRFact<formalism::FluentTag>>(fact.variable(), fact.value()));
+        fired.add_add(urd::data<formalism::FDRFact<formalism::FluentTag>>(fact.variable().index(), fact.value()));
 
     for (const auto numeric_effect : effect.numeric_effects())
         fired.add_numeric(FiredNumericEffect { numeric_effect.fterm().index(), numeric_effect.operation(), evaluate(numeric_effect.fexpr(), state) });
@@ -115,7 +115,7 @@ bool collect_effect(formalism::ConditionalEffectView<LiftedTag> cond_effect,
     for (const auto literal : effect.literals())
     {
         const auto fact = binder.fdr->fact(ground(literal.atom(), grounder).first);
-        const auto data = urd::make<formalism::FDRFact<formalism::FluentTag>>(fact.variable(), fact.value());
+        const auto data = urd::data<formalism::FDRFact<formalism::FluentTag>>(fact.variable().index(), fact.value());
         if (literal.polarity())
             fired.add_add(data);
         else
@@ -264,14 +264,14 @@ bool collect(formalism::ActionVariantView<LiftedTag> action,
 template<TaskKind Kind>
 Accumulators apply_fired_effects(const StateContext<Kind>& parent,
                                  const FiredEffects& fired,
-                                 urd::builder<State<Kind>, StateRepository<Kind>>& successor)
+                                 StateBuilder<Kind>& successor)
 {
     auto accumulators = parent.accumulators();
 
     // The successor's unextended part is its parent's with the effects; its derived atoms are its axioms' to compute.
-    urd::build_from(parent.fact_storage(), successor.fact_storage);
-    urd::build_from(parent.numeric_storage(), successor.numeric_storage);
-    urd::build_from(parent.timeline(), successor.timeline);
+    urd::build_from(parent.fact_storage(), urd::built(successor.fact_storage));
+    urd::build_from(parent.numeric_storage(), urd::built(successor.numeric_storage));
+    urd::build_from(parent.timeline(), urd::built(successor.timeline));
     successor.clear_extended_part();
 
     // Each numeric effect on the successor's value so far, its operand read in the parent: several additive (or several
@@ -286,7 +286,7 @@ Accumulators apply_fired_effects(const StateContext<Kind>& parent,
         ++accumulators.total_cost;
 
     const auto& repository = parent.fact_storage().context();
-    const auto successor_facts = FactStorageBuilderView<Kind>(&successor.fact_storage, &repository);
+    const auto successor_facts = FactStorageBuilderView<Kind>(&urd::built(successor.fact_storage), &repository);
     for (const auto fact : fired.deletes())
         if (successor_facts.get(fact.variable) == fact.value)
             successor.set(urd::data<formalism::FDRFact<formalism::FluentTag>> { fact.variable, formalism::FDRValue::none() });
@@ -322,9 +322,9 @@ template bool collect(formalism::ActionVariantView<GroundTag>, const StateContex
 template bool collect(formalism::ActionVariantView<GroundTag>, const StateContext<LiftedTag>&, FiredEffects&, formalism::EffectFamilyList&);
 template Accumulators apply_fired_effects(const StateContext<GroundTag>&,
                                           const FiredEffects&,
-                                          urd::builder<State<GroundTag>, StateRepository<GroundTag>>&);
+                                          StateBuilder<GroundTag>&);
 template Accumulators apply_fired_effects(const StateContext<LiftedTag>&,
                                           const FiredEffects&,
-                                          urd::builder<State<LiftedTag>, StateRepository<LiftedTag>>&);
+                                          StateBuilder<LiftedTag>&);
 
 }

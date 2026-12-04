@@ -12,10 +12,10 @@
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/variable_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
 #include <yggdrasil/formalism/row_builder.hpp>
@@ -23,27 +23,27 @@
 namespace urd
 {
 
-/// The builder of Axiom: its record's members, each in its built form (urd::built_t).
+/// The builder of Axiom: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::formalism::Axiom<::tyr::LiftedTag>> index;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Variable>>, C> variables;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>, C> body;
-    urd::built_t<urd::index<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>>, C> head;
+    std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
+    urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> body;
+    urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>, C> head;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"variables", &builder::variables>, urd::field<"body", &builder::body>, urd::field<"head", &builder::head>> {}; }
 };
 
-/// The builder of Axiom: its record's members, each in its built form (urd::built_t).
+/// The builder of Axiom: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::Axiom<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::formalism::Axiom<::tyr::GroundTag>> index;
-    urd::built_t<urd::key<::tyr::formalism::Axiom<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, C> row;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>, C> body;
-    urd::built_t<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>, C> head;
+    urd::child<ygg::Row<::tyr::formalism::Axiom<::tyr::LiftedTag>>, C> row;
+    urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> body;
+    urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C> head;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"row", &builder::row>, urd::field<"body", &builder::body>, urd::field<"head", &builder::head>> {}; }

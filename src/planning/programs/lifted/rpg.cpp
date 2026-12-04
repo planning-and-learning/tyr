@@ -58,7 +58,7 @@ void append_variable(formalism::VariableView variable, urd::builder<formalism::C
 {
     const auto child = urd::child<formalism::Variable, formalism::Repository>(variable.index());
     if (std::ranges::find(conj_cond.variables, child) == conj_cond.variables.end())
-        conj_cond.variables.push_back(variable);
+        urd::append(conj_cond.variables, variable);
 }
 
 /// The relaxation holds no values of functions: the numeric constraints of a condition are taken to hold.
@@ -70,18 +70,18 @@ void fill_delete_free_condition(formalism::ActionVariantView<LiftedTag> action,
     for (const auto& variable : formalism::variables_of(action))
         append_variable(variable, conj_cond);
     for (const auto literal : formalism::condition_of(action).literals<formalism::StaticTag>())
-        conj_cond.static_literals.push_back(literal);
+        urd::append(conj_cond.static_literals, literal);
     for (const auto literal : formalism::condition_of(action).literals<formalism::FluentTag>())
         if (literal.polarity())
-            conj_cond.fluent_literals.push_back(literal);
+            urd::append(conj_cond.fluent_literals, literal);
 
     for (const auto variable : cond_eff.variables())
         append_variable(variable, conj_cond);
     for (const auto literal : cond_eff.condition().template literals<formalism::StaticTag>())
-        conj_cond.static_literals.push_back(literal);
+        urd::append(conj_cond.static_literals, literal);
     for (const auto literal : cond_eff.condition().template literals<formalism::FluentTag>())
         if (literal.polarity())
-            conj_cond.fluent_literals.push_back(literal);
+            urd::append(conj_cond.fluent_literals, literal);
 }
 
 auto create_delete_free_goal(formalism::ConjunctiveConditionView<GroundTag> goal,
@@ -91,7 +91,7 @@ auto create_delete_free_goal(formalism::ConjunctiveConditionView<GroundTag> goal
 
     for (const auto fact : goal.facts<formalism::PositiveTag>())
         if (const auto literal = create_fact_literal(fact, true, context))
-            conj_cond->fluent_literals.push_back(*literal);
+            urd::append(conj_cond->fluent_literals, *literal);
 
     return context.destination().insert(*conj_cond, context.builder());
 }
@@ -109,11 +109,11 @@ auto create_rpg_cond_effect_rule(formalism::ActionVariantView<LiftedTag> action,
     const auto new_conj_cond = context.destination().insert(*conj_cond, context.builder()).first;
 
     for (const auto variable : new_conj_cond.variables())
-        rule->variables.push_back(variable);
+        urd::append(rule->variables, variable);
     rule->body = new_conj_cond;
     for (const auto literal : cond_eff.effect().literals())
         if (literal.polarity())  /// ignore delete effects
-            rule->fluent_heads.push_back(literal.atom());
+            urd::append(rule->fluent_heads, literal.atom());
     rule->cost = 1;
 
     return context.destination().insert(*rule, context.builder());
@@ -135,7 +135,7 @@ void translate_action_to_rpg_rules(formalism::ActionVariantView<LiftedTag> actio
         {
             const auto rule = create_rpg_cond_effect_rule(action, cond_eff, context).first;
 
-            program.rules.push_back(rule);
+            urd::append(program.rules, rule);
             rule_to_action[rule.index()].push_back(action);
         }
     };
@@ -150,7 +150,7 @@ auto create_rpg_program(formalism::TaskView<LiftedTag> task, RPGProgram<LiftedTa
 
     translate_task_symbols(task, *program);
 
-    program->goal = create_delete_free_goal(task.goal(), context).first;
+    urd::assign(program->goal, create_delete_free_goal(task.goal(), context).first);
 
     for (const auto action : task.domain().actions())
         translate_action_to_rpg_rules(action, *program, context, rule_to_action);

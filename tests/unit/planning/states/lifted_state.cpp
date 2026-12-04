@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include "planning/parser.hpp"
+#include "planning/states/state_builders.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/planning/parser.hpp"
@@ -60,15 +61,15 @@ static_assert(requires(const Data& data, const tyr::planning::StateBuilderView<t
 
 TEST(TyrPlanningLiftedStateTest, ClearResetsRegistrationWithoutReallocatingVectorStorage)
 {
-    auto builder = Builder {};
+    auto builder = tyr::tests::heap_state_builder<tyr::LiftedTag>();
     builder.set(Index(7));
-    builder.numeric_storage.values.resize(64);
-    const auto numeric_capacity = builder.numeric_storage.values.capacity();
+    urd::built(builder.numeric_storage).values.resize(64);
+    const auto numeric_capacity = urd::built(builder.numeric_storage).values.capacity();
 
     builder.clear();
 
     EXPECT_TRUE(builder.index.is_none());
-    EXPECT_EQ(builder.numeric_storage.values.capacity(), numeric_capacity);
+    EXPECT_EQ(urd::built(builder.numeric_storage).values.capacity(), numeric_capacity);
 }
 
 TEST(TyrPlanningLiftedStateTest, BuilderRegistrationRetainsClosureAndReusesOwnedBuffers)
@@ -88,20 +89,20 @@ TEST(TyrPlanningLiftedStateTest, BuilderRegistrationRetainsClosureAndReusesOwned
     const auto initial = source_repository->share(source_repository->initial_state(*axioms));
     const auto derived = initial.template atom_indices<::tyr::formalism::DerivedTag>();
     ASSERT_FALSE(derived.begin() == derived.end());
-    auto source = urd::builder<tyr::planning::State<tyr::LiftedTag>, tyr::planning::StateRepository<tyr::LiftedTag>>();
+    auto source = tyr::tests::heap_state_builder<tyr::LiftedTag>();
     source.assign(initial);
     source.set(Index {});
     const auto borrowed = urd::resolve(source, *source_repository);
     auto target = tyr::planning::StateRepository<tyr::LiftedTag>::create(task);
     auto warm = target->state_builder();
-    warm->numeric_storage.values.reserve(64);
+    urd::built(warm->numeric_storage).values.reserve(64);
     const auto slot = warm.get();
-    const auto buffer = std::ranges::data(warm->numeric_storage.values);
-    const auto capacity = warm->numeric_storage.values.capacity();
+    const auto buffer = std::ranges::data(urd::built(warm->numeric_storage).values);
+    const auto capacity = urd::built(warm->numeric_storage).values.capacity();
     warm = {};
 
     const auto retained = target->share(target->insert(borrowed));
-    EXPECT_EQ(&retained.numeric_storage().values(), &slot->numeric_storage.values);
+    EXPECT_EQ(&retained.numeric_storage().values(), &urd::built(slot->numeric_storage).values);
     EXPECT_EQ(std::ranges::data(retained.numeric_storage().values()), buffer);
     EXPECT_EQ(retained.numeric_storage().values().capacity(), capacity);
     EXPECT_TRUE(source.index.is_none());

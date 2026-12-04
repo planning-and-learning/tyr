@@ -13,10 +13,10 @@
 #include <memory>
 #include <stdexcept>
 #include <string_view>
-#include <urd/elements/builder.hpp>
-#include <urd/elements/child_view.hpp>
+#include <urd/elements/pack.hpp>
+#include <urd/elements/child.hpp>
 #include <urd/elements/data.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/handle.hpp>
 #include <urd/elements/index.hpp>
@@ -54,6 +54,7 @@ template<TaskKind Kind>
 struct FactStorage
 {
     static constexpr std::string_view name = "FactStorage";
+    using storage = urd::interned;
     /// A state's storage: stored in a pool of its state repository (StateStorageKind).
     static constexpr bool state_storage = true;
 };
@@ -62,6 +63,7 @@ template<TaskKind Kind>
 struct AtomStorage
 {
     static constexpr std::string_view name = "AtomStorage";
+    using storage = urd::interned;
     /// A state's storage: stored in a pool of its state repository (StateStorageKind).
     static constexpr bool state_storage = true;
 };
@@ -70,6 +72,7 @@ template<TaskKind Kind>
 struct NumericStorage
 {
     static constexpr std::string_view name = "NumericStorage";
+    using storage = urd::interned;
     /// A state's storage: stored in a pool of its state repository (StateStorageKind).
     static constexpr bool state_storage = true;
 };
@@ -100,18 +103,21 @@ struct TimedLiteralPosition : ygg::UnsignedInteger<TimedLiteralPosition>
 struct Timeline
 {
     static constexpr std::string_view name = "Timeline";
+    using storage = urd::interned;
 };
 
 /// The minimal temporal network of a timeline, held in place in it (timeline_data.hpp).
 struct TemporalNetwork
 {
     static constexpr std::string_view name = "TemporalNetwork";
+    using storage = urd::interned;
 };
 
 /// The frontier of a timeline, held in place in it: the timepoints a new happening is ordered after.
 struct Frontier
 {
     static constexpr std::string_view name = "Frontier";
+    using storage = urd::interned;
 };
 
 /// What the happenings of a temporal plan require of their times, recorded while it is replayed, as one timeline over all
@@ -133,23 +139,25 @@ using TimelineBuilderView = urd::borrowed_view<Timeline, StateSymbolRepository, 
 template<TaskKind Kind>
 using TaskPtr = std::shared_ptr<Task<Kind>>;
 
-/// The tag of a search node, a record of its state repository: its record urd::data<Node<Kind>> holds its state's key and
-/// its metric (node_data.hpp); its builder urd::builder<Node<Kind>, StateRepository<Kind>> its state as a child, which the
-/// functions that make nodes make built (node_builder.hpp).
+/// The tag of a search node, a builder only (no record: stored nowhere): NodeBuilder<Kind>
+/// holds its state as a child (its key where it is registered and kept, built where it is made: node_builder.hpp), its
+/// metric and its accumulators.
 template<TaskKind Kind>
 struct Node
 {
     static constexpr std::string_view name = "Node";
+    using storage = urd::builder_only;
 };
 
 class StaticState;
 
 /// The tag of a state: its record urd::data<State<Kind>> is the state as its repository stores it, its storages packed
-/// (state_data.hpp); its builder urd::builder<State<Kind>, StateRepository<Kind>> holds them unpacked (state_builder.hpp).
+/// (state_data.hpp); its builder StateBuilder<Kind> holds them unpacked (state_builder.hpp).
 template<TaskKind Kind>
 struct State
 {
     static constexpr std::string_view name = "State";
+    using storage = urd::interned;
 };
 
 /// An environment: what a transition leads to, as tyr lists it, and the generation of a node's successors there over the
@@ -163,70 +171,80 @@ class Environment;
 template<typename E>
 concept OutcomeEnvironment = std::same_as<E, NondeterministicTag> || std::same_as<E, ProbabilisticTag>;
 
-/// The tag of a plan in environment E: what solves a task there. A deterministic plan is a start node and the labeled
-/// nodes that follow it, a record of its state repository; its record holds their keys (plan_data.hpp), its builder them
-/// as children, which the functions that make plans make built: states unpacked, registered or not (plan_builder.hpp).
-/// Where nature acts a solution is a policy, which has no record yet.
+/// The tag of a plan in environment E: what solves a task there. A deterministic plan is a start node and the successors
+/// that follow it, a builder only (no record: stored nowhere), holding them built: states unpacked, registered or not
+/// (plan_builder.hpp). Where nature acts a solution is a policy, which has none yet.
 template<EnvironmentTag E, TaskKind Kind>
 struct Plan
 {
     static constexpr std::string_view name = "Plan";
+    using storage = urd::builder_only;
 };
 
-/// The tags of a transition (a happening), records read through the state repository of their task, one per kind: an
+/// The tags of a transition (a happening), builders only (no record: stored nowhere) read through the state repository
+/// of their task, one per kind: an
 /// action applied (instantaneous) or started (durative: its action tells), its action binding; an open action ended, its
 /// action binding and its position among its state's open actions; the next timed initial literals; the initial state
-/// drawn (a task whose initial state is uncertain: PPDDL's probabilistic initial effects, Environment::initial_successor).
-/// A TransitionVariant is the one it is (what a successor's label stores), as an ActionVariant is an action.
+/// drawn (a task whose initial state is uncertain: PPDDL's probabilistic initial effects: the successor of the initial node by it).
+/// A TransitionVariant is the one it is (what a successor's label holds), as an ActionVariant is an action.
 struct ActionTransition
 {
     static constexpr std::string_view name = "ActionTransition";
+    using storage = urd::builder_only;
 };
 
 struct EndTransition
 {
     static constexpr std::string_view name = "EndTransition";
+    using storage = urd::builder_only;
 };
 
 struct TimedLiteralTransition
 {
     static constexpr std::string_view name = "TimedLiteralTransition";
+    using storage = urd::builder_only;
 };
 
 struct InitialTransition
 {
     static constexpr std::string_view name = "InitialTransition";
+    using storage = urd::builder_only;
 };
 
 struct TransitionVariant
 {
     static constexpr std::string_view name = "TransitionVariant";
+    using storage = urd::builder_only;
 };
 
-/// The transition a TransitionVariant is: the key of one of its kinds' records.
-using TransitionIndexVariant = urd::index_variant<boost::mp11::mp_list<ActionTransition, EndTransition, TimedLiteralTransition, InitialTransition>>;
+/// The transition a TransitionVariant is: one of its kinds, named by their tags (builders only: no key).
+using TransitionKinds = urd::flat_variant<ActionTransition, EndTransition, TimedLiteralTransition, InitialTransition>;
 
 
-/// The tags of a successor and its parts, records read through the state repository of their task: an outcome in environment E (a successor state and its metric, whether it fails, and where outcomes have
-/// probabilities its probability: outcome_node_data.hpp); a distribution over outcomes, which only the general
+/// The tags of a successor and its parts, builders only (no record: stored nowhere) read through the state repository of
+/// their task: an outcome in environment E (a successor state and its metric, whether it fails, and where outcomes have
+/// probabilities its probability: outcome_node_builder.hpp); a distribution over outcomes, which only the general
 /// environment has; and a successor in environment E (a label and its outcomes, or in the general environment its
-/// distributions: successor_data.hpp). The deterministic environment has no records: its successor is a successor state.
+/// distributions: successor_builder.hpp; deterministic: its label and its node).
 template<NatureEnvironment E, TaskKind Kind>
 struct OutcomeNode
 {
     static constexpr std::string_view name = "OutcomeNode";
+    using storage = urd::builder_only;
 };
 
 template<TaskKind Kind>
 struct Distribution
 {
     static constexpr std::string_view name = "Distribution";
+    using storage = urd::builder_only;
 };
 
 template<EnvironmentTag E, TaskKind Kind>
 struct Successor
 {
     static constexpr std::string_view name = "Successor";
+    using storage = urd::builder_only;
 };
 
 template<TaskKind Kind>
@@ -251,12 +269,15 @@ using StateRepositoryPtr = std::shared_ptr<StateRepository<Kind>>;
 /// A state read unpacked: the view of its builder (a registered state's, which holds its index, or one being built),
 /// borrowed, through a state repository of its task. What every reader of a state takes: a node's state reads as it, and
 /// a view that shares a builder (SharedStateBuilderView) lends it (urd::borrowed_view).
+/// A state's builder, read through its state repository.
 template<TaskKind Kind>
-using StateBuilderView = urd::borrowed_view<State<Kind>, StateRepository<Kind>, urd::builder<State<Kind>, StateRepository<Kind>>>;
+using StateBuilder = urd::builder<State<Kind>, StateRepository<Kind>>;
+template<TaskKind Kind>
+using StateBuilderView = urd::borrowed_view<State<Kind>, StateRepository<Kind>, StateBuilder<Kind>>;
 /// A state on its own, unpacked: the view of its builder, shared (the builder goes back to its repository's pool with
 /// the last copy), through the repository that holds it. What a repository hands out a state as where no node holds it.
 template<TaskKind Kind>
-using SharedStateBuilderView = urd::shared_view<State<Kind>, StateRepository<Kind>, urd::builder<State<Kind>, StateRepository<Kind>>>;
+using SharedStateBuilderView = urd::shared_view<State<Kind>, StateRepository<Kind>, StateBuilder<Kind>>;
 /// A state's storages being built, borrowed, read through their state repository (which resolves the task's facts
 /// through the formalism repository it nests): its fluent facts, derived atoms and numeric values.
 template<TaskKind Kind>
@@ -279,80 +300,49 @@ template<typename S, typename Kind>
 concept GeneratedSuccessor = std::same_as<S, SuccessorBuilder<DeterministicTag, Kind>> || std::same_as<S, SuccessorBuilder<NondeterministicTag, Kind>>
                              || std::same_as<S, SuccessorBuilder<ProbabilisticTag, Kind>> || std::same_as<S, SuccessorBuilder<GeneralTag, Kind>>;
 
-/// A successor in environment E (one where nature acts) and one packed (its record: its outcome states' keys), each
-/// borrowed or owned, read through the state repository of its task.
+/// A successor in environment E (a builder only: it has no record and is stored nowhere), borrowed or owned, read through
+/// the state repository of its task.
 template<EnvironmentTag E, TaskKind Kind>
-using SuccessorBuilderView = urd::borrowed_view<Successor<E, Kind>, StateRepository<Kind>, urd::builder<Successor<E, Kind>, StateRepository<Kind>>>;
+using SuccessorBuilderView = urd::borrowed_view<Successor<E, Kind>, StateRepository<Kind>, SuccessorBuilder<E, Kind>>;
 template<EnvironmentTag E, TaskKind Kind>
-using OwnedSuccessorBuilderView = urd::owning_view<Successor<E, Kind>, StateRepository<Kind>, urd::builder<Successor<E, Kind>, StateRepository<Kind>>>;
-template<EnvironmentTag E, TaskKind Kind>
-using SuccessorRecordView = urd::borrowed_view<Successor<E, Kind>, StateRepository<Kind>, urd::data<Successor<E, Kind>>>;
-template<EnvironmentTag E, TaskKind Kind>
-using OwnedSuccessorRecordView = urd::owning_view<Successor<E, Kind>, StateRepository<Kind>, urd::data<Successor<E, Kind>>>;
+using OwnedSuccessorBuilderView = urd::owning_view<Successor<E, Kind>, StateRepository<Kind>, SuccessorBuilder<E, Kind>>;
 /// A registered state, packed: the view of its record's index, through its repository, which must outlive it (unpack()
 /// gives it unpacked, a SharedStateBuilderView).
 template<TaskKind Kind>
 using StateView = urd::index_view<State<Kind>, StateRepository<Kind>>;
-/// A state held as a record of its own (not interned), borrowed: one of the forms a node's state takes (urd::child).
-template<TaskKind Kind>
-using StateRecordView = urd::borrowed_view<State<Kind>, StateRepository<Kind>, urd::data<State<Kind>>>;
-/// A node being built or held (its builder: its state built), and a node packed (its record: its state's key), each
-/// borrowed and read through its state repository; likewise a successor (its node a child: read as the view of its
-/// form). A stored one is read as its index_view.
+/// A node (its builder: its state by its key or built), borrowed and read through its state repository; likewise a
+/// successor (its node a child: read as the view of its builder).
 template<TaskKind Kind>
 using NodeBuilder = urd::builder<Node<Kind>, StateRepository<Kind>>;
-/// A stored node, successor and plan: the view of its index, through its repository (as a holder reads an interned
-/// child).
-template<TaskKind Kind>
-using NodeView = urd::index_view<Node<Kind>, StateRepository<Kind>>;
-template<EnvironmentTag E, TaskKind Kind>
-using SuccessorView = urd::index_view<Successor<E, Kind>, StateRepository<Kind>>;
-/// A stored transition (a successor's label), through the state repository that stores it.
-template<TaskKind Kind>
-using TransitionVariantView = urd::index_view<TransitionVariant, StateRepository<Kind>>;
 /// A transition a node offers: a transition built (borrowed: valid during the callback that receives it), read through
 /// the state repository it is built in.
+/// A transition's builder (a builder only), read through the state repository it is built in.
 template<TaskKind Kind>
-using TransitionLabel = urd::borrowed_view<TransitionVariant, StateRepository<Kind>, urd::builder<TransitionVariant, StateRepository<Kind>>>;
-/// A successor's label as its view reads it (urd::child_view): a stored transition, or one of the successor's own
-/// (its builder or its record).
+using TransitionVariantBuilder = urd::builder<TransitionVariant, StateRepository<Kind>>;
 template<TaskKind Kind>
-using TransitionVariantChildView =
-    urd::child_view<TransitionVariant,
-                    TransitionVariantView<Kind>,
-                    urd::borrowed_view<TransitionVariant, StateRepository<Kind>, urd::builder<TransitionVariant, StateRepository<Kind>>>,
-                    urd::borrowed_view<TransitionVariant, StateRepository<Kind>, urd::data<TransitionVariant>>>;
-template<EnvironmentTag E, TaskKind Kind>
-using PlanView = urd::index_view<Plan<E, Kind>, StateRepository<Kind>>;
+using TransitionLabel = urd::borrowed_view<TransitionVariant, StateRepository<Kind>, TransitionVariantBuilder<Kind>>;
+/// A successor's label as its view reads it (urd::child_view): the successor's own transition, its builder's view (a
+/// transition is a builder only: it is stored nowhere).
+template<TaskKind Kind>
+using TransitionVariantChildView = urd::child_view<TransitionVariant, StateRepository<Kind>>;
 template<TaskKind Kind>
 using NodeBuilderView = urd::borrowed_view<Node<Kind>, StateRepository<Kind>, NodeBuilder<Kind>>;
-template<TaskKind Kind>
-using NodeRecordView = urd::borrowed_view<Node<Kind>, StateRepository<Kind>, urd::data<Node<Kind>>>;
-/// A node packed, owned (its record by value) and read through its repository, which must outlive it: what is kept of a
-/// node apart from a search (a start node given, a goal node found).
-template<TaskKind Kind>
-using OwnedNodeRecordView = urd::owning_view<Node<Kind>, StateRepository<Kind>, urd::data<Node<Kind>>>;
-/// A node owned whole (its builder by value: its state by its handle) and read through its repository, which must outlive
-/// it: a node handed out on its own (as in Python, or a test's list).
+/// A node owned (its builder by value) and read through its repository, which must outlive it: a node handed out on its
+/// own, or kept apart from a search (a start node given, a goal node found: its state by its key, keyed_node).
 template<TaskKind Kind>
 using OwnedNodeBuilderView = urd::owning_view<Node<Kind>, StateRepository<Kind>, NodeBuilder<Kind>>;
 
-/// A node unpacked, its builder shared (released with the last copy): what a node of any form gives as its builder
-/// (unpack(): a stored node's and a record's with their states unpacked, a builder's view the builder itself, unowned).
+/// A node's builder shared (unpack(): a builder's view the builder itself, unowned).
 template<TaskKind Kind>
 using SharedNodeBuilderView = urd::shared_view<Node<Kind>, StateRepository<Kind>, NodeBuilder<Kind>>;
-/// A plan of environment E being built and one packed (its record), each borrowed or owned, read through the state
-/// repository of its task.
+/// A plan of environment E (a builder only: it has no record and is stored nowhere), borrowed or owned, read through
+/// the state repository of its task.
 template<EnvironmentTag E, TaskKind Kind>
 using PlanBuilder = urd::builder<Plan<E, Kind>, StateRepository<Kind>>;
 template<EnvironmentTag E, TaskKind Kind>
 using PlanBuilderView = urd::borrowed_view<Plan<E, Kind>, StateRepository<Kind>, PlanBuilder<E, Kind>>;
 template<EnvironmentTag E, TaskKind Kind>
 using OwnedPlanBuilderView = urd::owning_view<Plan<E, Kind>, StateRepository<Kind>, PlanBuilder<E, Kind>>;
-template<EnvironmentTag E, TaskKind Kind>
-using PlanRecordView = urd::borrowed_view<Plan<E, Kind>, StateRepository<Kind>, urd::data<Plan<E, Kind>>>;
-template<EnvironmentTag E, TaskKind Kind>
-using OwnedPlanRecordView = urd::owning_view<Plan<E, Kind>, StateRepository<Kind>, urd::data<Plan<E, Kind>>>;
 
 template<TaskKind Kind>
 class AxiomEvaluator;
@@ -362,7 +352,7 @@ using AxiomEvaluatorPtr = std::shared_ptr<AxiomEvaluator<Kind>>;
 /// A state builder held by its handle, from its repository's builder storage (StateRepository::state_builder), to which it goes back
 /// with the handle: what a successor is written into, and what a node holds its state as.
 template<TaskKind Kind>
-using StateBuilderHandle = urd::handle<urd::builder<State<Kind>, StateRepository<Kind>>>;
+using StateBuilderHandle = urd::handle<StateBuilder<Kind>>;
 
 template<TaskKind Kind, typename V = StateBuilderView<Kind>>
 class Heuristic;

@@ -171,7 +171,7 @@ public:
                                                        else
                                                            return false;
                                                    });
-        return SuccessorMetadata { WorkerStateIndex<Kind> { worker, node.pack().state }, node.metric(), m_state_h_value, preferred };
+        return SuccessorMetadata { WorkerStateIndex<Kind> { worker, node.state().index() }, node.metric(), m_state_h_value, preferred };
     }
 
     void open_successor(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t h_value, SearchNodeStatus, bool is_preferred)

@@ -24,7 +24,7 @@
 
 #include <boost/mp11.hpp>
 #include <memory>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <utility>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/builder.hpp>

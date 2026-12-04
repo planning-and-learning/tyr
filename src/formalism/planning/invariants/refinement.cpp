@@ -7,7 +7,6 @@
 #include "normalization.hpp"
 #include "proof.hpp"
 #include "tyr/declarations.hpp"
-#include "tyr/formalism/atom_data.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/action_effects.hpp"
@@ -37,7 +36,7 @@ namespace
 using PositionMapping = urd::Store<urd::sequence<std::pair<size_t, std::optional<ParameterPosition>>>>;
 
 urd::Store<urd::map<ParameterPosition, Term>, urd::sorted>
-parameters_from_part(const urd::data<Atom<LiftedTag, FluentTag>>& part, const urd::data<Atom<LiftedTag, FluentTag>>& literal, size_t num_rigid_variables)
+parameters_from_part(const AtomBuilder<FluentTag>& part, const AtomBuilder<FluentTag>& literal, size_t num_rigid_variables)
 {
     urd::Store<urd::map<ParameterPosition, Term>, urd::sorted> result;
 
@@ -49,7 +48,7 @@ parameters_from_part(const urd::data<Atom<LiftedTag, FluentTag>>& part, const ur
                 if constexpr (std::is_same_v<T, ParameterPosition>)
                 {
                     if (arg.value < num_rigid_variables)
-                        result.emplace(arg, literal.terms[pos]);
+                        result.emplace(arg, term_of(literal.terms[pos]));
                 }
             },
             part.terms[pos]);
@@ -108,9 +107,9 @@ urd::Store<urd::sequence<PositionMapping>> instantiate_factored_mapping(
     return result;
 }
 
-urd::Store<urd::sequence<PositionMapping>> possible_mappings(const urd::data<Atom<LiftedTag, FluentTag>>& part,
-                                                             const urd::data<Atom<LiftedTag, FluentTag>>& own_literal,
-                                                             const urd::data<Atom<LiftedTag, FluentTag>>& other_literal,
+urd::Store<urd::sequence<PositionMapping>> possible_mappings(const AtomBuilder<FluentTag>& part,
+                                                             const AtomBuilder<FluentTag>& own_literal,
+                                                             const AtomBuilder<FluentTag>& other_literal,
                                                              size_t num_rigid_variables)
 {
     size_t allowed_omissions = other_literal.terms.size() - part_arity(part, num_rigid_variables);
@@ -125,7 +124,7 @@ urd::Store<urd::sequence<PositionMapping>> possible_mappings(const urd::data<Ato
 
     urd::Store<urd::map<Term, urd::Store<urd::sequence<size_t>>>, urd::sorted> other_arg_to_positions;
     for (size_t pos = 0; pos < other_literal.terms.size(); ++pos)
-        other_arg_to_positions[other_literal.terms[pos]].push_back(pos);
+        other_arg_to_positions[term_of(other_literal.terms[pos])].push_back(pos);
 
     urd::Store<urd::sequence<std::pair<urd::Store<urd::sequence<size_t>>, urd::Store<urd::sequence<std::optional<ParameterPosition>>>>>> factored_mapping;
 
@@ -155,21 +154,21 @@ urd::Store<urd::sequence<PositionMapping>> possible_mappings(const urd::data<Ato
     return instantiate_factored_mapping(factored_mapping);
 }
 
-std::vector<urd::data<Atom<LiftedTag, FluentTag>>> possible_matches(const urd::data<Atom<LiftedTag, FluentTag>>& part,
-                                                                    const urd::data<Atom<LiftedTag, FluentTag>>& own_literal,
-                                                                    const urd::data<Atom<LiftedTag, FluentTag>>& other_literal,
+std::vector<AtomBuilder<FluentTag>> possible_matches(const AtomBuilder<FluentTag>& part,
+                                                                    const AtomBuilder<FluentTag>& own_literal,
+                                                                    const AtomBuilder<FluentTag>& other_literal,
                                                                     size_t num_rigid_variables)
 {
-    auto result = std::vector<urd::data<Atom<LiftedTag, FluentTag>>>();
+    auto result = std::vector<AtomBuilder<FluentTag>>();
 
     for (const auto& mapping : possible_mappings(part, own_literal, other_literal, num_rigid_variables))
     {
-        auto match = urd::data<Atom<LiftedTag, FluentTag>>();
-        match.predicate = other_literal.predicate;
-        match.terms.resize(other_literal.terms.size(), Term(ParameterPosition(num_rigid_variables)));
+        auto match = AtomBuilder<FluentTag>();
+        match.predicate = predicate_of(other_literal);
+        match.terms.resize(other_literal.terms.size(), TermBuilder(ParameterPosition(num_rigid_variables)));
 
         for (const auto& [other_pos, inv_var] : mapping)
-            match.terms[other_pos] = Term(inv_var.value_or(ParameterPosition(num_rigid_variables)));
+            match.terms[other_pos] = TermBuilder(inv_var.value_or(ParameterPosition(num_rigid_variables)));
 
         result.push_back(std::move(match));
     }
@@ -186,9 +185,9 @@ refine_candidate(const urd::builder<Invariant, Repository>& inv, const Threat& t
     const auto op = ops[threat.op_index];
     const auto add_literal = threat.effect.effect().literals()[static_cast<std::ptrdiff_t>(threat.add_index)];
     assert(add_literal.polarity());
-    const auto& add_atom = *add_literal.atom().context()[add_literal.atom().index()];
+    const auto add_atom = atom_builder(add_literal.atom());
 
-    const auto* part = find_part(inv, add_atom.predicate);
+    const auto* part = find_part(inv, predicate_of(add_atom));
     if (part == nullptr)
         return result;
 
@@ -199,10 +198,10 @@ refine_candidate(const urd::builder<Invariant, Repository>& inv, const Threat& t
             if (literal.polarity() || is_overridden_delete(conj_effect, literal))
                 continue;
 
-            const auto& del_atom = *literal.atom().context()[literal.atom().index()];
-
-            if (has_predicate(inv, del_atom.predicate))
+            if (has_predicate(inv, literal.atom().predicate().index()))
                 continue;
+
+            const auto del_atom = atom_builder(literal.atom());
 
             for (auto& phi_prime : possible_matches(*part, add_atom, del_atom, inv.num_rigid_variables))
             {
@@ -213,7 +212,7 @@ refine_candidate(const urd::builder<Invariant, Repository>& inv, const Threat& t
                     std::max(static_cast<std::size_t>(inv.num_counted_variables),
                              atom_uses_counted(phi_prime, inv.num_rigid_variables) ? static_cast<std::size_t>(1) : static_cast<std::size_t>(0));
 
-                auto atoms = std::vector<urd::data<Atom<LiftedTag, FluentTag>>>();
+                auto atoms = std::vector<AtomBuilder<FluentTag>>();
                 for (const auto& existing : inv.atoms)
                     atoms.push_back(urd::clone(atom_of(existing)));
                 atoms.push_back(std::move(phi_prime));
@@ -240,13 +239,13 @@ std::vector<urd::builder<Invariant, Repository>> make_initial_candidates(Predica
     {
         const auto arity = static_cast<std::size_t>(predicate.arity());
 
-        auto atoms = std::vector<urd::data<Atom<LiftedTag, FluentTag>>>();
+        auto atoms = std::vector<AtomBuilder<FluentTag>>();
         atoms.push_back(make_initial_atom(predicate, arity));
         result.push_back(make_candidate(arity, 0, std::move(atoms), storage));
 
         for (std::size_t counted_position = 0; counted_position < arity; ++counted_position)
         {
-            auto counted_atoms = std::vector<urd::data<Atom<LiftedTag, FluentTag>>>();
+            auto counted_atoms = std::vector<AtomBuilder<FluentTag>>();
             counted_atoms.push_back(make_initial_atom(predicate, counted_position));
             result.push_back(make_candidate(arity - 1, 1, std::move(counted_atoms), storage));
         }

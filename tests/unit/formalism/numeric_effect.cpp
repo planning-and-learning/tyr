@@ -30,7 +30,7 @@ template<typename Entity>
 concept NumericEffectContract =
     std::constructible_from<urd::index<Entity>, ygg::uint_t> && std::totally_ordered<urd::index<Entity>> && std::totally_ordered<urd::data<Entity>>
     && std::totally_ordered<urd::index_view<Entity, tyr::formalism::Repository>>
-    && std::same_as<std::remove_cvref_t<std::tuple_element_t<0, urd::detail::identity_t<urd::data<Entity>>>>, tyr::formalism::NumericEffectOperatorKind>
+    && std::same_as<std::remove_cvref_t<std::tuple_element_t<0, urd::identity_t<urd::data<Entity>>>>, tyr::formalism::NumericEffectOperatorKind>
     && requires(urd::data<Entity>& data, const urd::index_view<Entity, tyr::formalism::Repository>& view) {
            data.index;
            { data.operation } -> std::same_as<tyr::formalism::NumericEffectOperatorKind&>;
@@ -73,7 +73,7 @@ template<typename Entity>
 concept GroundNumericEffectContract =
     std::constructible_from<urd::index<Entity>, ygg::uint_t> && std::totally_ordered<urd::index<Entity>> && std::totally_ordered<urd::data<Entity>>
     && std::totally_ordered<urd::index_view<Entity, tyr::formalism::Repository>>
-    && std::same_as<std::remove_cvref_t<std::tuple_element_t<0, urd::detail::identity_t<urd::data<Entity>>>>, tyr::formalism::NumericEffectOperatorKind>
+    && std::same_as<std::remove_cvref_t<std::tuple_element_t<0, urd::identity_t<urd::data<Entity>>>>, tyr::formalism::NumericEffectOperatorKind>
     && requires(urd::data<Entity>& data, const urd::index_view<Entity, tyr::formalism::Repository>& view) {
            data.index;
            { data.operation } -> std::same_as<tyr::formalism::NumericEffectOperatorKind&>;

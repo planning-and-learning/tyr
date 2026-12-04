@@ -4,7 +4,6 @@
 #include "constraints.hpp"
 
 #include "tyr/declarations.hpp"
-#include "tyr/formalism/atom_data.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/invariant_builder.hpp"
@@ -279,11 +278,11 @@ ConstraintTerm make_constraint_term(const Term& term)
 
 ConstraintTerm make_invariant_parameter_term(size_t index) { return InvariantParameter { index }; }
 
-EqualityConjunction make_cover_equality_conjunction(const urd::data<Atom<LiftedTag, FluentTag>>& pattern,
-                                                    const urd::data<Atom<LiftedTag, FluentTag>>& atom,
+EqualityConjunction make_cover_equality_conjunction(const AtomBuilder<FluentTag>& pattern,
+                                                    const AtomBuilder<FluentTag>& atom,
                                                     const urd::builder<Invariant, Repository>& inv)
 {
-    assert(pattern.predicate == atom.predicate);
+    assert(predicate_of(pattern) == predicate_of(atom));
     assert(pattern.terms.size() == atom.terms.size());
 
     urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> equalities;
@@ -298,7 +297,7 @@ EqualityConjunction make_cover_equality_conjunction(const urd::data<Atom<LiftedT
                 {
                     if (x.value < inv.num_rigid_variables)
                     {
-                        equalities.emplace_back(make_invariant_parameter_term(x.value), make_constraint_term(atom.terms[pos]));
+                        equalities.emplace_back(make_invariant_parameter_term(x.value), make_constraint_term(term_of(atom.terms[pos])));
                     }
                 }
             },
@@ -309,29 +308,29 @@ EqualityConjunction make_cover_equality_conjunction(const urd::data<Atom<LiftedT
 }
 
 void ensure_cover(ConstraintSystem& system,
-                  const urd::data<Atom<LiftedTag, FluentTag>>& pattern,
-                  const urd::data<Atom<LiftedTag, FluentTag>>& atom,
+                  const AtomBuilder<FluentTag>& pattern,
+                  const AtomBuilder<FluentTag>& atom,
                   const urd::builder<Invariant, Repository>& inv)
 { system.add_equality_conjunction(make_cover_equality_conjunction(pattern, atom, inv)); }
 
-void ensure_inequality(ConstraintSystem& system, const urd::data<Atom<LiftedTag, FluentTag>>& lhs, const urd::data<Atom<LiftedTag, FluentTag>>& rhs)
+void ensure_inequality(ConstraintSystem& system, const AtomBuilder<FluentTag>& lhs, const AtomBuilder<FluentTag>& rhs)
 {
-    if (lhs.predicate != rhs.predicate || lhs.terms.empty())
+    if (predicate_of(lhs) != predicate_of(rhs) || lhs.terms.empty())
         return;
 
     urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> parts;
     parts.reserve(lhs.terms.size());
 
     for (size_t i = 0; i < lhs.terms.size(); ++i)
-        parts.emplace_back(make_constraint_term(lhs.terms[i]), make_constraint_term(rhs.terms[i]));
+        parts.emplace_back(make_constraint_term(term_of(lhs.terms[i])), make_constraint_term(term_of(rhs.terms[i])));
 
     system.add_inequality_disjunction(InequalityDisjunction(std::move(parts)));
 }
 
 template<FactKind T>
-void ensure_literals_sat(ConstraintSystem& system, const std::vector<std::pair<urd::data<Atom<LiftedTag, T>>, bool>>& literals, const Repository& repository)
+void ensure_literals_sat(ConstraintSystem& system, const std::vector<std::pair<AtomBuilder<T>, bool>>& literals, const Repository& repository)
 {
-    using Entry = std::pair<urd::data<Atom<LiftedTag, T>>, bool>;
+    using Entry = std::pair<AtomBuilder<T>, bool>;
     urd::Store<urd::map<urd::index<Predicate<T>>, urd::Store<urd::sequence<const Entry*>>>> pos;
     urd::Store<urd::map<urd::index<Predicate<T>>, urd::Store<urd::sequence<const Entry*>>>> neg;
 
@@ -340,11 +339,11 @@ void ensure_literals_sat(ConstraintSystem& system, const std::vector<std::pair<u
         const auto& [atom, polarity] = literal;
         if constexpr (std::is_same_v<T, StaticTag>)
         {
-            if (repository.view(atom.predicate).name().view() == "=")
+            if (repository.view(predicate_of(atom)).name().view() == "=")
             {
                 urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> parts;
                 if (atom.terms.size() == 2)
-                    parts.emplace_back(make_constraint_term(atom.terms[0]), make_constraint_term(atom.terms[1]));
+                    parts.emplace_back(make_constraint_term(term_of(atom.terms[0])), make_constraint_term(term_of(atom.terms[1])));
 
                 if (polarity)
                     system.add_equality_DNF({ EqualityConjunction(std::move(parts)) });
@@ -355,7 +354,7 @@ void ensure_literals_sat(ConstraintSystem& system, const std::vector<std::pair<u
             }
         }
 
-        (polarity ? pos : neg)[atom.predicate].push_back(&literal);
+        (polarity ? pos : neg)[predicate_of(atom)].push_back(&literal);
     }
 
     for (const auto& [predicate, positives] : pos)
@@ -372,7 +371,7 @@ void ensure_literals_sat(ConstraintSystem& system, const std::vector<std::pair<u
                 parts.reserve(positive->first.terms.size());
 
                 for (size_t i = 0; i < positive->first.terms.size(); ++i)
-                    parts.emplace_back(make_constraint_term(negative->first.terms[i]), make_constraint_term(positive->first.terms[i]));
+                    parts.emplace_back(make_constraint_term(term_of(negative->first.terms[i])), make_constraint_term(term_of(positive->first.terms[i])));
 
                 if (!parts.empty())
                     system.add_inequality_disjunction(InequalityDisjunction(std::move(parts)));
@@ -381,8 +380,8 @@ void ensure_literals_sat(ConstraintSystem& system, const std::vector<std::pair<u
     }
 }
 
-template void ensure_literals_sat(ConstraintSystem&, const std::vector<std::pair<urd::data<Atom<LiftedTag, StaticTag>>, bool>>&, const Repository&);
-template void ensure_literals_sat(ConstraintSystem&, const std::vector<std::pair<urd::data<Atom<LiftedTag, FluentTag>>, bool>>&, const Repository&);
-template void ensure_literals_sat(ConstraintSystem&, const std::vector<std::pair<urd::data<Atom<LiftedTag, DerivedTag>>, bool>>&, const Repository&);
+template void ensure_literals_sat(ConstraintSystem&, const std::vector<std::pair<AtomBuilder<StaticTag>, bool>>&, const Repository&);
+template void ensure_literals_sat(ConstraintSystem&, const std::vector<std::pair<AtomBuilder<FluentTag>, bool>>&, const Repository&);
+template void ensure_literals_sat(ConstraintSystem&, const std::vector<std::pair<AtomBuilder<DerivedTag>, bool>>&, const Repository&);
 
 }  // namespace tyr::formalism::invariant

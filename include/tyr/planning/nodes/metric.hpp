@@ -29,7 +29,7 @@
 #include <stdexcept>
 #include <span>
 #include <string>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <variant>
 #include <vector>
 #include <yggdrasil/core/config.hpp>
@@ -86,7 +86,7 @@ Accumulators initial_accumulators(const Task<Kind>& task)
 /// The metric of a successor state being built (of `repository`), reached with `accumulators`.
 template<TaskKind Kind>
 ygg::float_t evaluate_successor_metric(const StateRepository<Kind>& repository,
-                                       const urd::builder<State<Kind>, StateRepository<Kind>>& state,
+                                       const StateBuilder<Kind>& state,
                                        const Accumulators& accumulators)
 { return evaluate_metric(StateContext<Kind> { repository, state, accumulators }); }
 

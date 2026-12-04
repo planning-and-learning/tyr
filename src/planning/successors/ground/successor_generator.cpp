@@ -70,7 +70,7 @@ namespace tyr::planning
 namespace
 {
 using Source = NodeBuilderView<GroundTag>;
-using Builder = urd::builder<State<GroundTag>, StateRepository<GroundTag>>;
+using Builder = StateBuilder<GroundTag>;
 using Bindings = urd::Store<urd::sequence<formalism::ActionRowView>>;
 
 void validate_task(const TaskPtr<GroundTag>& task, const Source& node)
@@ -303,7 +303,7 @@ std::optional<ActionBindingStatus> SuccessorGenerator<GroundTag>::Impl::admit(fo
 
 namespace
 {
-using GroundStateBuilder = urd::builder<State<GroundTag>, StateRepository<GroundTag>>;
+using GroundStateBuilder = StateBuilder<GroundTag>;
 
 }  // namespace
 
@@ -379,63 +379,88 @@ template class SuccessorGenerator<GroundTag>;
 template ActionBindingStatus SuccessorGenerator<GroundTag>::check_action_binding(const ApplicableActions<GroundTag>& actions, formalism::ActionRowView binding);
 template ActionBindingStatus SuccessorGenerator<GroundTag>::check_action_binding(const ApplicableActions<GroundTag>& actions, formalism::ActionRowBuilderView binding);
 template bool
-SuccessorGenerator<GroundTag>::generate_successor(const ApplicableActions<GroundTag>& actions, formalism::ActionRowView binding, SuccessorBuilder<DeterministicTag, GroundTag>& out);
+SuccessorGenerator<GroundTag>::generate_successor(const ApplicableActions<GroundTag>& actions, formalism::ActionRowView binding, const StateRepository<GroundTag>& repository, SuccessorBuilder<DeterministicTag, GroundTag>& out);
 template bool SuccessorGenerator<GroundTag>::generate_successor(const ApplicableActions<GroundTag>& actions,
                                                                 formalism::ActionRowBuilderView binding,
+                                                                const StateRepository<GroundTag>& repository,
                                                                 SuccessorBuilder<DeterministicTag, GroundTag>& out);
 template bool SuccessorGenerator<GroundTag>::generate_successor(const ApplicableActions<GroundTag>& actions,
                                                                 formalism::ActionRowView binding,
+                                                                const StateRepository<GroundTag>& repository,
                                                                 SuccessorBuilder<DeterministicTag, GroundTag>& out,
                                                                 ScheduleRecorder& recorder);
 template bool SuccessorGenerator<GroundTag>::generate_successor(const ApplicableActions<GroundTag>& actions,
                                                                 formalism::ActionRowBuilderView binding,
+                                                                const StateRepository<GroundTag>& repository,
                                                                 SuccessorBuilder<DeterministicTag, GroundTag>& out,
                                                                 ScheduleRecorder& recorder);
 
 template void SuccessorGenerator<GroundTag>::generate_successor<NondeterministicTag, formalism::ActionRowView>(
     const ApplicableActions<GroundTag>& actions,
     formalism::ActionRowView binding,
-    urd::builder<Successor<NondeterministicTag, GroundTag>, StateRepository<GroundTag>>& out);
+    const StateRepository<GroundTag>& repository,
+    SuccessorBuilder<NondeterministicTag, GroundTag>& out);
 template void SuccessorGenerator<GroundTag>::generate_successor<NondeterministicTag, formalism::ActionRowBuilderView>(
     const ApplicableActions<GroundTag>& actions,
     formalism::ActionRowBuilderView binding,
-    urd::builder<Successor<NondeterministicTag, GroundTag>, StateRepository<GroundTag>>& out);
+    const StateRepository<GroundTag>& repository,
+    SuccessorBuilder<NondeterministicTag, GroundTag>& out);
 template void SuccessorGenerator<GroundTag>::generate_end_successor<NondeterministicTag>(
     const Source& node,
     std::uint32_t open,
-    urd::builder<Successor<NondeterministicTag, GroundTag>, StateRepository<GroundTag>>& out);
+    const StateRepository<GroundTag>& repository,
+    SuccessorBuilder<NondeterministicTag, GroundTag>& out);
 template void SuccessorGenerator<GroundTag>::generate_timed_literal_successor<NondeterministicTag>(
     const Source& node,
-    urd::builder<Successor<NondeterministicTag, GroundTag>, StateRepository<GroundTag>>& out);
+    const StateRepository<GroundTag>& repository,
+    SuccessorBuilder<NondeterministicTag, GroundTag>& out);
 template void SuccessorGenerator<GroundTag>::generate_successor<ProbabilisticTag, formalism::ActionRowView>(
     const ApplicableActions<GroundTag>& actions,
     formalism::ActionRowView binding,
-    urd::builder<Successor<ProbabilisticTag, GroundTag>, StateRepository<GroundTag>>& out);
+    const StateRepository<GroundTag>& repository,
+    SuccessorBuilder<ProbabilisticTag, GroundTag>& out);
 template void SuccessorGenerator<GroundTag>::generate_successor<ProbabilisticTag, formalism::ActionRowBuilderView>(
     const ApplicableActions<GroundTag>& actions,
     formalism::ActionRowBuilderView binding,
-    urd::builder<Successor<ProbabilisticTag, GroundTag>, StateRepository<GroundTag>>& out);
+    const StateRepository<GroundTag>& repository,
+    SuccessorBuilder<ProbabilisticTag, GroundTag>& out);
 template void
 SuccessorGenerator<GroundTag>::generate_end_successor<ProbabilisticTag>(const Source& node,
                                                                         std::uint32_t open,
-                                                                        urd::builder<Successor<ProbabilisticTag, GroundTag>, StateRepository<GroundTag>>& out);
+                                                                        const StateRepository<GroundTag>& repository,
+                                                                        SuccessorBuilder<ProbabilisticTag, GroundTag>& out);
 template void SuccessorGenerator<GroundTag>::generate_timed_literal_successor<ProbabilisticTag>(
     const Source& node,
-    urd::builder<Successor<ProbabilisticTag, GroundTag>, StateRepository<GroundTag>>& out);
+    const StateRepository<GroundTag>& repository,
+    SuccessorBuilder<ProbabilisticTag, GroundTag>& out);
 template void SuccessorGenerator<GroundTag>::generate_successor<GeneralTag, formalism::ActionRowView>(
     const ApplicableActions<GroundTag>& actions,
     formalism::ActionRowView binding,
-    urd::builder<Successor<GeneralTag, GroundTag>, StateRepository<GroundTag>>& out);
+    const StateRepository<GroundTag>& repository,
+    SuccessorBuilder<GeneralTag, GroundTag>& out);
 template void SuccessorGenerator<GroundTag>::generate_successor<GeneralTag, formalism::ActionRowBuilderView>(
     const ApplicableActions<GroundTag>& actions,
     formalism::ActionRowBuilderView binding,
-    urd::builder<Successor<GeneralTag, GroundTag>, StateRepository<GroundTag>>& out);
+    const StateRepository<GroundTag>& repository,
+    SuccessorBuilder<GeneralTag, GroundTag>& out);
 template void
 SuccessorGenerator<GroundTag>::generate_end_successor<GeneralTag>(const Source& node,
                                                                   std::uint32_t open,
-                                                                  urd::builder<Successor<GeneralTag, GroundTag>, StateRepository<GroundTag>>& out);
+                                                                  const StateRepository<GroundTag>& repository,
+                                                                  SuccessorBuilder<GeneralTag, GroundTag>& out);
 template void
 SuccessorGenerator<GroundTag>::generate_timed_literal_successor<GeneralTag>(const Source& node,
-                                                                            urd::builder<Successor<GeneralTag, GroundTag>, StateRepository<GroundTag>>& out);
+                                                                            const StateRepository<GroundTag>& repository,
+                                                                            SuccessorBuilder<GeneralTag, GroundTag>& out);
+
+template void SuccessorGenerator<GroundTag>::generate_initial_successor<NondeterministicTag>(const Source& node,
+                                                                   const StateRepository<GroundTag>& repository,
+                                                                   SuccessorBuilder<NondeterministicTag, GroundTag>& out);
+template void SuccessorGenerator<GroundTag>::generate_initial_successor<ProbabilisticTag>(const Source& node,
+                                                                   const StateRepository<GroundTag>& repository,
+                                                                   SuccessorBuilder<ProbabilisticTag, GroundTag>& out);
+template void SuccessorGenerator<GroundTag>::generate_initial_successor<GeneralTag>(const Source& node,
+                                                                   const StateRepository<GroundTag>& repository,
+                                                                   SuccessorBuilder<GeneralTag, GroundTag>& out);
 
 }

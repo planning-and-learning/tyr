@@ -14,26 +14,26 @@
 #include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/formalism/planning/timed_effect_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 
 namespace urd
 {
 
-/// The builder of DurativeAction: its record's members, each in its built form (urd::built_t).
+/// The builder of DurativeAction: its record's members, each the counterpart of its record's.
 template<::tyr::TaskKind T, ::tyr::EnvironmentTag E, typename C>
 struct builder<::tyr::formalism::DurativeAction<T, E>, C>
 {
     urd::key<::tyr::formalism::DurativeAction<T, E>> index;
-    urd::built_t<urd::index<::tyr::formalism::Action<T, E>>, C> start;
-    urd::built_t<urd::index<::tyr::formalism::Action<T, E>>, C> end;
-    urd::built_t<urd::data<::tyr::formalism::DurationBounds<T>>, C> start_bounds;
-    urd::built_t<urd::data<::tyr::formalism::DurationBounds<T>>, C> end_bounds;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<T>>, C> over_all;
-    urd::built_t<urd::flat_vector<urd::data<::tyr::formalism::TimedEffect<T>>>, C> timed_effects;
+    urd::child<::tyr::formalism::Action<T, E>, C> start;
+    urd::child<::tyr::formalism::Action<T, E>, C> end;
+    urd::builder<::tyr::formalism::DurationBounds<T>, C> start_bounds;
+    urd::builder<::tyr::formalism::DurationBounds<T>, C> end_bounds;
+    urd::child<::tyr::formalism::ConjunctiveCondition<T>, C> over_all;
+    std::vector<urd::builder<::tyr::formalism::TimedEffect<T>, C>> timed_effects;
 
     static constexpr auto fields() noexcept
     {

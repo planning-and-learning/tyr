@@ -12,10 +12,10 @@
 #include "tyr/formalism/planning/outcome_builder.hpp"
 #include "tyr/formalism/variable_builder.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/core/config.hpp>
@@ -23,14 +23,14 @@
 namespace urd
 {
 
-/// The builder of OneOfEffect: its record's members, each in its built form (urd::built_t).
+/// The builder of OneOfEffect: its record's members, each the counterpart of its record's.
 template<::tyr::formalism::OneOfEnvironment E, typename C>
 struct builder<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>, C>
 {
     urd::key<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>> index;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Variable>>, C> variables;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>, C> condition;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag, E>>>, C> outcomes;
+    std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
+    urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
+    std::vector<urd::child<::tyr::formalism::Outcome<::tyr::LiftedTag, E>, C>> outcomes;
 
     static constexpr auto fields() noexcept
     {
@@ -40,13 +40,13 @@ struct builder<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>, C>
     }
 };
 
-/// The builder of OneOfEffect: its record's members, each in its built form (urd::built_t).
+/// The builder of OneOfEffect: its record's members, each the counterpart of its record's.
 template<::tyr::formalism::OneOfEnvironment E, typename C>
 struct builder<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>, C>
 {
     urd::key<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>> index;
-    urd::built_t<urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>, C> condition;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag, E>>>, C> outcomes;
+    urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> condition;
+    std::vector<urd::child<::tyr::formalism::Outcome<::tyr::GroundTag, E>, C>> outcomes;
 
     static constexpr auto fields() noexcept
     {

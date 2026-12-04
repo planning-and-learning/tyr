@@ -648,7 +648,7 @@ AtomViewVariant LokiToTyrTranslator::translate_lifted(loki::formalism::AtomView 
         [&]<FactKind Tag>(PredicateView<Tag> predicate) -> AtomViewVariant
         {
             auto parameters = checkout<Parameters>(builder);
-            parameters->variables = m_param_map.variables;
+            urd::assign(parameters->variables, m_param_map.variables);
             auto atom = checkout<Atom<LiftedTag, Tag>>(builder);
             atom->parameters = context.insert(*parameters, builder).first;
             atom->predicate = predicate;
@@ -688,8 +688,8 @@ LokiToTyrTranslator::translate_lifted(loki::formalism::EntityView<loki::formalis
     {
         auto binary = checkout<BinaryOperator<LiftedTag, ArithmeticOperatorKind>>(builder);
         binary->operation = operation;
-        binary->left_operand = translate_lifted(element.left(), builder, context);
-        binary->right_operand = translate_lifted(element.right(), builder, context);
+        urd::assign(binary->left_operand, translate_lifted(element.left(), builder, context));
+        urd::assign(binary->right_operand, translate_lifted(element.right(), builder, context));
         return FunctionExpression<LiftedTag>(context.insert(*binary, builder).first.index());
     };
 
@@ -739,7 +739,7 @@ LokiToTyrTranslator::translate_lifted(loki::formalism::EntityView<loki::formalis
 {
     auto minus = checkout<UnaryOperator<LiftedTag, ArithmeticOperatorKind>>(builder);
     minus->operation = ArithmeticOperatorKind::Sub;
-    minus->operand = translate_lifted(element.expression(), builder, context);
+    urd::assign(minus->operand, translate_lifted(element.expression(), builder, context));
     return FunctionExpression<LiftedTag>(context.insert(*minus, builder).first.index());
 }
 
@@ -774,7 +774,7 @@ FunctionTermViewVariant LokiToTyrTranslator::translate_lifted(loki::formalism::F
         [&]<FactKind Tag>(FunctionView<Tag> function) -> FunctionTermViewVariant
         {
             auto parameters = checkout<Parameters>(builder);
-            parameters->variables = m_param_map.variables;
+            urd::assign(parameters->variables, m_param_map.variables);
             auto fterm = checkout<FunctionTerm<LiftedTag, Tag>>(builder);
             fterm->parameters = context.insert(*parameters, builder).first;
             fterm->function = function;
@@ -793,8 +793,8 @@ LokiToTyrTranslator::translate_lifted(loki::formalism::EntityView<loki::formalis
     {
         auto binary = checkout<BinaryOperator<LiftedTag, BooleanOperatorKind>>(builder);
         binary->operation = operation;
-        binary->left_operand = translate_lifted(element.left(), builder, context);
-        binary->right_operand = translate_lifted(element.right(), builder, context);
+        urd::assign(binary->left_operand, translate_lifted(element.left(), builder, context));
+        urd::assign(binary->right_operand, translate_lifted(element.right(), builder, context));
         return urd::index<BinaryOperator<LiftedTag, ::tyr::formalism::BooleanOperatorKind>>(context.insert(*binary, builder).first.index());
     };
 
@@ -810,13 +810,13 @@ urd::index<ConjunctiveCondition<LiftedTag>> LokiToTyrTranslator::translate_lifte
 
     auto conj_condition = checkout<ConjunctiveCondition<LiftedTag>>(builder);
 
-    conj_condition->variables = parameters;
+    urd::assign(conj_condition->variables, parameters);
 
     const auto insert_literal = [&](LiteralViewVariant literal_view_variant)
     {
-        std::visit(Overloaded { [&](LiteralView<LiftedTag, StaticTag> literal) { conj_condition->static_literals.push_back(literal); },
-                                [&](LiteralView<LiftedTag, FluentTag> literal) { conj_condition->fluent_literals.push_back(literal); },
-                                [&](LiteralView<LiftedTag, DerivedTag> literal) { conj_condition->derived_literals.push_back(literal); } },
+        std::visit(Overloaded { [&](LiteralView<LiftedTag, StaticTag> literal) { urd::append(conj_condition->static_literals, literal); },
+                                [&](LiteralView<LiftedTag, FluentTag> literal) { urd::append(conj_condition->fluent_literals, literal); },
+                                [&](LiteralView<LiftedTag, DerivedTag> literal) { urd::append(conj_condition->derived_literals, literal); } },
                    literal_view_variant);
     };
 
@@ -875,7 +875,7 @@ NumericEffectViewVariant LokiToTyrTranslator::translate_lifted(loki::formalism::
 
         numeric_effect->operation = operation;
         numeric_effect->fterm = fterm;
-        numeric_effect->fexpr = this->translate_lifted(element.expression(), builder, context);
+        urd::assign(numeric_effect->fexpr, this->translate_lifted(element.expression(), builder, context));
         return context.insert(*numeric_effect, builder).first;
     };
 
@@ -1053,7 +1053,7 @@ bool LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
                 outcome->effects.emplace_back(context.insert(*scoped, builder).first.index());
             }
             for (const auto nested_choice : nested_choices)
-                outcome->choices.push_back(nested_choice);
+                urd::append(outcome->choices, nested_choice);
             outcomes.push_back(context.insert(*outcome, builder).first.index());
         }
 
@@ -1310,7 +1310,7 @@ bool LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
             conj_effect->literals.emplace_back() = literal;
         for (const auto& numeric_effect : cond_effect_fluent_numeric_effects)
             conj_effect->numeric_effects.emplace_back() = numeric_effect;
-        conj_effect->total_cost_effect = cond_effect_total_cost_effects;
+        urd::assign(conj_effect->total_cost_effect, cond_effect_total_cost_effects);
         const auto conj_effect_index = context.insert(*conj_effect, builder).first.index();
 
         auto cond_effect = checkout<ConditionalEffect<LiftedTag>>(builder);
@@ -1350,7 +1350,7 @@ urd::index<Action<LiftedTag, E>> LokiToTyrTranslator::translate_action(loki::for
     // 1. Translate conditions (the parameters: a list of indices the scope map reads, written into the builder)
     auto variables = urd::flat_vector<urd::index<Variable>>();
     translate_common(element.parameters(), builder, context, variables);
-    action->variables = variables;
+    urd::assign(action->variables, variables);
 
     ///---------- Push parameters and parse scope -------------
     m_param_map.push_parameters(variables);
@@ -1375,9 +1375,9 @@ urd::index<Action<LiftedTag, E>> LokiToTyrTranslator::translate_action(loki::for
             auto choices = typename choice_list_of<E>::type();
             static_cast<void>(
                 translate_lifted(element.effect().value(), variables, builder, context, effects, ChoiceScope<E> { variables.size(), {}, &choices }, std::nullopt, nullptr));
-            action->effects = effects;
+            urd::assign(action->effects, effects);
             if constexpr (NatureEnvironment<E>)
-                action->choices = choices;
+                urd::assign(action->choices, choices);
         }
     }
     ///---------- Pop parameters -------------
@@ -1433,7 +1433,7 @@ LokiToTyrTranslator::translate_durative_action(loki::formalism::DurativeActionVi
         action->original_arity = element.original_arity();
         action->name = std::string(element.name());
         action->original_name = std::string(element.original_name());
-        action->variables = variables;
+        urd::assign(action->variables, variables);
         action->condition = condition_at(time);
         auto effects = urd::flat_vector<urd::index<ConditionalEffect<LiftedTag>>>();
         auto choices = typename choice_list_of<E>::type();
@@ -1447,9 +1447,9 @@ LokiToTyrTranslator::translate_durative_action(loki::formalism::DurativeActionVi
                                                      time,
                                                      time == loki::formalism::TimeSpecifier::End ? &timed_effects : nullptr)
                                     || effect_reads_duration;
-        action->effects = effects;
+        urd::assign(action->effects, effects);
         if constexpr (NatureEnvironment<E>)
-            action->choices = choices;
+            urd::assign(action->choices, choices);
         return context.insert(*action, builder).first.index();
     };
 
@@ -1467,14 +1467,14 @@ LokiToTyrTranslator::translate_durative_action(loki::formalism::DurativeActionVi
                 const auto expression = translate_lifted(bound, builder, context);
                 auto& at = at_end ? temporal_part->end_bounds : temporal_part->start_bounds;
                 if (bounds.lower)
-                    (bounds.strict ? at.strict_min : at.min).emplace_back() = expression;
+                    urd::assign((bounds.strict ? at.strict_min : at.min).emplace_back(), expression);
                 if (bounds.upper)
-                    (bounds.strict ? at.strict_max : at.max).emplace_back() = expression;
+                    urd::assign((bounds.strict ? at.strict_max : at.max).emplace_back(), expression);
             },
             [](bool, NumericConstraint) {});
         temporal_part->over_all = condition_at(loki::formalism::TimeSpecifier::OverAll);
         for (const auto& timed : timed_effects)
-            temporal_part->timed_effects.push_back(timed);
+            urd::append(temporal_part->timed_effects, timed);
         if (effect_reads_duration && !fixed_at_start)
             unsupported_open_duration("in an effect of a durative action whose start does not fix its duration");
         ///---------- Pop parameters -------------
@@ -1489,7 +1489,7 @@ urd::index<Axiom<LiftedTag>> LokiToTyrTranslator::translate_lifted(loki::formali
 
     auto variables = urd::flat_vector<urd::index<Variable>>();  // the scope map reads them
     translate_common(element.parameters(), builder, context, variables);
-    axiom->variables = variables;
+    urd::assign(axiom->variables, variables);
 
     ///---------- Push parameters and parse scope -------------
     m_param_map.push_parameters(variables);
@@ -1585,8 +1585,8 @@ LokiToTyrTranslator::translate_grounded(loki::formalism::EntityView<loki::formal
     {
         auto binary = checkout<BinaryOperator<GroundTag, ArithmeticOperatorKind>>(builder);
         binary->operation = operation;
-        binary->left_operand = translate_grounded(element.left(), builder, context);
-        binary->right_operand = translate_grounded(element.right(), builder, context);
+        urd::assign(binary->left_operand, translate_grounded(element.left(), builder, context));
+        urd::assign(binary->right_operand, translate_grounded(element.right(), builder, context));
         return FunctionExpression<GroundTag>(context.insert(*binary, builder).first.index());
     };
 
@@ -1636,7 +1636,7 @@ LokiToTyrTranslator::translate_grounded(loki::formalism::EntityView<loki::formal
 {
     auto minus = checkout<UnaryOperator<GroundTag, ArithmeticOperatorKind>>(builder);
     minus->operation = ArithmeticOperatorKind::Sub;
-    minus->operand = translate_grounded(element.expression(), builder, context);
+    urd::assign(minus->operand, translate_grounded(element.expression(), builder, context));
     return FunctionExpression<GroundTag>(context.insert(*minus, builder).first.index());
 }
 
@@ -1719,8 +1719,8 @@ LokiToTyrTranslator::translate_grounded(loki::formalism::EntityView<loki::formal
     {
         auto binary = checkout<BinaryOperator<GroundTag, BooleanOperatorKind>>(builder);
         binary->operation = operation;
-        binary->left_operand = translate_grounded(element.left(), builder, context);
-        binary->right_operand = translate_grounded(element.right(), builder, context);
+        urd::assign(binary->left_operand, translate_grounded(element.left(), builder, context));
+        urd::assign(binary->right_operand, translate_grounded(element.right(), builder, context));
         return urd::index<BinaryOperator<GroundTag, ::tyr::formalism::BooleanOperatorKind>>(context.insert(*binary, builder).first.index());
     };
 
@@ -1734,12 +1734,12 @@ LokiToTyrTranslator::translate_grounded(loki::formalism::ConditionView element, 
 
     const auto insert_literal = [&](GroundLiteralOrFactViewVariant literal_or_fact_view_variant)
     {
-        std::visit(Overloaded { [&](LiteralView<GroundTag, StaticTag> literal) { conj_condition->static_literals.push_back(literal); },
+        std::visit(Overloaded { [&](LiteralView<GroundTag, StaticTag> literal) { urd::append(conj_condition->static_literals, literal); },
                                 [&](const std::pair<FDRFactView<FluentTag>, bool>& fact)
                                 {
-                                    (fact.second ? conj_condition->positive_facts : conj_condition->negative_facts).push_back(urd::make<FDRFact<FluentTag>>(fact.first.variable(), fact.first.value()));
+                                    urd::append((fact.second ? conj_condition->positive_facts : conj_condition->negative_facts), urd::data<FDRFact<FluentTag>>(fact.first.variable().index(), fact.first.value()));
                                 },
-                                [&](LiteralView<GroundTag, DerivedTag> literal) { conj_condition->derived_literals.push_back(literal); } },
+                                [&](LiteralView<GroundTag, DerivedTag> literal) { urd::append(conj_condition->derived_literals, literal); } },
                    literal_or_fact_view_variant);
     };
 
@@ -1823,8 +1823,8 @@ MetricExpression LokiToTyrTranslator::translate_metric(loki::formalism::EntityVi
         default:
             throw std::runtime_error("Unexpected case");
     }
-    binary->left_operand = translate_metric(element.left(), builder, context);
-    binary->right_operand = translate_metric(element.right(), builder, context);
+    urd::assign(binary->left_operand, translate_metric(element.left(), builder, context));
+    urd::assign(binary->right_operand, translate_metric(element.right(), builder, context));
     return MetricExpression(context.insert(*binary, builder).first.index());
 }
 
@@ -1843,7 +1843,7 @@ MetricExpression LokiToTyrTranslator::translate_metric(loki::formalism::EntityVi
             throw std::runtime_error("Unexpected case");
     }
     for (const auto argument : element.args())
-        multi->operands.emplace_back() = translate_metric(argument, builder, context);
+        urd::assign(multi->operands.emplace_back(), translate_metric(argument, builder, context));
     return MetricExpression(context.insert(*multi, builder).first.index());
 }
 
@@ -1851,7 +1851,7 @@ MetricExpression LokiToTyrTranslator::translate_metric(loki::formalism::EntityVi
 {
     auto minus = checkout<MetricUnaryOperator>(builder);
     minus->operation = ArithmeticOperatorKind::Sub;
-    minus->operand = translate_metric(element.expression(), builder, context);
+    urd::assign(minus->operand, translate_metric(element.expression(), builder, context));
     return MetricExpression(context.insert(*minus, builder).first.index());
 }
 
@@ -1885,7 +1885,7 @@ urd::index<Metric> LokiToTyrTranslator::translate_grounded(loki::formalism::Metr
 {
     auto metric = checkout<Metric>(builder);
 
-    metric->fexpr = translate_metric(element.expression(), builder, context);
+    urd::assign(metric->fexpr, translate_metric(element.expression(), builder, context));
     metric->optimization_direction = element.optimization_direction() == loki::formalism::OptimizationDirection::Minimize ? OptimizationDirection::Minimize :
                                                                                                                             OptimizationDirection::Maximize;
 
@@ -1913,17 +1913,17 @@ PlanningDomain LokiToTyrTranslator::translate(const loki::formalism::DomainView&
 
     /* Predicates section */
     for (const auto predicate : element.predicates())
-        std::visit(Overloaded { [&](PredicateView<StaticTag> p) { domain->static_predicates.push_back(p); },
-                                [&](PredicateView<FluentTag> p) { domain->fluent_predicates.push_back(p); },
-                                [&](PredicateView<DerivedTag> p) { domain->derived_predicates.push_back(p); } },
+        std::visit(Overloaded { [&](PredicateView<StaticTag> p) { urd::append(domain->static_predicates, p); },
+                                [&](PredicateView<FluentTag> p) { urd::append(domain->fluent_predicates, p); },
+                                [&](PredicateView<DerivedTag> p) { urd::append(domain->derived_predicates, p); } },
                    translate_common(predicate, builder, *context));
 
     /* Functions section */
     for (const auto function : element.functions())
-        std::visit(Overloaded { [&](FunctionView<StaticTag> f) { domain->static_functions.push_back(f); },
-                                [&](FunctionView<FluentTag> f) { domain->fluent_functions.push_back(f); },
-                                [&](FunctionView<TotalCostTag> f) { domain->total_cost_function = f; },
-                                [&](FunctionView<TotalTimeTag> f) { domain->total_time_function = f; } },
+        std::visit(Overloaded { [&](FunctionView<StaticTag> f) { urd::append(domain->static_functions, f); },
+                                [&](FunctionView<FluentTag> f) { urd::append(domain->fluent_functions, f); },
+                                [&](FunctionView<TotalCostTag> f) { urd::assign(domain->total_cost_function, f); },
+                                [&](FunctionView<TotalTimeTag> f) { urd::assign(domain->total_time_function, f); } },
                    translate_common(function, builder, *context));
 
     /* Structures section */
@@ -1992,7 +1992,7 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
         std::visit(Overloaded { [&](PredicateView<DerivedTag> p)
                                 {
                                     if (task_derived_predicates.insert(std::string(p.name())).second)
-                                        task->derived_predicates.push_back(p);
+                                        urd::append(task->derived_predicates, p);
                                 },
                                 [](auto) {} },
                    predicate_view_variant);
@@ -2012,17 +2012,17 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
 
     /* Initial section */
     for (const auto& literal : element.initial_literals())
-        std::visit(Overloaded { [&](LiteralView<GroundTag, StaticTag> l) { task->static_atoms.push_back(l.atom()); },
+        std::visit(Overloaded { [&](LiteralView<GroundTag, StaticTag> l) { urd::append(task->static_atoms, l.atom()); },
                                 [&](const std::pair<FDRFactView<FluentTag>, bool>& fact)
-                                { task->fluent_atoms.push_back(fact.first.atom().value()); },  // we know it must have a value
+                                { urd::append(task->fluent_atoms, fact.first.atom().value()); },  // we know it must have a value
                                 [](LiteralView<GroundTag, DerivedTag>)
                                 { throw std::runtime_error("Derived ground atoms are not allowed to be defined in the initial section."); } },
                    translate_grounded(literal, builder, *task_context, *fdr_context));
 
     for (const auto fterm_value : element.initial_function_values())
-        std::visit(Overloaded { [&](FunctionTermValueView<GroundTag, StaticTag> v) { task->static_fterm_values.push_back(v); },
-                                [&](FunctionTermValueView<GroundTag, FluentTag> v) { task->fluent_fterm_values.push_back(v); },
-                                [&](FunctionTermValueView<GroundTag, TotalCostTag> v) { task->total_cost_fterm_value = v; } },
+        std::visit(Overloaded { [&](FunctionTermValueView<GroundTag, StaticTag> v) { urd::append(task->static_fterm_values, v); },
+                                [&](FunctionTermValueView<GroundTag, FluentTag> v) { urd::append(task->fluent_fterm_values, v); },
+                                [&](FunctionTermValueView<GroundTag, TotalCostTag> v) { urd::assign(task->total_cost_fterm_value, v); } },
                    translate_grounded(fterm_value, builder, *task_context));
 
     /* Timed initial literals section: by time. */
@@ -2038,7 +2038,7 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
             auto record = checkout<TimedLiteral>(builder);
             record->time = time;
             record->literal = literal;
-            task->timed_literals.push_back(task_context->insert(*record, builder).first);
+            urd::append(task->timed_literals, task_context->insert(*record, builder).first);
         }
     }
 
@@ -2106,9 +2106,9 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
                         fterm_value->fterm = task_context->insert(*fterm, builder).first;
                         fterm_value->value = 0;
                         if constexpr (std::same_as<F, StaticTag>)
-                            task->static_fterm_values.push_back(task_context->insert(*fterm_value, builder).first);
+                            urd::append(task->static_fterm_values, task_context->insert(*fterm_value, builder).first);
                         else
-                            task->fluent_fterm_values.push_back(task_context->insert(*fterm_value, builder).first);
+                            urd::append(task->fluent_fterm_values, task_context->insert(*fterm_value, builder).first);
                     }
                 },
                 reward);
@@ -2208,7 +2208,7 @@ LokiToTyrTranslator::translate_initial_outcomes(const loki::formalism::TaskView&
                         }
                         else if constexpr (std::is_same_v<T, lf::EntityView<lf::Effect<lf::LiteralTag>>>)
                         {
-                            std::visit(Overloaded { [&](LiteralView<GroundTag, FluentTag> literal) { outcome->literals.push_back(literal); },
+                            std::visit(Overloaded { [&](LiteralView<GroundTag, FluentTag> literal) { urd::append(outcome->literals, literal); },
                                                     [](auto) { throw std::invalid_argument("A probabilistic initial effect on a derived predicate."); } },
                                        translate_grounded(part.literal(), builder, context));
                         }
@@ -2240,7 +2240,7 @@ LokiToTyrTranslator::translate_initial_outcomes(const loki::formalism::TaskView&
                                                         auto fterm_value = checkout<FunctionTermValue<GroundTag, FluentTag>>(builder);
                                                         fterm_value->fterm = fterm;
                                                         fterm_value->value = value;
-                                                        outcome->fterm_values.push_back(context.insert(*fterm_value, builder).first);
+                                                        urd::append(outcome->fterm_values, context.insert(*fterm_value, builder).first);
                                                     },
                                                     [](auto)
                                                     { throw std::invalid_argument("A probabilistic initial effect on a function no effect changes."); } },

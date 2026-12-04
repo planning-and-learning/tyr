@@ -31,7 +31,7 @@
 
 #include <gtest/gtest.h>
 #include <string>
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/repr/slots/slots.hpp>
 #include <urd/store.hpp>
 #include <utility>

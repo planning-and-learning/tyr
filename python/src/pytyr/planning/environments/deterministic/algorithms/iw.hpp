@@ -59,9 +59,9 @@ void bind_options(nb::module_& m, const std::string& name)
             [](const T& self) { return self.start_node; },
             [](T& self, const std::optional<NodeForm<Kind>>& node)
             {
-                // A node of any form, kept packed (its record through its repository).
+                // A node of any form, kept by its state's key (keyed_node) through its repository.
                 if (node.has_value())
-                    self.start_node.emplace(urd::unpacked(*node).pack(), &node->context());
+                    self.start_node.emplace(keyed_node<Kind>(*node), &node->context());
                 else
                     self.start_node.reset();
             },

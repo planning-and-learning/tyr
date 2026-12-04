@@ -13,23 +13,23 @@
 #include "tyr/formalism/planning/fdr_fact_builder.hpp"
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 
-#include <urd/elements/builder.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 
 namespace urd
 {
 
-/// The builder of ConjunctiveEffect: its record's members, each in its built form (urd::built_t).
+/// The builder of ConjunctiveEffect: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>> index;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, C> literals;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, C> numeric_effects;
-    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::TotalCostTag>>>, C>
+    std::vector<urd::child<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>> literals;
+    std::vector<urd::child<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>> numeric_effects;
+    std::optional<urd::child<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::TotalCostTag>, C>>
         total_cost_effect;  // :action-cost
 
     static constexpr auto fields() noexcept
@@ -40,15 +40,15 @@ struct builder<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>, C>
     }
 };
 
-/// The builder of ConjunctiveEffect: its record's members, each in its built form (urd::built_t).
+/// The builder of ConjunctiveEffect: its record's members, each the counterpart of its record's.
 template<typename C>
 struct builder<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>> index;
-    urd::built_t<urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, C> add_facts;
-    urd::built_t<urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, C> del_facts;
-    urd::built_t<urd::flat_vector<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, C> numeric_effects;
-    urd::built_t<urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>>, C>
+    std::vector<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>> add_facts;
+    std::vector<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>> del_facts;
+    std::vector<urd::child<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> numeric_effects;
+    std::optional<urd::child<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>, C>>
         total_cost_effect;  // :action-cost
 
     static constexpr auto fields() noexcept

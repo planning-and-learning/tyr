@@ -49,7 +49,7 @@ std::pair<UnaryOperatorView<GroundTag, ArithmeticOperatorKind>, bool> ground(Una
     auto unary = checkout<UnaryOperator<GroundTag, ArithmeticOperatorKind>>(context.builder());
 
     unary->operation = element.operation();
-    unary->operand = ground(element.operand(), context);
+    urd::assign(unary->operand, ground(element.operand(), context));
 
     return context.destination().insert(*unary, context.builder());
 }
@@ -61,7 +61,7 @@ std::pair<MultiOperatorView<GroundTag, ArithmeticOperatorKind>, bool> ground(Mul
 
     multi->operation = element.operation();
     for (const auto arg : element.operands())
-        multi->operands.push_back(ground(arg, context));
+        urd::append(multi->operands, ground(arg, context));
 
     return context.destination().insert(*multi, context.builder());
 }
