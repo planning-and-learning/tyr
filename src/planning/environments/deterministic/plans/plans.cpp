@@ -94,12 +94,12 @@ private:
     urd::handle<ScheduleRecorder> m_recorder;
 };
 
-/// std::invalid_argument, prefixed by `what`, unless `node`'s state reaches the task's goal.
+/// std::invalid_argument, prefixed by `what`, unless `node`'s state reaches the task's goal (reaches_goal).
 template<TaskKind Kind>
 void require_goal(const NodeBuilderView<Kind>& node, std::string_view what)
 {
-    if (!is_dynamically_applicable(node.context().task()->task().goal(), StateContext<Kind>(*node.context().task(), node.state().unpack())))
-        throw std::invalid_argument(std::string(what) + ": the plan does not reach the goal.");
+    if (!reaches_goal(node.context().task()->task().goal(), StateContext<Kind>(*node.context().task(), node.state().unpack())))
+        throw std::invalid_argument(std::string(what) + ": the plan does not reach the goal (or leaves a durative action open).");
 }
 
 /// The plan from `initial` through `count` known transitions, the i-th `transition(i)` (a label, or a successor's label

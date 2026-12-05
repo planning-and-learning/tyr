@@ -54,6 +54,7 @@
 #include <iterator>
 #include <limits>
 #include <numeric>
+#include <ranges>
 #include <stdexcept>
 #include <string_view>
 #include <urd/elements/equal_to.hpp>
@@ -196,6 +197,11 @@ bool is_statically_applicable(formalism::AxiomView<GroundTag> element, const Sta
 
 template<TaskKind Kind>
 bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const StateContext<Kind>& context);
+
+/// Whether `context`'s state reaches the goal `goal`: `goal` holds and no durative action is open (a plan ends every
+/// durative action it starts).
+template<TaskKind Kind>
+bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag> goal, const StateContext<Kind>& context);
 
 /**
  * is_consistent
@@ -478,6 +484,10 @@ bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> el
            && is_applicable(element.template literals<formalism::DerivedTag>(), context)                        //
            && is_applicable(element.numeric_constraints(), context);
 }
+
+template<TaskKind Kind>
+bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag> goal, const StateContext<Kind>& context)
+{ return std::ranges::empty(context.timeline().open()) && is_dynamically_applicable(goal, context); }
 
 /**
  * is_consistent

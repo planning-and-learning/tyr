@@ -13,6 +13,7 @@
 #include "tyr/planning/successors/applicability.hpp"
 
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/core/config.hpp>
@@ -64,7 +65,7 @@ public:
 
 private:
     [[nodiscard]] bool satisfies(const V& seed_state, const V& state)
-    { return is_dynamically_applicable(m_goal, StateContext { *seed_state.context().task(), state }); }
+    { return reaches_goal(m_goal, StateContext { *seed_state.context().task(), state }); }
 
     TaskPtr<Kind> m_task;
     formalism::ConjunctiveConditionView<GroundTag> m_goal;
@@ -88,6 +89,9 @@ private:
     [[nodiscard]] bool satisfies(const V& seed_state, const V& state) const
     {
         const auto& task = *seed_state.context().task();
+        // A plan ends every durative action it starts: a state with one open reaches no goal, as reaches_goal says.
+        if (!std::ranges::empty(state.timeline().open()))
+            return false;
         return count_satisfied_goals(task, state) > count_satisfied_goals(task, seed_state);
     }
 
