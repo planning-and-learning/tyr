@@ -38,7 +38,7 @@ void bind_insert(nanobind::class_<tyr::formalism::Repository>& repository)
             return self.insert(built, storage);
         },
         nanobind::arg("builder"));
-    repository.def("view", [](const Repository& self, urd::key_t<T> key) { return self.view(key); }, nanobind::arg("key"), nanobind::keep_alive<0, 1>());
+    repository.def("view", [](const Repository& self, urd::key_t<T> key) { return self.view_at(key); }, nanobind::arg("key"), nanobind::keep_alive<0, 1>());
 }
 }
 
