@@ -2,13 +2,15 @@
 
 Tyr is designed to address several challenges in modern planning systems:
 
-1. **Unified grounded and lifted planning** within a type-safe API.
+1. **Grounded and lifted planning, one API**: switch between them with a single type, and every algorithm and heuristic comes along.
 
-2. **Rapid prototyping** through Python bindings with type hints, backed by a high-performance C++ core.
+2. **Prototype in Python, run at C++ speed**: fully typed Python bindings over a high-performance C++ core, from off-the-shelf search to your own algorithm built step by step.
 
-3. **Support for expressive planning formalisms** including classical, numeric, nondeterministic, probabilistic, temporal planning, and their combinations, across both grounded and lifted reasoning paradigms (see [Supported PDDL Features](https://planning-and-learning.github.io/tyr/pddl-support.html)).
+3. **Expressive planning formalisms**: classical, numeric, nondeterministic, probabilistic, and temporal planning, and their combinations (see [Supported PDDL Features](https://planning-and-learning.github.io/tyr/pddl-support.html)).
 
-4. **Integration of learning and planning** by supporting collections of planning tasks over a shared planning domain.
+4. **Search out of the box**: breadth-first search, A*, GBFS, IW and SIW, with classic heuristics up to LM-cut, and parallel search.
+
+5. **Learning meets planning**: work with whole collections of tasks over a shared domain.
 
 ## Technical Overview
 
@@ -24,7 +26,7 @@ Tyr is designed to address several challenges in modern planning systems:
   
 # Getting Started
 
-The library consists of a **formalism** and a **planning** component. The formalism component is responsible for representing PDDL entities. The planning component provides functionality for implementing search algorithms, as well as off-the-shelf implementations of eager A*, lazy GBFS, and heuristics such as blind, max, add, and FF. Below is a minimal overview of the Python and C++ APIs for implementing custom search algorithms.
+The library consists of a **formalism** and a **planning** component. The formalism component is responsible for representing PDDL entities. The planning component provides functionality for implementing search algorithms, as well as the off-the-shelf searches and heuristics listed above. Below is a minimal overview of the Python and C++ APIs for implementing custom search algorithms.
 
 ## Python Interface
 
@@ -124,18 +126,19 @@ that do them: the state repository looks a successor's states up (`find`: a stat
 derived atoms) and stores the successor (`insert`: its states and its label), the axiom evaluator closes its states
 under the axioms (`extend`, those not found), the successor generator says whether it can happen (`applicable`: in a
 temporal task an over-all condition can fail on a closed state, and where nature acts the failed outcomes are dropped;
-otherwise it always can). `insert` raises on a successor not closed under the axioms. A callback that returns nothing
-continues; one that returns `False` stops.
+otherwise it always can). `insert` raises on a successor not closed under the axioms. A callback returns `True` to
+continue and `False` to stop (one that returns nothing continues).
 
 ```py
 successors = []
 
 
-def visit_interned(successor) -> None:
+def visit_interned(successor) -> bool:
     state_repository.find(successor)  # the lookup
     axiom_evaluator.extend(successor, state_repository)  # the axiom step, unless found
     if successor_generator.applicable(successor, state_repository):
         successors.append(state_repository.insert(successor))  # its node and its label, interned
+    return True  # continue: never stop (False stops)
 
 
 deterministic.for_each_successor(initial_node, visit_interned)
@@ -143,10 +146,11 @@ deterministic.for_each_successor(initial_node, visit_interned)
 own_successors = []
 
 
-def visit(successor) -> None:
+def visit(successor) -> bool:
     axiom_evaluator.extend(successor, state_repository)
     if successor_generator.applicable(successor, state_repository):
         own_successors.append(successor.view(state_repository).clone())  # without interning: its state and label its own
+    return True
 
 
 deterministic.for_each_successor(initial_node, visit)
@@ -159,11 +163,12 @@ for kept in successors:
 interned = []
 
 
-def keep(successor) -> None:
+def keep(successor) -> bool:
     state_repository.find(successor)
     axiom_evaluator.extend(successor, state_repository)
     if successor_generator.applicable(successor, state_repository):
         interned.append(state_repository.insert(successor))  # its outcomes and its label
+    return True
 
 
 nondeterministic.for_each_successor(initial_node, keep)
@@ -266,6 +271,7 @@ deterministic.for_each_successor(root,
                                      axiom_evaluator->extend(successor, *state_repository);  // the axiom step, unless found
                                      if (successor_generator->applicable(successor, *state_repository))
                                          successors.push_back(state_repository->insert(successor));  // its node and its label, interned
+                                     return true;  // continue: never stop (false stops)
                                  });
 
 auto own_successors = std::vector<SuccessorBuilder<DeterministicTag, Kind>> {};
@@ -275,6 +281,7 @@ deterministic.for_each_successor(root,
                                      axiom_evaluator->extend(successor, *state_repository);
                                      if (successor_generator->applicable(successor, *state_repository))
                                          own_successors.push_back(std::exchange(successor, {}));  // without interning: its state and label its own
+                                     return true;
                                  });
 
 // One known transition (a plan replayed, a chosen action applied): none where it cannot happen.
@@ -288,6 +295,7 @@ const auto keep = [&]<NatureEnvironment E>(SuccessorBuilder<E, Kind>& successor)
     axiom_evaluator->extend(successor, *state_repository);
     if (successor_generator->applicable(successor, *state_repository))
         state_repository->insert(successor);  // its outcomes and its label
+    return true;
 };
 nondeterministic.for_each_successor(root, keep);
 probabilistic.for_each_successor(root, keep);
@@ -300,6 +308,7 @@ general.for_each_successor(root,
                                axiom_evaluator->extend(successor, *state_repository);
                                if (successor_generator->applicable(successor, *state_repository))
                                    state_repository->insert(successor);
+                               return true;
                            });
 
 // One known transition, as the builder of its kind (a std::variant); none where it cannot happen.
