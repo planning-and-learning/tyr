@@ -46,7 +46,7 @@ public:
     template<::tyr::formalism::PolarityKind F>
     auto facts() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<::tyr::formalism::effect_facts_of<F>>(); }
+    { return self().template member<::tyr::formalism::effect_facts_of<urd::record_of<V>, F>>(); }
 };
 }  // namespace urd
 

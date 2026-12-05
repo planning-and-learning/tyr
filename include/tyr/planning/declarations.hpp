@@ -13,13 +13,12 @@
 #include <memory>
 #include <stdexcept>
 #include <string_view>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/child.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
-#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/handle.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <yggdrasil/core/unsigned_integer.hpp>
 #include <yggdrasil/execution/declarations.hpp>
 
@@ -110,14 +109,12 @@ struct Timeline
 struct TemporalNetwork
 {
     static constexpr std::string_view name = "TemporalNetwork";
-    using storage = urd::interned;
 };
 
 /// The frontier of a timeline, held in place in it: the timepoints a new happening is ordered after.
 struct Frontier
 {
     static constexpr std::string_view name = "Frontier";
-    using storage = urd::interned;
 };
 
 /// What the happenings of a temporal plan require of their times, recorded while it is replayed, as one timeline over all
@@ -131,6 +128,8 @@ class StateSymbolRepository;
 /// The builders of a timeline, its network and frontier: read through the state symbol repository.
 using TimelineBuilder = urd::builder<Timeline, StateSymbolRepository>;
 using TemporalNetworkBuilder = urd::builder<TemporalNetwork, StateSymbolRepository>;
+/// A temporal network being built, read (its earliest schedule) through the state symbols.
+using TemporalNetworkBuilderView = urd::borrowed_view<TemporalNetwork, StateSymbolRepository, TemporalNetworkBuilder>;
 using FrontierBuilder = urd::builder<Frontier, StateSymbolRepository>;
 /// A state's timeline being built (a state builder holds it), borrowed, read through the state symbol repository.
 using TimelineBuilderView = urd::borrowed_view<Timeline, StateSymbolRepository, TimelineBuilder>;
@@ -220,7 +219,6 @@ struct TransitionVariant
 
 /// The transition a TransitionVariant is: one of its kinds, named by their tags (builders only: no key).
 using TransitionKinds = urd::flat_variant<ActionTransition, EndTransition, TimedLiteralTransition, InitialTransition>;
-
 
 /// The tags of a successor and its parts, builders only (no record: stored nowhere) read through the state repository of
 /// their task: an outcome in environment E (a successor state and its metric, whether it fails, and where outcomes have

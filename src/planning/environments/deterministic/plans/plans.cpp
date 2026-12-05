@@ -1,26 +1,26 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/planning/environments/deterministic/plans/plans.hpp"
 
-#include "tyr/planning/nodes/metric.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
+#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
+#include "tyr/planning/nodes/metric.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/applicability.hpp"
-#include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/schedule_recorder.hpp"
+#include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/task.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -79,7 +79,7 @@ public:
     {
         if (!m_temporal)
             return;
-        const auto schedule = m_recorder->solve();
+        const auto schedule = m_recorder->solve(goal.context().template get<StateSymbolRepository>());
         if (schedule.times.size() != plan.successors.size())
             throw std::logic_error("schedule_plan: each step of a plan is one happening.");
         plan.times.assign(schedule.times.begin(), schedule.times.end());
@@ -152,9 +152,12 @@ replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeB
 }
 
 template<TaskKind Kind>
-PlanBuilder<DeterministicTag, Kind>
-replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const TransitionVariantChildView<Kind>> transitions)
-{ return replay(environment, initial, transitions.size(), [&](std::size_t i) { return transitions[i]; }); }
+PlanBuilder<DeterministicTag, Kind> replay_transitions(Environment<DeterministicTag, Kind>& environment,
+                                                       const NodeBuilderView<Kind>& initial,
+                                                       std::span<const TransitionVariantChildView<Kind>> transitions)
+{
+    return replay(environment, initial, transitions.size(), [&](std::size_t i) { return transitions[i]; });
+}
 
 template<TaskKind Kind>
 void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder<DeterministicTag, Kind>& plan)

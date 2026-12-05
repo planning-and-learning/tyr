@@ -9,11 +9,11 @@
 #include "tyr/formalism/multi_operator_data.hpp"
 #include "tyr/formalism/multi_operator_view.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 
 namespace urd
 {
@@ -23,8 +23,15 @@ template<::tyr::TaskKind T, ::tyr::formalism::ArithmeticOperatorKindOnly O, type
 struct builder<::tyr::formalism::MultiOperator<T, O>, C>
 {
     urd::key<::tyr::formalism::MultiOperator<T, O>> index;
-    O operation = O::Add;
-    std::vector<std::variant<ygg::float_t, urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>, ::tyr::formalism::Duration>> operands;
+    O operation;
+    std::vector<std::variant<ygg::float_t,
+                             urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>,
+                             urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>,
+                             urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>,
+                             urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>,
+                             urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>,
+                             ::tyr::formalism::Duration>>
+        operands;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"operation", &builder::operation>, urd::field<"operands", &builder::operands>> {}; }
 };

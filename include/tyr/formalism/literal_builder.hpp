@@ -10,10 +10,10 @@
 #include "tyr/formalism/literal_data.hpp"
 #include "tyr/formalism/literal_view.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 
 namespace urd
 {
@@ -24,7 +24,7 @@ struct builder<::tyr::formalism::Literal<T, F>, C>
 {
     urd::key<::tyr::formalism::Literal<T, F>> index;
     urd::child<::tyr::formalism::Atom<T, F>, C> atom;
-    bool polarity = false;
+    bool polarity;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"atom", &builder::atom>, urd::field<"polarity", &builder::polarity>> {}; }
 };

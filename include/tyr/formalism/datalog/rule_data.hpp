@@ -114,9 +114,9 @@ namespace tyr::formalism
 {
 /// The member holding the F-heads of a rule: the atoms of the task's fluent predicates it derives, and of the derived
 /// predicates (the task's, or the program's own).
-template<FactKind F, TaskKind T>
+template<urd::HasFields R, FactKind F>
 inline constexpr auto heads_of =
-    tagged_member_pointer<boost::mp11::mp_list<FluentTag, DerivedTag>, F, &urd::data<Rule<T>>::fluent_heads, &urd::data<Rule<T>>::derived_heads>;
+    tagged_member_pointer<boost::mp11::mp_list<FluentTag, DerivedTag>, F, &R::fluent_heads, &R::derived_heads>;
 }
 
 #endif

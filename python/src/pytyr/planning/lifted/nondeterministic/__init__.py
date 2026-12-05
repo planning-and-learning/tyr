@@ -8,11 +8,11 @@ A transition has several outcomes, all listed, without probabilities (oneof).
 # Import all classes for better IDE support
 
 from pytyr._pytyr.planning.lifted.nondeterministic import (
-    Environment,
-    OutcomeNodeBuilder,
-    OutcomeNodeBuilderView,
-    OwnedOutcomeNodeBuilderView,
-    OwnedSuccessorBuilderView,
-    SuccessorBuilder,
-    SuccessorBuilderView,
+    Environment as Environment,
+    OutcomeNodeBuilder as OutcomeNodeBuilder,
+    OutcomeNodeBuilderView as OutcomeNodeBuilderView,
+    OwnedOutcomeNodeBuilderView as OwnedOutcomeNodeBuilderView,
+    OwnedSuccessorBuilderView as OwnedSuccessorBuilderView,
+    SuccessorBuilder as SuccessorBuilder,
+    SuccessorBuilderView as SuccessorBuilderView,
 )

@@ -12,9 +12,9 @@
 #include "tyr/formalism/function_view.hpp"
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
-#include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
+#include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/fdr_variable_view.hpp"
 #include "tyr/formalism/planning/metric_view.hpp"
@@ -72,8 +72,6 @@ public:
     /// Timed initial literals (PDDL 2.2), by time.
     auto timed_literals() const noexcept { return self().template member<&urd::record_of<V>::timed_literals>(); }
 
-
-
     /// The outcomes of its probabilistic initial effects (PPDDL), by effect.
     auto initial_outcomes() const noexcept { return self().template member<&urd::record_of<V>::initial_outcomes>(); }
 
@@ -125,38 +123,38 @@ public:
         requires std::same_as<Kind, ::tyr::GroundTag>
     { return self().template member<&urd::record_of<V>::general_ground_durative_actions>(); }
 
+    auto ground_axioms() const noexcept
+        requires std::same_as<Kind, ::tyr::GroundTag>
+    { return self().template member<&urd::record_of<V>::ground_axioms>(); }
+
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     /// Its ground actions of environment E.
     template<::tyr::EnvironmentTag E>
     auto ground_actions() const noexcept
         requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<::tyr::formalism::task_ground_actions_of<E>>(); }
+    { return self().template member<::tyr::formalism::task_ground_actions_of<urd::record_of<V>, E>>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     /// Its ground durative actions of environment E.
     template<::tyr::EnvironmentTag E>
     auto ground_durative_actions() const noexcept
         requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<::tyr::formalism::task_ground_durative_actions_of<E>>(); }
-
-    auto ground_axioms() const noexcept
-        requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::ground_axioms>(); }
+    { return self().template member<::tyr::formalism::task_ground_durative_actions_of<urd::record_of<V>, E>>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind T>
     auto atoms() const noexcept
-    { return self().template member<::tyr::formalism::task_atoms_of<T, Kind>>(); }
+    { return self().template member<::tyr::formalism::task_atoms_of<urd::record_of<V>, T, Kind>>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind T>
     auto fterm_values() const noexcept
-    { return self().template member<::tyr::formalism::task_fterm_values_of<T, Kind>>(); }
+    { return self().template member<::tyr::formalism::task_fterm_values_of<urd::record_of<V>, T>>(); }
 
     [[nodiscard]] size_t num_objects() const noexcept { return domain().constants().size() + objects().size(); }
 
     /// Whether it has axioms: a lifted task its own or its domain's, a ground task its ground axioms.
-    bool has_axioms() const noexcept
+    [[nodiscard]] bool has_axioms() const noexcept
     {
         if constexpr (std::same_as<Kind, ::tyr::GroundTag>)
             return !ground_axioms().empty();
@@ -165,7 +163,7 @@ public:
     }
 
     /// The direction its metric is optimized in: its metric's (minimize where it has none).
-    ::tyr::formalism::OptimizationDirection direction() const
+    [[nodiscard]] ::tyr::formalism::OptimizationDirection direction() const
     {
         const auto metric_or_none = metric();
         return metric_or_none.has_value() ? metric_or_none->optimization_direction() : ::tyr::formalism::OptimizationDirection::Minimize;

@@ -8,11 +8,11 @@
 #include "tyr/formalism/planning/metric_multi_operator_data.hpp"
 #include "tyr/formalism/planning/metric_multi_operator_view.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 
 namespace urd
 {
@@ -22,8 +22,16 @@ template<typename C>
 struct builder<::tyr::formalism::MetricMultiOperator, C>
 {
     urd::key<::tyr::formalism::MetricMultiOperator> index;
-    ::tyr::formalism::ArithmeticOperatorKind operation = ::tyr::formalism::ArithmeticOperatorKind::Add;
-    std::vector<std::variant<ygg::float_t, urd::child<::tyr::formalism::MetricUnaryOperator, C>, urd::child<::tyr::formalism::MetricBinaryOperator, C>, urd::child<::tyr::formalism::MetricMultiOperator, C>, urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>, urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>, urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>, C>, urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::TotalTimeTag>, C>>> operands;
+    ::tyr::formalism::ArithmeticOperatorKind operation {};
+    std::vector<std::variant<ygg::float_t,
+                             urd::child<::tyr::formalism::MetricUnaryOperator, C>,
+                             urd::child<::tyr::formalism::MetricBinaryOperator, C>,
+                             urd::child<::tyr::formalism::MetricMultiOperator, C>,
+                             urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>,
+                             urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>,
+                             urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>, C>,
+                             urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::TotalTimeTag>, C>>>
+        operands;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"operation", &builder::operation>, urd::field<"operands", &builder::operands>> {}; }
 };

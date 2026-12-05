@@ -8,6 +8,7 @@
 #include "pytyr/module.hpp"
 
 #include <boost/mp11/algorithm.hpp>
+#include <string>
 #include <tyr/formalism/declarations.hpp>
 #include <tyr/formalism/planning/formatter.hpp>
 #include <tyr/planning/successors/ground/match_tree/declarations.hpp>
@@ -25,10 +26,13 @@ namespace tyr::planning
 
 namespace
 {
-/// The node records of the match trees over elements Tag (ground actions or axioms).
+/// The repository and node records of the match tree over elements Tag (ground actions or axioms): its repository,
+/// MatchTreeRepository<Tag's name>, what its nodes are read through (their context()), made by a successor generator.
 template<typename Tag>
 void bind_match_tree_nodes(nb::module_& m)
 {
+    nb::class_<match_tree::Repository<Tag>>(m, ("MatchTreeRepository" + std::string(Tag::name)).c_str())
+        .def("layer", &match_tree::Repository<Tag>::layer);
     boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity, match_tree::NodeTypes<Tag>>>(
         [&]<typename T>(boost::mp11::mp_identity<T> /*kind*/) { urd::python::bind_record<T, match_tree::Repository<Tag>>(m); });
 }

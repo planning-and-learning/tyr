@@ -40,6 +40,7 @@ public:
 
     /// The function terms with a value (not NaN) and their values, by ascending function term.
     [[nodiscard]] auto fterm_values() const noexcept
+        requires urd::Builder<urd::record_of<V>>
     {
         const auto* values = &self().values();
         return std::views::iota(std::size_t { 0 }, values->size()) | std::views::filter([values](std::size_t i) { return !std::isnan((*values)[i]); })
@@ -52,7 +53,14 @@ public:
     }
 
     static constexpr auto functions() noexcept
-    { return urd::Functions<urd::function<"get", &view_mixin::get, urd::arg<"index">>, urd::function<"fterm_values", &view_mixin::fterm_values>> {}; }
+    {
+        constexpr auto read = urd::Functions<urd::function<"get", &view_mixin::get, urd::arg<"index">>> {};
+        // fterm_values(), where it has them (a builder's view).
+        if constexpr (urd::Builder<urd::record_of<V>>)
+            return read + urd::Functions<urd::function<"fterm_values", &view_mixin::fterm_values>> {};
+        else
+            return read;
+    }
 };
 
 #endif

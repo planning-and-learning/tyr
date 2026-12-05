@@ -9,9 +9,9 @@
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
 #include "tyr/planning/nodes/node_builder.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 
 namespace urd
 {
@@ -25,7 +25,7 @@ struct builder<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, C>
     std::vector<urd::child<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>, C>> successors;
     std::vector<ygg::float_t> times;
     std::vector<ygg::float_t> durations;
-    ygg::float_t schedule_metric = 0;
+    ygg::float_t schedule_metric {};
 
     static constexpr auto fields() noexcept
     {

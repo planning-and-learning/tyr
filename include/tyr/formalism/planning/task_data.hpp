@@ -269,35 +269,35 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
 namespace tyr::formalism
 {
 /// The member holding the F-atoms of a task: a ground task also holds derived atoms.
-template<FactKind F, TaskKind T>
-inline constexpr auto task_atoms_of = tagged_member_pointer<StaticFluentTags, F, &urd::data<Task<T>>::static_atoms, &urd::data<Task<T>>::fluent_atoms>;
-template<FactKind F>
-inline constexpr auto task_atoms_of<F, GroundTag> = tagged_member_pointer<StaticFluentDerivedTags,
+template<urd::HasFields R, FactKind F, TaskKind T>
+inline constexpr auto task_atoms_of = tagged_member_pointer<StaticFluentTags, F, &R::static_atoms, &R::fluent_atoms>;
+template<urd::HasFields R, FactKind F>
+inline constexpr auto task_atoms_of<R, F, GroundTag> = tagged_member_pointer<StaticFluentDerivedTags,
                                                                           F,
-                                                                          &urd::data<Task<GroundTag>>::static_atoms,
-                                                                          &urd::data<Task<GroundTag>>::fluent_atoms,
-                                                                          &urd::data<Task<GroundTag>>::derived_atoms>;
+                                                                          &R::static_atoms,
+                                                                          &R::fluent_atoms,
+                                                                          &R::derived_atoms>;
 
 /// The member holding the F-function term values of a task.
-template<FactKind F, TaskKind T>
+template<urd::HasFields R, FactKind F>
 inline constexpr auto task_fterm_values_of =
-    tagged_member_pointer<StaticFluentTags, F, &urd::data<Task<T>>::static_fterm_values, &urd::data<Task<T>>::fluent_fterm_values>;
+    tagged_member_pointer<StaticFluentTags, F, &R::static_fterm_values, &R::fluent_fterm_values>;
 /// The member holding a ground task's ground actions of environment E, and its ground durative actions of E.
-template<EnvironmentTag E>
+template<urd::HasFields R, EnvironmentTag E>
 inline constexpr auto task_ground_actions_of = tagged_member_pointer<EnvironmentTags,
     E,
-    &urd::data<Task<GroundTag>>::deterministic_ground_actions,
-    &urd::data<Task<GroundTag>>::nondeterministic_ground_actions,
-    &urd::data<Task<GroundTag>>::probabilistic_ground_actions,
-    &urd::data<Task<GroundTag>>::general_ground_actions>;
+    &R::deterministic_ground_actions,
+    &R::nondeterministic_ground_actions,
+    &R::probabilistic_ground_actions,
+    &R::general_ground_actions>;
 
-template<EnvironmentTag E>
+template<urd::HasFields R, EnvironmentTag E>
 inline constexpr auto task_ground_durative_actions_of = tagged_member_pointer<EnvironmentTags,
     E,
-    &urd::data<Task<GroundTag>>::deterministic_ground_durative_actions,
-    &urd::data<Task<GroundTag>>::nondeterministic_ground_durative_actions,
-    &urd::data<Task<GroundTag>>::probabilistic_ground_durative_actions,
-    &urd::data<Task<GroundTag>>::general_ground_durative_actions>;
+    &R::deterministic_ground_durative_actions,
+    &R::nondeterministic_ground_durative_actions,
+    &R::probabilistic_ground_durative_actions,
+    &R::general_ground_durative_actions>;
 }
 
 #endif

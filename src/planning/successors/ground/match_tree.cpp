@@ -215,7 +215,10 @@ struct NegativeFactStackEntry
         true_elements(true_elements_),
         dontcare_elements(dontcare_elements_),
         result(planning::match_tree::checkout<NegativeFactSelectorNode<Tag>>(builder))
-    { urd::fill(result->fact, fact); }
+    {
+        result->variable = fact.variable;
+        result->value = fact.value;
+    }
 
     [[nodiscard]] bool explored_true_child() const noexcept { return (true_elements.empty() || result->true_child.has_value()); }
 
@@ -850,8 +853,7 @@ void MatchTree<Tag>::generate(const StateContext<GroundTag>& state,
                 }
                 else if constexpr (std::is_same_v<Handle, urd::index<NegativeFactSelectorNode<Tag>>>)
                 {
-                    const auto fact = arg.fact();
-                    const auto holds = state.fact_storage().get(fact.variable().index()) != fact.value();
+                    const auto holds = state.fact_storage().get(arg.variable().index()) != arg.value();
 
                     if (holds)
                         if (const auto child = arg.true_child())

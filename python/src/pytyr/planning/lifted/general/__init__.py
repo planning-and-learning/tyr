@@ -11,15 +11,15 @@ probabilistic (those submodules' successors) or general; Successors lists a node
 # Import all classes for better IDE support
 
 from pytyr._pytyr.planning.lifted.general import (
-    DistributionBuilder,
-    DistributionBuilderView,
-    Environment,
-    OutcomeNodeBuilder,
-    OutcomeNodeBuilderView,
-    OwnedDistributionBuilderView,
-    OwnedOutcomeNodeBuilderView,
-    OwnedSuccessorBuilderView,
-    SuccessorBuilder,
-    SuccessorBuilderView,
-    Successors,
+    DistributionBuilder as DistributionBuilder,
+    DistributionBuilderView as DistributionBuilderView,
+    Environment as Environment,
+    OutcomeNodeBuilder as OutcomeNodeBuilder,
+    OutcomeNodeBuilderView as OutcomeNodeBuilderView,
+    OwnedDistributionBuilderView as OwnedDistributionBuilderView,
+    OwnedOutcomeNodeBuilderView as OwnedOutcomeNodeBuilderView,
+    OwnedSuccessorBuilderView as OwnedSuccessorBuilderView,
+    SuccessorBuilder as SuccessorBuilder,
+    SuccessorBuilderView as SuccessorBuilderView,
+    Successors as Successors,
 )

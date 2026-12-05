@@ -39,6 +39,12 @@ struct data<::tyr::formalism::DurationBounds<T>>
     {
     }
 
+    data(const data& other) = delete;
+    data& operator=(const data& other) = delete;
+    data(data&& other) = default;
+    data& operator=(data&& other) = default;
+    ~data() = default;
+
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"min", &data::min>,

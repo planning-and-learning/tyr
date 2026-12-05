@@ -15,6 +15,9 @@ void bind_bound(nb::module_& m)
     // A bound on a value: value, and whether it excludes the value (< or > in a duration constraint).
     auto bound = nb::class_<Bound>(m, "Bound");
     urd::python::bind_fields(bound);
+    // Compared and hashed as C++ compares it: by value, then strictness.
+    urd::python::add_comparison(bound);
+    urd::python::add_hash(bound);
 }
 
 }  // namespace tyr::formalism

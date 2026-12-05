@@ -38,7 +38,7 @@ public:
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
     auto literals() const noexcept
-    { return self().template member<::tyr::formalism::rule_body_literals_of<F>>(); }
+    { return self().template member<::tyr::formalism::rule_body_literals_of<urd::record_of<V>, F>>(); }
 
     static constexpr auto functions() noexcept { return urd::Functions<> {}; }
 };

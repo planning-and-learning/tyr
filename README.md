@@ -6,7 +6,7 @@ Tyr is designed to address several challenges in modern planning systems:
 
 2. **Rapid prototyping** through Python bindings with type hints, backed by a high-performance C++ core.
 
-3. **Support for expressive planning formalisms** including classical, numeric, nondeterministic, probabilistic, and temporal planning, across both grounded and lifted reasoning paradigms (see [Supported PDDL Features](https://planning-and-learning.github.io/tyr/pddl-support.html)).
+3. **Support for expressive planning formalisms** including classical, numeric, nondeterministic, probabilistic, temporal planning, and their combinations, across both grounded and lifted reasoning paradigms (see [Supported PDDL Features](https://planning-and-learning.github.io/tyr/pddl-support.html)).
 
 4. **Integration of learning and planning** by supporting collections of planning tasks over a shared planning domain.
 

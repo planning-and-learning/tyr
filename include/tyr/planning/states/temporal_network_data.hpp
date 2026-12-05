@@ -11,6 +11,7 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
+#include <utility>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
@@ -25,13 +26,20 @@ template<>
 struct data<::tyr::planning::TemporalNetwork>
 {
     /// Its timepoints' number, and the tightest bound on each difference of two of them, row by row (the origin first).
-    std::uint32_t timepoints;
+    std::uint32_t timepoints = 0;
     urd::flat_vector<::tyr::formalism::Bound> bounds;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"timepoints", &data::timepoints>, urd::field<"bounds", &data::bounds>> {}; }
+    data() = default;
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
+    data(std::uint32_t timepoints_, urd::flat_vector<::tyr::formalism::Bound> bounds_) : timepoints(timepoints_), bounds(std::move(bounds_)) {}
+
+    data(const data& other) = delete;
+    data& operator=(const data& other) = delete;
+    data(data&& other) = default;
+    data& operator=(data&& other) = default;
+    ~data() = default;
+
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"timepoints", &data::timepoints>, urd::field<"bounds", &data::bounds>> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 };

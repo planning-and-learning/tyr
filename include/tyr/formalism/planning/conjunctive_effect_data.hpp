@@ -107,9 +107,9 @@ struct data<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>>
 namespace tyr::formalism
 {
 /// The member holding the P-facts of a ground conjunctive effect: add (positive) or delete (negative).
-template<PolarityKind P>
+template<urd::HasFields R, PolarityKind P>
 inline constexpr auto effect_facts_of =
-    tagged_member_pointer<PositiveNegativeTags, P, &urd::data<ConjunctiveEffect<GroundTag>>::add_facts, &urd::data<ConjunctiveEffect<GroundTag>>::del_facts>;
+    tagged_member_pointer<PositiveNegativeTags, P, &R::add_facts, &R::del_facts>;
 }
 
 #endif

@@ -65,13 +65,13 @@ public:
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
     auto literals() const noexcept
-    { return self().template member<::tyr::formalism::condition_literals_of<F, T>>(); }
+    { return self().template member<::tyr::formalism::condition_literals_of<urd::record_of<V>, F, T>>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::PolarityKind F>
     auto facts() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<::tyr::formalism::condition_facts_of<F>>(); }
+    { return self().template member<::tyr::formalism::condition_facts_of<urd::record_of<V>, F>>(); }
 
     auto arity() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>

@@ -8,11 +8,11 @@
 #include "tyr/formalism/predicate_data.hpp"
 #include "tyr/formalism/predicate_view.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
@@ -24,7 +24,7 @@ struct builder<::tyr::formalism::Predicate<T>, C>
 {
     urd::key<::tyr::formalism::Predicate<T>> index;
     urd::flat_string name;
-    ygg::uint_t arity = 0;
+    ygg::uint_t arity {};
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"name", &builder::name>, urd::field<"arity", &builder::arity>> {}; }
 };

@@ -5,12 +5,11 @@
 #define TYR_SRC_PLANNING_TEMPORAL_TRANSITIONS_HPP_
 
 #include "outcome_distributions.hpp"
-#include "tyr/planning/successors/successor_buffers.hpp"
 #include "tyr/declarations.hpp"
-#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
 #include "tyr/formalism/conjunctive_condition_view.hpp"
 #include "tyr/formalism/declarations.hpp"
+#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/function_term_view.hpp"
 #include "tyr/formalism/literal_view.hpp"
 #include "tyr/formalism/multi_operator_view.hpp"
@@ -22,11 +21,15 @@
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
+#include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
+#include "tyr/planning/states/temporal_network_view.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
+#include "tyr/planning/states/timeline_parts.hpp"
 #include "tyr/planning/successors/effect_binder.hpp"
 #include "tyr/planning/successors/firing.hpp"
 #include "tyr/planning/successors/schedule_recorder.hpp"
+#include "tyr/planning/successors/successor_buffers.hpp"
 
 #include <algorithm>
 #include <array>
@@ -143,7 +146,9 @@ void collect_timed_literals(TimedLiterals timed_literals, std::uint32_t begin, s
 struct NoRecording
 {
     void record(const TemporalNetworkBuilder& /*step*/) {}
+
     void end(Timepoint /*start*/, Timepoint /*end*/) {}
+
     void project(std::span<const Timepoint> /*kept*/) {}
 };
 
@@ -189,13 +194,19 @@ public:
     /// actions are updated, `monitor(parts)` disables the timed effects whose over-all part fails; then what the state no
     /// longer reads goes.
     /// `recording` (a ScheduleRecorder, or NoRecording) records the step's network before it is projected, the action it
-    /// ends, and the projection.
+    /// ends, and the projection. Its network is read through `symbols`.
     template<typename Monitor, typename Recording>
-    [[nodiscard]] bool add(TimelineBuilder& parts, const Happening& happening, const Kind& kind, Accumulators& accumulators, Monitor monitor, Recording& recording)
+    [[nodiscard]] bool add(TimelineBuilder& parts,
+                           const StateSymbolRepository& symbols,
+                           const Happening& happening,
+                           const Kind& kind,
+                           Accumulators& accumulators,
+                           Monitor monitor,
+                           Recording& recording)
     {
         auto& network = parts.network;
         const auto now = network.add_timepoint();
-        if (!parts.frontier.order(network, happening, now))
+        if (!parts.order(happening, now))
             return false;  // after what it interferes with
         if (!bound(parts, kind, now))
             return false;  // an end's duration, a timed literal's time
@@ -205,8 +216,9 @@ public:
         record(parts, happening, kind, now);
         if (!monitor(parts))
             return false;  // timed effects' over-all parts
-        accumulators.total_time = std::max(accumulators.total_time, network.makespan());
-        project(parts, recording);
+        const auto read = TemporalNetworkBuilderView(&network, &symbols);
+        accumulators.total_time = std::max(accumulators.total_time, read.makespan());
+        project(parts, read, recording);
         return true;
     }
 
@@ -250,27 +262,28 @@ private:
     /// Keeps the origin, the open actions' starts and the frontier's timepoints, numbered in a canonical order: the open
     /// actions by (action, bounds, start's window), then the frontier's lists (Frontier::sort).
     template<typename Recording>
-    void project(TimelineBuilder& parts, Recording& recording)
+    void project(TimelineBuilder& parts, const TemporalNetworkBuilderView& network, Recording& recording)
     {
-        const auto& network = parts.network;
-        parts.sort([&](Timepoint t) { return std::pair(network.earliest(t), network.latest(t)); });
+        auto windows = m_buffers.draw<std::vector<Window>>();
+        windows->clear();
+        for (std::uint32_t t = 0; t < network.timepoints(); ++t)
+            windows->push_back(Window(network.earliest(Timepoint(t)), network.latest(Timepoint(t))));
+        parts.sort(*windows);
         // Each timepoint kept and its new number, numbered as they are first kept: the old ones in their new order are its keys.
         auto kept = m_buffers.draw<KeptTimepoints>();
-        const auto keep = [&](Timepoint t) { return kept->try_emplace(t, Timepoint(static_cast<Timepoint::value_type>(kept->size()))).first->second; };
-        static_cast<void>(keep(Timepoint(0)));
-        parts.renumber_timepoints(keep);
+        static_cast<void>(keep(*kept, Timepoint(0)));
+        parts.renumber_timepoints(*kept);
         const auto old_timepoints = kept->keys();
-        auto bounds = m_buffers.draw<TemporalNetworkBuilder::Bounds>();
+        auto bounds = m_buffers.draw<std::vector<formalism::Bound>>();
         parts.network.project(old_timepoints, *bounds);
         recording.project(old_timepoints);
-        parts.sort_enabled(m_buffers);
+        auto objects = m_buffers.draw<urd::Store<urd::sequence<urd::index<formalism::Object>>>>();
+        parts.sort_enabled(*objects);
     }
 
-    /// The timepoints a projection keeps, each with its new number, in the order they are first kept.
-    using KeptTimepoints = urd::Store<urd::map<Timepoint, Timepoint>, urd::dense, urd::insertion_ordered>;
-
     /// The lists a projection works on.
-    using ProjectionBuffers = ygg::Buffers<KeptTimepoints, urd::Store<urd::sequence<urd::index<formalism::Object>>>, TemporalNetworkBuilder::Bounds>;
+    using ProjectionBuffers =
+        ygg::Buffers<KeptTimepoints, urd::Store<urd::sequence<urd::index<formalism::Object>>>, std::vector<formalism::Bound>, std::vector<Window>>;
 
     ProjectionBuffers m_buffers;
 };
@@ -323,12 +336,14 @@ void timed_literal_transition(Workspace& workspace,
                     happening.clear();
                     collect_timed_literals(timed_literals, begin, end, fdr, happening.effects);
                     auto accumulators = apply_fired_effects(state_context, happening.effects, state);
-                    const auto scheduled = workspace.stepper.add(urd::built(state.timeline),
-                                                                 happening,
-                                                                 temporal,
-                                                                 accumulators,
-                                                                 [&](TimelineBuilder& parts) { return monitor(state, parts); },
-                                                                 recording);
+                    const auto scheduled = workspace.stepper.add(
+                        urd::built(state.timeline),
+                        repository.template get<StateSymbolRepository>(),
+                        happening,
+                        temporal,
+                        accumulators,
+                        [&](TimelineBuilder& parts) { return monitor(state, parts); },
+                        recording);
                     return Applied { accumulators, scheduled };
                 },
                 outcome);

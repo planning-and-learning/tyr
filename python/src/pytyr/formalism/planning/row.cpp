@@ -43,8 +43,6 @@ void bind_row(nb::module_& m, RepositoryBinding& repository)
             urd::python::bind_record<ygg::Row<Relation>, Repository>(m);
             ygg::bind_insert<ygg::Row<Relation>>(repository);
         });
-    // An action binding being built, read through the repository: what a lifted successor generator hands out (borrowed).
-    urd::python::bind_view<ActionRowBuilderView>(m);
     // An action binding held as a record of its own (a label's binding not interned).
     urd::python::bind_view<urd::borrowed_view<ygg::Row<ActionVariant<LiftedTag>>, Repository, urd::data<ygg::Row<ActionVariant<LiftedTag>>>>>(m);
 }

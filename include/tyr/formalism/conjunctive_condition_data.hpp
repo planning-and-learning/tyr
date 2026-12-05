@@ -125,24 +125,24 @@ namespace tyr::formalism
 {
 /// The member holding the F-literals of a conjunctive condition: a ground one (planning's) holds its fluent part as FDR
 /// facts.
-template<FactKind F, TaskKind T>
+template<urd::HasFields R, FactKind F, TaskKind T>
 inline constexpr auto condition_literals_of = tagged_member_pointer<StaticFluentDerivedTags,
                                                                     F,
-                                                                    &urd::data<ConjunctiveCondition<T>>::static_literals,
-                                                                    &urd::data<ConjunctiveCondition<T>>::fluent_literals,
-                                                                    &urd::data<ConjunctiveCondition<T>>::derived_literals>;
-template<FactKind F>
-inline constexpr auto condition_literals_of<F, GroundTag> = tagged_member_pointer<boost::mp11::mp_list<StaticTag, DerivedTag>,
+                                                                    &R::static_literals,
+                                                                    &R::fluent_literals,
+                                                                    &R::derived_literals>;
+template<urd::HasFields R, FactKind F>
+inline constexpr auto condition_literals_of<R, F, GroundTag> = tagged_member_pointer<boost::mp11::mp_list<StaticTag, DerivedTag>,
                                                                                   F,
-                                                                                  &urd::data<ConjunctiveCondition<GroundTag>>::static_literals,
-                                                                                  &urd::data<ConjunctiveCondition<GroundTag>>::derived_literals>;
+                                                                                  &R::static_literals,
+                                                                                  &R::derived_literals>;
 
 /// The member holding the P-facts of a ground conjunctive condition.
-template<PolarityKind P>
+template<urd::HasFields R, PolarityKind P>
 inline constexpr auto condition_facts_of = tagged_member_pointer<PositiveNegativeTags,
                                                                  P,
-                                                                 &urd::data<ConjunctiveCondition<GroundTag>>::positive_facts,
-                                                                 &urd::data<ConjunctiveCondition<GroundTag>>::negative_facts>;
+                                                                 &R::positive_facts,
+                                                                 &R::negative_facts>;
 }
 
 #endif

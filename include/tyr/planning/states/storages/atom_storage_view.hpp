@@ -39,13 +39,21 @@ public:
 
     /// Its derived atoms, by their bits.
     [[nodiscard]] auto atoms() const noexcept
+        requires urd::Builder<urd::record_of<V>>
     {
         return urd::transform(indices(),
                               [](ygg::uint_t i) { return urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>> { i }; });
     }
 
     static constexpr auto functions() noexcept
-    { return urd::Functions<urd::function<"test", &view_mixin::test, urd::arg<"index">>, urd::function<"atoms", &view_mixin::atoms>> {}; }
+    {
+        constexpr auto read = urd::Functions<urd::function<"test", &view_mixin::test, urd::arg<"index">>> {};
+        // atoms(), where it has them (a builder's view).
+        if constexpr (urd::Builder<urd::record_of<V>>)
+            return read + urd::Functions<urd::function<"atoms", &view_mixin::atoms>> {};
+        else
+            return read;
+    }
 };
 
 #endif

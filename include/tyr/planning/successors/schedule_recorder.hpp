@@ -48,18 +48,18 @@ struct ScheduleRecorder
     void project(std::span<const Timepoint> kept);
 
     /// The plan's schedule: each happening's time, and its duration (a start's whose action ended; NaN for the others), in
-    /// the order they were recorded. std::invalid_argument where none exists.
+    /// the order they were recorded, its network read through `symbols`. std::invalid_argument where none exists.
     struct Schedule
     {
         urd::Store<urd::sequence<ygg::float_t>> times;
         urd::Store<urd::sequence<ygg::float_t>> durations;
     };
 
-    [[nodiscard]] Schedule solve();
+    [[nodiscard]] Schedule solve(const StateSymbolRepository& symbols);
 
 private:
     /// What a network requires, its timepoints mapped to the recording's (added where they are new).
-    void include(const TemporalNetworkBuilder& network);
+    void include(const TemporalNetworkBuilder& step);
 
     /// Scratch, kept with the recorder (a pooled one keeps its capacity): the kept timepoints' global ones while they are
     /// projected; every timepoint's earliest time, and each start's duration, while the schedule is solved.
@@ -68,7 +68,6 @@ private:
     urd::Store<urd::sequence<ygg::float_t>> m_by_start;
 
 public:
-
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"network", &ScheduleRecorder::network>,

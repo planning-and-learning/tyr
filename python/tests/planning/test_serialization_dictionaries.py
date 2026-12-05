@@ -60,8 +60,8 @@ def test_default_fields_need_no_live_entity() -> None:
     assert list(formalism.AtomGroundFluent.Fields.__members__) == ["row"]
     assert formalism.Object.Fields.name.name == "name"
     assert formalism.Object.Fields.name.value == "name"
-    assert formalism.FDRFactFluentRecordView.Fields.value.name == "value"
-    assert formalism.FDRFactFluentRecordView.Fields.value.value == "value"
+    assert formalism.FDRFactFluentDataView.Fields.value.name == "value"
+    assert formalism.FDRFactFluentDataView.Fields.value.value == "value"
 
 
 def test_field_enum_selection_validates_the_native_type_before_registration() -> None:

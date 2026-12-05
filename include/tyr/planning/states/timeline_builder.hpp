@@ -6,6 +6,7 @@
 
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/frontier_builder.hpp"
+#include "tyr/planning/states/happening.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
 #include "tyr/planning/states/timeline_data.hpp"
 #include "tyr/planning/states/timeline_parts.hpp"
@@ -16,14 +17,14 @@
 #include <optional>
 #include <span>
 #include <tuple>
-#include <utility>
-#include <variant>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <utility>
+#include <variant>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
@@ -42,9 +43,11 @@ struct builder<::tyr::planning::Timeline, C>
     urd::builder<::tyr::planning::TemporalNetwork, C> network;
     std::vector<::tyr::planning::EnabledEffect> enabled;
     std::vector<urd::child<::tyr::formalism::Object, C>> enabled_objects;
+
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
-    /// Opens the action `action` a start at `now` starts, within [min_duration, max_duration], and the timed effects its start part enabled (`enabled_effects`, their objects ranges of `objects`).
+    /// Opens the action `action` a start at `now` starts, within [min_duration, max_duration], and the timed effects its start part enabled (`enabled_effects`,
+    /// their objects ranges of `objects`).
     void open_action(::tyr::planning::ActionRowKey action,
                      ::tyr::planning::Timepoint now,
                      ::tyr::formalism::Bound min_duration,
@@ -71,35 +74,75 @@ struct builder<::tyr::planning::Timeline, C>
         open.erase(open.begin() + static_cast<std::ptrdiff_t>(position));
     }
 
-    /// Orders its open actions by (action, bounds, start's window) and its frontier's lists (Frontier::sort), `window(t)`
-    /// a timepoint's: a canonical order before its timepoints are renumbered.
-    template<typename Window>
-    void sort(const Window& window)
+    /// Orders the new timepoint `now` of `happening` in its network: epsilon after each frontier timepoint it interferes
+    /// with (it reads or writes what a writer wrote, it writes what a reader or an open action over all reads), and not
+    /// before the writers that support its over-all conditions (an over-all condition holds from its start on, an open
+    /// interval). False if the network becomes inconsistent.
+    [[nodiscard]] bool order(const ::tyr::planning::Happening& happening, ::tyr::planning::Timepoint now)
     {
+        const auto& reads = happening.reads;
+        const auto& effects = happening.effects;
+        const auto writes_any = effects.writes_any_variable();
+
+        for (const auto& writer : frontier.writers)
+            if ((reads.reads(writer.variable) || effects.writes(writer.variable)) && !after(now, writer.timepoint))
+                return false;
+        for (const auto& reader : frontier.readers)
+            if (effects.writes(reader.variable) && !after(now, reader.timepoint))
+                return false;
+        for (const auto& protector : frontier.over_all)
+            if (effects.writes(protector.variable) && !after(now, protector.timepoint))
+                return false;
+        for (const auto timepoint : frontier.every_readers)
+            if (writes_any && !after(now, timepoint))
+                return false;
+        for (const auto timepoint : frontier.every_over_all)
+            if (writes_any && !after(now, timepoint))
+                return false;
+        for (const auto& writer : frontier.numeric_writers)
+            if ((reads.reads(writer.term) || effects.writes(writer.term)) && !after(now, writer.timepoint))
+                return false;
+        for (const auto& reader : frontier.numeric_readers)
+            if (effects.writes(reader.term) && !after(now, reader.timepoint))
+                return false;
+
+        for (const auto& writer : frontier.writers)
+            if (happening.over_all.reads(writer.variable) && !network.constrain(now, writer.timepoint, ::tyr::formalism::Bound { 0, false }))
+                return false;
+        for (const auto& writer : frontier.numeric_writers)
+            if (happening.over_all.reads(writer.term) && !network.constrain(now, writer.timepoint, ::tyr::formalism::Bound { 0, false }))
+                return false;
+        return true;
+    }
+
+    /// Orders its open actions by (action, bounds, start's window) and its frontier's lists (Frontier's sort),
+    /// `windows` each timepoint's: a canonical order before its timepoints are renumbered.
+    void sort(std::span<const ::tyr::planning::Window> windows)
+    {
+        const auto window = [&](::tyr::planning::Timepoint timepoint) { return windows[timepoint.value]; };
         std::ranges::sort(open,
                           [&](const ::tyr::planning::OpenAction& a, const ::tyr::planning::OpenAction& b)
                           {
                               return std::tuple(a.action, a.min_duration, a.max_duration, window(a.start))
                                      < std::tuple(b.action, b.min_duration, b.max_duration, window(b.start));
                           });
-        frontier.sort(window);
+        frontier.sort(windows);
     }
 
     /// Renumbers the timepoints it refers to (its open actions' starts, its frontier, its enabled effects' starts) by
-    /// `keep(t)`, in that order.
-    template<typename Keep>
-    void renumber_timepoints(Keep& keep)
+    /// `kept` (planning::keep), in that order.
+    void renumber_timepoints(::tyr::planning::KeptTimepoints& kept)
     {
         for (auto& action : open)
-            action.start = keep(action.start);
-        frontier.renumber(keep);
+            action.start = ::tyr::planning::keep(kept, action.start);
+        frontier.renumber(kept);
         for (auto& effect : enabled)
-            effect.start = keep(effect.start);
+            effect.start = ::tyr::planning::keep(kept, effect.start);
     }
 
-    /// Orders its enabled effects by (start, effect, objects), their objects laid out in that order (a list of `buffers`).
-    template<typename Buffers>
-    void sort_enabled(Buffers& buffers)
+    /// Orders its enabled effects by (start, effect, objects), their objects laid out in that order (in `objects`, the
+    /// caller's scratch).
+    void sort_enabled(urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>>& objects)
     {
         const auto objects_of = [&](const ::tyr::planning::EnabledEffect& effect) { return std::span(enabled_objects).subspan(effect.first, effect.count); };
         // An object as its child holds it: its key (a timeline's objects are interned, never built).
@@ -111,15 +154,15 @@ struct builder<::tyr::planning::Timeline, C>
                                   return std::pair(a.start, a.effect) < std::pair(b.start, b.effect);
                               return std::ranges::lexicographical_compare(objects_of(a), objects_of(b), {}, key, key);
                           });
-        auto objects = buffers.template draw<urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>>>();
+        objects.clear();
         for (auto& effect : enabled)
         {
-            const auto first = static_cast<std::uint32_t>(objects->size());
+            const auto first = static_cast<std::uint32_t>(objects.size());
             for (const auto& object : objects_of(effect))
-                objects->push_back(key(object));
+                objects.push_back(key(object));
             effect.first = first;
         }
-        enabled_objects.assign(objects->begin(), objects->end());
+        enabled_objects.assign(objects.begin(), objects.end());
     }
 
     static constexpr auto fields() noexcept
@@ -131,6 +174,28 @@ struct builder<::tyr::planning::Timeline, C>
                            urd::field<"enabled", &builder::enabled>,
                            urd::field<"enabled_objects", &builder::enabled_objects>> {};
     }
+
+    static constexpr auto functions() noexcept
+    {
+        return urd::Functions<urd::function<"open_action",
+                                            &builder::open_action,
+                                            urd::arg<"action">,
+                                            urd::arg<"now">,
+                                            urd::arg<"min_duration">,
+                                            urd::arg<"max_duration">,
+                                            urd::arg<"enabled_effects">,
+                                            urd::arg<"objects">>,
+                              urd::function<"close_action", &builder::close_action, urd::arg<"position">>,
+                              urd::function<"order", &builder::order, urd::arg<"happening">, urd::arg<"now">>,
+                              urd::function<"sort", &builder::sort, urd::arg<"windows">>,
+                              urd::function<"renumber_timepoints", &builder::renumber_timepoints, urd::arg<"kept">>,
+                              urd::function<"sort_enabled", &builder::sort_enabled, urd::arg<"objects">>> {};
+    }
+
+private:
+    /// `now` epsilon after `timepoint` (interfering happenings are separated, PDDL 2.1).
+    bool after(::tyr::planning::Timepoint now, ::tyr::planning::Timepoint timepoint)
+    { return network.constrain(now, timepoint, ::tyr::formalism::Bound { -::tyr::planning::temporal_epsilon, false }); }
 };
 
 }  // namespace urd

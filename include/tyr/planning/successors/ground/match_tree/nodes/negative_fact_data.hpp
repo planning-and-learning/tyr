@@ -5,7 +5,7 @@
 #define TYR_PLANNING_SUCCESSORS_GROUND_MATCH_TREE_NODES_NEGATIVE_FACT_DATA_HPP_
 
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/planning/fdr_fact_data.hpp"
+#include "tyr/formalism/planning/fdr_value.hpp"
 #include "tyr/planning/successors/ground/match_tree/declarations.hpp"
 
 #include <urd/elements/concepts.hpp>
@@ -20,17 +20,20 @@ template<typename Tag>
 struct data<::tyr::planning::match_tree::NegativeFactSelectorNode<Tag>>
 {
     urd::key<::tyr::planning::match_tree::NegativeFactSelectorNode<Tag>> index;
-    urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>> fact;
+    urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>> variable;
+    ::tyr::formalism::FDRValue value;
     urd::flat_optional<::tyr::planning::match_tree::Node<Tag>> true_child;
     urd::flat_optional<::tyr::planning::match_tree::Node<Tag>> dontcare_child;
 
     data() = default;
 
-    data(urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>> fact_,
+    data(urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>> variable_,
+         ::tyr::formalism::FDRValue value_,
          urd::flat_optional<::tyr::planning::match_tree::Node<Tag>> true_child_,
          urd::flat_optional<::tyr::planning::match_tree::Node<Tag>> dontcare_child_) :
         index(),
-        fact(fact_),
+        variable(variable_),
+        value(value_),
         true_child(std::move(true_child_)),
         dontcare_child(std::move(dontcare_child_))
     {
@@ -44,8 +47,10 @@ struct data<::tyr::planning::match_tree::NegativeFactSelectorNode<Tag>>
 
     static constexpr auto fields() noexcept
     {
-        return urd::
-            Fields<urd::field<"fact", &data::fact>, urd::field<"true_child", &data::true_child>, urd::field<"dontcare_child", &data::dontcare_child>> {};
+        return urd::Fields<urd::field<"variable", &data::variable>,
+                           urd::field<"value", &data::value>,
+                           urd::field<"true_child", &data::true_child>,
+                           urd::field<"dontcare_child", &data::dontcare_child>> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }

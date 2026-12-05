@@ -5,8 +5,8 @@
 #define TYR_PLANNING_STATES_TIMELINE_PARTS_HPP_
 
 #include "tyr/declarations.hpp"
-#include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/bound.hpp"
+#include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
 #include "tyr/planning/declarations.hpp"
 
@@ -16,6 +16,11 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/maps/ordered_map.hpp>
+#include <urd/repr/values/dense_set.hpp>
+#include <urd/repr/values/sparse_set.hpp>
+#include <urd/store.hpp>
+#include <utility>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
 
@@ -59,8 +64,7 @@ struct TermEntry
 
     static constexpr std::string_view name = "TermEntry";
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"term", &TermEntry::term>, urd::field<"timepoint", &TermEntry::timepoint>> {}; }
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"term", &TermEntry::term>, urd::field<"timepoint", &TermEntry::timepoint>> {}; }
 
     static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
 
@@ -123,6 +127,17 @@ struct EnabledEffect
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<EnabledEffect>(); }
 };
+
+/// A timepoint's window in its network: its earliest and its latest time (TemporalNetwork::earliest, latest), by which
+/// a timeline orders what it lists canonically before its timepoints are renumbered.
+using Window = std::pair<formalism::Bound, formalism::Bound>;
+
+/// The timepoints a projection keeps, each with its new number, in the order they are first kept.
+using KeptTimepoints = urd::Store<urd::map<Timepoint, Timepoint>, urd::dense, urd::insertion_ordered>;
+
+/// `timepoint`'s new number in `kept`: the next one where it is kept for the first time.
+inline Timepoint keep(KeptTimepoints& kept, Timepoint timepoint)
+{ return kept.try_emplace(timepoint, Timepoint(static_cast<Timepoint::value_type>(kept.size()))).first->second; }
 
 }
 

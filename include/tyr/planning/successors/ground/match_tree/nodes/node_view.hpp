@@ -84,7 +84,9 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    auto fact() const noexcept { return self().template member<&urd::record_of<V>::fact>(); }
+    auto variable() const noexcept { return self().template member<&urd::record_of<V>::variable>(); }
+
+    auto value() const noexcept { return self().template member<&urd::record_of<V>::value>(); }
 
     auto true_child() const noexcept { return self().template member<&urd::record_of<V>::true_child>(); }
 

@@ -9,19 +9,19 @@ submodules are the search algorithms.
 # Import all classes for better IDE support
 
 from pytyr._pytyr.planning.ground.deterministic import (
-    Environment,
-    OwnedSuccessorBuilderView,
-    OwnedPlanBuilderView,
-    PlanBuilder,
-    PlanBuilderView,
-    SearchResult,
-    SuccessorBuilder,
-    SuccessorBuilderView,
+    Environment as Environment,
+    OwnedPlanBuilderView as OwnedPlanBuilderView,
+    OwnedSuccessorBuilderView as OwnedSuccessorBuilderView,
+    PlanBuilder as PlanBuilder,
+    PlanBuilderView as PlanBuilderView,
+    SearchResult as SearchResult,
+    SuccessorBuilder as SuccessorBuilder,
+    SuccessorBuilderView as SuccessorBuilderView,
 )
 from pytyr.planning.ground.deterministic import (
-    astar_eager,
-    brfs,
-    gbfs_lazy,
-    iw,
-    siw,
+    astar_eager as astar_eager,
+    brfs as brfs,
+    gbfs_lazy as gbfs_lazy,
+    iw as iw,
+    siw as siw,
 )

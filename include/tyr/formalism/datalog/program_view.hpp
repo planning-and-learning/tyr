@@ -55,22 +55,22 @@ public:
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
     auto predicates() const noexcept
-    { return self().template member<::tyr::formalism::program_predicates_of<F, T>>(); }
+    { return self().template member<::tyr::formalism::program_predicates_of<urd::record_of<V>, F>>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
     auto functions() const noexcept
-    { return self().template member<::tyr::formalism::program_functions_of<F, T>>(); }
+    { return self().template member<::tyr::formalism::program_functions_of<urd::record_of<V>, F>>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
     auto atoms() const noexcept
-    { return self().template member<::tyr::formalism::program_atoms_of<F, T>>(); }
+    { return self().template member<::tyr::formalism::program_atoms_of<urd::record_of<V>, F>>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
     auto fterm_values() const noexcept
-    { return self().template member<::tyr::formalism::program_fterm_values_of<F, T>>(); }
+    { return self().template member<::tyr::formalism::program_fterm_values_of<urd::record_of<V>, F>>(); }
 };
 }  // namespace urd
 

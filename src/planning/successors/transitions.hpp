@@ -16,10 +16,10 @@
 #include "tyr/formalism/planning/initial_outcome_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
-#include "tyr/planning/successors/firing.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/applicability_lifted.hpp"
 #include "tyr/planning/successors/effect_binder.hpp"
+#include "tyr/planning/successors/firing.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 
 #include <algorithm>
@@ -28,6 +28,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -36,8 +37,8 @@ namespace tyr::planning
 
 /// The transitions of a successor generator, ground or lifted, written once: a ground action is a lifted one whose
 /// binding is empty (GroundBinder), so a transition takes the same steps over the same data either way. They work on the
-/// generator's Impl (its definition, its TransitionWorkspace `evaluator.transitions`) and a binder (which binding they bind effects in: a transition's, or the monitor's). What only one
-/// kind has is its TransitionPolicy, static functions as RPGPolicy's:
+/// generator's Impl (its definition, its TransitionWorkspace `evaluator.transitions`) and a binder (which binding they bind effects in: a transition's, or the
+/// monitor's). What only one kind has is its TransitionPolicy, static functions as RPGPolicy's:
 ///
 ///   Kind, Binder, Impl                        the task kind; what binds its effects; the generator's Impl
 ///   binder(impl), monitor_binder(impl)        a transition's binder, and the one the monitor uses (its own binding)
@@ -88,7 +89,10 @@ bool holds(Binder binder, Condition condition, const StateContext<StateKind>& st
 /// Whether `binding` (what a transition binds: TransitionPolicy) applies in `node`'s state: its action's condition holds,
 /// and the effects that fire in it neither conflict nor are undefined (FiredEffects: collect).
 template<typename Policy, typename Binding>
-bool binding_applies(typename Policy::Impl& impl, TransitionWorkspace<typename Policy::Kind>& workspace, const NodeBuilderView<typename Policy::Kind>& node, Binding binding);
+bool binding_applies(typename Policy::Impl& impl,
+                     TransitionWorkspace<typename Policy::Kind>& workspace,
+                     const NodeBuilderView<typename Policy::Kind>& node,
+                     Binding binding);
 
 /// The reads of `effects` of `action`: their conditions, for each binding of their variables (evaluated, whether they
 /// fire or not).
@@ -142,7 +146,7 @@ auto with_open(typename Policy::Impl& impl, typename Policy::Binder binder, cons
 {
     const auto row = urd::resolve(open.action, repository);
     Policy::bind(binder, row);
-    return with_running_durative_action(Policy::action_of(impl, row), f);
+    return with_running_durative_action(Policy::action_of(impl, row), std::forward<F>(f));
 }
 
 /// Puts the binding of the timed effect `enabled` (its open action's, extended by the objects its start recorded) into
@@ -157,7 +161,8 @@ void bind_enabled(typename Policy::Impl& impl, typename Policy::Binder binder, R
 
 /// Keeps the binder's binding (the action binding) as the objects its effects apply in.
 template<typename Policy>
-std::span<const urd::index<formalism::Object>> keep_objects(typename Policy::Impl& impl, TransitionWorkspace<typename Policy::Kind>& workspace, typename Policy::Binder binder)
+std::span<const urd::index<formalism::Object>>
+keep_objects(typename Policy::Impl& impl, TransitionWorkspace<typename Policy::Kind>& workspace, typename Policy::Binder binder)
 {
     auto& objects = workspace.transition_objects;
     objects.clear();
@@ -199,23 +204,27 @@ bool over_all_conditions_hold(typename Policy::Impl& impl, typename Policy::Bind
 /// Disables the timed effects of the successor `state` (whose temporal part is `parts`) whose over-all part fails in it
 /// (the stepper's monitor). Whether the open actions' over-all conditions hold is the axiom step's to say (applicable).
 template<typename Policy, typename State>
-bool monitor_open_actions(typename Policy::Impl& impl, typename Policy::Binder binder, const StateRepository<typename Policy::Kind>& repository, const State& state, TimelineBuilder& parts)
+bool monitor_open_actions(typename Policy::Impl& impl,
+                          typename Policy::Binder binder,
+                          const StateRepository<typename Policy::Kind>& repository,
+                          const State& state,
+                          TimelineBuilder& parts)
 {
     using Kind = typename Policy::Kind;
     if (parts.enabled.empty())
         return true;
     const auto context = StateContext<Kind>(repository, state);
-    const auto removed = std::ranges::remove_if(
-        parts.enabled,
-        [&](const EnabledEffect& enabled)
-        {
-            const auto open = std::ranges::find_if(parts.open, [&](const OpenAction& each) { return each.start == enabled.start; });
-            const auto row = urd::resolve(open->action, *repository.task()->repository());
-            bind_enabled<Policy>(impl, binder, row, parts, enabled);
-            return !with_running_durative_action(Policy::action_of(impl, row),
-                                                 [&](auto part)
-                                                 { return holds(binder, part.timed_effects()[enabled.effect.value].over_all_condition(), context); });
-        });
+    const auto removed =
+        std::ranges::remove_if(parts.enabled,
+                               [&](const EnabledEffect& enabled)
+                               {
+                                   const auto open = std::ranges::find_if(parts.open, [&](const OpenAction& each) { return each.start == enabled.start; });
+                                   const auto row = urd::resolve(open->action, *repository.task()->repository());
+                                   bind_enabled<Policy>(impl, binder, row, parts, enabled);
+                                   return !with_running_durative_action(
+                                       Policy::action_of(impl, row),
+                                       [&](auto part) { return holds(binder, part.timed_effects()[enabled.effect.value].over_all_condition(), context); });
+                               });
     parts.enabled.erase(removed.begin(), removed.end());
     return true;
 }
@@ -246,7 +255,10 @@ OutcomeRange outcome_set(typename Policy::Impl& impl,
 }
 
 template<typename Policy, typename Binding>
-bool binding_applies(typename Policy::Impl& impl, TransitionWorkspace<typename Policy::Kind>& workspace, const NodeBuilderView<typename Policy::Kind>& node, Binding binding)
+bool binding_applies(typename Policy::Impl& impl,
+                     TransitionWorkspace<typename Policy::Kind>& workspace,
+                     const NodeBuilderView<typename Policy::Kind>& node,
+                     Binding binding)
 {
     using Kind = typename Policy::Kind;
     const auto action = Policy::action_of(impl, binding);
@@ -278,7 +290,6 @@ void apply_transition(typename Policy::Impl& impl,
                       TransitionWorkspace<typename Policy::Kind>& workspace,
                       bool temporal_task,
                       typename Policy::Binder binder,
-                      const NodeBuilderView<typename Policy::Kind>& node,
                       const StateRepository<typename Policy::Kind>& repository,
                       const StateContext<typename Policy::Kind>& context,
                       const Label& label,
@@ -327,16 +338,16 @@ void apply_transition(typename Policy::Impl& impl,
                     }
                     auto accumulators = apply_fired_effects(context, workspace.happening.effects, state);
                     auto& happening = workspace.happening;
-                    const auto scheduled = !temporal_task
-                                           || workspace.stepper.add(urd::built(state.timeline),
-                                                                    happening,
-                                                                    temporal,
-                                                                    accumulators,
-                                                                    [&](TimelineBuilder& parts)
-                                                                    {
-                                                                        return monitor_open_actions<Policy>(impl, Policy::monitor_binder(impl), repository, state, parts);
-                                                                    },
-                                                                    recording);
+                    const auto scheduled =
+                        !temporal_task
+                        || workspace.stepper.add(
+                            urd::built(state.timeline),
+                            repository.template get<StateSymbolRepository>(),
+                            happening,
+                            temporal,
+                            accumulators,
+                            [&](TimelineBuilder& parts) { return monitor_open_actions<Policy>(impl, Policy::monitor_binder(impl), repository, state, parts); },
+                            recording);
                     return Applied { accumulators, scheduled };
                 },
                 outcome);
@@ -359,25 +370,27 @@ void enable_timed_effects(typename Policy::Impl& impl,
     workspace.start_enabled_objects.clear();
     const auto timed_effects = part.timed_effects();
     for (std::size_t i = 0; i < timed_effects.size(); ++i)
-        Policy::for_each_static_binding(impl, binder, 
-            action,
-            timed_effects[i].effect(),
-            [&]
-            {
-                const auto timed = timed_effects[i];
-                add_reads(timed.start_condition(), binder, happening.reads);
-                add_reads(timed.over_all_condition(), binder, happening.over_all);
-                if (!holds(binder, timed.start_condition(), state))
-                    return;
-                const auto& extended = Policy::binding(impl, binder);
-                const auto first = static_cast<std::uint32_t>(workspace.start_enabled_objects.size());
-                for (auto k = binding_arity(action); k < extended.size(); ++k)
-                    workspace.start_enabled_objects.push_back(extended[k]);
-                workspace.start_enabled.push_back(EnabledEffect { Timepoint(0),
-                                                                  TimedEffectPosition(static_cast<TimedEffectPosition::value_type>(i)),
-                                                                  first,
-                                                                  static_cast<std::uint32_t>(workspace.start_enabled_objects.size()) - first });
-            });
+        Policy::for_each_static_binding(impl,
+                                        binder,
+                                        action,
+                                        timed_effects[i].effect(),
+                                        [&]
+                                        {
+                                            const auto timed = timed_effects[i];
+                                            add_reads(timed.start_condition(), binder, happening.reads);
+                                            add_reads(timed.over_all_condition(), binder, happening.over_all);
+                                            if (!holds(binder, timed.start_condition(), state))
+                                                return;
+                                            const auto& extended = Policy::binding(impl, binder);
+                                            const auto first = static_cast<std::uint32_t>(workspace.start_enabled_objects.size());
+                                            for (auto k = binding_arity(action); k < extended.size(); ++k)
+                                                workspace.start_enabled_objects.push_back(extended[k]);
+                                            workspace.start_enabled.push_back(
+                                                EnabledEffect { Timepoint(0),
+                                                                TimedEffectPosition(static_cast<TimedEffectPosition::value_type>(i)),
+                                                                first,
+                                                                static_cast<std::uint32_t>(workspace.start_enabled_objects.size()) - first });
+                                        });
     start.enabled = std::span<const EnabledEffect>(workspace.start_enabled);
     start.enabled_objects = std::span<const urd::index<formalism::Object>>(workspace.start_enabled_objects);
 }
@@ -457,10 +470,25 @@ void action_transition(typename Policy::Impl& impl,
     {
         auto firing = [&](formalism::ActionVariantView<Kind> effect_action, formalism::ConditionalEffectView<Kind> effect, auto apply)
         { Policy::for_each_firing_binding(impl, binder, effect_action, effect, context, apply); };
-        const auto set = std::visit([&](auto record) { return outcome_set<Policy>(impl, workspace, binder, action, formalism::instantaneous_of(record), firing); }, action.variant());
+        const auto set =
+            std::visit([&](auto record) { return outcome_set<Policy>(impl, workspace, binder, action, formalism::instantaneous_of(record), firing); },
+                       action.variant());
         workspace.transition_parts.clear();
         workspace.transition_parts.push_back(BoundEffects<Kind> { action, formalism::effects_of(action), objects });
-        apply_transition<Policy>(impl, workspace, temporal_task, binder, node, repository, context, label, std::span<const BoundEffects<Kind>>(workspace.transition_parts), set, firing, temporal, recording, make, out);
+        apply_transition<Policy>(impl,
+                                 workspace,
+                                 temporal_task,
+                                 binder,
+                                 repository,
+                                 context,
+                                 label,
+                                 std::span<const BoundEffects<Kind>>(workspace.transition_parts),
+                                 set,
+                                 firing,
+                                 temporal,
+                                 recording,
+                                 make,
+                                 out);
     }
 }
 
@@ -487,88 +515,97 @@ void end_transition(typename Policy::Impl& impl,
     const auto& task_repository = *node.context().task()->repository();
     const auto row = urd::resolve(open_action.action, task_repository);
     const auto label = [&](auto& transition) { build_end_transition(transition, repository.builders(), row, open); };
-    with_open<Policy>(impl, binder,
-              task_repository,
-              open_action,
-              [&](auto part)
-              {
-                  const auto end = part.end();
-                  const auto bounds = duration_bounds(
-                      part.end_bounds(), [&](auto bound) { return value_of(bound, state_context, binder); }, open_action.min_duration, open_action.max_duration);
-                  if (!bounds || !holds(binder, end.condition(), state_context))
-                  {
-                      start_successor(out, repository, label);
-                      return;
-                  }
-                  const auto action = Policy::action_of(impl, row);
-                  const auto objects = keep_objects<Policy>(impl, workspace, binder);
-                  const auto timed_effects = part.timed_effects();
-                  // Its effects' context: ?duration the duration its start fixed.
-                  const auto fixed = formalism::Bound::point(open_action.min_duration, open_action.max_duration);
-                  const auto effect_context = fixed.has_value() ? state_context.with_duration(*fixed) : state_context;
-                  // An end effect's bindings: its static extensions whose condition holds; a timed effect's: those its
-                  // start enabled whose end part holds.
-                  auto firing = [&](formalism::ActionVariantView<Kind> effect_action, formalism::ConditionalEffectView<Kind> effect, auto apply)
-                  {
-                      const auto context = context_of(effect_context, binder);
-                      const auto timed = std::ranges::find(timed_effects, effect, [](auto each) { return each.effect(); });
-                      if (timed != timed_effects.end())
+    with_open<Policy>(impl,
+                      binder,
+                      task_repository,
+                      open_action,
+                      [&](auto part)
                       {
-                          const auto position = static_cast<std::uint32_t>(timed - timed_effects.begin());
+                          const auto end = part.end();
+                          const auto bounds = duration_bounds(
+                              part.end_bounds(),
+                              [&](auto bound) { return value_of(bound, state_context, binder); },
+                              open_action.min_duration,
+                              open_action.max_duration);
+                          if (!bounds || !holds(binder, end.condition(), state_context))
+                          {
+                              start_successor(out, repository, label);
+                              return;
+                          }
+                          const auto action = Policy::action_of(impl, row);
+                          const auto objects = keep_objects<Policy>(impl, workspace, binder);
+                          const auto timed_effects = part.timed_effects();
+                          // Its effects' context: ?duration the duration its start fixed.
+                          const auto fixed = formalism::Bound::point(open_action.min_duration, open_action.max_duration);
+                          const auto effect_context = fixed.has_value() ? state_context.with_duration(*fixed) : state_context;
+                          // An end effect's bindings: its static extensions whose condition holds; a timed effect's: those its
+                          // start enabled whose end part holds.
+                          auto firing = [&](formalism::ActionVariantView<Kind> effect_action, formalism::ConditionalEffectView<Kind> effect, auto apply)
+                          {
+                              const auto context = context_of(effect_context, binder);
+                              const auto timed = std::ranges::find(timed_effects, effect, [](auto each) { return each.effect(); });
+                              if (timed != timed_effects.end())
+                              {
+                                  const auto position = static_cast<std::uint32_t>(timed - timed_effects.begin());
+                                  for (const auto& enabled : parent_parts.enabled)
+                                      if (enabled.start == open_action.start && enabled.effect.value == position)
+                                      {
+                                          bind_enabled<Policy>(impl, binder, row, parent_parts, enabled);
+                                          if (is_applicable(effect.condition(), context))
+                                              apply();
+                                      }
+                                  Policy::bind(binder, row);
+                                  return;
+                              }
+                              Policy::for_each_static_binding(impl,
+                                                              binder,
+                                                              effect_action,
+                                                              effect,
+                                                              [&]
+                                                              {
+                                                                  if (is_applicable(effect.condition(), context))
+                                                                      apply();
+                                                              });
+                          };
+
+                          auto& happening = workspace.happening;
+                          happening.clear();
+                          add_reads(end.condition(), binder, happening.reads);
+                          add_reads(part.over_all(), binder, happening.reads);
+                          read_effects<Policy>(impl, binder, action, end.effects(), happening);
+                          read_owner_choices<Policy>(impl, binder, action, end, happening);
+                          // The timed effects its start enabled, in their bindings (and their over-all parts, read up to here).
                           for (const auto& enabled : parent_parts.enabled)
-                              if (enabled.start == open_action.start && enabled.effect.value == position)
+                              if (enabled.start == open_action.start)
                               {
                                   bind_enabled<Policy>(impl, binder, row, parent_parts, enabled);
-                                  if (is_applicable(effect.condition(), context))
-                                      apply();
+                                  const auto timed = timed_effects[enabled.effect.value];
+                                  add_reads(timed.effect().condition(), binder, happening.reads);
+                                  add_reads(timed.over_all_condition(), binder, happening.reads);
                               }
                           Policy::bind(binder, row);
-                          return;
-                      }
-                      Policy::for_each_static_binding(impl, binder, effect_action,
-                                                     effect,
-                                                     [&]
-                                                     {
-                                                         if (is_applicable(effect.condition(), context))
-                                                             apply();
-                                                     });
-                  };
 
-                  auto& happening = workspace.happening;
-                  happening.clear();
-                  add_reads(end.condition(), binder, happening.reads);
-                  add_reads(part.over_all(), binder, happening.reads);
-                  read_effects<Policy>(impl, binder, action, end.effects(), happening);
-                  read_owner_choices<Policy>(impl, binder, action, end, happening);
-                  // The timed effects its start enabled, in their bindings (and their over-all parts, read up to here).
-                  for (const auto& enabled : parent_parts.enabled)
-                      if (enabled.start == open_action.start)
-                      {
-                          bind_enabled<Policy>(impl, binder, row, parent_parts, enabled);
-                          const auto timed = timed_effects[enabled.effect.value];
-                          add_reads(timed.effect().condition(), binder, happening.reads);
-                          add_reads(timed.over_all_condition(), binder, happening.reads);
-                      }
-                  Policy::bind(binder, row);
-
-                  const auto set = outcome_set<Policy>(impl, workspace, binder, action, end, firing);
-                  workspace.transition_parts.clear();
-                  workspace.transition_parts.push_back(BoundEffects<Kind> { action, end.effects(), objects });
-                  workspace.transition_parts.push_back(BoundEffects<Kind> { action, timed_effects, objects });
-                  const auto temporal = TemporalStepper::Kind(TemporalStepper::End { .open = open, .min_duration = bounds->first, .max_duration = bounds->second });
-                  apply_transition<Policy>(impl, workspace, /* an end: temporal */ true, binder,
-                                   node,
-                                   repository,
-                                   effect_context,
-                                   label,
-                                   std::span<const BoundEffects<Kind>>(workspace.transition_parts),
-                                   set,
-                                   firing,
-                                   temporal,
-                                   recording,
-                                   make,
-                                   out);
-              });
+                          const auto set = outcome_set<Policy>(impl, workspace, binder, action, end, firing);
+                          workspace.transition_parts.clear();
+                          workspace.transition_parts.push_back(BoundEffects<Kind> { action, end.effects(), objects });
+                          workspace.transition_parts.push_back(BoundEffects<Kind> { action, timed_effects, objects });
+                          const auto temporal =
+                              TemporalStepper::Kind(TemporalStepper::End { .open = open, .min_duration = bounds->first, .max_duration = bounds->second });
+                          apply_transition<Policy>(impl,
+                                                   workspace,
+                                                   /* an end: temporal */ true,
+                                                   binder,
+                                                   repository,
+                                                   effect_context,
+                                                   label,
+                                                   std::span<const BoundEffects<Kind>>(workspace.transition_parts),
+                                                   set,
+                                                   firing,
+                                                   temporal,
+                                                   recording,
+                                                   make,
+                                                   out);
+                      });
 }
 
 /// Writes into `out` the successor of the task's initial outcomes from `node`, the initial node (PPDDL's probabilistic

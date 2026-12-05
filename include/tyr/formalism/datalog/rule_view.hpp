@@ -50,7 +50,7 @@ public:
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
     auto heads() const noexcept
-    { return self().template member<::tyr::formalism::heads_of<F, T>>(); }
+    { return self().template member<::tyr::formalism::heads_of<urd::record_of<V>, F>>(); }
 
     /// Its rows' column types (a key of row pools): one object column per argument, computed.
     [[nodiscard]] ygg::UniformColumnTypes column_types() const

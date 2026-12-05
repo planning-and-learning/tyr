@@ -101,30 +101,30 @@ struct data<::tyr::formalism::Program<T>>
 namespace tyr::formalism
 {
 /// The member holding the F-predicates of a program.
-template<FactKind F, TaskKind T>
+template<urd::HasFields R, FactKind F>
 inline constexpr auto program_predicates_of = tagged_member_pointer<StaticFluentDerivedTags,
                                                                     F,
-                                                                    &urd::data<Program<T>>::static_predicates,
-                                                                    &urd::data<Program<T>>::fluent_predicates,
-                                                                    &urd::data<Program<T>>::derived_predicates>;
+                                                                    &R::static_predicates,
+                                                                    &R::fluent_predicates,
+                                                                    &R::derived_predicates>;
 
 /// The member holding the F-functions of a program.
-template<FactKind F, TaskKind T>
+template<urd::HasFields R, FactKind F>
 inline constexpr auto program_functions_of =
-    tagged_member_pointer<StaticFluentTags, F, &urd::data<Program<T>>::static_functions, &urd::data<Program<T>>::fluent_functions>;
+    tagged_member_pointer<StaticFluentTags, F, &R::static_functions, &R::fluent_functions>;
 
 /// The member holding the F-atoms of a program.
-template<FactKind F, TaskKind T>
+template<urd::HasFields R, FactKind F>
 inline constexpr auto program_atoms_of = tagged_member_pointer<StaticFluentDerivedTags,
                                                                F,
-                                                               &urd::data<Program<T>>::static_atoms,
-                                                               &urd::data<Program<T>>::fluent_atoms,
-                                                               &urd::data<Program<T>>::derived_atoms>;
+                                                               &R::static_atoms,
+                                                               &R::fluent_atoms,
+                                                               &R::derived_atoms>;
 
 /// The member holding the F-function term values of a program.
-template<FactKind F, TaskKind T>
+template<urd::HasFields R, FactKind F>
 inline constexpr auto program_fterm_values_of =
-    tagged_member_pointer<StaticFluentTags, F, &urd::data<Program<T>>::static_fterm_values, &urd::data<Program<T>>::fluent_fterm_values>;
+    tagged_member_pointer<StaticFluentTags, F, &R::static_fterm_values, &R::fluent_fterm_values>;
 }
 
 #endif

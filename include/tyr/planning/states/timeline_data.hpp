@@ -12,19 +12,19 @@
 #include "tyr/planning/states/timeline_parts.hpp"
 
 #include <cstdint>
-#include <utility>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <utility>
 
 namespace urd
 {
 
 /// A state's timeline as its state symbol repository stores it: its open durative actions, its frontier (the timepoints
 /// a new happening is ordered after), the next timed initial literal to happen (how many have), the minimal temporal network over
-/// the frontier (the origin first), and the timed effects its open actions enabled with their objects. Canonical once the stepper ordered it: two states with equal facts and numeric
-/// values are the same state iff their timelines are. A classical state's holds nothing (its network the origin alone).
+/// the frontier (the origin first), and the timed effects its open actions enabled with their objects. Canonical once the stepper ordered it: two states with
+/// equal facts and numeric values are the same state iff their timelines are. A classical state's holds nothing (its network the origin alone).
 template<>
 struct data<::tyr::planning::Timeline>
 {
@@ -47,12 +47,18 @@ struct data<::tyr::planning::Timeline>
         index(),
         open(std::move(open_)),
         frontier(std::move(frontier_)),
-        next_timed_literal(std::move(next_timed_literal_)),
+        next_timed_literal(next_timed_literal_),
         network(std::move(network_)),
         enabled(std::move(enabled_)),
         enabled_objects(std::move(enabled_objects_))
     {
     }
+
+    data(const data& other) = delete;
+    data& operator=(const data& other) = delete;
+    data(data&& other) = default;
+    data& operator=(data&& other) = default;
+    ~data() = default;
 
     static constexpr auto fields() noexcept
     {
@@ -63,8 +69,6 @@ struct data<::tyr::planning::Timeline>
                            urd::field<"enabled", &data::enabled>,
                            urd::field<"enabled_objects", &data::enabled_objects>> {};
     }
-
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 

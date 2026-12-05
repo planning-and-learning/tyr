@@ -8,9 +8,9 @@
 #include "tyr/formalism/function_view.hpp"
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
-#include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/domain_data.hpp"
+#include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/formalism/predicate_view.hpp"
 
 #include <fmt/base.h>
@@ -67,30 +67,37 @@ public:
 
     auto general_durative_actions() const noexcept { return self().template member<&urd::record_of<V>::general_durative_actions>(); }
 
+    auto axioms() const noexcept { return self().template member<&urd::record_of<V>::axioms>(); }
+
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     /// Its actions of environment E.
     template<::tyr::EnvironmentTag E>
     auto actions() const noexcept
-    { return self().template member<::tyr::formalism::domain_actions_of<E>>(); }
+    {
+        return self().template member<::tyr::formalism::domain_actions_of<urd::record_of<V>, E>>();
+    }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     /// Its durative actions of environment E.
     template<::tyr::EnvironmentTag E>
     auto durative_actions() const noexcept
-    { return self().template member<::tyr::formalism::domain_durative_actions_of<E>>(); }
-
-    auto axioms() const noexcept { return self().template member<&urd::record_of<V>::axioms>(); }
-
+    {
+        return self().template member<::tyr::formalism::domain_durative_actions_of<urd::record_of<V>, E>>();
+    }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind T>
     auto predicates() const noexcept
-    { return self().template member<::tyr::formalism::domain_predicates_of<T>>(); }
+    {
+        return self().template member<::tyr::formalism::domain_predicates_of<urd::record_of<V>, T>>();
+    }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind T>
     auto functions() const noexcept
-    { return self().template member<::tyr::formalism::domain_functions_of<T>>(); }
+    {
+        return self().template member<::tyr::formalism::domain_functions_of<urd::record_of<V>, T>>();
+    }
 };
 }  // namespace urd
 

@@ -9,21 +9,22 @@
 
 #include <memory>
 #include <nanobind/nanobind.h>
-#include <nanobind/stl/variant.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/shared_ptr.h>
+#include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
 #include <string>
 #include <tyr/planning/axioms/axiom_evaluator.hpp>
 #include <tyr/planning/declarations.hpp>
-#include <tyr/planning/environments/deterministic/successors/successor_view.hpp>
 #include <tyr/planning/environments/deterministic/successors/successor_builder.hpp>
+#include <tyr/planning/environments/deterministic/successors/successor_view.hpp>
 #include <tyr/planning/environments/general/successors/successor_view.hpp>
 #include <tyr/planning/environments/successors/successor_view.hpp>
 #include <tyr/planning/environments/successors/successors.hpp>
 #include <tyr/planning/states/state_builder.hpp>
 #include <tyr/planning/states/state_data.hpp>
 #include <tyr/planning/states/state_repository.hpp>
+#include <tyr/planning/states/state_symbol_repository.hpp>
 #include <tyr/planning/states/storages/policies/policy.hpp>
 #include <tyr/planning/successors/transition_view.hpp>
 #include <tyr/planning/tasks/task.hpp>
@@ -39,21 +40,12 @@ namespace tyr::planning
 template<TaskKind Kind>
 void bind_states(nb::module_& m)
 {
-    urd::python::bind_index<FactStorage<Kind>>(m);
-    urd::python::bind_index<AtomStorage<Kind>>(m);
-    urd::python::bind_index<NumericStorage<Kind>>(m);
-    urd::python::bind_data<FactStorage<Kind>>(m);
-    urd::python::bind_data<AtomStorage<Kind>>(m);
-    urd::python::bind_data<NumericStorage<Kind>>(m);
-    urd::python::bind_builder<FactStorage<Kind>, StateRepository<Kind>>(m);
-    urd::python::bind_builder<AtomStorage<Kind>, StateRepository<Kind>>(m);
-    urd::python::bind_builder<NumericStorage<Kind>, StateRepository<Kind>>(m);
-    urd::python::bind_view<FactStorageBuilderView<Kind>>(m);
-    urd::python::bind_view<AtomStorageBuilderView<Kind>>(m);
-    urd::python::bind_view<NumericStorageBuilderView<Kind>>(m);
+    urd::python::bind_record<FactStorage<Kind>, StateRepository<Kind>>(m);
+    urd::python::bind_record<AtomStorage<Kind>, StateRepository<Kind>>(m);
+    urd::python::bind_record<NumericStorage<Kind>, StateRepository<Kind>>(m);
     urd::python::bind_record<State<Kind>, StateRepository<Kind>>(m);
-    // Its builder's view: with its interned view (bind_record), the forms a node's state takes (urd::child).
-    urd::python::bind_view<StateBuilderView<Kind>>(m);
+    // Its builder's view shared: with its interned view and its builder's (bind_record), the forms a node's state takes
+    // (urd::child).
     urd::python::bind_view<SharedStateBuilderView<Kind>>(m);
     bind_state_serialization<Kind>();
 
@@ -101,7 +93,8 @@ void bind_state_repository(nb::module_& m, const std::string& name)
             "successor"_a)
         .def(
             "insert",
-            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor) { return OwnedSuccessorBuilderView<DeterministicTag, Kind>(self.insert(successor), &self); },
+            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor)
+            { return OwnedSuccessorBuilderView<DeterministicTag, Kind>(self.insert(successor), &self); },
             "successor"_a,
             nb::keep_alive<0, 1>(),
             "A deterministic successor interned, taken (the one given is left empty), owned (it keeps the repository alive).")
@@ -125,6 +118,11 @@ void bind_state_repository(nb::module_& m, const std::string& name)
             "A successor interned: the successor kept (the one given is left empty).")
         .def("worker_index", &T::worker_index)
         .def("layer", &T::layer)
+        .def(
+            "state_symbol_repository",
+            [](const T& self) -> const StateSymbolRepository& { return self.template get<StateSymbolRepository>(); },
+            nb::rv_policy::reference_internal,
+            "The state symbol repository it nests: where its states' timelines are stored, what they are read through.")
         .def(
             "initial_state",
             [](T& self, AxiomEvaluator<Kind>& axiom_evaluator) { return self.share(self.initial_state(axiom_evaluator)); },

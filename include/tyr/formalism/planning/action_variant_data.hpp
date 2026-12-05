@@ -10,7 +10,6 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
-#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <utility>
 #include <yggdrasil/formalism/declarations.hpp>
@@ -28,11 +27,7 @@ struct data<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>
 
     data() = default;
 
-    data(::tyr::formalism::ActionIndexVariant<::tyr::LiftedTag> variant_) :
-        index(),
-        variant(std::move(variant_))
-    {
-    }
+    data(::tyr::formalism::ActionIndexVariant<::tyr::LiftedTag> variant_) : index(), variant(std::move(variant_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;
@@ -40,19 +35,12 @@ struct data<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"variant", &data::variant>> {};
-    }
-
-    static constexpr auto identifying_members() noexcept
-    {
-        return urd::Members<&data::variant> {};
-    }
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"variant", &data::variant>> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>> key() const noexcept { return urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>> key() const noexcept
+    { return urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>(index); }
 };
 
 /// A ground action of any environment, interned: the Action<GroundTag, E> it is. What a ground task lists.
@@ -64,11 +52,7 @@ struct data<::tyr::formalism::ActionVariant<::tyr::GroundTag>>
 
     data() = default;
 
-    data(::tyr::formalism::ActionIndexVariant<::tyr::GroundTag> variant_) :
-        index(),
-        variant(std::move(variant_))
-    {
-    }
+    data(::tyr::formalism::ActionIndexVariant<::tyr::GroundTag> variant_) : index(), variant(std::move(variant_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;
@@ -76,19 +60,12 @@ struct data<::tyr::formalism::ActionVariant<::tyr::GroundTag>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"variant", &data::variant>> {};
-    }
-
-    static constexpr auto identifying_members() noexcept
-    {
-        return urd::Members<&data::variant> {};
-    }
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"variant", &data::variant>> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::ActionVariant<::tyr::GroundTag>> key() const noexcept { return urd::key<::tyr::formalism::ActionVariant<::tyr::GroundTag>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::ActionVariant<::tyr::GroundTag>> key() const noexcept
+    { return urd::key<::tyr::formalism::ActionVariant<::tyr::GroundTag>>(index); }
 };
 }  // namespace urd
 

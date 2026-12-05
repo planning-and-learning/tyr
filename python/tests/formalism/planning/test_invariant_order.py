@@ -10,7 +10,7 @@ from pyyggdrasil.execution import ExecutionContext
 
 from pytyr.formalism import (
     AtomGroundFluent,
-    FDRFactFluentRecordView,
+    FDRFactFluentDataView,
     FDRVariableFluent,
     Invariant,
     InvariantOrderCriterion,
@@ -130,7 +130,7 @@ def test_options_stay_backward_compatible() -> None:
     assert lifted.GroundTaskInstantiationOptions(disable_invariant_synthesis=True).disable_invariant_synthesis is True
 
 
-def _fact_atoms(facts: list[FDRFactFluentRecordView]) -> list[AtomGroundFluent]:
+def _fact_atoms(facts: list[FDRFactFluentDataView]) -> list[AtomGroundFluent]:
     atoms: list[AtomGroundFluent] = []
     for fact in facts:
         atom = fact.atom()

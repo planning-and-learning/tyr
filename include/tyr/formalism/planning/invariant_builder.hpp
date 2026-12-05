@@ -10,11 +10,11 @@
 #include "tyr/formalism/planning/invariant_data.hpp"
 #include "tyr/formalism/planning/invariant_view.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
@@ -25,8 +25,8 @@ template<typename C>
 struct builder<::tyr::formalism::Invariant, C>
 {
     urd::key<::tyr::formalism::Invariant> index;
-    ygg::uint_t num_rigid_variables = 0;
-    ygg::uint_t num_counted_variables = 0;
+    ygg::uint_t num_rigid_variables {};
+    ygg::uint_t num_counted_variables {};
     std::vector<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>> atoms;
 
     static constexpr auto fields() noexcept

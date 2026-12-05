@@ -5,8 +5,8 @@
 #define TYR_PLANNING_SUCCESSORS_GROUND_MATCH_TREE_NODES_NEGATIVE_FACT_BUILDER_HPP_
 
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/planning/fdr_fact_builder.hpp"
-#include "tyr/formalism/planning/fdr_fact_data.hpp"
+#include "tyr/formalism/planning/fdr_value.hpp"
+#include "tyr/formalism/planning/fdr_variable_builder.hpp"
 #include "tyr/planning/successors/ground/match_tree/declarations.hpp"
 
 #include <urd/elements/pack.hpp>
@@ -23,13 +23,15 @@ template<typename Tag, typename C>
 struct builder<::tyr::planning::match_tree::NegativeFactSelectorNode<Tag>, C>
 {
     urd::key<::tyr::planning::match_tree::NegativeFactSelectorNode<Tag>> index;
-    urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, ::tyr::formalism::Repository> fact;
+    urd::child<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>, ::tyr::formalism::Repository> variable;
+    ::tyr::formalism::FDRValue value {};
     std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> true_child;
     std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> dontcare_child;
 
     static constexpr auto fields() noexcept
     {
-        return urd::Fields<urd::field<"fact", &builder::fact>,
+        return urd::Fields<urd::field<"variable", &builder::variable>,
+                           urd::field<"value", &builder::value>,
                            urd::field<"true_child", &builder::true_child>,
                            urd::field<"dontcare_child", &builder::dontcare_child>> {};
     }

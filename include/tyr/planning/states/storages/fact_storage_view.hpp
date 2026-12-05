@@ -46,6 +46,7 @@ public:
 
     /// The facts whose value is not none, by ascending variable.
     [[nodiscard]] auto facts() const noexcept
+        requires urd::Builder<urd::record_of<V>>
     {
         using ::tyr::formalism::FDRValue;
         const auto* values = &self().values();
@@ -63,16 +64,20 @@ public:
 
     /// Each fact's atom, through the repository, which owns its variable.
     [[nodiscard]] auto atoms() const noexcept
+        requires urd::Builder<urd::record_of<V>>
     {
         return facts() | std::views::transform([repository = &self().context()](auto fact) { return *urd::resolve(fact, *repository).atom_index(); });
     }
 
     static constexpr auto functions() noexcept
     {
-        return urd::Functions<urd::function<"get", &view_mixin::get, urd::arg<"index">>,
-                              urd::function<"num_variables", &view_mixin::num_variables>,
-                              urd::function<"facts", &view_mixin::facts>,
-                              urd::function<"atoms", &view_mixin::atoms>> {};
+        constexpr auto read = urd::Functions<urd::function<"get", &view_mixin::get, urd::arg<"index">>,
+                                             urd::function<"num_variables", &view_mixin::num_variables>> {};
+        // facts() and atoms(), where it has them (a builder's view).
+        if constexpr (urd::Builder<urd::record_of<V>>)
+            return read + urd::Functions<urd::function<"facts", &view_mixin::facts>, urd::function<"atoms", &view_mixin::atoms>> {};
+        else
+            return read;
     }
 };
 
@@ -94,6 +99,7 @@ public:
 
     /// The facts set (value 1), by ascending variable.
     [[nodiscard]] auto facts() const noexcept
+        requires urd::Builder<urd::record_of<V>>
     {
         return urd::transform(indices(),
                               [](ygg::uint_t i)
@@ -107,16 +113,20 @@ public:
 
     /// Each fact's atom, through the repository, which owns its variable.
     [[nodiscard]] auto atoms() const noexcept
+        requires urd::Builder<urd::record_of<V>>
     {
         return facts() | std::views::transform([repository = &self().context()](auto fact) { return *urd::resolve(fact, *repository).atom_index(); });
     }
 
     static constexpr auto functions() noexcept
     {
-        return urd::Functions<urd::function<"get", &view_mixin::get, urd::arg<"index">>,
-                              urd::function<"num_variables", &view_mixin::num_variables>,
-                              urd::function<"facts", &view_mixin::facts>,
-                              urd::function<"atoms", &view_mixin::atoms>> {};
+        constexpr auto read = urd::Functions<urd::function<"get", &view_mixin::get, urd::arg<"index">>,
+                                             urd::function<"num_variables", &view_mixin::num_variables>> {};
+        // facts() and atoms(), where it has them (a builder's view).
+        if constexpr (urd::Builder<urd::record_of<V>>)
+            return read + urd::Functions<urd::function<"facts", &view_mixin::facts>, urd::function<"atoms", &view_mixin::atoms>> {};
+        else
+            return read;
     }
 };
 

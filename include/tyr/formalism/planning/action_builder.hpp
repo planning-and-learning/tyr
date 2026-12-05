@@ -17,12 +17,11 @@
 #include "tyr/formalism/planning/probabilistic_effect_builder.hpp"
 #include "tyr/formalism/variable_builder.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
-#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
 #include <yggdrasil/formalism/row_builder.hpp>
@@ -37,7 +36,7 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTa
     urd::key<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>> index;
     urd::flat_string name;
     urd::flat_string original_name;
-    ygg::uint_t original_arity = 0;
+    ygg::uint_t original_arity {};
     std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
     std::vector<urd::child<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>> effects;
@@ -53,13 +52,7 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTa
     }
 
     static constexpr auto identifying_members() noexcept
-    {
-        return urd::Members<&builder::original_name,
-                            &builder::variables,
-                            &builder::original_arity,
-                            &builder::condition,
-                            &builder::effects> {};
-    }
+    { return urd::Members<&builder::original_name, &builder::variables, &builder::original_arity, &builder::condition, &builder::effects> {}; }
 };
 
 /// The builder of Action: its record's members, each the counterpart of its record's.
@@ -69,7 +62,7 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag, E>, C>
     urd::key<::tyr::formalism::Action<::tyr::LiftedTag, E>> index;
     urd::flat_string name;
     urd::flat_string original_name;
-    ygg::uint_t original_arity = 0;
+    ygg::uint_t original_arity {};
     std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
     std::vector<urd::child<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>> effects;
@@ -88,12 +81,8 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag, E>, C>
 
     static constexpr auto identifying_members() noexcept
     {
-        return urd::Members<&builder::original_name,
-                            &builder::variables,
-                            &builder::original_arity,
-                            &builder::condition,
-                            &builder::effects,
-                            &builder::choices> {};
+        return urd::
+            Members<&builder::original_name, &builder::variables, &builder::original_arity, &builder::condition, &builder::effects, &builder::choices> {};
     }
 };
 
@@ -107,11 +96,7 @@ struct builder<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTa
     std::vector<urd::child<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>, C>> effects;
 
     static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"row", &builder::row>,
-                           urd::field<"condition", &builder::condition>,
-                           urd::field<"effects", &builder::effects>> {};
-    }
+    { return urd::Fields<urd::field<"row", &builder::row>, urd::field<"condition", &builder::condition>, urd::field<"effects", &builder::effects>> {}; }
 };
 
 /// The builder of Action: its record's members, each the counterpart of its record's.

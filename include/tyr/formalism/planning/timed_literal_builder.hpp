@@ -9,10 +9,10 @@
 #include "tyr/formalism/planning/timed_literal_data.hpp"
 #include "tyr/formalism/planning/timed_literal_view.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
@@ -23,7 +23,7 @@ template<typename C>
 struct builder<::tyr::formalism::TimedLiteral, C>
 {
     urd::key<::tyr::formalism::TimedLiteral> index;
-    ygg::float_t time = 0;
+    ygg::float_t time {};
     urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C> literal;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"time", &builder::time>, urd::field<"literal", &builder::literal>> {}; }

@@ -13,10 +13,10 @@
 #include <cstddef>
 #include <limits>
 #include <span>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <vector>
 #include <yggdrasil/core/config.hpp>
 
@@ -50,7 +50,11 @@ struct builder<::tyr::planning::NumericStorage<Kind>, C>
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"values", &builder::values>> {}; }
 
-    static constexpr auto functions() noexcept { return urd::Functions<urd::function<"set", &builder::set, urd::arg<"index">, urd::arg<"value">>> {}; }
+    static constexpr auto functions() noexcept
+    {
+        return urd::Functions<urd::function<"set", &builder::set, urd::arg<"index">, urd::arg<"value">>,
+                              urd::function<"unset", &builder::unset, urd::arg<"index">>> {};
+    }
 };
 
 }  // namespace urd

@@ -12,13 +12,15 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/tags.hpp>
+#include <utility>
 
 namespace urd
 {
 
 /// The frontier of a state's timeline: the timepoints a new happening is ordered after, by what it reads and writes. Each
 /// state variable's (and fluent function term's) last writer, the readers since, and the open actions' starts that
-/// protect what they read over all; the happenings that read every variable apart. A timeline holds it in place (timeline_data.hpp); its builder orders and records happenings (frontier_builder.hpp).
+/// protect what they read over all; the happenings that read every variable apart. A timeline holds it in place (timeline_data.hpp); its builder orders and
+/// records happenings (frontier_builder.hpp).
 template<>
 struct data<::tyr::planning::Frontier>
 {
@@ -31,6 +33,31 @@ struct data<::tyr::planning::Frontier>
     urd::flat_vector<::tyr::planning::Timepoint> every_readers;
     urd::flat_vector<::tyr::planning::Timepoint> every_over_all;
 
+    data() = default;
+
+    data(urd::flat_vector<::tyr::planning::VariableEntry> writers_,
+         urd::flat_vector<::tyr::planning::VariableEntry> readers_,
+         urd::flat_vector<::tyr::planning::VariableEntry> over_all_,
+         urd::flat_vector<::tyr::planning::TermEntry> numeric_writers_,
+         urd::flat_vector<::tyr::planning::TermEntry> numeric_readers_,
+         urd::flat_vector<::tyr::planning::Timepoint> every_readers_,
+         urd::flat_vector<::tyr::planning::Timepoint> every_over_all_) :
+        writers(std::move(writers_)),
+        readers(std::move(readers_)),
+        over_all(std::move(over_all_)),
+        numeric_writers(std::move(numeric_writers_)),
+        numeric_readers(std::move(numeric_readers_)),
+        every_readers(std::move(every_readers_)),
+        every_over_all(std::move(every_over_all_))
+    {
+    }
+
+    data(const data& other) = delete;
+    data& operator=(const data& other) = delete;
+    data(data&& other) = default;
+    data& operator=(data&& other) = default;
+    ~data() = default;
+
     static constexpr auto fields() noexcept
     {
         return urd::Fields<urd::field<"writers", &data::writers, urd::sorted, urd::unique>,
@@ -41,8 +68,6 @@ struct data<::tyr::planning::Frontier>
                            urd::field<"every_readers", &data::every_readers, urd::sorted, urd::unique>,
                            urd::field<"every_over_all", &data::every_over_all, urd::sorted, urd::unique>> {};
     }
-
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 };

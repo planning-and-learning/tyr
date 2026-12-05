@@ -13,19 +13,23 @@
 #include "tyr/planning/environments/deterministic/algorithms/search_budget.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/states/happening.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
+#include "tyr/planning/states/storages/state_storage.hpp"
+#include "tyr/planning/successors/successor_generator_concepts.hpp"
 
 #include <cstdint>
 #include <fmt/format.h>
-#include <nanobind/stl/variant.h>
 #include <nanobind/stl/chrono.h>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/shared_ptr.h>
 #include <nanobind/stl/string.h>
+#include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
 #include <optional>
 #include <urd/python/bindings.hpp>
+#include <urd/python/ranges.hpp>
 #include <urd/python/sequences/sequence.hpp>
 #include <yggdrasil/python/bindings.hpp>
 #include <yggdrasil/python/serialization.hpp>
@@ -50,18 +54,64 @@ void bind_transition(nb::module_& m)
     // The timed effects an open action enabled at its start.
     auto enabled = nb::class_<EnabledEffect>(m, "EnabledEffect");
     urd::python::bind_fields(enabled);
+    // A timepoint of a timeline's temporal network (0: the origin), and a happening as a frontier orders and records it:
+    // what it reads, what it reads over all, and what it does (FiredEffects: its facts, numeric and cost effects).
+    ygg::bind_unsigned_integer<Timepoint>(m, "Timepoint");
+    // A timed effect of a durative action, and a timed initial literal of a task, by position (a timeline's next one).
+    ygg::bind_unsigned_integer<TimedEffectPosition>(m, "TimedEffectPosition");
+    ygg::bind_unsigned_integer<TimedLiteralPosition>(m, "TimedLiteralPosition");
+    nb::class_<FiredNumericEffect>(m, "FiredNumericEffect")
+        .def(nb::init<>())
+        .def_rw("fterm", &FiredNumericEffect::fterm)
+        .def_rw("operation", &FiredNumericEffect::operation)
+        .def_rw("operand", &FiredNumericEffect::operand);
+    nb::class_<FiredCostEffect>(m, "FiredCostEffect")
+        .def(nb::init<>())
+        .def_rw("operation", &FiredCostEffect::operation)
+        .def_rw("operand", &FiredCostEffect::operand);
+    nb::class_<FiredEffects>(m, "FiredEffects")
+        .def(nb::init<>())
+        .def("clear", &FiredEffects::clear)
+        .def("add_delete", &FiredEffects::add_delete, "fact"_a)
+        .def("add_add", &FiredEffects::add_add, "fact"_a)
+        .def("add_numeric", &FiredEffects::add_numeric, "effect"_a)
+        .def("add_cost", &FiredEffects::add_cost, "effect"_a)
+        .def("deletes", &FiredEffects::deletes, nb::rv_policy::reference_internal)
+        .def("adds", &FiredEffects::adds, nb::rv_policy::reference_internal)
+        .def("numerics", &FiredEffects::numerics, nb::rv_policy::reference_internal)
+        .def("costs", &FiredEffects::costs, nb::rv_policy::reference_internal)
+        .def("writes", nb::overload_cast<urd::index<formalism::FDRVariable<formalism::FluentTag>>>(&FiredEffects::writes, nb::const_), "variable"_a)
+        .def("writes", nb::overload_cast<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>>(&FiredEffects::writes, nb::const_), "term"_a)
+        .def("writes_any_variable", &FiredEffects::writes_any_variable);
+    nb::class_<Reads>(m, "Reads")
+        .def(nb::init<>())
+        .def_rw("variables", &Reads::variables)
+        .def_rw("terms", &Reads::terms)
+        .def_rw("every_variable", &Reads::every_variable)
+        .def("clear", &Reads::clear)
+        .def("reads", nb::overload_cast<urd::index<formalism::FDRVariable<formalism::FluentTag>>>(&Reads::reads, nb::const_), "variable"_a)
+        .def("reads", nb::overload_cast<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>>(&Reads::reads, nb::const_), "term"_a);
+    nb::class_<Happening>(m, "Happening")
+        .def(nb::init<>())
+        .def_rw("reads", &Happening::reads)
+        .def_rw("over_all", &Happening::over_all)
+        .def_rw("effects", &Happening::effects)
+        .def("clear", &Happening::clear);
+    // The state symbol repository: where a state's timeline is stored (a state repository's, StateRepository.
+    // state_symbol_repository), and what a timeline, its temporal network and its frontier are read through (view()).
+    nb::class_<StateSymbolRepository>(m, "StateSymbolRepository")
+        .def(nb::init<formalism::RepositoryPtr>(), "formalism_repository"_a)
+        .def("layer", &StateSymbolRepository::layer);
     // A state's timeline (a record of its state symbol repository, kind-free: bound once), and the temporal network and
     // frontier a timeline holds in place: records, builders and the views of a state builder's.
-    urd::python::bind_index<Timeline>(m);
     urd::python::bind_data<TemporalNetwork>(m);
     urd::python::bind_data<Frontier>(m);
-    urd::python::bind_data<Timeline>(m);
     urd::python::bind_builder<TemporalNetwork, StateSymbolRepository>(m);
     urd::python::bind_builder<Frontier, StateSymbolRepository>(m);
-    urd::python::bind_builder<Timeline, StateSymbolRepository>(m);
-    urd::python::bind_view<urd::borrowed_view<TemporalNetwork, StateSymbolRepository, TemporalNetworkBuilder>>(m);
-    urd::python::bind_view<urd::borrowed_view<Frontier, StateSymbolRepository, FrontierBuilder>>(m);
-    urd::python::bind_view<TimelineBuilderView>(m);
+    urd::python::bind_record<Timeline, StateSymbolRepository>(m);
+    // The network and frontier a stored timeline holds in place, read through its view.
+    urd::python::bind_view<urd::borrowed_view<TemporalNetwork, StateSymbolRepository, urd::data<TemporalNetwork>>>(m);
+    urd::python::bind_view<urd::borrowed_view<Frontier, StateSymbolRepository, urd::data<Frontier>>>(m);
     ygg::python::bind_serialization(boost::mp11::mp_list<TimelineBuilderView,
                                                          urd::borrowed_view<TemporalNetwork, StateSymbolRepository, TemporalNetworkBuilder>,
                                                          urd::borrowed_view<Frontier, StateSymbolRepository, FrontierBuilder>> {});
@@ -113,6 +163,16 @@ void bind_module_definitions(nb::module_& m)
     nb::enum_<astar_eager::ParallelSearchMode>(m, "ParallelSearchMode")
         .value("SYNCHRONOUS", astar_eager::ParallelSearchMode::SYNCHRONOUS)
         .value("ASYNCHRONOUS", astar_eager::ParallelSearchMode::ASYNCHRONOUS);
+
+    // What checking an offered binding found (a successor generator's check_action_binding).
+    nb::enum_<ActionBindingStatus>(m, "ActionBindingStatus")
+        .value("APPLICABLE", ActionBindingStatus::APPLICABLE)
+        .value("OUTSIDE_PARAMETER_DOMAIN", ActionBindingStatus::OUTSIDE_PARAMETER_DOMAIN)
+        .value("INAPPLICABLE", ActionBindingStatus::INAPPLICABLE);
+
+    // A state's bits as its storages' records hold them (their indices), kind-free: bound once, before the kinds' modules.
+    auto state_bit_words = nb::class_<StateBitWords>(m, "StateBitWords");
+    urd::python::bind_fields(state_bit_words);
 
     bind_transition(m);
 

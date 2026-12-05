@@ -133,33 +133,33 @@ struct data<::tyr::formalism::Domain>
 namespace tyr::formalism
 {
 /// The member holding the F-predicates of a domain.
-template<FactKind F>
+template<urd::HasFields R, FactKind F>
 inline constexpr auto domain_predicates_of = tagged_member_pointer<StaticFluentDerivedTags,
                                                                    F,
-                                                                   &urd::data<Domain>::static_predicates,
-                                                                   &urd::data<Domain>::fluent_predicates,
-                                                                   &urd::data<Domain>::derived_predicates>;
+                                                                   &R::static_predicates,
+                                                                   &R::fluent_predicates,
+                                                                   &R::derived_predicates>;
 
 /// The member holding the F-functions of a domain.
-template<FactKind F>
+template<urd::HasFields R, FactKind F>
 inline constexpr auto domain_functions_of =
-    tagged_member_pointer<StaticFluentTags, F, &urd::data<Domain>::static_functions, &urd::data<Domain>::fluent_functions>;
+    tagged_member_pointer<StaticFluentTags, F, &R::static_functions, &R::fluent_functions>;
 /// The member holding a domain's actions of environment E, and its durative actions of E.
-template<EnvironmentTag E>
+template<urd::HasFields R, EnvironmentTag E>
 inline constexpr auto domain_actions_of = tagged_member_pointer<EnvironmentTags,
     E,
-    &urd::data<Domain>::deterministic_actions,
-    &urd::data<Domain>::nondeterministic_actions,
-    &urd::data<Domain>::probabilistic_actions,
-    &urd::data<Domain>::general_actions>;
+    &R::deterministic_actions,
+    &R::nondeterministic_actions,
+    &R::probabilistic_actions,
+    &R::general_actions>;
 
-template<EnvironmentTag E>
+template<urd::HasFields R, EnvironmentTag E>
 inline constexpr auto domain_durative_actions_of = tagged_member_pointer<EnvironmentTags,
     E,
-    &urd::data<Domain>::deterministic_durative_actions,
-    &urd::data<Domain>::nondeterministic_durative_actions,
-    &urd::data<Domain>::probabilistic_durative_actions,
-    &urd::data<Domain>::general_durative_actions>;
+    &R::deterministic_durative_actions,
+    &R::nondeterministic_durative_actions,
+    &R::probabilistic_durative_actions,
+    &R::general_durative_actions>;
 
 }
 

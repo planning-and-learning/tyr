@@ -5,10 +5,10 @@
 # Import all classes for better IDE support
 
 from pytyr._pytyr.planning.lifted.deterministic.iw import (
-    DefaultEventHandler,
-    EventHandler,
-    Options,
-    Solver,
-    Statistics,
-    find_solution,
+    DefaultEventHandler as DefaultEventHandler,
+    EventHandler as EventHandler,
+    Options as Options,
+    Solver as Solver,
+    Statistics as Statistics,
+    find_solution as find_solution,
 )

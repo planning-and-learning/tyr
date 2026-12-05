@@ -5,11 +5,11 @@
 #define TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_PLANS_PLAN_VIEW_HPP_
 
 #include "tyr/declarations.hpp"
-#include "tyr/planning/declarations.hpp"
-#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
-#include "tyr/planning/environments/deterministic/plans/plan_builder.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/formalism/planning/metric_view.hpp"
+#include "tyr/planning/declarations.hpp"
+#include "tyr/planning/environments/deterministic/plans/plan_builder.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 
 #include <cstddef>
 #include <fmt/base.h>
@@ -60,11 +60,9 @@ public:
         return self().template member<&urd::record_of<V>::schedule_metric>();
     }
 
-    /// The total-cost it accumulates.
-    [[nodiscard]] ygg::float_t total_cost() const { return goal_node().total_cost(); }
-
     /// Its cost to minimize: its metric under minimize, its negation under maximize; 0 where it has no step.
-    [[nodiscard]] ygg::float_t cost() const { return empty() ? ygg::float_t { 0 } : ::tyr::formalism::normalized_cost(goal_node().context().task()->task().direction(), metric()); }
+    [[nodiscard]] ygg::float_t cost() const
+    { return empty() ? ygg::float_t { 0 } : ::tyr::formalism::normalized_cost(goal_node().context().task()->task().direction(), metric()); }
 
     static constexpr auto functions() noexcept
     {
@@ -74,7 +72,6 @@ public:
                               urd::function<"times", &view_mixin::times>,
                               urd::function<"durations", &view_mixin::durations>,
                               urd::function<"metric", &view_mixin::metric>,
-                              urd::function<"total_cost", &view_mixin::total_cost>,
                               urd::function<"cost", &view_mixin::cost>> {};
     }
 };

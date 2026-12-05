@@ -20,7 +20,6 @@
 #include <type_traits>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
-#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -67,8 +66,8 @@ struct TotalTimeTag
 };
 
 template<typename T>
-concept FactKind = std::same_as<T, StaticTag> || std::same_as<T, FluentTag> || std::same_as<T, DerivedTag> || std::same_as<T, TotalCostTag>
-                   || std::same_as<T, TotalTimeTag>;
+concept FactKind =
+    std::same_as<T, StaticTag> || std::same_as<T, FluentTag> || std::same_as<T, DerivedTag> || std::same_as<T, TotalCostTag> || std::same_as<T, TotalTimeTag>;
 
 /// The fact kinds a numeric effect changes.
 template<typename T>
@@ -223,7 +222,6 @@ struct NumericEffect
     using storage = urd::interned;
 };
 
-
 /// A function expression of an action, an axiom or a goal: a number, an arithmetic operator, a static or fluent function
 /// term, or ?duration. Stored as it is, not interned; read through a repository as its namespace's FunctionExpressionView.
 template<TaskKind T>
@@ -258,7 +256,8 @@ struct MetricMultiOperator
 };
 
 /// A metric's expression (ground): a number, an arithmetic operator of its own, a static or fluent function term, or an
-/// accumulator's term (total-cost, total-time). Only a metric reads the accumulators. Stored as it is, not interned; read through a repository as a MetricExpressionView.
+/// accumulator's term (total-cost, total-time). Only a metric reads the accumulators. Stored as it is, not interned; read through a repository as a
+/// MetricExpressionView.
 using MetricExpression = urd::flat_variant<ygg::float_t,
                                            urd::index<MetricUnaryOperator>,
                                            urd::index<MetricBinaryOperator>,
@@ -385,7 +384,6 @@ struct TimedLiteral
     using storage = urd::interned;
 };
 
-
 /// One outcome of a probabilistic initial effect (PPDDL): the fluent literals and values it sets in the initial state,
 /// with its probability.
 struct InitialOutcome
@@ -432,10 +430,8 @@ using DurativeActionTypes = boost::mp11::mp_transform_q<boost::mp11::mp_bind_fro
 template<TaskKind T>
 using OutcomeTypes = boost::mp11::mp_transform_q<boost::mp11::mp_bind_front<Outcome, T>, NatureEnvironmentTags>;
 template<TaskKind T>
-using ChoiceTypes = boost::mp11::mp_list<OneOfEffect<T, NondeterministicTag>,
-                                         OneOfEffect<T, GeneralTag>,
-                                         ProbabilisticEffect<T, ProbabilisticTag>,
-                                         ProbabilisticEffect<T, GeneralTag>>;
+using ChoiceTypes = boost::mp11::
+    mp_list<OneOfEffect<T, NondeterministicTag>, OneOfEffect<T, GeneralTag>, ProbabilisticEffect<T, ProbabilisticTag>, ProbabilisticEffect<T, GeneralTag>>;
 
 /// An action or a durative action of any environment, held in place (what an ActionVariant holds).
 template<TaskKind T>
@@ -484,7 +480,6 @@ template<FactKind T>
 struct FDRFact
 {
     static constexpr std::string_view name = urd::joined_name<"FDRFact", T::name>;
-    using storage = urd::interned;
 };
 
 /// The bounds a durative action puts on its duration at one of its two instants (its start's or its end's), held in place
@@ -493,7 +488,6 @@ template<TaskKind T>
 struct DurationBounds
 {
     static constexpr std::string_view name = urd::joined_name<"DurationBounds", T::name>;
-    using storage = urd::interned;
 };
 
 /// A conditional effect of a durative action at its end whose condition is timed earlier too (PDDL 2.1's
@@ -503,7 +497,6 @@ template<TaskKind T>
 struct TimedEffect
 {
     static constexpr std::string_view name = urd::joined_name<"TimedEffect", T::name>;
-    using storage = urd::interned;
 };
 
 /// The body of a ground rule (and a program's goal): its static, fluent and derived literals and numeric constraints. A

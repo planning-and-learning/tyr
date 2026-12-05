@@ -24,10 +24,12 @@ concept NegativeFactSelectorContract =
     && requires(urd::data<tyr::planning::match_tree::NegativeFactSelectorNode<Tag>>& data,
                 const urd::index_view<tyr::planning::match_tree::NegativeFactSelectorNode<Tag>, tyr::planning::match_tree::Repository<Tag>>& view) {
            data.index;
-           data.fact;
+           data.variable;
+           data.value;
            data.true_child;
            data.dontcare_child;
-           view.fact();
+           view.variable();
+           view.value();
            view.true_child();
            view.dontcare_child();
        };

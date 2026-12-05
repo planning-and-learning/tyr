@@ -68,12 +68,12 @@ struct data<::tyr::formalism::RuleBody<::tyr::GroundTag>>
 namespace tyr::formalism
 {
 /// The member holding the F-literals of a rule body.
-template<FactKind F>
+template<urd::HasFields R, FactKind F>
 inline constexpr auto rule_body_literals_of = tagged_member_pointer<StaticFluentDerivedTags,
                                                                     F,
-                                                                    &urd::data<RuleBody<GroundTag>>::static_literals,
-                                                                    &urd::data<RuleBody<GroundTag>>::fluent_literals,
-                                                                    &urd::data<RuleBody<GroundTag>>::derived_literals>;
+                                                                    &R::static_literals,
+                                                                    &R::fluent_literals,
+                                                                    &R::derived_literals>;
 }
 
 #endif

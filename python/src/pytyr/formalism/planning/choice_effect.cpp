@@ -20,28 +20,18 @@
 namespace tyr::formalism
 {
 
-namespace
+void bind_choice_effect(nb::module_& m, RepositoryBinding& repository)
 {
-/// The records of nature's choices of every environment of T: its outcomes and choices (oneofs, probabilistic effects),
-/// each bound under its name (Outcome<T, E>: OutcomeLiftedNondeterministic, ...).
-template<TaskKind T>
-void bind_choice_effect_kind(nb::module_& m, RepositoryBinding& repository)
-{
-    boost::mp11::mp_for_each<boost::mp11::mp_transform<
-        boost::mp11::mp_identity,
-        boost::mp11::mp_append<OutcomeTypes<T>, ChoiceTypes<T>>>>(
+    // Nature's choices of every environment: outcomes and choices (oneofs, probabilistic effects), each under its name
+    // (Outcome<T, E>: OutcomeLiftedNondeterministic, ...).
+    boost::mp11::mp_for_each<
+        boost::mp11::mp_transform<boost::mp11::mp_identity,
+                                  boost::mp11::mp_append<OutcomeTypes<LiftedTag>, ChoiceTypes<LiftedTag>, OutcomeTypes<GroundTag>, ChoiceTypes<GroundTag>>>>(
         [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
         {
             urd::python::bind_record<K, Repository>(m);
             python::bind_insert<K>(repository);
         });
-}
-}  // namespace
-
-void bind_choice_effect(nb::module_& m, RepositoryBinding& repository)
-{
-    bind_choice_effect_kind<LiftedTag>(m, repository);
-    bind_choice_effect_kind<GroundTag>(m, repository);
 
     urd::python::bind_record<TimedLiteral, Repository>(m);
     python::bind_insert<TimedLiteral>(repository);
