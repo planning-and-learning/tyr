@@ -364,7 +364,7 @@ ground_pruned(formalism::ConditionalEffectView<LiftedTag> element,
 /// grounded for each completed binding that `for_each_effect_binding` puts into the context's binding, dropping the parts
 /// that no reachable atom can satisfy; none where its condition is pruned or, unless `instant` (a durative action's start
 /// or end, which opens or closes the action whatever it changes), it changes nothing.
-template<EnvironmentTag E, typename ForEachEffectBinding>
+template<EnvironmentTag E, formalism::EffectBindingEnumerator ForEachEffectBinding>
 std::optional<formalism::ActionView<GroundTag, E>>
 ground_pruned_action(formalism::ActionView<LiftedTag, E> element,
                      formalism::ActionRowView binding,
@@ -414,7 +414,7 @@ ground_pruned_action(formalism::ActionView<LiftedTag, E> element,
 /// Grounds the action binding of the context: of `element`, the action or durative action its variant is (a durative
 /// action's start and end, then the rest: none where its over-all or end condition no reachable atom satisfies, as it
 /// can never end), as ground_pruned_action says. Its ground ActionVariant.
-template<typename ForEachEffectBinding>
+template<formalism::EffectBindingEnumerator ForEachEffectBinding>
 std::optional<formalism::ActionVariantView<GroundTag>> ground_pruned(formalism::ActionVariantView<LiftedTag> element,
                                                                      const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>& fluent_atoms,
                                                                      const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::DerivedTag>>>& derived_atoms,

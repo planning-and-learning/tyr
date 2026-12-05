@@ -4,8 +4,7 @@
 #ifndef TYR_PLANNING_STATES_STORAGES_POLICIES_GROUND_CONTEXT_HPP_
 #define TYR_PLANNING_STATES_STORAGES_POLICIES_GROUND_CONTEXT_HPP_
 
-// The storage context of ground states under the vector policies (TreeVector, Hashset) and the sets its storages lie in
-// (StorageSet): included before the pools, so that a storage's key reads its handle from the set (state_storage.hpp).
+// The storage context of ground states under the vector policies (TreeVector, Hashset).
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/storages/ground/state_layout.hpp"
 #include "tyr/planning/states/storages/policies/tags.hpp"
@@ -43,19 +42,6 @@ struct StateStorageContext<GroundTag, Vectors<Tags...>, ThreadSafe>
     {
         return urd::memory_usage(fluent_array_set) + urd::memory_usage(derived_array_set) + urd::memory_usage(float_vectors);
     }
-};
-
-/// Fluent facts and derived atoms are stored packed, each in an ArraySet of its own.
-template<typename... Tags, bool ThreadSafe>
-struct StorageSet<FactStorage<GroundTag>, StateStorageContext<GroundTag, Vectors<Tags...>, ThreadSafe>>
-{
-    using type = typename StateStorageContext<GroundTag, Vectors<Tags...>, ThreadSafe>::ArraySet;
-};
-
-template<typename... Tags, bool ThreadSafe>
-struct StorageSet<AtomStorage<GroundTag>, StateStorageContext<GroundTag, Vectors<Tags...>, ThreadSafe>>
-{
-    using type = typename StateStorageContext<GroundTag, Vectors<Tags...>, ThreadSafe>::ArraySet;
 };
 
 }

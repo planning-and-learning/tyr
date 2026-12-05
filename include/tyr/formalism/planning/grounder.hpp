@@ -30,11 +30,15 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
 
+#include <boost/compat/function_ref.hpp>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
 #include <map>
 #include <optional>
+#include <ranges>
+#include <type_traits>
 #include <urd/elements/children.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/view.hpp>
@@ -49,6 +53,34 @@
 /// in formalism/grounder.hpp).
 namespace tyr::formalism
 {
+
+/// Whether F grounds a lifted condition in its grounding context's binding: its ground condition, none where it prunes it.
+template<typename F>
+concept ConditionGrounder = std::invocable<F&, ConjunctiveConditionView<LiftedTag>>
+                            && std::same_as<std::invoke_result_t<F&, ConjunctiveConditionView<LiftedTag>>, std::optional<ConjunctiveConditionView<GroundTag>>>;
+
+/// Whether F grounds a lifted conditional effect in its grounding context's binding: its ground effect, none where it
+/// prunes it.
+template<typename F>
+concept EffectGrounder = std::invocable<F&, ConditionalEffectView<LiftedTag>>
+                         && std::same_as<std::invoke_result_t<F&, ConditionalEffectView<LiftedTag>>, std::optional<ConditionalEffectView<GroundTag>>>;
+
+/// Whether F enumerates the bindings of a lifted conditional effect: `f(effect, callback)` puts each completed binding
+/// into its grounding context's binding and calls `callback`.
+template<typename F>
+concept EffectBindingEnumerator = std::invocable<F&, ConditionalEffectView<LiftedTag>, boost::compat::function_ref<void()>>;
+
+/// Whether R is the choices of nature of an action or outcome of environment E, lifted: each a view of its oneof, of its
+/// probabilistic effect, or (general) a variant of either.
+template<typename R, typename E>
+concept LiftedChoiceRange = std::ranges::input_range<R>
+                            && (std::same_as<std::ranges::range_value_t<R>, OneOfEffectView<LiftedTag, E>>
+                                || std::same_as<std::ranges::range_value_t<R>, ProbabilisticEffectView<LiftedTag, E>>
+                                || std::same_as<std::ranges::range_value_t<R>, std::variant<OneOfEffectView<LiftedTag, E>, ProbabilisticEffectView<LiftedTag, E>>>);
+
+/// The ground choices of an action or outcome builder of environment E, as grounding fills them.
+template<NatureEnvironment E>
+using GroundChoices = std::vector<ChoiceChild<GroundTag, E, Repository>>;
 
 /**
  * ground
@@ -73,7 +105,7 @@ std::pair<ActionRowView, bool> ground(ActionVariantView<LiftedTag> action, Groun
 /// effects grounded for each completed binding that `for_each_effect_binding(effect, callback)` puts into the context's
 /// binding before calling `callback`: the Action<GroundTag, E> or DurativeAction<GroundTag, E> of its environment,
 /// interned as an ActionVariant.
-template<typename ForEachEffectBinding>
+template<EffectBindingEnumerator ForEachEffectBinding>
 std::pair<ActionVariantView<GroundTag>, bool> ground(ActionVariantView<LiftedTag> element,
                                                      GroundingContext<Builder, Repository>& context,
                                                      FDRContext& fdr,
@@ -87,8 +119,8 @@ ground(AxiomView<LiftedTag> element, GroundingContext<Builder, Repository>& cont
 namespace detail
 {
 /// Calls `f(effect)` for each flat conditional effect of the outcome and of the outcomes of its nested choices.
-template<typename Outcome, typename F>
-void for_each_outcome_effect(Outcome outcome, F& f)
+template<NatureEnvironment E, std::invocable<ConditionalEffectView<LiftedTag>> F>
+void for_each_outcome_effect(OutcomeView<LiftedTag, E> outcome, F& f)
 {
     for (const auto effect : outcome.effects())
         f(effect);
@@ -101,27 +133,11 @@ void for_each_outcome_effect(Outcome outcome, F& f)
                         });
 }
 
-/// The ground record of a lifted choice of nature: the same shape and environment, ground.
-template<typename R>
-struct ground_choice_of;
-
-template<OneOfEnvironment E>
-struct ground_choice_of<OneOfEffect<LiftedTag, E>>
-{
-    using type = OneOfEffect<GroundTag, E>;
-};
-
-template<ChanceEnvironment E>
-struct ground_choice_of<ProbabilisticEffect<LiftedTag, E>>
-{
-    using type = ProbabilisticEffect<GroundTag, E>;
-};
-
 
 /// Grounds `choices` (an action's, or an outcome's) for the bindings that extend `enclosing` (the action binding followed by
 /// the objects of the enclosing choices' variables), as `ground_choices` says, appending each ground choice to `out`. The
 /// context's binding holds `enclosing` before and after. E: the environment of the action the choices are of.
-template<NatureEnvironment E, typename Choices, typename ForEachEffectBinding, typename GroundCondition, typename GroundEffect, typename Out>
+template<NatureEnvironment E, LiftedChoiceRange<E> Choices, EffectBindingEnumerator ForEachEffectBinding, ConditionGrounder GroundCondition, EffectGrounder GroundEffect>
 void ground_nested_choices(Choices choices,
                            const std::vector<urd::index<Object>>& enclosing,
                            std::size_t action_arity,
@@ -129,7 +145,7 @@ void ground_nested_choices(Choices choices,
                            ForEachEffectBinding& for_each_effect_binding,
                            GroundCondition& ground_condition,
                            GroundEffect& ground_effect,
-                           Out& out)
+                           GroundChoices<E>& out)
 {
     using ChoiceBinding = std::vector<urd::index<Object>>;
     using OutcomeEffects = std::vector<std::vector<ConditionalEffectView<GroundTag>>>;
@@ -152,8 +168,8 @@ void ground_nested_choices(Choices choices,
     const auto action_binding = ChoiceBinding(enclosing.begin(), enclosing.begin() + static_cast<std::ptrdiff_t>(action_arity));
 
     for (const auto element : choices)
-        urd::visit_view(element, [&](auto choice) {
-        using LiftedChoice = typename urd::view_kind<decltype(choice)>::type;
+        // Shape: the choice's (OneOfEffect, ProbabilisticEffect), grounded as Shape<GroundTag, E>.
+        urd::visit_view(element, [&]<template<typename, typename> class Shape, typename C, typename K>(urd::index_view<Shape<LiftedTag, E>, C, K> choice) {
         const auto choice_arity = action_arity + choice.arity();
         const auto outcomes = choice.outcomes();
 
@@ -209,7 +225,7 @@ void ground_nested_choices(Choices choices,
             if (!condition_or_nullopt)
                 continue;
 
-            auto ground_choice = checkout<typename ground_choice_of<LiftedChoice>::type>(context.builder());
+            auto ground_choice = checkout<Shape<GroundTag, E>>(context.builder());
             ground_choice->condition = *condition_or_nullopt;
             auto changes = false;
             for (std::size_t o = 0; o < outcomes.size(); ++o)
@@ -230,7 +246,7 @@ void ground_nested_choices(Choices choices,
             }
             if (!changes)
                 continue;
-            if constexpr (is_probabilistic_effect_record<LiftedChoice>)
+            if constexpr (is_probabilistic_effect_record<Shape<LiftedTag, E>>)
                 for (const auto probability : choice.probabilities())
                     ground_choice->probabilities.push_back(probability);
             urd::append(out, Choice<GroundTag, E>(context.destination().insert(*ground_choice, context.builder()).first.index()));
@@ -250,13 +266,13 @@ void ground_nested_choices(Choices choices,
 /// (the action builder's).
 // ponytail: a nested choice re-enumerates its effects' bindings per enclosing binding (quadratic in nested fan-out); group
 // once by the full prefix if nested choices ever get wide.
-template<NatureEnvironment E, typename LiftedChoices, typename ForEachEffectBinding, typename GroundCondition, typename GroundEffect, typename Choices>
+template<NatureEnvironment E, LiftedChoiceRange<E> LiftedChoices, EffectBindingEnumerator ForEachEffectBinding, ConditionGrounder GroundCondition, EffectGrounder GroundEffect>
 void ground_choices(LiftedChoices lifted_choices,
                     GroundingContext<Builder, Repository>& context,
                     ForEachEffectBinding for_each_effect_binding,
                     GroundCondition ground_condition,
                     GroundEffect ground_effect,
-                    Choices& choices)
+                    GroundChoices<E>& choices)
 {
     const auto& binding = context.binding();
     const auto action_binding = std::vector<urd::index<Object>>(binding.begin(), binding.end());
@@ -271,8 +287,7 @@ void ground_choices(LiftedChoices lifted_choices,
 }
 
 /// Grounds `bounds` in the context's binding.
-template<typename Bounds>
-void ground_duration_bounds(DurationBoundsView<LiftedTag> bounds, GroundingContext<Builder, Repository>& context, Bounds& out)
+inline void ground_duration_bounds(DurationBoundsView<LiftedTag> bounds, GroundingContext<Builder, Repository>& context, urd::builder<DurationBounds<GroundTag>, Repository>& out)
 {
     const auto ground_list = [&](auto lifted, auto& ground_list_out)
     {
@@ -289,7 +304,7 @@ void ground_duration_bounds(DurationBoundsView<LiftedTag> bounds, GroundingConte
 /// `start` and `end`: its duration's bounds, its over-all condition with `ground_condition`, and its timed effects with
 /// `ground_effect` for each completed binding `for_each_effect_binding` puts into the context's binding (a timed effect
 /// dropped where one of its parts is pruned). None where the over-all condition is pruned (the action can never end).
-template<EnvironmentTag E, typename ForEachEffectBinding, typename GroundCondition, typename GroundEffect>
+template<EnvironmentTag E, EffectBindingEnumerator ForEachEffectBinding, ConditionGrounder GroundCondition, EffectGrounder GroundEffect>
 std::optional<DurativeActionView<GroundTag, E>> ground_durative_action(DurativeActionView<LiftedTag, E> element,
                                                                        ActionView<GroundTag, E> start,
                                                                        ActionView<GroundTag, E> end,
@@ -323,7 +338,7 @@ std::optional<DurativeActionView<GroundTag, E>> ground_durative_action(DurativeA
 
 /// Grounds the action `element` of environment E (the action of `binding`, the action binding in the context) as
 /// ground(ActionVariantView) says: its Action<GroundTag, E>.
-template<EnvironmentTag E, typename ForEachEffectBinding>
+template<EnvironmentTag E, EffectBindingEnumerator ForEachEffectBinding>
 ActionView<GroundTag, E> ground_action(ActionView<LiftedTag, E> element,
                                        ActionRowView binding,
                                        GroundingContext<Builder, Repository>& context,
@@ -347,7 +362,7 @@ ActionView<GroundTag, E> ground_action(ActionView<LiftedTag, E> element,
     return context.destination().insert(*action, context.builder()).first;
 }
 
-template<typename ForEachEffectBinding>
+template<EffectBindingEnumerator ForEachEffectBinding>
 std::pair<ActionVariantView<GroundTag>, bool> ground(ActionVariantView<LiftedTag> element,
                                                      GroundingContext<Builder, Repository>& context,
                                                      FDRContext& fdr,

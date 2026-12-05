@@ -27,13 +27,6 @@ void canonicalize(urd::data<NumericStorage<Kind>>& record)
         value = ygg::FloatTolerance<ygg::float_t>::canonicalize(value);
 }
 
-/// Numeric values, in every storage policy, are stored in the context's FloatVectorSet.
-template<TaskKind Kind, typename Context>
-struct StorageSet<NumericStorage<Kind>, Context>
-{
-    using type = typename Context::FloatVectorSet;
-};
-
 /// Numeric values, in every storage policy, as vectors in the context's FloatVectorSet.
 template<TaskKind Kind, typename Tag, bool ThreadSafe>
 class StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>

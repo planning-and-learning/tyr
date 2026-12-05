@@ -27,6 +27,7 @@
 #include "tyr/formalism/planning/fdr_variable_view.hpp"
 #include "tyr/formalism/planning/invariant_view.hpp"
 #include "tyr/formalism/planning/metric_view.hpp"
+#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
@@ -145,7 +146,8 @@ struct StateRepository<Kind>::Impl
             identity(next_state_storage_identity<Kind>()),
             context(task),
             records(),
-            symbols(std::make_shared<StateSymbolRepository>(task.repository()))
+            symbols(std::make_shared<StateSymbolRepository>(task.repository())),
+            temporal(formalism::is_temporal(task.task()))
         {
         }
 
@@ -154,6 +156,8 @@ struct StateRepository<Kind>::Impl
         typename StateRepository<Kind>::Symbols records;
         /// Its states' timelines.
         std::shared_ptr<StateSymbolRepository> symbols;
+        /// Whether its task is temporal (formalism::is_temporal): else its successors keep their parent's timeline.
+        bool temporal;
     };
 
     /// A worker's own: the stores of its storages over the shared pools (their scratch buffers its own), and its builder
@@ -318,13 +322,37 @@ std::optional<SuccessorHint<Kind>> parent_hint(const StateBuilder<Kind>& state, 
         return std::nullopt;
     return SuccessorHint<Kind> { &*repository[index], &urd::record(parent), &state.delta };
 }
+
+/// `step` (a lookup or an insert of `state`) where `state`'s timeline is its parent's (the hint's) key: a successor in a
+/// task that is not `temporal` (no durative actions, no timed initial literals) has its parent's timeline, the empty one,
+/// so nothing of it is written, hashed or looked up. Its builder is given back after the step. Other states as they are.
+template<TaskKind Kind, typename Step>
+auto with_known_timeline(StateBuilder<Kind>& state, const std::optional<SuccessorHint<Kind>>& hint, bool temporal, Step&& step)
+{
+    if (!hint.has_value() || temporal)
+        return step();
+
+    using TimelineChild = urd::child<Timeline, StateRepository<Kind>>;
+    struct Restore
+    {
+        TimelineChild& timeline;
+        TimelineChild built;
+        ~Restore() { timeline = std::move(built); }
+    };
+    auto restore = Restore { state.timeline, std::move(state.timeline) };
+    state.timeline = hint->parent->timeline;
+    return step();
+}
 }
 
 template<TaskKind Kind>
 std::optional<StateView<Kind>> StateRepository<Kind>::find(StateBuilder<Kind>& state)
 {
     const auto hint = parent_hint(state, *this);
-    auto found = hint.has_value() ? this->find(state, builders(), *hint) : this->find(state, builders());
+    auto found = with_known_timeline(state,
+                                     hint,
+                                     m_impl->evaluator.storage->temporal,
+                                     [&] { return hint.has_value() ? this->find(state, builders(), *hint) : this->find(state, builders()); });
     if (found.has_value())
     {
         rebuild_found_parts(state, *found, builders());
@@ -337,7 +365,10 @@ template<TaskKind Kind>
 std::pair<StateView<Kind>, bool> StateRepository<Kind>::insert(StateBuilder<Kind>& state)
 {
     const auto hint = parent_hint(state, *this);
-    auto inserted = hint.has_value() ? this->insert(state, builders(), *hint) : this->insert(state, builders());
+    auto inserted = with_known_timeline(state,
+                                        hint,
+                                        m_impl->evaluator.storage->temporal,
+                                        [&] { return hint.has_value() ? this->insert(state, builders(), *hint) : this->insert(state, builders()); });
     if (!inserted.second)
         rebuild_found_parts(state, inserted.first, builders());
     state.parent.reset();

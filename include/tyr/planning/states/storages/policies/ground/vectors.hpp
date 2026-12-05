@@ -5,7 +5,6 @@
 #define TYR_PLANNING_STATES_STORAGES_POLICIES_GROUND_VECTORS_HPP_
 
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/states/state_data.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/storages/ground/state_layout.hpp"
 #include "tyr/planning/states/storages/policies/ground/context.hpp"

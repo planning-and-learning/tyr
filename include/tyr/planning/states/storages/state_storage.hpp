@@ -111,26 +111,6 @@ concept StateStorageKind = S::state_storage;
 template<typename S>
 using StoragePool = StateComponentRepository<S, StateStoragePolicyTag, true>;
 
-/// The set of a storage context Context that holds the storages S and names each by its handle (type): declared beside
-/// each policy's context and by the policy-wide pools (numeric values, temporal parts). The handle is read from it, not
-/// from the pool, whose own declarations name the key of S while the pool is being defined.
-template<typename S, typename Context>
-struct StorageSet;
-
-/// The task kind of a state's storage S<Kind>.
-template<typename S>
-struct storage_kind_of;
-
-template<template<TaskKind> class S, TaskKind Kind>
-struct storage_kind_of<S<Kind>>
-{
-    using type = Kind;
-};
-
-/// The handle that names a state's storage S in the build's policy: its set's (StorageSet), which its pool names it by.
-template<typename S>
-using StorageHandle = typename StorageSet<S, StateStorageContext<typename storage_kind_of<S>::type, StateStoragePolicyTag, true>>::type::handle_type;
-
 /// A pool's lookup of a builder as find_built gives it: the key of the handle its set found, none where the set found
 /// none (the key of the none handle is none).
 template<typename S, typename Handle>
@@ -163,14 +143,15 @@ public:
 namespace urd
 {
 
-/// A state's storage is stored compressed in its pool: a lookup hands out its reader (StoredStorage), its values read
-/// from the pool, unpacked into their built form (every storage has one field), and it is named by the pool's handle (a
+/// A state's storage S<Kind> is stored compressed in its pool: a lookup hands out its reader (StoredStorage), its values
+/// read from the pool, unpacked into their built form (every storage has one field), and it is named by its pool's handle (a
 /// key of one part; none is a handle's default).
-template<::tyr::planning::StateStorageKind S>
-struct compressed_form<S>
+template<template<::tyr::TaskKind> class S, ::tyr::TaskKind Kind>
+    requires ::tyr::planning::StateStorageKind<S<Kind>>
+struct compressed_form<S<Kind>>
 {
-    using ref = ::tyr::planning::StoredStorage<S, ::tyr::planning::StoragePool<S>>;
-    using key_value = ::tyr::planning::StorageHandle<S>;
+    using ref = ::tyr::planning::StoredStorage<S<Kind>, ::tyr::planning::StoragePool<S<Kind>>>;
+    using key_value = typename ::tyr::planning::StoragePool<S<Kind>>::Handle;
     static constexpr key_value none = key_value {};
 
     template<auto Member>

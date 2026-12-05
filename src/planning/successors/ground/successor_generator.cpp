@@ -214,8 +214,10 @@ struct SuccessorGenerator<GroundTag>::Impl
             if (filter.accept && !filter.accept(formalism::row_of(action)))
                 continue;
             assert(is_applicable(formalism::condition_of(action), state_context));
+            // Its numeric effects that fire neither conflict nor are undefined (its condition holds: the match tree gave it).
             // A durative action's effects read ?duration, which its transition fixes: the transition checks them.
-            if (!definition->temporal && !collect(action, state_context, evaluator.transitions.happening.effects, evaluator.transitions.families))
+            if (!definition->temporal
+                && !is_applicable_if_fires(formalism::effects_of(action), state_context, evaluator.transitions.families))
                 continue;
             if (!callback(formalism::row_of(action)))
                 return false;
