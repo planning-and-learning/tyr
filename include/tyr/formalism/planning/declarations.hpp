@@ -80,6 +80,10 @@ using ConjunctiveEffectView = urd::index_view<ConjunctiveEffect<T>, Repository>;
 template<TaskKind T, NatureEnvironment E>
 using OutcomeView = urd::index_view<Outcome<T, E>, Repository>;
 
+/// The choices of an action or an outcome of environment E.
+template<TaskKind T, NatureEnvironment E>
+using ChoiceListView = urd::resolved_range<urd::flat_vector<Choice<T, E>>, Repository>;
+
 template<TaskKind T, OneOfEnvironment E>
 using OneOfEffectView = urd::index_view<OneOfEffect<T, E>, Repository>;
 

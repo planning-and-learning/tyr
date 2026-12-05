@@ -214,8 +214,7 @@ public:
         if (const auto* end = std::get_if<End>(&kind))
             recording.end(parts.open[end->open].start, now);
         record(parts, happening, kind, now);
-        if (!monitor(parts))
-            return false;  // timed effects' over-all parts
+        monitor(parts);  // timed effects' over-all parts
         const auto read = TemporalNetworkBuilderView(&network, &symbols);
         accumulators.total_time = std::max(accumulators.total_time, read.makespan());
         project(parts, read, recording);
@@ -292,13 +291,12 @@ private:
 /// one happening at their fixed time, its writes their FDR variables; failed where it does not fit the temporal network
 /// (an open over-all condition is the axiom step's to check; `monitor(state, parts)` disables the timed effects whose
 /// over-all part fails). The total-time the successor accumulates is the makespan. Written into `out`.
-template<TaskKind Kind, typename Workspace, typename Monitor, typename Recording, typename Make, typename Out>
+template<TaskKind Kind, typename Workspace, typename Monitor, typename Recording, typename Out>
 void timed_literal_transition(Workspace& workspace,
                               const NodeBuilderView<Kind>& node,
                               const StateRepository<Kind>& repository,
                               Monitor monitor,
                               Recording& recording,
-                              Make make,
                               Out& out)
 {
     const auto& task = *node.context().task();
@@ -328,7 +326,9 @@ void timed_literal_transition(Workspace& workspace,
         [](auto /*picks*/) { return true; },
         [&](auto /*picks*/, auto& outcome)
         {
-            return make(
+            return build_outcome(
+                repository,
+                outcome,
                 [&](planning::StateBuilder<Kind>& state)
                 {
                     // The parent's facts, numeric values and temporal part with the literals applied; their writes the happening's.
@@ -345,8 +345,7 @@ void timed_literal_transition(Workspace& workspace,
                         [&](TimelineBuilder& parts) { return monitor(state, parts); },
                         recording);
                     return Applied { accumulators, scheduled };
-                },
-                outcome);
+                });
         });
 }
 

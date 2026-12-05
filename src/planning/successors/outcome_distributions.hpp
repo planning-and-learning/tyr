@@ -343,10 +343,11 @@ void write_successor(DeterministicOutcome<Kind>& out,
 }
 
 /// Fills a deterministic successor's node with `apply(builder) -> Applied`, written into its state builder (not closed
-/// under the axioms, its changes to its parent with it) and what its plan accumulated. Returns whether the happening fits
-/// the state's temporal network.
+/// under the axioms, its changes to its parent with it) and what its plan accumulated: build_outcome of the deterministic
+/// environment, whose successor holds its state builder (`repository` unread). Returns whether the happening fits the
+/// state's temporal network.
 template<TaskKind Kind, typename Apply>
-bool write_outcome(DeterministicOutcome<Kind>& out, Apply apply)
+bool build_outcome(const StateRepository<Kind>& /*repository*/, DeterministicOutcome<Kind>& out, Apply apply)
 {
     auto& node = urd::built(out.successor->node);
     const auto applied = apply(urd::built(node.state));
