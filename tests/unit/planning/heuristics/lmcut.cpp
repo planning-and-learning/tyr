@@ -19,6 +19,9 @@ namespace
 template<TaskKind Kind>
 void expect_evaluation_allocates_nothing_after_warmup(const HeuristicCase& test_case)
 {
+    // A task the heuristic does not take (a temporal one) has no configuration recorded, only skips.
+    if (test_case.configs.empty())
+        GTEST_SKIP() << "the heuristic does not take this task";
     auto context = create_heuristic_context<Kind>(test_case.domain_file, test_case.task_file);
     auto heuristic = tyr::planning::LMCutHeuristic<Kind>::create(context.task, context.execution_context);
     const auto state_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);

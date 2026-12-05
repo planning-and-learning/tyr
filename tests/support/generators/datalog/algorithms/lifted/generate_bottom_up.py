@@ -86,7 +86,7 @@ def predicate_rows(
         (workspace.derived_fact_sets(), program.program().derived_predicates()),
     ):
         result.extend(
-            (predicate, list(fact_sets.rows(int(predicate.index()))))
+            (predicate, list(fact_sets.rows(predicate)))
             for predicate in sorted(predicates, key=lambda predicate: int(predicate.index()))
         )
     return result
@@ -106,9 +106,8 @@ def make_context(domain_file: Path, task_file: Path) -> Context:
 
 
 def binding_objects(row: Row) -> str:
-    """The row's objects as ``[a, b]``: a row prints as its Datalog atom, ``name(a, b)`` (``name`` without values)."""
-    text = str(row)
-    return "[" + (text[text.index("(") + 1 : -1] if "(" in text else "") + "]"
+    """The row's objects as ``[a, b]``, by name (as the C++ test prints them)."""
+    return "[" + ", ".join(str(item.name()) for item in row.resolve_objects()) + "]"
 
 
 def atoms_by_predicate(

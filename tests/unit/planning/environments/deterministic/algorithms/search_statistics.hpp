@@ -14,10 +14,12 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <fmt/format.h>
 #include <gtest/gtest.h>
 #include <memory>
 #include <optional>
 #include <ostream>
+#include <ranges>
 #include <stdexcept>
 #include <string>
 #include <tyr/planning/environments/deterministic/algorithms/statistics.hpp>
@@ -103,20 +105,16 @@ inline std::optional<SearchStatistics> parse_optional_statistics(const boost::js
     return SearchStatistics { parse_optional_counters(stats).value(), parse_optional_plan(stats) };
 }
 
+/// The plan's lines as it prints (its formatter: an action's binding, a durative action's start and end marked): what the
+/// generator records, Python's str(plan).
 template<TaskKind Kind>
 urd::Store<urd::sequence<std::string>> plan_actions(const planning::PlanBuilderView<tyr::DeterministicTag, Kind>& plan)
 {
     auto result = urd::Store<urd::sequence<std::string>> {};
-    for (const auto& labeled_node : plan.successors())
-        planning::visit_transition(labeled_node.label(),
-                                   [&]<typename V>(const V& transition)
-                                   {
-                                       using T = typename urd::view_kind<V>::type;
-                                       if constexpr (std::same_as<T, planning::ActionTransition> || std::same_as<T, planning::EndTransition>)
-                                           urd::visit_view(transition.binding(),
-                                                           [&](const auto& binding)
-                                                           { result.push_back(fmt::format("{}", std::make_pair(binding, formalism::PlanFormatting()))); });
-                                   });
+    const auto text = fmt::format("{}", plan);
+    for (const auto line : std::views::split(text, '\n'))
+        if (!std::ranges::empty(line))
+            result.push_back(std::string(std::ranges::begin(line), std::ranges::end(line)));
     return result;
 }
 

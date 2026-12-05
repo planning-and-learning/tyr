@@ -264,6 +264,66 @@
             "name": "Sugar",
             "domain_file": "numeric/tests/sugar/domain.pddl",
             "task_file": "numeric/tests/sugar/test-1.pddl"
+        },
+        {
+            "name": "Ipc2002ZenotravelTimeAutomatic",
+            "domain_file": "temporal/tests/ipc2002-zenotravel-time-automatic/domain.pddl",
+            "task_file": "temporal/tests/ipc2002-zenotravel-time-automatic/test-1.pddl"
+        },
+        {
+            "name": "Ipc2002ZenotravelTimeSimpleAutomatic",
+            "domain_file": "temporal/tests/ipc2002-zenotravel-time-simple-automatic/domain.pddl",
+            "task_file": "temporal/tests/ipc2002-zenotravel-time-simple-automatic/test-1.pddl"
+        },
+        {
+            "name": "Ipc2004AirportTemporalStrips",
+            "domain_file": "temporal/tests/ipc2004-airport-temporal-strips/domain.pddl",
+            "task_file": "temporal/tests/ipc2004-airport-temporal-strips/test-1.pddl"
+        },
+        {
+            "name": "Ipc2004AirportTemporalTimeWindowsCompiledStrips",
+            "domain_file": "temporal/tests/ipc2004-airport-temporal-time-windows-compiled-strips/domain.pddl",
+            "task_file": "temporal/tests/ipc2004-airport-temporal-time-windows-compiled-strips/test-1.pddl"
+        },
+        {
+            "name": "Ipc2004AirportTemporalTimeWindowsStrips",
+            "domain_file": "temporal/tests/ipc2004-airport-temporal-time-windows-strips/domain.pddl",
+            "task_file": "temporal/tests/ipc2004-airport-temporal-time-windows-strips/test-1.pddl"
+        },
+        {
+            "name": "Ipc2004PipesworldNoTankageTemporalDeadlinesStrips",
+            "domain_file": "temporal/tests/ipc2004-pipesworld-no-tankage-temporal-deadlines-strips/domain.pddl",
+            "task_file": "temporal/tests/ipc2004-pipesworld-no-tankage-temporal-deadlines-strips/test-1.pddl"
+        },
+        {
+            "name": "Ipc2004PipesworldNoTankageTemporalStrips",
+            "domain_file": "temporal/tests/ipc2004-pipesworld-no-tankage-temporal-strips/domain.pddl",
+            "task_file": "temporal/tests/ipc2004-pipesworld-no-tankage-temporal-strips/test-1.pddl"
+        },
+        {
+            "name": "Ipc2006StorageTime",
+            "domain_file": "temporal/tests/ipc2006-storage-time/domain.pddl",
+            "task_file": "temporal/tests/ipc2006-storage-time/test-1.pddl"
+        },
+        {
+            "name": "Ipc2006TppMetricTime",
+            "domain_file": "temporal/tests/ipc2006-tpp-metric-time/domain.pddl",
+            "task_file": "temporal/tests/ipc2006-tpp-metric-time/test-1.pddl"
+        },
+        {
+            "name": "Ipc2008PegSolitaireTemporalSatisficingStrips",
+            "domain_file": "temporal/tests/ipc2008-peg-solitaire-temporal-satisficing-strips/domain.pddl",
+            "task_file": "temporal/tests/ipc2008-peg-solitaire-temporal-satisficing-strips/test-1.pddl"
+        },
+        {
+            "name": "Ipc2008WoodworkingTemporalSatisficingNumericFluents",
+            "domain_file": "temporal/tests/ipc2008-woodworking-temporal-satisficing-numeric-fluents/domain.pddl",
+            "task_file": "temporal/tests/ipc2008-woodworking-temporal-satisficing-numeric-fluents/test-1.pddl"
+        },
+        {
+            "name": "Ipc2011PegSolitaireTemporalSatisficing",
+            "domain_file": "temporal/tests/ipc2011-peg-solitaire-temporal-satisficing/domain.pddl",
+            "task_file": "temporal/tests/ipc2011-peg-solitaire-temporal-satisficing/test-1.pddl"
         }
     ]
 }

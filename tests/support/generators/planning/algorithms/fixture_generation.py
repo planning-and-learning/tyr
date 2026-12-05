@@ -338,7 +338,11 @@ def run_worker(run_config: RunConfig, argv: list[str]) -> None:
     suffix = None if cost_suffix == "-" else cast("CostSuffix", cost_suffix)
     suite = cast("FixtureCase", json.loads(Path(fixture).read_text()))
     run = ConfigRun(kind, heuristic, suffix, Path(domain_file), Path(task_file), suite, apply_limits=True)
-    config = run_config(run)
+    try:
+        config = run_config(run)
+    except ValueError as error:
+        # The search does not take the task (IW and SIW reject a temporal one): a skip reason, as an unsupported heuristic.
+        config = f"rejected: {error}"
     print(json.dumps({"config": None, "reason": config} if isinstance(config, str) else {"config": config}))
 
 
