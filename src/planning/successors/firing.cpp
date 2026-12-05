@@ -77,7 +77,7 @@ ygg::float_t value_so_far(const StateBuilder<Kind>& successor,
 /// (`families`) or one is undefined.
 template<TaskKind StateKind>
 bool collect_effect(formalism::ConditionalEffectView<GroundTag> cond_effect,
-                    GroundBinder /*binder*/,
+                    Binder<GroundTag> /*binder*/,
                     const StateContext<StateKind>& state,
                     FiredEffects& fired,
                     formalism::EffectFamilyList& families)
@@ -101,7 +101,7 @@ bool collect_effect(formalism::ConditionalEffectView<GroundTag> cond_effect,
 /// collect_effect of a firing lifted conditional effect whose variables the binder's grounder binding extends: its atoms
 /// and function terms grounded in it.
 bool collect_effect(formalism::ConditionalEffectView<LiftedTag> cond_effect,
-                    LiftedBinder binder,
+                    Binder<LiftedTag> binder,
                     const StateContext<LiftedTag>& state,
                     FiredEffects& fired,
                     formalism::EffectFamilyList& families)
@@ -137,11 +137,11 @@ bool collect_effect(formalism::ConditionalEffectView<LiftedTag> cond_effect,
 
 /// Calls `apply(effect)` for each binding in which an effect of `effects` (each in its action binding) or of the picked
 /// outcomes fires, as `for_each_firing_binding` gives them; a picked outcome's only where the binding extends the pick's.
-template<typename Binder, typename Apply>
-void for_each_firing_effect(std::span<const BoundEffects<typename BinderTraits<Binder>::Kind>> effects,
-                            std::span<const BoundPick<typename BinderTraits<Binder>::Kind>> picks,
-                            Binder binder,
-                            ForEachFiringBinding<typename BinderTraits<Binder>::Kind> for_each_firing_binding,
+template<TaskKind Kind, typename Apply>
+void for_each_firing_effect(std::span<const BoundEffects<Kind>> effects,
+                            std::span<const BoundPick<Kind>> picks,
+                            Binder<Kind> binder,
+                            ForEachFiringBinding<Kind> for_each_firing_binding,
                             Apply apply)
 {
     for (const auto& part : effects)
@@ -155,7 +155,7 @@ void for_each_firing_effect(std::span<const BoundEffects<typename BinderTraits<B
                     // A timed effect fires as its effect.
                     const auto cond_effect = [&]
                     {
-                        if constexpr (std::same_as<Effects, formalism::TimedEffectListView<typename BinderTraits<Binder>::Kind>>)
+                        if constexpr (std::same_as<Effects, formalism::TimedEffectListView<Kind>>)
                             return element.effect();
                         else
                             return element;
@@ -206,12 +206,12 @@ void compute_touched_delta(const StateContext<Kind>& parent, const StateContext<
 
 }  // namespace
 
-template<TaskKind StateKind, typename Binder>
-bool collect(std::span<const BoundEffects<typename BinderTraits<Binder>::Kind>> effects,
-             std::span<const BoundPick<typename BinderTraits<Binder>::Kind>> picks,
+template<TaskKind StateKind, TaskKind Kind>
+bool collect(std::span<const BoundEffects<Kind>> effects,
+             std::span<const BoundPick<Kind>> picks,
              const StateContext<StateKind>& state,
-             Binder binder,
-             ForEachFiringBinding<typename BinderTraits<Binder>::Kind> for_each_firing_binding,
+             Binder<Kind> binder,
+             ForEachFiringBinding<Kind> for_each_firing_binding,
              FiredEffects& fired,
              formalism::EffectFamilyList& families)
 {
@@ -236,14 +236,14 @@ bool collect(formalism::ActionVariantView<GroundTag> action, const StateContext<
     fired.clear();
     families.clear();
     for (const auto cond_effect : formalism::effects_of(action))
-        if (is_applicable(cond_effect.condition(), state) && !collect_effect(cond_effect, GroundBinder {}, state, fired, families))
+        if (is_applicable(cond_effect.condition(), state) && !collect_effect(cond_effect, Binder<GroundTag> {}, state, fired, families))
             return false;
     return true;
 }
 
 bool collect(formalism::ActionVariantView<LiftedTag> action,
              const StateContext<LiftedTag>& state,
-             LiftedBinder binder,
+             Binder<LiftedTag> binder,
              ForEachEffectBinding for_each_effect_binding,
              FiredEffects& fired,
              formalism::EffectFamilyList& families)
@@ -300,21 +300,21 @@ Accumulators apply_fired_effects(const StateContext<Kind>& parent,
 template bool collect(std::span<const BoundEffects<GroundTag>>,
                       std::span<const BoundPick<GroundTag>>,
                       const StateContext<GroundTag>&,
-                      GroundBinder,
+                      Binder<GroundTag>,
                       ForEachFiringBinding<GroundTag>,
                       FiredEffects&,
                       formalism::EffectFamilyList&);
 template bool collect(std::span<const BoundEffects<GroundTag>>,
                       std::span<const BoundPick<GroundTag>>,
                       const StateContext<LiftedTag>&,
-                      GroundBinder,
+                      Binder<GroundTag>,
                       ForEachFiringBinding<GroundTag>,
                       FiredEffects&,
                       formalism::EffectFamilyList&);
 template bool collect(std::span<const BoundEffects<LiftedTag>>,
                       std::span<const BoundPick<LiftedTag>>,
                       const StateContext<LiftedTag>&,
-                      LiftedBinder,
+                      Binder<LiftedTag>,
                       ForEachFiringBinding<LiftedTag>,
                       FiredEffects&,
                       formalism::EffectFamilyList&);

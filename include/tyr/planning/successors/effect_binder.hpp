@@ -24,48 +24,37 @@
 
 namespace tyr::planning
 {
-/// What binds the effects a transition applies: a ground action's are bound already (GroundBinder, an empty binding);
-/// a lifted action's are bound in a grounder's binding, their atoms' facts drawn from an FDR context (LiftedBinder).
+/// What binds the effects a transition applies: a ground action's are bound already (Binder<GroundTag>, an empty binding);
+/// a lifted action's are bound in a grounder's binding, their atoms' facts drawn from an FDR context (Binder<LiftedTag>).
 /// Everything a transition does over its effects is written once over a binder; only binding and evaluating in a binding
 /// differ (context_of, bind, extends, and the evaluation overloads of each context).
-struct GroundBinder
+template<TaskKind Kind>
+struct Binder;
+
+template<>
+struct Binder<GroundTag>
 {
 };
 
-struct LiftedBinder
+template<>
+struct Binder<LiftedTag>
 {
     formalism::GroundingContext<formalism::Builder, formalism::Repository>* grounder;
     formalism::FDRContext* fdr;
 };
 
-/// The kind of the effects a binder binds.
-template<typename Binder>
-struct BinderTraits;
-
-template<>
-struct BinderTraits<GroundBinder>
-{
-    using Kind = GroundTag;
-};
-
-template<>
-struct BinderTraits<LiftedBinder>
-{
-    using Kind = LiftedTag;
-};
-
 /// What conditions and effects evaluate in, in the state of `state` with `binder`'s binding: the state context itself
 /// (ground), or an ApplicabilityContext over the grounder (lifted). `state` must outlive it.
 template<TaskKind StateKind>
-const StateContext<StateKind>& context_of(const StateContext<StateKind>& state, GroundBinder /*binder*/)
+const StateContext<StateKind>& context_of(const StateContext<StateKind>& state, Binder<GroundTag> /*binder*/)
 { return state; }
 
-inline ApplicabilityContext context_of(const StateContext<LiftedTag>& state, LiftedBinder binder) { return ApplicabilityContext { state, *binder.grounder, *binder.fdr }; }
+inline ApplicabilityContext context_of(const StateContext<LiftedTag>& state, Binder<LiftedTag> binder) { return ApplicabilityContext { state, *binder.grounder, *binder.fdr }; }
 
 /// Puts `objects` (an action binding, or one extended by an effect's or a choice's variables) into the binder's binding.
-inline void bind(GroundBinder /*binder*/, std::span<const urd::index<formalism::Object>> /*objects*/) {}
+inline void bind(Binder<GroundTag> /*binder*/, std::span<const urd::index<formalism::Object>> /*objects*/) {}
 
-inline void bind(LiftedBinder binder, std::span<const urd::index<formalism::Object>> objects)
+inline void bind(Binder<LiftedTag> binder, std::span<const urd::index<formalism::Object>> objects)
 {
     auto& binding = binder.grounder->binding();
     binding.clear();
@@ -74,9 +63,9 @@ inline void bind(LiftedBinder binder, std::span<const urd::index<formalism::Obje
 }
 
 /// Whether the binder's binding extends `prefix` (a picked outcome's choice binding).
-inline bool extends(GroundBinder /*binder*/, std::span<const urd::index<formalism::Object>> /*prefix*/) { return true; }
+inline bool extends(Binder<GroundTag> /*binder*/, std::span<const urd::index<formalism::Object>> /*prefix*/) { return true; }
 
-inline bool extends(LiftedBinder binder, std::span<const urd::index<formalism::Object>> prefix)
+inline bool extends(Binder<LiftedTag> binder, std::span<const urd::index<formalism::Object>> prefix)
 {
     const auto& binding = binder.grounder->binding();
     return binding.size() >= prefix.size() && std::ranges::equal(std::span(binding.data(), prefix.size()), prefix);

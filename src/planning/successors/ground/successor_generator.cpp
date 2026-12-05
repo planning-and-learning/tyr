@@ -307,36 +307,33 @@ using GroundStateBuilder = StateBuilder<GroundTag>;
 
 }  // namespace
 
-/// The ground transitions' policy (transitions.hpp): a ground action binds nothing (GroundBinder, an empty binding), so
+/// The ground transitions' policy (transitions.hpp): a ground action binds nothing (Binder<GroundTag>, an empty binding), so
 /// an effect has one binding, in which it fires where its condition holds; the task grounder already dropped the durative
 /// actions that can never end.
-template<typename Impl_>
-struct TransitionPolicy<GroundTag, Impl_>
+template<typename Impl>
+struct TransitionPolicy<GroundTag, Impl>
 {
-    using Kind = GroundTag;
-    using Binder = GroundBinder;
-    using Impl = Impl_;
 
-    static Binder binder(Impl& /*impl*/) { return Binder {}; }
+    static Binder<GroundTag> binder(Impl& /*impl*/) { return Binder<GroundTag> {}; }
 
     /// The monitor's: the same (an empty binding needs no keeping apart).
-    static Binder monitor_binder(Impl& /*impl*/) { return Binder {}; }
+    static Binder<GroundTag> monitor_binder(Impl& /*impl*/) { return Binder<GroundTag> {}; }
 
     /// The binding: always empty.
-    static urd::flat_vector<urd::index<formalism::Object>>& binding(Impl& impl, Binder /*binder*/) { return impl.evaluator.binding; }
+    static urd::flat_vector<urd::index<formalism::Object>>& binding(Impl& impl, Binder<GroundTag> /*binder*/) { return impl.evaluator.binding; }
 
     static formalism::ActionVariantView<GroundTag> action_of(Impl& /*impl*/, formalism::ActionVariantView<GroundTag> action) { return action; }
 
     static formalism::ActionVariantView<GroundTag> action_of(Impl& impl, formalism::ActionRowView row) { return impl.ground_action(row); }
 
     template<typename Row>
-    static void bind(Binder /*binder*/, Row /*row*/)
+    static void bind(Binder<GroundTag> /*binder*/, Row /*row*/)
     {
     }
 
     template<typename F>
     static void for_each_static_binding(Impl& /*impl*/,
-                                        Binder /*binder*/,
+                                        Binder<GroundTag> /*binder*/,
                                         formalism::ActionVariantView<GroundTag> /*action*/,
                                         formalism::ConditionalEffectView<GroundTag> /*effect*/,
                                         F&& f)
@@ -344,7 +341,7 @@ struct TransitionPolicy<GroundTag, Impl_>
 
     template<typename Apply>
     static void for_each_firing_binding(Impl& /*impl*/,
-                                        Binder /*binder*/,
+                                        Binder<GroundTag> /*binder*/,
                                         formalism::ActionVariantView<GroundTag> /*action*/,
                                         formalism::ConditionalEffectView<GroundTag> effect,
                                         const StateContext<GroundTag>& state,
@@ -362,7 +359,7 @@ struct TransitionPolicy<GroundTag, Impl_>
     { return impl.admit(::tyr::planning::action_of(binding), binding.template resolve<formalism::Object>()); }
 
     template<typename Part>
-    static bool can_end(Impl& /*impl*/, Binder /*binder*/, Part /*part*/, const StateContext<GroundTag>& /*context*/)
+    static bool can_end(Impl& /*impl*/, Binder<GroundTag> /*binder*/, Part /*part*/, const StateContext<GroundTag>& /*context*/)
     { return true; }
 };
 

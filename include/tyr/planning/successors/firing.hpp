@@ -32,12 +32,12 @@ namespace tyr::planning
 /// Collects into `fired` (emptied first) the effects of `effects` (each in its action binding) and of the picked outcomes
 /// that fire, each for the bindings `for_each_firing_binding` gives it, `binder` binding them. False where the numeric
 /// effects that fire conflict (`families`: their effect families, emptied first) or one is undefined.
-template<TaskKind StateKind, typename Binder>
-bool collect(std::span<const BoundEffects<typename BinderTraits<Binder>::Kind>> effects,
-             std::span<const BoundPick<typename BinderTraits<Binder>::Kind>> picks,
+template<TaskKind StateKind, TaskKind Kind>
+bool collect(std::span<const BoundEffects<Kind>> effects,
+             std::span<const BoundPick<Kind>> picks,
              const StateContext<StateKind>& state,
-             Binder binder,
-             ForEachFiringBinding<typename BinderTraits<Binder>::Kind> for_each_firing_binding,
+             Binder<Kind> binder,
+             ForEachFiringBinding<Kind> for_each_firing_binding,
              FiredEffects& fired,
              formalism::EffectFamilyList& families);
 
@@ -53,7 +53,7 @@ using ForEachEffectBinding = boost::compat::function_ref<void(formalism::Conditi
 /// gives each.
 bool collect(formalism::ActionVariantView<LiftedTag> action,
              const StateContext<LiftedTag>& state,
-             LiftedBinder binder,
+             Binder<LiftedTag> binder,
              ForEachEffectBinding for_each_effect_binding,
              FiredEffects& fired,
              formalism::EffectFamilyList& families);

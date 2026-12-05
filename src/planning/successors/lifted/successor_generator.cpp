@@ -318,7 +318,7 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(con
                 && !collect(
                     schema,
                     state_context,
-                    LiftedBinder { &grounder_context, definition->task->fdr_context().get() },
+                    Binder<LiftedTag> { &grounder_context, definition->task->fdr_context().get() },
                     [&](auto effect, auto apply) { evaluator.effect_atom_index.for_each_effect_binding(schema, effect, grounder_context.binding(), apply); },
                     evaluator.transitions.happening.effects,
                     evaluator.transitions.families))
@@ -403,30 +403,27 @@ bool can_end(const Impl& impl, Part part, const Context& context)
 
 }  // namespace
 
-/// The lifted transitions' policy (transitions.hpp): an action binding is bound in a grounder's binding (LiftedBinder),
+/// The lifted transitions' policy (transitions.hpp): an action binding is bound in a grounder's binding (Binder<LiftedTag>),
 /// without grounding the action. A started or applied action's effect fires in the bindings the state's effect atoms
 /// report; an effect's static bindings are its static extensions.
-template<typename Impl_>
-struct TransitionPolicy<LiftedTag, Impl_>
+template<typename Impl>
+struct TransitionPolicy<LiftedTag, Impl>
 {
-    using Kind = LiftedTag;
-    using Binder = LiftedBinder;
-    using Impl = Impl_;
 
     /// A transition's: over the workspace's binding.
-    static Binder binder(Impl& impl) { return Binder { &impl.evaluator.grounder, impl.definition->task->fdr_context().get() }; }
+    static Binder<LiftedTag> binder(Impl& impl) { return Binder<LiftedTag> { &impl.evaluator.grounder, impl.definition->task->fdr_context().get() }; }
 
     /// The monitor's: over its own binding (it runs inside a transition, whose binding it must keep).
-    static Binder monitor_binder(Impl& impl) { return Binder { &impl.evaluator.monitor_grounder, impl.definition->task->fdr_context().get() }; }
+    static Binder<LiftedTag> monitor_binder(Impl& impl) { return Binder<LiftedTag> { &impl.evaluator.monitor_grounder, impl.definition->task->fdr_context().get() }; }
 
-    static urd::flat_vector<urd::index<formalism::Object>>& binding(Impl& /*impl*/, Binder binder) { return binder.grounder->binding(); }
+    static urd::flat_vector<urd::index<formalism::Object>>& binding(Impl& /*impl*/, Binder<LiftedTag> binder) { return binder.grounder->binding(); }
 
     template<formalism::ActionRowViewConcept Binding>
     static formalism::ActionVariantView<LiftedTag> action_of(Impl& /*impl*/, Binding binding)
     { return ::tyr::planning::action_of(binding); }
 
     template<formalism::ActionRowViewConcept Binding>
-    static void bind(Binder binder, Binding binding)
+    static void bind(Binder<LiftedTag> binder, Binding binding)
     { set_binding(binder.grounder->binding(), binding); }
 
     /// Calls `f` with each static extension of the effect in the binder's binding (it holds the action binding before and
@@ -434,7 +431,7 @@ struct TransitionPolicy<LiftedTag, Impl_>
     /// condition once.
     template<typename F>
     static void for_each_static_binding(Impl& impl,
-                                        Binder binder,
+                                        Binder<LiftedTag> binder,
                                         formalism::ActionVariantView<LiftedTag> action,
                                         formalism::ConditionalEffectView<LiftedTag> effect,
                                         F&& f)
@@ -469,7 +466,7 @@ struct TransitionPolicy<LiftedTag, Impl_>
     /// The bindings the state's effect atoms report.
     template<typename Apply>
     static void for_each_firing_binding(Impl& impl,
-                                        Binder binder,
+                                        Binder<LiftedTag> binder,
                                         formalism::ActionVariantView<LiftedTag> action,
                                         formalism::ConditionalEffectView<LiftedTag> effect,
                                         const StateContext<LiftedTag>& /*state*/,
@@ -502,7 +499,7 @@ struct TransitionPolicy<LiftedTag, Impl_>
     { return impl.admit(::tyr::planning::action_of(binding), binding.template resolve<formalism::Object>()); }
 
     template<typename Part>
-    static bool can_end(Impl& impl, Binder binder, Part part, const StateContext<LiftedTag>& context)
+    static bool can_end(Impl& impl, Binder<LiftedTag> binder, Part part, const StateContext<LiftedTag>& context)
     { return ::tyr::planning::can_end(impl, part, context_of(context, binder)); }
 };
 
