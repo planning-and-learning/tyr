@@ -29,7 +29,8 @@ public:
     static constexpr std::string_view algorithm_name = "FFRPGHeuristic";
     static constexpr bool handles_temporal = false;
 
-    FFRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT);
+    /// With split_rules, the action rules project away variables that only some preconditions use (lifted tasks only).
+    FFRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
     ~FFRPGHeuristic() override;
 
     FFRPGHeuristic(const FFRPGHeuristic&) = delete;
@@ -37,7 +38,8 @@ public:
     FFRPGHeuristic(FFRPGHeuristic&&) noexcept;
     FFRPGHeuristic& operator=(FFRPGHeuristic&&) noexcept;
 
-    static FFRPGHeuristicPtr<Kind, V> create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT);
+    static FFRPGHeuristicPtr<Kind, V>
+    create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
 
     using Heuristic<Kind, V>::evaluate;
 
@@ -46,6 +48,7 @@ public:
     [[nodiscard]] HeuristicPtr<Kind, V> make_worker(ygg::ExecutionContextPtr execution_context) const override;
     [[nodiscard]] const urd::Store<urd::set<formalism::ActionRowView>>* relaxed_plan() const override;
     void print_summary(size_t verbosity) const override;
+    void absorb_statistics(const Heuristic<Kind, V>& worker) override;
 
 private:
     struct Impl;

@@ -26,7 +26,8 @@ public:
     static constexpr std::string_view algorithm_name = "AddRPGHeuristic";
     static constexpr bool handles_temporal = false;
 
-    AddRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT);
+    /// With split_rules, the action rules project away variables that only some preconditions use (lifted tasks only).
+    AddRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
     ~AddRPGHeuristic() override;
 
     AddRPGHeuristic(const AddRPGHeuristic&) = delete;
@@ -34,7 +35,8 @@ public:
     AddRPGHeuristic(AddRPGHeuristic&&) noexcept;
     AddRPGHeuristic& operator=(AddRPGHeuristic&&) noexcept;
 
-    static AddRPGHeuristicPtr<Kind, V> create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT);
+    static AddRPGHeuristicPtr<Kind, V>
+    create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
 
     using Heuristic<Kind, V>::evaluate;
 

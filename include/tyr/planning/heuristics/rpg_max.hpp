@@ -26,7 +26,8 @@ public:
     static constexpr std::string_view algorithm_name = "MaxRPGHeuristic";
     static constexpr bool handles_temporal = false;
 
-    MaxRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT);
+    /// With split_rules, the action rules project away variables that only some preconditions use (lifted tasks only).
+    MaxRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
     ~MaxRPGHeuristic() override;
 
     MaxRPGHeuristic(const MaxRPGHeuristic&) = delete;
@@ -34,7 +35,8 @@ public:
     MaxRPGHeuristic(MaxRPGHeuristic&&) noexcept;
     MaxRPGHeuristic& operator=(MaxRPGHeuristic&&) noexcept;
 
-    static MaxRPGHeuristicPtr<Kind, V> create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT);
+    static MaxRPGHeuristicPtr<Kind, V>
+    create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
 
     using Heuristic<Kind, V>::evaluate;
 

@@ -23,6 +23,15 @@ struct RuleStatistics
     std::chrono::nanoseconds initialize_time { 0 };
     std::chrono::nanoseconds process_generate_time { 0 };
     std::chrono::nanoseconds total_time { 0 };
+
+    RuleStatistics& operator+=(const RuleStatistics& other) noexcept
+    {
+        num_executions += other.num_executions;
+        initialize_time += other.initialize_time;
+        process_generate_time += other.process_generate_time;
+        total_time += other.total_time;
+        return *this;
+    }
 };
 
 struct RuleWorkerStatistics
@@ -30,6 +39,14 @@ struct RuleWorkerStatistics
     uint64_t num_executions { 0 };
     uint64_t num_generated_rules { 0 };
     uint64_t num_rejected_rules { 0 };
+
+    RuleWorkerStatistics& operator+=(const RuleWorkerStatistics& other) noexcept
+    {
+        num_executions += other.num_executions;
+        num_generated_rules += other.num_generated_rules;
+        num_rejected_rules += other.num_rejected_rules;
+        return *this;
+    }
 };
 
 struct AggregatedRuleStatistics

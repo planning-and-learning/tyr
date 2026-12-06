@@ -200,6 +200,8 @@ public:
 
     /// Prints its statistics (the lifted generator's Datalog program; the ground one keeps none).
     void print_summary(size_t verbosity) const;
+    /// Adds the statistics of `worker`, made by make_worker of this generator, to the ones print_summary prints.
+    void absorb_statistics(const SuccessorGenerator& worker);
 
     [[nodiscard]] const TaskPtr<Kind>& task() const noexcept;
 

@@ -36,7 +36,8 @@ struct FFRPGHeuristic<Kind, V>::Impl :
     using Base =
         detail::RPGEvaluator<Impl, Kind, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>, datalog::TerminationPolicy<datalog::SumAggregation>>;
 
-    Impl(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode) : Base(std::move(task), std::move(execution_context), cost_mode)
+    Impl(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode, bool split_rules) :
+        Base(std::move(task), std::move(execution_context), cost_mode, split_rules)
     { initialize_markings(); }
 
     Impl(const Impl& source, ygg::ExecutionContextPtr execution_context) : Base(source, std::move(execution_context)) { initialize_markings(); }
@@ -121,8 +122,8 @@ private:
 };
 
 template<TaskKind Kind, typename V>
-FFRPGHeuristic<Kind, V>::FFRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode) :
-    m_impl(std::make_unique<Impl>(handled<FFRPGHeuristic>(std::move(task)), std::move(execution_context), cost_mode))
+FFRPGHeuristic<Kind, V>::FFRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode, bool split_rules) :
+    m_impl(std::make_unique<Impl>(handled<FFRPGHeuristic>(std::move(task)), std::move(execution_context), cost_mode, split_rules))
 {
 }
 
@@ -141,8 +142,8 @@ template<TaskKind Kind, typename V>
 FFRPGHeuristic<Kind, V>& FFRPGHeuristic<Kind, V>::operator=(FFRPGHeuristic&&) noexcept = default;
 
 template<TaskKind Kind, typename V>
-FFRPGHeuristicPtr<Kind, V> FFRPGHeuristic<Kind, V>::create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode)
-{ return std::make_shared<FFRPGHeuristic<Kind, V>>(std::move(task), std::move(execution_context), cost_mode); }
+FFRPGHeuristicPtr<Kind, V> FFRPGHeuristic<Kind, V>::create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode, bool split_rules)
+{ return std::make_shared<FFRPGHeuristic<Kind, V>>(std::move(task), std::move(execution_context), cost_mode, split_rules); }
 
 template<TaskKind Kind, typename V>
 void FFRPGHeuristic<Kind, V>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
@@ -163,6 +164,13 @@ const urd::Store<urd::set<formalism::ActionRowView>>* FFRPGHeuristic<Kind, V>::r
 template<TaskKind Kind, typename V>
 void FFRPGHeuristic<Kind, V>::print_summary(size_t verbosity) const
 { m_impl->print_summary(verbosity); }
+
+template<TaskKind Kind, typename V>
+void FFRPGHeuristic<Kind, V>::absorb_statistics(const Heuristic<Kind, V>& worker)
+{
+    assert(dynamic_cast<const FFRPGHeuristic*>(&worker));
+    m_impl->absorb_statistics(*static_cast<const FFRPGHeuristic&>(worker).m_impl);
+}
 
 template class FFRPGHeuristic<GroundTag>;
 template class FFRPGHeuristic<LiftedTag>;

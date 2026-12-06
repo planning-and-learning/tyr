@@ -57,6 +57,10 @@ public:
 
     virtual void print_summary([[maybe_unused]] size_t verbosity) const {}
 
+    /// Adds the statistics of `worker`, made by make_worker of this heuristic, to the ones print_summary prints.
+    /// ponytail: only hFF implements it; hadd, hmax and LM-cut print worker 0's statistics in a parallel search.
+    virtual void absorb_statistics([[maybe_unused]] const Heuristic& worker) {}
+
 protected:
     Heuristic(const Heuristic&) = default;
     Heuristic& operator=(const Heuristic&) = default;

@@ -119,6 +119,10 @@ void SuccessorGenerator<Kind>::print_summary(size_t verbosity) const
 { m_impl->print_summary(verbosity); }
 
 template<TaskKind Kind>
+void SuccessorGenerator<Kind>::absorb_statistics(const SuccessorGenerator& worker)
+{ m_impl->absorb_statistics(*worker.m_impl); }
+
+template<TaskKind Kind>
 const TaskPtr<Kind>& SuccessorGenerator<Kind>::task() const noexcept
 { return m_impl->definition->task; }
 

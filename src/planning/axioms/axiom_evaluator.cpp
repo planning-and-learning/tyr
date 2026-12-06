@@ -5,6 +5,7 @@
 #include "tyr/datalog/ground/contexts/program.hpp"
 #include "tyr/datalog/ground/workspaces/program.hpp"
 #include "tyr/datalog/lifted/contexts/program.hpp"
+#include "tyr/datalog/lifted/kckp/workspaces/program.hpp"
 #include "tyr/datalog/lifted/workspaces/program.hpp"
 #include "tyr/datalog/policies/annotation.hpp"
 #include "tyr/datalog/policies/termination.hpp"
@@ -51,6 +52,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cassert>
 #include <cista/containers/hash_storage.h>
 #include <fmt/ostream.h>
 #include <gtl/phmap.hpp>
@@ -182,6 +184,22 @@ void AxiomEvaluator<Kind>::print_summary(size_t verbosity) const
         std::cout << "[Axiom evaluator] Summary" << '\n';
         fmt::print(std::cout, "{}\n", workspace.statistics);
         datalog::print_rule_statistics(workspace.engine.rules);
+    }
+}
+
+template<TaskKind Kind>
+void AxiomEvaluator<Kind>::absorb_statistics(const AxiomEvaluator& worker)
+{
+    if (!worker.m_impl->evaluator.workspace)
+        return;
+    // A ground program keeps no statistics.
+    if constexpr (std::same_as<Kind, LiftedTag>)
+    {
+        assert(m_impl->evaluator.workspace);
+        auto& workspace = *m_impl->evaluator.workspace;
+        const auto& source = *worker.m_impl->evaluator.workspace;
+        workspace.statistics += source.statistics;
+        datalog::absorb_rule_statistics(workspace.engine.rules, source.engine.rules);
     }
 }
 

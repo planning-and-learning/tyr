@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
+#include "tyr/datalog/lifted/kckp/workspaces/program.hpp"
 #include "tyr/planning/successors/successor_buffers.hpp"
 #include "tyr/formalism/expression_fold.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
@@ -200,6 +201,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
     }
 
     void print_summary(size_t verbosity) const;
+    void absorb_statistics(const Impl& worker);
 
     std::shared_ptr<const Definition> definition;
     Evaluator evaluator;
@@ -364,6 +366,12 @@ void SuccessorGenerator<LiftedTag>::Impl::print_summary(size_t verbosity) const
     std::cout << "[Successor generator] Summary" << '\n';
     fmt::print(std::cout, "{}\n", evaluator.workspace.statistics);
     datalog::print_rule_statistics(evaluator.workspace.engine.rules);
+}
+
+void SuccessorGenerator<LiftedTag>::Impl::absorb_statistics(const Impl& worker)
+{
+    evaluator.workspace.statistics += worker.evaluator.workspace.statistics;
+    datalog::absorb_rule_statistics(evaluator.workspace.engine.rules, worker.evaluator.workspace.engine.rules);
 }
 
 namespace

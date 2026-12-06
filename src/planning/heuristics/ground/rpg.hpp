@@ -64,6 +64,11 @@ struct RPGPolicy<GroundTag>
     static void print_summary(const Workspace&, size_t) noexcept
     {
     }
+
+    template<typename Workspace>
+    static void absorb_statistics(Workspace&, const Workspace&) noexcept
+    {
+    }
 };
 
 }

@@ -57,6 +57,7 @@ struct Arguments
         shuffle_successors(program.get<bool>("--shuffle-successors")),
         instantiate_ground_task(program.get<bool>("--instantiate-ground-task")),
         disable_invariant_synthesis(program.get<bool>("--disable-invariant-synthesis")),
+        disable_rule_splitting(program.get<bool>("--disable-rule-splitting")),
         heuristic_type(program.get<std::string>("--heuristic-type")),
         heuristic_cost_mode(program.get<std::string>("--heuristic-cost-type") == "unit" ? CostMode::UNIT : CostMode::GENERAL),
         search_cost_mode(program.get<std::string>("--search-cost-type") == "unit" ? CostMode::UNIT : CostMode::GENERAL),
@@ -76,6 +77,7 @@ struct Arguments
     bool shuffle_successors;
     bool instantiate_ground_task;
     bool disable_invariant_synthesis;
+    bool disable_rule_splitting;
     std::string heuristic_type;
     CostMode heuristic_cost_mode;
     CostMode search_cost_mode;
@@ -123,6 +125,10 @@ inline void add_common_arguments(argparse::ArgumentParser& program)
         .default_value(false)
         .implicit_value(true)
         .help("Disable invariant synthesis during ground task instantiation.");
+    program.add_argument("--disable-rule-splitting")
+        .default_value(false)
+        .implicit_value(true)
+        .help("Keep the action rules of hmax, hadd and FF as translated instead of projecting away variables that only some preconditions use.");
     program.add_argument("-H", "--heuristic-type").default_value("blind").choices("blind", "goal_count", "rpg_max", "rpg_add", "rpg_ff", "lmcut");
     program.add_argument("--heuristic-cost-type").default_value("unit").choices("unit", "general");
     program.add_argument("--search-cost-type").default_value("general").choices("unit", "general");
@@ -137,16 +143,17 @@ planning::HeuristicPtr<Kind> make_heuristic(const Arguments& arguments, const Se
 {
     const auto& type = arguments.heuristic_type;
     const auto cost_mode = arguments.heuristic_cost_mode;
+    const auto split_rules = !arguments.disable_rule_splitting;
     if (type == "blind")
         return planning::BlindHeuristic<Kind>::create();
     if (type == "goal_count")
         return planning::GoalCountHeuristic<Kind>::create(search.task);
     if (type == "rpg_add")
-        return planning::AddRPGHeuristic<Kind>::create(search.task, search.execution_context, cost_mode);
+        return planning::AddRPGHeuristic<Kind>::create(search.task, search.execution_context, cost_mode, split_rules);
     if (type == "rpg_max")
-        return planning::MaxRPGHeuristic<Kind>::create(search.task, search.execution_context, cost_mode);
+        return planning::MaxRPGHeuristic<Kind>::create(search.task, search.execution_context, cost_mode, split_rules);
     if (type == "rpg_ff")
-        return planning::FFRPGHeuristic<Kind>::create(search.task, search.execution_context, cost_mode);
+        return planning::FFRPGHeuristic<Kind>::create(search.task, search.execution_context, cost_mode, split_rules);
     if (type == "lmcut")
         return planning::LMCutHeuristic<Kind>::create(search.task, search.execution_context, cost_mode);
     throw std::invalid_argument("The heuristic is not implemented.");
@@ -237,7 +244,7 @@ int run_search(const Arguments& arguments,
     }
 
     // The components' statistics (a ground one keeps none).
-    if (print_component_summaries && arguments.num_search_workers == 1)
+    if (print_component_summaries)
     {
         search.successor_generator->print_summary(1);
         search.axiom_evaluator->print_summary(1);
@@ -287,6 +294,7 @@ int run(int argc, char** argv, argparse::ArgumentParser& program, PrintInputs pr
             std::cout << "[INPUT] Collect destination lock statistics: " << arguments.collect_destination_lock_statistics << '\n';
             std::cout << "[INPUT] Random seed: " << arguments.random_seed << '\n';
             std::cout << "[INPUT] Shuffle successors: " << arguments.shuffle_successors << '\n';
+            std::cout << "[INPUT] Disable rule splitting: " << arguments.disable_rule_splitting << '\n';
             print_inputs();
 
             auto parser_options = loki::semantic::ParserOptions();

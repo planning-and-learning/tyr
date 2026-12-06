@@ -81,7 +81,7 @@ RuleWorkspace<LiftedTag>::RuleWorkspace(const ConstRuleWorkspace<LiftedTag>& cws
 
 #if defined(TYR_ENABLE_INNER_PARALLELISM) && defined(TYR_ENABLE_SEMI_NAIVE)
     // Only propositional heads use partitionable delta KCKP; numeric effects require full KCKP enumeration.
-    if (supports_inner_parallelism() && cws_.rule().arity() > 2)
+    if (supports_inner_parallelism() && cws_.rule().body().arity() > 2)
         worker.emplace_back(cws_, common);
 #endif
 }

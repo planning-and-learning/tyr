@@ -233,6 +233,7 @@ struct SuccessorGenerator<GroundTag>::Impl
 
     /// The ground generator keeps no statistics.
     void print_summary(size_t /*verbosity*/) const {}
+    void absorb_statistics(const Impl& /*worker*/) {}
 
     std::shared_ptr<const Definition> definition;
     Evaluator evaluator;

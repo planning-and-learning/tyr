@@ -49,6 +49,8 @@ public:
 
     /// The statistics of the Datalog program the axioms are evaluated by (a lifted one's; a ground one keeps none).
     void print_summary(size_t verbosity) const;
+    /// Adds the statistics of `worker`, made by make_worker of this evaluator, to the ones print_summary prints.
+    void absorb_statistics(const AxiomEvaluator& worker);
 
 private:
     std::unique_ptr<Impl> m_impl;
