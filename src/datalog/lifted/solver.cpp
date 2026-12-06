@@ -332,7 +332,7 @@ private:
         constexpr size_t kNumStripes = 2;
         constexpr size_t kParallelThreshold = 1024;
         auto& kckp_algorithm = rctx.out().kckp();
-        if (kckp_algorithm.get_iteration() > 1 && rctx.in().cws_rule().get_rule().get_arity() > 2 && !rctx.stratum_in().is_single_threaded())
+        if (kckp_algorithm.get_iteration() > 1 && rctx.in().cws_rule().get_rule().get_body().get_arity() > 2 && !rctx.stratum_in().is_single_threaded())
         {
             const auto& delta_edges = kckp_algorithm.materialize_delta_edges();
             if (delta_edges.size() >= kParallelThreshold)
