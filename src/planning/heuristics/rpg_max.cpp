@@ -40,8 +40,8 @@ struct MaxRPGHeuristic<Kind>::Impl :
 };
 
 template<TaskKind Kind>
-MaxRPGHeuristic<Kind>::MaxRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode) :
-    m_impl(std::make_unique<Impl>(std::move(task), std::move(execution_context), cost_mode))
+MaxRPGHeuristic<Kind>::MaxRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode, bool split_rules) :
+    m_impl(std::make_unique<Impl>(std::move(task), std::move(execution_context), cost_mode, split_rules))
 {
 }
 
@@ -60,8 +60,8 @@ template<TaskKind Kind>
 MaxRPGHeuristic<Kind>& MaxRPGHeuristic<Kind>::operator=(MaxRPGHeuristic&&) noexcept = default;
 
 template<TaskKind Kind>
-MaxRPGHeuristicPtr<Kind> MaxRPGHeuristic<Kind>::create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode)
-{ return std::make_shared<MaxRPGHeuristic<Kind>>(std::move(task), std::move(execution_context), cost_mode); }
+MaxRPGHeuristicPtr<Kind> MaxRPGHeuristic<Kind>::create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode, bool split_rules)
+{ return std::make_shared<MaxRPGHeuristic<Kind>>(std::move(task), std::move(execution_context), cost_mode, split_rules); }
 
 template<TaskKind Kind>
 void MaxRPGHeuristic<Kind>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
