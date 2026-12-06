@@ -12,6 +12,8 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <utility>
 
 namespace urd
@@ -24,13 +26,13 @@ template<::tyr::TaskKind T, ::tyr::NatureEnvironment E>
 struct data<::tyr::formalism::Outcome<T, E>>
 {
     urd::key<::tyr::formalism::Outcome<T, E>> index;
-    urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>> effects;
-    urd::flat_vector<::tyr::formalism::Choice<T, E>> choices;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::ConditionalEffect<T>>>, urd::flat> effects;
+    urd::Store<urd::sequence<::tyr::formalism::Choice<T, E>>, urd::flat> choices;
 
     data() = default;
 
-    data(urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<T>>> effects_,
-         urd::flat_vector<::tyr::formalism::Choice<T, E>> choices_) :
+    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::ConditionalEffect<T>>>, urd::flat> effects_,
+         urd::Store<urd::sequence<::tyr::formalism::Choice<T, E>>, urd::flat> choices_) :
         index(),
         effects(std::move(effects_)),
         choices(std::move(choices_))

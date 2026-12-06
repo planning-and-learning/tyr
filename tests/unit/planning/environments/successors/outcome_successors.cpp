@@ -36,9 +36,10 @@
 #include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/view.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <utility>
 #include <variant>
-#include <vector>
 #include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::tests::planning_outcome_successors
@@ -53,7 +54,7 @@ std::filesystem::path benchmark(const std::string& family, const std::string& do
 struct Summary
 {
     std::string label;
-    std::vector<std::pair<std::size_t, double>> distributions;
+    urd::Store<urd::sequence<std::pair<std::size_t, double>>> distributions;
 
     auto operator<=>(const Summary&) const = default;
 };
@@ -61,10 +62,10 @@ struct Summary
 /// The distributions of a successor of the general environment (a view of one of its kinds): each one's number of outcomes
 /// and the sum of their probabilities.
 template<TaskKind Kind, typename View>
-std::vector<std::pair<std::size_t, double>> distributions_of(const View& successor)
+urd::Store<urd::sequence<std::pair<std::size_t, double>>> distributions_of(const View& successor)
 {
     using T = typename urd::view_kind<View>::type;
-    auto result = std::vector<std::pair<std::size_t, double>> {};
+    auto result = urd::Store<urd::sequence<std::pair<std::size_t, double>>> {};
     if constexpr (std::same_as<T, planning::Successor<tyr::DeterministicTag, Kind>>)
     {
         result.emplace_back(1, 1.0);
@@ -96,7 +97,7 @@ std::vector<std::pair<std::size_t, double>> distributions_of(const View& success
 
 /// The summaries of the successors of the task's initial state.
 template<TaskKind Kind>
-std::vector<Summary> initial_successors(const planning::TaskPtr<Kind>& task)
+urd::Store<urd::sequence<Summary>> initial_successors(const planning::TaskPtr<Kind>& task)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
     auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task, execution_context);
@@ -105,7 +106,7 @@ std::vector<Summary> initial_successors(const planning::TaskPtr<Kind>& task)
     auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, state_repository, axiom_evaluator);
     const auto initial_node = state_repository->initial_node(*axiom_evaluator);
 
-    auto result = std::vector<Summary> {};
+    auto result = urd::Store<urd::sequence<Summary>> {};
     const auto summarize = [&](const auto& successor)
     {
         auto summary = Summary { "advance", {} };
@@ -154,7 +155,7 @@ std::vector<Summary> initial_successors(const planning::TaskPtr<Kind>& task)
 
 /// The successors of the initial state of a task, lifted and ground (which must agree). Lifted successor generation keeps
 /// to action bindings: it grounds no action.
-std::vector<Summary> both_successors(formalism::PlanningTask<LiftedTag> formalism_task)
+urd::Store<urd::sequence<Summary>> both_successors(formalism::PlanningTask<LiftedTag> formalism_task)
 {
     const auto lifted = planning::Task<LiftedTag>::create(std::move(formalism_task));
     const auto execution_context = ygg::ExecutionContext::create(1);
@@ -170,14 +171,14 @@ std::vector<Summary> both_successors(formalism::PlanningTask<LiftedTag> formalis
     return result;
 }
 
-std::vector<Summary> benchmark_successors(const std::string& family, const std::string& name)
+urd::Store<urd::sequence<Summary>> benchmark_successors(const std::string& family, const std::string& name)
 {
     const auto domain = benchmark(family, name);
     auto parser = formalism::Parser(domain / "domain.pddl");
     return both_successors(parser.parse_task(domain / "test-1.pddl"));
 }
 
-void expect_distributions_sum_to_one(const std::vector<Summary>& successors)
+void expect_distributions_sum_to_one(const urd::Store<urd::sequence<Summary>>& successors)
 {
     for (const auto& successor : successors)
         for (const auto& [size, sum] : successor.distributions)
@@ -336,7 +337,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     using StateIndex = urd::index<planning::State<Kind>>;
     auto deterministic_environment = c.template environment<tyr::DeterministicTag>();
 
-    auto deterministic = std::vector<StateIndex> {};
+    auto deterministic = urd::Store<urd::sequence<StateIndex>> {};
     const auto keep_state = [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
     {
         EXPECT_TRUE(planning::visit_transition(planning::TransitionLabel<Kind>(&urd::built(successor.label), c.state_repository.get()),
@@ -353,7 +354,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
 
     // Every step at once: successors, their states registered and their labels interned, or (without interning)
     // closed under the axioms only.
-    auto kept = std::vector<StateIndex> {};
+    auto kept = urd::Store<urd::sequence<StateIndex>> {};
     for (const auto& labeled : deterministic_environment.successors(c.initial_node))
         kept.push_back(labeled.node().state().unpack().pack().index());
     EXPECT_EQ(kept, all);
@@ -372,7 +373,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     // arrange sees every label and leaves the positions to generate, in order: here the transitions in reverse.
     options = planning::SuccessorOptions<Kind> {};
     auto labels_seen = std::size_t { 0 };
-    options.arrange = [&](std::span<const planning::TransitionLabel<Kind>> labels, std::vector<std::size_t>& order)
+    options.arrange = [&](std::span<const planning::TransitionLabel<Kind>> labels, urd::Store<urd::sequence<std::size_t>>& order)
     {
         labels_seen = labels.size();
         std::ranges::reverse(order);
@@ -383,10 +384,10 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     EXPECT_TRUE(std::ranges::equal(deterministic, all | std::views::reverse));
 
     // An arrangement that keeps one generates one.
-    options.arrange = [](std::span<const planning::TransitionLabel<Kind>> /*labels*/, std::vector<std::size_t>& order) { order.resize(1); };
+    options.arrange = [](std::span<const planning::TransitionLabel<Kind>> /*labels*/, urd::Store<urd::sequence<std::size_t>>& order) { order.resize(1); };
     deterministic.clear();
     EXPECT_TRUE(deterministic_environment.for_each_successor(c.initial_node, keep_state, options));
-    EXPECT_EQ(deterministic, std::vector<StateIndex> { all.front() });
+    EXPECT_EQ(deterministic, urd::Store<urd::sequence<StateIndex>> { all.front() });
 
     // stop ends the enumeration; so does a callback that returns false.
     options = planning::SuccessorOptions<Kind> {};
@@ -404,7 +405,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     EXPECT_EQ(visited, 1);
 
     // The general environment: each successor deterministic (one distribution of one outcome), registered by the steps.
-    auto general = std::vector<StateIndex> {};
+    auto general = urd::Store<urd::sequence<StateIndex>> {};
     EXPECT_TRUE(c.template environment<tyr::GeneralTag>().for_each_successor(c.initial_node,
                                                                              [&]<typename S>(S& successor)
                                                                              {
@@ -426,7 +427,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     // An adversary or chance alone: one outcome.
     const auto outcome_states = [&]<planning::OutcomeEnvironment E>(E /*environment*/)
     {
-        auto states = std::vector<StateIndex> {};
+        auto states = urd::Store<urd::sequence<StateIndex>> {};
         for (const auto& successor : c.template environment<E>().successors(c.initial_node))
         {
             EXPECT_EQ(successor.outcomes().size(), 1);
@@ -446,7 +447,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
         ASSERT_TRUE(std::holds_alternative<urd::key<planning::State<Kind>>>(interned.state));
         const auto node = planning::NodeBuilderView<Kind>(&interned, d.state_repository.get());
 
-        auto registered = std::vector<StateIndex> {};
+        auto registered = urd::Store<urd::sequence<StateIndex>> {};
         EXPECT_TRUE(d.template environment<tyr::DeterministicTag>().for_each_successor(
             node,
             [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
@@ -457,7 +458,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
             }));
         EXPECT_EQ(registered, all);
 
-        auto drawn = std::vector<StateIndex> {};
+        auto drawn = urd::Store<urd::sequence<StateIndex>> {};
         const auto successors = d.template environment<tyr::GeneralTag>().successors(node);
         EXPECT_TRUE(successors.nondeterministic.empty() && successors.probabilistic.empty() && successors.general.empty());
         for (const auto& successor : successors.deterministic)
@@ -479,10 +480,10 @@ TEST(TyrTests, SuccessorsOfAClassicalTaskAgreeAcrossEnvironments)
 /// The number of outcomes of each successor of the task's initial node in an environment whose successors hold them, and
 /// the sum of their probabilities where chance draws them (their count where an adversary picks).
 template<planning::OutcomeEnvironment E, TaskKind Kind>
-std::vector<std::pair<std::size_t, double>> outcome_counts(const planning::TaskPtr<Kind>& task)
+urd::Store<urd::sequence<std::pair<std::size_t, double>>> outcome_counts(const planning::TaskPtr<Kind>& task)
 {
     auto c = Components<Kind>(task);
-    auto result = std::vector<std::pair<std::size_t, double>> {};
+    auto result = urd::Store<urd::sequence<std::pair<std::size_t, double>>> {};
     for (const auto& successor : c.template environment<E>().successors(c.initial_node))
     {
         auto total = 0.0;

@@ -27,7 +27,8 @@
 #include <string>
 #include <utility>
 #include <variant>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::tests::planning_parser
 {
@@ -129,20 +130,20 @@ TEST(TyrTests, ParserReadsInitialValuesGivenByExpressions)
     const auto fixture = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/tasks/initial-values";
     auto parser = tyr::formalism::Parser(fixture / "domain.pddl");
     const auto task = parser.parse_task(fixture / "initial-values-1.pddl");
-    auto values = std::vector<std::pair<std::string, double>>();
+    auto values = urd::Store<urd::sequence<std::pair<std::string, double>>>();
     for (const auto value : task.task().template fterm_values<tyr::formalism::FluentTag>())
         values.emplace_back(value.fterm().function().name().str(), value.value());
     for (const auto value : task.task().template fterm_values<tyr::formalism::StaticTag>())
         values.emplace_back(value.fterm().function().name().str(), value.value());
     std::ranges::sort(values);
-    EXPECT_EQ(values, (std::vector<std::pair<std::string, double>> { { "capacity", 4 }, { "fuel", 10 } }));
+    EXPECT_EQ(values, (urd::Store<urd::sequence<std::pair<std::string, double>>> { { "capacity", 4 }, { "fuel", 10 } }));
 }
 
 /// The choices of a domain's actions: their number, and the sum of the probabilities of each (0 for a oneof).
 struct Choices
 {
     std::size_t count = 0;
-    std::vector<double> probability_sums;
+    urd::Store<urd::sequence<double>> probability_sums;
 };
 
 Choices choices_of(const tyr::formalism::Parser& parser)
@@ -210,7 +211,7 @@ TEST(TyrTests, ParserTranslatesInitialOutcomesAndGoalRewards)
     const auto fixture = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/tasks/ppddl";
     auto initial = tyr::formalism::Parser(fixture / "domain_initial.pddl");
     const auto task = initial.parse_task(fixture / "initial-1.pddl");
-    auto sums = std::vector<double>(2, 0.0);
+    auto sums = urd::Store<urd::sequence<double>>(2, 0.0);
     for (const auto outcome : task.task().initial_outcomes())
         sums.at(outcome.choice()) += outcome.probability();
     EXPECT_NEAR(sums[0], 1.0, 1e-9);

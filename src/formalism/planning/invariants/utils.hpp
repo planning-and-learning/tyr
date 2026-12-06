@@ -28,8 +28,8 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <variant>
-#include <vector>
 #include <yggdrasil/core/config.hpp>
+#include <urd/repr/sequences/sequence.hpp>
 
 namespace tyr::formalism::invariant
 {
@@ -101,7 +101,7 @@ inline void canonicalize(urd::builder<Invariant, Repository>& inv)
 /// A candidate of these atoms, each built in a slot of `storage`, canonical.
 inline urd::builder<Invariant, Repository> make_candidate(std::size_t num_rigid_variables,
                                                           std::size_t num_counted_variables,
-                                                          std::vector<AtomBuilder<FluentTag>> atoms,
+                                                          urd::Store<urd::sequence<AtomBuilder<FluentTag>>> atoms,
                                                           CandidateStorage& storage)
 {
     auto result = urd::builder<Invariant, Repository>();

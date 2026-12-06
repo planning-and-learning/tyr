@@ -52,6 +52,7 @@
 #include <urd/repr/maps/index_map.hpp>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
@@ -86,7 +87,7 @@ public:
     template<typename Apply>
     void for_each_effect_binding(formalism::ActionVariantView<LiftedTag> action,
                                  formalism::ConditionalEffectView<LiftedTag> effect,
-                                 urd::flat_vector<urd::index<formalism::Object>>& binding,
+                                 urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding,
                                  Apply apply)
     {
         const auto effect_atoms = atoms(action, effect, binding);
@@ -139,7 +140,7 @@ private:
     /// The applicability predicate of each action, by the action's index: the actions are those of one domain.
     urd::Store<urd::map<urd::index<formalism::ActionVariant<LiftedTag>>, formalism::PredicateView<formalism::DerivedTag>>, urd::dense> m_applicability_predicates;
     urd::Store<urd::map<formalism::PredicateView<formalism::DerivedTag>, Groups>> m_groups;
-    urd::flat_vector<urd::index<formalism::Object>> m_prefix;
+    urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> m_prefix;
     urd::data<ygg::Row<formalism::Predicate<formalism::DerivedTag>>> m_lookup;
 };
 

@@ -30,63 +30,10 @@ def test_timepoint_is_a_number() -> None:
     assert {timepoint, planning.Timepoint(3)} == {timepoint}
 
 
-def test_a_temporal_network_builder_adds_and_constrains_timepoints() -> None:
-    network = planning.TemporalNetworkBuilder()
-    origin = network.add_timepoint()
-    later = network.add_timepoint()
-    assert (int(origin), int(later)) == (0, 1)
-    # later - origin <= 5, then origin - later <= -6 (later >= 6): inconsistent.
-    assert network.constrain(origin, later, formalism.Bound(5.0, strict=False))
-    assert not network.constrain(later, origin, formalism.Bound(-6.0, strict=False))
-
-
-def test_a_temporal_network_builder_is_read_through_a_state_symbol_repository() -> None:
-    ground_task, _ = make_gripper_tasks()
-    state_repository, _, _ = make_components_ground(ground_task)
-    symbols = state_repository.state_symbol_repository()
-    assert isinstance(symbols, planning.StateSymbolRepository)
-    network = planning.TemporalNetworkBuilder()
-    origin = network.add_timepoint()
-    later = network.add_timepoint()
-    # The later timepoint 2 to 5 after the origin.
-    assert network.constrain_between(
-        origin, later, formalism.Bound(2.0, strict=False), formalism.Bound(5.0, strict=False)
-    )
-    view = network.view(symbols)
-    assert view.timepoints() == 2
-    assert view.earliest_time(later) == 2.0
-    assert view.latest(later) == formalism.Bound(5.0, strict=False)
-    assert view.makespan() == 2.0
-    assert view.admits([0.0, 3.0])
-    assert not view.admits([0.0, 6.0])
-
-
 def test_a_state_symbol_repository_is_made_over_a_formalism_repository() -> None:
     ground_task, _ = make_gripper_tasks()
     symbols = planning.StateSymbolRepository(ground_task.repository())
     assert symbols.layer() >= 0
-
-
-def test_a_temporal_network_builder_projects_onto_the_timepoints_it_keeps() -> None:
-    network = planning.TemporalNetworkBuilder()
-    origin = network.add_timepoint()
-    middle = network.add_timepoint()
-    later = network.add_timepoint()
-    assert network.constrain_between(origin, middle, formalism.Bound(1.0, strict=False), formalism.Bound(2.0, strict=False))
-    assert network.constrain_between(middle, later, formalism.Bound(3.0, strict=False), formalism.Bound(4.0, strict=False))
-    # It keeps the origin and the later timepoint: 4 <= later - origin <= 6. Its old bounds (3 by 3) come back in the
-    # buffer it is given (pooled), returned.
-    old_bounds = network.project([origin, later], [])
-    assert len(old_bounds) == 9
-    ground_task, _ = make_gripper_tasks()
-    view = network.view(planning.StateSymbolRepository(ground_task.repository()))
-    assert view.timepoints() == 2
-    assert view.bounds() == [
-        formalism.Bound(0.0, strict=False),
-        formalism.Bound(6.0, strict=False),
-        formalism.Bound(-4.0, strict=False),
-        formalism.Bound(0.0, strict=False),
-    ]
 
 
 def test_renumbering_returns_the_numbers_it_kept() -> None:
@@ -140,5 +87,13 @@ def test_a_stored_timeline_is_read_through_its_state_repository() -> None:
     environment = planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator)
     started = _stored_timeline(environment.successors(initial)[0].node().state())
     assert len(started.open()) == 1
-    assert started.network().timepoints() == 2
+    network = started.network()
+    assert network.timepoints() == 2
     assert started != timeline
+    # Its start is no earlier than the origin; the network admits its earliest times and not the start before them.
+    start = planning.Timepoint(1)
+    assert network.earliest_time(start) >= 0.0
+    assert network.makespan() == network.earliest_time(start)
+    assert network.admits([0.0, network.earliest_time(start)])
+    assert not network.admits([0.0, -1.0])
+    assert network.distance(planning.Timepoint(0), planning.Timepoint(0)) == formalism.Bound(0.0, strict=False)

@@ -56,6 +56,7 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/dense_set.hpp>
 #include <urd/repr/values/std_set.hpp>
@@ -214,11 +215,11 @@ private:
 
     [[nodiscard]] bool goal_cutoff_stopped() const noexcept { return m_goal_cutoff_stopped; }
 
-    static void create_nullary_binding(urd::flat_vector<urd::index<formalism::Object>>& binding) { binding.clear(); }
+    static void create_nullary_binding(urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding) { binding.clear(); }
 
     static void create_general_binding(std::span<const urd::data<vefr::kckp::Vertex>> clique,
                                        const StaticConsistencyGraph& consistency_graph,
-                                       urd::flat_vector<urd::index<formalism::Object>>& binding)
+                                       urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding)
     {
         const auto k = clique.size();
         const auto& graph = consistency_graph.graph();
@@ -283,8 +284,8 @@ private:
             ++out.statistics().num_rejected_rules;
     }
 
-    [[maybe_unused]] static bool ensure_novel_binding(const urd::flat_vector<urd::index<formalism::Object>>& binding,
-                                                      urd::Store<urd::set<urd::flat_vector<urd::index<formalism::Object>>>>& set)
+    [[maybe_unused]] static bool ensure_novel_binding(const urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding,
+                                                      urd::Store<urd::set<urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>>>& set)
     { return set.insert(binding).second; }
 
     template<typename Callback>

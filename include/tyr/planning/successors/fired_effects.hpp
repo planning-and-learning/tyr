@@ -14,6 +14,7 @@
 #include <span>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
@@ -55,8 +56,8 @@ public:
     void add_numeric(FiredNumericEffect effect) { m_numerics.push_back(effect); }
     void add_cost(FiredCostEffect effect) { m_costs.push_back(effect); }
 
-    [[nodiscard]] const urd::flat_vector<urd::data<formalism::FDRFact<formalism::FluentTag>>>& deletes() const noexcept { return m_deletes; }
-    [[nodiscard]] const urd::flat_vector<urd::data<formalism::FDRFact<formalism::FluentTag>>>& adds() const noexcept { return m_adds; }
+    [[nodiscard]] const urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>, urd::flat>& deletes() const noexcept { return m_deletes; }
+    [[nodiscard]] const urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>, urd::flat>& adds() const noexcept { return m_adds; }
     [[nodiscard]] std::span<const FiredNumericEffect> numerics() const noexcept { return std::span<const FiredNumericEffect>(m_numerics); }
     [[nodiscard]] std::span<const FiredCostEffect> costs() const noexcept { return std::span<const FiredCostEffect>(m_costs); }
 
@@ -75,8 +76,8 @@ public:
     [[nodiscard]] bool writes_any_variable() const noexcept { return !m_deletes.empty() || !m_adds.empty(); }
 
 private:
-    urd::flat_vector<urd::data<formalism::FDRFact<formalism::FluentTag>>> m_deletes;
-    urd::flat_vector<urd::data<formalism::FDRFact<formalism::FluentTag>>> m_adds;
+    urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>, urd::flat> m_deletes;
+    urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>, urd::flat> m_adds;
     urd::Store<urd::sequence<FiredNumericEffect>> m_numerics;
     urd::Store<urd::sequence<FiredCostEffect>> m_costs;
 };

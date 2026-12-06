@@ -41,10 +41,10 @@
 #include <stdexcept>
 #include <type_traits>
 #include <urd/graphs.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
-#include <vector>
 #include <yggdrasil/core/closed_interval.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
 
@@ -353,9 +353,9 @@ inline bool consistent_numeric_constraints(const GraphStructure& structure,
 
 /// An element's terms (a literal's atom's or a function term's), in position order.
 template<typename Terms>
-static std::vector<details::Term> terms_of(const Terms& terms)
+static urd::Store<urd::sequence<details::Term>> terms_of(const Terms& terms)
 {
-    auto result = std::vector<details::Term>();
+    auto result = urd::Store<urd::sequence<details::Term>>();
     for (ygg::uint_t position = 0; position < terms.size(); ++position)
         visit(
             [&]<typename Alternative>(const Alternative& arg)
@@ -370,7 +370,7 @@ static std::vector<details::Term> terms_of(const Terms& terms)
 }
 
 template<typename T>
-static details::Rows<T> rows_of(const std::vector<std::vector<T>>& rows)
+static details::Rows<T> rows_of(const urd::Store<urd::sequence<urd::Store<urd::sequence<T>>>>& rows)
 { return details::Rows<T>(rows.begin(), rows.end()); }
 
 /// A condition's literals of fact kind T and where a vertex or an edge reads them.
@@ -379,16 +379,16 @@ static details::Literals<T> literals_of(formalism::LiteralListView<LiftedTag, T>
 {
     auto result = details::Literals<T> {};
     result.arity = arity;
-    auto terms = std::vector<std::vector<details::Term>>();
-    auto by_parameter = std::vector<std::vector<ygg::uint_t>>(arity);
-    auto by_pair = std::vector<std::vector<ygg::uint_t>>(arity * arity);
+    auto terms = urd::Store<urd::sequence<urd::Store<urd::sequence<details::Term>>>>();
+    auto by_parameter = urd::Store<urd::sequence<urd::Store<urd::sequence<ygg::uint_t>>>>(arity);
+    auto by_pair = urd::Store<urd::sequence<urd::Store<urd::sequence<ygg::uint_t>>>>(arity * arity);
     for (const auto literal : literals)
     {
         const auto number = static_cast<ygg::uint_t>(terms.size());
         result.heads.push_back({ literal.atom().predicate().index(), literal.polarity() });
         const auto& element = terms.emplace_back(terms_of(literal.atom().terms()));
 
-        auto has = std::vector<bool>(arity);
+        auto has = urd::Store<urd::sequence<bool>>(arity);
         auto constants = false;
         for (const auto& term : element)
         {
@@ -416,7 +416,7 @@ template<formalism::FactKind T>
 static details::FunctionTerms<T> function_terms_of(const urd::Store<urd::sequence<formalism::FunctionTermView<LiftedTag, T>>>& fterms)
 {
     auto result = details::FunctionTerms<T> {};
-    auto terms = std::vector<std::vector<details::Term>>();
+    auto terms = urd::Store<urd::sequence<urd::Store<urd::sequence<details::Term>>>>();
     for (const auto fterm : fterms)
     {
         result.number.emplace(fterm.index(), static_cast<ygg::uint_t>(terms.size()));
@@ -735,7 +735,7 @@ create_ground_nullary_conjunctive_condition(formalism::RuleBodyView<LiftedTag> c
 {
     auto conj_cond = formalism::checkout<formalism::RuleBody<GroundTag>>(builder);
 
-    auto binding_empty = urd::flat_vector<urd::index<formalism::Object>> {};
+    auto binding_empty = urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> {};
     auto grounder_context = formalism::GroundingContext { builder, context, binding_empty };
 
     const auto is_nullary = [](const auto& element) { return parameter_arity(element) == 0; };

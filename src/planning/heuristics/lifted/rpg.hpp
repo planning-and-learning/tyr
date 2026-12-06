@@ -23,6 +23,7 @@
 #include <fmt/ostream.h>
 #include <iostream>
 #include <optional>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
@@ -132,7 +133,7 @@ struct RPGPolicy<LiftedTag>
         const auto rule_binding = urd::resolve(witness.rule_key(), *workspace.workspace_repository);
         const auto& const_rule_workspace =
             *workspace.const_workspace->engine.rules[static_cast<ygg::uint_t>(witness.rule_key().template get<formalism::Rule<LiftedTag>>().value)];
-        auto binding = urd::flat_vector<urd::index<formalism::Object>> {};
+        auto binding = urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> {};
         for (const auto object : rule_binding.template get<urd::index<formalism::Object>>())
             binding.push_back(object);
         auto grounder_context = formalism::GroundingContext { workspace.datalog_builder, *workspace.workspace_repository, binding };

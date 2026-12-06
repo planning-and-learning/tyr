@@ -19,6 +19,7 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/view.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
@@ -60,7 +61,7 @@ static_assert(std::same_as<urd::index_view<Ground, tyr::formalism::Repository>,
 
 TEST(TyrFormalismPlanningMultiOperator, RejectsNonMultiOperator)
 {
-    using Args = urd::flat_vector<tyr::formalism::FunctionExpression<::tyr::LiftedTag>>;
+    using Args = urd::Store<urd::sequence<tyr::formalism::FunctionExpression<::tyr::LiftedTag>>, urd::flat>;
     EXPECT_THROW((urd::data<Lifted>(tyr::formalism::ArithmeticOperatorKind::Sub, Args {})), std::invalid_argument);
 }
 

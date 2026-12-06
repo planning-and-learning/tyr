@@ -68,7 +68,10 @@ public:
         m_recorder(environment.state_repository()->buffers().template draw<ScheduleRecorder>())
     {
         if (m_temporal)
-            m_recorder->begin(urd::record(start.state().unpack().timeline()).network);
+        {
+            const auto state = start.state().unpack();
+            m_recorder->begin(TemporalNetworkBuilderView(&urd::record(state.timeline()).network, &start.context().template get<StateSymbolRepository>()));
+        }
     }
 
     [[nodiscard]] ScheduleRecorder& recorder() noexcept { return *m_recorder; }

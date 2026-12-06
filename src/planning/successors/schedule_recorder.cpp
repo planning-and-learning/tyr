@@ -16,46 +16,47 @@
 
 namespace planning = tyr::planning;
 
-void planning::ScheduleRecorder::begin(const planning::TemporalNetworkBuilder& start)
+void planning::ScheduleRecorder::begin(const planning::TemporalNetworkBuilderView& start)
 {
     urd::clear_fields(*this);
-    consistent = true;
-    global.push_back(planning::Timepoint(0));
+    m_network.clear(m_rows);
+    m_consistent = true;
+    m_global.push_back(planning::Timepoint(0));
     include(start);
 }
 
-void planning::ScheduleRecorder::include(const planning::TemporalNetworkBuilder& step)
+void planning::ScheduleRecorder::include(const planning::TemporalNetworkBuilderView& step)
 {
-    while (global.size() < step.timepoints)
-        global.push_back(network.add_timepoint());
-    if (!network.include(step, global))
-        consistent = false;
+    while (m_global.size() < step.timepoints())
+        m_global.push_back(m_network.add_timepoint(m_rows));
+    if (!m_network.include(step, m_global))
+        m_consistent = false;
 }
 
-void planning::ScheduleRecorder::record(const planning::TemporalNetworkBuilder& step)
+void planning::ScheduleRecorder::record(const planning::TemporalNetworkBuilderView& step)
 {
     include(step);
-    happenings.push_back(global.at(step.timepoints - 1));
+    m_happenings.push_back(m_global.at(step.timepoints() - 1));
 }
 
 void planning::ScheduleRecorder::end(planning::Timepoint start, planning::Timepoint end)
-{ durations.push_back(planning::RecordedDuration { global.at(start.value), global.at(end.value) }); }
+{ m_durations.push_back(planning::RecordedDuration { m_global.at(start.value), m_global.at(end.value) }); }
 
 void planning::ScheduleRecorder::project(std::span<const planning::Timepoint> kept)
 {
     // Each kept timepoint's global one, in their new order (not the old one's: from a copy).
     m_projected.clear();
     for (const auto old : kept)
-        m_projected.push_back(global.at(old.value));
-    global.assign(m_projected.begin(), m_projected.end());
+        m_projected.push_back(m_global.at(old.value));
+    m_global.assign(m_projected.begin(), m_projected.end());
 }
 
 planning::ScheduleRecorder::Schedule planning::ScheduleRecorder::solve(const planning::StateSymbolRepository& symbols)
 {
-    if (!consistent)
+    if (!m_consistent)
         throw std::invalid_argument("schedule: no schedule meets the plan's temporal constraints.");
     // Every timepoint's earliest time, checked against every bound; each happening's duration by its start's timepoint.
-    const auto read = planning::TemporalNetworkBuilderView(&network, &symbols);
+    const auto read = planning::TemporalNetworkBuilderView(&m_network, &symbols);
     auto& times = m_times;
     times.clear();
     for (std::uint32_t t = 0; t < read.timepoints(); ++t)
@@ -64,10 +65,10 @@ planning::ScheduleRecorder::Schedule planning::ScheduleRecorder::solve(const pla
         throw std::invalid_argument("schedule: the schedule found violates a bound of the plan's temporal network.");
     auto& by_start = m_by_start;
     by_start.assign(times.size(), std::numeric_limits<ygg::float_t>::quiet_NaN());
-    for (const auto& duration : durations)
+    for (const auto& duration : m_durations)
         by_start[duration.start.value] = times[duration.end.value] - times[duration.start.value];
     auto schedule = Schedule {};
-    for (const auto happening : happenings)
+    for (const auto happening : m_happenings)
     {
         schedule.times.push_back(times[happening.value]);
         schedule.durations.push_back(by_start[happening.value]);

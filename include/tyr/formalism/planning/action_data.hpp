@@ -13,6 +13,8 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <utility>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/tags.hpp>
 #include <yggdrasil/core/config.hpp>
@@ -29,18 +31,18 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>
     urd::flat_string name;
     urd::flat_string original_name;
     ygg::uint_t original_arity = 0;
-    urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition;
-    urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>> effects;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>>, urd::flat> effects;
 
     data() = default;
 
     data(urd::flat_string name_,
          urd::flat_string original_name_,
          ygg::uint_t original_arity_,
-         urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition_,
-         urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>> effects_) :
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>>, urd::flat> effects_) :
         index(),
         name(std::move(name_)),
         original_name(std::move(original_name_)),
@@ -90,20 +92,20 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, E>>
     urd::flat_string name;
     urd::flat_string original_name;
     ygg::uint_t original_arity = 0;
-    urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition;
-    urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>> effects;
-    urd::flat_vector<::tyr::formalism::Choice<::tyr::LiftedTag, E>> choices;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>>, urd::flat> effects;
+    urd::Store<urd::sequence<::tyr::formalism::Choice<::tyr::LiftedTag, E>>, urd::flat> choices;
 
     data() = default;
 
     data(urd::flat_string name_,
          urd::flat_string original_name_,
          ygg::uint_t original_arity_,
-         urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition_,
-         urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>> effects_,
-         urd::flat_vector<::tyr::formalism::Choice<::tyr::LiftedTag, E>> choices_) :
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>>, urd::flat> effects_,
+         urd::Store<urd::sequence<::tyr::formalism::Choice<::tyr::LiftedTag, E>>, urd::flat> choices_) :
         index(),
         name(std::move(name_)),
         original_name(std::move(original_name_)),
@@ -155,13 +157,13 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>
     urd::key<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>> index;
     urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>> row;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition;
-    urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>> effects;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>>, urd::flat> effects;
 
     data() = default;
 
     data(urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>> row_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition_,
-         urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>> effects_) :
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>>, urd::flat> effects_) :
         index(),
         row(std::move(row_)),
         condition(std::move(condition_)),
@@ -195,15 +197,15 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, E>>
     urd::key<::tyr::formalism::Action<::tyr::GroundTag, E>> index;
     urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>> row;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition;
-    urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>> effects;
-    urd::flat_vector<::tyr::formalism::Choice<::tyr::GroundTag, E>> choices;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>>, urd::flat> effects;
+    urd::Store<urd::sequence<::tyr::formalism::Choice<::tyr::GroundTag, E>>, urd::flat> choices;
 
     data() = default;
 
     data(urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>> row_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition_,
-         urd::flat_vector<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>> effects_,
-         urd::flat_vector<::tyr::formalism::Choice<::tyr::GroundTag, E>> choices_) :
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>>, urd::flat> effects_,
+         urd::Store<urd::sequence<::tyr::formalism::Choice<::tyr::GroundTag, E>>, urd::flat> choices_) :
         index(),
         row(std::move(row_)),
         condition(std::move(condition_)),

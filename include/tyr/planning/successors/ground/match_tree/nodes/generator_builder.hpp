@@ -12,6 +12,8 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -21,7 +23,7 @@ template<typename Tag, typename C>
 struct builder<::tyr::planning::match_tree::ElementGeneratorNode<Tag>, C>
 {
     urd::key<::tyr::planning::match_tree::ElementGeneratorNode<Tag>> index;
-    std::vector<urd::child<Tag, ::tyr::formalism::Repository>> elements;
+    urd::Store<urd::sequence<urd::child<Tag, ::tyr::formalism::Repository>>> elements;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"elements", &builder::elements>> {}; }
 };

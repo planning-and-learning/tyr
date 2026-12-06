@@ -18,7 +18,8 @@
 #include <span>
 #include <urd/elements/view.hpp>
 #include <variant>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::formalism
 {
@@ -40,7 +41,7 @@ using OutcomePath = std::span<const OutcomeStep>;
 namespace detail
 {
 template<typename Choices, typename F>
-void for_each_choice_effect(Choices choices, std::vector<OutcomeStep>& path, F& f)
+void for_each_choice_effect(Choices choices, urd::Store<urd::sequence<OutcomeStep>>& path, F& f)
 {
     for (std::size_t c = 0; c < choices.size(); ++c)
         urd::visit_view(choices[static_cast<std::ptrdiff_t>(c)],
@@ -66,7 +67,7 @@ void for_each_choice_effect(Choices choices, std::vector<OutcomeStep>& path, F& 
 template<TaskKind T, EnvironmentTag E, typename F>
 void for_each_effect(ActionView<T, E> action, F f)
 {
-    auto path = std::vector<OutcomeStep> {};
+    auto path = urd::Store<urd::sequence<OutcomeStep>> {};
     for (const auto effect : action.effects())
         f(effect, OutcomePath(path));
     if constexpr (NatureEnvironment<E>)
@@ -80,7 +81,7 @@ template<TaskKind T, EnvironmentTag E, typename F>
 void for_each_effect(DurativeActionView<T, E> durative_action, F f)
 {
     for_each_effect(durative_action.end(), f);
-    auto path = std::vector<OutcomeStep> {};
+    auto path = urd::Store<urd::sequence<OutcomeStep>> {};
     for (const auto timed : durative_action.timed_effects())
         f(timed.effect(), OutcomePath(path));
 }

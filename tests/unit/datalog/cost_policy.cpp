@@ -21,6 +21,8 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/memory.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
 #include <yggdrasil/formalism/row_data.hpp>
 
@@ -38,7 +40,7 @@ struct RuleBindingFixture
 struct Worker
 {
     tyr::formalism::Builder builder;
-    urd::flat_vector<urd::index<tyr::formalism::Object>> objects;
+    urd::Store<urd::sequence<urd::index<tyr::formalism::Object>>, urd::flat> objects;
     tyr::formalism::GroundingContext<tyr::formalism::Builder, tyr::formalism::Repository> grounder;
 
     explicit Worker(tyr::formalism::Repository& repository) : builder(), objects(), grounder(builder, repository, objects) {}

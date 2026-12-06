@@ -17,8 +17,9 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/pack.hpp>
-#include <vector>
 #include <yggdrasil/core/config.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -28,7 +29,7 @@ template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::NumericStorage<Kind>, C>
 {
     urd::key<::tyr::planning::NumericStorage<Kind>> index;
-    std::vector<ygg::float_t> values;
+    urd::Store<urd::sequence<ygg::float_t>> values;
 
     void set(urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> term, ygg::float_t value)
     {

@@ -21,9 +21,9 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/dense_set.hpp>
 #include <urd/store.hpp>
+#include <urd/store/shape.hpp>
 #include <urd/tags.hpp>
 #include <utility>
-#include <vector>
 #include <vefr/kckp/kckp.hpp>
 #include <yggdrasil/core/config.hpp>
 
@@ -65,7 +65,7 @@ private:
             if (!constrained())
             {
                 m_constrained = true;
-                m_rows = Rows(std::vector<size_t>(m_first_size, m_second_size));
+                m_rows = Rows(urd::row_lengths(m_first_size, m_second_size));
             }
         }
 

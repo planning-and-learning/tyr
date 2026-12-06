@@ -23,6 +23,8 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/view.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <utility>
 #include <yggdrasil/core/config.hpp>
 
@@ -119,7 +121,7 @@ TEST(TyrFormalismDatalogLiftedRule, PrintsAsDatalog)
     const auto visited_y = insert(urd::data<tf::Atom<::tyr::LiftedTag, tf::FluentTag>>(parameters.index(), visited.index(), only_y));
     const auto reached_y = insert(urd::data<tf::Atom<::tyr::LiftedTag, tf::FluentTag>>(parameters.index(), reached.index(), only_y));
 
-    auto variables = urd::flat_vector<urd::index<tf::Variable>> {};
+    auto variables = urd::Store<urd::sequence<urd::index<tf::Variable>>, urd::flat> {};
     variables.push_back(x.index());
     variables.push_back(y.index());
     auto body = urd::data<tf::ConjunctiveCondition<::tyr::LiftedTag>> {};

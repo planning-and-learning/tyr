@@ -76,6 +76,7 @@ def register_tables(module: ModuleType, dictionaries: Dictionaries) -> None:
     dictionaries.register_table(planning.TimelineBuilderView, "timelines", "T")
     dictionaries.register_table(planning.FrontierBuilderView, "frontiers", "R")
     dictionaries.register_table(planning.TemporalNetworkBuilderView, "networks", "W")
+    dictionaries.register_table(planning.TemporalNetworkRow, "network_rows", "w")
 
 
 def serialized_initial_successors(module: ModuleType, task: ground.Task | lifted.Task) -> dict[str, Any]:

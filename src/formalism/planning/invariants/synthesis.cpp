@@ -16,7 +16,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <fmt/format.h>
-#include <map>
 #include <optional>
 #include <urd/config.hpp>
 #include <urd/elements/equal_to.hpp>
@@ -26,7 +25,7 @@
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <variant>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
 
 namespace tyr::formalism::invariant
 {
@@ -54,9 +53,9 @@ InvariantView insert(urd::builder<Invariant, Repository>& invariant, Builder& bu
 }
 
 /// The invariants of the domain, as candidates held in `storage`.
-std::vector<urd::builder<Invariant, Repository>> synthesize_candidates(DomainView domain, CandidateStorage& storage)
+urd::Store<urd::sequence<urd::builder<Invariant, Repository>>> synthesize_candidates(DomainView domain, CandidateStorage& storage)
 {
-    auto ops = std::vector<ActionVariantView<LiftedTag>>();
+    auto ops = urd::Store<urd::sequence<ActionVariantView<LiftedTag>>>();
     for (const auto action : domain.actions())
         ops.push_back(action);
 
@@ -77,7 +76,7 @@ std::vector<urd::builder<Invariant, Repository>> synthesize_candidates(DomainVie
     for (auto& candidate : make_initial_candidates(domain.predicates<FluentTag>(), storage))
         enqueue(std::move(candidate));
 
-    auto accepted = std::vector<urd::builder<Invariant, Repository>>();
+    auto accepted = urd::Store<urd::sequence<urd::builder<Invariant, Repository>>>();
 
     while (!queue.empty())
     {

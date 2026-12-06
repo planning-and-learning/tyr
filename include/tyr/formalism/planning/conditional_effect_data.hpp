@@ -12,6 +12,8 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <utility>
 
@@ -22,13 +24,13 @@ template<>
 struct data<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>
 {
     urd::key<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>> index;
-    urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition;
     urd::index<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>> effect;
 
     data() = default;
 
-    data(urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables_,
+    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition_,
          urd::index<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>> effect_) :
         index(),

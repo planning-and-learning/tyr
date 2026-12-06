@@ -12,6 +12,8 @@
 #include <urd/elements/children.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/pack.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -22,9 +24,9 @@ template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, C>
 {
     urd::child<::tyr::planning::Node<Kind>, C> start_node;
-    std::vector<urd::child<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>, C>> successors;
-    std::vector<ygg::float_t> times;
-    std::vector<ygg::float_t> durations;
+    urd::Store<urd::sequence<urd::child<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>, C>>> successors;
+    urd::Store<urd::sequence<ygg::float_t>> times;
+    urd::Store<urd::sequence<ygg::float_t>> durations;
     ygg::float_t schedule_metric {};
 
     static constexpr auto fields() noexcept

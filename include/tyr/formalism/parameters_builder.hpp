@@ -14,6 +14,8 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -23,7 +25,7 @@ template<typename C>
 struct builder<::tyr::formalism::Parameters, C>
 {
     urd::key<::tyr::formalism::Parameters> index;
-    std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Variable, C>>> variables;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"variables", &builder::variables>> {}; }
 };

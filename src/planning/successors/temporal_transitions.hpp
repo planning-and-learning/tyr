@@ -46,7 +46,6 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <variant>
-#include <vector>
 #include <yggdrasil/core/buffers.hpp>
 #include <yggdrasil/core/config.hpp>
 
@@ -140,12 +139,13 @@ void collect_timed_literals(TimedLiterals timed_literals, std::uint32_t begin, s
 
 /// Adds happenings to a state's temporal parts: the new timepoint, ordered after the frontier timepoints it interferes
 /// with (separated by epsilon), a duration (an end) or a fixed time (a timed initial literal), then the frontier updated,
-/// the network projected onto the origin, the open actions' starts and the frontier's timepoints, and renumbered
-/// canonically. Its projection draws its lists from its own buffers.
+/// the network projected onto the origin, the open actions' starts and the frontier's timepoints, renumbered canonically,
+/// each row keeping only its bounds into the anchors (the origin and the open actions' starts). Its projection draws its
+/// lists from its own buffers.
 /// What a stepper records nothing into (TemporalStepper::add): a ScheduleRecorder's operations, each doing nothing.
 struct NoRecording
 {
-    void record(const TemporalNetworkBuilder& /*step*/) {}
+    void record(const TemporalNetworkBuilderView& /*step*/) {}
 
     void end(Timepoint /*start*/, Timepoint /*end*/) {}
 
@@ -194,10 +194,12 @@ public:
     /// actions are updated, `monitor(parts)` disables the timed effects whose over-all part fails; then what the state no
     /// longer reads goes.
     /// `recording` (a ScheduleRecorder, or NoRecording) records the step's network before it is projected, the action it
-    /// ends, and the projection. Its network is read through `symbols`.
-    template<typename Monitor, typename Recording>
+    /// ends, and the projection. Its network is read through `symbols`, its new rows drawn from `rows` (a state
+    /// repository's builder storage) and, projected, interned into `symbols`.
+    template<TemporalNetworkRowSource<StateSymbolRepository> Rows, typename Monitor, typename Recording>
     [[nodiscard]] bool add(TimelineBuilder& parts,
-                           const StateSymbolRepository& symbols,
+                           StateSymbolRepository& symbols,
+                           Rows& rows,
                            const Happening& happening,
                            const Kind& kind,
                            Accumulators& accumulators,
@@ -205,12 +207,13 @@ public:
                            Recording& recording)
     {
         auto& network = parts.network;
-        const auto now = network.add_timepoint();
+        network.expand(symbols, rows);
+        const auto now = network.add_timepoint(rows);
         if (!parts.order(happening, now))
             return false;  // after what it interferes with
         if (!bound(parts, kind, now))
             return false;  // an end's duration, a timed literal's time
-        recording.record(network);
+        recording.record(TemporalNetworkBuilderView(&network, &symbols));
         if (const auto* end = std::get_if<End>(&kind))
             recording.end(parts.open[end->open].start, now);
         record(parts, happening, kind, now);
@@ -218,6 +221,7 @@ public:
         const auto read = TemporalNetworkBuilderView(&network, &symbols);
         accumulators.total_time = std::max(accumulators.total_time, read.makespan());
         project(parts, read, recording);
+        parts.network.intern(symbols, rows);
         return true;
     }
 
@@ -258,31 +262,40 @@ private:
             parts.next_timed_literal = TimedLiteralPosition(parts.next_timed_literal.value + timed->count);
     }
 
-    /// Keeps the origin, the open actions' starts and the frontier's timepoints, numbered in a canonical order: the open
-    /// actions by (action, bounds, start's window), then the frontier's lists (Frontier::sort).
+    /// Keeps the origin, the open actions' starts and the frontier's timepoints, numbered in a canonical order: the anchors
+    /// first (the origin, then the open actions by (action, bounds, start's window)), then the frontier's lists
+    /// (Frontier::sort). Of their bounds only those into an anchor stay (TemporalNetworkBuilder::project), so a
+    /// timepoint's window counts its latest time only where it is an anchor: the order reads only what is kept.
     template<typename Recording>
     void project(TimelineBuilder& parts, const TemporalNetworkBuilderView& network, Recording& recording)
     {
-        auto windows = m_buffers.draw<std::vector<Window>>();
+        const auto is_anchor = [&](Timepoint timepoint)
+        { return timepoint == Timepoint(0) || std::ranges::any_of(parts.open, [&](const OpenAction& open) { return open.start == timepoint; }); };
+        auto windows = m_buffers.draw<urd::Store<urd::sequence<Window>>>();
         windows->clear();
         for (std::uint32_t t = 0; t < network.timepoints(); ++t)
-            windows->push_back(Window(network.earliest(Timepoint(t)), network.latest(Timepoint(t))));
+            windows->push_back(Window(network.earliest(Timepoint(t)), is_anchor(Timepoint(t)) ? network.latest(Timepoint(t)) : formalism::unbounded));
         parts.sort(*windows);
         // Each timepoint kept and its new number, numbered as they are first kept: the old ones in their new order are its keys.
         auto kept = m_buffers.draw<KeptTimepoints>();
         static_cast<void>(keep(*kept, Timepoint(0)));
         parts.renumber_timepoints(*kept);
         const auto old_timepoints = kept->keys();
-        auto bounds = m_buffers.draw<std::vector<formalism::Bound>>();
-        parts.network.project(old_timepoints, *bounds);
+        auto kept_rows = m_buffers.draw<urd::Store<urd::sequence<TemporalNetworkBuilder::RowChild>>>();
+        auto gathered = m_buffers.draw<urd::Store<urd::sequence<formalism::Bound>>>();
+        // Renumbered, the anchors are the first timepoints: the origin, then the open actions' starts.
+        parts.network.project(old_timepoints, static_cast<std::uint32_t>(parts.open.size()) + 1, *kept_rows, *gathered);
         recording.project(old_timepoints);
         auto objects = m_buffers.draw<urd::Store<urd::sequence<urd::index<formalism::Object>>>>();
         parts.sort_enabled(*objects);
     }
 
     /// The lists a projection works on.
-    using ProjectionBuffers =
-        ygg::Buffers<KeptTimepoints, urd::Store<urd::sequence<urd::index<formalism::Object>>>, std::vector<formalism::Bound>, std::vector<Window>>;
+    using ProjectionBuffers = ygg::Buffers<KeptTimepoints,
+                                           urd::Store<urd::sequence<urd::index<formalism::Object>>>,
+                                           urd::Store<urd::sequence<TemporalNetworkBuilder::RowChild>>,
+                                           urd::Store<urd::sequence<formalism::Bound>>,
+                                           urd::Store<urd::sequence<Window>>>;
 
     ProjectionBuffers m_buffers;
 };
@@ -339,6 +352,7 @@ void timed_literal_transition(Workspace& workspace,
                     const auto scheduled = workspace.stepper.add(
                         urd::built(state.timeline),
                         repository.template get<StateSymbolRepository>(),
+                        repository.builders(),
                         happening,
                         temporal,
                         accumulators,

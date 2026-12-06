@@ -19,7 +19,8 @@
 #include <cstdint>
 #include <span>
 #include <urd/bits.hpp>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::planning
 {
@@ -123,7 +124,7 @@ auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSa
 }
 
 template<typename... Tags, bool ThreadSafe>
-void StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::read(const Handle& packed, std::vector<ygg::uint_t>& values) const
+void StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::read(const Handle& packed, urd::Store<urd::sequence<ygg::uint_t>>& values) const
 {
     const auto& infos = m_layout->fluent_infos;
     const auto view = m_array_set->at(packed);
@@ -139,9 +140,9 @@ void StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSa
 { read(packed, unpacked.values); }
 
 template<typename... Tags, bool ThreadSafe>
-std::vector<ygg::uint_t> StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::unpack(Key key) const
+urd::Store<urd::sequence<ygg::uint_t>> StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::unpack(Key key) const
 {
-    auto values = std::vector<ygg::uint_t>();
+    auto values = urd::Store<urd::sequence<ygg::uint_t>>();
     read(key.value, values);
     return values;
 }

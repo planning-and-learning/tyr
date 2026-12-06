@@ -19,6 +19,8 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -33,7 +35,7 @@ struct builder<::tyr::formalism::DurativeAction<T, E>, C>
     urd::builder<::tyr::formalism::DurationBounds<T>, C> start_bounds;
     urd::builder<::tyr::formalism::DurationBounds<T>, C> end_bounds;
     urd::child<::tyr::formalism::ConjunctiveCondition<T>, C> over_all;
-    std::vector<urd::builder<::tyr::formalism::TimedEffect<T>, C>> timed_effects;
+    urd::Store<urd::sequence<urd::builder<::tyr::formalism::TimedEffect<T>, C>>> timed_effects;
 
     static constexpr auto fields() noexcept
     {

@@ -13,6 +13,8 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <utility>
 
 namespace urd
@@ -32,7 +34,7 @@ struct data<::tyr::formalism::DurativeAction<T, E>>
     urd::data<::tyr::formalism::DurationBounds<T>> start_bounds;
     urd::data<::tyr::formalism::DurationBounds<T>> end_bounds;
     urd::index<::tyr::formalism::ConjunctiveCondition<T>> over_all;
-    urd::flat_vector<urd::data<::tyr::formalism::TimedEffect<T>>> timed_effects;
+    urd::Store<urd::sequence<urd::data<::tyr::formalism::TimedEffect<T>>>, urd::flat> timed_effects;
 
     data() = default;
 
@@ -41,7 +43,7 @@ struct data<::tyr::formalism::DurativeAction<T, E>>
          urd::data<::tyr::formalism::DurationBounds<T>> start_bounds_,
          urd::data<::tyr::formalism::DurationBounds<T>> end_bounds_,
          urd::index<::tyr::formalism::ConjunctiveCondition<T>> over_all_,
-         urd::flat_vector<urd::data<::tyr::formalism::TimedEffect<T>>> timed_effects_) :
+         urd::Store<urd::sequence<urd::data<::tyr::formalism::TimedEffect<T>>>, urd::flat> timed_effects_) :
         index(),
         start(start_),
         end(end_),

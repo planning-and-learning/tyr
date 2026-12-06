@@ -14,7 +14,7 @@
 namespace tyr::planning
 {
 
-/// Its stores: its timelines.
+/// Its stores: its timelines and their networks' rows.
 struct StateSymbolRepository::Impl
 {
     Symbols symbols;
@@ -33,14 +33,17 @@ void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<T
 {
     // Its fields as they promise (its frontier's lists sets), then its numbers within tyr's tolerance.
     urd::canonicalize(record);
-    const auto canonical = [](ygg::float_t value) { return ygg::FloatTolerance<ygg::float_t>::canonicalize(value); };
-    for (auto& bound : record.network.bounds)
-        bound.value = canonical(bound.value);
     for (auto& open : record.open)
     {
-        open.min_duration.value = canonical(open.min_duration.value);
-        open.max_duration.value = canonical(open.max_duration.value);
+        open.min_duration.value = ygg::FloatTolerance<ygg::float_t>::canonicalize(open.min_duration.value);
+        open.max_duration.value = ygg::FloatTolerance<ygg::float_t>::canonicalize(open.max_duration.value);
     }
+}
+
+void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<TemporalNetworkRow>& record)
+{
+    for (auto& bound : record.bounds)
+        bound.value = ygg::FloatTolerance<ygg::float_t>::canonicalize(bound.value);
 }
 
 auto StateSymbolRepository::own_parts() const -> OwnParts<false> { return { { *this, m_impl->symbols } }; }
@@ -49,4 +52,4 @@ auto StateSymbolRepository::own_parts() -> OwnParts<true> { return { { *this, m_
 
 }
 
-YGG_FORMALISM_PART(, tyr::planning::StateSymbolRepository, 0, 1)
+YGG_FORMALISM_PART(, tyr::planning::StateSymbolRepository, 0, 2)

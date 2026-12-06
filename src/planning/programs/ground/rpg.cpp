@@ -43,6 +43,7 @@
 #include <stdexcept>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/slots/slots.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
@@ -98,7 +99,7 @@ formalism::RuleBodyView<GroundTag> create_delete_free_effect_condition(formalism
 /// Identical rules are one rule: the second is not inserted.
 std::pair<formalism::RuleView<GroundTag>, bool>
 create_ground_atom_rule(formalism::RuleBodyView<GroundTag> body,
-                        const urd::flat_vector<urd::index<formalism::Atom<GroundTag, formalism::FluentTag>>>& heads,
+                        const urd::Store<urd::sequence<urd::index<formalism::Atom<GroundTag, formalism::FluentTag>>>, urd::flat>& heads,
                         GroundProgramBuildContext& context,
                         ygg::float_t cost = 0)
 {
@@ -125,7 +126,7 @@ void translate_action_to_delete_free_rules(formalism::ActionVariantView<GroundTa
             return;
         const auto body = create_delete_free_effect_condition(formalism::condition_of(action), cond_eff.condition(), context);
 
-        auto heads = urd::flat_vector<urd::index<formalism::Atom<GroundTag, formalism::FluentTag>>> {};
+        auto heads = urd::Store<urd::sequence<urd::index<formalism::Atom<GroundTag, formalism::FluentTag>>>, urd::flat> {};
         for (const auto fact : cond_eff.effect().facts<formalism::PositiveTag>())
             if (const auto atom = fact.atom())
                 heads.push_back(atom->index());

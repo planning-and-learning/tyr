@@ -30,7 +30,8 @@
 #include <span>
 #include <utility>
 #include <variant>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::planning
 {
@@ -370,6 +371,7 @@ void apply_transition(Impl& impl,
                         || workspace.stepper.add(
                             urd::built(state.timeline),
                             repository.template get<StateSymbolRepository>(),
+                            repository.builders(),
                             workspace.happening,
                             temporal,
                             accumulators,
@@ -634,7 +636,7 @@ void initial_transition(const NodeBuilderView<Kind>& node, const StateRepository
     const auto label = [&](auto& transition) { build_initial_transition(transition, repository.builders()); };
 
     // The outcomes of each probabilistic initial effect, by effect.
-    auto choices = std::vector<std::vector<formalism::InitialOutcomeView>>();
+    auto choices = urd::Store<urd::sequence<urd::Store<urd::sequence<formalism::InitialOutcomeView>>>>();
     for (const auto outcome : task.task().initial_outcomes())
     {
         if (choices.size() <= outcome.choice())
@@ -643,7 +645,7 @@ void initial_transition(const NodeBuilderView<Kind>& node, const StateRepository
     }
     // ponytail: the distributions built per call (a task has one initial distribution: no workspace kept for it).
     auto distributions = OutcomeDistributions<formalism::InitialOutcomeView> {};
-    auto probabilities = std::vector<ygg::float_t>();
+    auto probabilities = urd::Store<urd::sequence<ygg::float_t>>();
     auto set = distributions.unit();
     for (const auto& outcomes : choices)
     {

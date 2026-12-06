@@ -41,6 +41,7 @@
 #include <urd/config.hpp>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/std_set.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
@@ -87,7 +88,7 @@ public:
             return std::nullopt;
 
         // Copies, since emitting rules inserts into the repository that holds the condition.
-        auto variables = urd::flat_vector<urd::index<formalism::Variable>> {};
+        auto variables = urd::Store<urd::sequence<urd::index<formalism::Variable>>, urd::flat> {};
         for (const auto variable : condition.variables())
             variables.push_back(variable.index());
         auto parameters = formalism::checkout<formalism::Parameters>(m_context->builder());
@@ -362,7 +363,7 @@ private:
 
     /// The rule over the variables that its body uses, in action rule order, and the action rule position of each of them.
     std::pair<urd::index<formalism::Rule<LiftedTag>>, urd::Store<urd::sequence<ygg::uint_t>>>
-    emit_rule(const urd::flat_vector<urd::index<formalism::Variable>>& variables, const Body& body, const RuleHeads& heads, ygg::float_t cost)
+    emit_rule(const urd::Store<urd::sequence<urd::index<formalism::Variable>>, urd::flat>& variables, const Body& body, const RuleHeads& heads, ygg::float_t cost)
     {
         auto positions = urd::Store<urd::sequence<ygg::uint_t>> {};
         for (const auto parameter : parameters_of(body))

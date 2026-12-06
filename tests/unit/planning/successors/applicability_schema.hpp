@@ -47,7 +47,6 @@
 #include <urd/repr/slots/slots.hpp>
 #include <urd/store.hpp>
 #include <utility>
-#include <vector>
 #include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::tests
@@ -315,8 +314,8 @@ void expect_schema_queries_match_filtered_successors()
         for (const auto action : schemas)
         {
             SCOPED_TRACE(action.name().str());
-            auto expected_successors = std::vector<tyr::planning::SuccessorBuilderView<tyr::DeterministicTag, Kind>> {};
-            auto expected_nodes = std::vector<tyr::planning::NodeBuilderView<Kind>> {};
+            auto expected_successors = urd::Store<urd::sequence<tyr::planning::SuccessorBuilderView<tyr::DeterministicTag, Kind>>> {};
+            auto expected_nodes = urd::Store<urd::sequence<tyr::planning::NodeBuilderView<Kind>>> {};
             auto expected_bindings = urd::Store<urd::sequence<tyr::formalism::ActionRowView>> {};
             for (const auto& successor : all_successors)
                 if (tyr::tests::label_binding(successor.label()).relation().index() == action.index())

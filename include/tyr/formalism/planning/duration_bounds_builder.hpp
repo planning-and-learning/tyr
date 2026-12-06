@@ -12,6 +12,8 @@
 #include <urd/elements/pack.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -20,10 +22,10 @@ namespace urd
 template<::tyr::TaskKind T, typename C>
 struct builder<::tyr::formalism::DurationBounds<T>, C>
 {
-    std::vector<std::variant<ygg::float_t, urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>, ::tyr::formalism::Duration>> min;
-    std::vector<std::variant<ygg::float_t, urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>, ::tyr::formalism::Duration>> strict_min;
-    std::vector<std::variant<ygg::float_t, urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>, ::tyr::formalism::Duration>> max;
-    std::vector<std::variant<ygg::float_t, urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>, ::tyr::formalism::Duration>> strict_max;
+    urd::Store<urd::sequence<std::variant<ygg::float_t, urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>, ::tyr::formalism::Duration>>> min;
+    urd::Store<urd::sequence<std::variant<ygg::float_t, urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>, ::tyr::formalism::Duration>>> strict_min;
+    urd::Store<urd::sequence<std::variant<ygg::float_t, urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>, ::tyr::formalism::Duration>>> max;
+    urd::Store<urd::sequence<std::variant<ygg::float_t, urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>, urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>, ::tyr::formalism::Duration>>> strict_max;
 
     static constexpr auto fields() noexcept
     {

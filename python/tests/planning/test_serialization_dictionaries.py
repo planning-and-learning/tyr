@@ -139,6 +139,7 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     dictionaries.register_table(planning.TimelineBuilderView, "timelines", "T")
     dictionaries.register_table(planning.FrontierBuilderView, "frontiers", "R")
     dictionaries.register_table(planning.TemporalNetworkBuilderView, "networks", "W")
+    dictionaries.register_table(planning.TemporalNetworkRow, "network_rows", "w")
     assert dictionaries.table(state_type) == []
     start = plan.start_node()
     references = sys.getrefcount(start)

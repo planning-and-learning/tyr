@@ -11,6 +11,8 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/tags.hpp>
 #include <utility>
@@ -27,13 +29,13 @@ struct data<::tyr::formalism::Invariant>
     urd::key<::tyr::formalism::Invariant> index;
     ygg::uint_t num_rigid_variables = 0;
     ygg::uint_t num_counted_variables = 0;
-    urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> atoms;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, urd::flat> atoms;
 
     data() = default;
 
     data(ygg::uint_t num_rigid_variables_,
          ygg::uint_t num_counted_variables_,
-         urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> atoms_) :
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, urd::flat> atoms_) :
         index(),
         num_rigid_variables(num_rigid_variables_),
         num_counted_variables(num_counted_variables_),

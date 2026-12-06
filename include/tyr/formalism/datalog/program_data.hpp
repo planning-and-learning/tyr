@@ -11,6 +11,8 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/tags.hpp>
 #include <utility>
@@ -22,35 +24,35 @@ template<::tyr::TaskKind T>
 struct data<::tyr::formalism::Program<T>>
 {
     urd::key<::tyr::formalism::Program<T>> index;
-    urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>>> static_predicates;
-    urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>>> fluent_predicates;
-    urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>> derived_predicates;
-    urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>> static_functions;
-    urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>> fluent_functions;
-    urd::flat_vector<urd::index<::tyr::formalism::Object>> objects;
-    urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_atoms;
-    urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_atoms;
-    urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>> derived_atoms;
-    urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_fterm_values;
-    urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_fterm_values;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>>>, urd::flat> static_predicates;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>>>, urd::flat> fluent_predicates;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>>, urd::flat> derived_predicates;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>>, urd::flat> static_functions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>>, urd::flat> fluent_functions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> objects;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_atoms;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_atoms;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_atoms;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_fterm_values;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_fterm_values;
     urd::flat_optional<urd::index<::tyr::formalism::RuleBody<::tyr::GroundTag>>> goal;
-    urd::flat_vector<urd::index<::tyr::formalism::Rule<T>>> rules;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Rule<T>>>, urd::flat> rules;
 
     data() = default;
 
-    data(urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>>> static_predicates_,
-         urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>>> fluent_predicates_,
-         urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>> derived_predicates_,
-         urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>> static_functions_,
-         urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>> fluent_functions_,
-         urd::flat_vector<urd::index<::tyr::formalism::Object>> objects_,
-         urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_atoms_,
-         urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_atoms_,
-         urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>> derived_atoms_,
-         urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_fterm_values_,
-         urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_fterm_values_,
+    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>>>, urd::flat> static_predicates_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>>>, urd::flat> fluent_predicates_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>>, urd::flat> derived_predicates_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>>, urd::flat> static_functions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>>, urd::flat> fluent_functions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> objects_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_atoms_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_atoms_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_atoms_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_fterm_values_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_fterm_values_,
          urd::flat_optional<urd::index<::tyr::formalism::RuleBody<::tyr::GroundTag>>> goal_,
-         urd::flat_vector<urd::index<::tyr::formalism::Rule<T>>> rules_) :
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Rule<T>>>, urd::flat> rules_) :
         index(),
         static_predicates(std::move(static_predicates_)),
         fluent_predicates(std::move(fluent_predicates_)),

@@ -12,6 +12,8 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <utility>
 #include <yggdrasil/formalism/declarations.hpp>
@@ -23,13 +25,13 @@ template<>
 struct data<::tyr::formalism::Axiom<::tyr::LiftedTag>>
 {
     urd::key<::tyr::formalism::Axiom<::tyr::LiftedTag>> index;
-    urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> body;
     urd::index<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>> head;
 
     data() = default;
 
-    data(urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables_,
+    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> body_,
          urd::index<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>> head_) :
         index(),

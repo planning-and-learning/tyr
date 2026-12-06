@@ -21,15 +21,14 @@
 #include <gtest/gtest.h>
 #include <memory>
 #include <optional>
-#include <set>
 #include <stdexcept>
 #include <string>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
-#include <vector>
 #include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
 #include <yggdrasil/formatting/cista_formatters.hpp>
+#include <urd/repr/values/std_set.hpp>
 
 namespace tyr::tests
 {
@@ -42,15 +41,15 @@ std::filesystem::path ferry_domain() { return std::filesystem::path(BENCHMARKS_D
 
 std::filesystem::path ferry_task() { return std::filesystem::path(BENCHMARKS_DIR) / "classical/tests/ferry/test-1.pddl"; }
 
-std::set<std::string> predicate_names(InvariantView invariant)
+urd::Store<urd::set<std::string>, urd::sorted> predicate_names(InvariantView invariant)
 {
-    auto result = std::set<std::string> {};
+    auto result = urd::Store<urd::set<std::string>, urd::sorted> {};
     for (const auto atom : invariant.atoms())
         result.insert(fmt::format("{}", atom.predicate().name()));
     return result;
 }
 
-InvariantView find_invariant(const InvariantViewList& invariants, const std::set<std::string>& names)
+InvariantView find_invariant(const InvariantViewList& invariants, const urd::Store<urd::set<std::string>, urd::sorted>& names)
 {
     const auto it = std::ranges::find_if(invariants, [&](InvariantView invariant) { return predicate_names(invariant) == names; });
     if (it == invariants.end())

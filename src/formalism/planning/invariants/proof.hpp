@@ -17,7 +17,8 @@
 #include <optional>
 #include <urd/elements/pack.hpp>
 #include <urd/elements/data.hpp>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::formalism::invariant
 {
@@ -57,7 +58,7 @@ struct ProofResult
     std::optional<Threat> threat;
 };
 
-ProofResult prove_invariant(const urd::builder<Invariant, Repository>& inv, const std::vector<ActionVariantView<LiftedTag>>& ops);
+ProofResult prove_invariant(const urd::builder<Invariant, Repository>& inv, const urd::Store<urd::sequence<ActionVariantView<LiftedTag>>>& ops);
 
 /// Whether a delete literal of the effect is overridden by an add literal of the same atom in it: PDDL's add-after-delete
 /// semantics adds that atom, so the delete balances nothing (literals with the same condition share one conditional

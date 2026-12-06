@@ -30,11 +30,11 @@
 #include <type_traits>
 #include <urd/elements/pack.hpp>
 #include <urd/elements/child.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
 #include <variant>
-#include <vector>
 
 // The successors the tests take, composed from a generator and
 // tyr/planning/environments/successors/successors.hpp: single successors, successors enumerated (labeled by
@@ -174,9 +174,9 @@ planning::StateRepository<Kind>& repository_of(const Unregistered<Kind>& storage
 { return *storage.repository; }
 
 template<TaskKind Kind>
-using OwnedNodeBuilderViewList = std::vector<planning::OwnedNodeBuilderView<Kind>>;
+using OwnedNodeBuilderViewList = urd::Store<urd::sequence<planning::OwnedNodeBuilderView<Kind>>>;
 template<TaskKind Kind>
-using OwnedSuccessorBuilderViewList = std::vector<planning::OwnedSuccessorBuilderView<tyr::DeterministicTag, Kind>>;
+using OwnedSuccessorBuilderViewList = urd::Store<urd::sequence<planning::OwnedSuccessorBuilderView<tyr::DeterministicTag, Kind>>>;
 
 template<TaskKind Kind, typename Storage>
 void validate_storage(planning::SuccessorGenerator<Kind>& generator, Storage& storage, planning::AxiomEvaluator<Kind>& axiom_evaluator)
@@ -235,7 +235,7 @@ formalism::ConjunctiveConditionView<GroundTag> ground_condition(const planning::
     else
     {
         auto builder = formalism::Builder {};
-        auto objects = urd::flat_vector<urd::index<formalism::Object>> {};
+        auto objects = urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> {};
         for (const auto object : binding.template get<urd::index<formalism::Object>>())
             objects.push_back(object);
         auto grounder = formalism::GroundingContext { builder, *task->repository(), objects };

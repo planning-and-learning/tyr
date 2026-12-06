@@ -13,6 +13,8 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -23,7 +25,7 @@ struct builder<::tyr::planning::match_tree::VariableSelectorNode<Tag>, C>
 {
     urd::key<::tyr::planning::match_tree::VariableSelectorNode<Tag>> index;
     urd::child<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>, ::tyr::formalism::Repository> variable;
-    std::vector<std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>>> domain_children;
+    urd::Store<urd::sequence<std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>>>> domain_children;
     std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> dontcare_child;
 
     static constexpr auto fields() noexcept

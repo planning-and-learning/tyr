@@ -18,6 +18,8 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -27,8 +29,8 @@ template<typename C>
 struct builder<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>> index;
-    std::vector<urd::child<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>> literals;
-    std::vector<urd::child<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>> numeric_effects;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>>> literals;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>>> numeric_effects;
     std::optional<urd::child<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::TotalCostTag>, C>>
         total_cost_effect;  // :action-cost
 
@@ -45,9 +47,9 @@ template<typename C>
 struct builder<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>> index;
-    std::vector<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>> add_facts;
-    std::vector<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>> del_facts;
-    std::vector<urd::child<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> numeric_effects;
+    urd::Store<urd::sequence<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>>> add_facts;
+    urd::Store<urd::sequence<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>>> del_facts;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> numeric_effects;
     std::optional<urd::child<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>, C>>
         total_cost_effect;  // :action-cost
 

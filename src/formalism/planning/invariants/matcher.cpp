@@ -17,7 +17,6 @@
 #include <urd/elements/clone.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
-#include <vector>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::formalism::invariant
@@ -26,9 +25,9 @@ namespace tyr::formalism::invariant
 namespace
 {
 /// A ground atom's objects as terms, so that it is matched against the patterns.
-std::vector<Term> ground_terms(AtomView<GroundTag, FluentTag> atom)
+urd::Store<urd::sequence<Term>> ground_terms(AtomView<GroundTag, FluentTag> atom)
 {
-    auto result = std::vector<Term>();
+    auto result = urd::Store<urd::sequence<Term>>();
     for (const auto object : atom.row().template resolve<::tyr::formalism::Object>())
         result.push_back(Term(object.index()));
     return result;

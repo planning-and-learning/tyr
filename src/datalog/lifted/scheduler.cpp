@@ -70,7 +70,7 @@ void TypedRuleSchedulerStratum::activate_all()
     rebuild_sorted_active_rules();
 }
 
-void TypedRuleSchedulerStratum::rebuild_sorted_active_rules() { m_sorted_active_rules.set(m_active_rules.begin(), m_active_rules.end()); }
+void TypedRuleSchedulerStratum::rebuild_sorted_active_rules() { m_sorted_active_rules.assign(m_active_rules.begin(), m_active_rules.end()); }
 
 void TypedRuleSchedulerStratum::on_start_iteration() noexcept
 {

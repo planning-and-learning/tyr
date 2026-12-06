@@ -42,6 +42,7 @@
 #include <type_traits>
 #include <urd/elements/copy.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/slots/slots.hpp>
 #include <urd/store.hpp>
@@ -293,8 +294,8 @@ TEST(TyrPlanningApplicabilityTest, StaticApplicabilityUsesCopiedAtomIndices)
     const auto absent = destination->view(urd::copy(source_absent, *destination, builder));
     const auto present = destination->view(urd::copy(source_present, *destination, builder));
     ASSERT_NE(present.index(), source_present.index());
-    auto atoms = urd::flat_vector<urd::index<tyr::formalism::Atom<GroundTag, formalism::StaticTag>>> { present.index() };
-    auto fterm_values = urd::flat_vector<urd::index<tyr::formalism::FunctionTermValue<GroundTag, formalism::StaticTag>>> {};
+    auto atoms = urd::Store<urd::sequence<urd::index<tyr::formalism::Atom<GroundTag, formalism::StaticTag>>>, urd::flat> { present.index() };
+    auto fterm_values = urd::Store<urd::sequence<urd::index<tyr::formalism::FunctionTermValue<GroundTag, formalism::StaticTag>>>, urd::flat> {};
     const auto static_state = tyr::planning::StaticState(urd::resolve(atoms, *destination), urd::resolve(fterm_values, *destination));
     auto literal = urd::data<tyr::formalism::Literal<GroundTag, formalism::StaticTag>>(present.index(), true);
 

@@ -19,7 +19,8 @@
 #include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <variant>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -29,19 +30,19 @@ template<::tyr::TaskKind T, typename C>
 struct builder<::tyr::formalism::Program<T>, C>
 {
     urd::key<::tyr::formalism::Program<T>> index;
-    std::vector<urd::child<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>, C>> static_predicates;
-    std::vector<urd::child<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>, C>> fluent_predicates;
-    std::vector<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>> derived_predicates;
-    std::vector<urd::child<::tyr::formalism::Function<::tyr::formalism::StaticTag>, C>> static_functions;
-    std::vector<urd::child<::tyr::formalism::Function<::tyr::formalism::FluentTag>, C>> fluent_functions;
-    std::vector<urd::child<::tyr::formalism::Object, C>> objects;
-    std::vector<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_atoms;
-    std::vector<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_atoms;
-    std::vector<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>> derived_atoms;
-    std::vector<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_fterm_values;
-    std::vector<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_fterm_values;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>, C>>> static_predicates;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>, C>>> fluent_predicates;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>>> derived_predicates;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Function<::tyr::formalism::StaticTag>, C>>> static_functions;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Function<::tyr::formalism::FluentTag>, C>>> fluent_functions;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Object, C>>> objects;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>>> static_atoms;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> fluent_atoms;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>>> derived_atoms;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>>> static_fterm_values;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> fluent_fterm_values;
     std::optional<urd::child<::tyr::formalism::RuleBody<::tyr::GroundTag>, C>> goal;
-    std::vector<urd::child<::tyr::formalism::Rule<T>, C>> rules;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Rule<T>, C>>> rules;
 
     static constexpr auto fields() noexcept
     {

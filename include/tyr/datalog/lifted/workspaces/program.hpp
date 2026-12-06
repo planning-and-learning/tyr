@@ -23,6 +23,7 @@
 #include <memory>
 #include <optional>
 #include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
@@ -56,7 +57,7 @@ struct ProgramWorkspace<LiftedTag, AP, TP, CP>
     formalism::Builder planning_builder;
     formalism::Builder datalog_builder;
 
-    urd::flat_vector<urd::index<formalism::Object>> binding;
+    urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> binding;
 
     urd::Store<urd::sequence<Scheduler<LiftedTag>>> schedulers;
 

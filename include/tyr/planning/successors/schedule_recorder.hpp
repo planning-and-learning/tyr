@@ -10,6 +10,7 @@
 #include <span>
 #include <urd/elements/concepts.hpp>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/repr/slots/slots.hpp>
 #include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
 
@@ -25,21 +26,15 @@ struct RecordedDuration
 /// A plan being recorded: each step's temporal network before the stepper projects it, included into one network over
 /// all happenings (`global`: each timepoint of the current step's network as a timepoint of it), each happening's
 /// timepoint in it, in order, and the durations of the actions that ended. Its schedule is the network's earliest times.
-struct ScheduleRecorder
+/// Its state is its own: read and changed only through its operations.
+class ScheduleRecorder
 {
-    // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): what it works on, read by its users.
-    TemporalNetworkBuilder network;
-    urd::Store<urd::sequence<Timepoint>> global;
-    urd::Store<urd::sequence<Timepoint>> happenings;
-    urd::Store<urd::sequence<RecordedDuration>> durations;
-    bool consistent = true;
-    // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
-
+public:
     /// Starts at a state whose network is `start`.
-    void begin(const TemporalNetworkBuilder& start);
+    void begin(const TemporalNetworkBuilderView& start);
 
     /// What a step's network requires, and its happening (the network's last timepoint).
-    void record(const TemporalNetworkBuilder& step);
+    void record(const TemporalNetworkBuilderView& step);
 
     /// The action started at `start` ended at `end` (timepoints of the step's network last recorded).
     void end(Timepoint start, Timepoint end);
@@ -59,7 +54,15 @@ struct ScheduleRecorder
 
 private:
     /// What a network requires, its timepoints mapped to the recording's (added where they are new).
-    void include(const TemporalNetworkBuilder& step);
+    void include(const TemporalNetworkBuilderView& step);
+
+    /// Its network's rows: declared first, so that they outlive the network that holds them.
+    urd::Store<urd::slots<TemporalNetworkRowBuilder>> m_rows;
+    TemporalNetworkBuilder m_network;
+    urd::Store<urd::sequence<Timepoint>> m_global;
+    urd::Store<urd::sequence<Timepoint>> m_happenings;
+    urd::Store<urd::sequence<RecordedDuration>> m_durations;
+    bool m_consistent = true;
 
     /// Scratch, kept with the recorder (a pooled one keeps its capacity): the kept timepoints' global ones while they are
     /// projected; every timepoint's earliest time, and each start's duration, while the schedule is solved.
@@ -68,13 +71,14 @@ private:
     urd::Store<urd::sequence<ygg::float_t>> m_by_start;
 
 public:
+    /// What emptying a drawn recorder clears (urd::clear_fields).
     static constexpr auto fields() noexcept
     {
-        return urd::Fields<urd::field<"network", &ScheduleRecorder::network>,
-                           urd::field<"global", &ScheduleRecorder::global>,
-                           urd::field<"happenings", &ScheduleRecorder::happenings>,
-                           urd::field<"durations", &ScheduleRecorder::durations>,
-                           urd::field<"consistent", &ScheduleRecorder::consistent>> {};
+        return urd::Fields<urd::field<"network", &ScheduleRecorder::m_network>,
+                           urd::field<"global", &ScheduleRecorder::m_global>,
+                           urd::field<"happenings", &ScheduleRecorder::m_happenings>,
+                           urd::field<"durations", &ScheduleRecorder::m_durations>,
+                           urd::field<"consistent", &ScheduleRecorder::m_consistent>> {};
     }
 };
 }  // namespace tyr::planning

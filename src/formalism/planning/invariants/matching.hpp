@@ -11,9 +11,10 @@
 
 #include <cstddef>
 #include <optional>
-#include <vector>
 #include <urd/elements/pack.hpp>
 #include <urd/elements/data.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::formalism::invariant
 {
@@ -35,7 +36,7 @@ bool covers(const urd::builder<Invariant, Repository>& inv, const AtomBuilder<Fl
 std::optional<InvariantSubstitution> match_invariant_against_ground_atom(std::size_t num_rigid_variables,
                                                                          std::size_t num_counted_variables,
                                                                          AtomView<LiftedTag, FluentTag> pattern,
-                                                                         const std::vector<Term>& ground_terms);
+                                                                         const urd::Store<urd::sequence<Term>>& ground_terms);
 
 }  // namespace tyr::formalism::invariant
 

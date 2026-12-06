@@ -26,7 +26,6 @@
 #include <urd/tags.hpp>
 #include <utility>
 #include <variant>
-#include <vector>
 
 namespace tyr::formalism::invariant
 {
@@ -154,12 +153,12 @@ urd::Store<urd::sequence<PositionMapping>> possible_mappings(const AtomBuilder<F
     return instantiate_factored_mapping(factored_mapping);
 }
 
-std::vector<AtomBuilder<FluentTag>> possible_matches(const AtomBuilder<FluentTag>& part,
+urd::Store<urd::sequence<AtomBuilder<FluentTag>>> possible_matches(const AtomBuilder<FluentTag>& part,
                                                                     const AtomBuilder<FluentTag>& own_literal,
                                                                     const AtomBuilder<FluentTag>& other_literal,
                                                                     size_t num_rigid_variables)
 {
-    auto result = std::vector<AtomBuilder<FluentTag>>();
+    auto result = urd::Store<urd::sequence<AtomBuilder<FluentTag>>>();
 
     for (const auto& mapping : possible_mappings(part, own_literal, other_literal, num_rigid_variables))
     {
@@ -177,10 +176,10 @@ std::vector<AtomBuilder<FluentTag>> possible_matches(const AtomBuilder<FluentTag
 }
 }  // namespace
 
-std::vector<urd::builder<Invariant, Repository>>
-refine_candidate(const urd::builder<Invariant, Repository>& inv, const Threat& threat, const std::vector<ActionVariantView<LiftedTag>>& ops, CandidateStorage& storage)
+urd::Store<urd::sequence<urd::builder<Invariant, Repository>>>
+refine_candidate(const urd::builder<Invariant, Repository>& inv, const Threat& threat, const urd::Store<urd::sequence<ActionVariantView<LiftedTag>>>& ops, CandidateStorage& storage)
 {
-    auto result = std::vector<urd::builder<Invariant, Repository>>();
+    auto result = urd::Store<urd::sequence<urd::builder<Invariant, Repository>>>();
 
     const auto op = ops[threat.op_index];
     const auto add_literal = threat.effect.effect().literals()[static_cast<std::ptrdiff_t>(threat.add_index)];
@@ -212,7 +211,7 @@ refine_candidate(const urd::builder<Invariant, Repository>& inv, const Threat& t
                     std::max(static_cast<std::size_t>(inv.num_counted_variables),
                              atom_uses_counted(phi_prime, inv.num_rigid_variables) ? static_cast<std::size_t>(1) : static_cast<std::size_t>(0));
 
-                auto atoms = std::vector<AtomBuilder<FluentTag>>();
+                auto atoms = urd::Store<urd::sequence<AtomBuilder<FluentTag>>>();
                 for (const auto& existing : inv.atoms)
                     atoms.push_back(urd::clone(atom_of(existing)));
                 atoms.push_back(std::move(phi_prime));
@@ -231,21 +230,21 @@ refine_candidate(const urd::builder<Invariant, Repository>& inv, const Threat& t
     return result;
 }
 
-std::vector<urd::builder<Invariant, Repository>> make_initial_candidates(PredicateListView<FluentTag> predicates, CandidateStorage& storage)
+urd::Store<urd::sequence<urd::builder<Invariant, Repository>>> make_initial_candidates(PredicateListView<FluentTag> predicates, CandidateStorage& storage)
 {
-    auto result = std::vector<urd::builder<Invariant, Repository>>();
+    auto result = urd::Store<urd::sequence<urd::builder<Invariant, Repository>>>();
 
     for (const auto predicate : predicates)
     {
         const auto arity = static_cast<std::size_t>(predicate.arity());
 
-        auto atoms = std::vector<AtomBuilder<FluentTag>>();
+        auto atoms = urd::Store<urd::sequence<AtomBuilder<FluentTag>>>();
         atoms.push_back(make_initial_atom(predicate, arity));
         result.push_back(make_candidate(arity, 0, std::move(atoms), storage));
 
         for (std::size_t counted_position = 0; counted_position < arity; ++counted_position)
         {
-            auto counted_atoms = std::vector<AtomBuilder<FluentTag>>();
+            auto counted_atoms = urd::Store<urd::sequence<AtomBuilder<FluentTag>>>();
             counted_atoms.push_back(make_initial_atom(predicate, counted_position));
             result.push_back(make_candidate(arity - 1, 1, std::move(counted_atoms), storage));
         }

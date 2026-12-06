@@ -12,6 +12,8 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <utility>
 
 namespace urd
@@ -22,11 +24,11 @@ struct data<::tyr::formalism::MetricMultiOperator>
 {
     urd::key<::tyr::formalism::MetricMultiOperator> index;
     ::tyr::formalism::ArithmeticOperatorKind operation = ::tyr::formalism::ArithmeticOperatorKind::Add;
-    urd::flat_vector<::tyr::formalism::MetricExpression> operands;
+    urd::Store<urd::sequence<::tyr::formalism::MetricExpression>, urd::flat> operands;
 
     data() = default;
 
-    data(::tyr::formalism::ArithmeticOperatorKind operation_, urd::flat_vector<::tyr::formalism::MetricExpression> operands_) : index(), operation(operation_), operands(std::move(operands_))
+    data(::tyr::formalism::ArithmeticOperatorKind operation_, urd::Store<urd::sequence<::tyr::formalism::MetricExpression>, urd::flat> operands_) : index(), operation(operation_), operands(std::move(operands_))
     {
         if (!::tyr::formalism::is_multi(operation))
             throw std::invalid_argument("a metric's multi operator must be Add or Mul");

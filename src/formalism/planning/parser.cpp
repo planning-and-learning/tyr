@@ -17,10 +17,11 @@
 #include <loki/semantic/translator.hpp>
 #include <memory>
 #include <optional>
-#include <set>
 #include <string>
 #include <utility>
 #include <yggdrasil/io/project_path.hpp>
+#include <urd/repr/values/std_set.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::formalism
 {
@@ -74,14 +75,14 @@ Parser::parse_task(const std::string& task_description, std::optional<std::files
 
     // A predicate only the task's timed initial literals or probabilistic initial effects change is fluent in this task,
     // likewise a function its probabilistic initial effects change: its domain translated again so.
-    auto fluent = std::set<std::string>();
+    auto fluent = urd::Store<urd::set<std::string>, urd::sorted>();
     for (const auto predicate : m_domain.domain().predicates<FluentTag>())
         fluent.insert(predicate.name().str());
-    auto fluent_functions = std::set<std::string>();
+    auto fluent_functions = urd::Store<urd::set<std::string>, urd::sorted>();
     for (const auto function : m_domain.domain().functions<FluentTag>())
         fluent_functions.insert(function.name().str());
-    auto changed = std::set<std::string>();
-    auto changed_functions = std::set<std::string>();
+    auto changed = urd::Store<urd::set<std::string>, urd::sorted>();
+    auto changed_functions = urd::Store<urd::set<std::string>, urd::sorted>();
     const auto change = [&](const std::string& name)
     {
         if (!fluent.contains(name))

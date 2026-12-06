@@ -10,6 +10,7 @@
 #include <boost/mp11/bind.hpp>
 #include <boost/mp11/algorithm.hpp>
 #include <memory>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <variant>
@@ -70,7 +71,7 @@ using AxiomRowView = ygg::RowView<Axiom<LiftedTag>, Repository>;
 template<TaskKind T>
 using ConditionalEffectView = urd::index_view<ConditionalEffect<T>, Repository>;
 template<TaskKind T>
-using ConditionalEffectListView = urd::resolved_range<urd::flat_vector<urd::index<ConditionalEffect<T>>>, Repository>;
+using ConditionalEffectListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<ConditionalEffect<T>>>, urd::flat>, Repository>;
 template<TaskKind T>
 using ConditionalEffectViewList = urd::Store<urd::sequence<urd::index_view<ConditionalEffect<T>, Repository>>>;
 
@@ -82,7 +83,7 @@ using OutcomeView = urd::index_view<Outcome<T, E>, Repository>;
 
 /// The choices of an action or an outcome of environment E.
 template<TaskKind T, NatureEnvironment E>
-using ChoiceListView = urd::resolved_range<urd::flat_vector<Choice<T, E>>, Repository>;
+using ChoiceListView = urd::resolved_range<urd::Store<urd::sequence<Choice<T, E>>, urd::flat>, Repository>;
 
 template<TaskKind T, OneOfEnvironment E>
 using OneOfEffectView = urd::index_view<OneOfEffect<T, E>, Repository>;
@@ -108,7 +109,7 @@ using DomainView = urd::index_view<Domain, Repository>;
 template<FactKind T>
 using FDRFactView = urd::borrowed_view<FDRFact<T>, Repository>;
 template<FactKind T>
-using FDRFactListView = urd::resolved_range<urd::flat_vector<urd::data<FDRFact<T>>>, Repository>;
+using FDRFactListView = urd::resolved_range<urd::Store<urd::sequence<urd::data<FDRFact<T>>>, urd::flat>, Repository>;
 template<FactKind T>
 using FDRFactViewList = urd::Store<urd::sequence<FDRFactView<T>>>;
 
@@ -118,7 +119,7 @@ using DurationBoundsView = urd::borrowed_view<DurationBounds<T>, Repository>;
 template<TaskKind T>
 using TimedEffectView = urd::borrowed_view<TimedEffect<T>, Repository>;
 template<TaskKind T>
-using TimedEffectListView = urd::resolved_range<urd::flat_vector<urd::data<TimedEffect<T>>>, Repository>;
+using TimedEffectListView = urd::resolved_range<urd::Store<urd::sequence<urd::data<TimedEffect<T>>>, urd::flat>, Repository>;
 
 template<FactKind T>
 using FDRVariableView = urd::index_view<FDRVariable<T>, Repository>;
@@ -133,7 +134,7 @@ using MetricView = urd::index_view<Metric, Repository>;
 template<TaskKind T>
 using TaskView = urd::index_view<Task<T>, Repository>;
 template<TaskKind T>
-using TaskListView = urd::resolved_range<urd::flat_vector<urd::index<Task<T>>>, Repository>;
+using TaskListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<Task<T>>>, urd::flat>, Repository>;
 
 class FDRContext;
 using FDRContextPtr = std::shared_ptr<FDRContext>;

@@ -32,6 +32,7 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/kinds.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <yggdrasil/core/closed_interval.hpp>
@@ -100,7 +101,7 @@ TEST(TyrDatalogLiftedBottomUpTest, PreparedBindingSurvivesNestedGrounding)
     const auto atom = program.rules()[0].body().literals<tyr::formalism::FluentTag>()[0].atom();
     const auto objects = program.objects();
     ASSERT_EQ(objects.size(), 2);
-    auto indices = urd::flat_vector<urd::index<tyr::formalism::Object>> { objects[0].index() };
+    auto indices = urd::Store<urd::sequence<urd::index<tyr::formalism::Object>>, urd::flat> { objects[0].index() };
     auto context = tyr::formalism::GroundingContext { builder, *fixture.repository, indices };
     auto prepared = tyr::formalism::checkout<ygg::Row<tyr::formalism::Predicate<tyr::formalism::FluentTag>>>(builder);
     prepared->relation = atom.predicate();

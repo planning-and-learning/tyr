@@ -108,12 +108,14 @@ void bind_transition(nb::module_& m)
     urd::python::bind_data<Frontier>(m);
     urd::python::bind_builder<TemporalNetwork, StateSymbolRepository>(m);
     urd::python::bind_builder<Frontier, StateSymbolRepository>(m);
+    urd::python::bind_record<TemporalNetworkRow, StateSymbolRepository>(m);
     urd::python::bind_record<Timeline, StateSymbolRepository>(m);
     // The network and frontier a stored timeline holds in place, read through its view.
     urd::python::bind_view<urd::borrowed_view<TemporalNetwork, StateSymbolRepository, urd::data<TemporalNetwork>>>(m);
     urd::python::bind_view<urd::borrowed_view<Frontier, StateSymbolRepository, urd::data<Frontier>>>(m);
     ygg::python::bind_serialization(boost::mp11::mp_list<TimelineBuilderView,
                                                          urd::borrowed_view<TemporalNetwork, StateSymbolRepository, TemporalNetworkBuilder>,
+                                                         urd::index_view<TemporalNetworkRow, StateSymbolRepository, urd::index<TemporalNetworkRow>>,
                                                          urd::borrowed_view<Frontier, StateSymbolRepository, FrontierBuilder>> {});
     // What a plan accumulated by a node (total-cost, total-time): what its metric reads.
     auto accumulators = nb::class_<Accumulators>(m, "Accumulators");

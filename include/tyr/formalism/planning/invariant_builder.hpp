@@ -16,6 +16,8 @@
 #include <urd/elements/index.hpp>
 #include <urd/elements/pack.hpp>
 #include <yggdrasil/core/config.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -27,7 +29,7 @@ struct builder<::tyr::formalism::Invariant, C>
     urd::key<::tyr::formalism::Invariant> index;
     ygg::uint_t num_rigid_variables {};
     ygg::uint_t num_counted_variables {};
-    std::vector<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>> atoms;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>>> atoms;
 
     static constexpr auto fields() noexcept
     {

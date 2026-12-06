@@ -9,11 +9,12 @@
 #include <concepts>
 #include <type_traits>
 #include <variant>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::formalism
 {
-void ground(TermListView terms, const GroundingContext<Builder, Repository>& context, std::vector<ygg::Value>& values)
+void ground(TermListView terms, const GroundingContext<Builder, Repository>& context, urd::Store<urd::sequence<ygg::Value>>& values)
 {
     values.clear();
     for (const auto term : terms)

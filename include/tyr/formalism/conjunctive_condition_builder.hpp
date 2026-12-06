@@ -20,6 +20,8 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -29,11 +31,11 @@ template<typename C>
 struct builder<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> index;
-    std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
-    std::vector<urd::child<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::StaticTag>, C>> static_literals;
-    std::vector<urd::child<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>> fluent_literals;
-    std::vector<urd::child<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>, C>> derived_literals;
-    std::vector<urd::child<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>, C>>
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Variable, C>>> variables;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::StaticTag>, C>>> static_literals;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>>> fluent_literals;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>, C>>> derived_literals;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>, C>>>
         numeric_constraints;
 
     static constexpr auto fields() noexcept
@@ -51,11 +53,11 @@ template<typename C>
 struct builder<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> index;
-    std::vector<urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_literals;
-    std::vector<urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>> derived_literals;
-    std::vector<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>> positive_facts;
-    std::vector<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>> negative_facts;
-    std::vector<urd::child<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>, C>>
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>>> static_literals;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>>> derived_literals;
+    urd::Store<urd::sequence<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>>> positive_facts;
+    urd::Store<urd::sequence<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>>> negative_facts;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>, C>>>
         numeric_constraints;
 
     static constexpr auto fields() noexcept

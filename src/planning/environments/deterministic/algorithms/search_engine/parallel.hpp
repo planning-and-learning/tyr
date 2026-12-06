@@ -90,6 +90,14 @@ public:
             auto receiver_target = repository.state_builder();
             std::swap(*receiver_target, *target);
             target = std::move(receiver_target);
+            // Its network's rows are keys of the sender's symbols: where the owner's are others, built again and
+            // interned there.
+            if (!repository.shares_storage_with(*sender.state_repository))
+            {
+                auto& network = urd::built(target->timeline).network;
+                network.build(sender.state_repository->template get<StateSymbolRepository>(), repository.builders());
+                network.intern(repository.template get<StateSymbolRepository>(), repository.builders());
+            }
         }
 
         if (!detail::register_successor_state(*sender.successor_generator, repository, *sender.axiom_evaluator, *target))

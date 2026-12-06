@@ -8,10 +8,12 @@
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/state_builder.hpp"
+#include "tyr/planning/states/state_view_concepts.hpp"
 
 #include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/index.hpp>
+#include <utility>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
@@ -52,6 +54,17 @@ NodeBuilder<Kind> keyed_node(urd::index<State<Kind>> state, ygg::float_t metric,
 template<TaskKind Kind, typename V>
 NodeBuilder<Kind> keyed_node(const V& node)
 { return keyed_node<Kind>(node.state().index(), node.metric(), node.accumulators()); }
+
+/// The node of `state` (a view of it: registered, or being built), with metric `metric` and accumulators `accumulators`:
+/// the state copied into a builder of its repository's pool, its index as it is. A source the successor generator reads,
+/// of a state no node holds.
+template<TaskKind Kind, StateBuilderViewConcept<Kind> S>
+NodeBuilder<Kind> node(const S& state, ygg::float_t metric = 0, Accumulators accumulators = {})
+{
+    auto built = state.context().state_builder();
+    built->assign(state);
+    return NodeBuilder<Kind> { .state = std::move(built), .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time };
+}
 
 /// The node a view of one reads (its state registered), its state built: the registered state's builder from the node's
 /// repository (its index kept), its metric and its accumulators. What a plan holds: every node of a plan built.

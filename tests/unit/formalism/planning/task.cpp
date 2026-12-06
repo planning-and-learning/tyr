@@ -14,6 +14,8 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/view.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::tests::planning_task
@@ -32,7 +34,7 @@ static_assert(std::totally_ordered<TaskData>);
 static_assert(std::totally_ordered<TaskView>);
 static_assert(std::same_as<TaskView, tyr::formalism::TaskView<::tyr::LiftedTag>>);
 static_assert(std::same_as<tyr::formalism::TaskListView<::tyr::LiftedTag>,
-                           urd::resolved_range<urd::flat_vector<urd::index<tyr::formalism::Task<::tyr::LiftedTag>>>, tyr::formalism::Repository>>);
+                           urd::resolved_range<urd::Store<urd::sequence<urd::index<tyr::formalism::Task<::tyr::LiftedTag>>>, urd::flat>, tyr::formalism::Repository>>);
 static_assert(requires(TaskData& data) {
     data.index;
     data.name;
@@ -83,7 +85,7 @@ static_assert(std::totally_ordered<TaskData>);
 static_assert(std::totally_ordered<TaskView>);
 static_assert(std::same_as<TaskView, tyr::formalism::TaskView<::tyr::GroundTag>>);
 static_assert(std::same_as<tyr::formalism::TaskListView<::tyr::GroundTag>,
-                           urd::resolved_range<urd::flat_vector<urd::index<tyr::formalism::Task<::tyr::GroundTag>>>, tyr::formalism::Repository>>);
+                           urd::resolved_range<urd::Store<urd::sequence<urd::index<tyr::formalism::Task<::tyr::GroundTag>>>, urd::flat>, tyr::formalism::Repository>>);
 static_assert(requires(TaskData& data) {
     data.index;
     data.name;

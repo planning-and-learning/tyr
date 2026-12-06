@@ -67,6 +67,7 @@
 #include <urd/elements/hash.hpp>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/std_set.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
@@ -653,7 +654,7 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
         fdr_context = std::make_shared<formalism::FDRContext>(mutex_groups, repository);
     }
 
-    auto static_atoms = urd::flat_vector<urd::index<formalism::Atom<GroundTag, formalism::StaticTag>>>();  // the static state's
+    auto static_atoms = urd::Store<urd::sequence<urd::index<formalism::Atom<GroundTag, formalism::StaticTag>>>, urd::flat>();  // the static state's
     for (const auto atom : task.atoms<formalism::StaticTag>())
     {
         const auto copied = repository->view(urd::copy(atom, *repository, builder));
@@ -664,7 +665,7 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
         ground_task->fluent_atoms.push_back(urd::copy(atom, *repository, builder));
     for (const auto atom : derived_atoms)
         ground_task->derived_atoms.push_back(urd::copy(atom, *repository, builder));
-    auto static_fterm_values = urd::flat_vector<urd::index<formalism::FunctionTermValue<GroundTag, formalism::StaticTag>>>();
+    auto static_fterm_values = urd::Store<urd::sequence<urd::index<formalism::FunctionTermValue<GroundTag, formalism::StaticTag>>>, urd::flat>();
     for (const auto fterm_value : task.fterm_values<formalism::StaticTag>())
     {
         const auto copied = repository->view(urd::copy(fterm_value, *repository, builder));

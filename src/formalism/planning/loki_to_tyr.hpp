@@ -31,13 +31,14 @@
 #include <urd/kinds.hpp>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/values/std_set.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <urd/tags.hpp>
 #include <utility>
 #include <variant>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
 
 namespace tyr::formalism
 {
@@ -138,11 +139,11 @@ private:
 
         urd::Store<urd::map<urd::index<Variable>, ParameterPosition>> map;
         /// The variables in scope, by parameter index: the parameters of the lifted atoms and function terms built now.
-        urd::flat_vector<urd::index<Variable>> variables;
+        urd::Store<urd::sequence<urd::index<Variable>>, urd::flat> variables;
 
-        void push_parameters(const urd::flat_vector<urd::index<Variable>>& parameters);
+        void push_parameters(const urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>& parameters);
 
-        void pop_parameters(const urd::flat_vector<urd::index<Variable>>& parameters);
+        void pop_parameters(const urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>& parameters);
 
         ParameterPosition lookup_parameter_position(urd::index<Variable> variable);
     };
@@ -224,7 +225,7 @@ private:
     /// outside a durative action, where a timed part is rejected). ?duration in it is rejected: it is read before the
     /// duration is known.
     urd::index<ConjunctiveCondition<LiftedTag>> translate_lifted(loki::formalism::ConditionView element,
-                                                                 const urd::flat_vector<urd::index<Variable>>& parameters,
+                                                                 const urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>& parameters,
                                                                  Builder& builder,
                                                                  Repository& context,
                                                                  std::optional<loki::formalism::TimeSpecifier> time);
@@ -244,7 +245,7 @@ private:
     template<NatureEnvironment E>
     struct choice_list_of<E>
     {
-        using type = urd::flat_vector<Choice<LiftedTag, E>>;
+        using type = urd::Store<urd::sequence<Choice<LiftedTag, E>>, urd::flat>;
     };
 
     /// Where an effect of an action of environment E is translated: its action's arity (the leading `parameters` are the
@@ -254,7 +255,7 @@ private:
     struct ChoiceScope
     {
         std::size_t action_arity;
-        std::vector<urd::index<ConjunctiveCondition<LiftedTag>>> conditions;
+        urd::Store<urd::sequence<urd::index<ConjunctiveCondition<LiftedTag>>>> conditions;
         typename choice_list_of<E>::type* choices;
     };
 
@@ -265,13 +266,13 @@ private:
     /// effect reads ?duration (then the action's start must fix it).
     template<EnvironmentTag E>
     bool translate_lifted(loki::formalism::EffectView element,
-                          const urd::flat_vector<urd::index<Variable>>& parameters,
+                          const urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>& parameters,
                           Builder& builder,
                           Repository& context,
-                          urd::flat_vector<urd::index<ConditionalEffect<LiftedTag>>>& output,
+                          urd::Store<urd::sequence<urd::index<ConditionalEffect<LiftedTag>>>, urd::flat>& output,
                           const ChoiceScope<E>& scope,
                           std::optional<loki::formalism::TimeSpecifier> time,
-                          urd::flat_vector<urd::data<TimedEffect<LiftedTag>>>* timed_effects);
+                          urd::Store<urd::sequence<urd::data<TimedEffect<LiftedTag>>>, urd::flat>* timed_effects);
 
     /// An action as the Action<LiftedTag, E> of the environment its effects need (with_environment_of), interned as an
     /// ActionVariant (what its bindings name).
@@ -372,7 +373,7 @@ private:
 
     /// The outcomes of a task's probabilistic initial effects (PPDDL), each effect's (`choice`) in turn, an outcome that sets
     /// nothing for the mass its outcomes leave; their values computed in the task's initial state.
-    std::vector<urd::index<InitialOutcome>> translate_initial_outcomes(const loki::formalism::TaskView& element, Builder& builder, Repository& context);
+    urd::Store<urd::sequence<urd::index<InitialOutcome>>> translate_initial_outcomes(const loki::formalism::TaskView& element, Builder& builder, Repository& context);
 
 public:
     LokiToTyrTranslator() = default;

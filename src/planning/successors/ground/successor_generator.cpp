@@ -57,6 +57,7 @@
 #include <stdexcept>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/segmented.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
@@ -116,7 +117,7 @@ struct SuccessorGenerator<GroundTag>::Impl
         /// What it generates transitions in (transitions.hpp), shared with the lifted generator.
         TransitionWorkspace<GroundTag> transitions;
         /// The binding its effects are bound in: always empty (TransitionPolicy::binding).
-        urd::flat_vector<urd::index<formalism::Object>> binding;
+        urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> binding;
     };
 
     /// The ground generator finds applicable actions without Datalog: the execution context is not used.
@@ -322,7 +323,7 @@ struct TransitionPolicy<GroundTag, Impl>
     static Binder<GroundTag> monitor_binder(Impl& /*impl*/) { return Binder<GroundTag> {}; }
 
     /// The binding: always empty.
-    static urd::flat_vector<urd::index<formalism::Object>>& binding(Impl& impl, Binder<GroundTag> /*binder*/) { return impl.evaluator.binding; }
+    static urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding(Impl& impl, Binder<GroundTag> /*binder*/) { return impl.evaluator.binding; }
 
     static formalism::ActionVariantView<GroundTag> action_of(Impl& /*impl*/, formalism::ActionVariantView<GroundTag> action) { return action; }
 

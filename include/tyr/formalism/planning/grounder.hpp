@@ -35,7 +35,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
-#include <map>
 #include <optional>
 #include <ranges>
 #include <type_traits>
@@ -44,10 +43,12 @@
 #include <urd/elements/view.hpp>
 #include <utility>
 #include <variant>
-#include <vector>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
+#include <urd/repr/maps/std_map.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 /// `ground` of planning's records: facts and conditions as FDR facts, effects, actions and axioms (the shared records'
 /// in formalism/grounder.hpp).
@@ -80,7 +81,7 @@ concept LiftedChoiceRange = std::ranges::input_range<R>
 
 /// The ground choices of an action or outcome builder of environment E, as grounding fills them.
 template<NatureEnvironment E>
-using GroundChoices = std::vector<ChoiceChild<GroundTag, E, Repository>>;
+using GroundChoices = urd::Store<urd::sequence<ChoiceChild<GroundTag, E, Repository>>>;
 
 /**
  * ground
@@ -139,7 +140,7 @@ void for_each_outcome_effect(OutcomeView<LiftedTag, E> outcome, F& f)
 /// context's binding holds `enclosing` before and after. E: the environment of the action the choices are of.
 template<NatureEnvironment E, LiftedChoiceRange<E> Choices, EffectBindingEnumerator ForEachEffectBinding, ConditionGrounder GroundCondition, EffectGrounder GroundEffect>
 void ground_nested_choices(Choices choices,
-                           const std::vector<urd::index<Object>>& enclosing,
+                           const urd::Store<urd::sequence<urd::index<Object>>>& enclosing,
                            std::size_t action_arity,
                            GroundingContext<Builder, Repository>& context,
                            ForEachEffectBinding& for_each_effect_binding,
@@ -147,8 +148,8 @@ void ground_nested_choices(Choices choices,
                            GroundEffect& ground_effect,
                            GroundChoices<E>& out)
 {
-    using ChoiceBinding = std::vector<urd::index<Object>>;
-    using OutcomeEffects = std::vector<std::vector<ConditionalEffectView<GroundTag>>>;
+    using ChoiceBinding = urd::Store<urd::sequence<urd::index<Object>>>;
+    using OutcomeEffects = urd::Store<urd::sequence<urd::Store<urd::sequence<ConditionalEffectView<GroundTag>>>>>;
 
     auto& binding = context.binding();
     const auto set_binding = [&](const ChoiceBinding& objects)
@@ -175,7 +176,7 @@ void ground_nested_choices(Choices choices,
 
         // The ground effects of each outcome per choice binding, in the order of the bindings' objects: a choice binding
         // is drawn where an effect of its outcomes (or of their nested choices) fires.
-        auto groups = std::map<ChoiceBinding, OutcomeEffects> {};
+        auto groups = urd::Store<urd::map<ChoiceBinding, OutcomeEffects>, urd::sorted> {};
         const auto group = [&]() -> OutcomeEffects&
         {
             auto prefix = ChoiceBinding();
@@ -275,7 +276,7 @@ void ground_choices(LiftedChoices lifted_choices,
                     GroundChoices<E>& choices)
 {
     const auto& binding = context.binding();
-    const auto action_binding = std::vector<urd::index<Object>>(binding.begin(), binding.end());
+    const auto action_binding = urd::Store<urd::sequence<urd::index<Object>>>(binding.begin(), binding.end());
     detail::ground_nested_choices<E>(lifted_choices,
                                   action_binding,
                                   action_binding.size(),

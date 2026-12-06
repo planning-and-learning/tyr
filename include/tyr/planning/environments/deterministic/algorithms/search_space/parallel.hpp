@@ -25,7 +25,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
-#include <vector>
 
 namespace tyr::planning
 {
@@ -91,7 +90,7 @@ struct PlanReconstructionPolicy<ParallelSearch>
         std::reverse(trajectory.begin(), trajectory.end());
 
         // Each step's transition, cloned out of its worker's pools into the caller's (they outlive the workers).
-        auto labels = std::vector<TransitionVariantBuilder<Kind>> {};
+        auto labels = urd::Store<urd::sequence<TransitionVariantBuilder<Kind>>> {};
         labels.reserve(trajectory.size() - 1);
 
         for (size_t i = 1; i < trajectory.size(); ++i)

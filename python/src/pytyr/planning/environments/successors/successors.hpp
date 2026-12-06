@@ -31,7 +31,8 @@
 #include <urd/python/bindings.hpp>
 #include <urd/python/owner.hpp>
 #include <utility>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::planning
 {
@@ -57,14 +58,14 @@ ActionBindingFilter<Kind> filter_of(const std::optional<formalism::ActionVariant
 template<TaskKind Kind>
 SuccessorOptions<Kind> options_of(const std::optional<formalism::ActionVariantView<LiftedTag>>& action,
                                   const std::optional<nb::typed<nb::callable, bool(ActionBindingView<Kind>)>>& accept,
-                                  const std::optional<nb::typed<nb::callable, std::vector<std::size_t>(std::vector<TransitionLabel<Kind>>)>>& arrange,
+                                  const std::optional<nb::typed<nb::callable, urd::Store<urd::sequence<std::size_t>>(urd::Store<urd::sequence<TransitionLabel<Kind>>>)>>& arrange,
                                   const std::optional<nb::typed<nb::callable, bool()>>& stop)
 {
     auto options = SuccessorOptions<Kind> {};
     static_cast<ActionBindingFilter<Kind>&>(options) = filter_of<Kind>(action, accept, stop);
     if (arrange)
-        options.arrange = [&arrange](std::span<const TransitionLabel<Kind>> labels, std::vector<std::size_t>& order)
-        { order = nb::cast<std::vector<std::size_t>>((*arrange)(std::vector<TransitionLabel<Kind>>(labels.begin(), labels.end()))); };
+        options.arrange = [&arrange](std::span<const TransitionLabel<Kind>> labels, urd::Store<urd::sequence<std::size_t>>& order)
+        { order = nb::cast<urd::Store<urd::sequence<std::size_t>>>((*arrange)(urd::Store<urd::sequence<TransitionLabel<Kind>>>(labels.begin(), labels.end()))); };
     return options;
 }
 
@@ -117,7 +118,7 @@ void bind_nature_environment(nb::module_& m)
                const nb::typed<nb::callable, std::optional<bool>(S&)>& visit,
                std::optional<formalism::ActionVariantView<LiftedTag>> action,
                const std::optional<nb::typed<nb::callable, bool(ActionBindingView<Kind>)>>& accept,
-               const std::optional<nb::typed<nb::callable, std::vector<std::size_t>(std::vector<TransitionLabel<Kind>>)>>& arrange,
+               const std::optional<nb::typed<nb::callable, urd::Store<urd::sequence<std::size_t>>(urd::Store<urd::sequence<TransitionLabel<Kind>>>)>>& arrange,
                const std::optional<nb::typed<nb::callable, bool()>>& stop)
             {
                 return self.for_each_successor(

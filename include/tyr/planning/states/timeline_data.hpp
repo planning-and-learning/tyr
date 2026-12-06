@@ -16,34 +16,37 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <utility>
 
 namespace urd
 {
 
 /// A state's timeline as its state symbol repository stores it: its open durative actions, its frontier (the timepoints
-/// a new happening is ordered after), the next timed initial literal to happen (how many have), the minimal temporal network over
-/// the frontier (the origin first), and the timed effects its open actions enabled with their objects. Canonical once the stepper ordered it: two states with
+/// a new happening is ordered after), the next timed initial literal to happen (how many have), the temporal network over
+/// the frontier (the origin, then the open actions' starts: the anchors; of its bounds only those into an anchor, the
+/// only ones a future happening reads), and the timed effects its open actions enabled with their objects. Canonical once the stepper ordered it: two states with
 /// equal facts and numeric values are the same state iff their timelines are. A classical state's holds nothing (its network the origin alone).
 template<>
 struct data<::tyr::planning::Timeline>
 {
     urd::key<::tyr::planning::Timeline> index;
-    urd::flat_vector<::tyr::planning::OpenAction> open;
+    urd::Store<urd::sequence<::tyr::planning::OpenAction>, urd::flat> open;
     urd::data<::tyr::planning::Frontier> frontier;
     ::tyr::planning::TimedLiteralPosition next_timed_literal;
     urd::data<::tyr::planning::TemporalNetwork> network;
-    urd::flat_vector<::tyr::planning::EnabledEffect> enabled;
-    urd::flat_vector<urd::index<::tyr::formalism::Object>> enabled_objects;
+    urd::Store<urd::sequence<::tyr::planning::EnabledEffect>, urd::flat> enabled;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> enabled_objects;
 
     data() = default;
 
-    explicit data(urd::flat_vector<::tyr::planning::OpenAction> open_,
+    explicit data(urd::Store<urd::sequence<::tyr::planning::OpenAction>, urd::flat> open_,
                   urd::data<::tyr::planning::Frontier> frontier_,
                   ::tyr::planning::TimedLiteralPosition next_timed_literal_,
                   urd::data<::tyr::planning::TemporalNetwork> network_,
-                  urd::flat_vector<::tyr::planning::EnabledEffect> enabled_,
-                  urd::flat_vector<urd::index<::tyr::formalism::Object>> enabled_objects_) :
+                  urd::Store<urd::sequence<::tyr::planning::EnabledEffect>, urd::flat> enabled_,
+                  urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> enabled_objects_) :
         index(),
         open(std::move(open_)),
         frontier(std::move(frontier_)),

@@ -19,6 +19,8 @@
 #include <urd/elements/index.hpp>
 #include <urd/elements/pack.hpp>
 #include <yggdrasil/core/config.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -28,10 +30,10 @@ template<typename C>
 struct builder<::tyr::formalism::Rule<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::formalism::Rule<::tyr::LiftedTag>> index;
-    std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Variable, C>>> variables;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> body;
-    std::vector<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>> fluent_heads;
-    std::vector<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>, C>> derived_heads;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>>> fluent_heads;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>, C>>> derived_heads;
     ygg::float_t cost {};  ///< The edge cost of deriving a head.
 
     static constexpr auto fields() noexcept
@@ -50,8 +52,8 @@ struct builder<::tyr::formalism::Rule<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::formalism::Rule<::tyr::GroundTag>> index;
     urd::child<::tyr::formalism::RuleBody<::tyr::GroundTag>, C> body;
-    std::vector<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_heads;
-    std::vector<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>> derived_heads;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> fluent_heads;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>>> derived_heads;
     ygg::float_t cost {};  ///< The edge cost of deriving a head.
 
     static constexpr auto fields() noexcept

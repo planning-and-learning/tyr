@@ -11,6 +11,8 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <utility>
 
@@ -21,11 +23,11 @@ template<::tyr::formalism::FactKind T>
 struct data<::tyr::formalism::FDRVariable<T>>
 {
     urd::key<::tyr::formalism::FDRVariable<T>> index;
-    urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, T>>> atoms;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, T>>>, urd::flat> atoms;
 
     data() = default;
 
-    data(urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, T>>> atoms_) : index(), atoms(std::move(atoms_)) {}
+    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, T>>>, urd::flat> atoms_) : index(), atoms(std::move(atoms_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;

@@ -12,6 +12,8 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/tags.hpp>
 #include <utility>
@@ -24,51 +26,51 @@ struct data<::tyr::formalism::Domain>
 {
     urd::key<::tyr::formalism::Domain> index;
     urd::flat_string name;
-    urd::flat_vector<::tyr::formalism::RequirementKind> requirements;
-    urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>>> static_predicates;
-    urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>>> fluent_predicates;
-    urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>> derived_predicates;
-    urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>> static_functions;
-    urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>> fluent_functions;
+    urd::Store<urd::sequence<::tyr::formalism::RequirementKind>, urd::flat> requirements;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>>>, urd::flat> static_predicates;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>>>, urd::flat> fluent_predicates;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>>, urd::flat> derived_predicates;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>>, urd::flat> static_functions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>>, urd::flat> fluent_functions;
     urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::TotalCostTag>>> total_cost_function;
     urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::TotalTimeTag>>> total_time_function;
-    urd::flat_vector<urd::index<::tyr::formalism::Object>> constants;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> constants;
     /// Its actions and durative actions of every environment, as their ActionVariants: what bindings bind.
-    urd::flat_vector<urd::index<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>> actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>, urd::flat> actions;
     /// Its actions, one list per environment their effects need.
-    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>> deterministic_actions;
-    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::NondeterministicTag>>> nondeterministic_actions;
-    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>> probabilistic_actions;
-    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::GeneralTag>>> general_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>>, urd::flat> deterministic_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::NondeterministicTag>>>, urd::flat> nondeterministic_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::GeneralTag>>>, urd::flat> general_actions;
     /// Its durative actions, one list per environment (each holds its start, which no action list holds).
-    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::DeterministicTag>>> deterministic_durative_actions;
-    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>>> nondeterministic_durative_actions;
-    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>> probabilistic_durative_actions;
-    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>>> general_durative_actions;
-    urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::DeterministicTag>>>, urd::flat> deterministic_durative_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>>>, urd::flat> nondeterministic_durative_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_durative_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>>>, urd::flat> general_durative_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, urd::flat> axioms;
 
     data() = default;
 
     data(urd::flat_string name_,
-         urd::flat_vector<::tyr::formalism::RequirementKind> requirements_,
-         urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>>> static_predicates_,
-         urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>>> fluent_predicates_,
-         urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>> derived_predicates_,
-         urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>> static_functions_,
-         urd::flat_vector<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>> fluent_functions_,
+         urd::Store<urd::sequence<::tyr::formalism::RequirementKind>, urd::flat> requirements_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>>>, urd::flat> static_predicates_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>>>, urd::flat> fluent_predicates_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>>, urd::flat> derived_predicates_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Function<::tyr::formalism::StaticTag>>>, urd::flat> static_functions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Function<::tyr::formalism::FluentTag>>>, urd::flat> fluent_functions_,
          urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::TotalCostTag>>> total_cost_function_,
          urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::TotalTimeTag>>> total_time_function_,
-         urd::flat_vector<urd::index<::tyr::formalism::Object>> constants_,
-         urd::flat_vector<urd::index<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>> action_variants_,
-         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>> deterministic_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::NondeterministicTag>>> nondeterministic_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>> probabilistic_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::GeneralTag>>> general_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::DeterministicTag>>> deterministic_durative_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>>> nondeterministic_durative_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>> probabilistic_durative_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>>> general_durative_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms_) :
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> constants_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>, urd::flat> action_variants_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>>, urd::flat> deterministic_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::NondeterministicTag>>>, urd::flat> nondeterministic_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::GeneralTag>>>, urd::flat> general_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::DeterministicTag>>>, urd::flat> deterministic_durative_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>>>, urd::flat> nondeterministic_durative_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_durative_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>>>, urd::flat> general_durative_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, urd::flat> axioms_) :
         index(),
         name(std::move(name_)),
         requirements(std::move(requirements_)),

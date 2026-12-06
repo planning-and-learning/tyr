@@ -12,6 +12,8 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/tags.hpp>
 #include <utility>
@@ -24,11 +26,11 @@ struct data<::tyr::formalism::MultiOperator<T, O>>
 {
     urd::key<::tyr::formalism::MultiOperator<T, O>> index;
     O operation = O::Add;
-    urd::flat_vector<::tyr::formalism::FunctionExpression<T>> operands;
+    urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> operands;
 
     data() = default;
 
-    data(O operation_, urd::flat_vector<::tyr::formalism::FunctionExpression<T>> operands_) : index(), operation(operation_), operands(std::move(operands_))
+    data(O operation_, urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> operands_) : index(), operation(operation_), operands(std::move(operands_))
     {
         if (!is_multi(operation))
             throw std::invalid_argument("multi operator must be Add or Mul");

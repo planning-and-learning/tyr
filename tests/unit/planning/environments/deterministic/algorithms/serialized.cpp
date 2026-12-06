@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <chrono>
 #include <concepts>
-#include <deque>
 #include <filesystem>
 #include <functional>
 #include <gtest/gtest.h>
@@ -42,6 +41,7 @@
 #include <tyr/planning/tasks/ground/task.hpp>
 #include <tyr/planning/tasks/lifted/task.hpp>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/repr/queues/queue.hpp>
 #include <urd/store.hpp>
 #include <vector>
 #include <yggdrasil/execution/onetbb.hpp>
@@ -146,10 +146,10 @@ public:
 
 /// The results a scripted solver returns in turn (moved in: a result owns its plan).
 template<typename... Results>
-std::deque<tyr::planning::SearchResult<GroundTag>> results_of(Results&&... results)
+urd::Store<urd::queue<tyr::planning::SearchResult<GroundTag>>, urd::fifo> results_of(Results&&... results)
 {
-    auto scripted = std::deque<tyr::planning::SearchResult<GroundTag>> {};
-    (scripted.push_back(std::forward<Results>(results)), ...);
+    auto scripted = urd::Store<urd::queue<tyr::planning::SearchResult<GroundTag>>, urd::fifo> {};
+    (scripted.push(std::forward<Results>(results)), ...);
     return scripted;
 }
 
@@ -163,17 +163,17 @@ struct ScriptedSolver
         tyr::planning::SearchBudget search_budget;
     };
 
-    std::shared_ptr<std::deque<tyr::planning::SearchResult<GroundTag>>> results;
+    std::shared_ptr<urd::Store<urd::queue<tyr::planning::SearchResult<GroundTag>>, urd::fifo>> results;
     tyr::planning::TaskPtr<GroundTag> task;
     tyr::planning::StateRepositoryPtr<GroundTag> repository;
     tyr::planning::AxiomEvaluatorPtr<GroundTag> axiom_evaluator;
     Options options;
 
-    explicit ScriptedSolver(std::deque<tyr::planning::SearchResult<GroundTag>> results_,
+    explicit ScriptedSolver(urd::Store<urd::queue<tyr::planning::SearchResult<GroundTag>>, urd::fifo> results_,
                             tyr::planning::TaskPtr<GroundTag> task_ = nullptr,
                             tyr::planning::StateRepositoryPtr<GroundTag> state_repository_ = nullptr,
                             tyr::planning::AxiomEvaluatorPtr<GroundTag> axiom_evaluator_ = nullptr) :
-        results(std::make_shared<std::deque<tyr::planning::SearchResult<GroundTag>>>(std::move(results_))),
+        results(std::make_shared<urd::Store<urd::queue<tyr::planning::SearchResult<GroundTag>>, urd::fifo>>(std::move(results_))),
         task(std::move(task_)),
         repository(std::move(state_repository_)),
         axiom_evaluator(std::move(axiom_evaluator_))
@@ -200,7 +200,7 @@ struct ScriptedSolver
     tyr::planning::SearchResult<GroundTag> solve()
     {
         auto result = std::move(results->front());
-        results->pop_front();
+        results->pop();
         return result;
     }
 };

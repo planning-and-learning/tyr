@@ -20,6 +20,7 @@
 #include <urd/elements/index.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/segmented.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/std_set.hpp>
@@ -49,7 +50,7 @@ struct StaticExtensionWorkspace
 {
     urd::Store<urd::sequence<urd::data<vefr::kckp::Vertex>>> prefix;
     vefr::kckp::Workspace kckp;
-    urd::flat_vector<urd::index<formalism::Object>> extension;
+    urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> extension;
 };
 
 /// The heads of kind F of a rule's binding.
@@ -107,7 +108,7 @@ struct RuleWorkspace<LiftedTag>
 
 #ifndef NDEBUG
         /// In debug mode, we accumulate all bindings to verify the correctness of delta-kckp
-        urd::Store<urd::set<urd::flat_vector<urd::index<formalism::Object>>>> seen_bindings;
+        urd::Store<urd::set<urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>>> seen_bindings;
 #endif
 
         ApplicabilityCache applicability_cache;
@@ -123,7 +124,7 @@ struct RuleWorkspace<LiftedTag>
         void clear() noexcept;
 
         formalism::Builder builder;
-        urd::flat_vector<urd::index<formalism::Object>> binding;
+        urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> binding;
 
         Iteration iteration;
         Solve solve;

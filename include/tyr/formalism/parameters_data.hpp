@@ -10,6 +10,8 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <utility>
 
 namespace urd
@@ -21,11 +23,11 @@ template<>
 struct data<::tyr::formalism::Parameters>
 {
     urd::key<::tyr::formalism::Parameters> index;
-    urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables;
 
     data() = default;
 
-    data(urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables_) : index(), variables(std::move(variables_)) {}
+    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables_) : index(), variables(std::move(variables_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;

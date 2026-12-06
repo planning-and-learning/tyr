@@ -26,17 +26,17 @@
 #include <deque>
 #include <filesystem>
 #include <gtest/gtest.h>
-#include <map>
 #include <memory>
 #include <optional>
-#include <set>
 #include <string>
 #include <tuple>
 #include <urd/elements/clone.hpp>
 #include <urd/elements/view.hpp>
 #include <utility>
-#include <vector>
 #include <yggdrasil/execution/onetbb.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/repr/values/std_set.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::tests::planning_temporal_successors
 {
@@ -175,23 +175,23 @@ void for_each_registered_successor(Services<Kind>& services, const planning::Nod
 /// The search space of a task explored breadth first through successors with outcomes: per depth the sorted labels of
 /// the transitions generated, and the depth at which a goal state is first reached (each node once).
 template<TaskKind Kind>
-std::pair<std::vector<std::vector<Label>>, std::optional<std::size_t>> explore(const planning::TaskPtr<Kind>& task, std::size_t max_depth)
+std::pair<urd::Store<urd::sequence<urd::Store<urd::sequence<Label>>>>, std::optional<std::size_t>> explore(const planning::TaskPtr<Kind>& task, std::size_t max_depth)
 {
     auto services = Services<Kind>(task);
     auto& state_repository = services.repository;
     auto initial = services.initial_node();
 
-    auto layers = std::vector<std::vector<Label>>();
+    auto layers = urd::Store<urd::sequence<urd::Store<urd::sequence<Label>>>>();
     auto goal_depth = std::optional<std::size_t>();
-    auto seen = std::set<urd::index<planning::State<Kind>>> {};
+    auto seen = urd::Store<urd::set<urd::index<planning::State<Kind>>>, urd::sorted> {};
     seen.insert(view_of(initial, *state_repository).state().index());
-    auto layer = std::vector<planning::NodeBuilder<Kind>>();
+    auto layer = urd::Store<urd::sequence<planning::NodeBuilder<Kind>>>();
     layer.push_back(std::move(initial));
     const auto goal = task->task().goal();
     for (std::size_t depth = 0; depth < max_depth && !layer.empty(); ++depth)
     {
-        auto labels = std::vector<Label>();
-        auto next = std::vector<planning::NodeBuilder<Kind>>();
+        auto labels = urd::Store<urd::sequence<Label>>();
+        auto next = urd::Store<urd::sequence<planning::NodeBuilder<Kind>>>();
         for (const auto& node : layer)
             for_each_registered_successor(services,
                                           node,
@@ -221,7 +221,7 @@ std::pair<std::vector<std::vector<Label>>, std::optional<std::size_t>> explore(c
 }
 
 /// Both kinds of a task explored alike.
-std::pair<std::vector<std::vector<Label>>, std::optional<std::size_t>> explore_both(formalism::PlanningTask<LiftedTag> formalism_task, std::size_t max_depth)
+std::pair<urd::Store<urd::sequence<urd::Store<urd::sequence<Label>>>>, std::optional<std::size_t>> explore_both(formalism::PlanningTask<LiftedTag> formalism_task, std::size_t max_depth)
 {
     const auto lifted = planning::Task<LiftedTag>::create(std::move(formalism_task));
     const auto execution_context = ygg::ExecutionContext::create(1);
@@ -246,11 +246,11 @@ TEST(TyrTests, TemporalTransitionsStartEndAndProtectOverAll)
     const auto [layers, goal_depth] = explore_both(parser.parse_task(task_fixture(work_problem)), 5);
 
     ASSERT_GE(layers.size(), 2);
-    EXPECT_EQ(layers[0], (std::vector<Label> { { START, "block", 0 }, { START, "work o1", 0 }, { START, "work o2", 0 } }));
+    EXPECT_EQ(layers[0], (urd::Store<urd::sequence<Label>> { { START, "block", 0 }, { START, "work o1", 0 }, { START, "work o2", 0 } }));
     // After work(o1) starts: work(o2) starts or work(o1) ends (block may not start); likewise after work(o2); after block
     // starts: it ends (a work started now would have its over-all condition false).
     EXPECT_EQ(layers[1],
-              (std::vector<Label> { { START, "work o1", 0 }, { START, "work o2", 0 }, { END, "block", 0 }, { END, "work o1", 0 }, { END, "work o2", 0 } }));
+              (urd::Store<urd::sequence<Label>> { { START, "work o1", 0 }, { START, "work o2", 0 }, { END, "block", 0 }, { END, "work o1", 0 }, { END, "work o2", 0 } }));
     EXPECT_EQ(goal_depth, std::optional<std::size_t>(4));
 }
 
@@ -331,10 +331,10 @@ TEST(TyrTests, TemporalTransitionsMeasureTheMakespan)
 /// Applies the transitions `labels` accepts in turn, each its first outcome; the metrics of the nodes reached (fewer where
 /// one fails).
 template<TaskKind Kind>
-std::vector<double> run(const planning::TaskPtr<Kind>& task, const std::vector<std::pair<Step, std::string>>& labels)
+urd::Store<urd::sequence<double>> run(const planning::TaskPtr<Kind>& task, const urd::Store<urd::sequence<std::pair<Step, std::string>>>& labels)
 {
     auto services = Services<Kind>(task);
-    auto nodes = std::vector<planning::NodeBuilder<Kind>>();
+    auto nodes = urd::Store<urd::sequence<planning::NodeBuilder<Kind>>>();
     nodes.push_back(services.initial_node());
     for (const auto& [kind, name] : labels)
     {
@@ -343,15 +343,15 @@ std::vector<double> run(const planning::TaskPtr<Kind>& task, const std::vector<s
             break;
         nodes.push_back(std::move(*next));
     }
-    auto metrics = std::vector<double>();
+    auto metrics = urd::Store<urd::sequence<double>>();
     for (const auto& node : nodes)
         metrics.push_back(node.metric);
     return metrics;
 }
 
 /// The metrics of the nodes `run` reaches, ground and lifted (which must agree).
-std::vector<double>
-run_both(const std::filesystem::path& domain, const std::filesystem::path& problem, const std::vector<std::pair<Step, std::string>>& labels)
+urd::Store<urd::sequence<double>>
+run_both(const std::filesystem::path& domain, const std::filesystem::path& problem, const urd::Store<urd::sequence<std::pair<Step, std::string>>>& labels)
 {
     auto parser = formalism::Parser(domain);
     const auto lifted = planning::Task<LiftedTag>::create(parser.parse_task(problem));
@@ -382,7 +382,7 @@ TEST(TyrTests, TemporalTransitionsAccumulateTotalCostAndTotalTime)
     const auto domain = task_fixture("durations/domain_combined.pddl");
     const auto problem = task_fixture("durations/combined-1.pddl");
     const auto metrics = run_both(domain, problem, { { START, "go" }, { END, "go" } });
-    EXPECT_EQ(metrics, (std::vector<double> { 0, 0, 7 }));
+    EXPECT_EQ(metrics, (urd::Store<urd::sequence<double>> { 0, 0, 7 }));
 }
 
 /// A maximized metric: a node's metric is its value (3 after gaining), its direction maximize and its cost the metric
@@ -448,10 +448,10 @@ using Reached = std::tuple<Step, std::string, std::uint32_t, std::uint32_t, ygg:
 /// The deterministic successors of `node` that can happen (the four steps: find, extend, applicable, insert), and the
 /// labels of those that cannot (an open over-all condition fails).
 template<TaskKind Kind>
-std::pair<std::vector<Reached>, std::vector<Label>> deterministic_successors(Services<Kind>& services, const planning::NodeBuilder<Kind>& node)
+std::pair<urd::Store<urd::sequence<Reached>>, urd::Store<urd::sequence<Label>>> deterministic_successors(Services<Kind>& services, const planning::NodeBuilder<Kind>& node)
 {
-    auto reached = std::vector<Reached>();
-    auto failed = std::vector<Label>();
+    auto reached = urd::Store<urd::sequence<Reached>>();
+    auto failed = urd::Store<urd::sequence<Label>>();
     services.deterministic.for_each_successor(
         view_of(node, *services.repository),
         [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
@@ -477,9 +477,9 @@ std::pair<std::vector<Reached>, std::vector<Label>> deterministic_successors(Ser
 /// The general environment's successors of `node` (each deterministic in a task without oneof and probabilistic
 /// effects), in the same form.
 template<TaskKind Kind>
-std::vector<Reached> general_successors(Services<Kind>& services, const planning::NodeBuilder<Kind>& node)
+urd::Store<urd::sequence<Reached>> general_successors(Services<Kind>& services, const planning::NodeBuilder<Kind>& node)
 {
-    auto reached = std::vector<Reached>();
+    auto reached = urd::Store<urd::sequence<Reached>>();
     for_each_registered_successor(services,
                                   node,
                                   [&]<typename S>(S& successor)
@@ -508,13 +508,13 @@ void expect_deterministic_temporal_successors(const planning::TaskPtr<Kind>& tas
 {
     auto services = Services<Kind>(task);
     auto& repository = services.repository;
-    auto layer = std::vector<planning::NodeBuilder<Kind>>();
+    auto layer = urd::Store<urd::sequence<planning::NodeBuilder<Kind>>>();
     layer.push_back(services.initial_node());
-    auto seen = std::set<std::uint32_t> {};
+    auto seen = urd::Store<urd::set<std::uint32_t>, urd::sorted> {};
     auto any_failed = false;
     for (std::size_t depth = 0; depth < 4 && !layer.empty(); ++depth)
     {
-        auto next = std::vector<planning::NodeBuilder<Kind>>();
+        auto next = urd::Store<urd::sequence<planning::NodeBuilder<Kind>>>();
         for (const auto& node : layer)
         {
             const auto [deterministic, failed] = deterministic_successors(services, node);

@@ -12,9 +12,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
-#include <map>
 #include <optional>
-#include <set>
 #include <type_traits>
 #include <urd/config.hpp>
 #include <urd/elements/index.hpp>
@@ -28,7 +26,6 @@
 #include <urd/tags.hpp>
 #include <utility>
 #include <variant>
-#include <vector>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::formalism::invariant
@@ -328,7 +325,7 @@ void ensure_inequality(ConstraintSystem& system, const AtomBuilder<FluentTag>& l
 }
 
 template<FactKind T>
-void ensure_literals_sat(ConstraintSystem& system, const std::vector<std::pair<AtomBuilder<T>, bool>>& literals, const Repository& repository)
+void ensure_literals_sat(ConstraintSystem& system, const urd::Store<urd::sequence<std::pair<AtomBuilder<T>, bool>>>& literals, const Repository& repository)
 {
     using Entry = std::pair<AtomBuilder<T>, bool>;
     urd::Store<urd::map<urd::index<Predicate<T>>, urd::Store<urd::sequence<const Entry*>>>> pos;
@@ -380,8 +377,8 @@ void ensure_literals_sat(ConstraintSystem& system, const std::vector<std::pair<A
     }
 }
 
-template void ensure_literals_sat(ConstraintSystem&, const std::vector<std::pair<AtomBuilder<StaticTag>, bool>>&, const Repository&);
-template void ensure_literals_sat(ConstraintSystem&, const std::vector<std::pair<AtomBuilder<FluentTag>, bool>>&, const Repository&);
-template void ensure_literals_sat(ConstraintSystem&, const std::vector<std::pair<AtomBuilder<DerivedTag>, bool>>&, const Repository&);
+template void ensure_literals_sat(ConstraintSystem&, const urd::Store<urd::sequence<std::pair<AtomBuilder<StaticTag>, bool>>>&, const Repository&);
+template void ensure_literals_sat(ConstraintSystem&, const urd::Store<urd::sequence<std::pair<AtomBuilder<FluentTag>, bool>>>&, const Repository&);
+template void ensure_literals_sat(ConstraintSystem&, const urd::Store<urd::sequence<std::pair<AtomBuilder<DerivedTag>, bool>>>&, const Repository&);
 
 }  // namespace tyr::formalism::invariant

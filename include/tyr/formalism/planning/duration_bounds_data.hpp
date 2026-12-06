@@ -10,6 +10,8 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <utility>
 
 namespace urd
@@ -21,17 +23,17 @@ namespace urd
 template<::tyr::TaskKind T>
 struct data<::tyr::formalism::DurationBounds<T>>
 {
-    urd::flat_vector<::tyr::formalism::FunctionExpression<T>> min;
-    urd::flat_vector<::tyr::formalism::FunctionExpression<T>> strict_min;
-    urd::flat_vector<::tyr::formalism::FunctionExpression<T>> max;
-    urd::flat_vector<::tyr::formalism::FunctionExpression<T>> strict_max;
+    urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> min;
+    urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> strict_min;
+    urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> max;
+    urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> strict_max;
 
     data() = default;
 
-    data(urd::flat_vector<::tyr::formalism::FunctionExpression<T>> min_,
-         urd::flat_vector<::tyr::formalism::FunctionExpression<T>> strict_min_,
-         urd::flat_vector<::tyr::formalism::FunctionExpression<T>> max_,
-         urd::flat_vector<::tyr::formalism::FunctionExpression<T>> strict_max_) :
+    data(urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> min_,
+         urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> strict_min_,
+         urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> max_,
+         urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> strict_max_) :
         min(std::move(min_)),
         strict_min(std::move(strict_min_)),
         max(std::move(max_)),

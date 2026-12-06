@@ -21,7 +21,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
-#include <vector>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::planning
@@ -52,7 +51,7 @@ public:
     [[nodiscard]] bool contains(Key /*key*/) const noexcept { return true; }
 
     /// A stored storage's values, in their built form (StoredStorage's fields).
-    [[nodiscard]] std::vector<ygg::uint_t> unpack(Key key) const;
+    [[nodiscard]] urd::Store<urd::sequence<ygg::uint_t>> unpack(Key key) const;
 
     /// The storages in its pool: its set's rows, none below it (not layered: urd::count_at's size and base).
     [[nodiscard]] std::size_t size() const noexcept { return m_array_set->size(); }
@@ -87,7 +86,7 @@ private:
     /// The values, packed bitwise into `blocks` (the task's layout).
     void pack(std::span<const ygg::uint_t> values, urd::Store<urd::sequence<ygg::uint_t>>& blocks) const;
     /// A stored storage's values, read into `values`.
-    void read(const Handle& packed, std::vector<ygg::uint_t>& values) const;
+    void read(const Handle& packed, urd::Store<urd::sequence<ygg::uint_t>>& values) const;
     /// The writes of a successor's changes to its parent's blocks (the hint), into m_writes: what insert_built and
     /// find_built with a hint share.
     void writes_to_parent(const SuccessorHint<GroundTag>& hint) const;

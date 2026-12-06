@@ -11,6 +11,8 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <utility>
 
@@ -21,13 +23,13 @@ struct data<::tyr::planning::match_tree::VariableSelectorNode<Tag>>
 {
     urd::key<::tyr::planning::match_tree::VariableSelectorNode<Tag>> index;
     urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>> variable;
-    urd::flat_vector<urd::flat_optional<::tyr::planning::match_tree::Node<Tag>>> domain_children;
+    urd::Store<urd::sequence<urd::flat_optional<::tyr::planning::match_tree::Node<Tag>>>, urd::flat> domain_children;
     urd::flat_optional<::tyr::planning::match_tree::Node<Tag>> dontcare_child;
 
     data() = default;
 
     data(urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>> variable_,
-         urd::flat_vector<urd::flat_optional<::tyr::planning::match_tree::Node<Tag>>> domain_children_,
+         urd::Store<urd::sequence<urd::flat_optional<::tyr::planning::match_tree::Node<Tag>>>, urd::flat> domain_children_,
          urd::flat_optional<::tyr::planning::match_tree::Node<Tag>> dontcare_child_) :
         index(),
         variable(variable_),

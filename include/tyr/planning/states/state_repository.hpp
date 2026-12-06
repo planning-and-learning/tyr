@@ -36,7 +36,6 @@
 #include <urd/store.hpp>
 #include <urd/tags.hpp>
 #include <utility>
-#include <vector>
 #include <yggdrasil/core/buffers.hpp>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/builder.hpp>
@@ -80,7 +79,8 @@ struct StateRepositoryBuilderTypes :
                              FactStorage<Kind>,
                              AtomStorage<Kind>,
                              NumericStorage<Kind>,
-                             Timeline>
+                             Timeline,
+                             TemporalNetworkRow>
 {
 };
 
@@ -94,8 +94,8 @@ using StateRepositoryBuilderStorage = ygg::formalism::BasicBuilderStorage<StateR
 template<TaskKind Kind>
 using StateRepositoryBuffers = ygg::Buffers<ScheduleRecorder,
                                             urd::Store<urd::sequence<TransitionVariantBuilder<Kind>>>,
-                                            std::vector<TransitionLabel<Kind>>,
-                                            std::vector<std::size_t>>;
+                                            urd::Store<urd::sequence<TransitionLabel<Kind>>>,
+                                            urd::Store<urd::sequence<std::size_t>>>;
 
 /// The stores of records of kinds Ts that workers share (yggdrasil's SymbolStores, thread-safe).
 template<typename... Ts>
@@ -231,7 +231,7 @@ public:
     [[nodiscard]] SharedStateBuilderView<Kind> share(StateBuilderHandle<Kind> state) const;
 
     /// A state unpacked, shared as share() shares it (urd::Unpacks, urd::UnpacksRecords): a registered one by its index
-    /// (registered_state), a record held outside it.
+    /// (registered_state; std::invalid_argument for none: a state not registered), a record held outside it.
     [[nodiscard]] std::shared_ptr<const StateBuilder<Kind>> unpack(urd::index<State<Kind>> state) const;
     [[nodiscard]] std::shared_ptr<const StateBuilder<Kind>> unpack(const urd::data<State<Kind>>& record) const;
 

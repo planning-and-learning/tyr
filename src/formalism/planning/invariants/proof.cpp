@@ -25,7 +25,6 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <variant>
-#include <vector>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::formalism::invariant
@@ -37,14 +36,14 @@ namespace
 /// or entailed.
 struct Conjunction
 {
-    std::vector<std::pair<AtomBuilder<StaticTag>, bool>> static_literals;
-    std::vector<std::pair<AtomBuilder<FluentTag>, bool>> fluent_literals;
-    std::vector<std::pair<AtomBuilder<DerivedTag>, bool>> derived_literals;
+    urd::Store<urd::sequence<std::pair<AtomBuilder<StaticTag>, bool>>> static_literals;
+    urd::Store<urd::sequence<std::pair<AtomBuilder<FluentTag>, bool>>> fluent_literals;
+    urd::Store<urd::sequence<std::pair<AtomBuilder<DerivedTag>, bool>>> derived_literals;
 };
 
 /// The literals of `condition` appended, each atom renamed by `sigma` where one is given.
 template<FactKind T>
-void append_literals(std::vector<std::pair<AtomBuilder<T>, bool>>& out,
+void append_literals(urd::Store<urd::sequence<std::pair<AtomBuilder<T>, bool>>>& out,
                      ConjunctiveConditionView<LiftedTag> condition,
                      const unification::SubstitutionFunction<Term>* sigma)
 {
@@ -109,14 +108,14 @@ bool happens_with(OutcomePath path, OutcomePath other) { return path.size() <= o
 struct EffectAtomRef
 {
     ConditionalEffectView<LiftedTag> effect;
-    std::vector<OutcomeStep> path;  ///< where the effect is in the action (empty: one of the action's own effects)
+    urd::Store<urd::sequence<OutcomeStep>> path;  ///< where the effect is in the action (empty: one of the action's own effects)
     AtomBuilder<FluentTag> atom;
 };
 
 /// The atoms of the candidate's predicates that the action adds (or deletes: an overridden delete deletes nothing).
-std::vector<EffectAtomRef> collect_relevant_effect_atoms(ActionVariantView<LiftedTag> op, const urd::builder<Invariant, Repository>& inv, bool polarity)
+urd::Store<urd::sequence<EffectAtomRef>> collect_relevant_effect_atoms(ActionVariantView<LiftedTag> op, const urd::builder<Invariant, Repository>& inv, bool polarity)
 {
-    auto result = std::vector<EffectAtomRef>();
+    auto result = urd::Store<urd::sequence<EffectAtomRef>>();
 
     const auto visit_effect = [&](ConditionalEffectView<LiftedTag> effect, OutcomePath path)
     {
@@ -127,7 +126,7 @@ std::vector<EffectAtomRef> collect_relevant_effect_atoms(ActionVariantView<Lifte
 
             auto atom = atom_builder(literal.atom());
             if (has_predicate(inv, predicate_of(atom)))
-                result.push_back(EffectAtomRef { effect, std::vector<OutcomeStep>(path.begin(), path.end()), std::move(atom) });
+                result.push_back(EffectAtomRef { effect, urd::Store<urd::sequence<OutcomeStep>>(path.begin(), path.end()), std::move(atom) });
         }
     };
     for_each_effect(op, visit_effect);
@@ -159,8 +158,8 @@ build_add_effect_produced(ActionVariantView<LiftedTag> op, ConditionalEffectView
 /// has no candidate.
 template<FactKind T>
 bool add_entailment(ConstraintSystem& system,
-                    const std::vector<std::pair<AtomBuilder<T>, bool>>& required,
-                    const std::vector<std::pair<AtomBuilder<T>, bool>>& produced)
+                    const urd::Store<urd::sequence<std::pair<AtomBuilder<T>, bool>>>& required,
+                    const urd::Store<urd::sequence<std::pair<AtomBuilder<T>, bool>>>& produced)
 {
     for (const auto& [lit_atom, lit_polarity] : required)
     {
@@ -377,7 +376,7 @@ bool is_add_effect_unbalanced(ActionVariantView<LiftedTag> op,
     return true;
 }
 
-ProofResult prove_invariant(const urd::builder<Invariant, Repository>& inv, const std::vector<ActionVariantView<LiftedTag>>& ops)
+ProofResult prove_invariant(const urd::builder<Invariant, Repository>& inv, const urd::Store<urd::sequence<ActionVariantView<LiftedTag>>>& ops)
 {
     for (std::size_t op_index = 0; op_index < ops.size(); ++op_index)
     {

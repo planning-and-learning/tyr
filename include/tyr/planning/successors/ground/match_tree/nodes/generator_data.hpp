@@ -10,6 +10,8 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <utility>
 
@@ -19,11 +21,11 @@ template<typename Tag>
 struct data<::tyr::planning::match_tree::ElementGeneratorNode<Tag>>
 {
     urd::key<::tyr::planning::match_tree::ElementGeneratorNode<Tag>> index;
-    urd::flat_vector<urd::index<Tag>> elements;
+    urd::Store<urd::sequence<urd::index<Tag>>, urd::flat> elements;
 
     data() = default;
 
-    data(urd::flat_vector<urd::index<Tag>> elements_) : index(), elements(std::move(elements_)) {}
+    data(urd::Store<urd::sequence<urd::index<Tag>>, urd::flat> elements_) : index(), elements(std::move(elements_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;

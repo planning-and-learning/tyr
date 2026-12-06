@@ -20,6 +20,8 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/view.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <utility>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
@@ -135,7 +137,7 @@ void expect_condition_atom_projection()
     const auto derived_atoms = atoms.template operator()<tyr::formalism::DerivedTag>();
     const auto literals = [&]<tyr::formalism::FactKind F>(const auto& pair)
     {
-        auto result = urd::flat_vector<urd::index<tyr::formalism::Literal<Kind, F>>> {};
+        auto result = urd::Store<urd::sequence<urd::index<tyr::formalism::Literal<Kind, F>>>, urd::flat> {};
         result.push_back(insert(urd::data<tyr::formalism::Literal<Kind, F>>(pair.first.index(), true)).index());
         result.push_back(insert(urd::data<tyr::formalism::Literal<Kind, F>>(pair.second.index(), false)).index());
         return result;

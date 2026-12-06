@@ -5,6 +5,7 @@
 #define TYR_PLANNING_SUCCESSORS_SUCCESSOR_GENERATOR_HPP_
 
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/repository.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
@@ -32,6 +33,17 @@
 
 namespace tyr::planning
 {
+
+/// `binding` as a row of the task's repository `repository`: a ground one as it is (it names a ground action of the
+/// task), a lifted one (borrowed from the successor generator, valid while it lends it) interned through `builder`.
+template<TaskKind Kind>
+formalism::ActionRowView intern(formalism::Repository& repository, std::type_identity_t<ActionBindingView<Kind>> binding, formalism::Builder& builder)
+{
+    if constexpr (std::same_as<Kind, GroundTag>)
+        return binding;
+    else
+        return repository.insert(binding, builder).first;
+}
 
 /// What applicability reads of a node's state: the storages of `state`, the node's state unpacked (node.state().unpack(),
 /// kept by the caller: the context borrows it), and the node's accumulators.

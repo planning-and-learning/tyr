@@ -21,6 +21,7 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <urd/tags.hpp>
@@ -134,7 +135,7 @@ using Object = ::ygg::formalism::Object;
 /// repository (urd::resolve) as std::variant<ObjectView, ParameterPosition>; printed as the alternative it
 /// holds (yggdrasil/formatting/cista_formatters.hpp).
 using Term = urd::flat_variant<urd::index<Object>, ParameterPosition>;
-using TermList = urd::flat_vector<Term>;
+using TermList = urd::Store<urd::sequence<Term>, urd::flat>;
 
 template<FactKind T>
 struct Predicate
@@ -233,7 +234,7 @@ using FunctionExpression = urd::flat_variant<ygg::float_t,
                                              urd::index<FunctionTerm<T, FluentTag>>,
                                              Duration>;
 template<TaskKind T>
-using FunctionExpressionList = urd::flat_vector<FunctionExpression<T>>;
+using FunctionExpressionList = urd::Store<urd::sequence<FunctionExpression<T>>, urd::flat>;
 
 /// The arithmetic operators of a metric's expression, as UnaryOperator, BinaryOperator and MultiOperator are an action's:
 /// their operands are metric expressions.
@@ -266,7 +267,7 @@ using MetricExpression = urd::flat_variant<ygg::float_t,
                                            urd::index<FunctionTerm<GroundTag, FluentTag>>,
                                            urd::index<FunctionTerm<GroundTag, TotalCostTag>>,
                                            urd::index<FunctionTerm<GroundTag, TotalTimeTag>>>;
-using MetricExpressionList = urd::flat_vector<MetricExpression>;
+using MetricExpressionList = urd::Store<urd::sequence<MetricExpression>, urd::flat>;
 
 struct PositiveTag
 {
@@ -643,7 +644,7 @@ using RepositoryPtr = std::shared_ptr<Repository>;
 template<TaskKind T, FactKind F>
 using AtomView = urd::index_view<Atom<T, F>, Repository>;
 template<TaskKind T, FactKind F>
-using AtomListView = urd::resolved_range<urd::flat_vector<urd::index<Atom<T, F>>>, Repository>;
+using AtomListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<Atom<T, F>>>, urd::flat>, Repository>;
 template<TaskKind T, FactKind F>
 using AtomViewList = urd::Store<urd::sequence<AtomView<T, F>>>;
 
@@ -666,7 +667,7 @@ template<TaskKind T>
 using BooleanOperatorView = urd::index_view<BinaryOperator<T, ::tyr::formalism::BooleanOperatorKind>, Repository>;
 
 template<TaskKind T>
-using BooleanOperatorListView = urd::resolved_range<urd::flat_vector<urd::index<BinaryOperator<T, ::tyr::formalism::BooleanOperatorKind>>>, Repository>;
+using BooleanOperatorListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<BinaryOperator<T, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>, Repository>;
 template<TaskKind T>
 using BooleanOperatorViewList = urd::Store<urd::sequence<BooleanOperatorView<T>>>;
 
@@ -676,19 +677,19 @@ using ConjunctiveConditionView = urd::index_view<ConjunctiveCondition<T>, Reposi
 template<TaskKind T, FactKind F>
 using FunctionTermView = urd::index_view<FunctionTerm<T, F>, Repository>;
 template<TaskKind T, FactKind F>
-using FunctionTermListView = urd::resolved_range<urd::flat_vector<urd::index<FunctionTerm<T, F>>>, Repository>;
+using FunctionTermListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<FunctionTerm<T, F>>>, urd::flat>, Repository>;
 
 template<FactKind T>
 using FunctionView = urd::index_view<Function<T>, Repository>;
 template<FactKind T>
-using FunctionListView = urd::resolved_range<urd::flat_vector<urd::index<Function<T>>>, Repository>;
+using FunctionListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<Function<T>>>, urd::flat>, Repository>;
 template<FactKind T>
 using FunctionViewList = urd::Store<urd::sequence<FunctionView<T>>>;
 
 template<TaskKind T, FactKind F>
 using FunctionTermValueView = urd::index_view<FunctionTermValue<T, F>, Repository>;
 template<TaskKind T, FactKind F>
-using FunctionTermValueListView = urd::resolved_range<urd::flat_vector<urd::index<FunctionTermValue<T, F>>>, Repository>;
+using FunctionTermValueListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<FunctionTermValue<T, F>>>, urd::flat>, Repository>;
 template<TaskKind T, FactKind F>
 using FunctionTermValueViewList = urd::Store<urd::sequence<FunctionTermValueView<T, F>>>;
 
@@ -697,7 +698,7 @@ using FunctionTermViewValuePair = std::pair<urd::index_view<FunctionTerm<T, F>, 
 template<TaskKind T, FactKind F>
 using LiteralView = urd::index_view<Literal<T, F>, Repository>;
 template<TaskKind T, FactKind F>
-using LiteralListView = urd::resolved_range<urd::flat_vector<urd::index<Literal<T, F>>>, Repository>;
+using LiteralListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<Literal<T, F>>>, urd::flat>, Repository>;
 template<TaskKind T, FactKind F>
 using LiteralViewList = urd::Store<urd::sequence<LiteralView<T, F>>>;
 
@@ -707,7 +708,7 @@ using MultiOperatorView = urd::index_view<MultiOperator<T, O>, Repository>;
 template<TaskKind T, FactKind F>
 using NumericEffectOperatorView = urd::index_view<NumericEffect<T, F>, Repository>;
 template<TaskKind T, FactKind F>
-using NumericEffectOperatorListView = urd::resolved_range<urd::flat_vector<urd::index<NumericEffect<T, F>>>, Repository>;
+using NumericEffectOperatorListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<NumericEffect<T, F>>>, urd::flat>, Repository>;
 template<TaskKind T, FactKind F>
 using NumericEffectOperatorViewList = urd::Store<urd::sequence<NumericEffectOperatorView<T, F>>>;
 
@@ -720,7 +721,7 @@ using ObjectViewList = urd::Store<urd::sequence<ObjectView>>;
 template<FactKind T>
 using PredicateView = urd::index_view<Predicate<T>, Repository>;
 template<FactKind T>
-using PredicateListView = urd::resolved_range<urd::flat_vector<urd::index<Predicate<T>>>, Repository>;
+using PredicateListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<Predicate<T>>>, urd::flat>, Repository>;
 template<FactKind T>
 using PredicateViewList = urd::Store<urd::sequence<PredicateView<T>>>;
 

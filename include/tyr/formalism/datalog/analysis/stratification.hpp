@@ -10,6 +10,7 @@
 
 #include <urd/elements/index.hpp>
 #include <urd/kinds.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 // for Program (ptr only), Rule
@@ -22,7 +23,7 @@ namespace tyr::formalism::analysis
 
 /// The rules of a stratum: those whose heads it holds.
 template<TaskKind Kind>
-using RuleStratum = urd::flat_vector<urd::index<formalism::Rule<Kind>>>;
+using RuleStratum = urd::Store<urd::sequence<urd::index<formalism::Rule<Kind>>>, urd::flat>;
 
 /// A program's rules by stratum, lowest first: a rule's negative literals read relations of lower strata only.
 template<TaskKind Kind>

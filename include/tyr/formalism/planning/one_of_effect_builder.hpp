@@ -19,6 +19,8 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <yggdrasil/core/config.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -28,9 +30,9 @@ template<::tyr::formalism::OneOfEnvironment E, typename C>
 struct builder<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>, C>
 {
     urd::key<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>> index;
-    std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Variable, C>>> variables;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
-    std::vector<urd::child<::tyr::formalism::Outcome<::tyr::LiftedTag, E>, C>> outcomes;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Outcome<::tyr::LiftedTag, E>, C>>> outcomes;
 
     static constexpr auto fields() noexcept
     {
@@ -46,7 +48,7 @@ struct builder<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>, C>
 {
     urd::key<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>> index;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> condition;
-    std::vector<urd::child<::tyr::formalism::Outcome<::tyr::GroundTag, E>, C>> outcomes;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Outcome<::tyr::GroundTag, E>, C>>> outcomes;
 
     static constexpr auto fields() noexcept
     {

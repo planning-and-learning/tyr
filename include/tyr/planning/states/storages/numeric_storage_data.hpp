@@ -14,6 +14,8 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
@@ -25,11 +27,11 @@ template<::tyr::TaskKind Kind>
 struct data<::tyr::planning::NumericStorage<Kind>>
 {
     urd::key<::tyr::planning::NumericStorage<Kind>> index;
-    urd::flat_vector<ygg::float_t> values;
+    urd::Store<urd::sequence<ygg::float_t>, urd::flat> values;
 
     data() = default;
 
-    explicit data(urd::flat_vector<ygg::float_t> values_) : index(), values(std::move(values_)) {}
+    explicit data(urd::Store<urd::sequence<ygg::float_t>, urd::flat> values_) : index(), values(std::move(values_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;

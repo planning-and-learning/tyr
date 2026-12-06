@@ -15,7 +15,8 @@
 #include <concepts>
 #include <functional>
 #include <type_traits>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::planning
 {
@@ -39,7 +40,7 @@ public:
     /// Every step at once: the successors of `node` (of the repository) that can happen, kept, their states closed under
     /// the axioms. With `insert` (the default) the states are registered; without, they stay builders. Each label is the
     /// successor's own.
-    std::vector<OwnedSuccessorBuilderView<DeterministicTag, Kind>> successors(const NodeBuilderView<Kind>& node, bool insert = true);
+    urd::Store<urd::sequence<OwnedSuccessorBuilderView<DeterministicTag, Kind>>> successors(const NodeBuilderView<Kind>& node, bool insert = true);
 
     /// Calls `visit` with each successor of `node` that `options` let through: its applicable action bindings, then, in a
     /// temporal task, the end of each open action and the next timed initial literals, where they can happen. Nothing is

@@ -12,6 +12,8 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <utility>
 #include <yggdrasil/core/config.hpp>
 
@@ -24,17 +26,17 @@ template<::tyr::ChanceEnvironment E>
 struct data<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>>
 {
     urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>> index;
-    urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition;
-    urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag, E>>> outcomes;
-    urd::flat_vector<ygg::float_t> probabilities;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag, E>>>, urd::flat> outcomes;
+    urd::Store<urd::sequence<ygg::float_t>, urd::flat> probabilities;
 
     data() = default;
 
-    data(urd::flat_vector<urd::index<::tyr::formalism::Variable>> variables_,
+    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition_,
-         urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag, E>>> outcomes_,
-         urd::flat_vector<ygg::float_t> probabilities_) :
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag, E>>>, urd::flat> outcomes_,
+         urd::Store<urd::sequence<ygg::float_t>, urd::flat> probabilities_) :
         index(),
         variables(std::move(variables_)),
         condition(std::move(condition_)),
@@ -68,14 +70,14 @@ struct data<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>>
 {
     urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>> index;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition;
-    urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag, E>>> outcomes;
-    urd::flat_vector<ygg::float_t> probabilities;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag, E>>>, urd::flat> outcomes;
+    urd::Store<urd::sequence<ygg::float_t>, urd::flat> probabilities;
 
     data() = default;
 
     data(urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition_,
-         urd::flat_vector<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag, E>>> outcomes_,
-         urd::flat_vector<ygg::float_t> probabilities_) :
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag, E>>>, urd::flat> outcomes_,
+         urd::Store<urd::sequence<ygg::float_t>, urd::flat> probabilities_) :
         index(),
         condition(std::move(condition_)),
         outcomes(std::move(outcomes_)),

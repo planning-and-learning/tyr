@@ -42,7 +42,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
-#include <vector>
 #include <yggdrasil/core/portable_shuffle.hpp>
 
 namespace tyr::planning::detail
@@ -478,7 +477,7 @@ private:
         auto options = SuccessorOptions<Kind> {};
         options.stop = [this] { return !m_execution.running(); };
         if (m_options->shuffle_successors)
-            options.arrange = [&worker](std::span<const TransitionLabel<Kind>> /*labels*/, std::vector<std::size_t>& order)
+            options.arrange = [&worker](std::span<const TransitionLabel<Kind>> /*labels*/, urd::Store<urd::sequence<std::size_t>>& order)
             { ygg::portable_shuffle(order.begin(), order.end(), worker.rng); };
 
         // Passed by reference (std::ref): a std::function of the lambda itself would allocate for its captures.

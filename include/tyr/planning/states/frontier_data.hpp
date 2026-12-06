@@ -11,6 +11,8 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/tags.hpp>
 #include <utility>
 
@@ -24,24 +26,24 @@ namespace urd
 template<>
 struct data<::tyr::planning::Frontier>
 {
-    urd::flat_vector<::tyr::planning::VariableEntry> writers;
-    urd::flat_vector<::tyr::planning::VariableEntry> readers;
-    urd::flat_vector<::tyr::planning::VariableEntry> over_all;
-    urd::flat_vector<::tyr::planning::TermEntry> numeric_writers;
-    urd::flat_vector<::tyr::planning::TermEntry> numeric_readers;
+    urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> writers;
+    urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> readers;
+    urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> over_all;
+    urd::Store<urd::sequence<::tyr::planning::TermEntry>, urd::flat> numeric_writers;
+    urd::Store<urd::sequence<::tyr::planning::TermEntry>, urd::flat> numeric_readers;
     /// The happenings that read every variable (a derived condition), and the starts that protect every one over all.
-    urd::flat_vector<::tyr::planning::Timepoint> every_readers;
-    urd::flat_vector<::tyr::planning::Timepoint> every_over_all;
+    urd::Store<urd::sequence<::tyr::planning::Timepoint>, urd::flat> every_readers;
+    urd::Store<urd::sequence<::tyr::planning::Timepoint>, urd::flat> every_over_all;
 
     data() = default;
 
-    data(urd::flat_vector<::tyr::planning::VariableEntry> writers_,
-         urd::flat_vector<::tyr::planning::VariableEntry> readers_,
-         urd::flat_vector<::tyr::planning::VariableEntry> over_all_,
-         urd::flat_vector<::tyr::planning::TermEntry> numeric_writers_,
-         urd::flat_vector<::tyr::planning::TermEntry> numeric_readers_,
-         urd::flat_vector<::tyr::planning::Timepoint> every_readers_,
-         urd::flat_vector<::tyr::planning::Timepoint> every_over_all_) :
+    data(urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> writers_,
+         urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> readers_,
+         urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> over_all_,
+         urd::Store<urd::sequence<::tyr::planning::TermEntry>, urd::flat> numeric_writers_,
+         urd::Store<urd::sequence<::tyr::planning::TermEntry>, urd::flat> numeric_readers_,
+         urd::Store<urd::sequence<::tyr::planning::Timepoint>, urd::flat> every_readers_,
+         urd::Store<urd::sequence<::tyr::planning::Timepoint>, urd::flat> every_over_all_) :
         writers(std::move(writers_)),
         readers(std::move(readers_)),
         over_all(std::move(over_all_)),

@@ -177,7 +177,7 @@ private:
             if (values.size() < arity)
                 continue;
             lookup->relation = action.index();
-            lookup->values.set(values.begin(), values.begin() + static_cast<std::ptrdiff_t>(arity));
+            lookup->values.assign(values.begin(), values.begin() + static_cast<std::ptrdiff_t>(arity));
             const auto binding = m_action_repository->find(*lookup);
             if (!binding.has_value())
                 continue;

@@ -9,6 +9,8 @@
 #include <cassert>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::formalism
 {
@@ -21,7 +23,7 @@ class GroundingContext
 public:
     GroundingContext(B& builder, R& destination) noexcept : m_builder(&builder), m_destination(&destination) {}
 
-    GroundingContext(B& builder, R& destination, urd::flat_vector<urd::index<Object>>& binding) noexcept :
+    GroundingContext(B& builder, R& destination, urd::Store<urd::sequence<urd::index<Object>>, urd::flat>& binding) noexcept :
         m_builder(&builder),
         m_destination(&destination),
         m_binding(&binding)
@@ -32,7 +34,7 @@ public:
 
     [[nodiscard]] R& destination() const noexcept { return *m_destination; }
 
-    [[nodiscard]] urd::flat_vector<urd::index<Object>>& binding() const noexcept
+    [[nodiscard]] urd::Store<urd::sequence<urd::index<Object>>, urd::flat>& binding() const noexcept
     {
         assert(m_binding && "GroundingContext: grounding needs a binding.");
         return *m_binding;
@@ -41,7 +43,7 @@ public:
 private:
     B* m_builder;
     R* m_destination;
-    urd::flat_vector<urd::index<Object>>* m_binding = nullptr;
+    urd::Store<urd::sequence<urd::index<Object>>, urd::flat>* m_binding = nullptr;
 };
 
 }

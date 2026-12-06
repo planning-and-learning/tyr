@@ -79,6 +79,7 @@
 #include <urd/kinds.hpp>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/std_set.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
@@ -209,7 +210,7 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
     auto static_predicate_domain_sets = initialize_predicate_domain_sets(task.domain().predicates<formalism::StaticTag>());
     auto fluent_predicate_domain_sets = initialize_predicate_domain_sets(task.domain().predicates<formalism::FluentTag>());
 
-    auto derived_predicate_indices = urd::flat_vector<urd::index<formalism::Predicate<formalism::DerivedTag>>> {};
+    auto derived_predicate_indices = urd::Store<urd::sequence<urd::index<formalism::Predicate<formalism::DerivedTag>>>, urd::flat> {};
     for (const auto predicate : task.domain().predicates<formalism::DerivedTag>())
         derived_predicate_indices.push_back(predicate.index());
     for (const auto predicate : task.derived_predicates())

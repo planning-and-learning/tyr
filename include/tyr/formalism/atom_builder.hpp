@@ -17,6 +17,8 @@
 #include <urd/elements/index.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
 #include <yggdrasil/formalism/row_builder.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -28,7 +30,7 @@ struct builder<::tyr::formalism::Atom<::tyr::LiftedTag, F>, C>
     urd::key<::tyr::formalism::Atom<::tyr::LiftedTag, F>> index;
     urd::child<::tyr::formalism::Parameters, C> parameters;
     urd::child<::tyr::formalism::Predicate<F>, C> predicate;
-    std::vector<std::variant<urd::child<::tyr::formalism::Object, C>, ::tyr::formalism::ParameterPosition>> terms;
+    urd::Store<urd::sequence<std::variant<urd::child<::tyr::formalism::Object, C>, ::tyr::formalism::ParameterPosition>>> terms;
 
     static constexpr auto fields() noexcept
     {

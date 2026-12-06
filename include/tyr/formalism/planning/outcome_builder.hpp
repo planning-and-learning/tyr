@@ -17,6 +17,8 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::formalism
 {
@@ -56,8 +58,8 @@ template<::tyr::TaskKind T, ::tyr::NatureEnvironment E, typename C>
 struct builder<::tyr::formalism::Outcome<T, E>, C>
 {
     urd::key<::tyr::formalism::Outcome<T, E>> index;
-    std::vector<urd::child<::tyr::formalism::ConditionalEffect<T>, C>> effects;
-    std::vector<::tyr::formalism::ChoiceChild<T, E, C>> choices;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::ConditionalEffect<T>, C>>> effects;
+    urd::Store<urd::sequence<::tyr::formalism::ChoiceChild<T, E, C>>> choices;
 
     static constexpr auto fields() noexcept
     {

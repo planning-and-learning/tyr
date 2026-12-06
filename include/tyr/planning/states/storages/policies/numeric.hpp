@@ -12,7 +12,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
-#include <vector>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::planning
@@ -56,7 +55,7 @@ public:
     [[nodiscard]] bool contains(Key /*key*/) const noexcept { return true; }
 
     /// A stored storage's values, in their built form (StoredStorage's fields).
-    [[nodiscard]] std::vector<ygg::float_t> unpack(Key key) const;
+    [[nodiscard]] urd::Store<urd::sequence<ygg::float_t>> unpack(Key key) const;
 
     /// The storages in its pool: its set's rows, none below it (not layered: urd::count_at's size and base).
     [[nodiscard]] std::size_t size() const noexcept { return m_float_vectors->size(); }

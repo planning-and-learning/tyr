@@ -20,7 +20,6 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <variant>
-#include <vector>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::formalism::invariant
@@ -51,7 +50,7 @@ bool uses_parameter(const urd::builder<Invariant, Repository>& inv, ParameterPos
 
 void remove_covered_atoms(urd::builder<Invariant, Repository>& inv)
 {
-    auto covered = std::vector<bool>(inv.atoms.size(), false);
+    auto covered = urd::Store<urd::sequence<bool>>(inv.atoms.size(), false);
 
     for (std::size_t i = 0; i < inv.atoms.size(); ++i)
     {
@@ -65,7 +64,7 @@ void remove_covered_atoms(urd::builder<Invariant, Repository>& inv)
         }
     }
 
-    auto kept = std::vector<urd::child<Atom<LiftedTag, FluentTag>, Repository>>();
+    auto kept = urd::Store<urd::sequence<urd::child<Atom<LiftedTag, FluentTag>, Repository>>>();
     kept.reserve(inv.atoms.size());
     for (std::size_t i = 0; i < inv.atoms.size(); ++i)
         if (!covered[i])

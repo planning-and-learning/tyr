@@ -10,7 +10,8 @@
 
 #include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -19,7 +20,7 @@ namespace urd
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Distribution<Kind>, C>
 {
-    std::vector<urd::child<::tyr::planning::OutcomeNode<::tyr::GeneralTag, Kind>, C>> outcomes;
+    urd::Store<urd::sequence<urd::child<::tyr::planning::OutcomeNode<::tyr::GeneralTag, Kind>, C>>> outcomes;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"outcomes", &builder::outcomes>> {}; }
 };

@@ -33,6 +33,7 @@
 #include <urd/elements/view.hpp>
 #include <urd/format.hpp>
 #include <urd/kinds.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/dense_set.hpp>
 #include <urd/store.hpp>
@@ -82,13 +83,13 @@ using StateBits = urd::Store<urd::set<ygg::uint_t>, urd::dense, urd::sorted>;
 /// built form.
 struct StateBitWords
 {
-    urd::flat_vector<urd::word_t> words;
+    urd::Store<urd::sequence<urd::word_t>, urd::flat> words;
 
     /// The words of built bits (a builder's, written into its record: urd's AssignsBuilt).
     StateBitWords& operator=(const StateBits& bits)
     {
         const auto significant = bits.significant_words();
-        words.set(significant.begin(), significant.end());
+        words.assign(significant.begin(), significant.end());
         return *this;
     }
 

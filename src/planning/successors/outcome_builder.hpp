@@ -22,6 +22,7 @@
 #include <span>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 
@@ -63,7 +64,7 @@ public:
     OutcomeRange build(OutcomeDistributions<OutcomePick<Kind>>& distributions,
                        formalism::ActionVariantView<Kind> action,
                        Choices choices,
-                       urd::flat_vector<urd::index<formalism::Object>>& binding,
+                       urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding,
                        ForEachEffectBinding& for_each_effect_binding)
     {
         const auto action_binding = append(binding, binding.size());
@@ -72,7 +73,7 @@ public:
 
 private:
     /// Appends the first `arity` objects of `binding` to the pooled objects.
-    OutcomeRange append(const urd::flat_vector<urd::index<formalism::Object>>& binding, std::size_t arity)
+    OutcomeRange append(const urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding, std::size_t arity)
     {
         const auto begin = static_cast<std::uint32_t>(m_objects.size());
         for (std::size_t i = 0; i < arity; ++i)
@@ -100,7 +101,7 @@ private:
                                formalism::ActionVariantView<Kind> action,
                                Choices choices,
                                OutcomeRange enclosing,
-                               urd::flat_vector<urd::index<formalism::Object>>& binding,
+                               urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding,
                                ForEachEffectBinding& for_each_effect_binding)
     {
         const auto action_arity = binding.size();

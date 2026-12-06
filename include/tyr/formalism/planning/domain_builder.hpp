@@ -21,6 +21,8 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -31,25 +33,25 @@ struct builder<::tyr::formalism::Domain, C>
 {
     urd::key<::tyr::formalism::Domain> index;
     urd::flat_string name;
-    std::vector<::tyr::formalism::RequirementKind> requirements;
-    std::vector<urd::child<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>, C>> static_predicates;
-    std::vector<urd::child<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>, C>> fluent_predicates;
-    std::vector<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>> derived_predicates;
-    std::vector<urd::child<::tyr::formalism::Function<::tyr::formalism::StaticTag>, C>> static_functions;
-    std::vector<urd::child<::tyr::formalism::Function<::tyr::formalism::FluentTag>, C>> fluent_functions;
+    urd::Store<urd::sequence<::tyr::formalism::RequirementKind>> requirements;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>, C>>> static_predicates;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>, C>>> fluent_predicates;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>>> derived_predicates;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Function<::tyr::formalism::StaticTag>, C>>> static_functions;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Function<::tyr::formalism::FluentTag>, C>>> fluent_functions;
     std::optional<urd::child<::tyr::formalism::Function<::tyr::formalism::TotalCostTag>, C>> total_cost_function;
     std::optional<urd::child<::tyr::formalism::Function<::tyr::formalism::TotalTimeTag>, C>> total_time_function;
-    std::vector<urd::child<::tyr::formalism::Object, C>> constants;
-    std::vector<urd::child<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, C>> actions;
-    std::vector<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>, C>> deterministic_actions;
-    std::vector<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::NondeterministicTag>, C>> nondeterministic_actions;
-    std::vector<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::ProbabilisticTag>, C>> probabilistic_actions;
-    std::vector<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::GeneralTag>, C>> general_actions;
-    std::vector<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::DeterministicTag>, C>> deterministic_durative_actions;
-    std::vector<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>, C>> nondeterministic_durative_actions;
-    std::vector<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>, C>> probabilistic_durative_actions;
-    std::vector<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>, C>> general_durative_actions;
-    std::vector<urd::child<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>> axioms;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Object, C>>> constants;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, C>>> actions;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>, C>>> deterministic_actions;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::NondeterministicTag>, C>>> nondeterministic_actions;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::ProbabilisticTag>, C>>> probabilistic_actions;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::GeneralTag>, C>>> general_actions;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::DeterministicTag>, C>>> deterministic_durative_actions;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>, C>>> nondeterministic_durative_actions;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>, C>>> probabilistic_durative_actions;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>, C>>> general_durative_actions;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>>> axioms;
 
     static constexpr auto fields() noexcept
     {

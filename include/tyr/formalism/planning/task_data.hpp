@@ -13,6 +13,8 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/tags.hpp>
 #include <utility>
@@ -26,42 +28,42 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
 {
     urd::key<::tyr::formalism::Task<::tyr::LiftedTag>> index;
     urd::flat_string name;
-    urd::flat_vector<::tyr::formalism::RequirementKind> requirements;
+    urd::Store<urd::sequence<::tyr::formalism::RequirementKind>, urd::flat> requirements;
     urd::index<::tyr::formalism::Domain> domain;
-    urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>> derived_predicates;
-    urd::flat_vector<urd::index<::tyr::formalism::Object>> objects;
-    urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_atoms;
-    urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_atoms;
-    urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_fterm_values;
-    urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_fterm_values;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>>, urd::flat> derived_predicates;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> objects;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_atoms;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_atoms;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_fterm_values;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_fterm_values;
     urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>> total_cost_fterm_value;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> goal;
     urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric;
-    urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, urd::flat> axioms;
     /// Timed initial literals (PDDL 2.2), by time.
-    urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>> timed_literals;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::TimedLiteral>>, urd::flat> timed_literals;
     /// The outcomes of its probabilistic initial effects (PPDDL), by effect; none where its initial state is certain.
-    urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>> initial_outcomes;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::InitialOutcome>>, urd::flat> initial_outcomes;
     /// The reward of reaching its goal (PPDDL's :goal-reward), where it has one.
     urd::flat_optional<ygg::float_t> goal_reward;
 
     data() = default;
 
     data(urd::flat_string name_,
-         urd::flat_vector<::tyr::formalism::RequirementKind> requirements_,
+         urd::Store<urd::sequence<::tyr::formalism::RequirementKind>, urd::flat> requirements_,
          urd::index<::tyr::formalism::Domain> domain_,
-         urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>> derived_predicates_,
-         urd::flat_vector<urd::index<::tyr::formalism::Object>> objects_,
-         urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_atoms_,
-         urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_atoms_,
-         urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_fterm_values_,
-         urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_fterm_values_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>>, urd::flat> derived_predicates_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> objects_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_atoms_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_atoms_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_fterm_values_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_fterm_values_,
          urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>> total_cost_fterm_value_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> goal_,
          urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric_,
-         urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms_,
-         urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>> timed_literals_,
-         urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>> initial_outcomes_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, urd::flat> axioms_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::TimedLiteral>>, urd::flat> timed_literals_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::InitialOutcome>>, urd::flat> initial_outcomes_,
          urd::flat_optional<ygg::float_t> goal_reward_) :
         index(),
         name(std::move(name_)),
@@ -119,74 +121,74 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
 {
     urd::key<::tyr::formalism::Task<::tyr::GroundTag>> index;
     urd::flat_string name;
-    urd::flat_vector<::tyr::formalism::RequirementKind> requirements;
+    urd::Store<urd::sequence<::tyr::formalism::RequirementKind>, urd::flat> requirements;
     urd::index<::tyr::formalism::Domain> domain;
-    urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>> derived_predicates;
-    urd::flat_vector<urd::index<::tyr::formalism::Object>> objects;
-    urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_atoms;
-    urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_atoms;
-    urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>> derived_atoms;
-    urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_fterm_values;
-    urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_fterm_values;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>>, urd::flat> derived_predicates;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> objects;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_atoms;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_atoms;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_atoms;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_fterm_values;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_fterm_values;
     urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>> total_cost_fterm_value;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> goal;
     urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric;
-    urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, urd::flat> axioms;
     /// Timed initial literals (PDDL 2.2), by time.
-    urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>> timed_literals;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::TimedLiteral>>, urd::flat> timed_literals;
     /// The outcomes of its probabilistic initial effects (PPDDL), by effect; none where its initial state is certain.
-    urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>> initial_outcomes;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::InitialOutcome>>, urd::flat> initial_outcomes;
     /// The reward of reaching its goal (PPDDL's :goal-reward), where it has one.
     urd::flat_optional<ygg::float_t> goal_reward;
 
     /// FDR-related
-    urd::flat_vector<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>> fluent_variables;
-    urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> fluent_facts;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>>, urd::flat> fluent_variables;
+    urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> fluent_facts;
     /// Its ground actions and ground durative actions of every environment, as their ActionVariants.
-    urd::flat_vector<urd::index<::tyr::formalism::ActionVariant<::tyr::GroundTag>>> ground_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::ActionVariant<::tyr::GroundTag>>>, urd::flat> ground_actions;
     /// Its ground actions, one list per environment.
-    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>> deterministic_ground_actions;
-    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::NondeterministicTag>>> nondeterministic_ground_actions;
-    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::ProbabilisticTag>>> probabilistic_ground_actions;
-    urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::GeneralTag>>> general_ground_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>>, urd::flat> deterministic_ground_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, urd::flat> nondeterministic_ground_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_ground_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::GeneralTag>>>, urd::flat> general_ground_actions;
     /// Its ground durative actions, one list per environment.
-    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>>> deterministic_ground_durative_actions;
-    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>>> nondeterministic_ground_durative_actions;
-    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>> probabilistic_ground_durative_actions;
-    urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>> general_ground_durative_actions;
-    urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>> ground_axioms;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>>>, urd::flat> deterministic_ground_durative_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, urd::flat> nondeterministic_ground_durative_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_ground_durative_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>>, urd::flat> general_ground_durative_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>>, urd::flat> ground_axioms;
 
     data() = default;
 
     data(urd::flat_string name_,
-         urd::flat_vector<::tyr::formalism::RequirementKind> requirements_,
+         urd::Store<urd::sequence<::tyr::formalism::RequirementKind>, urd::flat> requirements_,
          urd::index<::tyr::formalism::Domain> domain_,
-         urd::flat_vector<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>> derived_predicates_,
-         urd::flat_vector<urd::index<::tyr::formalism::Object>> objects_,
-         urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_atoms_,
-         urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_atoms_,
-         urd::flat_vector<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>> derived_atoms_,
-         urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_fterm_values_,
-         urd::flat_vector<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_fterm_values_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>>>, urd::flat> derived_predicates_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> objects_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_atoms_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_atoms_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_atoms_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_fterm_values_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_fterm_values_,
          urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>> total_cost_fterm_value_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> goal_,
          urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric_,
-         urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>> axioms_,
-         urd::flat_vector<urd::index<::tyr::formalism::TimedLiteral>> timed_literals_,
-         urd::flat_vector<urd::index<::tyr::formalism::InitialOutcome>> initial_outcomes_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, urd::flat> axioms_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::TimedLiteral>>, urd::flat> timed_literals_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::InitialOutcome>>, urd::flat> initial_outcomes_,
          urd::flat_optional<ygg::float_t> goal_reward_,
-         urd::flat_vector<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>> fluent_variables_,
-         urd::flat_vector<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> fluent_facts_,
-         urd::flat_vector<urd::index<::tyr::formalism::ActionVariant<::tyr::GroundTag>>> ground_action_variants_,
-         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>> deterministic_ground_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::NondeterministicTag>>> nondeterministic_ground_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::ProbabilisticTag>>> probabilistic_ground_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::GeneralTag>>> general_ground_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>>> deterministic_ground_durative_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>>> nondeterministic_ground_durative_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>> probabilistic_ground_durative_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>> general_ground_durative_actions_,
-         urd::flat_vector<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>> ground_axioms_) :
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>>, urd::flat> fluent_variables_,
+         urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> fluent_facts_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::ActionVariant<::tyr::GroundTag>>>, urd::flat> ground_action_variants_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>>, urd::flat> deterministic_ground_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, urd::flat> nondeterministic_ground_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_ground_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::GeneralTag>>>, urd::flat> general_ground_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>>>, urd::flat> deterministic_ground_durative_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, urd::flat> nondeterministic_ground_durative_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_ground_durative_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>>, urd::flat> general_ground_durative_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>>, urd::flat> ground_axioms_) :
         index(),
         name(std::move(name_)),
         requirements(std::move(requirements_)),

@@ -18,7 +18,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
-#include <vector>
 
 namespace tyr::planning
 {
@@ -53,7 +52,7 @@ public:
     [[nodiscard]] bool contains(Key /*key*/) const noexcept { return true; }
 
     /// The built form of a storage: a ground state's values, a lifted state's bits.
-    using Built = std::conditional_t<std::same_as<Kind, GroundTag>, std::vector<ygg::uint_t>, StateBits>;
+    using Built = std::conditional_t<std::same_as<Kind, GroundTag>, urd::Store<urd::sequence<ygg::uint_t>>, StateBits>;
 
     /// A stored storage's values or bits, in their built form.
     [[nodiscard]] Built unpack(Key key) const;

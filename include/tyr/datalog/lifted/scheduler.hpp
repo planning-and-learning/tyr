@@ -22,6 +22,7 @@
 #include <urd/elements/index.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/dense_set.hpp>
 #include <urd/repr/values/std_set.hpp>
@@ -55,12 +56,12 @@ public:
 
     [[nodiscard]] const formalism::Repository& context() const noexcept { return *m_context; }
 
-    [[nodiscard]] const urd::flat_vector<urd::index<formalism::Rule<LiftedTag>>>& rules() const noexcept { return *m_rules; }
+    [[nodiscard]] const urd::Store<urd::sequence<urd::index<formalism::Rule<LiftedTag>>>, urd::flat>& rules() const noexcept { return *m_rules; }
 
     /// Active rules in index order (the dense set iterates in it): the rule processing order assigns
     /// program-repository rows (first-derivation order) that delta bitsets are indexed by, so it must
     /// be identical on every platform.
-    [[nodiscard]] const urd::flat_vector<urd::index<formalism::Rule<LiftedTag>>>& active_rules() const noexcept { return m_sorted_active_rules; }
+    [[nodiscard]] const urd::Store<urd::sequence<urd::index<formalism::Rule<LiftedTag>>>, urd::flat>& active_rules() const noexcept { return m_sorted_active_rules; }
 
     [[nodiscard]] bool requires_full_enumeration(urd::index<formalism::Rule<LiftedTag>> rule) const noexcept { return m_full_enumeration_rules.contains(rule); }
 
@@ -79,7 +80,7 @@ private:
     urd::Store<urd::set<urd::index<formalism::Function<formalism::FluentTag>>>, urd::dense> m_active_functions;
     urd::Store<urd::set<urd::index<formalism::Rule<LiftedTag>>>, urd::dense> m_active_rules;
     urd::Store<urd::set<urd::index<formalism::Rule<LiftedTag>>>, urd::dense> m_full_enumeration_rules;
-    urd::flat_vector<urd::index<formalism::Rule<LiftedTag>>> m_sorted_active_rules;
+    urd::Store<urd::sequence<urd::index<formalism::Rule<LiftedTag>>>, urd::flat> m_sorted_active_rules;
 };
 
 template<>

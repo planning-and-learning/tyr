@@ -19,7 +19,8 @@
 #include <optional>
 #include <type_traits>
 #include <variant>
-#include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::planning
 {
@@ -44,10 +45,10 @@ using GeneralSuccessorRef = std::variant<SuccessorBuilder<DeterministicTag, Kind
 template<TaskKind Kind>
 struct GeneralSuccessors
 {
-    std::vector<OwnedSuccessorBuilderView<DeterministicTag, Kind>> deterministic;
-    std::vector<OwnedSuccessorBuilderView<NondeterministicTag, Kind>> nondeterministic;
-    std::vector<OwnedSuccessorBuilderView<ProbabilisticTag, Kind>> probabilistic;
-    std::vector<OwnedSuccessorBuilderView<GeneralTag, Kind>> general;
+    urd::Store<urd::sequence<OwnedSuccessorBuilderView<DeterministicTag, Kind>>> deterministic;
+    urd::Store<urd::sequence<OwnedSuccessorBuilderView<NondeterministicTag, Kind>>> nondeterministic;
+    urd::Store<urd::sequence<OwnedSuccessorBuilderView<ProbabilisticTag, Kind>>> probabilistic;
+    urd::Store<urd::sequence<OwnedSuccessorBuilderView<GeneralTag, Kind>>> general;
 };
 
 /// A callback over the general environment's successors: a SuccessorVisitor of each kind.

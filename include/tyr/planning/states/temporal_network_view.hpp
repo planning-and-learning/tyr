@@ -6,6 +6,7 @@
 
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/temporal_network_data.hpp"
+#include "tyr/planning/states/temporal_network_row_view.hpp"
 #include "tyr/planning/states/timeline_parts.hpp"
 
 #include <algorithm>
@@ -23,13 +24,19 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] std::uint32_t timepoints() const noexcept { return self().template member<&urd::record_of<V>::timepoints>(); }
+    [[nodiscard]] decltype(auto) rows() const noexcept { return self().template member<&urd::record_of<V>::rows>(); }
 
-    [[nodiscard]] decltype(auto) bounds() const noexcept { return self().template member<&urd::record_of<V>::bounds>(); }
+    [[nodiscard]] std::uint32_t timepoints() const noexcept { return static_cast<std::uint32_t>(rows().size()); }
 
-    /// The tightest bound on t_j - t_i.
+    /// The tightest bound on t_j - t_i: the bound t_i's row holds into t_j, where it holds one; else implied (a stored
+    /// row holds only its bounds into the anchors): 0 to itself, unbounded into any other timepoint.
     [[nodiscard]] ::tyr::formalism::Bound distance(::tyr::planning::Timepoint i, ::tyr::planning::Timepoint j) const noexcept
-    { return bounds()[(std::size_t { i.value } * timepoints()) + j.value]; }
+    {
+        const auto row = rows()[i.value];
+        if (j.value < row.bounds().size())
+            return row[j.value];
+        return i == j ? ::tyr::formalism::Bound { 0, false } : ::tyr::formalism::unbounded;
+    }
 
     /// The earliest time of t_i (its lower bound relative to the origin: t_i >= value, or > value where strict).
     [[nodiscard]] ::tyr::formalism::Bound earliest(::tyr::planning::Timepoint i) const noexcept
@@ -79,7 +86,8 @@ public:
 
     static constexpr auto functions() noexcept
     {
-        return urd::Functions<urd::function<"distance", &view_mixin::distance, urd::arg<"i">, urd::arg<"j">>,
+        return urd::Functions<urd::function<"timepoints", &view_mixin::timepoints>,
+                              urd::function<"distance", &view_mixin::distance, urd::arg<"i">, urd::arg<"j">>,
                               urd::function<"earliest", &view_mixin::earliest, urd::arg<"i">>,
                               urd::function<"latest", &view_mixin::latest, urd::arg<"i">>,
                               urd::function<"earliest_time", &view_mixin::earliest_time, urd::arg<"i">>,

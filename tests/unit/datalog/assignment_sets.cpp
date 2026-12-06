@@ -23,7 +23,6 @@
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
-#include <vector>
 #include <yggdrasil/core/closed_interval.hpp>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
@@ -269,7 +268,7 @@ TEST(TyrDatalogLiftedAssignmentSets, TouchedBlocksAndPreparedRanksMatchScalarRan
         predicates.insert(predicate_binding);
         EXPECT_TRUE(functions.insert(function_binding, interval));
         EXPECT_FALSE(functions.insert(function_binding, interval));
-        auto expected = std::vector<bool>(predicates.size(), false);
+        auto expected = urd::Store<urd::sequence<bool>>(predicates.size(), false);
         const auto indices = urd::Store<urd::sequence<ObjectIndex>>(objects);
         for (ygg::uint_t i = 0; i < arity; ++i)
         {

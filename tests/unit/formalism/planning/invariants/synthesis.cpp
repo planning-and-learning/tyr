@@ -30,7 +30,6 @@
 #include <fmt/ranges.h>
 #include <gtest/gtest.h>
 #include <iterator>
-#include <set>
 #include <string>
 #include <urd/elements/clone.hpp>
 #include <urd/elements/flat_containers.hpp>
@@ -43,6 +42,7 @@
 #include <yggdrasil/io/project_path.hpp>
 #include <yggdrasil/serialization/json.hpp>
 #include <yggdrasil/serialization/json_suite.hpp>
+#include <urd/repr/values/std_set.hpp>
 
 namespace tyr::tests
 {
@@ -149,9 +149,9 @@ std::string invariant_text(tyr::formalism::InvariantView invariant)
 }
 
 template<typename Invariants>
-std::set<std::string> invariant_texts(const Invariants& invariants)
+urd::Store<urd::set<std::string>, urd::sorted> invariant_texts(const Invariants& invariants)
 {
-    auto result = std::set<std::string> {};
+    auto result = urd::Store<urd::set<std::string>, urd::sorted> {};
     for (const auto& invariant : invariants)
         result.insert(invariant_text(invariant));
     return result;
@@ -162,7 +162,7 @@ std::set<std::string> invariant_texts(const Invariants& invariants)
 void expect_invariant_sets_equal(const tyr::formalism::InvariantViewList& actual, const urd::Store<urd::sequence<std::string>>& expected)
 {
     const auto actual_texts = invariant_texts(actual);
-    const auto expected_texts = std::set<std::string>(expected.begin(), expected.end());
+    const auto expected_texts = urd::Store<urd::set<std::string>, urd::sorted>(expected.begin(), expected.end());
     auto only_actual = urd::Store<urd::sequence<std::string>> {};
     auto only_expected = urd::Store<urd::sequence<std::string>> {};
     std::ranges::set_difference(actual_texts, expected_texts, std::back_inserter(only_actual));

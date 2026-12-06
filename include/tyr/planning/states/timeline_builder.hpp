@@ -38,12 +38,12 @@ struct builder<::tyr::planning::Timeline, C>
 {
     // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): its record's members.
     urd::key<::tyr::planning::Timeline> index;
-    std::vector<::tyr::planning::OpenAction> open;
+    urd::Store<urd::sequence<::tyr::planning::OpenAction>> open;
     urd::builder<::tyr::planning::Frontier, C> frontier;
     ::tyr::planning::TimedLiteralPosition next_timed_literal;
     urd::builder<::tyr::planning::TemporalNetwork, C> network;
-    std::vector<::tyr::planning::EnabledEffect> enabled;
-    std::vector<urd::child<::tyr::formalism::Object, C>> enabled_objects;
+    urd::Store<urd::sequence<::tyr::planning::EnabledEffect>> enabled;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Object, C>>> enabled_objects;
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
@@ -87,7 +87,7 @@ struct builder<::tyr::planning::Timeline, C>
     void disable_if(std::uint32_t position, Predicate disabled)
     {
         const auto start = open[position].start;
-        std::erase_if(enabled, [&](const ::tyr::planning::EnabledEffect& effect) { return effect.start == start && disabled(effect); });
+        erase_if(enabled, [&](const ::tyr::planning::EnabledEffect& effect) { return effect.start == start && disabled(effect); });
         // The objects of the effects kept, moved down in order (each effect's after the last kept one's).
         auto size = std::uint32_t { 0 };
         for (auto& effect : enabled)

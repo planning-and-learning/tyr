@@ -20,7 +20,6 @@
 #include <urd/elements/pack.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
-#include <vector>
 
 namespace tyr::planning
 {
@@ -36,13 +35,13 @@ template<typename C>
 struct builder<::tyr::planning::Frontier, C>
 {
     // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): its record's members.
-    std::vector<::tyr::planning::VariableEntry> writers;
-    std::vector<::tyr::planning::VariableEntry> readers;
-    std::vector<::tyr::planning::VariableEntry> over_all;
-    std::vector<::tyr::planning::TermEntry> numeric_writers;
-    std::vector<::tyr::planning::TermEntry> numeric_readers;
-    std::vector<::tyr::planning::Timepoint> every_readers;
-    std::vector<::tyr::planning::Timepoint> every_over_all;
+    urd::Store<urd::sequence<::tyr::planning::VariableEntry>> writers;
+    urd::Store<urd::sequence<::tyr::planning::VariableEntry>> readers;
+    urd::Store<urd::sequence<::tyr::planning::VariableEntry>> over_all;
+    urd::Store<urd::sequence<::tyr::planning::TermEntry>> numeric_writers;
+    urd::Store<urd::sequence<::tyr::planning::TermEntry>> numeric_readers;
+    urd::Store<urd::sequence<::tyr::planning::Timepoint>> every_readers;
+    urd::Store<urd::sequence<::tyr::planning::Timepoint>> every_over_all;
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 

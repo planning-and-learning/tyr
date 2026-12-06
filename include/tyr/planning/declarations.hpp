@@ -105,6 +105,14 @@ struct Timeline
     using storage = urd::interned;
 };
 
+/// A row of a timeline's temporal network: its bounds from one timepoint into the anchors. A record of its state symbol
+/// repository, shared by the networks whose rows are equal: a network holds its key.
+struct TemporalNetworkRow
+{
+    static constexpr std::string_view name = "TemporalNetworkRow";
+    using storage = urd::interned;
+};
+
 /// The minimal temporal network of a timeline, held in place in it (timeline_data.hpp).
 struct TemporalNetwork
 {
@@ -119,7 +127,7 @@ struct Frontier
 
 /// What the happenings of a temporal plan require of their times, recorded while it is replayed, as one timeline over all
 /// of them: the origin 0, then each happening after the plan's start in turn (schedule_recorder.hpp).
-struct ScheduleRecorder;
+class ScheduleRecorder;
 
 /// The repository of what a state holds besides its storages (its timeline), nested in its
 /// state repository, over the task's formalism repository (state_symbol_repository.hpp).
@@ -127,6 +135,7 @@ class StateSymbolRepository;
 
 /// The builders of a timeline, its network and frontier: read through the state symbol repository.
 using TimelineBuilder = urd::builder<Timeline, StateSymbolRepository>;
+using TemporalNetworkRowBuilder = urd::builder<TemporalNetworkRow, StateSymbolRepository>;
 using TemporalNetworkBuilder = urd::builder<TemporalNetwork, StateSymbolRepository>;
 /// A temporal network being built, read (its earliest schedule) through the state symbols.
 using TemporalNetworkBuilderView = urd::borrowed_view<TemporalNetwork, StateSymbolRepository, TemporalNetworkBuilder>;

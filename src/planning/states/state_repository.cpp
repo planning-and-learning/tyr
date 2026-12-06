@@ -55,6 +55,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <type_traits>
 #include <urd/elements/children.hpp>
 #include <urd/elements/less.hpp>
@@ -111,18 +112,28 @@ void check_out_parts(StateBuilder<Kind>& state, StateRepositoryBuilderStorage<Ki
     urd::builder_of(state.timeline, builders);
 }
 
-void prepare_builder(const Task<GroundTag>& task, StateBuilder<GroundTag>& state, StateRepositoryBuilderStorage<GroundTag>& builders)
+/// A state builder's parts built and emptied, its timeline's network the origin alone (its row interned into `symbols`).
+template<TaskKind Kind>
+void clear_parts(StateBuilder<Kind>& state, StateSymbolRepository& symbols, StateRepositoryBuilderStorage<Kind>& builders)
 {
     check_out_parts(state, builders);
     state.clear();
+    auto& network = urd::built(state.timeline).network;
+    network.clear(builders);
+    network.intern(symbols, builders);
+}
+
+void prepare_builder(const Task<GroundTag>& task,
+                     StateBuilder<GroundTag>& state,
+                     StateSymbolRepository& symbols,
+                     StateRepositoryBuilderStorage<GroundTag>& builders)
+{
+    clear_parts(state, symbols, builders);
     state.resize_fluent_facts(task.task().fluent_variables().size());
 }
 
-void prepare_builder(const Task<LiftedTag>&, StateBuilder<LiftedTag>& state, StateRepositoryBuilderStorage<LiftedTag>& builders)
-{
-    check_out_parts(state, builders);
-    state.clear();
-}
+void prepare_builder(const Task<LiftedTag>&, StateBuilder<LiftedTag>& state, StateSymbolRepository& symbols, StateRepositoryBuilderStorage<LiftedTag>& builders)
+{ clear_parts(state, symbols, builders); }
 
 /// A state builder that a lookup found stored given its derived atoms back built: the lookup gave back the stored
 /// part's key (urd::build_found_from), its builder is filled from it.
@@ -293,7 +304,11 @@ std::size_t StateRepository<Kind>::layer() const noexcept
 
 template<TaskKind Kind>
 std::shared_ptr<const StateBuilder<Kind>> StateRepository<Kind>::unpack(urd::index<State<Kind>> state) const
-{ return shared(registered_state(state)); }
+{
+    if (state.is_none())
+        throw std::invalid_argument("StateRepository::unpack: the state is not registered (its index is none).");
+    return shared(registered_state(state));
+}
 
 template<TaskKind Kind>
 std::shared_ptr<const StateBuilder<Kind>> StateRepository<Kind>::unpack(const urd::data<State<Kind>>& record) const
@@ -400,7 +415,7 @@ template<TaskKind Kind>
 StateBuilderHandle<Kind> StateRepository<Kind>::state_builder() const
 {
     auto state = ygg::formalism::checkout<State<Kind>>(builders());
-    prepare_builder(*task(), *state, builders());
+    prepare_builder(*task(), *state, this->template get<StateSymbolRepository>(), builders());
     return state;
 }
 
@@ -412,6 +427,10 @@ StateBuilderHandle<Kind> StateRepository<Kind>::insert(const StateBuilderView<Ki
     auto state = state_builder();
     state->assign(source);
     state->index = {};
+    // Its network's rows are keys of the source's symbols: built again and interned here.
+    auto& network = urd::built(state->timeline).network;
+    network.build(source.context().template get<StateSymbolRepository>(), builders());
+    network.intern(this->template get<StateSymbolRepository>(), builders());
     insert(*state);
     return state;
 }
@@ -516,8 +535,8 @@ using LiftedStateRepository = StateRepository<LiftedTag>;
 
 }
 
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 21)
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 21)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 22)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 22)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 0, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 2, 1)

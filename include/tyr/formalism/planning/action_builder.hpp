@@ -25,6 +25,8 @@
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
 #include <yggdrasil/formalism/row_builder.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace urd
 {
@@ -37,9 +39,9 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTa
     urd::flat_string name;
     urd::flat_string original_name;
     ygg::uint_t original_arity {};
-    std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Variable, C>>> variables;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
-    std::vector<urd::child<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>> effects;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>>> effects;
 
     static constexpr auto fields() noexcept
     {
@@ -63,10 +65,10 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag, E>, C>
     urd::flat_string name;
     urd::flat_string original_name;
     ygg::uint_t original_arity {};
-    std::vector<urd::child<::tyr::formalism::Variable, C>> variables;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::Variable, C>>> variables;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
-    std::vector<urd::child<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>> effects;
-    std::vector<::tyr::formalism::ChoiceChild<::tyr::LiftedTag, E, C>> choices;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>>> effects;
+    urd::Store<urd::sequence<::tyr::formalism::ChoiceChild<::tyr::LiftedTag, E, C>>> choices;
 
     static constexpr auto fields() noexcept
     {
@@ -93,7 +95,7 @@ struct builder<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTa
     urd::key<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>> index;
     urd::child<ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>, C> row;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> condition;
-    std::vector<urd::child<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>, C>> effects;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>, C>>> effects;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"row", &builder::row>, urd::field<"condition", &builder::condition>, urd::field<"effects", &builder::effects>> {}; }
@@ -106,8 +108,8 @@ struct builder<::tyr::formalism::Action<::tyr::GroundTag, E>, C>
     urd::key<::tyr::formalism::Action<::tyr::GroundTag, E>> index;
     urd::child<ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>, C> row;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> condition;
-    std::vector<urd::child<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>, C>> effects;
-    std::vector<::tyr::formalism::ChoiceChild<::tyr::GroundTag, E, C>> choices;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>, C>>> effects;
+    urd::Store<urd::sequence<::tyr::formalism::ChoiceChild<::tyr::GroundTag, E, C>>> choices;
 
     static constexpr auto fields() noexcept
     {

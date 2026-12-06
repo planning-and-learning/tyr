@@ -19,9 +19,10 @@
 #include <urd/format.hpp>
 #include <utility>
 #include <variant>
-#include <vector>
 #include <yggdrasil/formalism/formatter.hpp>
 #include <yggdrasil/formatting/cista_formatters.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 // What each record of the planning formalism is in PDDL (the shared records' in src/formalism/formatter.cpp). A list is
 // written as its elements, each after a space, so that an empty one leaves its parentheses closed: (and), (p).
@@ -286,7 +287,7 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Axiom<T>, tf::R
     if constexpr (std::same_as<T, LiftedTag>)
     {
         // The head binds the variables it names; the others are bound by an exists around the body.
-        auto in_head = std::vector<bool>(value.variables().size(), false);
+        auto in_head = urd::Store<urd::sequence<bool>>(value.variables().size(), false);
         for (auto term : value.head().terms())
         {
             if (const auto* parameter = std::get_if<tf::ParameterPosition>(&term))

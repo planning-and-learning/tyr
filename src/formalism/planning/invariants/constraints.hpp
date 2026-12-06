@@ -22,7 +22,6 @@
 #include <urd/tags.hpp>
 #include <utility>
 #include <variant>
-#include <vector>
 
 namespace tyr::formalism::invariant
 {
@@ -124,7 +123,7 @@ void ensure_inequality(ConstraintSystem& system, const AtomBuilder<FluentTag>& l
 /// (including types and `=`), fluent and derived literals all constrain when an action applies, as in Helmert (2009,
 /// Fig. 7); each kind is required on its own. `repository` names the predicates.
 template<FactKind T>
-void ensure_literals_sat(ConstraintSystem& system, const std::vector<std::pair<AtomBuilder<T>, bool>>& literals, const Repository& repository);
+void ensure_literals_sat(ConstraintSystem& system, const urd::Store<urd::sequence<std::pair<AtomBuilder<T>, bool>>>& literals, const Repository& repository);
 }
 
 #endif

@@ -11,6 +11,8 @@
 #include "tyr/planning/states/successor_hint.hpp"
 
 #include <urd/elements/equal_to.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::planning
 {
@@ -76,9 +78,9 @@ void StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::unpack(con
 }
 
 template<TaskKind Kind, typename Tag, bool ThreadSafe>
-std::vector<ygg::float_t> StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::unpack(Key key) const
+urd::Store<urd::sequence<ygg::float_t>> StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::unpack(Key key) const
 {
-    auto values = std::vector<ygg::float_t>(m_float_vectors->row_size(key.value));
+    auto values = urd::Store<urd::sequence<ygg::float_t>>(m_float_vectors->row_size(key.value));
     m_float_vectors->copy(key.value, values);
     return values;
 }

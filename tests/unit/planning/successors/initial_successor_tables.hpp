@@ -86,6 +86,7 @@ void register_initial_successor_tables(ygg::serialization::Dictionaries& diction
     dictionaries.template register_table<planning::TimelineBuilderView>("timelines", "T");
     dictionaries.template register_table<urd::borrowed_view<planning::Frontier, planning::StateSymbolRepository, planning::FrontierBuilder>>("frontiers", "R");
     dictionaries.template register_table<urd::borrowed_view<planning::TemporalNetwork, planning::StateSymbolRepository, planning::TemporalNetworkBuilder>>("networks", "W");
+    dictionaries.template register_table<urd::index_view<planning::TemporalNetworkRow, planning::StateSymbolRepository, urd::index<planning::TemporalNetworkRow>>>("network_rows", "w");
 }
 
 }

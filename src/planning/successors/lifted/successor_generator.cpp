@@ -44,6 +44,7 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/segmented.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
@@ -102,7 +103,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
         /// The builder storage its bindings are drawn from (an enumeration's, a checked binding's).
         formalism::Builder builders;
         /// The binding the stepper's monitor grounds an open action's conditions in.
-        urd::flat_vector<urd::index<formalism::Object>> monitor_binding;
+        urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> monitor_binding;
         datalog::ProgramWorkspace<LiftedTag> workspace;
         /// The grounders transitions bind effects in (TransitionPolicy::binder): over the workspace's binding, and over the
         /// monitor's.
@@ -281,7 +282,7 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(con
     // (an enumeration nested in a callback draws its own).
     auto drawn_binding = formalism::checkout<ygg::Row<formalism::ActionVariant<LiftedTag>>>(evaluator.builders);
     auto& scratch_binding = *drawn_binding;
-    auto objects = evaluator.transitions.buffers.draw<urd::flat_vector<urd::index<formalism::Object>>>();
+    auto objects = evaluator.transitions.buffers.draw<urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>>();
 
     auto grounder_context = formalism::GroundingContext { evaluator.workspace.planning_builder, *definition->task->repository(), *objects };
     const auto& mapping = definition->action_program.predicate_to_action_mapping();
@@ -373,7 +374,7 @@ using ActionRow = ygg::Row<formalism::ActionVariant<LiftedTag>>;
 
 /// Puts the objects of an action binding (interned or borrowed) into `objects`.
 template<formalism::ActionRowViewConcept Binding>
-void set_binding(urd::flat_vector<urd::index<formalism::Object>>& objects, Binding binding)
+void set_binding(urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& objects, Binding binding)
 {
     objects.clear();
     for (const auto value : binding.values())
@@ -416,7 +417,7 @@ struct TransitionPolicy<LiftedTag, Impl>
     /// The monitor's: over its own binding (it runs inside a transition, whose binding it must keep).
     static Binder<LiftedTag> monitor_binder(Impl& impl) { return Binder<LiftedTag> { &impl.evaluator.monitor_grounder, impl.definition->task->fdr_context().get() }; }
 
-    static urd::flat_vector<urd::index<formalism::Object>>& binding(Impl& /*impl*/, Binder<LiftedTag> binder) { return binder.grounder->binding(); }
+    static urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding(Impl& /*impl*/, Binder<LiftedTag> binder) { return binder.grounder->binding(); }
 
     template<formalism::ActionRowViewConcept Binding>
     static formalism::ActionVariantView<LiftedTag> action_of(Impl& /*impl*/, Binding binding)
