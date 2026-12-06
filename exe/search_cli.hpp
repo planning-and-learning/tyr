@@ -256,7 +256,7 @@ int run_search(const Arguments& arguments,
     // Only the lifted successor generator and axiom evaluator keep statistics.
     if constexpr (std::same_as<Kind, LiftedTag>)
     {
-        if (print_component_summaries && arguments.num_search_workers == 1)
+        if (print_component_summaries)
         {
             search.successor_generator->print_summary(1);
             search.axiom_evaluator->print_summary(1);

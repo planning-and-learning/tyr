@@ -74,6 +74,10 @@ struct KCKPWorkspace
 /// Prints the aggregated statistics of the rules and of their workers.
 void print_rule_statistics(const RuleWorkspaces& rules);
 
+/// Adds the statistics of `from`, the rule workspaces of a copy of the same program (a parallel search worker's),
+/// rule by rule into `into`; the worker statistics of a rule go to its first worker, as only their sum is printed.
+void absorb_rule_statistics(RuleWorkspaces& into, const RuleWorkspaces& from);
+
 }
 
 #endif

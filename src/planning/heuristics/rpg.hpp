@@ -174,6 +174,8 @@ public:
 
     void print_summary(size_t verbosity) const { Policy::print_summary(m_workspace, verbosity); }
 
+    void absorb_statistics(const RPGEvaluator& worker) { Policy::absorb_statistics(m_workspace, worker.m_workspace); }
+
 protected:
     void begin_state_evaluation() { Policy::begin_state_evaluation(*m_definition, m_workspace, m_source_goal); }
 

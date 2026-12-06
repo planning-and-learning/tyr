@@ -165,6 +165,13 @@ struct RPGPolicy<LiftedTag>
         fmt::print(std::cout, "{}\n", workspace.statistics);
         datalog::print_rule_statistics(workspace.engine.rules);
     }
+
+    template<typename Workspace>
+    static void absorb_statistics(Workspace& workspace, const Workspace& worker)
+    {
+        workspace.statistics += worker.statistics;
+        datalog::absorb_rule_statistics(workspace.engine.rules, worker.engine.rules);
+    }
 };
 
 }

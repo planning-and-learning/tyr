@@ -533,6 +533,8 @@ private:
             std::rethrow_exception(exception);
         }
 
+        absorb_worker_statistics();
+
         m_result.status = m_execution.status();
         if (m_result.status == SearchStatus::SOLVED)
         {
@@ -547,6 +549,23 @@ private:
         if (m_result.plan)
             call_root_event([&](auto& handler) { handler.on_solved(*m_result.plan); });
         return std::move(m_result);
+    }
+
+    /// Worker 0 holds the caller's components, whose summaries are printed: add the Datalog statistics of the other
+    /// workers' copies. Runs after the worker threads joined.
+    void absorb_worker_statistics()
+    {
+        if constexpr (std::same_as<Kind, LiftedTag>)
+        {
+            auto& root = get_worker(urd::index<Worker>(0));
+            for (size_t i = 1; i < num_workers(); ++i)
+            {
+                const auto& worker = get_worker(urd::index<Worker>(static_cast<ygg::uint_t>(i)));
+                root.heuristic->absorb_statistics(*worker.heuristic);
+                root.successor_generator->absorb_statistics(*worker.successor_generator);
+                root.axiom_evaluator->absorb_statistics(*worker.axiom_evaluator);
+            }
+        }
     }
 
     template<typename Callback>

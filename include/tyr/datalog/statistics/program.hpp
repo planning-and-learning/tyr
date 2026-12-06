@@ -28,6 +28,14 @@ struct ProgramStatistics
     ygg::uint_t num_executions { 0 };
     std::chrono::nanoseconds parallel_time { 0 };
     std::chrono::nanoseconds total_time { 0 };
+
+    ProgramStatistics& operator+=(const ProgramStatistics& other) noexcept
+    {
+        num_executions += other.num_executions;
+        parallel_time += other.parallel_time;
+        total_time += other.total_time;
+        return *this;
+    }
 };
 }
 

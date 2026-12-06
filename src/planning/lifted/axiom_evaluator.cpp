@@ -56,6 +56,7 @@
 #include "tyr/planning/task_utils.hpp"
 #include "yggdrasil/formalism/row_view.hpp"
 
+#include <cassert>
 #include <algorithm>
 #include <atomic>
 #include <cista/containers/hash_storage.h>
@@ -145,6 +146,19 @@ void AxiomEvaluator<Kind>::print_summary(size_t verbosity) const
     std::cout << "[Axiom evaluator] Summary" << '\n';
     fmt::print(std::cout, "{}\n", workspace.statistics);
     datalog::print_rule_statistics(workspace.engine.rules);
+}
+
+template<TaskKind Kind>
+void AxiomEvaluator<Kind>::absorb_statistics(const AxiomEvaluator& worker)
+    requires std::same_as<Kind, LiftedTag>
+{
+    if (!worker.m_impl->evaluator.workspace)
+        return;
+    assert(m_impl->evaluator.workspace);
+    auto& workspace = *m_impl->evaluator.workspace;
+    const auto& source = *worker.m_impl->evaluator.workspace;
+    workspace.statistics += source.statistics;
+    datalog::absorb_rule_statistics(workspace.engine.rules, source.engine.rules);
 }
 
 template class AxiomEvaluator<LiftedTag>;

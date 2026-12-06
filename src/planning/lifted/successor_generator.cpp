@@ -1206,6 +1206,14 @@ void SuccessorGenerator<LiftedTag>::print_summary(size_t verbosity) const
     datalog::print_rule_statistics(m_impl->evaluator.workspace.engine.rules);
 }
 
+void SuccessorGenerator<LiftedTag>::absorb_statistics(const SuccessorGenerator& worker)
+{
+    auto& workspace = m_impl->evaluator.workspace;
+    const auto& source = worker.m_impl->evaluator.workspace;
+    workspace.statistics += source.statistics;
+    datalog::absorb_rule_statistics(workspace.engine.rules, source.engine.rules);
+}
+
 template ActionBindingStatus SuccessorGenerator<LiftedTag>::check_action_binding(const Source& node, formalism::ActionRowView binding);
 template ActionBindingStatus SuccessorGenerator<LiftedTag>::check_action_binding(const Source& node, formalism::ActionRowBuilderView binding);
 template ActionBindingResult SuccessorGenerator<LiftedTag>::try_get_applicable_action_binding(const Source& node, formalism::ActionRowView binding);

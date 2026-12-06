@@ -19,8 +19,10 @@
 
 #include "tyr/datalog/formatter.hpp"
 
+#include <cassert>
 #include <fmt/ostream.h>
 #include <iostream>
+#include <yggdrasil/core/config.hpp>
 
 namespace tyr::datalog
 {
@@ -89,6 +91,22 @@ void print_rule_statistics(const RuleWorkspaces& rules)
     }
     fmt::print(std::cout, "{}\n", compute_aggregated_rule_statistics(rule_statistics));
     fmt::print(std::cout, "{}\n", compute_aggregated_rule_worker_statistics(rule_worker_statistics));
+}
+
+void absorb_rule_statistics(RuleWorkspaces& into, const RuleWorkspaces& from)
+{
+    assert(into.size() == from.size());
+    for (auto i = ygg::uint_t { 0 }; i < into.size(); ++i)
+    {
+        const auto& source = from[i];
+        if (!source)
+            continue;
+        auto& target = into[i];
+        assert(target && !target->worker.empty());
+        target->common.statistics += source->common.statistics;
+        for (const auto& worker : source->worker)
+            target->worker.front().solve.statistics += worker.solve.statistics;
+    }
 }
 
 }

@@ -177,6 +177,13 @@ template<TaskKind Kind>
 void FFRPGHeuristic<Kind>::print_summary(size_t verbosity) const
 { m_impl->print_summary(verbosity); }
 
+template<TaskKind Kind>
+void FFRPGHeuristic<Kind>::absorb_statistics(const Heuristic<Kind>& worker)
+{
+    assert(dynamic_cast<const FFRPGHeuristic*>(&worker));
+    m_impl->absorb_statistics(*static_cast<const FFRPGHeuristic&>(worker).m_impl);
+}
+
 template class FFRPGHeuristic<GroundTag>;
 template class FFRPGHeuristic<LiftedTag>;
 

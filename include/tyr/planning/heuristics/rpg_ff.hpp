@@ -55,6 +55,7 @@ public:
     [[nodiscard]] HeuristicPtr<Kind> make_worker(ygg::ExecutionContextPtr execution_context) const override;
     [[nodiscard]] const urd::Store<urd::set<formalism::ActionRowView>>* get_relaxed_plan() const override;
     void print_summary(size_t verbosity) const override;
+    void absorb_statistics(const Heuristic<Kind>& worker) override;
 
 private:
     struct Impl;

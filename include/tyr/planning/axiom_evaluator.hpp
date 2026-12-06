@@ -58,6 +58,10 @@ public:
     void print_summary(size_t verbosity) const
         requires std::same_as<Kind, LiftedTag>;
 
+    /// Adds the statistics of `worker`, made by make_worker of this evaluator, to the ones print_summary prints.
+    void absorb_statistics(const AxiomEvaluator& worker)
+        requires std::same_as<Kind, LiftedTag>;
+
 private:
     std::unique_ptr<Impl> m_impl;
 };
