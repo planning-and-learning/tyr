@@ -5,9 +5,8 @@
 #define TYR_FORMALISM_PARAMETER_POSITION_HPP_
 
 #include <fmt/base.h>
-#include <urd/kinds.hpp>
-#include <urd/repr/sequences/sequence.hpp>
-#include <urd/store.hpp>
+#include <urd/elements/concepts.hpp>
+#include <urd/store_decl.hpp>
 #include <yggdrasil/core/unsigned_integer.hpp>
 
 namespace tyr::formalism

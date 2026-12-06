@@ -10,12 +10,9 @@
 #include <boost/mp11/bind.hpp>
 #include <boost/mp11/algorithm.hpp>
 #include <memory>
-#include <urd/repr/sequences/flat_sequence.hpp>
-#include <urd/repr/sequences/sequence.hpp>
-#include <urd/store.hpp>
+#include <urd/store_decl.hpp>
 #include <variant>
-#include <yggdrasil/formalism/builder.hpp>
-#include <yggdrasil/formalism/row_view.hpp>
+#include <yggdrasil/formalism/builder_decl.hpp>
 #include <yggdrasil/formalism/row_view_concepts.hpp>
 
 namespace tyr::formalism

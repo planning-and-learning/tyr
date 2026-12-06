@@ -1,7 +1,6 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include "tyr/formalism/built_insert_instantiations.hpp"
 #include "tyr/planning/successors/ground/match_tree/match_tree.hpp"
 
 #include "tyr/formalism/atom_view.hpp"
@@ -56,6 +55,7 @@
 #include <vector>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/builder_instantiations.hpp>
+#include <yggdrasil/formalism/keyed_instantiations.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
 #include <yggdrasil/formalism/symbol_context_impl.hpp>
 #include <yggdrasil/formalism/symbol_context_instantiations.hpp>
@@ -886,3 +886,5 @@ YGG_FORMALISM_SYMBOL_CONTEXT(, tyr::planning::match_tree::Repository<tyr::formal
 YGG_FORMALISM_SYMBOL_CONTEXT(, tyr::planning::match_tree::Repository<tyr::formalism::Axiom<tyr::GroundTag>>, 5)
 YGG_FORMALISM_BUILDER(, tyr::planning::match_tree::GroundActionBuilder, 5)
 YGG_FORMALISM_BUILDER(, tyr::planning::match_tree::GroundAxiomBuilder, 5)
+YGG_FORMALISM_INTERNING(, tyr::planning::match_tree::GroundActionBuilder, 0, 5)
+YGG_FORMALISM_INTERNING(, tyr::planning::match_tree::GroundAxiomBuilder, 0, 5)

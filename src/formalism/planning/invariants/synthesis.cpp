@@ -1,7 +1,6 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include "tyr/formalism/built_insert_instantiations.hpp"
 #include "tyr/formalism/planning/invariants/synthesis.hpp"
 
 #include "normalization.hpp"

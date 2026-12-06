@@ -11,9 +11,7 @@
 #include <string_view>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
-#include <urd/kinds.hpp>
-#include <urd/repr/maps/unordered_flat_map.hpp>
-#include <urd/store.hpp>
+#include <urd/store_decl.hpp>
 
 namespace tyr::formalism::analysis
 {

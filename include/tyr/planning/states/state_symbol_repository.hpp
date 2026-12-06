@@ -22,6 +22,7 @@
 #include <yggdrasil/formalism/builder.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
 #include <yggdrasil/formalism/keyed.hpp>
+#include <yggdrasil/formalism/layer.hpp>
 #include <yggdrasil/formalism/nested.hpp>
 #include <yggdrasil/formalism/part_instantiations.hpp>
 

@@ -178,7 +178,7 @@ void expect_builtin_set_goal_reconfigures_evaluator()
     EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 0);
 }
 
-template<TaskKind Kind, template<TaskKind> class Heuristic>
+template<TaskKind Kind, template<TaskKind K, typename = tyr::planning::StateBuilderView<K>> class Heuristic>
 void expect_worker_snapshots_configured_goal()
 {
     auto context = create_preferred_action_reset_context<Kind>();
@@ -223,7 +223,7 @@ void expect_worker_has_independent_relaxed_plan()
     EXPECT_FALSE(heuristic->relaxed_plan()->empty());
 }
 
-template<TaskKind Kind, template<TaskKind> class Heuristic>
+template<TaskKind Kind, template<TaskKind K, typename = tyr::planning::StateBuilderView<K>> class Heuristic>
 void expect_general_cost_mode_throws()
 {
     auto context = create_preferred_action_reset_context<Kind>();
@@ -239,7 +239,7 @@ inline void expect_optional_eq(ygg::float_t actual, std::optional<ygg::float_t> 
 }
 
 /// Evaluating alternating states replaces the previous relaxed model each time.
-template<TaskKind Kind, template<TaskKind> class Heuristic>
+template<TaskKind Kind, template<TaskKind K, typename = tyr::planning::StateBuilderView<K>> class Heuristic>
 void expect_alternating_states_replace_previous_model()
 {
     auto context = create_preferred_action_reset_context<Kind>();
@@ -265,7 +265,7 @@ void expect_alternating_states_replace_previous_model()
 }
 
 /// The heuristic value of the initial state matches the fixture for each cost mode.
-template<TaskKind Kind, template<TaskKind> class Heuristic>
+template<TaskKind Kind, template<TaskKind K, typename = tyr::planning::StateBuilderView<K>> class Heuristic>
 void check_heuristic_case(const HeuristicCase& test_case)
 {
     auto context = create_heuristic_context<Kind>(test_case.domain_file, test_case.task_file);

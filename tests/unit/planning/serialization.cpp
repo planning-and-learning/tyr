@@ -28,6 +28,7 @@
 #include <utility>
 #include <vector>
 #include <yggdrasil/formalism/row_view.hpp>
+#include <yggdrasil/formatting/formatter.hpp>
 
 namespace tyr::tests
 {

@@ -11,6 +11,8 @@
 #include "tyr/planning/tasks/lifted/task.hpp"
 
 #include <fmt/ostream.h>
+#include <yggdrasil/formatting/cista_formatters.hpp>
+#include <yggdrasil/formatting/formatter.hpp>
 
 namespace tyr::planning::gbfs_lazy
 {

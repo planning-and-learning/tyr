@@ -5,7 +5,6 @@
 
 #include "tyr/datalog/applicability.hpp"
 #include "tyr/formalism/datalog/program_builder.hpp"
-#include "tyr/formalism/built_insert_instantiations.hpp"
 #include "tyr/formalism/repository.hpp"
 
 namespace tyr::datalog

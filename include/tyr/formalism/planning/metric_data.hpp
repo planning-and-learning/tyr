@@ -10,6 +10,7 @@
 
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <utility>
 

@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
+#include <fmt/format.h>
 #include <iterator>
 #include <loki/formalism/conditions.hpp>
 #include <loki/formalism/constraints.hpp>
@@ -24,6 +25,7 @@
 #include <ranges>
 #include <string>
 #include <unordered_set>
+#include <urd/elements/assign.hpp>
 #include <urd/elements/equal_to.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/hash.hpp>

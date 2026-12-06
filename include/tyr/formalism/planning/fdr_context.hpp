@@ -19,6 +19,7 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <urd/tags.hpp>
+#include <yggdrasil/formalism/builder.hpp>
 
 namespace tyr::formalism
 {

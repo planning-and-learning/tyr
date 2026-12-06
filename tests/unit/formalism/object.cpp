@@ -16,6 +16,7 @@
 #include <urd/elements/view.hpp>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
+#include <yggdrasil/formatting/cista_formatters.hpp>
 
 using ObjectData = urd::data<tyr::formalism::Object>;
 using ObjectIndex = urd::index<tyr::formalism::Object>;

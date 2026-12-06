@@ -3,7 +3,6 @@
 
 #include "tyr/formalism/datalog/grounder.hpp"
 
-#include "tyr/formalism/built_insert_instantiations.hpp"
 #include "tyr/formalism/repository.hpp"
 
 namespace tyr::formalism

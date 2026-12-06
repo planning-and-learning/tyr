@@ -11,26 +11,20 @@
 
 #include <boost/mp11.hpp>
 #include <boost/mp11/bind.hpp>
-#include <cista/containers/variant.h>
-#include <cista/containers/vector.h>
 #include <concepts>
 #include <memory>
 #include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat_containers.hpp>
+#include <urd/elements/flat_containers_decl.hpp>
 #include <urd/elements/index.hpp>
-#include <urd/repr/sequences/flat_sequence.hpp>
-#include <urd/repr/sequences/sequence.hpp>
-#include <urd/store.hpp>
-#include <urd/tags.hpp>
+#include <urd/store_decl.hpp>
 #include <utility>
 #include <variant>
 #include <yggdrasil/core/config.hpp>
-#include <yggdrasil/formalism/builder.hpp>
+#include <yggdrasil/formalism/builder_decl.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
-#include <yggdrasil/formatting/cista_formatters.hpp>
 
 namespace tyr::formalism
 {
@@ -133,7 +127,7 @@ using Object = ::ygg::formalism::Object;
 
 /// A term: an object, or a parameter of the enclosing rule or action. Stored as it is, not interned; read through a
 /// repository (urd::resolve) as std::variant<ObjectView, ParameterPosition>; printed as the alternative it
-/// holds (yggdrasil/formatting/cista_formatters.hpp).
+/// holds (yggdrasil/formatting/cista_formatters.hpp, included by the formatters).
 using Term = urd::flat_variant<urd::index<Object>, ParameterPosition>;
 using TermList = urd::Store<urd::sequence<Term>, urd::flat>;
 

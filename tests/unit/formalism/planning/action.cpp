@@ -12,12 +12,14 @@
 #include "tyr/formalism/variable_data.hpp"
 
 #include <concepts>
+#include <fmt/format.h>
 #include <gtest/gtest.h>
 #include <string>
 #include <variant>
 #include <urd/elements/copy.hpp>
 #include <yggdrasil/formalism/copy.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
+#include <yggdrasil/formatting/cista_formatters.hpp>
 
 namespace tyr::tests::planning_action
 {

@@ -7,6 +7,7 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/storages/policies/lifted/context.hpp"
+#include "tyr/planning/states/storages/policies/policy.hpp"
 #include "tyr/planning/states/storages/policies/tags.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
 

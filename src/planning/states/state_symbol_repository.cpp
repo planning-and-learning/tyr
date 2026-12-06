@@ -8,6 +8,7 @@
 #include <utility>
 #include <yggdrasil/formalism/declarations.hpp>
 #include <yggdrasil/formalism/keyed_impl.hpp>
+#include <yggdrasil/formalism/layer.hpp>
 #include <yggdrasil/formalism/part_instantiations.hpp>
 #include <yggdrasil/formalism/symbol_repository.hpp>
 

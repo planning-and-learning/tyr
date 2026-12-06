@@ -8,7 +8,6 @@
 // instantiated once in formalism/conversions.cpp, so that a source that binds a builder compiles its own kind's conversions only,
 // not those of every kind its children reach (brokkr's template rule T5).
 
-#include "tyr/formalism/built_insert_instantiations.hpp"
 #include "pytyr/module.hpp"
 
 #include <nanobind/nanobind.h>

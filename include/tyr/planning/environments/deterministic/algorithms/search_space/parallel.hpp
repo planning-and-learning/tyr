@@ -168,7 +168,7 @@ private:
         const auto& owner = worker(state, workers);
         const auto source_state = owner.state_repository().registered_state(state.state);
         auto target_state = caller_repository.insert(urd::resolve(*source_state, owner.state_repository()));
-        return NodeBuilder<Kind> { .state = std::move(target_state), .metric = search_node(state, workers).g_value };
+        return NodeBuilder<Kind> { .state = std::move(target_state), .metric = static_cast<ygg::float_t>(search_node(state, workers).g_value) };
     }
 };
 

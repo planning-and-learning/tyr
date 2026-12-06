@@ -25,6 +25,7 @@
 #include <string>
 #include <urd/format.hpp>
 #include <yggdrasil/core/chrono.hpp>
+#include <yggdrasil/formatting/cista_formatters.hpp>
 #include <yggdrasil/io/iostream.hpp>
 
 namespace

@@ -12,6 +12,7 @@
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/states/state_view.hpp"
 
 #include <string>

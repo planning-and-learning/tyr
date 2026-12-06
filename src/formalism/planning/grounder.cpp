@@ -4,7 +4,6 @@
 #include "tyr/formalism/planning/grounder.hpp"
 
 #include "tyr/formalism/atom_builder.hpp"
-#include "tyr/formalism/built_insert_instantiations.hpp"
 #include "tyr/formalism/repository.hpp"
 
 #include <concepts>

@@ -4,26 +4,22 @@
 #ifndef TYR_FORMALISM_ANALYSIS_DECLARATIONS_HPP_
 #define TYR_FORMALISM_ANALYSIS_DECLARATIONS_HPP_
 
-#include "tyr/formalism/analysis/variable_domain.hpp"
 #include "tyr/formalism/declarations.hpp"
 
 #include <fmt/ranges.h>
 #include <string_view>
 #include <type_traits>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/equal_to.hpp>
-#include <urd/elements/flat_containers.hpp>
-#include <urd/elements/hash.hpp>
-#include <urd/repr/maps/std_map.hpp>
-#include <urd/repr/maps/unordered_flat_map.hpp>
-#include <urd/repr/sequences/sequence.hpp>
-#include <urd/repr/values/unordered_flat_set.hpp>
-#include <urd/store.hpp>
-#include <vector>
+#include <urd/elements/flat_containers_decl.hpp>
+#include <urd/store_decl.hpp>
 #include <yggdrasil/core/family.hpp>
 
 namespace tyr::formalism::analysis
 {
+
+/// The objects a variable can take (variable_domain.hpp).
+struct VariableDomain;
+using VariableDomainList = urd::Store<urd::sequence<VariableDomain>>;
 
 /**
  * urd::index based internal representation of variable domains.

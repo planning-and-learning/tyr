@@ -8,19 +8,16 @@
 #include "tyr/formalism/declarations.hpp"
 
 #include <boost/mp11.hpp>
-#include <cista/containers/variant.h>
-#include <cista/containers/vector.h>
 #include <concepts>
 #include <memory>
 #include <string_view>
 #include <urd/elements/concepts.hpp>
-#include <urd/elements/flat_containers.hpp>
-#include <urd/repr/sequences/sequence.hpp>
-#include <urd/store.hpp>
+#include <urd/elements/flat_containers_decl.hpp>
+#include <urd/store_decl.hpp>
 #include <variant>
 #include <vector>
 #include <yggdrasil/core/config.hpp>
-#include <yggdrasil/formalism/builder.hpp>
+#include <yggdrasil/formalism/builder_decl.hpp>
 
 namespace tyr::formalism
 {

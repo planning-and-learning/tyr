@@ -13,12 +13,10 @@
 #include <memory>
 #include <stdexcept>
 #include <string_view>
-#include <urd/elements/child.hpp>
 #include <urd/elements/data.hpp>
-#include <urd/elements/flat_containers.hpp>
-#include <urd/elements/handle.hpp>
+#include <urd/elements/flat_containers_decl.hpp>
+#include <urd/elements/handle_decl.hpp>
 #include <urd/elements/index.hpp>
-#include <urd/elements/pack.hpp>
 #include <yggdrasil/core/unsigned_integer.hpp>
 #include <yggdrasil/execution/declarations.hpp>
 

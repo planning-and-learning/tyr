@@ -8,6 +8,7 @@
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/storages/ground/state_layout.hpp"
 #include "tyr/planning/states/storages/policies/ground/context.hpp"
+#include "tyr/planning/states/storages/policies/policy.hpp"
 #include "tyr/planning/states/storages/policies/tags.hpp"
 #include "tyr/planning/states/storages/policies/tree_bitset/block.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"

@@ -5,7 +5,6 @@
 
 #include "check_repository.hpp"
 #include "tyr/declarations.hpp"
-#include "tyr/formalism/built_insert_instantiations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/requirements.hpp"

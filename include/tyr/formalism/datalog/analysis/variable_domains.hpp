@@ -5,6 +5,7 @@
 #define TYR_FORMALISM_DATALOG_ANALYSIS_VARIABLE_DOMAINS_HPP_
 
 #include "tyr/formalism/analysis/declarations.hpp"
+#include "tyr/formalism/analysis/variable_domain.hpp"
 #include "tyr/formalism/datalog/analysis/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 
@@ -12,6 +13,8 @@
 #include <string_view>
 #include <urd/elements/concepts.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::formalism::analysis
 {

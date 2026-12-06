@@ -7,6 +7,7 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/successors/transition_builder.hpp"
 
 #include <concepts>
 #include <stdexcept>

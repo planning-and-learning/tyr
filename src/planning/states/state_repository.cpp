@@ -57,6 +57,7 @@
 #include <span>
 #include <stdexcept>
 #include <type_traits>
+#include <boost/mp11.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/less.hpp>
 #include <urd/elements/view.hpp>
@@ -68,6 +69,7 @@
 #include <yggdrasil/formalism/builder_impl.hpp>
 #include <yggdrasil/formalism/builder_instantiations.hpp>
 #include <yggdrasil/formalism/keyed_impl.hpp>
+#include <yggdrasil/formalism/keyed_instantiations.hpp>
 #include <yggdrasil/formalism/part_instantiations.hpp>
 #include <yggdrasil/formalism/row_builder.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
@@ -545,3 +547,7 @@ YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 0, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 2, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 3, 1)
+static_assert(boost::mp11::mp_find<tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>::Types, tyr::planning::TemporalNetworkRow>::value == 21, "state_repository.cpp: the temporal network row moved");
+// A state's temporal network row, interned into the symbols the state repository nests, through its builder storage.
+YGG_FORMALISM_INTERNING_IN(, tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 21, 22)
+YGG_FORMALISM_INTERNING_IN(, tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 21, 22)

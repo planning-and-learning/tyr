@@ -43,6 +43,7 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <yggdrasil/core/portable_shuffle.hpp>
+#include <yggdrasil/formatting/cista_formatters.hpp>
 
 namespace tyr::planning::detail
 {

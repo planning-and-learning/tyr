@@ -7,6 +7,7 @@
 #include "tyr/formalism/declarations.hpp"
 
 #include <concepts>
+#include <urd/elements/flat_containers.hpp>
 
 namespace tyr::formalism::unification
 {

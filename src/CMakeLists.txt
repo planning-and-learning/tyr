@@ -190,13 +190,6 @@ target_link_options(core INTERFACE "$<$<AND:$<PLATFORM_ID:Darwin>,$<STREQUAL:$<T
 
 target_compile_features(core PUBLIC cxx_std_20)
 
-target_compile_definitions(
-    core
-    PUBLIC
-        # Boost.MPL's configuration comes from loki::parsers, so every translation unit agrees on it.
-        FMT_HEADER_ONLY
-)
-
 if(TYR_ENABLE_INNER_PARALLELISM)
     target_compile_definitions(core PUBLIC TYR_ENABLE_INNER_PARALLELISM)
 endif()
@@ -237,7 +230,7 @@ target_link_libraries(
         yggdrasil::yggdrasil
         vefr::vefr
         TBB::tbb
-        fmt::fmt-header-only
+        fmt::fmt
         gtl::gtl
         loki::parsers
         Boost::json

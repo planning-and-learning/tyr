@@ -8,7 +8,6 @@
 // instantiates them for every fact and operator kind, includes them (and grounder.hpp under TYR_HEADER_INSTANTIATION).
 
 #include "tyr/formalism/canonicalization.hpp"
-#include "tyr/formalism/built_insert_instantiations.hpp"
 #include "tyr/formalism/grounder.hpp"
 #include "tyr/formalism/repository.hpp"
 

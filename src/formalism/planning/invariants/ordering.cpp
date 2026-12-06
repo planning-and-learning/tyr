@@ -28,6 +28,7 @@
 #include <utility>
 #include <variant>
 #include <vector>
+#include <yggdrasil/formatting/cista_formatters.hpp>
 
 namespace tyr::formalism::invariant
 {

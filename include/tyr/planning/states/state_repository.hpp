@@ -13,6 +13,7 @@
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
+#include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/states/successor_hint.hpp"
 #include "tyr/planning/successors/transition_view.hpp"
 #include "tyr/planning/tasks/task.hpp"
