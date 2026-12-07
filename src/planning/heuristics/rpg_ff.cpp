@@ -59,13 +59,11 @@ struct FFRPGHeuristic<Kind>::Impl :
     {
         Base::set_goal(goal);
         m_relaxed_plan.clear();
-        m_counted.clear();
     }
 
     ygg::float_t evaluate(const StateView<Kind>& state)
     {
         m_relaxed_plan.clear();
-        m_counted.clear();
         return Base::evaluate(state);
     }
 
@@ -87,7 +85,7 @@ struct FFRPGHeuristic<Kind>::Impl :
             }
         }
 
-        return static_cast<ygg::float_t>(m_counted.size());
+        return static_cast<ygg::float_t>(m_relaxed_plan.size());
     }
 
     [[nodiscard]] const auto& get_relaxed_plan() const noexcept { return m_relaxed_plan; }
@@ -119,15 +117,10 @@ private:
             extract_relaxed_plan(*witness);
     }
 
-    /// Adds the action that the witness recovers, and extracts its preconditions.
     void extract_relaxed_plan(const datalog::WitnessAnnotation<Kind>& witness)
     {
         if (const auto action_binding = this->get_action_binding(witness))
-        {
             m_relaxed_plan.insert(*action_binding);
-            const auto effects = this->get_effect_binding(witness);
-            m_counted.insert(effects ? *effects : *action_binding);
-        }
 
         this->for_each_witness_precondition(witness, [&](const auto precondition) { extract_relaxed_plan(precondition); });
     }
@@ -139,8 +132,6 @@ private:
 
     datalog::MutableFamily<PredicateMarkings> m_predicate_markings;
     urd::Store<urd::set<formalism::ActionRowView>> m_relaxed_plan;
-    /// The actions that FF counts: those of the relaxed plan, with head groups restricted to the parameters of their add effects.
-    urd::Store<urd::set<formalism::ActionRowView>> m_counted;
 };
 
 template<TaskKind Kind>

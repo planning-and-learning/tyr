@@ -67,12 +67,6 @@ struct RPGPolicy<GroundTag>
                 callback(detail::to_action_binding(action));
     }
 
-    /// Ground programs are not split.
-    template<typename Workspace>
-    static std::optional<formalism::ActionRowView>
-    effect_binding(const RPGDefinition<GroundTag>&, Workspace&, const datalog::WitnessAnnotation<GroundTag>&) noexcept
-    { return std::nullopt; }
-
     template<typename Workspace, typename Callback>
     static void visit_witness_rule_instance(Workspace& workspace, const datalog::WitnessAnnotation<GroundTag>& witness, Callback&& callback)
     {

@@ -31,7 +31,6 @@
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
 #include <urd/repr/sequences/sequence.hpp>
-#include <urd/repr/values/std_set.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <vector>
@@ -55,9 +54,6 @@ struct RuleSplitting
     RuleMapping rules;
     /// The main rules of each split source rule: one per group of heads that keeps variables no other group keeps.
     urd::Store<urd::map<Rule, urd::Store<urd::sequence<Rule>>>> main_rules;
-    /// The main rules of the source rules split into several, each with the positions of the source rule's variables that
-    /// occur in some head: an instance of one is part of an action, whose other effects other main rules derive.
-    urd::Store<urd::map<Rule, urd::Store<urd::sequence<ygg::uint_t>>>> head_group_rules;
     /// The origin of every rule that splitting created, main rules and projection rules alike.
     urd::Store<urd::map<Rule, Origin>> origins;
     /// The projection rule that derives each projection predicate.

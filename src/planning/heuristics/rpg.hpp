@@ -83,12 +83,10 @@ template<TaskKind Kind>
 struct RPGDefinition
 {
     TaskPtr<Kind> task;
-    SplitOptions split_options;
     RPGProgram<Kind> rpg_program;
 
     RPGDefinition(TaskPtr<Kind> task_, CostMode cost_mode, SplitOptions split_rules = false) :
         task(std::move(task_)),
-        split_options(split_rules),
         rpg_program(this->task->get_formalism_task(), cost_mode, split_rules)
     {
     }
@@ -220,15 +218,6 @@ protected:
 
     /// Whether the witness instantiates an action rule.
     [[nodiscard]] bool is_action_witness(const datalog::WitnessAnnotation<Kind>& witness) const { return Policy::is_action_witness(*m_definition, witness); }
-
-    /// The action that FF counts for the witness whose action get_action_binding just recovered: with head groups, the action
-    /// restricted to the parameters of its add effects (unless FF does not quotient), otherwise none (the action itself).
-    std::optional<formalism::ActionRowView> get_effect_binding(const datalog::WitnessAnnotation<Kind>& witness)
-    {
-        if (!m_definition->split_options.quotient)
-            return std::nullopt;
-        return Policy::effect_binding(*m_definition, m_workspace, witness);
-    }
 
     /// Calls back the binding of every action whose rule the witness instantiates; identical relaxed rules share one rule.
     template<typename Callback>

@@ -171,31 +171,6 @@ struct RPGPolicy<LiftedTag>
         std::forward<Callback>(callback)(instance);
     }
 
-    /// With head groups, the action that for_each_action_binding last recovered from the witness, restricted to the parameters
-    /// that occur in its add effects (the others take one fixed object): the groups choose the other parameters independently,
-    /// so the actions they recover for the same effects become one.
-    template<typename Workspace>
-    static std::optional<formalism::ActionRowView>
-    effect_binding(const RPGDefinition<LiftedTag>& definition, Workspace& workspace, const datalog::WitnessAnnotation<LiftedTag>& witness)
-    {
-        const auto rule = witness.get_rule_key().template get<formalism::Rule<LiftedTag>>();
-        const auto& groups = definition.rpg_program.get_rule_splitting().head_group_rules;
-        const auto it = groups.find(rule);
-        if (it == groups.end() || workspace.binding.empty())
-            return std::nullopt;
-        const auto filler = workspace.binding.front();
-        auto head = it->second.begin();
-        for (size_t i = 0; i < workspace.binding.size(); ++i)
-        {
-            if (head != it->second.end() && *head == i)
-                ++head;
-            else
-                workspace.binding[i] = filler;
-        }
-        auto grounder_context = formalism::GroundingContext { workspace.planning_builder, *definition.task->get_repository(), workspace.binding };
-        return formalism::ground(definition.rpg_program.get_rule_to_action_mapping().at(rule).front(), grounder_context).first;
-    }
-
     template<typename Workspace>
     static void print_summary(const Workspace& workspace, size_t verbosity)
     {

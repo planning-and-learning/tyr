@@ -75,7 +75,6 @@ struct Arguments
         disable_invariant_synthesis(program.get<bool>("--disable-invariant-synthesis")),
         disable_rule_splitting(program.get<bool>("--disable-rule-splitting")),
         split_head_groups(program.get<bool>("--split-head-groups")),
-        disable_ff_quotienting(program.get<bool>("--disable-ff-quotienting")),
         heuristic_type(program.get<std::string>("--heuristic-type")),
         heuristic_cost_mode(program.get<std::string>("--heuristic-cost-type") == "unit" ? CostMode::UNIT : CostMode::GENERAL),
         search_cost_mode(program.get<std::string>("--search-cost-type") == "unit" ? CostMode::UNIT : CostMode::GENERAL),
@@ -97,7 +96,6 @@ struct Arguments
     bool disable_invariant_synthesis;
     bool disable_rule_splitting;
     bool split_head_groups;
-    bool disable_ff_quotienting;
     std::string heuristic_type;
     CostMode heuristic_cost_mode;
     CostMode search_cost_mode;
@@ -153,12 +151,8 @@ inline void add_common_arguments(argparse::ArgumentParser& program)
         .default_value(false)
         .implicit_value(true)
         .help("Also split each action rule into one rule per group of effects with the same parameters, projecting away the variables "
-              "that the group's effects do not use (lifted hmax, hadd and FF; requires rule splitting).");
-    program.add_argument("--disable-ff-quotienting")
-        .default_value(false)
-        .implicit_value(true)
-        .help("With --split-head-groups, let FF count every action that a head group's witness recovers instead of the actions "
-              "restricted to the parameters of their add effects.");
+              "that the group's effects do not use (lifted hmax, hadd and FF; requires rule splitting). FF counts the action that each "
+              "group's witness recovers, so an action whose groups recover different bindings counts more than once.");
     program.add_argument("-H", "--heuristic-type").default_value("blind").choices("blind", "goal_count", "rpg_max", "rpg_add", "rpg_ff", "lmcut");
     program.add_argument("--heuristic-cost-type").default_value("unit").choices("unit", "general");
     program.add_argument("--search-cost-type").default_value("general").choices("unit", "general");
@@ -175,7 +169,6 @@ planning::HeuristicPtr<Kind> make_heuristic(const Arguments& arguments, const Se
     const auto cost_mode = arguments.heuristic_cost_mode;
     auto split_rules = SplitOptions(!arguments.disable_rule_splitting);
     split_rules.head_groups = arguments.split_head_groups;
-    split_rules.quotient = !arguments.disable_ff_quotienting;
     if (type == "blind")
         return planning::BlindHeuristic<Kind>::create();
     if (type == "goal_count")
@@ -332,7 +325,6 @@ int run(int argc, char** argv, argparse::ArgumentParser& program, PrintInputs pr
             std::cout << "[INPUT] Shuffle labeled successor nodes: " << arguments.shuffle_labeled_succ_nodes << '\n';
             std::cout << "[INPUT] Disable rule splitting: " << arguments.disable_rule_splitting << '\n';
             std::cout << "[INPUT] Split head groups: " << arguments.split_head_groups << '\n';
-            std::cout << "[INPUT] Disable FF quotienting: " << arguments.disable_ff_quotienting << '\n';
             print_inputs();
 
             auto parser_options = loki::semantic::ParserOptions();
