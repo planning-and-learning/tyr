@@ -26,8 +26,8 @@ template<TaskKind Kind>
 PlanBuilder<DeterministicTag, Kind>
 replay_plan(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const formalism::ActionRowView> actions);
 
-/// The plan from `initial` through known transitions (applications, starts, ends and timed initial literals), each stored and its successor registered, validated and scheduled as replay_plan
-/// over actions.
+/// The plan from `initial` through known transitions (applications, starts, ends and timed initial literals), each stored and its successor registered,
+/// validated and scheduled as replay_plan over actions.
 template<TaskKind Kind>
 PlanBuilder<DeterministicTag, Kind>
 replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const TransitionLabel<Kind>> transitions);
@@ -35,8 +35,9 @@ replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeB
 /// Likewise, through successors' labels (each stored in the environment's state repository: std::invalid_argument for
 /// a label of a successor's own, not stored yet).
 template<TaskKind Kind>
-PlanBuilder<DeterministicTag, Kind>
-replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const TransitionVariantChildView<Kind>> transitions);
+PlanBuilder<DeterministicTag, Kind> replay_transitions(Environment<DeterministicTag, Kind>& environment,
+                                                       const NodeBuilderView<Kind>& initial,
+                                                       std::span<const TransitionVariantChildView<Kind>> transitions);
 
 /// Gives a temporal plan its schedule (plan.times, plan.durations): its labels stepped through again from its start node
 /// in `environment` (whose state repository holds it), each happening's temporal network recorded into one over all of

@@ -26,7 +26,6 @@ struct VariableDomain
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"objects", &VariableDomain::objects>> {}; }
 };
 
-
 }
 
 #endif

@@ -329,7 +329,7 @@ int run(int argc, char** argv, argparse::ArgumentParser& program, PrintInputs pr
         if (exit_code != 0)
             return exit_code;
 
-        std::cout << "[Total] Peak memory usage: " << ygg::get_peak_memory_usage_in_bytes() << " bytes" << '\n';
+        std::cout << "[Total] Peak memory usage: " << ygg::peak_memory_usage_in_bytes() << " bytes" << '\n';
         std::cout << "[Total] Total time: " << ygg::to_ms(total_time) << " ms (" << ygg::to_ns(total_time) << " ns)" << '\n';
         return 0;
     }

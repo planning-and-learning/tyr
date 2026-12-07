@@ -449,7 +449,7 @@ TEST(TyrKCKPDelta, InnerParallelismMatchesSequentialRPG)
                                                            .parse_task(root / "classical/profiling/rovers-large-simple/p-r1-w1000-o1-1-g2.pddl"));
 
     auto sequential_context = ygg::ExecutionContext::create(1);
-    auto parallel_context = ygg::ExecutionContext::create(ygg::ExecutionContext::get_max_num_threads());
+    auto parallel_context = ygg::ExecutionContext::create(ygg::ExecutionContext::max_num_threads());
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(task, sequential_context);
     auto state_repository = tyr::planning::StateRepository<LiftedTag>::create(task);
     auto successor_generator = tyr::planning::SuccessorGenerator<LiftedTag>::create(task, sequential_context);

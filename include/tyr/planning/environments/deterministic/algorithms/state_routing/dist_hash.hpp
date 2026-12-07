@@ -38,7 +38,7 @@ public:
 
     /// By the state's content (urd::hash_content): the same state routes to the same owner from every worker.
     template<StateReadable V>
-    [[nodiscard]] ygg::hash_t hash(const V& state) const noexcept
+    [[nodiscard]] ygg::hash_t hash(const V& state) const
     {
         auto result = static_cast<ygg::hash_t>(m_seed);
         urd::hash_combine(result, urd::hash_content(state));
@@ -47,7 +47,7 @@ public:
     }
 
     template<StateReadable V>
-    [[nodiscard]] urd::index<Worker> owner(const V& state, size_t num_workers) const noexcept
+    [[nodiscard]] urd::index<Worker> owner(const V& state, size_t num_workers) const
     {
         assert(num_workers > 0);
         // The ordinary single-worker search path pays no state-hashing cost.
@@ -69,10 +69,10 @@ public:
 
     /// Instantiated in the source for StateBuilderView and StateBuilderView.
     template<StateReadable V>
-    [[nodiscard]] ygg::hash_t hash(const V& state) const noexcept;
+    [[nodiscard]] ygg::hash_t hash(const V& state) const;
 
     template<StateReadable V>
-    [[nodiscard]] urd::index<Worker> owner(const V& state, size_t num_workers) const noexcept
+    [[nodiscard]] urd::index<Worker> owner(const V& state, size_t num_workers) const
     {
         assert(num_workers > 0);
         return urd::index<Worker>(static_cast<ygg::uint_t>(num_workers == 1 ? 0 : hash(state) % num_workers));

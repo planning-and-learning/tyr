@@ -13,7 +13,7 @@ namespace tyr::planning::serialized
 
 template<typename T, typename Kind>
 concept SerializedSolverConcept = SolverConcept<T, Kind> && std::copy_constructible<T> && requires(T& solver) {
-    { solver.options } -> SolverOptionsConcept<Kind>;
+    { solver.options() } -> SolverOptionsConcept<Kind>;
 };
 
 }

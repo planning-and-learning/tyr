@@ -15,9 +15,9 @@
 #include <concepts>
 #include <span>
 #include <urd/bits.hpp>
-#include <utility>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <utility>
 
 namespace tyr::planning
 {
@@ -53,7 +53,11 @@ void append_flips(const StateLayout<LiftedTag>&, const StateDelta::FluentChange&
 }
 
 template<typename Set>
-void unpack_facts(const Set& bitsets, const StateLayout<GroundTag>& layout, typename Set::handle_type packed, urd::Store<urd::sequence<ygg::uint_t>>& values, Blocks& blocks)
+void unpack_facts(const Set& bitsets,
+                  const StateLayout<GroundTag>& layout,
+                  typename Set::handle_type packed,
+                  urd::Store<urd::sequence<ygg::uint_t>>& values,
+                  Blocks& blocks)
 {
     const auto& infos = layout.fluent_infos;
     blocks.assign(layout.fluent_num_blocks, tree_bitset::Block { 0 });

@@ -3,9 +3,10 @@
 
 // The members of the repository, which the library's other sources only declare (tyr/formalism/repository.hpp): with
 // every insert's preparation in sight (interning.hpp). Split over this source (its own members and its relations' keys),
-// repository_builder.cpp (its builder's construction) and repository_{terms,expressions,actions_lifted,actions_ground,constraints_lifted,constraints_ground,tasks,datalog}.cpp (its symbols' keys and builder's types by family group, the heaviest families split by task kind), so that
-// no one source holds them all (brokkr's template rule T5). Each compiled on its own, outside the unity batches
-// (src/CMakeLists.txt).
+// repository_builder.cpp (its builder's construction) and
+// repository_{terms,expressions,actions_lifted,actions_ground,constraints_lifted,constraints_ground,tasks,datalog}.cpp (its symbols' keys and builder's types
+// by family group, the heaviest families split by task kind), so that no one source holds them all (brokkr's template rule T5). Each compiled on its own,
+// outside the unity batches (src/CMakeLists.txt).
 
 #include "tyr/formalism/repository.hpp"
 

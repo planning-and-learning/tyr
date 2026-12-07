@@ -31,6 +31,8 @@
 #include <optional>
 #include <string>
 #include <urd/elements/clone.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/testing/allocations.hpp>
 #include <utility>
 #include <variant>
@@ -39,8 +41,6 @@
 #include <yggdrasil/serialization/dictionaries.hpp>
 #include <yggdrasil/serialization/json.hpp>
 #include <yggdrasil/serialization/json_suite.hpp>
-#include <urd/repr/sequences/sequence.hpp>
-#include <urd/store.hpp>
 
 namespace tyr::tests
 {
@@ -157,8 +157,9 @@ boost::json::value serialized_initial_successors(const planning::TaskPtr<Kind>& 
     environment.for_each_successor(initial, keep);
     auto serialized = boost::json::array {};
     for (const auto& successor : successors)
-        serialized.push_back(std::visit([&]<typename T, typename C, typename R>(const urd::owning_view<T, C, R>& owned) { return dictionaries.serialize(urd::borrowed_view<T, C, R>(owned)); },
-                                             successor));
+        serialized.push_back(std::visit([&]<typename T, typename C, typename R>(const urd::owning_view<T, C, R>& owned)
+                                        { return dictionaries.serialize(static_cast<const urd::borrowed_view<T, C, R>&>(owned)); },
+                                        successor));
     return boost::json::object { { "successors", std::move(serialized) }, { "tables", dictionaries.tables() } };
 }
 

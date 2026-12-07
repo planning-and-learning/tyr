@@ -22,17 +22,14 @@ def _check_packed_plans_ground(task: planning.ground.Task) -> None:
     step_lists: tuple[list[GroundSuccessor], ...] = ([], [first, second])
     for steps in step_lists:
         expected = [(step.label(), step.node().state().unpack().pack(), step.node().metric()) for step in steps]
-        plan = planning.ground.deterministic.PlanBuilder(start_node=node, successors=list(steps)).view(
-            state_repository
-        )
+        plan = planning.ground.deterministic.PlanBuilder(start_node=node, successors=list(steps)).view(state_repository)
         assert plan.start_node().state().unpack().pack() == node.state().unpack().pack()
         assert plan.start_node().metric() == node.metric()
         assert plan.length() == len(steps)
         assert plan.empty() == (not steps)
         assert plan.cost() == (steps[-1].node().metric() if steps else 0)
         assert [
-            (step.label(), step.node().state().unpack().pack(), step.node().metric())
-            for step in plan.successors()
+            (step.label(), step.node().state().unpack().pack(), step.node().metric()) for step in plan.successors()
         ] == expected
         assert plan.goal_node().state().unpack().pack() == (steps[-1].node() if steps else node).state().unpack().pack()
         assert repr(plan) == str(plan)
@@ -46,17 +43,14 @@ def _check_packed_plans_lifted(task: planning.lifted.Task) -> None:
     step_lists: tuple[list[LiftedSuccessor], ...] = ([], [first, second])
     for steps in step_lists:
         expected = [(step.label(), step.node().state().unpack().pack(), step.node().metric()) for step in steps]
-        plan = planning.lifted.deterministic.PlanBuilder(start_node=node, successors=list(steps)).view(
-            state_repository
-        )
+        plan = planning.lifted.deterministic.PlanBuilder(start_node=node, successors=list(steps)).view(state_repository)
         assert plan.start_node().state().unpack().pack() == node.state().unpack().pack()
         assert plan.start_node().metric() == node.metric()
         assert plan.length() == len(steps)
         assert plan.empty() == (not steps)
         assert plan.cost() == (steps[-1].node().metric() if steps else 0)
         assert [
-            (step.label(), step.node().state().unpack().pack(), step.node().metric())
-            for step in plan.successors()
+            (step.label(), step.node().state().unpack().pack(), step.node().metric()) for step in plan.successors()
         ] == expected
         assert plan.goal_node().state().unpack().pack() == (steps[-1].node() if steps else node).state().unpack().pack()
         assert repr(plan) == str(plan)

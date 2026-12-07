@@ -6,9 +6,9 @@
 
 #include "engine.hpp"
 #include "parent_state.hpp"
+#include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/astar_eager.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/astar_eager/event_handler.hpp"
-#include "tyr/planning/accumulators.hpp"
 
 #include <cmath>
 #include <limits>
@@ -86,10 +86,10 @@ public:
 
     struct SearchNode
     {
-        ygg::float_t g_value;
-        ygg::float_t h_value;
+        ygg::float_t g_value {};
+        ygg::float_t h_value {};
         ParentState parent_state;
-        SearchNodeStatus status;
+        SearchNodeStatus status {};
         /// What its path accumulated (total-cost, total-time): what its successors continue.
         Accumulators accumulators;
     };
@@ -104,10 +104,10 @@ public:
     {
         using KeyType = std::tuple<ygg::float_t, SearchNodeStatus, ygg::uint_t>;
 
-        ygg::float_t f_value;
-        urd::index<State<Kind>> state;
-        SearchNodeStatus status;
-        ygg::uint_t step;
+        ygg::float_t f_value {};
+        urd::index<State<Kind>> state {};
+        SearchNodeStatus status {};
+        ygg::uint_t step {};
 
         [[nodiscard]] KeyType key() const { return std::make_tuple(f_value, status, step); }
     };
@@ -304,12 +304,14 @@ private:
 };
 
 // Search nodes and queue entries are dense in hot loops; these sizes guard their layout.
+// NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers): the numbers are what these assertions check
 static_assert(sizeof(EagerAStarPolicy<LiftedTag, SequentialSearch>::SearchNode) == 5 * sizeof(ygg::float_t));
 static_assert(sizeof(EagerAStarPolicy<GroundTag, SequentialSearch>::SearchNode) == 5 * sizeof(ygg::float_t));
 static_assert(sizeof(EagerAStarPolicy<LiftedTag, ParallelSearch>::SearchNode) == 6 * sizeof(ygg::float_t));
 static_assert(sizeof(EagerAStarPolicy<GroundTag, ParallelSearch>::SearchNode) == 6 * sizeof(ygg::float_t));
 static_assert(sizeof(EagerAStarPolicy<LiftedTag, SequentialSearch>::QueueEntry) == 3 * sizeof(ygg::float_t));
 static_assert(sizeof(EagerAStarPolicy<GroundTag, SequentialSearch>::QueueEntry) == 3 * sizeof(ygg::float_t));
+// NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 
 }
 

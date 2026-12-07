@@ -46,6 +46,17 @@ SLOW = {
     "temporal/ipc2011-storage-temporal-satisficing",
     "temporal/ipc2014-storage-temporal-satisficing",
 }
+# A successor of the general environment's enumeration: the builder of its kind.
+SuccessorBuilder = (
+    ground.deterministic.SuccessorBuilder
+    | ground.nondeterministic.SuccessorBuilder
+    | ground.probabilistic.SuccessorBuilder
+    | ground.general.SuccessorBuilder
+    | lifted.deterministic.SuccessorBuilder
+    | lifted.nondeterministic.SuccessorBuilder
+    | lifted.probabilistic.SuccessorBuilder
+    | lifted.general.SuccessorBuilder
+)
 
 
 def register_tables(module: ModuleType, dictionaries: Dictionaries) -> None:
@@ -91,7 +102,7 @@ def serialized_initial_successors(module: ModuleType, task: ground.Task | lifted
     # registered, each kept.
     successors: list[Any] = []
 
-    def keep(successor: Any) -> None:
+    def keep(successor: SuccessorBuilder) -> None:
         # The axiom step, without interning: a transition whose outcomes all fail there is not applicable.
         evaluator.extend(successor, repository)
         if generator.applicable(successor, repository):

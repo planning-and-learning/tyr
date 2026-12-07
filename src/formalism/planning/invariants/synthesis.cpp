@@ -5,11 +5,11 @@
 
 #include "normalization.hpp"
 #include "refinement.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/grounder.hpp"
 #include "tyr/formalism/planning/invariant_builder.hpp"
 #include "tyr/formalism/planning/planning_task.hpp"
 #include "tyr/formalism/repository.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 #include "utils.hpp"
 
 #include <algorithm>
@@ -21,10 +21,10 @@
 #include <urd/elements/hash.hpp>
 #include <urd/elements/less.hpp>
 #include <urd/repr/queues/queue.hpp>
+#include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <variant>
-#include <urd/repr/sequences/sequence.hpp>
 
 namespace tyr::formalism::invariant
 {

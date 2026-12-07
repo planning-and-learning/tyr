@@ -275,9 +275,8 @@ ConstraintTerm make_constraint_term(const Term& term)
 
 ConstraintTerm make_invariant_parameter_term(size_t index) { return InvariantParameter { index }; }
 
-EqualityConjunction make_cover_equality_conjunction(const AtomBuilder<FluentTag>& pattern,
-                                                    const AtomBuilder<FluentTag>& atom,
-                                                    const urd::builder<Invariant, Repository>& inv)
+EqualityConjunction
+make_cover_equality_conjunction(const AtomBuilder<FluentTag>& pattern, const AtomBuilder<FluentTag>& atom, const urd::builder<Invariant, Repository>& inv)
 {
     assert(predicate_of(pattern) == predicate_of(atom));
     assert(pattern.terms.size() == atom.terms.size());

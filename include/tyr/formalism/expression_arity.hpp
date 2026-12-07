@@ -5,11 +5,11 @@
 #define TYR_FORMALISM_EXPRESSION_ARITY_HPP_
 
 #include "tyr/declarations.hpp"
-#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
+#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/function_term_view.hpp"
 #include "tyr/formalism/function_view.hpp"
 #include "tyr/formalism/literal_view.hpp"
@@ -120,7 +120,6 @@ inline void collect_parameters(BinaryOperatorView<LiftedTag, O> element, urd::St
     collect_parameters(element.right_operand(), result);
 }
 
-
 template<FactKind F>
 inline auto collect_parameters(AtomView<LiftedTag, F> element)
 {
@@ -190,7 +189,6 @@ inline size_t max_fterm_arity(FunctionExpressionView<LiftedTag> element)
 template<OperatorKind O>
 inline size_t max_fterm_arity(BinaryOperatorView<LiftedTag, O> element)
 { return std::max(max_fterm_arity(element.left_operand()), max_fterm_arity(element.right_operand())); }
-
 
 /**
  * parameter_arity

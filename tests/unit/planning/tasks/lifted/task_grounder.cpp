@@ -4,12 +4,12 @@
 #include "planning/parser.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
-#include "tyr/formalism/planning/one_of_effect_view.hpp"
-#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
+#include "tyr/formalism/planning/one_of_effect_view.hpp"
 #include "tyr/formalism/planning/outcome_view.hpp"
 #include "tyr/formalism/planning/parser.hpp"
 #include "tyr/formalism/planning/planning_domain.hpp"
+#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
@@ -58,8 +58,7 @@ std::size_t ground_choices(const std::string& family, const std::string& name)
 /// Grounding keeps every choice of nature: a oneof's outcomes, a probabilistic effect's with their probabilities.
 TEST(TyrTests, TaskGrounderGroundsOneOfChoices) { EXPECT_GT(ground_choices<tyr::NondeterministicTag>("nondeterministic", "ipc2008-faults"), 0); }
 
-TEST(TyrTests, TaskGrounderGroundsProbabilisticChoices)
-{ EXPECT_GT(ground_choices<tyr::ProbabilisticTag>("probabilistic", "ippc2004-bw-nc-pc-nr"), 0); }
+TEST(TyrTests, TaskGrounderGroundsProbabilisticChoices) { EXPECT_GT(ground_choices<tyr::ProbabilisticTag>("probabilistic", "ippc2004-bw-nc-pc-nr"), 0); }
 
 /// A task whose choices nest both ways: a probabilistic effect in a oneof outcome, and a oneof in a probabilistic outcome
 /// under a forall and when (loki's normal form flattens only nests of one kind).

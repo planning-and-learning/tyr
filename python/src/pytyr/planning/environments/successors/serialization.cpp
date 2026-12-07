@@ -31,9 +31,10 @@ void bind_environment_successor_serialization()
     }
     else if constexpr (std::same_as<E, GeneralTag>)
     {
-        ygg::python::bind_serialization(boost::mp11::mp_list<SuccessorBuilderView<E, Kind>,
-                                                             urd::borrowed_view<Distribution<Kind>, Repository, urd::builder<Distribution<Kind>, Repository>>,
-                                                             urd::borrowed_view<OutcomeNode<E, Kind>, Repository, urd::builder<OutcomeNode<E, Kind>, Repository>>> {});
+        ygg::python::bind_serialization(
+            boost::mp11::mp_list<SuccessorBuilderView<E, Kind>,
+                                 urd::borrowed_view<Distribution<Kind>, Repository, urd::builder<Distribution<Kind>, Repository>>,
+                                 urd::borrowed_view<OutcomeNode<E, Kind>, Repository, urd::builder<OutcomeNode<E, Kind>, Repository>>> {});
     }
     else
     {

@@ -64,7 +64,6 @@ concept NatureEnvironment = std::same_as<E, NondeterministicTag> || std::same_as
 template<typename E>
 concept ChanceEnvironment = std::same_as<E, ProbabilisticTag> || std::same_as<E, GeneralTag>;
 
-
 enum class CostMode : std::uint8_t
 {
     UNIT,

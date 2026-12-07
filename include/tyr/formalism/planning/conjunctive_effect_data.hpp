@@ -14,8 +14,8 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/repr/sequences/flat_sequence.hpp>
-#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/tags.hpp>
 #include <utility>
 
@@ -110,8 +110,7 @@ namespace tyr::formalism
 {
 /// The member holding the P-facts of a ground conjunctive effect: add (positive) or delete (negative).
 template<urd::HasFields R, PolarityKind P>
-inline constexpr auto effect_facts_of =
-    tagged_member_pointer<PositiveNegativeTags, P, &R::add_facts, &R::del_facts>;
+inline constexpr auto effect_facts_of = tagged_member_pointer<PositiveNegativeTags, P, &R::add_facts, &R::del_facts>;
 }
 
 #endif

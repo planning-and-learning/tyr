@@ -31,14 +31,14 @@
 
 #include <algorithm>
 #include <concepts>
-#include <type_traits>
-#include <variant>
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <type_traits>
 #include <urd/config.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <variant>
 #include <vector>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
@@ -229,7 +229,8 @@ private:
         return m_context->destination().insert(*literal, m_context->builder()).first.index();
     }
 
-    StaticLiteralIndex create_pair_literal(const urd::Store<urd::set<std::uint64_t>>& pairs, formalism::ParameterPosition first, formalism::ParameterPosition second)
+    StaticLiteralIndex
+    create_pair_literal(const urd::Store<urd::set<std::uint64_t>>& pairs, formalism::ParameterPosition first, formalism::ParameterPosition second)
     {
         auto predicate = formalism::checkout<formalism::Predicate<formalism::StaticTag>>(m_context->builder());
         predicate->name = "__tyr_pair_projection_" + std::to_string(m_num_predicates++);

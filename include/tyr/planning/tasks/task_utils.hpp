@@ -19,8 +19,8 @@
 #include <concepts>
 #include <cstddef>
 #include <limits>
-#include <ranges>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <urd/elements/copy.hpp>
 #include <urd/repr/sequences/sequence.hpp>

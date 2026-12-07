@@ -8,8 +8,8 @@
 #include "outcome_distributions.hpp"
 #include "temporal_transitions.hpp"
 #include "tyr/declarations.hpp"
-#include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/happening.hpp"
+#include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/successors/effect_binder.hpp"
 #include "tyr/planning/successors/successor_buffers.hpp"
 

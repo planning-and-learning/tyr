@@ -34,13 +34,13 @@
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
 #include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/std_set.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <urd/tags.hpp>
 #include <utility>
 #include <variant>
-#include <urd/repr/sequences/sequence.hpp>
 
 namespace tyr::formalism
 {
@@ -62,11 +62,15 @@ using GroundLiteralOrFactViewVariant =
 
 using FunctionViewVariant = std::variant<FunctionView<StaticTag>, FunctionView<FluentTag>, FunctionView<TotalCostTag>, FunctionView<TotalTimeTag>>;
 
-using FunctionTermViewVariant =
-    std::variant<FunctionTermView<LiftedTag, StaticTag>, FunctionTermView<LiftedTag, FluentTag>, FunctionTermView<LiftedTag, TotalCostTag>, FunctionTermView<LiftedTag, TotalTimeTag>>;
+using FunctionTermViewVariant = std::variant<FunctionTermView<LiftedTag, StaticTag>,
+                                             FunctionTermView<LiftedTag, FluentTag>,
+                                             FunctionTermView<LiftedTag, TotalCostTag>,
+                                             FunctionTermView<LiftedTag, TotalTimeTag>>;
 
-using GroundFunctionTermViewVariant =
-    std::variant<FunctionTermView<GroundTag, StaticTag>, FunctionTermView<GroundTag, FluentTag>, FunctionTermView<GroundTag, TotalCostTag>, FunctionTermView<GroundTag, TotalTimeTag>>;
+using GroundFunctionTermViewVariant = std::variant<FunctionTermView<GroundTag, StaticTag>,
+                                                   FunctionTermView<GroundTag, FluentTag>,
+                                                   FunctionTermView<GroundTag, TotalCostTag>,
+                                                   FunctionTermView<GroundTag, TotalTimeTag>>;
 
 using GroundFunctionTermValueViewVariant =
     std::variant<FunctionTermValueView<GroundTag, StaticTag>, FunctionTermValueView<GroundTag, FluentTag>, FunctionTermValueView<GroundTag, TotalCostTag>>;
@@ -256,7 +260,7 @@ private:
     template<EnvironmentTag E>
     struct ChoiceScope
     {
-        std::size_t action_arity;
+        std::size_t action_arity {};
         urd::Store<urd::sequence<urd::index<ConjunctiveCondition<LiftedTag>>>> conditions;
         typename choice_list_of<E>::type* choices;
     };
@@ -344,17 +348,29 @@ private:
      * Metric translation: a metric's expression (ground), the only one that reads the accumulators.
      */
 
-    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::NumberTag>> element, Builder& builder, Repository& context);
+    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::NumberTag>> element,
+                                      Builder& builder,
+                                      Repository& context);
 
-    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::BinaryTag>> element, Builder& builder, Repository& context);
+    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::BinaryTag>> element,
+                                      Builder& builder,
+                                      Repository& context);
 
-    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::MultiTag>> element, Builder& builder, Repository& context);
+    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::MultiTag>> element,
+                                      Builder& builder,
+                                      Repository& context);
 
-    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::UnaryTag>> element, Builder& builder, Repository& context);
+    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::UnaryTag>> element,
+                                      Builder& builder,
+                                      Repository& context);
 
-    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::DurationTag>> element, Builder& builder, Repository& context);
+    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::DurationTag>> element,
+                                      Builder& builder,
+                                      Repository& context);
 
-    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::IsViolatedTag>> element, Builder& builder, Repository& context);
+    MetricExpression translate_metric(loki::formalism::EntityView<loki::formalism::FunctionExpression<loki::formalism::IsViolatedTag>> element,
+                                      Builder& builder,
+                                      Repository& context);
 
     MetricExpression translate_metric(loki::formalism::FunctionExpressionView element, Builder& builder, Repository& context);
 
@@ -372,10 +388,10 @@ private:
 
     urd::index<Metric> translate_grounded(loki::formalism::MetricView element, Builder& builder, Repository& context);
 
-
     /// The outcomes of a task's probabilistic initial effects (PPDDL), each effect's (`choice`) in turn, an outcome that sets
     /// nothing for the mass its outcomes leave; their values computed in the task's initial state.
-    urd::Store<urd::sequence<urd::index<InitialOutcome>>> translate_initial_outcomes(const loki::formalism::TaskView& element, Builder& builder, Repository& context);
+    urd::Store<urd::sequence<urd::index<InitialOutcome>>>
+    translate_initial_outcomes(const loki::formalism::TaskView& element, Builder& builder, Repository& context);
 
 public:
     LokiToTyrTranslator() = default;

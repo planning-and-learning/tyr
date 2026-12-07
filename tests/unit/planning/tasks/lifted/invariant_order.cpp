@@ -24,11 +24,11 @@
 #include <stdexcept>
 #include <string>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/repr/values/std_set.hpp>
 #include <urd/store.hpp>
 #include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
 #include <yggdrasil/formatting/cista_formatters.hpp>
-#include <urd/repr/values/std_set.hpp>
 
 namespace tyr::tests
 {

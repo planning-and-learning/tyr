@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include "planning/parser.hpp"
-#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/parser.hpp"
+#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
@@ -33,8 +33,8 @@
 #include <stdexcept>
 #include <string>
 #include <tuple>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/view.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -119,15 +119,15 @@ urd::Store<urd::sequence<Summary>> initial_successors(const planning::TaskPtr<Ki
                                     [&](const auto& row)
                                     {
                                         // Its relation in whichever form the row holds it; its objects through the row's repository.
-                                        urd::visit_view(row.relation(),
-                                                        [&](const auto& relation)
-                                                        {
-                                                            summary.label = relation.name().str();
-                                                            for (std::size_t column = 0; column < relation.arity(); ++column)
-                                                                summary.label +=
-                                                                    " "
-                                                                    + urd::resolve(row.template get<urd::index<formalism::Object>>(column), row.context()).name().str();
-                                                        });
+                                        urd::visit_view(
+                                            row.relation(),
+                                            [&](const auto& relation)
+                                            {
+                                                summary.label = relation.name().str();
+                                                for (std::size_t column = 0; column < relation.arity(); ++column)
+                                                    summary.label +=
+                                                        " " + urd::resolve(row.template get<urd::index<formalism::Object>>(column), row.context()).name().str();
+                                            });
                                     });
             });
         summary.distributions = distributions_of<Kind>(successor);
@@ -341,7 +341,8 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     const auto keep_state = [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
     {
         EXPECT_TRUE(planning::visit_transition(planning::TransitionLabel<Kind>(&urd::built(successor.label), c.state_repository.get()),
-                                               []<typename V>(const V&) { return std::same_as<typename urd::view_kind<V>::type, planning::ActionTransition>; }));
+                                               []<typename V>(const V&)
+                                               { return std::same_as<typename urd::view_kind<V>::type, planning::ActionTransition>; }));
         c.state_repository->find(successor);
         c.axiom_evaluator->extend(successor, *c.state_repository);
         EXPECT_TRUE(c.generator->applicable(successor, *c.state_repository));
@@ -406,22 +407,23 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
 
     // The general environment: each successor deterministic (one distribution of one outcome), registered by the steps.
     auto general = urd::Store<urd::sequence<StateIndex>> {};
-    EXPECT_TRUE(c.template environment<tyr::GeneralTag>().for_each_successor(c.initial_node,
-                                                                             [&]<typename S>(S& successor)
-                                                                             {
-                                                                                 if constexpr (std::same_as<S, planning::SuccessorBuilder<tyr::DeterministicTag, Kind>>)
-                                                                                 {
-                                                                                     c.state_repository->find(successor);
-                                                                                     c.axiom_evaluator->extend(successor, *c.state_repository);
-                                                                                     EXPECT_TRUE(c.generator->applicable(successor, *c.state_repository));
-                                                                                     const auto interned = c.state_repository->insert(successor);
-                                                                                     general.push_back(urd::built(urd::built(interned.node).state).index);
-                                                                                 }
-                                                                                 else
-                                                                                 {
-                                                                                     ADD_FAILURE() << "a successor that is not deterministic";
-                                                                                 }
-                                                                             }));
+    EXPECT_TRUE(
+        c.template environment<tyr::GeneralTag>().for_each_successor(c.initial_node,
+                                                                     [&]<typename S>(S& successor)
+                                                                     {
+                                                                         if constexpr (std::same_as<S, planning::SuccessorBuilder<tyr::DeterministicTag, Kind>>)
+                                                                         {
+                                                                             c.state_repository->find(successor);
+                                                                             c.axiom_evaluator->extend(successor, *c.state_repository);
+                                                                             EXPECT_TRUE(c.generator->applicable(successor, *c.state_repository));
+                                                                             const auto interned = c.state_repository->insert(successor);
+                                                                             general.push_back(urd::built(urd::built(interned.node).state).index);
+                                                                         }
+                                                                         else
+                                                                         {
+                                                                             ADD_FAILURE() << "a successor that is not deterministic";
+                                                                         }
+                                                                     }));
     EXPECT_EQ(general, all);
 
     // An adversary or chance alone: one outcome.

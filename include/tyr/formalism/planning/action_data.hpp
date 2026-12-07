@@ -10,13 +10,12 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
-#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
-#include <utility>
 #include <urd/repr/sequences/flat_sequence.hpp>
-#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/tags.hpp>
+#include <utility>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
 
@@ -46,9 +45,9 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>
         index(),
         name(std::move(name_)),
         original_name(std::move(original_name_)),
-        original_arity(std::move(original_arity_)),
+        original_arity(original_arity_),
         variables(std::move(variables_)),
-        condition(std::move(condition_)),
+        condition(condition_),
         effects(std::move(effects_))
     {
     }
@@ -70,17 +69,12 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>
     }
 
     static constexpr auto identifying_members() noexcept
-    {
-        return urd::Members<&data::original_name,
-                            &data::variables,
-                            &data::original_arity,
-                            &data::condition,
-                            &data::effects> {};
-    }
+    { return urd::Members<&data::original_name, &data::variables, &data::original_arity, &data::condition, &data::effects> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>> key() const noexcept { return urd::key<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>> key() const noexcept
+    { return urd::key<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>(index); }
 };
 
 /// An action whose effects need environment E: its name, parameters, precondition, conditional effects and the choices of
@@ -109,9 +103,9 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, E>>
         index(),
         name(std::move(name_)),
         original_name(std::move(original_name_)),
-        original_arity(std::move(original_arity_)),
+        original_arity(original_arity_),
         variables(std::move(variables_)),
-        condition(std::move(condition_)),
+        condition(condition_),
         effects(std::move(effects_)),
         choices(std::move(choices_))
     {
@@ -135,18 +129,12 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, E>>
     }
 
     static constexpr auto identifying_members() noexcept
-    {
-        return urd::Members<&data::original_name,
-                            &data::variables,
-                            &data::original_arity,
-                            &data::condition,
-                            &data::effects,
-                            &data::choices> {};
-    }
+    { return urd::Members<&data::original_name, &data::variables, &data::original_arity, &data::condition, &data::effects, &data::choices> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::Action<::tyr::LiftedTag, E>> key() const noexcept { return urd::key<::tyr::formalism::Action<::tyr::LiftedTag, E>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::Action<::tyr::LiftedTag, E>> key() const noexcept
+    { return urd::key<::tyr::formalism::Action<::tyr::LiftedTag, E>>(index); }
 };
 
 /// A ground action whose effects need environment E: its binding (row), condition, effects and choices, one per binding of
@@ -165,8 +153,8 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>>, urd::flat> effects_) :
         index(),
-        row(std::move(row_)),
-        condition(std::move(condition_)),
+        row(row_),
+        condition(condition_),
         effects(std::move(effects_))
     {
     }
@@ -186,7 +174,8 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>> key() const noexcept { return urd::key<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>> key() const noexcept
+    { return urd::key<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>(index); }
 };
 
 /// A ground action whose effects need environment E: its binding (row), condition, effects and choices, one per binding of
@@ -207,8 +196,8 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, E>>
          urd::Store<urd::sequence<urd::index<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>>>, urd::flat> effects_,
          urd::Store<urd::sequence<::tyr::formalism::Choice<::tyr::GroundTag, E>>, urd::flat> choices_) :
         index(),
-        row(std::move(row_)),
-        condition(std::move(condition_)),
+        row(row_),
+        condition(condition_),
         effects(std::move(effects_)),
         choices(std::move(choices_))
     {
@@ -230,7 +219,8 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, E>>
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::Action<::tyr::GroundTag, E>> key() const noexcept { return urd::key<::tyr::formalism::Action<::tyr::GroundTag, E>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::Action<::tyr::GroundTag, E>> key() const noexcept
+    { return urd::key<::tyr::formalism::Action<::tyr::GroundTag, E>>(index); }
 };
 }  // namespace urd
 

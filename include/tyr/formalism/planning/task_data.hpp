@@ -14,8 +14,8 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/repr/sequences/flat_sequence.hpp>
-#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/tags.hpp>
 #include <utility>
 #include <yggdrasil/core/config.hpp>
@@ -56,8 +56,10 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> objects_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_atoms_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_atoms_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_fterm_values_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_fterm_values_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat>
+             static_fterm_values_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat>
+             fluent_fterm_values_,
          urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>> total_cost_fterm_value_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> goal_,
          urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric_,
@@ -152,9 +154,12 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
     urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_ground_actions;
     urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::GeneralTag>>>, urd::flat> general_ground_actions;
     /// Its ground durative actions, one list per environment.
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>>>, urd::flat> deterministic_ground_durative_actions;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, urd::flat> nondeterministic_ground_durative_actions;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_ground_durative_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>>>, urd::flat>
+        deterministic_ground_durative_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, urd::flat>
+        nondeterministic_ground_durative_actions;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, urd::flat>
+        probabilistic_ground_durative_actions;
     urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>>, urd::flat> general_ground_durative_actions;
     urd::Store<urd::sequence<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>>, urd::flat> ground_axioms;
 
@@ -168,8 +173,10 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_atoms_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_atoms_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_atoms_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_fterm_values_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_fterm_values_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat>
+             static_fterm_values_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat>
+             fluent_fterm_values_,
          urd::flat_optional<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>> total_cost_fterm_value_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> goal_,
          urd::flat_optional<urd::index<::tyr::formalism::Metric>> metric_,
@@ -181,13 +188,18 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
          urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> fluent_facts_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::ActionVariant<::tyr::GroundTag>>>, urd::flat> ground_action_variants_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>>, urd::flat> deterministic_ground_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, urd::flat> nondeterministic_ground_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, urd::flat>
+             nondeterministic_ground_actions_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_ground_actions_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::GeneralTag>>>, urd::flat> general_ground_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>>>, urd::flat> deterministic_ground_durative_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, urd::flat> nondeterministic_ground_durative_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_ground_durative_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>>, urd::flat> general_ground_durative_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>>>, urd::flat>
+             deterministic_ground_durative_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, urd::flat>
+             nondeterministic_ground_durative_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, urd::flat>
+             probabilistic_ground_durative_actions_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>>, urd::flat>
+             general_ground_durative_actions_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>>, urd::flat> ground_axioms_) :
         index(),
         name(std::move(name_)),
@@ -274,32 +286,27 @@ namespace tyr::formalism
 template<urd::HasFields R, FactKind F, TaskKind T>
 inline constexpr auto task_atoms_of = tagged_member_pointer<StaticFluentTags, F, &R::static_atoms, &R::fluent_atoms>;
 template<urd::HasFields R, FactKind F>
-inline constexpr auto task_atoms_of<R, F, GroundTag> = tagged_member_pointer<StaticFluentDerivedTags,
-                                                                          F,
-                                                                          &R::static_atoms,
-                                                                          &R::fluent_atoms,
-                                                                          &R::derived_atoms>;
+inline constexpr auto task_atoms_of<R, F, GroundTag> = tagged_member_pointer<StaticFluentDerivedTags, F, &R::static_atoms, &R::fluent_atoms, &R::derived_atoms>;
 
 /// The member holding the F-function term values of a task.
 template<urd::HasFields R, FactKind F>
-inline constexpr auto task_fterm_values_of =
-    tagged_member_pointer<StaticFluentTags, F, &R::static_fterm_values, &R::fluent_fterm_values>;
+inline constexpr auto task_fterm_values_of = tagged_member_pointer<StaticFluentTags, F, &R::static_fterm_values, &R::fluent_fterm_values>;
 /// The member holding a ground task's ground actions of environment E, and its ground durative actions of E.
 template<urd::HasFields R, EnvironmentTag E>
 inline constexpr auto task_ground_actions_of = tagged_member_pointer<EnvironmentTags,
-    E,
-    &R::deterministic_ground_actions,
-    &R::nondeterministic_ground_actions,
-    &R::probabilistic_ground_actions,
-    &R::general_ground_actions>;
+                                                                     E,
+                                                                     &R::deterministic_ground_actions,
+                                                                     &R::nondeterministic_ground_actions,
+                                                                     &R::probabilistic_ground_actions,
+                                                                     &R::general_ground_actions>;
 
 template<urd::HasFields R, EnvironmentTag E>
 inline constexpr auto task_ground_durative_actions_of = tagged_member_pointer<EnvironmentTags,
-    E,
-    &R::deterministic_ground_durative_actions,
-    &R::nondeterministic_ground_durative_actions,
-    &R::probabilistic_ground_durative_actions,
-    &R::general_ground_durative_actions>;
+                                                                              E,
+                                                                              &R::deterministic_ground_durative_actions,
+                                                                              &R::nondeterministic_ground_durative_actions,
+                                                                              &R::probabilistic_ground_durative_actions,
+                                                                              &R::general_ground_durative_actions>;
 }
 
 #endif

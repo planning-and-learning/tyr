@@ -11,8 +11,8 @@
 
 #include <cstddef>
 #include <memory>
-#include <yggdrasil/core/config.hpp>
 #include <string_view>
+#include <yggdrasil/core/config.hpp>
 #include <yggdrasil/execution/declarations.hpp>
 
 namespace tyr::planning

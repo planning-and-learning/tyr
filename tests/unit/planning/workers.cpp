@@ -82,7 +82,6 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_EQ(worker_axiom_evaluator->execution_context(), worker_context);
     EXPECT_EQ(nested_axiom_evaluator->execution_context(), nested_context);
 
-
     EXPECT_EQ(source_state_repository->template size<::tyr::planning::State<Kind>>(), 0);
     EXPECT_EQ(worker_state_repository->template size<::tyr::planning::State<Kind>>(), 0);
     EXPECT_EQ(nested_state_repository->template size<::tyr::planning::State<Kind>>(), 0);

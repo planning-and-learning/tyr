@@ -15,7 +15,6 @@
 #include "tyr/planning/tasks/lifted/task.hpp"
 
 #include <array>
-#include <string_view>
 #include <cstddef>
 #include <fmt/format.h>
 #include <fmt/ostream.h>
@@ -23,6 +22,7 @@
 #include <ranges>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <urd/format.hpp>
 #include <yggdrasil/core/chrono.hpp>
 #include <yggdrasil/formatting/cista_formatters.hpp>
@@ -37,27 +37,28 @@ fmt::format_context::iterator write_plan(const Plan& value, fmt::format_context&
 {
     auto out = ctx.out();
     for (const auto& successor : value.successors())
-        tyr::planning::visit_transition(successor.label(),
-                                        [&]<typename V>(const V& transition)
-                                        {
-                                            using T = typename urd::view_kind<V>::type;
-                                            if constexpr (std::same_as<T, tyr::planning::ActionTransition>)
-                                                urd::visit_view(transition.binding(),
-                                                                [&](const auto& row)
-                                                                {
-                                                                    if (tyr::formalism::is_durative(tyr::planning::action_of(row)))
-                                                                        out = fmt::format_to(out, "start {}\n", std::make_pair(row, tyr::formalism::PlanFormatting()));
-                                                                    else
-                                                                        out = fmt::format_to(out, "{}\n", std::make_pair(row, tyr::formalism::PlanFormatting()));
-                                                                });
-                                            else if constexpr (std::same_as<T, tyr::planning::EndTransition>)
-                                                urd::visit_view(transition.binding(),
-                                                                [&](const auto& row) { out = fmt::format_to(out, "end {}\n", std::make_pair(row, tyr::formalism::PlanFormatting())); });
-                                            else if constexpr (std::same_as<T, tyr::planning::TimedLiteralTransition>)
-                                                out = fmt::format_to(out, "timed literal\n");
-                                            else
-                                                out = fmt::format_to(out, "initial\n");
-                                        });
+        tyr::planning::visit_transition(
+            successor.label(),
+            [&]<typename V>(const V& transition)
+            {
+                using T = typename urd::view_kind<V>::type;
+                if constexpr (std::same_as<T, tyr::planning::ActionTransition>)
+                    urd::visit_view(transition.binding(),
+                                    [&](const auto& row)
+                                    {
+                                        if (tyr::formalism::is_durative(tyr::planning::action_of(row)))
+                                            out = fmt::format_to(out, "start {}\n", std::make_pair(row, tyr::formalism::PlanFormatting()));
+                                        else
+                                            out = fmt::format_to(out, "{}\n", std::make_pair(row, tyr::formalism::PlanFormatting()));
+                                    });
+                else if constexpr (std::same_as<T, tyr::planning::EndTransition>)
+                    urd::visit_view(transition.binding(),
+                                    [&](const auto& row) { out = fmt::format_to(out, "end {}\n", std::make_pair(row, tyr::formalism::PlanFormatting())); });
+                else if constexpr (std::same_as<T, tyr::planning::TimedLiteralTransition>)
+                    out = fmt::format_to(out, "timed literal\n");
+                else
+                    out = fmt::format_to(out, "initial\n");
+            });
     return out;
 }
 

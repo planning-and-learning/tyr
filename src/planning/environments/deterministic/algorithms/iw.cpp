@@ -1,15 +1,15 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include "tyr/planning/handles.hpp"
-#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw.hpp"
 
+#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/brfs.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/brfs/event_handler.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/concepts.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw/pruning_strategy.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
+#include "tyr/planning/handles.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/strategies/pruning.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
@@ -81,7 +81,7 @@ SearchResult<Kind> find_solution(brfs::Solver<Kind>& brfs_solver, ygg::uint_t ma
     auto result = SearchResult<Kind> {};
     result.status = SearchStatus::EXHAUSTED;
     const auto search_start = std::chrono::steady_clock::now();
-    const auto max_time = options.search_budget.max_time ? options.search_budget.max_time : brfs_solver.options.search_budget.max_time;
+    const auto max_time = options.search_budget.max_time ? options.search_budget.max_time : brfs_solver.options().search_budget.max_time;
     const auto deadline = max_time ? std::make_optional(search_start + *max_time) : std::optional<std::chrono::steady_clock::time_point> {};
     statistics.set_search_start_time_point(search_start);
 
@@ -114,14 +114,14 @@ SearchResult<Kind> find_solution(brfs::Solver<Kind>& brfs_solver, ygg::uint_t ma
         event_handler->on_start_arity(arity);
 
         auto local_brfs_solver = brfs_solver;
-        local_brfs_solver.options.start_node = options.start_node ? options.start_node : brfs_solver.options.start_node;
-        local_brfs_solver.options.pruning_strategy = make_pruning_strategy<Kind>(arity, brfs_solver.options.pruning_strategy);
-        local_brfs_solver.options.goal_strategy = options.goal_strategy ? options.goal_strategy : brfs_solver.options.goal_strategy;
-        local_brfs_solver.options.search_budget.max_num_states = options.search_budget.max_num_states;
-        local_brfs_solver.options.random_seed = options.random_seed;
-        local_brfs_solver.options.shuffle_successors = options.shuffle_successors;
+        local_brfs_solver.options().start_node = options.start_node ? options.start_node : brfs_solver.options().start_node;
+        local_brfs_solver.options().pruning_strategy = make_pruning_strategy<Kind>(arity, brfs_solver.options().pruning_strategy);
+        local_brfs_solver.options().goal_strategy = options.goal_strategy ? options.goal_strategy : brfs_solver.options().goal_strategy;
+        local_brfs_solver.options().search_budget.max_num_states = options.search_budget.max_num_states;
+        local_brfs_solver.options().random_seed = options.random_seed;
+        local_brfs_solver.options().shuffle_successors = options.shuffle_successors;
 
-        local_brfs_solver.options.search_budget.max_time =
+        local_brfs_solver.options().search_budget.max_time =
             deadline ? std::make_optional(std::max(*deadline - std::chrono::steady_clock::now(), std::chrono::steady_clock::duration::zero())) :
                        std::optional<std::chrono::steady_clock::duration> {};
         result = local_brfs_solver.solve();

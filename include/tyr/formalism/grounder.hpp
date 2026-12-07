@@ -24,13 +24,13 @@
 
 #include <optional>
 #include <urd/elements/flat_containers.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <utility>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
 #include <yggdrasil/formalism/values.hpp>
-#include <urd/repr/sequences/sequence.hpp>
-#include <urd/store.hpp>
 
 /// `ground` and `try_ground` of the shared records (terms, atoms, literals, function terms, numeric expressions and
 /// effects); planning's records in planning/grounder.hpp, Datalog's in datalog/grounder.hpp.

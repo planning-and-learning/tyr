@@ -9,10 +9,10 @@
 
 #include <cstddef>
 #include <nanobind/nanobind.h>
-#include <nanobind/stl/variant.h>
 #include <nanobind/stl/function.h>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/shared_ptr.h>
+#include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
 #include <optional>
 #include <span>
@@ -20,7 +20,6 @@
 #include <tyr/planning/axioms/axiom_evaluator.hpp>
 #include <tyr/planning/declarations.hpp>
 #include <tyr/planning/environments/deterministic/environment.hpp>
-#include <tyr/planning/environments/deterministic/successors/successor_view.hpp>
 #include <tyr/planning/environments/deterministic/plans/plan_view.hpp>
 #include <tyr/planning/environments/deterministic/plans/plans.hpp>
 #include <tyr/planning/environments/deterministic/successors/successor_builder.hpp>
@@ -32,10 +31,11 @@
 #include <tyr/planning/successors/transition_view.hpp>
 #include <urd/python/bindings.hpp>
 #include <urd/python/owner.hpp>
-#include <utility>
-#include <variant>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <utility>
+#include <variant>
+#include <yggdrasil/formatting/formatter.hpp>
 
 namespace tyr::planning
 {
@@ -112,7 +112,8 @@ void bind_deterministic_environment(nb::module_& m)
             nb::keep_alive<0, 1>())
         .def(
             "successor",
-            [](E& self, const NodeForm<Kind>& node, const TransitionVariantChildView<Kind>& transition) { return self.successor(urd::unpacked(node), transition); },
+            [](E& self, const NodeForm<Kind>& node, const TransitionVariantChildView<Kind>& transition)
+            { return self.successor(urd::unpacked(node), transition); },
             "node"_a,
             "transition"_a,
             nb::keep_alive<0, 1>(),

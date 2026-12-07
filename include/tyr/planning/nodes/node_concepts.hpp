@@ -9,8 +9,8 @@
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/data.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>

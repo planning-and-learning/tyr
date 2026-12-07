@@ -46,7 +46,7 @@ void DistHash<Kind, LMCutDistHashTag>::initialize(const StateBuilderView<Kind>& 
 
 template<TaskKind Kind>
 template<StateReadable V>
-ygg::hash_t DistHash<Kind, LMCutDistHashTag>::hash(const V& state) const noexcept
+ygg::hash_t DistHash<Kind, LMCutDistHashTag>::hash(const V& state) const
 {
     assert(m_initialized);
     if (m_features.empty())
@@ -62,7 +62,7 @@ ygg::hash_t DistHash<Kind, LMCutDistHashTag>::hash(const V& state) const noexcep
 
 template class DistHash<GroundTag, LMCutDistHashTag>;
 template class DistHash<LiftedTag, LMCutDistHashTag>;
-template ygg::hash_t DistHash<GroundTag, LMCutDistHashTag>::hash(const StateBuilderView<GroundTag>&) const noexcept;
-template ygg::hash_t DistHash<LiftedTag, LMCutDistHashTag>::hash(const StateBuilderView<LiftedTag>&) const noexcept;
+template ygg::hash_t DistHash<GroundTag, LMCutDistHashTag>::hash(const StateBuilderView<GroundTag>&) const;
+template ygg::hash_t DistHash<LiftedTag, LMCutDistHashTag>::hash(const StateBuilderView<LiftedTag>&) const;
 
 }

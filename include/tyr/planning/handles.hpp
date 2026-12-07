@@ -16,7 +16,8 @@
 
 // What an algorithm (a search, a heuristic) takes beyond the branching of its environment, which the environment checks
 // (supports<E>). An algorithm declares it on itself; require_handled checks a task against it when the algorithm is set
-// up. The metric a search minimizes is checked alike for every search (require_search_metric, src/planning/search_metric.hpp: where a search orders nodes by it).
+// up. The metric a search minimizes is checked alike for every search (require_search_metric, src/planning/search_metric.hpp: where a search orders nodes by
+// it).
 
 namespace tyr::planning
 {

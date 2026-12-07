@@ -1,13 +1,13 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include "tyr/planning/handles.hpp"
-#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy.hpp"
 
 #include "search_engine/gbfs_lazy.hpp"
 #include "search_engine/parallel.hpp"
+#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/concepts.hpp"
+#include "tyr/planning/handles.hpp"
 
 #include <stdexcept>
 

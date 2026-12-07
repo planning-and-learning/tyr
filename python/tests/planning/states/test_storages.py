@@ -14,7 +14,9 @@ def test_a_stored_states_storage_reads_as_its_builders() -> None:
     # A stored state's storages are decoded per read: their single values (get), not ranges (facts: its unpack()).
     stored = built.pack().fact_storage()
     assert isinstance(stored, planning.ground.FactStorage)
-    facts = built.fact_storage().facts()
+    storage = built.fact_storage()
+    assert isinstance(storage, planning.ground.FactStorageBuilderView)
+    facts = storage.facts()
     assert facts
-    assert stored.num_variables() == built.fact_storage().num_variables()
+    assert stored.num_variables() == storage.num_variables()
     assert all(stored.get(fact.variable) == fact.value for fact in facts)

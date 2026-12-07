@@ -10,8 +10,8 @@
 #include "tyr/planning/environments/successors/outcome_node_builder.hpp"
 #include "tyr/planning/successors/transition_builder.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 

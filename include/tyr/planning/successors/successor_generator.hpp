@@ -19,10 +19,10 @@
 
 #include <concepts>
 #include <cstdint>
-#include <memory>
-#include <span>
 #include <functional>
+#include <memory>
 #include <optional>
+#include <span>
 #include <type_traits>
 #include <urd/repr/slots/slots.hpp>
 #include <urd/store.hpp>
@@ -144,25 +144,39 @@ public:
     /// of the happening within the state's temporal network (generate_successor of an environment where nature acts gives
     /// the same). Nodes from it, into builders or registered: tyr/planning/environments/successors/successors.hpp.
     template<formalism::ActionRowViewConcept Binding>
-    bool generate_successor(const ApplicableActions<Kind>& actions, Binding binding, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out);
+    bool generate_successor(const ApplicableActions<Kind>& actions,
+                            Binding binding,
+                            const StateRepository<Kind>& repository,
+                            SuccessorBuilder<DeterministicTag, Kind>& out);
 
     /// As generate_successor, its happening's temporal network recorded into `recorder` (a plan's schedule: schedule_plan).
     template<formalism::ActionRowViewConcept Binding>
-    bool generate_successor(const ApplicableActions<Kind>& actions, Binding binding, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, ScheduleRecorder& recorder);
+    bool generate_successor(const ApplicableActions<Kind>& actions,
+                            Binding binding,
+                            const StateRepository<Kind>& repository,
+                            SuccessorBuilder<DeterministicTag, Kind>& out,
+                            ScheduleRecorder& recorder);
 
     /// The deterministic successor of ending the open durative action at position `open` among the node's (false if its
     /// end condition does not hold, or it cannot be scheduled).
     bool generate_end_successor(const Source& node, std::uint32_t open, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out);
 
     /// As generate_end_successor, recorded into `recorder`.
-    bool generate_end_successor(const Source& node, std::uint32_t open, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, ScheduleRecorder& recorder);
+    bool generate_end_successor(const Source& node,
+                                std::uint32_t open,
+                                const StateRepository<Kind>& repository,
+                                SuccessorBuilder<DeterministicTag, Kind>& out,
+                                ScheduleRecorder& recorder);
 
     /// The deterministic successor of the next timed initial literals (false once all happened, or if they cannot be
     /// scheduled).
     bool generate_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out);
 
     /// As generate_timed_literal_successor, recorded into `recorder`.
-    bool generate_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, ScheduleRecorder& recorder);
+    bool generate_timed_literal_successor(const Source& node,
+                                          const StateRepository<Kind>& repository,
+                                          SuccessorBuilder<DeterministicTag, Kind>& out,
+                                          ScheduleRecorder& recorder);
 
     /// The deterministic successor of the task's initial outcomes from `node`, the initial node (one outcome: a task with
     /// probabilistic initial effects is not deterministic, std::logic_error).
@@ -216,7 +230,6 @@ public:
     /// applicable checks of a successor's states; true where no action is open.
     [[nodiscard]] bool applicable(const StateBuilderView<Kind>& state);
 
-
 private:
     friend class ApplicableActions<Kind>;
 
@@ -226,13 +239,24 @@ private:
 
     /// The deterministic transitions, recording into `recording` (a ScheduleRecorder, or nothing).
     template<typename Recording, formalism::ActionRowViewConcept Binding>
-    bool write_successor(const ApplicableActions<Kind>& actions, Binding binding, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, Recording& recording);
+    bool write_successor(const ApplicableActions<Kind>& actions,
+                         Binding binding,
+                         const StateRepository<Kind>& repository,
+                         SuccessorBuilder<DeterministicTag, Kind>& out,
+                         Recording& recording);
 
     template<typename Recording>
-    bool write_end_successor(const Source& node, std::uint32_t open, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, Recording& recording);
+    bool write_end_successor(const Source& node,
+                             std::uint32_t open,
+                             const StateRepository<Kind>& repository,
+                             SuccessorBuilder<DeterministicTag, Kind>& out,
+                             Recording& recording);
 
     template<typename Recording>
-    bool write_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, Recording& recording);
+    bool write_timed_literal_successor(const Source& node,
+                                       const StateRepository<Kind>& repository,
+                                       SuccessorBuilder<DeterministicTag, Kind>& out,
+                                       Recording& recording);
 
     std::unique_ptr<Impl> m_impl;
     /// Whether an ApplicableActions holds this generator's evaluation.

@@ -32,9 +32,9 @@ public:
     /// row holds only its bounds into the anchors): 0 to itself, unbounded into any other timepoint.
     [[nodiscard]] ::tyr::formalism::Bound distance(::tyr::planning::Timepoint i, ::tyr::planning::Timepoint j) const noexcept
     {
-        const auto row = rows()[i.value];
-        if (j.value < row.bounds().size())
-            return row[j.value];
+        const auto bounds = rows()[i.value].bounds();
+        if (j.value < bounds.size())
+            return bounds[j.value];
         return i == j ? ::tyr::formalism::Bound { 0, false } : ::tyr::formalism::unbounded;
     }
 

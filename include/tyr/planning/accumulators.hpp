@@ -33,9 +33,6 @@ struct Accumulators
     static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
 };
 
-
-
-
 }
 
 #endif

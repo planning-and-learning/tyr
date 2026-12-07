@@ -8,8 +8,8 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/nodes/node_builder.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
+#include <urd/elements/pack.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
@@ -23,8 +23,7 @@ struct builder<::tyr::planning::OutcomeNode<::tyr::NondeterministicTag, Kind>, C
     urd::child<::tyr::planning::Node<Kind>, C> node;
     bool failed;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"node", &builder::node>, urd::field<"failed", &builder::failed>> {}; }
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"node", &builder::node>, urd::field<"failed", &builder::failed>> {}; }
 };
 }
 

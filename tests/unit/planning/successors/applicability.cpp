@@ -10,6 +10,7 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/grounding_context.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/parser.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
@@ -27,7 +28,6 @@
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 #include "tyr/planning/tasks/lifted/task_grounder_decl.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <array>

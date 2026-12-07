@@ -21,8 +21,9 @@
 namespace tyr::formalism
 {
 template<FactKind F, PolarityKind P>
-static void
-insert_literal_dependencies(const urd::Store<urd::sequence<ParameterPosition>>& parameters, details::UnaryDependencies& unary, details::BinaryDependencies& binary)
+static void insert_literal_dependencies(const urd::Store<urd::sequence<ParameterPosition>>& parameters,
+                                        details::UnaryDependencies& unary,
+                                        details::BinaryDependencies& binary)
 {
     auto& unary_dep = details::select_literal_dependency<F, P>(unary);
     auto& binary_dep = details::select_literal_dependency<F, P>(binary);

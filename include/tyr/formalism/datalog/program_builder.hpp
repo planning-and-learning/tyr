@@ -16,11 +16,11 @@
 #include "tyr/formalism/predicate_builder.hpp"
 
 #include <optional>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
-#include <variant>
+#include <urd/elements/pack.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <variant>
 
 namespace urd
 {

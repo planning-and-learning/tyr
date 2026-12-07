@@ -1,6 +1,8 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
+#include "tyr/planning/axioms/axiom_evaluator.hpp"
+
 #include "tyr/datalog/fact_sets.hpp"
 #include "tyr/datalog/ground/contexts/program.hpp"
 #include "tyr/datalog/ground/workspaces/program.hpp"
@@ -38,7 +40,6 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
-#include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/programs/axiom.hpp"
 #include "tyr/planning/states/state_builder.hpp"
@@ -76,54 +77,50 @@
 /// AxiomEvaluator<Kind>, written once for both kinds.
 namespace tyr::planning
 {
-namespace detail
-{
-/// What all workers share: the task, and the Datalog program of its axioms (none without axioms).
-template<TaskKind Kind>
-struct AxiomDefinition
-{
-    explicit AxiomDefinition(TaskPtr<Kind> task_) :
-        task(std::move(task_)),
-        program(task->task().has_axioms() ? std::make_unique<AxiomEvaluatorProgram<Kind>>(task->formalism_task()) : nullptr),
-        num_task_derived_predicates(::tyr::planning::num_task_derived_predicates(task->formalism_task().task()))
-    {
-    }
-
-    TaskPtr<Kind> task;
-    std::unique_ptr<AxiomEvaluatorProgram<Kind>> program;
-    /// The task's derived predicates: the program's first (read_derived_atoms_from_fact_set).
-    std::size_t num_task_derived_predicates;
-};
-
-/// A worker's own: its execution context, its workspace over the program, the builder through which derived atoms are
-/// interned into the task's repository, and the scratch of the derived rows read.
-template<TaskKind Kind>
-struct AxiomWorkspace
-{
-    AxiomWorkspace(const AxiomDefinition<Kind>& definition, ygg::ExecutionContextPtr execution_context_) :
-        execution_context(std::move(execution_context_)),
-        workspace(definition.program ? std::make_unique<datalog::ProgramWorkspace<Kind>>(definition.program->datalog_program()) : nullptr)
-    {
-    }
-
-    ygg::ExecutionContextPtr execution_context;
-    std::unique_ptr<datalog::ProgramWorkspace<Kind>> workspace;
-    formalism::Builder builder;
-    urd::Store<urd::sequence<formalism::PredicateRowView<formalism::DerivedTag>>> derived_bindings;
-};
-}
 
 template<TaskKind Kind>
 struct AxiomEvaluator<Kind>::Impl
 {
-    Impl(std::shared_ptr<const detail::AxiomDefinition<Kind>> definition_, ygg::ExecutionContextPtr execution_context) :
+    /// What all workers share: the task, and the Datalog program of its axioms (none without axioms).
+    struct Definition
+    {
+        explicit Definition(TaskPtr<Kind> task_) :
+            task(std::move(task_)),
+            program(task->task().has_axioms() ? std::make_unique<AxiomEvaluatorProgram<Kind>>(task->formalism_task()) : nullptr),
+            num_task_derived_predicates(::tyr::planning::num_task_derived_predicates(task->formalism_task().task()))
+        {
+        }
+
+        TaskPtr<Kind> task;
+        std::unique_ptr<AxiomEvaluatorProgram<Kind>> program;
+        /// The task's derived predicates: the program's first (read_derived_atoms_from_fact_set).
+        std::size_t num_task_derived_predicates;
+    };
+
+    /// A worker's own: its execution context, its workspace over the program, the builder through which derived atoms are
+    /// interned into the task's repository, and the scratch of the derived rows read.
+    struct Workspace
+    {
+        Workspace(const Definition& definition, ygg::ExecutionContextPtr execution_context_) :
+            execution_context(std::move(execution_context_)),
+            workspace(definition.program ? std::make_unique<datalog::ProgramWorkspace<Kind>>(definition.program->datalog_program()) : nullptr)
+        {
+        }
+
+        ygg::ExecutionContextPtr execution_context;
+        std::unique_ptr<datalog::ProgramWorkspace<Kind>> workspace;
+        formalism::Builder builder;
+        urd::Store<urd::sequence<formalism::PredicateRowView<formalism::DerivedTag>>> derived_bindings;
+    };
+
+    Impl(std::shared_ptr<const Definition> definition_, ygg::ExecutionContextPtr execution_context) :
         definition(std::move(definition_)),
         evaluator(*definition, std::move(execution_context))
     {
     }
 
-    std::shared_ptr<const detail::AxiomDefinition<Kind>> definition;
-    detail::AxiomWorkspace<Kind> evaluator;
+    std::shared_ptr<const Definition> definition;
+    Workspace evaluator;
 };
 
 template<TaskKind Kind>
@@ -133,7 +130,7 @@ template<TaskKind Kind>
 AxiomEvaluatorPtr<Kind> AxiomEvaluator<Kind>::create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context)
 {
     return AxiomEvaluatorPtr<Kind>(
-        new AxiomEvaluator<Kind>(std::make_unique<Impl>(std::make_shared<const detail::AxiomDefinition<Kind>>(std::move(task)), std::move(execution_context))));
+        new AxiomEvaluator<Kind>(std::make_unique<Impl>(std::make_shared<const typename Impl::Definition>(std::move(task)), std::move(execution_context))));
 }
 
 template<TaskKind Kind>
@@ -169,7 +166,12 @@ void AxiomEvaluator<Kind>::extend(StateBuilder<Kind>& state_builder, const State
     auto context = datalog::ProgramExecutionContext<Kind>::from_reset_workspace(workspace);
     datalog::execute_model(context, *evaluator.execution_context);
 
-    read_derived_atoms_from_fact_set(state_builder, task_repository, definition.num_task_derived_predicates, workspace, evaluator.builder, evaluator.derived_bindings);
+    read_derived_atoms_from_fact_set(state_builder,
+                                     task_repository,
+                                     definition.num_task_derived_predicates,
+                                     workspace,
+                                     evaluator.builder,
+                                     evaluator.derived_bindings);
 }
 
 template<TaskKind Kind>

@@ -12,10 +12,10 @@
 
 #include <cstddef>
 #include <memory>
+#include <string_view>
 #include <urd/kinds.hpp>
 #include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
-#include <string_view>
 #include <yggdrasil/execution/declarations.hpp>
 
 namespace tyr::planning

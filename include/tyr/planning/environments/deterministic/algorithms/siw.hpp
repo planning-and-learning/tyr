@@ -45,15 +45,15 @@ SearchResult<Kind> find_solution(iw::Solver<Kind>& iw_solver, const Options<Kind
     serialized_options.goal_strategy = options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(task);
     serialized_options.max_num_subsearches = options.max_num_subsearches;
     serialized_options.max_time =
-        iw_solver.options.search_budget.max_time ? iw_solver.options.search_budget.max_time : iw_solver.brfs_solver().options.search_budget.max_time;
+        iw_solver.options().search_budget.max_time ? iw_solver.options().search_budget.max_time : iw_solver.brfs_solver().options().search_budget.max_time;
 
-    if (!iw_solver.options.event_handler)
-        iw_solver.options.event_handler = iw::DefaultEventHandler<Kind>::create();
+    if (!iw_solver.options().event_handler)
+        iw_solver.options().event_handler = iw::DefaultEventHandler<Kind>::create();
 
     return serialized::find_solution(iw_solver,
                                      serialized_options,
                                      [](const iw::Solver<Kind>& local_solver, const SearchResult<Kind>&) -> const iw::Statistics<Kind>*
-                                     { return local_solver.options.event_handler ? &local_solver.options.event_handler->statistics() : nullptr; });
+                                     { return local_solver.options().event_handler ? &local_solver.options().event_handler->statistics() : nullptr; });
 }
 
 /// @brief Adapter that exposes SIW search through the generic solver interface: its IW search fixed when it is made, its
@@ -62,25 +62,29 @@ template<TaskKind Kind>
 class Solver
 {
 public:
-    explicit Solver(iw::Solver<Kind> iw_solver, Options<Kind> options_ = {}) : options(std::move(options_)), m_iw_solver(std::move(iw_solver)) {}
+    explicit Solver(iw::Solver<Kind> iw_solver, Options<Kind> options_ = {}) : m_options(std::move(options_)), m_iw_solver(std::move(iw_solver)) {}
 
-    Options<Kind> options;
+    /// Its options, which each solve() runs with.
+    [[nodiscard]] Options<Kind>& options() noexcept { return m_options; }
+
+    [[nodiscard]] const Options<Kind>& options() const noexcept { return m_options; }
 
     [[nodiscard]] const iw::Solver<Kind>& iw_solver() const noexcept { return m_iw_solver; }
 
     OwnedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedNodeBuilderView<Kind>> start_node)
     {
         if (!start_node)
-            start_node = options.start_node;
+            start_node = m_options.start_node;
         return m_iw_solver.normalize_start_node(start_node);
     }
 
     /// The state repository its nodes are of: its IW search's.
-    StateRepository<Kind>& state_repository() const { return m_iw_solver.state_repository(); }
+    [[nodiscard]] StateRepository<Kind>& state_repository() const { return m_iw_solver.state_repository(); }
 
-    SearchResult<Kind> solve() { return find_solution(m_iw_solver, options); }
+    SearchResult<Kind> solve() { return find_solution(m_iw_solver, m_options); }
 
 private:
+    Options<Kind> m_options;
     iw::Solver<Kind> m_iw_solver;
 };
 

@@ -9,8 +9,8 @@
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
 #include "tyr/planning/environments/successors/successor_builder.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/data.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>

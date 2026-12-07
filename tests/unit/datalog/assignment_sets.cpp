@@ -64,8 +64,9 @@ ygg::ClosedInterval<ygg::float_t> interval_of(const Set& set, Binding binding)
     {
         result = intersect(result, set[tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(i), objects[i])]);
         for (ygg::uint_t j = i + 1; j < objects.size(); ++j)
-            result = intersect(result,
-                               set[tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(i), objects[i], tyr::formalism::ParameterPosition(j), objects[j])]);
+            result = intersect(
+                result,
+                set[tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(i), objects[i], tyr::formalism::ParameterPosition(j), objects[j])]);
     }
     return result;
 }
@@ -125,8 +126,8 @@ TEST(TyrDatalogLiftedAssignmentSets, CompactRanksAreDenseAndReportMissingAssignm
         EXPECT_EQ(ranks[rank], rank);
 
     EXPECT_FALSE(hash.find_rank(tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(0), ObjectIndex(1))));
-    EXPECT_FALSE(
-        hash.find_rank(tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(0), ObjectIndex(1), tyr::formalism::ParameterPosition(1), ObjectIndex(1))));
+    EXPECT_FALSE(hash.find_rank(
+        tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(0), ObjectIndex(1), tyr::formalism::ParameterPosition(1), ObjectIndex(1))));
     EXPECT_EQ(tyr::datalog::PerfectAssignmentHash({}, 5).size(), 1);
     EXPECT_EQ(tyr::datalog::PerfectAssignmentHash({ domain({ 0, 4 }) }, 5).size(), 3);
     EXPECT_EQ(tyr::datalog::PerfectAssignmentHash({ domain({}) }, 5).size(), 1);
@@ -280,7 +281,8 @@ TEST(TyrDatalogLiftedAssignmentSets, TouchedBlocksAndPreparedRanksMatchScalarRan
             }
             for (ygg::uint_t j = i + 1; j < arity; ++j)
             {
-                const auto edge = tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(i), indices[i], tyr::formalism::ParameterPosition(j), indices[j]);
+                const auto edge =
+                    tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(i), indices[i], tyr::formalism::ParameterPosition(j), indices[j]);
                 if (const auto rank = predicates.hash().find_rank(edge))
                 {
                     expected[*rank] = true;

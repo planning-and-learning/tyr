@@ -4,10 +4,10 @@
 #ifndef TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_PARALLEL_HPP_
 #define TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_PARALLEL_HPP_
 
+#include "../../../../search_metric.hpp"
 #include "../repository_statistics.hpp"
 #include "concepts.hpp"
 #include "engine.hpp"
-#include "../../../../search_metric.hpp"
 #include "sequential.hpp"
 #include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_space/parallel.hpp"
@@ -95,19 +95,18 @@ public:
             if (!repository.shares_storage_with(*sender.state_repository))
             {
                 auto& network = urd::built(target->timeline).network;
-                network.build(sender.state_repository->template get<StateSymbolRepository>(), repository.builders());
-                network.intern(repository.template get<StateSymbolRepository>(), repository.builders());
+                build(network, sender.state_repository->template get<StateSymbolRepository>(), repository.builders());
+                intern(network, repository.template get<StateSymbolRepository>(), repository.builders());
             }
         }
 
         if (!detail::register_successor_state(*sender.successor_generator, repository, *sender.axiom_evaluator, *target))
             return std::nullopt;
         assert(repository.shares_storage_with(*engine.worker(owner).state_repository));
-        return PreparedTarget { owner,
-                                NodeBuilder<Kind> { .state = std::move(target),
-                                                    .metric = metric,
-                                                    .total_cost = accumulators.total_cost,
-                                                    .total_time = accumulators.total_time } };
+        return PreparedTarget {
+            owner,
+            NodeBuilder<Kind> { .state = std::move(target), .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time }
+        };
     }
 
     static size_t search_node_divisor(size_t) noexcept { return 1; }
@@ -158,21 +157,16 @@ public:
     }
 
     template<typename Engine, typename WorkerData>
-    static std::optional<PreparedTarget> prepare_target(Engine&,
-                                                        WorkerData& worker,
-                                                        BuilderPtr target,
-                                                        ygg::float_t metric,
-                                                        const Accumulators& accumulators,
-                                                        size_t num_workers)
+    static std::optional<PreparedTarget>
+    prepare_target(Engine&, WorkerData& worker, BuilderPtr target, ygg::float_t metric, const Accumulators& accumulators, size_t num_workers)
     {
         if (!detail::register_successor_state(*worker.successor_generator, *worker.state_repository, *worker.axiom_evaluator, *target))
             return std::nullopt;
         const auto state_owner = owner(target->index, num_workers);
-        return PreparedTarget { state_owner,
-                                NodeBuilder<Kind> { .state = std::move(target),
-                                                    .metric = metric,
-                                                    .total_cost = accumulators.total_cost,
-                                                    .total_time = accumulators.total_time } };
+        return PreparedTarget {
+            state_owner,
+            NodeBuilder<Kind> { .state = std::move(target), .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time }
+        };
     }
 
     static size_t search_node_divisor(size_t num_workers) noexcept { return num_workers; }
@@ -549,8 +543,7 @@ public:
         if (!std::isfinite(g_value))
             throw std::runtime_error("find_solution(...): successor path cost is not finite.");
 
-        auto target_prepared =
-            m_state_policy.prepare_target(engine, sender, std::move(target), metric, accumulators, engine.num_workers());
+        auto target_prepared = m_state_policy.prepare_target(engine, sender, std::move(target), metric, accumulators, engine.num_workers());
         if (!target_prepared.has_value())
             return AcceptanceResult::DISCARDED;
         auto& prepared = *target_prepared;
@@ -756,7 +749,7 @@ public:
 
         auto pruning_strategy = options.pruning_strategy ? options.pruning_strategy : PruningStrategy<Kind>::create();
         auto goal_strategy = options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(state_repository.task());
-        const auto num_datalog_threads = axiom_evaluator.execution_context()->get_num_threads();
+        const auto num_datalog_threads = axiom_evaluator.execution_context()->num_threads();
         auto root_state_repository = uses_owner_repositories ? m_owner_state_repositories.front() : borrowed(state_repository);
         m_workers.push_back(std::make_unique<WorkerData>(urd::index<Worker>(0),
                                                          std::move(root_state_repository),
@@ -839,7 +832,7 @@ public:
     }
 
     std::pair<OwnedPlanBuilderView<DeterministicTag, Kind>, OwnedNodeBuilderView<Kind>> reconstruct_solution(WorkerStateIndex<Kind> goal,
-                                                                                                            const OptionsT<SearchPolicy>& options)
+                                                                                                             const OptionsT<SearchPolicy>& options)
     {
         auto views = urd::Store<urd::sequence<WorkerSearchSpaceView<Kind, SearchNodeT<SearchPolicy>>>> {};
         views.reserve(size());

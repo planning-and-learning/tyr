@@ -4,9 +4,9 @@
 #ifndef TYR_FORMALISM_PLANNING_DURATIVE_ACTION_VIEW_HPP_
 #define TYR_FORMALISM_PLANNING_DURATIVE_ACTION_VIEW_HPP_
 
-#include "tyr/formalism/formatter.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
+#include "tyr/formalism/formatter.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/duration_bounds_view.hpp"
 #include "tyr/formalism/planning/durative_action_data.hpp"

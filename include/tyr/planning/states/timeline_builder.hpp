@@ -66,44 +66,10 @@ struct builder<::tyr::planning::Timeline, C>
         }
     }
 
-    /// The enabled timed effects of the open action at position `position`: adjacent, as its start appended them (nothing
-    /// moves them apart: disabling and closing keep the order, sort_enabled orders by start first).
-    [[nodiscard]] std::span<const ::tyr::planning::EnabledEffect> enabled_of(std::uint32_t position) const
-    {
-        const auto start = open[position].start;
-        const auto of_it = [start](const ::tyr::planning::EnabledEffect& effect) { return effect.start == start; };
-        const auto first = std::ranges::find_if(enabled, of_it);
-        const auto last = std::find_if_not(first, enabled.end(), of_it);
-        return std::span<const ::tyr::planning::EnabledEffect>(first, last);
-    }
-
-    /// The objects of the enabled timed effect `effect` (of `enabled`).
-    [[nodiscard]] std::span<const urd::child<::tyr::formalism::Object, C>> objects_of(const ::tyr::planning::EnabledEffect& effect) const
-    { return std::span(enabled_objects).subspan(effect.first, effect.count); }
-
-    /// Disables the enabled timed effects of the open action at position `position` that `disabled` names, their objects
-    /// with them.
-    template<std::predicate<const ::tyr::planning::EnabledEffect&> Predicate>
-    void disable_if(std::uint32_t position, Predicate disabled)
-    {
-        const auto start = open[position].start;
-        erase_if(enabled, [&](const ::tyr::planning::EnabledEffect& effect) { return effect.start == start && disabled(effect); });
-        // The objects of the effects kept, moved down in order (each effect's after the last kept one's).
-        auto size = std::uint32_t { 0 };
-        for (auto& effect : enabled)
-        {
-            for (std::uint32_t i = 0; i < effect.count; ++i)
-                enabled_objects[size + i] = enabled_objects[effect.first + i];
-            effect.first = size;
-            size += effect.count;
-        }
-        enabled_objects.erase(enabled_objects.begin() + static_cast<std::ptrdiff_t>(size), enabled_objects.end());
-    }
-
     /// Closes the open action at position `position`: its enabled timed effects go.
     void close_action(std::uint32_t position)
     {
-        disable_if(position, [](const ::tyr::planning::EnabledEffect& /*effect*/) { return true; });
+        disable_if(*this, position, [](const ::tyr::planning::EnabledEffect& /*effect*/) { return true; });
         open.erase(open.begin() + static_cast<std::ptrdiff_t>(position));
     }
 
@@ -184,13 +150,13 @@ struct builder<::tyr::planning::Timeline, C>
                           {
                               if (a.start != b.start || a.effect != b.effect)
                                   return std::pair(a.start, a.effect) < std::pair(b.start, b.effect);
-                              return std::ranges::lexicographical_compare(objects_of(a), objects_of(b), {}, key, key);
+                              return std::ranges::lexicographical_compare(objects_of(*this, a), objects_of(*this, b), {}, key, key);
                           });
         objects.clear();
         for (auto& effect : enabled)
         {
             const auto first = static_cast<std::uint32_t>(objects.size());
-            for (const auto& object : objects_of(effect))
+            for (const auto& object : objects_of(*this, effect))
                 objects.push_back(key(object));
             effect.first = first;
         }
@@ -231,5 +197,46 @@ private:
 };
 
 }  // namespace urd
+
+namespace tyr::planning
+{
+
+/// The enabled timed effects of the open action at position `position` of `parts`: adjacent, as its start appended them
+/// (nothing moves them apart: disabling and closing keep the order, sort_enabled orders by start first).
+template<typename C>
+[[nodiscard]] std::span<const EnabledEffect> enabled_of(const urd::builder<Timeline, C>& parts, std::uint32_t position)
+{
+    const auto start = parts.open[position].start;
+    const auto of_it = [start](const EnabledEffect& effect) { return effect.start == start; };
+    const auto first = std::ranges::find_if(parts.enabled, of_it);
+    const auto last = std::find_if_not(first, parts.enabled.end(), of_it);
+    return std::span<const EnabledEffect>(first, last);
+}
+
+/// The objects of the enabled timed effect `effect` (of `parts.enabled`).
+template<typename C>
+[[nodiscard]] std::span<const urd::child<formalism::Object, C>> objects_of(const urd::builder<Timeline, C>& parts, const EnabledEffect& effect)
+{ return std::span(parts.enabled_objects).subspan(effect.first, effect.count); }
+
+/// Disables the enabled timed effects of the open action at position `position` of `parts` that `disabled` names, their
+/// objects with them.
+template<typename C, std::predicate<const EnabledEffect&> Predicate>
+void disable_if(urd::builder<Timeline, C>& parts, std::uint32_t position, Predicate disabled)
+{
+    const auto start = parts.open[position].start;
+    erase_if(parts.enabled, [&](const EnabledEffect& effect) { return effect.start == start && disabled(effect); });
+    // The objects of the effects kept, moved down in order (each effect's after the last kept one's).
+    auto size = std::uint32_t { 0 };
+    for (auto& effect : parts.enabled)
+    {
+        for (std::uint32_t i = 0; i < effect.count; ++i)
+            parts.enabled_objects[size + i] = parts.enabled_objects[effect.first + i];
+        effect.first = size;
+        size += effect.count;
+    }
+    parts.enabled_objects.erase(parts.enabled_objects.begin() + static_cast<std::ptrdiff_t>(size), parts.enabled_objects.end());
+}
+
+}
 
 #endif

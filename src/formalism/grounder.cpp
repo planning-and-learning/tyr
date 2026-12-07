@@ -8,9 +8,9 @@
 
 #include <concepts>
 #include <type_traits>
-#include <variant>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <variant>
 
 namespace tyr::formalism
 {
@@ -45,7 +45,7 @@ FunctionExpressionView<GroundTag> ground(FunctionExpressionView<LiftedTag> eleme
 }
 
 std::pair<UnaryOperatorView<GroundTag, ArithmeticOperatorKind>, bool> ground(UnaryOperatorView<LiftedTag, ArithmeticOperatorKind> element,
-                                                                                    GroundingContext<Builder, Repository>& context)
+                                                                             GroundingContext<Builder, Repository>& context)
 {
     auto unary = checkout<UnaryOperator<GroundTag, ArithmeticOperatorKind>>(context.builder());
 
@@ -56,7 +56,7 @@ std::pair<UnaryOperatorView<GroundTag, ArithmeticOperatorKind>, bool> ground(Una
 }
 
 std::pair<MultiOperatorView<GroundTag, ArithmeticOperatorKind>, bool> ground(MultiOperatorView<LiftedTag, ArithmeticOperatorKind> element,
-                                                                                    GroundingContext<Builder, Repository>& context)
+                                                                             GroundingContext<Builder, Repository>& context)
 {
     auto multi = checkout<MultiOperator<GroundTag, ArithmeticOperatorKind>>(context.builder());
 

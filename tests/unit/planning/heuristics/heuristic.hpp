@@ -6,13 +6,13 @@
 
 #include "planning/environments/deterministic/successors/successor_compositions.hpp"
 #include "planning/parser.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/heuristics/rpg_add.hpp"
 #include "tyr/planning/heuristics/rpg_ff.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <boost/json.hpp>

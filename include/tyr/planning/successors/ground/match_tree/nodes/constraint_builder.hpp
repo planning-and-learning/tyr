@@ -10,11 +10,11 @@
 #include "tyr/formalism/enums.hpp"
 #include "tyr/planning/successors/ground/match_tree/declarations.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 
 namespace urd
 {
@@ -24,8 +24,7 @@ template<typename Tag, typename C>
 struct builder<::tyr::planning::match_tree::NumericConstraintSelectorNode<Tag>, C>
 {
     urd::key<::tyr::planning::match_tree::NumericConstraintSelectorNode<Tag>> index;
-    urd::child<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>, ::tyr::formalism::Repository>
-        constraint;
+    urd::child<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>, ::tyr::formalism::Repository> constraint;
     std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> true_child;
     std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> dontcare_child;
 

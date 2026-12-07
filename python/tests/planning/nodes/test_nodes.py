@@ -21,7 +21,9 @@ def _check_packed_nodes_ground(task: planning.ground.Task) -> None:
     successors = GroundSuccessors(successor_generator, state_repository, axiom_evaluator)
     initial_node = successors.initial_node()
     successor = successors.labeled_successor_nodes(initial_node)[0]
-    record = planning.ground.NodeBuilder(state=successor.node().state().unpack().pack().index(), metric=17.5, total_cost=17.5, total_time=0.0)
+    record = planning.ground.NodeBuilder(
+        state=successor.node().state().unpack().pack().index(), metric=17.5, total_cost=17.5, total_time=0.0
+    )
     node = record.view(state_repository)
     labeled = planning.ground.deterministic.SuccessorBuilder(label=successor.label(), node=record).view(
         state_repository
@@ -60,7 +62,9 @@ def _check_packed_nodes_lifted(task: planning.lifted.Task) -> None:
     successors = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator)
     initial_node = successors.initial_node()
     successor = successors.labeled_successor_nodes(initial_node)[0]
-    record = planning.lifted.NodeBuilder(state=successor.node().state().unpack().pack().index(), metric=17.5, total_cost=17.5, total_time=0.0)
+    record = planning.lifted.NodeBuilder(
+        state=successor.node().state().unpack().pack().index(), metric=17.5, total_cost=17.5, total_time=0.0
+    )
     node = record.view(state_repository)
     labeled = planning.lifted.deterministic.SuccessorBuilder(label=successor.label(), node=record).view(
         state_repository
@@ -97,9 +101,7 @@ def _check_packed_nodes_lifted(task: planning.lifted.Task) -> None:
 def _check_packed_node_keeps_its_state_repository_alive_ground(task: planning.ground.Task) -> None:
     state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
     initial_node = GroundSuccessors(successor_generator, state_repository, axiom_evaluator).initial_node()
-    plan = planning.ground.deterministic.PlanBuilder(start_node=initial_node, successors=[]).view(
-        state_repository
-    )
+    plan = planning.ground.deterministic.PlanBuilder(start_node=initial_node, successors=[]).view(state_repository)
     state_text = str(initial_node.state())
     del initial_node, state_repository, axiom_evaluator, successor_generator
     gc.collect()
@@ -110,9 +112,7 @@ def _check_packed_node_keeps_its_state_repository_alive_ground(task: planning.gr
 def _check_packed_node_keeps_its_state_repository_alive_lifted(task: planning.lifted.Task) -> None:
     state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
     initial_node = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator).initial_node()
-    plan = planning.lifted.deterministic.PlanBuilder(start_node=initial_node, successors=[]).view(
-        state_repository
-    )
+    plan = planning.lifted.deterministic.PlanBuilder(start_node=initial_node, successors=[]).view(state_repository)
     state_text = str(initial_node.state())
     del initial_node, state_repository, axiom_evaluator, successor_generator
     gc.collect()
@@ -150,13 +150,15 @@ def _check_node_equality_and_hash_ground(task: planning.ground.Task) -> None:
     state_repository, axiom_evaluator, _ = make_components_ground(task)
     state = state_repository.initial_state(axiom_evaluator)
 
-    first_node = planning.ground.NodeBuilder(state=state.pack().index(), metric=1.0, total_cost=1.0, total_time=0.0).view(state_repository)
-    second_node = planning.ground.NodeBuilder(state=state.pack().index(), metric=1.0, total_cost=1.0, total_time=0.0).view(
-        state_repository
-    )
-    different_metric_node = planning.ground.NodeBuilder(state=state.pack().index(), metric=2.0, total_cost=2.0, total_time=0.0).view(
-        state_repository
-    )
+    first_node = planning.ground.NodeBuilder(
+        state=state.pack().index(), metric=1.0, total_cost=1.0, total_time=0.0
+    ).view(state_repository)
+    second_node = planning.ground.NodeBuilder(
+        state=state.pack().index(), metric=1.0, total_cost=1.0, total_time=0.0
+    ).view(state_repository)
+    different_metric_node = planning.ground.NodeBuilder(
+        state=state.pack().index(), metric=2.0, total_cost=2.0, total_time=0.0
+    ).view(state_repository)
 
     assert first_node == second_node
     assert hash(first_node) == hash(second_node)
@@ -167,13 +169,15 @@ def _check_node_equality_and_hash_lifted(task: planning.lifted.Task) -> None:
     state_repository, axiom_evaluator, _ = make_components_lifted(task)
     state = state_repository.initial_state(axiom_evaluator)
 
-    first_node = planning.lifted.NodeBuilder(state=state.pack().index(), metric=1.0, total_cost=1.0, total_time=0.0).view(state_repository)
-    second_node = planning.lifted.NodeBuilder(state=state.pack().index(), metric=1.0, total_cost=1.0, total_time=0.0).view(
-        state_repository
-    )
-    different_metric_node = planning.lifted.NodeBuilder(state=state.pack().index(), metric=2.0, total_cost=2.0, total_time=0.0).view(
-        state_repository
-    )
+    first_node = planning.lifted.NodeBuilder(
+        state=state.pack().index(), metric=1.0, total_cost=1.0, total_time=0.0
+    ).view(state_repository)
+    second_node = planning.lifted.NodeBuilder(
+        state=state.pack().index(), metric=1.0, total_cost=1.0, total_time=0.0
+    ).view(state_repository)
+    different_metric_node = planning.lifted.NodeBuilder(
+        state=state.pack().index(), metric=2.0, total_cost=2.0, total_time=0.0
+    ).view(state_repository)
 
     assert first_node == second_node
     assert hash(first_node) == hash(second_node)
@@ -208,9 +212,7 @@ def _check_labeled_node_plan_construction_ground(task: planning.ground.Task) -> 
     assert plan.cost() == node_of(labeled_node).metric()
     assert plan.start_node().state().unpack().pack() == start_node.state().unpack().pack()
     assert str(plan.successors()[0].label()) == str(labeled_node.label())
-    assert (
-        node_of(plan.successors()[0]).state().unpack().pack() == node_of(labeled_node).state().unpack().pack()
-    )
+    assert node_of(plan.successors()[0]).state().unpack().pack() == node_of(labeled_node).state().unpack().pack()
 
 
 def _check_labeled_node_plan_construction_lifted(task: planning.lifted.Task) -> None:
@@ -241,9 +243,7 @@ def _check_labeled_node_plan_construction_lifted(task: planning.lifted.Task) -> 
     assert plan.cost() == node_of(labeled_node).metric()
     assert plan.start_node().state().unpack().pack() == start_node.state().unpack().pack()
     assert str(plan.successors()[0].label()) == str(labeled_node.label())
-    assert (
-        node_of(plan.successors()[0]).state().unpack().pack() == node_of(labeled_node).state().unpack().pack()
-    )
+    assert node_of(plan.successors()[0]).state().unpack().pack() == node_of(labeled_node).state().unpack().pack()
 
 
 def test_packed_nodes_preserve_state_metric_and_label() -> None:

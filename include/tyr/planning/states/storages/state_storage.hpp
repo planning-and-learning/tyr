@@ -24,12 +24,12 @@
 #include <string_view>
 #include <tuple>
 #include <urd/config.hpp>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/view.hpp>
 #include <urd/format.hpp>
 #include <urd/kinds.hpp>
@@ -99,7 +99,7 @@ struct StateBitWords
 
     static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
 
-    static constexpr auto cista_members() noexcept { return urd::Members<&StateBitWords::words> {}; }
+    static constexpr auto cista_members() noexcept { return urd::cista_members_of<StateBitWords>(); }
 };
 
 /// Whether S is a state's storage (its fluent facts, derived atoms, numeric values or agenda), stored in a pool of its state

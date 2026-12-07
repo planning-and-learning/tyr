@@ -6,8 +6,8 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/successors/transition_view.hpp"
@@ -76,7 +76,8 @@ public:
 
     /// As successor, its happening's temporal network recorded into `recorder` (a plan's schedule: schedule_plan).
     template<typename Transition>
-    std::optional<SuccessorBuilder<DeterministicTag, Kind>> successor(const NodeBuilderView<Kind>& node, const Transition& transition, ScheduleRecorder& recorder);
+    std::optional<SuccessorBuilder<DeterministicTag, Kind>>
+    successor(const NodeBuilderView<Kind>& node, const Transition& transition, ScheduleRecorder& recorder);
 
     /// The services it was made from.
     [[nodiscard]] const SuccessorGeneratorPtr<Kind>& successor_generator() const noexcept { return m_successor_generator; }

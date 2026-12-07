@@ -26,7 +26,10 @@ struct data<::tyr::formalism::MetricUnaryOperator>
 
     data() = default;
 
-    data(::tyr::formalism::ArithmeticOperatorKind operation_, ::tyr::formalism::MetricExpression operand_) : index(), operation(operation_), operand(std::move(operand_))
+    data(::tyr::formalism::ArithmeticOperatorKind operation_, ::tyr::formalism::MetricExpression operand_) :
+        index(),
+        operation(operation_),
+        operand(std::move(operand_))
     {
         if (!::tyr::formalism::is_unary(operation))
             throw std::invalid_argument("a metric's unary operator must be Sub");

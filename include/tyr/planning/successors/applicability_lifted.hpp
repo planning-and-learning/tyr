@@ -4,13 +4,13 @@
 #ifndef TYR_PLANNING_SUCCESSORS_APPLICABILITY_LIFTED_HPP_
 #define TYR_PLANNING_SUCCESSORS_APPLICABILITY_LIFTED_HPP_
 
-#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/arithmetic_operator_utils.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
 #include "tyr/formalism/boolean_operator_utils.hpp"
 #include "tyr/formalism/conjunctive_condition_view.hpp"
 #include "tyr/formalism/declarations.hpp"
+#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/function_term_value_view.hpp"
 #include "tyr/formalism/function_term_view.hpp"
 #include "tyr/formalism/function_view.hpp"
@@ -177,10 +177,10 @@ struct LiftedEvaluation : formalism::OperatorAlgebra
 
     const ApplicabilityContext* context;
 
-    Value number(ygg::float_t value) const { return value; }
+    [[nodiscard]] Value number(ygg::float_t value) const { return value; }
 
     template<typename Leaf>
-    Value leaf(const Leaf& part) const
+    [[nodiscard]] Value leaf(const Leaf& part) const
     { return evaluate(part, *context); }
 };
 
@@ -248,10 +248,7 @@ bool is_applicable(formalism::LiteralListView<LiftedTag, T> elements, const Appl
     return std::all_of(elements.begin(), elements.end(), [&](auto&& arg) { return is_applicable(arg, context); });
 }
 
-inline bool is_applicable(formalism::BooleanOperatorView<LiftedTag> element, const ApplicabilityContext& context)
-{
-    return evaluate(element, context);
-}
+inline bool is_applicable(formalism::BooleanOperatorView<LiftedTag> element, const ApplicabilityContext& context) { return evaluate(element, context); }
 
 inline bool is_applicable(formalism::BooleanOperatorListView<LiftedTag> elements, const ApplicabilityContext& context)
 {

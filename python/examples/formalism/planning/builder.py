@@ -74,7 +74,10 @@ def action(
     precondition: Sequence[Literal],
     effect: Sequence[Literal],
 ) -> tyr.ActionLiftedDeterministicBuilder:
-    """The deterministic action name over the scope's variables, its effect (fluent literals) applied unconditionally."""
+    """The deterministic action name over the scope's variables.
+
+    Its effect (fluent literals) is applied unconditionally.
+    """
     unconditional = tyr.ConditionalEffectLiftedBuilder(
         condition=condition([], []),
         effect=tyr.ConjunctiveEffectLiftedBuilder(literals=list(effect)),

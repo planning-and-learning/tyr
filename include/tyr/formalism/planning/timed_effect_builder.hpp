@@ -11,10 +11,10 @@
 #include "tyr/formalism/planning/timed_effect_data.hpp"
 #include "tyr/formalism/planning/timed_effect_view.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 
 namespace urd
 {

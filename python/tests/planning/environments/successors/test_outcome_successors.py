@@ -12,20 +12,43 @@ from pytyr.formalism import Parser
 from pytyr.planning import ground, lifted
 
 Summary = tuple[str, list[tuple[int, float]]]
+SuccessorBuilder = (
+    ground.deterministic.SuccessorBuilder
+    | ground.nondeterministic.SuccessorBuilder
+    | ground.probabilistic.SuccessorBuilder
+    | ground.general.SuccessorBuilder
+    | lifted.deterministic.SuccessorBuilder
+    | lifted.nondeterministic.SuccessorBuilder
+    | lifted.probabilistic.SuccessorBuilder
+    | lifted.general.SuccessorBuilder
+)
+SuccessorView = (
+    ground.deterministic.SuccessorBuilderView
+    | ground.nondeterministic.SuccessorBuilderView
+    | ground.probabilistic.SuccessorBuilderView
+    | ground.general.SuccessorBuilderView
+    | lifted.deterministic.SuccessorBuilderView
+    | lifted.nondeterministic.SuccessorBuilderView
+    | lifted.probabilistic.SuccessorBuilderView
+    | lifted.general.SuccessorBuilderView
+)
 
 
-def _summary(module: ModuleType, successor: object) -> Summary:
-    """A successor of the general environment (a view of one of its kinds): its label, and each distribution's size and
-    probability sum (a deterministic successor one distribution of one outcome, a nondeterministic one one of one outcome
-    per outcome, a probabilistic one one of its outcomes).
+def _summary(successor: SuccessorView) -> Summary:
+    """A successor of the general environment (a view of one of its kinds): its label, and each distribution's size.
+
+    Each distribution's size and probability sum: a deterministic successor one distribution of one outcome, a
+    nondeterministic one one of one outcome per outcome, a probabilistic one one of its outcomes.
 
     The label is its transition: its kind and its action binding.
     """
-    if isinstance(successor, module.deterministic.SuccessorBuilderView):
+    if isinstance(successor, (ground.deterministic.SuccessorBuilderView, lifted.deterministic.SuccessorBuilderView)):
         sizes = [(1, 1.0)]
-    elif isinstance(successor, module.nondeterministic.SuccessorBuilderView):
+    elif isinstance(
+        successor, (ground.nondeterministic.SuccessorBuilderView, lifted.nondeterministic.SuccessorBuilderView)
+    ):
         sizes = [(1, 1.0) for _ in successor.outcomes()]
-    elif isinstance(successor, module.probabilistic.SuccessorBuilderView):
+    elif isinstance(successor, (ground.probabilistic.SuccessorBuilderView, lifted.probabilistic.SuccessorBuilderView)):
         sizes = [(len(successor.outcomes()), float(sum(outcome.probability() for outcome in successor.outcomes())))]
     else:
         sizes = [
@@ -50,13 +73,13 @@ def _summaries(module: ModuleType, task: ground.Task | lifted.Task) -> list[Summ
     result: list[Summary] = []
     environment = module.general.Environment(generator, repository, evaluator)
 
-    def collect(successor: object) -> None:
+    def collect(successor: SuccessorBuilder) -> None:
         # Each successor as the builder of its kind.
-        built = len(_summary(module, successor.view(repository))[1])
+        built = len(_summary(successor.view(repository))[1])
         repository.find(successor)
         evaluator.extend(successor, repository)
         assert generator.applicable(successor, repository)
-        summary = _summary(module, repository.insert(successor).view(repository))  # its label stored: alike ground and lifted
+        summary = _summary(repository.insert(successor).view(repository))  # its label stored: alike ground and lifted
         assert len(summary[1]) == built
         result.append(summary)
 

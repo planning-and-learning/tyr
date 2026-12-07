@@ -30,7 +30,8 @@ public:
 template<>
 struct fmt::formatter<urd::index_view<tyr::formalism::MetricMultiOperator, tyr::formalism::Repository>> : ygg::without_format_spec
 {
-    fmt::format_context::iterator format(const urd::index_view<tyr::formalism::MetricMultiOperator, tyr::formalism::Repository>& value, fmt::format_context& context) const;
+    fmt::format_context::iterator format(const urd::index_view<tyr::formalism::MetricMultiOperator, tyr::formalism::Repository>& value,
+                                         fmt::format_context& context) const;
 };
 
 #endif

@@ -4,7 +4,6 @@
 #ifndef TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_IW_HPP_
 #define TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_IW_HPP_
 
-#include "tyr/planning/handles.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/brfs.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw/event_handler.hpp"
@@ -14,6 +13,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/iw/utils.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_budget.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
+#include "tyr/planning/handles.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -55,30 +55,39 @@ public:
     static constexpr bool handles_temporal = false;
 
     explicit Solver(brfs::Solver<Kind> brfs_solver, ygg::uint_t max_arity_ = MaxArity, Options<Kind> options_ = {}) :
-        max_arity(max_arity_),
-        options(std::move(options_)),
+        m_max_arity(max_arity_),
+        m_options(std::move(options_)),
         m_brfs_solver(std::move(brfs_solver))
     {
     }
 
-    ygg::uint_t max_arity;
-    Options<Kind> options;
+    /// The largest novelty arity it searches with.
+    [[nodiscard]] ygg::uint_t& max_arity() noexcept { return m_max_arity; }
+
+    [[nodiscard]] ygg::uint_t max_arity() const noexcept { return m_max_arity; }
+
+    /// Its options, which each solve() runs with.
+    [[nodiscard]] Options<Kind>& options() noexcept { return m_options; }
+
+    [[nodiscard]] const Options<Kind>& options() const noexcept { return m_options; }
 
     [[nodiscard]] const brfs::Solver<Kind>& brfs_solver() const noexcept { return m_brfs_solver; }
 
     OwnedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedNodeBuilderView<Kind>> start_node)
     {
         if (!start_node)
-            start_node = options.start_node;
+            start_node = m_options.start_node;
         return m_brfs_solver.normalize_start_node(start_node);
     }
 
     /// The state repository its nodes are of: its breadth-first search's.
-    StateRepository<Kind>& state_repository() const { return m_brfs_solver.state_repository(); }
+    [[nodiscard]] StateRepository<Kind>& state_repository() const { return m_brfs_solver.state_repository(); }
 
-    SearchResult<Kind> solve() { return find_solution(m_brfs_solver, max_arity, options); }
+    SearchResult<Kind> solve() { return find_solution(m_brfs_solver, m_max_arity, m_options); }
 
 private:
+    ygg::uint_t m_max_arity;
+    Options<Kind> m_options;
     brfs::Solver<Kind> m_brfs_solver;
 };
 }

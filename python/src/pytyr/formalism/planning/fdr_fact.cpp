@@ -15,6 +15,7 @@
 #include <tyr/formalism/planning/formatter.hpp>
 #include <urd/elements/view.hpp>
 #include <urd/python/bindings.hpp>
+#include <yggdrasil/formatting/formatter.hpp>
 
 namespace tyr::formalism
 {

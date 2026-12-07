@@ -1,10 +1,8 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/planning/tasks/lifted/task_grounder.hpp"
 
-#include "tyr/planning/programs/lifted/effect_atom_index.hpp"
 #include "tyr/datalog/lifted/contexts/program.hpp"
 #include "tyr/datalog/lifted/workspaces/program.hpp"
 #include "tyr/datalog/policies/annotation.hpp"
@@ -24,12 +22,14 @@
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
-#include "tyr/formalism/planning/analysis/variable_domains.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
+#include "tyr/formalism/planning/analysis/variable_domains.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/conjunctive_effect_view.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
+#include "tyr/formalism/planning/durative_action_view.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/fdr_variable_view.hpp"
 #include "tyr/formalism/planning/grounder.hpp"
@@ -43,6 +43,7 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/programs/lifted/effect_atom_index.hpp"
 #include "tyr/planning/programs/lifted/ground.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/static_state.hpp"
@@ -50,15 +51,14 @@
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 #include "tyr/planning/tasks/task_utils.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 
-#include <unordered_map>
 #include <algorithm>
 #include <cstdint>
 #include <fmt/format.h>
 #include <optional>
 #include <span>
 #include <stdexcept>
+#include <unordered_map>
 #include <urd/config.hpp>
 #include <urd/elements/copy.hpp>
 #include <urd/elements/equal_to.hpp>
@@ -209,7 +209,8 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
 
         URD_ASSUME(remapped_fdr_fact.fact.has_value());  // Mapped facts are present.
 
-        urd::append(fdr_conj_cond->positive_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(remapped_fdr_fact.fact->variable().index(), remapped_fdr_fact.fact->value()));
+        urd::append(fdr_conj_cond->positive_facts,
+                    urd::data<formalism::FDRFact<formalism::FluentTag>>(remapped_fdr_fact.fact->variable().index(), remapped_fdr_fact.fact->value()));
     }
 
     for (const auto fact : element.facts<formalism::NegativeTag>())
@@ -224,7 +225,8 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
 
         URD_ASSUME(remapped_fdr_fact.fact.has_value());  // Mapped facts are present.
 
-        urd::append(fdr_conj_cond->negative_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(remapped_fdr_fact.fact->variable().index(), remapped_fdr_fact.fact->value()));
+        urd::append(fdr_conj_cond->negative_facts,
+                    urd::data<formalism::FDRFact<formalism::FluentTag>>(remapped_fdr_fact.fact->variable().index(), remapped_fdr_fact.fact->value()));
     }
 
     for (const auto numeric_constraint : element.numeric_constraints())
@@ -415,13 +417,14 @@ ground_pruned_action(formalism::ActionView<LiftedTag, E> element,
 /// action's start and end, then the rest: none where its over-all or end condition no reachable atom satisfies, as it
 /// can never end), as ground_pruned_action says. Its ground ActionVariant.
 template<formalism::EffectBindingEnumerator ForEachEffectBinding>
-std::optional<formalism::ActionVariantView<GroundTag>> ground_pruned(formalism::ActionVariantView<LiftedTag> element,
-                                                                     const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>& fluent_atoms,
-                                                                     const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::DerivedTag>>>& derived_atoms,
-                                                                     ForEachEffectBinding for_each_effect_binding,
-                                                                     const StaticState& static_state,
-                                                                     formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
-                                                                     const formalism::FDRContext& fdr_context)
+std::optional<formalism::ActionVariantView<GroundTag>>
+ground_pruned(formalism::ActionVariantView<LiftedTag> element,
+              const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>& fluent_atoms,
+              const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::DerivedTag>>>& derived_atoms,
+              ForEachEffectBinding for_each_effect_binding,
+              const StaticState& static_state,
+              formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
+              const formalism::FDRContext& fdr_context)
 {
     const auto binding = formalism::ground(element, context).first;
     auto variant = formalism::checkout<formalism::ActionVariant<GroundTag>>(context.builder());
@@ -430,25 +433,33 @@ std::optional<formalism::ActionVariantView<GroundTag>> ground_pruned(formalism::
         {
             if constexpr (formalism::is_durative_action_record<typename urd::view_kind<V>::type>)
             {
-                const auto start = ground_pruned_action(
-                    action.start(), binding, true, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, fdr_context);
-                const auto end = ground_pruned_action(
-                    action.end(), binding, true, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, fdr_context);
+                const auto start = ground_pruned_action(action.start(),
+                                                        binding,
+                                                        true,
+                                                        fluent_atoms,
+                                                        derived_atoms,
+                                                        for_each_effect_binding,
+                                                        static_state,
+                                                        context,
+                                                        fdr_context);
+                const auto end =
+                    ground_pruned_action(action.end(), binding, true, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, fdr_context);
                 if (!start || !end)
                     return false;
                 const auto ground_condition = [&](formalism::ConjunctiveConditionView<LiftedTag> condition)
                 { return ground_pruned(condition, fluent_atoms, derived_atoms, static_state, context, fdr_context); };
                 const auto ground_effect = [&](formalism::ConditionalEffectView<LiftedTag> effect)
                 { return ground_pruned(effect, fluent_atoms, derived_atoms, static_state, context, fdr_context); };
-                const auto ground_durative = formalism::ground_durative_action(action, *start, *end, context, for_each_effect_binding, ground_condition, ground_effect);
+                const auto ground_durative =
+                    formalism::ground_durative_action(action, *start, *end, context, for_each_effect_binding, ground_condition, ground_effect);
                 if (!ground_durative)
                     return false;
                 variant->variant = ground_durative->index();
             }
             else
             {
-                const auto ground_action = ground_pruned_action(
-                    action, binding, false, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, fdr_context);
+                const auto ground_action =
+                    ground_pruned_action(action, binding, false, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, fdr_context);
                 if (!ground_action)
                     return false;
                 variant->variant = ground_action->index();

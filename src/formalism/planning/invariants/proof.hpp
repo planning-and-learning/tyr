@@ -15,8 +15,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/data.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 

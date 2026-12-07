@@ -8,15 +8,15 @@
 #include "tyr/formalism/function_view.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
-#include "tyr/formalism/planning/one_of_effect_view.hpp"
-#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
-#include "tyr/formalism/planning/initial_outcome_view.hpp"
-#include "tyr/formalism/planning/planning_domain.hpp"
-#include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/planning/durative_action_view.hpp"
-#include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
+#include "tyr/formalism/planning/initial_outcome_view.hpp"
+#include "tyr/formalism/planning/one_of_effect_view.hpp"
+#include "tyr/formalism/planning/planning_domain.hpp"
+#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
+#include "tyr/formalism/planning/task_view.hpp"
+#include "tyr/formalism/repository.hpp"
 
 #include <algorithm>
 #include <array>
@@ -25,10 +25,10 @@
 #include <gtest/gtest.h>
 #include <stdexcept>
 #include <string>
-#include <utility>
-#include <variant>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <utility>
+#include <variant>
 
 namespace tyr::tests::planning_parser
 {
@@ -89,11 +89,7 @@ TEST(TyrTests, ParserTranslatesTimedWhens)
     const auto fixture = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/tasks/durations";
     auto parser = tyr::formalism::Parser(fixture / "domain_timed_when.pddl");
     auto timed = std::size_t { 0 };
-    tyr::formalism::for_each_durative_action(parser.domain().domain(),
-                                             [&](auto part)
-                                             {
-                                                 timed += part.timed_effects().size();
-                                             });
+    tyr::formalism::for_each_durative_action(parser.domain().domain(), [&](auto part) { timed += part.timed_effects().size(); });
     EXPECT_EQ(timed, 1);
 }
 
@@ -154,16 +150,17 @@ Choices choices_of(const tyr::formalism::Parser& parser)
                                     {
                                         if constexpr (tyr::formalism::has_nature_choices<typename urd::view_kind<A>::type>)
                                             for (const auto element : action.choices())
-                                                urd::visit_view(element,
-                                                                [&]<typename C>(C choice)
-                                                                {
-                                                                    ++result.count;
-                                                                    auto sum = 0.0;
-                                                                    if constexpr (tyr::formalism::is_probabilistic_effect_record<typename urd::view_kind<C>::type>)
-                                                                        for (const auto probability : choice.probabilities())
-                                                                            sum += probability;
-                                                                    result.probability_sums.push_back(sum);
-                                                                });
+                                                urd::visit_view(
+                                                    element,
+                                                    [&]<typename C>(C choice)
+                                                    {
+                                                        ++result.count;
+                                                        auto sum = 0.0;
+                                                        if constexpr (tyr::formalism::is_probabilistic_effect_record<typename urd::view_kind<C>::type>)
+                                                            for (const auto probability : choice.probabilities())
+                                                                sum += probability;
+                                                        result.probability_sums.push_back(sum);
+                                                    });
                                     });
     return result;
 }

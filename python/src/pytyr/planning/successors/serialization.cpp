@@ -21,10 +21,7 @@ void bind_successor_serialization()
 {
     using Repository = StateRepository<Kind>;
     boost::mp11::mp_for_each<boost::mp11::mp_list<ActionTransition, EndTransition, TimedLiteralTransition, InitialTransition, TransitionVariant>>(
-        [&]<typename T>(T)
-        {
-            ygg::python::bind_serialization(boost::mp11::mp_list<urd::borrowed_view<T, Repository, urd::builder<T, Repository>>> {});
-        });
+        [&]<typename T>(T) { ygg::python::bind_serialization(boost::mp11::mp_list<urd::borrowed_view<T, Repository, urd::builder<T, Repository>>> {}); });
 }
 
 template void bind_successor_serialization<GroundTag>();

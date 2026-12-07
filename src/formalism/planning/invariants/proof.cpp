@@ -8,10 +8,10 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/planning/action_effects.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/invariant_builder.hpp"
 #include "tyr/formalism/unification/apply_substitution.hpp"
 #include "tyr/formalism/unification/substitution.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 #include "utils.hpp"
 
 #include <algorithm>
@@ -113,7 +113,8 @@ struct EffectAtomRef
 };
 
 /// The atoms of the candidate's predicates that the action adds (or deletes: an overridden delete deletes nothing).
-urd::Store<urd::sequence<EffectAtomRef>> collect_relevant_effect_atoms(ActionVariantView<LiftedTag> op, const urd::builder<Invariant, Repository>& inv, bool polarity)
+urd::Store<urd::sequence<EffectAtomRef>>
+collect_relevant_effect_atoms(ActionVariantView<LiftedTag> op, const urd::builder<Invariant, Repository>& inv, bool polarity)
 {
     auto result = urd::Store<urd::sequence<EffectAtomRef>>();
 
@@ -144,8 +145,7 @@ std::size_t max_num_effect_variables(ActionVariantView<LiftedTag> op)
 
 /// What holds when the action applies and the add effect adds something new: the precondition, the add effect's condition
 /// and the added atom being false (Helmert 2009, Fig. 7: o'.precond ∧ e.cond ∧ ¬e.atom).
-Conjunction
-build_add_effect_produced(ActionVariantView<LiftedTag> op, ConditionalEffectView<LiftedTag> add_effect, const AtomBuilder<FluentTag>& add_atom)
+Conjunction build_add_effect_produced(ActionVariantView<LiftedTag> op, ConditionalEffectView<LiftedTag> add_effect, const AtomBuilder<FluentTag>& add_atom)
 {
     auto produced = Conjunction();
     append_condition(produced, condition_of(op), nullptr);

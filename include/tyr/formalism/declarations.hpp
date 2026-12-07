@@ -661,7 +661,8 @@ template<TaskKind T>
 using BooleanOperatorView = urd::index_view<BinaryOperator<T, ::tyr::formalism::BooleanOperatorKind>, Repository>;
 
 template<TaskKind T>
-using BooleanOperatorListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<BinaryOperator<T, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>, Repository>;
+using BooleanOperatorListView =
+    urd::resolved_range<urd::Store<urd::sequence<urd::index<BinaryOperator<T, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>, Repository>;
 template<TaskKind T>
 using BooleanOperatorViewList = urd::Store<urd::sequence<BooleanOperatorView<T>>>;
 

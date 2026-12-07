@@ -7,8 +7,8 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 
-#include <boost/mp11/bind.hpp>
 #include <boost/mp11/algorithm.hpp>
+#include <boost/mp11/bind.hpp>
 #include <memory>
 #include <urd/store_decl.hpp>
 #include <variant>
@@ -58,8 +58,7 @@ template<TaskKind T>
 using AxiomViewList = urd::Store<urd::sequence<AxiomView<T>>>;
 
 using ActionRowView = ygg::RowView<ActionVariant<LiftedTag>, Repository>;
-using ActionRowBuilderView =
-    urd::borrowed_view<ygg::Row<ActionVariant<LiftedTag>>, Repository, urd::builder<ygg::Row<ActionVariant<LiftedTag>>, Repository>>;
+using ActionRowBuilderView = urd::borrowed_view<ygg::Row<ActionVariant<LiftedTag>>, Repository, urd::builder<ygg::Row<ActionVariant<LiftedTag>>, Repository>>;
 /// A view of an action binding: an interned row (ActionRowView) or a row being built (ActionRowBuilderView).
 template<typename T>
 concept ActionRowViewConcept = ygg::RowViewConcept<T, ActionVariant<LiftedTag>>;

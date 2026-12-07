@@ -23,9 +23,9 @@
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash_concepts.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
-#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 #include "tyr/planning/environments/deterministic/plans/plans.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/heuristics/blind.hpp"
 #include "tyr/planning/nodes/node_concepts.hpp"
@@ -79,7 +79,7 @@ tyr::planning::StateRepositoryPtr<Kind> make_repository(const tyr::planning::Tas
 template<TaskKind Kind>
 struct SequentialSearchNode
 {
-    ygg::float_t g_value;
+    ygg::float_t g_value {};
     urd::index<tyr::planning::State<Kind>> parent_state;
     tyr::planning::Accumulators accumulators;
 };
@@ -87,7 +87,7 @@ struct SequentialSearchNode
 template<TaskKind Kind>
 struct ParallelSearchNode
 {
-    ygg::float_t g_value;
+    ygg::float_t g_value {};
     tyr::planning::WorkerStateIndex<Kind> parent_state;
     tyr::planning::Accumulators accumulators;
 };
@@ -606,10 +606,12 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
         // Its first action alone does not reach the goal either.
         auto first = urd::Store<urd::sequence<formalism::ActionRowView>> {};
         first.push_back(actions.front());
-        EXPECT_THROW(static_cast<void>(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start_node, first)),
-                     std::invalid_argument);
+        EXPECT_THROW(
+            static_cast<void>(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start_node, first)),
+            std::invalid_argument);
         const auto states_before_replay = repository->template size<::tyr::planning::State<Kind>>();
-        plan.emplace(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start_node, actions), repository.get());
+        plan.emplace(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start_node, actions),
+                     repository.get());
         EXPECT_EQ(repository->template size<::tyr::planning::State<Kind>>(), states_before_replay);
     }
     ASSERT_TRUE(plan);
@@ -711,14 +713,15 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
         const auto default_node = ParallelSearchNode<Kind> { std::numeric_limits<ygg::float_t>::infinity(), no_parent };
         auto first_search_nodes = urd::Store<urd::sequence<ParallelSearchNode<Kind>>, urd::stable_refs> {};
         auto second_search_nodes = urd::Store<urd::sequence<ParallelSearchNode<Kind>>, urd::stable_refs> {};
-        search_node(static_cast<ygg::uint_t>(root.state.value), first_search_nodes, default_node) = ParallelSearchNode<Kind> { start.metric(), no_parent, tyr::planning::Accumulators { start.metric(), 0 } };
-        search_node(static_cast<ygg::uint_t>(final.state.value), first_search_nodes, default_node) = ParallelSearchNode<Kind> { final_g_value, middle_index, tyr::planning::Accumulators { final_g_value, 0 } };
-        search_node(static_cast<ygg::uint_t>(middle_index.state.value), second_search_nodes, default_node) = ParallelSearchNode<Kind> { middle_g_value, root, tyr::planning::Accumulators { middle_g_value, 0 } };
+        search_node(static_cast<ygg::uint_t>(root.state.value), first_search_nodes, default_node) =
+            ParallelSearchNode<Kind> { start.metric(), no_parent, tyr::planning::Accumulators { start.metric(), 0 } };
+        search_node(static_cast<ygg::uint_t>(final.state.value), first_search_nodes, default_node) =
+            ParallelSearchNode<Kind> { final_g_value, middle_index, tyr::planning::Accumulators { final_g_value, 0 } };
+        search_node(static_cast<ygg::uint_t>(middle_index.state.value), second_search_nodes, default_node) =
+            ParallelSearchNode<Kind> { middle_g_value, root, tyr::planning::Accumulators { middle_g_value, 0 } };
 
-        auto first_environment =
-            tyr::planning::Environment<tyr::DeterministicTag, Kind>(first_generator, first_repository_owner, first_axiom_evaluator);
-        auto second_environment =
-            tyr::planning::Environment<tyr::DeterministicTag, Kind>(second_generator, second_repository_owner, second_axiom_evaluator);
+        auto first_environment = tyr::planning::Environment<tyr::DeterministicTag, Kind>(first_generator, first_repository_owner, first_axiom_evaluator);
+        auto second_environment = tyr::planning::Environment<tyr::DeterministicTag, Kind>(second_generator, second_repository_owner, second_axiom_evaluator);
         const auto workers = urd::Store<urd::sequence<tyr::planning::WorkerSearchSpaceView<Kind, ParallelSearchNode<Kind>>>> {
             { first_environment, first_search_nodes },
             { second_environment, second_search_nodes },
@@ -962,7 +965,7 @@ void expect_parallel_iw(const tyr::planning::TaskPtr<Kind>& task, RepositoryMode
     auto repository = make_repository(task, state_repository_mode);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     auto brfs_solver = tyr::planning::brfs::Solver<Kind> { tyr::tests::deterministic_environment(generator, repository, axiom_evaluator) };
-    brfs_solver.options.num_search_workers = 2;
+    brfs_solver.options().num_search_workers = 2;
 
     const auto iw_result = tyr::planning::iw::find_solution(brfs_solver, 2);
     ASSERT_EQ(iw_result.status, tyr::planning::SearchStatus::SOLVED);
@@ -979,7 +982,7 @@ void expect_parallel_siw_outer_orchestration(const tyr::planning::TaskPtr<Kind>&
     auto repository = tyr::planning::StateRepository<Kind>::create(task, true);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     auto brfs_solver = tyr::planning::brfs::Solver<Kind> { tyr::tests::deterministic_environment(generator, repository, axiom_evaluator) };
-    brfs_solver.options.num_search_workers = 2;
+    brfs_solver.options().num_search_workers = 2;
 
     auto iw_solver = tyr::planning::iw::Solver<Kind> { brfs_solver, 2 };
     auto event_handler = tyr::planning::siw::DefaultEventHandler<Kind>::create();

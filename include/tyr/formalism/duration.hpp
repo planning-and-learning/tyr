@@ -26,7 +26,7 @@ struct Duration
 
     static constexpr auto identifying_members() noexcept { return urd::Members<> {}; }
 
-    static constexpr auto cista_members() noexcept { return urd::Members<> {}; }
+    static constexpr auto cista_members() noexcept { return urd::cista_members_of<Duration>(); }
 };
 
 }

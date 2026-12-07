@@ -25,15 +25,15 @@ namespace tyr::planning
 struct FiredNumericEffect
 {
     urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> fterm;
-    formalism::NumericEffectOperatorKind operation;
-    ygg::float_t operand;
+    formalism::NumericEffectOperatorKind operation {};
+    ygg::float_t operand {};
 };
 
 /// A total-cost effect that fired: its operation and its operand read in the parent state.
 struct FiredCostEffect
 {
-    formalism::NumericEffectOperatorKind operation;
-    ygg::float_t operand;
+    formalism::NumericEffectOperatorKind operation {};
+    ygg::float_t operand {};
 };
 
 /// What a happening does, as data: the facts its firing effects delete and add, its numeric effects in the order they
@@ -52,13 +52,20 @@ public:
     }
 
     void add_delete(urd::data<formalism::FDRFact<formalism::FluentTag>> fact) { m_deletes.push_back(fact); }
+
     void add_add(urd::data<formalism::FDRFact<formalism::FluentTag>> fact) { m_adds.push_back(fact); }
+
     void add_numeric(FiredNumericEffect effect) { m_numerics.push_back(effect); }
+
     void add_cost(FiredCostEffect effect) { m_costs.push_back(effect); }
 
-    [[nodiscard]] const urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>, urd::flat>& deletes() const noexcept { return m_deletes; }
+    [[nodiscard]] const urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>, urd::flat>& deletes() const noexcept
+    { return m_deletes; }
+
     [[nodiscard]] const urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>, urd::flat>& adds() const noexcept { return m_adds; }
+
     [[nodiscard]] std::span<const FiredNumericEffect> numerics() const noexcept { return std::span<const FiredNumericEffect>(m_numerics); }
+
     [[nodiscard]] std::span<const FiredCostEffect> costs() const noexcept { return std::span<const FiredCostEffect>(m_costs); }
 
     /// Whether it writes `variable` (deletes or adds a fact of it).
@@ -70,7 +77,9 @@ public:
 
     /// Whether it writes `term` (a numeric effect on it).
     [[nodiscard]] bool writes(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> term) const noexcept
-    { return std::ranges::any_of(m_numerics, [&](const FiredNumericEffect& effect) { return effect.fterm == term; }); }
+    {
+        return std::ranges::any_of(m_numerics, [&](const FiredNumericEffect& effect) { return effect.fterm == term; });
+    }
 
     /// Whether it writes any variable.
     [[nodiscard]] bool writes_any_variable() const noexcept { return !m_deletes.empty() || !m_adds.empty(); }

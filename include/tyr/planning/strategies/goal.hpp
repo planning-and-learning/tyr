@@ -14,8 +14,8 @@
 
 #include <memory>
 #include <ranges>
-#include <utility>
 #include <urd/elements/index.hpp>
+#include <utility>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::planning
@@ -55,7 +55,8 @@ class ConjunctiveGoalStrategy : public GoalStrategy<Kind, V>
 public:
     explicit ConjunctiveGoalStrategy(TaskPtr<Kind> task) : m_task(std::move(task)), m_goal(m_task->task().goal()) {}
 
-    static std::shared_ptr<ConjunctiveGoalStrategy<Kind, V>> create(TaskPtr<Kind> task) { return std::make_shared<ConjunctiveGoalStrategy<Kind, V>>(std::move(task)); }
+    static std::shared_ptr<ConjunctiveGoalStrategy<Kind, V>> create(TaskPtr<Kind> task)
+    { return std::make_shared<ConjunctiveGoalStrategy<Kind, V>>(std::move(task)); }
 
     [[nodiscard]] GoalStrategyPtr<Kind, V> make_worker(urd::index<Worker>) const override { return create(m_task); }
 
@@ -64,8 +65,7 @@ public:
     bool is_dynamic_goal_satisfied(const V& seed_state, const V& state) override { return satisfies(seed_state, state); }
 
 private:
-    [[nodiscard]] bool satisfies(const V& seed_state, const V& state)
-    { return reaches_goal(m_goal, StateContext { *seed_state.context().task(), state }); }
+    [[nodiscard]] bool satisfies(const V& seed_state, const V& state) { return reaches_goal(m_goal, StateContext { *seed_state.context().task(), state }); }
 
     TaskPtr<Kind> m_task;
     formalism::ConjunctiveConditionView<GroundTag> m_goal;
@@ -77,7 +77,8 @@ class SerializedGoalStrategy : public GoalStrategy<Kind, V>
 public:
     explicit SerializedGoalStrategy(TaskPtr<Kind> task) : m_task(std::move(task)), m_goal(m_task->task().goal()) {}
 
-    static std::shared_ptr<SerializedGoalStrategy<Kind, V>> create(TaskPtr<Kind> task) { return std::make_shared<SerializedGoalStrategy<Kind, V>>(std::move(task)); }
+    static std::shared_ptr<SerializedGoalStrategy<Kind, V>> create(TaskPtr<Kind> task)
+    { return std::make_shared<SerializedGoalStrategy<Kind, V>>(std::move(task)); }
 
     [[nodiscard]] GoalStrategyPtr<Kind, V> make_worker(urd::index<Worker>) const override { return create(m_task); }
 

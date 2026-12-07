@@ -26,11 +26,11 @@
 #include <span>
 #include <stdexcept>
 #include <type_traits>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/content.hpp>
-#include <yggdrasil/core/config.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <yggdrasil/core/config.hpp>
 
 // What the environments share: the options of an enumeration (SuccessorOptions) and what nature picks from in a
 // successor being built. The environments themselves are classes (tyr/planning/environments/deterministic/environment.hpp,
@@ -147,7 +147,8 @@ void start_successor(SuccessorBuilder<E, Kind>& out, const StateRepository<Kind>
 /// Fills `outcome` (an outcome's builder of a successor, of any environment) with the node of `apply(builder) -> Applied`,
 /// written into a state builder of `repository` (the one the successor is written into): its node a builder of the
 /// repository's pool (a built child), its state that state builder (a built child), neither closed under the axioms nor
-/// registered (extend, applicable, insert; its metric extend's, which reads the state closed). Returns whether the happening fits the state's temporal network (true where the task is not temporal).
+/// registered (extend, applicable, insert; its metric extend's, which reads the state closed). Returns whether the happening fits the state's temporal network
+/// (true where the task is not temporal).
 template<TaskKind Kind, typename Outcome, typename Apply>
 bool build_outcome(const StateRepository<Kind>& repository, Outcome& outcome, Apply apply)
 {

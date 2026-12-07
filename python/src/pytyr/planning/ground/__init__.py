@@ -69,7 +69,7 @@ from pytyr._pytyr.planning.ground import (
     NodeBuilderView as NodeBuilderView,
     NumericConstraintSelectorNodeActionVariantGround as NumericConstraintSelectorNodeActionVariantGround,
     NumericConstraintSelectorNodeActionVariantGroundBuilder as NumericConstraintSelectorNodeActionVariantGroundBuilder,
-    NumericConstraintSelectorNodeActionVariantGroundBuilderView as NumericConstraintSelectorNodeActionVariantGroundBuilderView,
+    NumericConstraintSelectorNodeActionVariantGroundBuilderView as NumericConstraintSelectorNodeActionVariantGroundBuilderView,  # noqa: E501  # a redundant re-export alias cannot wrap
     NumericConstraintSelectorNodeActionVariantGroundData as NumericConstraintSelectorNodeActionVariantGroundData,
     NumericConstraintSelectorNodeActionVariantGroundIndex as NumericConstraintSelectorNodeActionVariantGroundIndex,
     NumericConstraintSelectorNodeAxiomGround as NumericConstraintSelectorNodeAxiomGround,

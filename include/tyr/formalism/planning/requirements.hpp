@@ -28,31 +28,22 @@ bool declares(TaskView<Kind> task, RequirementKind requirement)
 /// Whether an effect of `task` is a oneof: a transition may have several outcomes without probabilities.
 template<TaskKind Kind>
 bool has_oneof(TaskView<Kind> task)
-{
-    return declares(task, RequirementKind::NonDeterministic);
-}
+{ return declares(task, RequirementKind::NonDeterministic); }
 
 /// Whether an effect or the initial state of `task` is probabilistic: outcomes have probabilities.
 template<TaskKind Kind>
 bool is_probabilistic(TaskView<Kind> task)
-{
-    return declares(task, RequirementKind::ProbabilisticEffects);
-}
+{ return declares(task, RequirementKind::ProbabilisticEffects); }
 
 /// Whether `task` is temporal: a durative action or a timed initial literal, so its states carry a temporal network.
 template<TaskKind Kind>
 bool is_temporal(TaskView<Kind> task)
-{
-    return declares(task, RequirementKind::DurativeActions) || declares(task, RequirementKind::TimedInitialLiterals);
-}
+{ return declares(task, RequirementKind::DurativeActions) || declares(task, RequirementKind::TimedInitialLiterals); }
 
 /// Whether `task` has formulas over the state trajectory or preferences (PDDL 3), so its states carry monitors.
 template<TaskKind Kind>
 bool has_trajectory_constraints(TaskView<Kind> task)
-{
-    return declares(task, RequirementKind::Constraints) || declares(task, RequirementKind::TrajectoryFormulas)
-           || declares(task, RequirementKind::Preferences);
-}
+{ return declares(task, RequirementKind::Constraints) || declares(task, RequirementKind::TrajectoryFormulas) || declares(task, RequirementKind::Preferences); }
 
 }
 

@@ -17,8 +17,7 @@ from pyyggdrasil.serialization import Dictionaries
 from pyyggdrasil.serialization.table import JSONValue, Row
 from typing_extensions import TypeIs
 
-from pytyr import formalism
-from pytyr import planning
+from pytyr import formalism, planning
 from pytyr.planning import SearchStatus, ground, lifted
 
 TASKS = Path(__file__).resolve().parents[3] / "tests/support/data/planning/tasks"

@@ -9,10 +9,10 @@
 #include "tyr/formalism/conjunctive_condition_view.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/formatter.hpp"
-#include "tyr/formalism/planning/one_of_effect_view.hpp"
-#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/planning/one_of_effect_view.hpp"
+#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 
 #include <concepts>
@@ -64,8 +64,6 @@ public:
         requires ::tyr::NatureEnvironment<E>
     { return self().template member<&urd::record_of<V>::choices>(); }
 
-
-
     auto arity() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
     { return variables().size(); }
@@ -91,6 +89,5 @@ struct fmt::formatter<urd::index_view<tyr::formalism::Action<T, E>, tyr::formali
     fmt::format_context::iterator format(const urd::index_view<tyr::formalism::Action<T, E>, tyr::formalism::Repository>& value,
                                          fmt::format_context& context) const;
 };
-
 
 #endif

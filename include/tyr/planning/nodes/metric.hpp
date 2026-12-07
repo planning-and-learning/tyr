@@ -4,8 +4,8 @@
 #ifndef TYR_PLANNING_NODES_METRIC_HPP_
 #define TYR_PLANNING_NODES_METRIC_HPP_
 
-#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
+#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/function_term_value_view.hpp"
 #include "tyr/formalism/function_term_view.hpp"
 #include "tyr/formalism/function_view.hpp"
@@ -23,11 +23,11 @@
 #include "tyr/planning/tasks/task.hpp"
 
 #include <algorithm>
-#include <cstddef>
 #include <cmath>
 #include <concepts>
-#include <stdexcept>
+#include <cstddef>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <urd/elements/flat_containers.hpp>
 #include <variant>
@@ -44,7 +44,7 @@ template<TaskKind Kind>
 struct MetricEvaluation : NumericEvaluation<Kind>
 {
     template<typename Leaf>
-    ygg::float_t leaf(const Leaf& part) const
+    [[nodiscard]] ygg::float_t leaf(const Leaf& part) const
     {
         if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::TotalCostTag>>)
             return this->context->accumulators().total_cost;
@@ -85,9 +85,7 @@ Accumulators initial_accumulators(const Task<Kind>& task)
 
 /// The metric of a successor state being built (of `repository`), reached with `accumulators`.
 template<TaskKind Kind>
-ygg::float_t evaluate_successor_metric(const StateRepository<Kind>& repository,
-                                       const StateBuilder<Kind>& state,
-                                       const Accumulators& accumulators)
+ygg::float_t evaluate_successor_metric(const StateRepository<Kind>& repository, const StateBuilder<Kind>& state, const Accumulators& accumulators)
 { return evaluate_metric(StateContext<Kind> { repository, state, accumulators }); }
 
 }

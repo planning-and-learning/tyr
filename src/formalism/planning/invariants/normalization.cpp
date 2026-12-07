@@ -13,8 +13,9 @@
 #include <algorithm>
 #include <cstddef>
 #include <optional>
-#include <urd/elements/pack.hpp>
+#include <urd/config.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -43,9 +44,10 @@ bool uses_parameter(const Term& term, ParameterPosition parameter)
 
 bool uses_parameter(const urd::builder<Invariant, Repository>& inv, ParameterPosition parameter)
 {
-    return std::ranges::any_of(inv.atoms,
-                               [&](const auto& part)
-                               { return std::ranges::any_of(atom_of(part).terms, [&](const TermBuilder& term) { return uses_parameter(term_of(term), parameter); }); });
+    return std::ranges::any_of(
+        inv.atoms,
+        [&](const auto& part)
+        { return std::ranges::any_of(atom_of(part).terms, [&](const TermBuilder& term) { return uses_parameter(term_of(term), parameter); }); });
 }
 
 void remove_covered_atoms(urd::builder<Invariant, Repository>& inv)
@@ -95,7 +97,12 @@ void remove_unused_parameters(urd::builder<Invariant, Repository>& inv)
     {
         for (auto& term : atom_of(part).terms)
             if (auto* parameter = std::get_if<ParameterPosition>(&term))
-                *parameter = *remap[parameter->value];
+            {
+                // A parameter a term reads is used: it was given its new position above.
+                const auto& mapped = remap[parameter->value];
+                URD_ASSUME(mapped.has_value());
+                *parameter = *mapped;
+            }
     }
 
     inv.num_rigid_variables = static_cast<ygg::uint_t>(new_num_rigid);

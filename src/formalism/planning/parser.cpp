@@ -18,10 +18,10 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <utility>
-#include <yggdrasil/io/project_path.hpp>
 #include <urd/repr/values/std_set.hpp>
 #include <urd/store.hpp>
+#include <utility>
+#include <yggdrasil/io/project_path.hpp>
 
 namespace tyr::formalism
 {
@@ -45,7 +45,7 @@ struct Parser::LokiState
               const loki::semantic::TranslatorOptions& translator_options_) :
         parser(domain_description, options),
         translator_options(translator_options_),
-        domain_translation_result(loki::semantic::translate(parser.get_domain(), translator_options))
+        domain_translation_result(loki::semantic::translate(parser.domain(), translator_options))
     {
     }
 };
@@ -55,7 +55,7 @@ Parser::Parser(const std::string& domain_description,
                const loki::semantic::ParserOptions& options,
                const loki::semantic::TranslatorOptions& translator_options) :
     m_loki(std::make_unique<LokiState>(domain_description, options, translator_options)),
-    m_domain(LokiToTyrTranslator().translate(m_loki->domain_translation_result.get_translated_domain(), std::move(domain_filepath)))
+    m_domain(LokiToTyrTranslator().translate(m_loki->domain_translation_result.translated_domain(), std::move(domain_filepath)))
 {
 }
 
@@ -71,7 +71,7 @@ Parser::parse_task(const std::string& task_description, std::optional<std::files
 {
     const auto task_translation_result =
         loki::semantic::translate(m_loki->parser.parse_task(task_description), m_loki->domain_translation_result, m_loki->translator_options);
-    const auto task = task_translation_result.get_translated_task();
+    const auto task = task_translation_result.translated_task();
 
     // A predicate only the task's timed initial literals or probabilistic initial effects change is fluent in this task,
     // likewise a function its probabilistic initial effects change: its domain translated again so.
@@ -128,7 +128,7 @@ Parser::parse_task(const std::string& task_description, std::optional<std::files
             result.make_fluent_function(name);
         return result;
     };
-    const auto domain = translator().translate(m_loki->domain_translation_result.get_translated_domain(), m_domain.path());
+    const auto domain = translator().translate(m_loki->domain_translation_result.translated_domain(), m_domain.path());
     return translator().translate(task, domain, std::move(task_filepath));
 }
 

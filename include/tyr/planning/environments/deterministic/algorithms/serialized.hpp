@@ -10,8 +10,8 @@
 #include "tyr/planning/environments/deterministic/algorithms/serialized/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/serialized_concepts.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
-#include "tyr/planning/environments/successors/successor_concepts.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
+#include "tyr/planning/environments/successors/successor_concepts.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/strategies/goal.hpp"
 
@@ -63,7 +63,8 @@ OwnedNodeBuilderView<Kind> kept(const urd::child_view<Node<Kind>, Vs...>& node)
 /// The plan from `start` (a node of `repository`'s, its state by its key) through `steps` (successors of `repository`,
 /// built), its start node built (built_node) and its steps moved into it, each a builder of the repository's pool.
 template<TaskKind Kind>
-OwnedPlanBuilderView<DeterministicTag, Kind> make_plan(const StateRepository<Kind>& repository, const OwnedNodeBuilderView<Kind>& start, SuccessorList<DeterministicTag, Kind> steps)
+OwnedPlanBuilderView<DeterministicTag, Kind>
+make_plan(const StateRepository<Kind>& repository, const OwnedNodeBuilderView<Kind>& start, SuccessorList<DeterministicTag, Kind> steps)
 {
     auto plan = PlanBuilder<DeterministicTag, Kind>();
     urd::builder_of(plan.start_node, repository.builders()) = built_node<Kind>(start);
@@ -107,8 +108,7 @@ void append_plan(Solver& solver,
         cumulative_metric = ygg::FloatTolerance<ygg::float_t>::canonicalize(cumulative_metric + step_cost);
         if (!std::isfinite(cumulative_metric))
             throw std::runtime_error("serialized::find_solution(...): cumulative plan metric is not finite.");
-        current_node =
-            OwnedNodeBuilderView<Kind>(keyed_node<Kind>(normalized_succ_node.state().index(), cumulative_metric), &normalized_succ_node.context());
+        current_node = OwnedNodeBuilderView<Kind>(keyed_node<Kind>(normalized_succ_node.state().index(), cumulative_metric), &normalized_succ_node.context());
         auto& labeled = successors.emplace_back();
         // Its label, built in the subplan's repository, cloned into the solver's pools (they outlive the subplan's).
         auto& repository = solver.state_repository();
@@ -166,7 +166,7 @@ SearchResult<Kind> find_solution(Solver& solver, const Options<Kind, Stats>& opt
     auto worker_statistics = urd::Store<urd::sequence<tyr::planning::Statistics>> {};
     const auto search_start = std::chrono::steady_clock::now();
     const auto max_time =
-        options.max_time ? options.max_time : std::optional<std::chrono::steady_clock::duration>(std::as_const(solver).options.search_budget.max_time);
+        options.max_time ? options.max_time : std::optional<std::chrono::steady_clock::duration>(std::as_const(solver).options().search_budget.max_time);
     const auto deadline = max_time ? std::make_optional(search_start + *max_time) : std::optional<std::chrono::steady_clock::time_point> {};
     statistics.set_search_start_time_point(search_start);
 
@@ -227,13 +227,13 @@ SearchResult<Kind> find_solution(Solver& solver, const Options<Kind, Stats>& opt
         }
 
         auto local_solver = solver;
-        local_solver.options.start_node = current_start_node;
-        local_solver.options.goal_strategy = options.subgoal_strategy;
+        local_solver.options().start_node = current_start_node;
+        local_solver.options().goal_strategy = options.subgoal_strategy;
 
         event_handler->on_start_subsearch(subsearch_index);
 
         if (deadline)
-            local_solver.options.search_budget.max_time = std::max(*deadline - std::chrono::steady_clock::now(), std::chrono::steady_clock::duration::zero());
+            local_solver.options().search_budget.max_time = std::max(*deadline - std::chrono::steady_clock::now(), std::chrono::steady_clock::duration::zero());
         auto sub_result = local_solver.solve();
         statistics.add(sub_result.statistics);
         worker_statistics.resize(std::max(worker_statistics.size(), sub_result.worker_statistics.size()));
@@ -255,9 +255,10 @@ SearchResult<Kind> find_solution(Solver& solver, const Options<Kind, Stats>& opt
             return finalize(std::move(result));
         }
 
-        auto current_node = combined_successors.empty() ?
-                                combined_start_node :
-                                OwnedNodeBuilderView<Kind>(keyed_node<Kind>(urd::resolve(urd::built(combined_successors.back().node), state_repository)), &state_repository);
+        auto current_node =
+            combined_successors.empty() ?
+                combined_start_node :
+                OwnedNodeBuilderView<Kind>(keyed_node<Kind>(urd::resolve(urd::built(combined_successors.back().node), state_repository)), &state_repository);
         if (sub_result.plan->empty())
         {
             auto result = SearchResult<Kind> {};

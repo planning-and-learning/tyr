@@ -21,8 +21,8 @@
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash_concepts.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
-#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/heuristics/blind.hpp"
 #include "tyr/planning/heuristics/goal_count.hpp"
 #include "tyr/planning/heuristics/heuristic.hpp"
@@ -198,7 +198,7 @@ public:
 
     [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker(ygg::ExecutionContextPtr execution_context) const override
     {
-        m_worker_threads->push_back(execution_context->get_num_threads());
+        m_worker_threads->push_back(execution_context->num_threads());
         return std::make_shared<WorkerContextRecordingHeuristic>(*m_worker_threads);
     }
 
@@ -1519,7 +1519,8 @@ void expect_plan_replays(const SearchContext<Kind>& context, const tyr::planning
         const auto transition = labeled_node.label();
         const auto source = tyr::tests::unpacked(node);
         auto successor = context.environment->successor(source, transition);
-        ASSERT_TRUE(successor.has_value());
+        if (!successor.has_value())
+            FAIL() << "a plan's transition has no successor";
         repository.find(*successor);
         context.axiom_evaluator->extend(*successor, repository);
         ASSERT_TRUE(context.successor_generator->applicable(*successor, repository));

@@ -81,14 +81,16 @@ def predicate_rows(
     Predicates come by ascending index.
     """
     result: list[tuple[PredicateFluent | PredicateDerived, list[Row]]] = []
-    for fact_sets, predicates in (
-        (workspace.fluent_fact_sets(), program.program().fluent_predicates()),
-        (workspace.derived_fact_sets(), program.program().derived_predicates()),
-    ):
-        result.extend(
-            (predicate, list(fact_sets.rows(predicate)))
-            for predicate in sorted(predicates, key=lambda predicate: int(predicate.index()))
-        )
+    fluent_fact_sets = workspace.fluent_fact_sets()
+    result.extend(
+        (predicate, list(fluent_fact_sets.rows(predicate)))
+        for predicate in sorted(program.program().fluent_predicates(), key=lambda predicate: int(predicate.index()))
+    )
+    derived_fact_sets = workspace.derived_fact_sets()
+    result.extend(
+        (predicate, list(derived_fact_sets.rows(predicate)))
+        for predicate in sorted(program.program().derived_predicates(), key=lambda predicate: int(predicate.index()))
+    )
     return result
 
 

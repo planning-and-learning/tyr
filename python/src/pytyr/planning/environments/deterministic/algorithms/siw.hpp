@@ -87,7 +87,11 @@ void bind_solver(nb::module_& m, const std::string& name)
     nb::class_<T>(m, name.c_str())
         .def(nb::init<iw::Solver<Kind>, Options<Kind>>(), "iw_solver"_a, "options"_a = Options<Kind>())
         .def_prop_ro("iw_solver", &T::iw_solver)
-        .def_rw("options", &T::options)
+        .def_prop_rw(
+            "options",
+            [](T& self) -> Options<Kind>& { return self.options(); },
+            [](T& self, Options<Kind> options) { self.options() = std::move(options); },
+            nb::rv_policy::reference_internal)
         .def("solve", &T::solve, nb::call_guard<nb::gil_scoped_release>(), nb::keep_alive<0, 1>());
 }
 

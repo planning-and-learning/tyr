@@ -21,7 +21,9 @@ def kind_of(
 ) -> tuple[str, int]:
     """A transition's kind (the class of the builder it is) and the open action it ends (0 if none)."""
     transition = label.variant()
-    return type(transition).__name__, transition.open() if hasattr(transition, "open") else 0
+    if isinstance(transition, ground.EndTransitionBuilderView | lifted.EndTransitionBuilderView):
+        return type(transition).__name__, transition.open()
+    return type(transition).__name__, 0
 
 
 def _lifted_task() -> lifted.Task:
@@ -56,9 +58,7 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
             return
         labeled = repository.insert(successor)
         label, node = labeled.label(), labeled.node()
-        deterministic.append(
-            (*kind_of(label), node.state().unpack().pack().index().value, node.metric())
-        )
+        deterministic.append((*kind_of(label), node.state().unpack().pack().index().value, node.metric()))
         reached_nodes.append(node.unpack())
 
     def visit_outcomes(
@@ -72,9 +72,7 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
         outcomes = kept.outcomes()
         assert len(outcomes) == 1
         label, node = kept.label(), outcomes[0].node()
-        nondeterministic.append(
-            (*kind_of(label), node.state().unpack().pack().index().value, node.metric())
-        )
+        nondeterministic.append((*kind_of(label), node.state().unpack().pack().index().value, node.metric()))
 
     for _ in range(2):
         reached_nodes = []

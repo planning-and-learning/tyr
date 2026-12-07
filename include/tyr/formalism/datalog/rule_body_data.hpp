@@ -14,8 +14,8 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/repr/sequences/flat_sequence.hpp>
-#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/tags.hpp>
 #include <utility>
 
@@ -29,14 +29,16 @@ struct data<::tyr::formalism::RuleBody<::tyr::GroundTag>>
     urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_literals;
     urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_literals;
     urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat> numeric_constraints;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>
+        numeric_constraints;
 
     data() = default;
 
     data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_literals_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_literals_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat> numeric_constraints_) :
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>
+             numeric_constraints_) :
         index(),
         static_literals(std::move(static_literals_)),
         fluent_literals(std::move(fluent_literals_)),
@@ -71,11 +73,7 @@ namespace tyr::formalism
 {
 /// The member holding the F-literals of a rule body.
 template<urd::HasFields R, FactKind F>
-inline constexpr auto rule_body_literals_of = tagged_member_pointer<StaticFluentDerivedTags,
-                                                                    F,
-                                                                    &R::static_literals,
-                                                                    &R::fluent_literals,
-                                                                    &R::derived_literals>;
+inline constexpr auto rule_body_literals_of = tagged_member_pointer<StaticFluentDerivedTags, F, &R::static_literals, &R::fluent_literals, &R::derived_literals>;
 }
 
 #endif

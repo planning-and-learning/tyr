@@ -48,7 +48,7 @@ def _replays(environment: lifted.deterministic.Environment, plan: lifted.determi
 
 @pytest.mark.parametrize("name", ["condition", "nonlinear"])
 def test_a_duration_not_fixed_where_it_is_read_is_rejected(name: str) -> None:
-    """tyr reads ?duration only in effects of an action whose start fixes it.
+    """Tyr reads ?duration only in effects of an action whose start fixes it.
 
     In a condition (condition), or in an effect of an action whose duration its bounds leave open (nonlinear), the
     translation rejects the task.
@@ -102,7 +102,10 @@ def test_a_metric_reads_total_cost_and_total_time() -> None:
 
 def test_a_maximized_metric_is_exposed_and_the_searches_reject_it() -> None:
     """The task's direction is maximize, a node's cost the metric negated; the searches reject the task."""
-    assert _task(TASKS / "maximize/domain.pddl", TASKS / "maximize/maximize-1.pddl").task().direction() == OptimizationDirection.Maximize
+    assert (
+        _task(TASKS / "maximize/domain.pddl", TASKS / "maximize/maximize-1.pddl").task().direction()
+        == OptimizationDirection.Maximize
+    )
     environment = _environment(TASKS / "maximize/domain.pddl", TASKS / "maximize/maximize-1.pddl")
     initial = environment.state_repository().initial_node(environment.axiom_evaluator())
     successor = environment.successors(initial)[0].node()

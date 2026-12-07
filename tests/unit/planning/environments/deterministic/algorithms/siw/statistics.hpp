@@ -76,7 +76,7 @@ void check_expectation(const SiwExpectation& expectation, const SiwCase& test_ca
 {
     auto context = create_search_context<Kind>(test_case.domain_file, test_case.task_file);
     auto brfs_solver = tyr::planning::brfs::Solver<Kind> { context.environment, tyr::planning::brfs::Options<Kind> {} };
-    brfs_solver.options.event_handler = tyr::planning::brfs::DefaultEventHandler<Kind>::create();
+    brfs_solver.options().event_handler = tyr::planning::brfs::DefaultEventHandler<Kind>::create();
 
     auto iw_solver = tyr::planning::iw::Solver<Kind> { std::move(brfs_solver), test_case.max_arity, tyr::planning::iw::Options<Kind> {} };
     const auto event_handler = tyr::planning::siw::DefaultEventHandler<Kind>::create();

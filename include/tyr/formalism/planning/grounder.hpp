@@ -11,24 +11,23 @@
 #include "tyr/formalism/grounding_context.hpp"
 #include "tyr/formalism/interning.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
-#include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
-#include "tyr/formalism/planning/one_of_effect_view.hpp"
-#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/conjunctive_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/planning/durative_action_view.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/fdr_context.hpp"
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/fdr_value.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/formalism/planning/grounder_decl.hpp"
+#include "tyr/formalism/planning/one_of_effect_view.hpp"
 #include "tyr/formalism/planning/outcome_view.hpp"
-#include "tyr/formalism/planning/durative_action_view.hpp"
+#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/repository.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <boost/compat/function_ref.hpp>
 #include <concepts>
@@ -41,14 +40,14 @@
 #include <urd/elements/children.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/view.hpp>
+#include <urd/repr/maps/std_map.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <utility>
 #include <variant>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
-#include <urd/repr/maps/std_map.hpp>
-#include <urd/repr/sequences/sequence.hpp>
-#include <urd/store.hpp>
 
 /// `ground` of planning's records: facts and conditions as FDR facts, effects, actions and axioms (the shared records'
 /// in formalism/grounder.hpp).
@@ -74,10 +73,11 @@ concept EffectBindingEnumerator = std::invocable<F&, ConditionalEffectView<Lifte
 /// Whether R is the choices of nature of an action or outcome of environment E, lifted: each a view of its oneof, of its
 /// probabilistic effect, or (general) a variant of either.
 template<typename R, typename E>
-concept LiftedChoiceRange = std::ranges::input_range<R>
-                            && (std::same_as<std::ranges::range_value_t<R>, OneOfEffectView<LiftedTag, E>>
-                                || std::same_as<std::ranges::range_value_t<R>, ProbabilisticEffectView<LiftedTag, E>>
-                                || std::same_as<std::ranges::range_value_t<R>, std::variant<OneOfEffectView<LiftedTag, E>, ProbabilisticEffectView<LiftedTag, E>>>);
+concept LiftedChoiceRange =
+    std::ranges::input_range<R>
+    && (std::same_as<std::ranges::range_value_t<R>, OneOfEffectView<LiftedTag, E>>
+        || std::same_as<std::ranges::range_value_t<R>, ProbabilisticEffectView<LiftedTag, E>>
+        || std::same_as<std::ranges::range_value_t<R>, std::variant<OneOfEffectView<LiftedTag, E>, ProbabilisticEffectView<LiftedTag, E>>>);
 
 /// The ground choices of an action or outcome builder of environment E, as grounding fills them.
 template<NatureEnvironment E>
@@ -107,10 +107,8 @@ std::pair<ActionRowView, bool> ground(ActionVariantView<LiftedTag> action, Groun
 /// binding before calling `callback`: the Action<GroundTag, E> or DurativeAction<GroundTag, E> of its environment,
 /// interned as an ActionVariant.
 template<EffectBindingEnumerator ForEachEffectBinding>
-std::pair<ActionVariantView<GroundTag>, bool> ground(ActionVariantView<LiftedTag> element,
-                                                     GroundingContext<Builder, Repository>& context,
-                                                     FDRContext& fdr,
-                                                     ForEachEffectBinding for_each_effect_binding);
+std::pair<ActionVariantView<GroundTag>, bool>
+ground(ActionVariantView<LiftedTag> element, GroundingContext<Builder, Repository>& context, FDRContext& fdr, ForEachEffectBinding for_each_effect_binding);
 
 std::pair<AxiomRowView, bool> ground(AxiomView<LiftedTag> axiom, GroundingContext<Builder, Repository>& context);
 
@@ -134,11 +132,14 @@ void for_each_outcome_effect(OutcomeView<LiftedTag, E> outcome, F& f)
                         });
 }
 
-
 /// Grounds `choices` (an action's, or an outcome's) for the bindings that extend `enclosing` (the action binding followed by
 /// the objects of the enclosing choices' variables), as `ground_choices` says, appending each ground choice to `out`. The
 /// context's binding holds `enclosing` before and after. E: the environment of the action the choices are of.
-template<NatureEnvironment E, LiftedChoiceRange<E> Choices, EffectBindingEnumerator ForEachEffectBinding, ConditionGrounder GroundCondition, EffectGrounder GroundEffect>
+template<NatureEnvironment E,
+         LiftedChoiceRange<E> Choices,
+         EffectBindingEnumerator ForEachEffectBinding,
+         ConditionGrounder GroundCondition,
+         EffectGrounder GroundEffect>
 void ground_nested_choices(Choices choices,
                            const urd::Store<urd::sequence<urd::index<Object>>>& enclosing,
                            std::size_t action_arity,
@@ -170,89 +171,91 @@ void ground_nested_choices(Choices choices,
 
     for (const auto element : choices)
         // Shape: the choice's (OneOfEffect, ProbabilisticEffect), grounded as Shape<GroundTag, E>.
-        urd::visit_view(element, [&]<template<typename, typename> class Shape, typename C, typename K>(urd::index_view<Shape<LiftedTag, E>, C, K> choice) {
-        const auto choice_arity = action_arity + choice.arity();
-        const auto outcomes = choice.outcomes();
+        urd::visit_view(element,
+                        [&]<template<typename, typename> class Shape, typename C, typename K>(urd::index_view<Shape<LiftedTag, E>, C, K> choice)
+                        {
+                            const auto choice_arity = action_arity + choice.arity();
+                            const auto outcomes = choice.outcomes();
 
-        // The ground effects of each outcome per choice binding, in the order of the bindings' objects: a choice binding
-        // is drawn where an effect of its outcomes (or of their nested choices) fires.
-        auto groups = urd::Store<urd::map<ChoiceBinding, OutcomeEffects>, urd::sorted> {};
-        const auto group = [&]() -> OutcomeEffects&
-        {
-            auto prefix = ChoiceBinding();
-            for (std::size_t i = 0; i < choice_arity; ++i)
-                prefix.push_back(binding[i]);
-            return groups.try_emplace(std::move(prefix), outcomes.size()).first->second;
-        };
-        for (std::size_t o = 0; o < outcomes.size(); ++o)
-        {
-            const auto outcome = outcomes[static_cast<std::ptrdiff_t>(o)];
-            for (const auto effect : outcome.effects())
-            {
-                set_binding(action_binding);
-                for_each_effect_binding(effect,
-                                        [&]
-                                        {
-                                            if (!extends_enclosing())
-                                                return;
-                                            const auto ground_effect_or_nullopt = ground_effect(effect);
-                                            if (ground_effect_or_nullopt)
-                                                group()[o].push_back(*ground_effect_or_nullopt);
-                                        });
-            }
-            auto register_binding = [&](ConditionalEffectView<LiftedTag> effect)
-            {
-                set_binding(action_binding);
-                for_each_effect_binding(effect,
-                                        [&]
-                                        {
-                                            if (extends_enclosing())
-                                                static_cast<void>(group());
-                                        });
-            };
-            for (const auto nested_choice : outcome.choices())
-                urd::visit_view(nested_choice,
-                                [&](auto nested)
+                            // The ground effects of each outcome per choice binding, in the order of the bindings' objects: a choice binding
+                            // is drawn where an effect of its outcomes (or of their nested choices) fires.
+                            auto groups = urd::Store<urd::map<ChoiceBinding, OutcomeEffects>, urd::sorted> {};
+                            const auto group = [&]() -> OutcomeEffects&
+                            {
+                                auto prefix = ChoiceBinding();
+                                for (std::size_t i = 0; i < choice_arity; ++i)
+                                    prefix.push_back(binding[i]);
+                                return groups.try_emplace(std::move(prefix), outcomes.size()).first->second;
+                            };
+                            for (std::size_t o = 0; o < outcomes.size(); ++o)
+                            {
+                                const auto outcome = outcomes[static_cast<std::ptrdiff_t>(o)];
+                                for (const auto effect : outcome.effects())
                                 {
-                                    for (const auto nested_outcome : nested.outcomes())
-                                        for_each_outcome_effect(nested_outcome, register_binding);
-                                });
-        }
+                                    set_binding(action_binding);
+                                    for_each_effect_binding(effect,
+                                                            [&]
+                                                            {
+                                                                if (!extends_enclosing())
+                                                                    return;
+                                                                const auto ground_effect_or_nullopt = ground_effect(effect);
+                                                                if (ground_effect_or_nullopt)
+                                                                    group()[o].push_back(*ground_effect_or_nullopt);
+                                                            });
+                                }
+                                auto register_binding = [&](ConditionalEffectView<LiftedTag> effect)
+                                {
+                                    set_binding(action_binding);
+                                    for_each_effect_binding(effect,
+                                                            [&]
+                                                            {
+                                                                if (extends_enclosing())
+                                                                    static_cast<void>(group());
+                                                            });
+                                };
+                                for (const auto nested_choice : outcome.choices())
+                                    urd::visit_view(nested_choice,
+                                                    [&](auto nested)
+                                                    {
+                                                        for (const auto nested_outcome : nested.outcomes())
+                                                            for_each_outcome_effect(nested_outcome, register_binding);
+                                                    });
+                            }
 
-        for (const auto& [choice_binding, outcome_effects] : groups)
-        {
-            set_binding(choice_binding);
-            const auto condition_or_nullopt = ground_condition(choice.condition());
-            if (!condition_or_nullopt)
-                continue;
+                            for (const auto& [choice_binding, outcome_effects] : groups)
+                            {
+                                set_binding(choice_binding);
+                                const auto condition_or_nullopt = ground_condition(choice.condition());
+                                if (!condition_or_nullopt)
+                                    continue;
 
-            auto ground_choice = checkout<Shape<GroundTag, E>>(context.builder());
-            ground_choice->condition = *condition_or_nullopt;
-            auto changes = false;
-            for (std::size_t o = 0; o < outcomes.size(); ++o)
-            {
-                auto outcome = checkout<Outcome<GroundTag, E>>(context.builder());
-                for (const auto effect : outcome_effects[o])
-                    urd::append(outcome->effects, effect);
-                ground_nested_choices<E>(outcomes[static_cast<std::ptrdiff_t>(o)].choices(),
-                                      choice_binding,
-                                      action_arity,
-                                      context,
-                                      for_each_effect_binding,
-                                      ground_condition,
-                                      ground_effect,
-                                      outcome->choices);
-                changes = changes || !outcome->effects.empty() || !outcome->choices.empty();
-                urd::append(ground_choice->outcomes, context.destination().insert(*outcome, context.builder()).first);
-            }
-            if (!changes)
-                continue;
-            if constexpr (is_probabilistic_effect_record<Shape<LiftedTag, E>>)
-                for (const auto probability : choice.probabilities())
-                    ground_choice->probabilities.push_back(probability);
-            urd::append(out, Choice<GroundTag, E>(context.destination().insert(*ground_choice, context.builder()).first.index()));
-        }
-        });
+                                auto ground_choice = checkout<Shape<GroundTag, E>>(context.builder());
+                                ground_choice->condition = *condition_or_nullopt;
+                                auto changes = false;
+                                for (std::size_t o = 0; o < outcomes.size(); ++o)
+                                {
+                                    auto outcome = checkout<Outcome<GroundTag, E>>(context.builder());
+                                    for (const auto effect : outcome_effects[o])
+                                        urd::append(outcome->effects, effect);
+                                    ground_nested_choices<E>(outcomes[static_cast<std::ptrdiff_t>(o)].choices(),
+                                                             choice_binding,
+                                                             action_arity,
+                                                             context,
+                                                             for_each_effect_binding,
+                                                             ground_condition,
+                                                             ground_effect,
+                                                             outcome->choices);
+                                    changes = changes || !outcome->effects.empty() || !outcome->choices.empty();
+                                    urd::append(ground_choice->outcomes, context.destination().insert(*outcome, context.builder()).first);
+                                }
+                                if (!changes)
+                                    continue;
+                                if constexpr (is_probabilistic_effect_record<Shape<LiftedTag, E>>)
+                                    for (const auto probability : choice.probabilities())
+                                        ground_choice->probabilities.push_back(probability);
+                                urd::append(out, Choice<GroundTag, E>(context.destination().insert(*ground_choice, context.builder()).first.index()));
+                            }
+                        });
     set_binding(enclosing);
 }
 }  // namespace detail
@@ -267,7 +270,11 @@ void ground_nested_choices(Choices choices,
 /// (the action builder's).
 // ponytail: a nested choice re-enumerates its effects' bindings per enclosing binding (quadratic in nested fan-out); group
 // once by the full prefix if nested choices ever get wide.
-template<NatureEnvironment E, LiftedChoiceRange<E> LiftedChoices, EffectBindingEnumerator ForEachEffectBinding, ConditionGrounder GroundCondition, EffectGrounder GroundEffect>
+template<NatureEnvironment E,
+         LiftedChoiceRange<E> LiftedChoices,
+         EffectBindingEnumerator ForEachEffectBinding,
+         ConditionGrounder GroundCondition,
+         EffectGrounder GroundEffect>
 void ground_choices(LiftedChoices lifted_choices,
                     GroundingContext<Builder, Repository>& context,
                     ForEachEffectBinding for_each_effect_binding,
@@ -278,17 +285,19 @@ void ground_choices(LiftedChoices lifted_choices,
     const auto& binding = context.binding();
     const auto action_binding = urd::Store<urd::sequence<urd::index<Object>>>(binding.begin(), binding.end());
     detail::ground_nested_choices<E>(lifted_choices,
-                                  action_binding,
-                                  action_binding.size(),
-                                  context,
-                                  for_each_effect_binding,
-                                  ground_condition,
-                                  ground_effect,
-                                  choices);
+                                     action_binding,
+                                     action_binding.size(),
+                                     context,
+                                     for_each_effect_binding,
+                                     ground_condition,
+                                     ground_effect,
+                                     choices);
 }
 
 /// Grounds `bounds` in the context's binding.
-inline void ground_duration_bounds(DurationBoundsView<LiftedTag> bounds, GroundingContext<Builder, Repository>& context, urd::builder<DurationBounds<GroundTag>, Repository>& out)
+inline void ground_duration_bounds(DurationBoundsView<LiftedTag> bounds,
+                                   GroundingContext<Builder, Repository>& context,
+                                   urd::builder<DurationBounds<GroundTag>, Repository>& out)
 {
     const auto ground_list = [&](auto lifted, auto& ground_list_out)
     {
@@ -332,7 +341,8 @@ std::optional<DurativeActionView<GroundTag, E>> ground_durative_action(DurativeA
                                     const auto over_all_condition = ground_condition(timed.over_all_condition());
                                     const auto effect = ground_effect(timed.effect());
                                     if (start_condition && over_all_condition && effect)
-                                        urd::append(part->timed_effects, urd::data<TimedEffect<GroundTag>>(start_condition->index(), over_all_condition->index(), effect->index()));
+                                        urd::append(part->timed_effects,
+                                                    urd::data<TimedEffect<GroundTag>>(start_condition->index(), over_all_condition->index(), effect->index()));
                                 });
     return context.destination().insert(*part, context.builder()).first;
 }
@@ -364,10 +374,8 @@ ActionView<GroundTag, E> ground_action(ActionView<LiftedTag, E> element,
 }
 
 template<EffectBindingEnumerator ForEachEffectBinding>
-std::pair<ActionVariantView<GroundTag>, bool> ground(ActionVariantView<LiftedTag> element,
-                                                     GroundingContext<Builder, Repository>& context,
-                                                     FDRContext& fdr,
-                                                     ForEachEffectBinding for_each_effect_binding)
+std::pair<ActionVariantView<GroundTag>, bool>
+ground(ActionVariantView<LiftedTag> element, GroundingContext<Builder, Repository>& context, FDRContext& fdr, ForEachEffectBinding for_each_effect_binding)
 {
     const auto binding = ground(element, context).first;
 
@@ -380,7 +388,8 @@ std::pair<ActionVariantView<GroundTag>, bool> ground(ActionVariantView<LiftedTag
                 // Its start and end, then the rest; unpruned, its conditions always ground.
                 const auto start = ground_action(action.start(), binding, context, fdr, for_each_effect_binding);
                 const auto end = ground_action(action.end(), binding, context, fdr, for_each_effect_binding);
-                const auto ground_condition = [&](ConjunctiveConditionView<LiftedTag> condition) { return std::optional(ground(condition, context, fdr).first); };
+                const auto ground_condition = [&](ConjunctiveConditionView<LiftedTag> condition)
+                { return std::optional(ground(condition, context, fdr).first); };
                 const auto ground_effect = [&](ConditionalEffectView<LiftedTag> effect) { return std::optional(ground(effect, context, fdr).first); };
                 variant->variant = ground_durative_action(action, start, end, context, for_each_effect_binding, ground_condition, ground_effect)->index();
             }
@@ -391,7 +400,6 @@ std::pair<ActionVariantView<GroundTag>, bool> ground(ActionVariantView<LiftedTag
 
     return context.destination().insert(*variant, context.builder());
 }
-
 
 }
 

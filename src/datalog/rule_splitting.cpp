@@ -30,14 +30,13 @@
 #include "tyr/formalism/variable_view.hpp"
 
 #include <algorithm>
-#include <concepts>
-#include <type_traits>
-#include <variant>
 #include <boost/mp11.hpp>
+#include <concepts>
 #include <optional>
 #include <string>
-#include <urd/elements/clone.hpp>
+#include <type_traits>
 #include <urd/config.hpp>
+#include <urd/elements/clone.hpp>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
 #include <urd/repr/sequences/flat_sequence.hpp>
@@ -46,6 +45,7 @@
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <utility>
+#include <variant>
 #include <vector>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
@@ -343,7 +343,8 @@ private:
         for (const auto term : atom.terms())
         {
             const auto value = urd::detail::as_member<formalism::Term>(term);
-            urd::assign(data->terms.emplace_back(), formalism::unification::is_parameter(value) ? formalism::Term(local.at(formalism::unification::parameter(value))) : value);
+            urd::assign(data->terms.emplace_back(),
+                        formalism::unification::is_parameter(value) ? formalism::Term(local.at(formalism::unification::parameter(value))) : value);
         }
         return m_context->destination().insert(*data, m_context->builder()).first.index();
     }
@@ -362,7 +363,10 @@ private:
 
     /// The rule over the variables that its body uses, in action rule order, and the action rule position of each of them.
     std::pair<urd::index<formalism::Rule<LiftedTag>>, urd::Store<urd::sequence<ygg::uint_t>>>
-    emit_rule(const urd::Store<urd::sequence<urd::index<formalism::Variable>>, urd::flat>& variables, const Body& body, const RuleHeads& heads, ygg::float_t cost)
+    emit_rule(const urd::Store<urd::sequence<urd::index<formalism::Variable>>, urd::flat>& variables,
+              const Body& body,
+              const RuleHeads& heads,
+              ygg::float_t cost)
     {
         auto positions = urd::Store<urd::sequence<ygg::uint_t>> {};
         for (const auto parameter : parameters_of(body))
@@ -405,7 +409,8 @@ private:
     size_t m_num_projections = 0;
     /// The variables of the rule being split: the parameters of the atoms built for it before they are renumbered.
     urd::index<formalism::Parameters> m_parameters;
-    urd::Store<urd::map<std::pair<urd::index<formalism::Atom<LiftedTag, formalism::StaticTag>>, formalism::ParameterPosition>, StaticLiteral>> m_domain_literals;
+    urd::Store<urd::map<std::pair<urd::index<formalism::Atom<LiftedTag, formalism::StaticTag>>, formalism::ParameterPosition>, StaticLiteral>>
+        m_domain_literals;
 };
 
 }

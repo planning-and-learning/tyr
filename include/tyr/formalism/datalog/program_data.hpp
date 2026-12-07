@@ -12,8 +12,8 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/repr/sequences/flat_sequence.hpp>
-#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/tags.hpp>
 #include <utility>
 
@@ -49,8 +49,10 @@ struct data<::tyr::formalism::Program<T>>
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_atoms_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_atoms_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_atoms_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_fterm_values_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_fterm_values_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat>
+             static_fterm_values_,
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat>
+             fluent_fterm_values_,
          urd::flat_optional<urd::index<::tyr::formalism::RuleBody<::tyr::GroundTag>>> goal_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Rule<T>>>, urd::flat> rules_) :
         index(),
@@ -104,29 +106,20 @@ namespace tyr::formalism
 {
 /// The member holding the F-predicates of a program.
 template<urd::HasFields R, FactKind F>
-inline constexpr auto program_predicates_of = tagged_member_pointer<StaticFluentDerivedTags,
-                                                                    F,
-                                                                    &R::static_predicates,
-                                                                    &R::fluent_predicates,
-                                                                    &R::derived_predicates>;
+inline constexpr auto program_predicates_of =
+    tagged_member_pointer<StaticFluentDerivedTags, F, &R::static_predicates, &R::fluent_predicates, &R::derived_predicates>;
 
 /// The member holding the F-functions of a program.
 template<urd::HasFields R, FactKind F>
-inline constexpr auto program_functions_of =
-    tagged_member_pointer<StaticFluentTags, F, &R::static_functions, &R::fluent_functions>;
+inline constexpr auto program_functions_of = tagged_member_pointer<StaticFluentTags, F, &R::static_functions, &R::fluent_functions>;
 
 /// The member holding the F-atoms of a program.
 template<urd::HasFields R, FactKind F>
-inline constexpr auto program_atoms_of = tagged_member_pointer<StaticFluentDerivedTags,
-                                                               F,
-                                                               &R::static_atoms,
-                                                               &R::fluent_atoms,
-                                                               &R::derived_atoms>;
+inline constexpr auto program_atoms_of = tagged_member_pointer<StaticFluentDerivedTags, F, &R::static_atoms, &R::fluent_atoms, &R::derived_atoms>;
 
 /// The member holding the F-function term values of a program.
 template<urd::HasFields R, FactKind F>
-inline constexpr auto program_fterm_values_of =
-    tagged_member_pointer<StaticFluentTags, F, &R::static_fterm_values, &R::fluent_fterm_values>;
+inline constexpr auto program_fterm_values_of = tagged_member_pointer<StaticFluentTags, F, &R::static_fterm_values, &R::fluent_fterm_values>;
 }
 
 #endif

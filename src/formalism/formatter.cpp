@@ -21,7 +21,7 @@
 #include <yggdrasil/formatting/cista_formatters.hpp>
 
 fmt::format_context::iterator fmt::formatter<tyr::formalism::ParameterPosition>::format(const tyr::formalism::ParameterPosition& value,
-                                                                                     fmt::format_context& context) const
+                                                                                        fmt::format_context& context) const
 { return fmt::format_to(context.out(), "?x{}", value.value); }
 
 fmt::format_context::iterator fmt::formatter<tyr::formalism::Duration>::format(const tyr::formalism::Duration& /*value*/, fmt::format_context& context) const

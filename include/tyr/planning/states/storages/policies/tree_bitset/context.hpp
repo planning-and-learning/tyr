@@ -37,8 +37,7 @@ struct StateStorageContext<Kind, TreeBitset, ThreadSafe>
     FloatVectorSet float_vectors;
     BitsetSet bitsets;
 
-    [[nodiscard]] size_t memory_usage() const noexcept
-    { return urd::memory_usage(float_vectors) + urd::memory_usage(bitsets); }
+    [[nodiscard]] size_t memory_usage() const noexcept { return urd::memory_usage(float_vectors) + urd::memory_usage(bitsets); }
 };
 
 }

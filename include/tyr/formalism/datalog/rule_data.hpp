@@ -13,8 +13,8 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/repr/sequences/flat_sequence.hpp>
-#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/tags.hpp>
 #include <utility>
 #include <yggdrasil/core/config.hpp>
@@ -117,8 +117,7 @@ namespace tyr::formalism
 /// The member holding the F-heads of a rule: the atoms of the task's fluent predicates it derives, and of the derived
 /// predicates (the task's, or the program's own).
 template<urd::HasFields R, FactKind F>
-inline constexpr auto heads_of =
-    tagged_member_pointer<boost::mp11::mp_list<FluentTag, DerivedTag>, F, &R::fluent_heads, &R::derived_heads>;
+inline constexpr auto heads_of = tagged_member_pointer<boost::mp11::mp_list<FluentTag, DerivedTag>, F, &R::fluent_heads, &R::derived_heads>;
 }
 
 #endif

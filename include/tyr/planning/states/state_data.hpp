@@ -17,13 +17,13 @@
 #include <concepts>
 #include <tuple>
 #include <type_traits>
+#include <urd/elements/canonical.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <utility>
 #include <yggdrasil/core/config.hpp>
-#include <urd/elements/canonical.hpp>
 
 namespace urd
 {
@@ -68,8 +68,7 @@ struct data<::tyr::planning::State<Kind>>
                            urd::field<"timeline", &data::timeline>> {};
     }
 
-    static constexpr auto identifying_members() noexcept
-    { return urd::Members<&data::fact_storage, &data::numeric_storage, &data::timeline> {}; }
+    static constexpr auto identifying_members() noexcept { return urd::Members<&data::fact_storage, &data::numeric_storage, &data::timeline> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 

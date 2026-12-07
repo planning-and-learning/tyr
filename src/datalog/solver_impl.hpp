@@ -114,7 +114,7 @@ void execute_model(ProgramExecutionContext<GroundTag, AP, TP, CP>& ctx, ygg::Exe
 template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
 void execute_model(ProgramExecutionContext<LiftedTag, AP, TP, CP>& ctx, ygg::ExecutionContext& execution_context)
 {
-    ctx.set_num_threads(execution_context.get_num_threads());
+    ctx.set_num_threads(execution_context.num_threads());
     execution_context.arena().execute([&] { compute_model(ctx); });
 }
 

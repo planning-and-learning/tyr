@@ -11,10 +11,10 @@
 #include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <cstddef>
-#include <variant>
 #include <fmt/base.h>
 #include <urd/elements/view.hpp>
 #include <utility>
+#include <variant>
 
 namespace tyr::formalism
 {
@@ -34,17 +34,17 @@ struct fmt::formatter<std::pair<V, tyr::formalism::PlanFormatting>> : ygg::witho
     {
         // Its relation in whichever form the row holds it; its objects through the row's repository (the relation's may
         // be a layer below the objects: a domain's).
-        return urd::visit_view(value.first.relation(),
-                               [&](const auto& variant)
-                               {
-                                   return std::visit(
-                                       [&](const auto& concrete)
-                                       {
-                                           return tyr::formalism::visit_instantaneous(concrete,
-                                                                                      [&](const auto& relation) { return format_step(relation, value.first, context); });
-                                       },
-                                       variant.variant());
-                               });
+        return urd::visit_view(
+            value.first.relation(),
+            [&](const auto& variant)
+            {
+                return std::visit(
+                    [&](const auto& concrete)
+                    {
+                        return tyr::formalism::visit_instantaneous(concrete, [&](const auto& relation) { return format_step(relation, value.first, context); });
+                    },
+                    variant.variant());
+            });
     }
 
 private:

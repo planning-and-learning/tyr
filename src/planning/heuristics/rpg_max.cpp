@@ -6,10 +6,10 @@
 #include "ground/rpg.hpp"
 #include "lifted/rpg.hpp"
 #include "rpg.hpp"
-#include "tyr/planning/handles.hpp"
 #include "tyr/datalog/policies/annotation.hpp"
 #include "tyr/datalog/policies/cost.hpp"
 #include "tyr/datalog/policies/termination.hpp"
+#include "tyr/planning/handles.hpp"
 
 #include <utility>
 
@@ -47,7 +47,8 @@ template<TaskKind Kind, typename V>
 MaxRPGHeuristic<Kind, V>& MaxRPGHeuristic<Kind, V>::operator=(MaxRPGHeuristic&&) noexcept = default;
 
 template<TaskKind Kind, typename V>
-MaxRPGHeuristicPtr<Kind, V> MaxRPGHeuristic<Kind, V>::create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode, bool split_rules)
+MaxRPGHeuristicPtr<Kind, V>
+MaxRPGHeuristic<Kind, V>::create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode, bool split_rules)
 { return std::make_shared<MaxRPGHeuristic<Kind, V>>(std::move(task), std::move(execution_context), cost_mode, split_rules); }
 
 template<TaskKind Kind, typename V>

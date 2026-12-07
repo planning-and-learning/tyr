@@ -20,6 +20,7 @@
 #include <tyr/planning/successors/ground/match_tree/repository.hpp>
 #include <urd/format.hpp>
 #include <urd/python/bindings.hpp>
+#include <yggdrasil/formatting/formatter.hpp>
 
 namespace tyr::planning
 {
@@ -31,8 +32,7 @@ namespace
 template<typename Tag>
 void bind_match_tree_nodes(nb::module_& m)
 {
-    nb::class_<match_tree::Repository<Tag>>(m, ("MatchTreeRepository" + std::string(Tag::name)).c_str())
-        .def("layer", &match_tree::Repository<Tag>::layer);
+    nb::class_<match_tree::Repository<Tag>>(m, ("MatchTreeRepository" + std::string(Tag::name)).c_str()).def("layer", &match_tree::Repository<Tag>::layer);
     boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity, match_tree::NodeTypes<Tag>>>(
         [&]<typename T>(boost::mp11::mp_identity<T> /*kind*/) { urd::python::bind_record<T, match_tree::Repository<Tag>>(m); });
 }

@@ -13,16 +13,16 @@
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/successors/fired_effects.hpp"
 #include "tyr/planning/states/timeline_parts.hpp"
 #include "tyr/planning/successors/effect_binder.hpp"
+#include "tyr/planning/successors/fired_effects.hpp"
 
 #include <boost/compat/function_ref.hpp>
 #include <cstdint>
 #include <span>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
@@ -64,9 +64,7 @@ bool collect(formalism::ActionVariantView<LiftedTag> action,
 /// (one per transition in a task without a metric); and into its delta its exact changes relative to `parent`. Returns its
 /// accumulators.
 template<TaskKind Kind>
-Accumulators apply_fired_effects(const StateContext<Kind>& parent,
-                                 const FiredEffects& fired,
-                                 StateBuilder<Kind>& successor);
+Accumulators apply_fired_effects(const StateContext<Kind>& parent, const FiredEffects& fired, StateBuilder<Kind>& successor);
 }  // namespace tyr::planning
 
 #endif

@@ -14,12 +14,16 @@
 #include <yggdrasil/formalism/repository_impl.hpp>
 #include <yggdrasil/formalism/repository_instantiations.hpp>
 
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::DatalogTypes>>::value == 96, "repository_datalog.cpp: its first family moved");
+// NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers): the numbers are what these assertions check
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::DatalogTypes>>::value == 96,
+              "repository_datalog.cpp: its first family moved");
 static_assert(boost::mp11::mp_size<tyr::formalism::Builder::Types>::value == 111, "repository_datalog.cpp: the builder's types moved");
 
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 96, 101)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 96, 101)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 96, 101)
-static_assert(boost::mp11::mp_find<tyr::formalism::Builder::Types, ygg::Row<tyr::formalism::Rule<tyr::LiftedTag>>>::value == 110, "repository_datalog.cpp: the rows moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Builder::Types, ygg::Row<tyr::formalism::Rule<tyr::LiftedTag>>>::value == 110,
+              "repository_datalog.cpp: the rows moved");
+// NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 110, 111)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 110, 111)

@@ -12,15 +12,14 @@
 #include "tyr/formalism/planning/outcome_builder.hpp"
 #include "tyr/formalism/variable_builder.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
-#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
-#include <yggdrasil/core/config.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <yggdrasil/core/config.hpp>
 
 namespace urd
 {
@@ -36,9 +35,8 @@ struct builder<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>, C>
 
     static constexpr auto fields() noexcept
     {
-        return urd::Fields<urd::field<"variables", &builder::variables>,
-                           urd::field<"condition", &builder::condition>,
-                           urd::field<"outcomes", &builder::outcomes>> {};
+        return urd::
+            Fields<urd::field<"variables", &builder::variables>, urd::field<"condition", &builder::condition>, urd::field<"outcomes", &builder::outcomes>> {};
     }
 };
 
@@ -50,11 +48,7 @@ struct builder<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>, C>
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> condition;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Outcome<::tyr::GroundTag, E>, C>>> outcomes;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"condition", &builder::condition>,
-                           urd::field<"outcomes", &builder::outcomes>> {};
-    }
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"condition", &builder::condition>, urd::field<"outcomes", &builder::outcomes>> {}; }
 };
 }  // namespace urd
 

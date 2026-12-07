@@ -31,7 +31,6 @@ urd::key<S> parent_key(const SuccessorHint<LiftedTag>& hint)
 }
 }
 
-
 template<typename U, typename Context>
 BitPositionsRepository<U, Context>::BitPositionsRepository(Context& ctx) : m_uint_vectors(&ctx.uint_vectors)
 {

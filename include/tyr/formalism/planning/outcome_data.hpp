@@ -10,7 +10,6 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
-#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/store.hpp>
@@ -45,11 +44,7 @@ struct data<::tyr::formalism::Outcome<T, E>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"effects", &data::effects>,
-                           urd::field<"choices", &data::choices>> {};
-    }
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"effects", &data::effects>, urd::field<"choices", &data::choices>> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 

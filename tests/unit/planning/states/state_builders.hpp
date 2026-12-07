@@ -15,7 +15,9 @@ namespace tyr::tests
 /// A part of a state builder built on the heap (urd::make_owned), not checked out of a repository's pools.
 template<typename T, typename C, typename K>
 void build_on_heap(urd::basic_child<T, C, K>& part)
-{ urd::builder_of(part, [] { return urd::make_owned<urd::builder<T, C>>(); }); }
+{
+    urd::builder_of(part, [] { return urd::make_owned<urd::builder<T, C>>(); });
+}
 
 /// A state builder outside any repository: each of its parts built on the heap.
 template<TaskKind Kind>

@@ -20,9 +20,6 @@ private:
 
 public:
     [[nodiscard]] decltype(auto) bounds() const noexcept { return self().template member<&urd::record_of<V>::bounds>(); }
-
-    /// The bound into the timepoint at position `j` (j < bounds().size()).
-    [[nodiscard]] ::tyr::formalism::Bound operator[](std::size_t j) const noexcept { return bounds()[j]; }
 };
 
 #endif

@@ -39,9 +39,7 @@ struct StateStorageContext<GroundTag, Vectors<Tags...>, ThreadSafe>
     FloatVectorSet float_vectors;
 
     [[nodiscard]] size_t memory_usage() const noexcept
-    {
-        return urd::memory_usage(fluent_array_set) + urd::memory_usage(derived_array_set) + urd::memory_usage(float_vectors);
-    }
+    { return urd::memory_usage(fluent_array_set) + urd::memory_usage(derived_array_set) + urd::memory_usage(float_vectors); }
 };
 
 }

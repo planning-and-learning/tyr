@@ -27,11 +27,6 @@ struct builder<::tyr::planning::TemporalNetworkRow, C>
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
-    /// The bound into the timepoint at position `j`.
-    [[nodiscard]] ::tyr::formalism::Bound& operator[](std::size_t j) noexcept { return bounds[j]; }
-
-    [[nodiscard]] const ::tyr::formalism::Bound& operator[](std::size_t j) const noexcept { return bounds[j]; }
-
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"bounds", &builder::bounds>> {}; }
 };
 

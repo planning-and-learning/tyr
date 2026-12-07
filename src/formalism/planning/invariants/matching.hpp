@@ -11,8 +11,8 @@
 
 #include <cstddef>
 #include <optional>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/data.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 
@@ -23,10 +23,7 @@ using InvariantSubstitution = unification::SubstitutionFunction<Term>;
 
 /// Whether `pattern`, an atom of an invariant with these numbers of rigid and counted variables, covers `element`: some
 /// instance of its counted variables makes it `element`, its rigid variables as they are.
-bool covers(std::size_t num_rigid_variables,
-            std::size_t num_counted_variables,
-            const AtomBuilder<FluentTag>& pattern,
-            const AtomBuilder<FluentTag>& element);
+bool covers(std::size_t num_rigid_variables, std::size_t num_counted_variables, const AtomBuilder<FluentTag>& pattern, const AtomBuilder<FluentTag>& element);
 
 /// Whether some atom of the candidate covers `element`.
 bool covers(const urd::builder<Invariant, Repository>& inv, const AtomBuilder<FluentTag>& element);

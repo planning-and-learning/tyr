@@ -17,8 +17,8 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
@@ -101,9 +101,14 @@ void check_runtime_serialization()
     dictionaries.template register_table<tyr::planning::AtomStorageBuilderView<Kind>>("atom_storages", "a");
     dictionaries.template register_table<tyr::planning::NumericStorageBuilderView<Kind>>("numeric_storages", "v");
     dictionaries.template register_table<tyr::planning::TimelineBuilderView>("timelines", "T");
-    dictionaries.template register_table<urd::borrowed_view<tyr::planning::Frontier, tyr::planning::StateSymbolRepository, tyr::planning::FrontierBuilder>>("frontiers", "R");
-    dictionaries.template register_table<urd::borrowed_view<tyr::planning::TemporalNetwork, tyr::planning::StateSymbolRepository, tyr::planning::TemporalNetworkBuilder>>("networks", "W");
-    dictionaries.template register_table<urd::index_view<tyr::planning::TemporalNetworkRow, tyr::planning::StateSymbolRepository, urd::index<tyr::planning::TemporalNetworkRow>>>("network_rows", "w");
+    dictionaries.template register_table<urd::borrowed_view<tyr::planning::Frontier, tyr::planning::StateSymbolRepository, tyr::planning::FrontierBuilder>>(
+        "frontiers",
+        "R");
+    dictionaries.template register_table<
+        urd::borrowed_view<tyr::planning::TemporalNetwork, tyr::planning::StateSymbolRepository, tyr::planning::TemporalNetworkBuilder>>("networks", "W");
+    dictionaries.template register_table<
+        urd::index_view<tyr::planning::TemporalNetworkRow, tyr::planning::StateSymbolRepository, urd::index<tyr::planning::TemporalNetworkRow>>>("network_rows",
+                                                                                                                                                 "w");
     EXPECT_TRUE(dictionaries.template table<tyr::planning::StateBuilderView<Kind>>().empty());
     EXPECT_EQ(dictionaries.serialize(plan.start_node()).as_string(), "n0");
     EXPECT_EQ(dictionaries.serialize(plan.successors()[0].node()).as_string(), "n1");

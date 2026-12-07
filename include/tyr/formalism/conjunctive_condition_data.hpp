@@ -16,8 +16,8 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/repr/sequences/flat_sequence.hpp>
-#include <urd/store.hpp>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <urd/tags.hpp>
 #include <utility>
 
@@ -32,7 +32,8 @@ struct data<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>
     urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_literals;
     urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_literals;
     urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat> numeric_constraints;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>
+        numeric_constraints;
 
     data() = default;
 
@@ -40,7 +41,8 @@ struct data<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_literals_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_literals_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat> numeric_constraints_) :
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>
+             numeric_constraints_) :
         index(),
         variables(std::move(variables_)),
         static_literals(std::move(static_literals_)),
@@ -79,7 +81,8 @@ struct data<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>
     urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals;
     urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> positive_facts;
     urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> negative_facts;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat> numeric_constraints;
+    urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>
+        numeric_constraints;
 
     data() = default;
 
@@ -87,7 +90,8 @@ struct data<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals_,
          urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> positive_facts_,
          urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> negative_facts_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat> numeric_constraints_) :
+         urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>
+             numeric_constraints_) :
         index(),
         static_literals(std::move(static_literals_)),
         derived_literals(std::move(derived_literals_)),
@@ -128,23 +132,14 @@ namespace tyr::formalism
 /// The member holding the F-literals of a conjunctive condition: a ground one (planning's) holds its fluent part as FDR
 /// facts.
 template<urd::HasFields R, FactKind F, TaskKind T>
-inline constexpr auto condition_literals_of = tagged_member_pointer<StaticFluentDerivedTags,
-                                                                    F,
-                                                                    &R::static_literals,
-                                                                    &R::fluent_literals,
-                                                                    &R::derived_literals>;
+inline constexpr auto condition_literals_of = tagged_member_pointer<StaticFluentDerivedTags, F, &R::static_literals, &R::fluent_literals, &R::derived_literals>;
 template<urd::HasFields R, FactKind F>
-inline constexpr auto condition_literals_of<R, F, GroundTag> = tagged_member_pointer<boost::mp11::mp_list<StaticTag, DerivedTag>,
-                                                                                  F,
-                                                                                  &R::static_literals,
-                                                                                  &R::derived_literals>;
+inline constexpr auto condition_literals_of<R, F, GroundTag> =
+    tagged_member_pointer<boost::mp11::mp_list<StaticTag, DerivedTag>, F, &R::static_literals, &R::derived_literals>;
 
 /// The member holding the P-facts of a ground conjunctive condition.
 template<urd::HasFields R, PolarityKind P>
-inline constexpr auto condition_facts_of = tagged_member_pointer<PositiveNegativeTags,
-                                                                 P,
-                                                                 &R::positive_facts,
-                                                                 &R::negative_facts>;
+inline constexpr auto condition_facts_of = tagged_member_pointer<PositiveNegativeTags, P, &R::positive_facts, &R::negative_facts>;
 }
 
 #endif

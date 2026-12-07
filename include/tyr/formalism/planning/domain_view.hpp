@@ -73,31 +73,23 @@ public:
     /// Its actions of environment E.
     template<::tyr::EnvironmentTag E>
     auto actions() const noexcept
-    {
-        return self().template member<::tyr::formalism::domain_actions_of<urd::record_of<V>, E>>();
-    }
+    { return self().template member<::tyr::formalism::domain_actions_of<urd::record_of<V>, E>>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     /// Its durative actions of environment E.
     template<::tyr::EnvironmentTag E>
     auto durative_actions() const noexcept
-    {
-        return self().template member<::tyr::formalism::domain_durative_actions_of<urd::record_of<V>, E>>();
-    }
+    { return self().template member<::tyr::formalism::domain_durative_actions_of<urd::record_of<V>, E>>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind T>
     auto predicates() const noexcept
-    {
-        return self().template member<::tyr::formalism::domain_predicates_of<urd::record_of<V>, T>>();
-    }
+    { return self().template member<::tyr::formalism::domain_predicates_of<urd::record_of<V>, T>>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind T>
     auto functions() const noexcept
-    {
-        return self().template member<::tyr::formalism::domain_functions_of<urd::record_of<V>, T>>();
-    }
+    { return self().template member<::tyr::formalism::domain_functions_of<urd::record_of<V>, T>>(); }
 };
 }  // namespace urd
 

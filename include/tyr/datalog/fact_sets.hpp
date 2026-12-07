@@ -103,12 +103,16 @@ template<formalism::FactKind T>
 /// The predicates the facts are sized for, as views read through their repository.
 template<formalism::FactKind T>
 [[nodiscard]] auto predicates(const TaggedFactSets<T>& facts)
-{ return predicate_indices(facts) | std::views::transform([&facts](auto predicate) { return urd::resolve(predicate, *facts.repository); }); }
+{
+    return predicate_indices(facts) | std::views::transform([&facts](auto predicate) { return urd::resolve(predicate, *facts.repository); });
+}
 
 /// The functions the facts are sized for, as views read through their repository.
 template<formalism::FactKind T>
 [[nodiscard]] auto functions(const TaggedFactSets<T>& facts)
-{ return function_indices(facts) | std::views::transform([&facts](auto function) { return urd::resolve(function, *facts.repository); }); }
+{
+    return function_indices(facts) | std::views::transform([&facts](auto function) { return urd::resolve(function, *facts.repository); });
+}
 
 /// The facts of `predicate`, as row views.
 template<formalism::FactKind T>

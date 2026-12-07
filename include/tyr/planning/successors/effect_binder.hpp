@@ -16,11 +16,11 @@
 #include "tyr/planning/successors/applicability_lifted_decl.hpp"
 
 #include <algorithm>
-#include <cstddef>
 #include <boost/compat/function_ref.hpp>
+#include <cstddef>
 #include <span>
-#include <variant>
 #include <urd/elements/index.hpp>
+#include <variant>
 
 namespace tyr::planning
 {
@@ -47,9 +47,10 @@ struct Binder<LiftedTag>
 /// (ground), or an ApplicabilityContext over the grounder (lifted). `state` must outlive it.
 template<TaskKind StateKind>
 const StateContext<StateKind>& context_of(const StateContext<StateKind>& state, Binder<GroundTag> /*binder*/)
-{ return state; }
+{ return state; }  // NOLINT(bugprone-return-const-ref-from-parameter): `state` outlives the context, as documented
 
-inline ApplicabilityContext context_of(const StateContext<LiftedTag>& state, Binder<LiftedTag> binder) { return ApplicabilityContext { state, *binder.grounder, *binder.fdr }; }
+inline ApplicabilityContext context_of(const StateContext<LiftedTag>& state, Binder<LiftedTag> binder)
+{ return ApplicabilityContext { state, *binder.grounder, *binder.fdr }; }
 
 /// Puts `objects` (an action binding, or one extended by an effect's or a choice's variables) into the binder's binding.
 inline void bind(Binder<GroundTag> /*binder*/, std::span<const urd::index<formalism::Object>> /*objects*/) {}

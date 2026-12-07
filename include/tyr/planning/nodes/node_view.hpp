@@ -6,11 +6,11 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
+#include "tyr/formalism/planning/metric_view.hpp"
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/nodes/node_builder.hpp"
 #include "tyr/planning/states/state_view.hpp"
-#include "tyr/formalism/planning/metric_view.hpp"
 
 #include <concepts>
 #include <stdexcept>

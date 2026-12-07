@@ -341,7 +341,8 @@ def run_worker(run_config: RunConfig, argv: list[str]) -> None:
     try:
         config = run_config(run)
     except ValueError as error:
-        # The search does not take the task (IW and SIW reject a temporal one): a skip reason, as an unsupported heuristic.
+        # The search does not take the task (IW and SIW reject a temporal one): a skip reason, as an unsupported
+        # heuristic.
         config = f"rejected: {error}"
     print(json.dumps({"config": None, "reason": config} if isinstance(config, str) else {"config": config}))
 

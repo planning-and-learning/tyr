@@ -137,7 +137,11 @@ bool SuccessorGenerator<Kind>::applicable(const StateBuilderView<Kind>& state)
 
 template<TaskKind Kind>
 template<typename Recording, formalism::ActionRowViewConcept Binding>
-bool SuccessorGenerator<Kind>::write_successor(const ApplicableActions<Kind>& actions, Binding binding, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, Recording& recording)
+bool SuccessorGenerator<Kind>::write_successor(const ApplicableActions<Kind>& actions,
+                                               Binding binding,
+                                               const StateRepository<Kind>& repository,
+                                               SuccessorBuilder<DeterministicTag, Kind>& out,
+                                               Recording& recording)
 {
     const auto& node = node_of(actions, binding);
     auto written = DeterministicOutcome<Kind> { &out, false };
@@ -147,7 +151,11 @@ bool SuccessorGenerator<Kind>::write_successor(const ApplicableActions<Kind>& ac
 
 template<TaskKind Kind>
 template<typename Recording>
-bool SuccessorGenerator<Kind>::write_end_successor(const Source& node, std::uint32_t open, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, Recording& recording)
+bool SuccessorGenerator<Kind>::write_end_successor(const Source& node,
+                                                   std::uint32_t open,
+                                                   const StateRepository<Kind>& repository,
+                                                   SuccessorBuilder<DeterministicTag, Kind>& out,
+                                                   Recording& recording)
 {
     validate_task(m_impl->definition->task, node);
     auto written = DeterministicOutcome<Kind> { &out, false };
@@ -157,7 +165,10 @@ bool SuccessorGenerator<Kind>::write_end_successor(const Source& node, std::uint
 
 template<TaskKind Kind>
 template<typename Recording>
-bool SuccessorGenerator<Kind>::write_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, Recording& recording)
+bool SuccessorGenerator<Kind>::write_timed_literal_successor(const Source& node,
+                                                             const StateRepository<Kind>& repository,
+                                                             SuccessorBuilder<DeterministicTag, Kind>& out,
+                                                             Recording& recording)
 {
     validate_task(m_impl->definition->task, node);
     auto written = DeterministicOutcome<Kind> { &out, false };
@@ -165,8 +176,7 @@ bool SuccessorGenerator<Kind>::write_timed_literal_successor(const Source& node,
         m_impl->evaluator.transitions,
         node,
         repository,
-        [&](const Builder& state, TimelineBuilder& parts)
-        { return monitor_open_actions<Kind>(*m_impl, repository, state, parts); },
+        [&](const Builder& state, TimelineBuilder& parts) { return monitor_open_actions<Kind>(*m_impl, repository, state, parts); },
         recording,
         written);
     return written.written;
@@ -174,7 +184,10 @@ bool SuccessorGenerator<Kind>::write_timed_literal_successor(const Source& node,
 
 template<TaskKind Kind>
 template<formalism::ActionRowViewConcept Binding>
-bool SuccessorGenerator<Kind>::generate_successor(const ApplicableActions<Kind>& actions, Binding binding, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out)
+bool SuccessorGenerator<Kind>::generate_successor(const ApplicableActions<Kind>& actions,
+                                                  Binding binding,
+                                                  const StateRepository<Kind>& repository,
+                                                  SuccessorBuilder<DeterministicTag, Kind>& out)
 {
     auto nothing = NoRecording {};
     return write_successor(actions, binding, repository, out, nothing);
@@ -190,7 +203,10 @@ bool SuccessorGenerator<Kind>::generate_successor(const ApplicableActions<Kind>&
 { return write_successor(actions, binding, repository, out, recorder); }
 
 template<TaskKind Kind>
-bool SuccessorGenerator<Kind>::generate_end_successor(const Source& node, std::uint32_t open, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out)
+bool SuccessorGenerator<Kind>::generate_end_successor(const Source& node,
+                                                      std::uint32_t open,
+                                                      const StateRepository<Kind>& repository,
+                                                      SuccessorBuilder<DeterministicTag, Kind>& out)
 {
     auto nothing = NoRecording {};
     return write_end_successor(node, open, repository, out, nothing);
@@ -205,19 +221,27 @@ bool SuccessorGenerator<Kind>::generate_end_successor(const Source& node,
 { return write_end_successor(node, open, repository, out, recorder); }
 
 template<TaskKind Kind>
-bool SuccessorGenerator<Kind>::generate_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out)
+bool SuccessorGenerator<Kind>::generate_timed_literal_successor(const Source& node,
+                                                                const StateRepository<Kind>& repository,
+                                                                SuccessorBuilder<DeterministicTag, Kind>& out)
 {
     auto nothing = NoRecording {};
     return write_timed_literal_successor(node, repository, out, nothing);
 }
 
 template<TaskKind Kind>
-bool SuccessorGenerator<Kind>::generate_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out, ScheduleRecorder& recorder)
+bool SuccessorGenerator<Kind>::generate_timed_literal_successor(const Source& node,
+                                                                const StateRepository<Kind>& repository,
+                                                                SuccessorBuilder<DeterministicTag, Kind>& out,
+                                                                ScheduleRecorder& recorder)
 { return write_timed_literal_successor(node, repository, out, recorder); }
 
 template<TaskKind Kind>
 template<NatureEnvironment E, formalism::ActionRowViewConcept Binding>
-void SuccessorGenerator<Kind>::generate_successor(const ApplicableActions<Kind>& actions, Binding binding, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out)
+void SuccessorGenerator<Kind>::generate_successor(const ApplicableActions<Kind>& actions,
+                                                  Binding binding,
+                                                  const StateRepository<Kind>& repository,
+                                                  SuccessorBuilder<E, Kind>& out)
 {
     const auto& node = node_of(actions, binding);
     auto nothing = NoRecording {};
@@ -226,7 +250,10 @@ void SuccessorGenerator<Kind>::generate_successor(const ApplicableActions<Kind>&
 
 template<TaskKind Kind>
 template<NatureEnvironment E>
-void SuccessorGenerator<Kind>::generate_end_successor(const Source& node, std::uint32_t open, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out)
+void SuccessorGenerator<Kind>::generate_end_successor(const Source& node,
+                                                      std::uint32_t open,
+                                                      const StateRepository<Kind>& repository,
+                                                      SuccessorBuilder<E, Kind>& out)
 {
     validate_task(m_impl->definition->task, node);
     auto nothing = NoRecording {};
@@ -243,14 +270,15 @@ void SuccessorGenerator<Kind>::generate_timed_literal_successor(const Source& no
         m_impl->evaluator.transitions,
         node,
         repository,
-        [&](const Builder& state, TimelineBuilder& parts)
-        { return monitor_open_actions<Kind>(*m_impl, repository, state, parts); },
+        [&](const Builder& state, TimelineBuilder& parts) { return monitor_open_actions<Kind>(*m_impl, repository, state, parts); },
         nothing,
         out);
 }
 
 template<TaskKind Kind>
-bool SuccessorGenerator<Kind>::generate_initial_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out)
+bool SuccessorGenerator<Kind>::generate_initial_successor(const Source& node,
+                                                          const StateRepository<Kind>& repository,
+                                                          SuccessorBuilder<DeterministicTag, Kind>& out)
 {
     validate_task(m_impl->definition->task, node);
     auto written = DeterministicOutcome<Kind> { &out, false };

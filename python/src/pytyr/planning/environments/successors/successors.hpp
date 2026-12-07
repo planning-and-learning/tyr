@@ -10,17 +10,17 @@
 #include <cstddef>
 #include <cstdint>
 #include <nanobind/nanobind.h>
-#include <nanobind/stl/variant.h>
 #include <nanobind/stl/function.h>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/shared_ptr.h>
+#include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
 #include <optional>
 #include <span>
 #include <tyr/planning/axioms/axiom_evaluator.hpp>
 #include <tyr/planning/declarations.hpp>
-#include <tyr/planning/environments/general/successors/successor_view.hpp>
 #include <tyr/planning/environments/general/environment.hpp>
+#include <tyr/planning/environments/general/successors/successor_view.hpp>
 #include <tyr/planning/environments/successors/environment.hpp>
 #include <tyr/planning/environments/successors/successor_view.hpp>
 #include <tyr/planning/environments/successors/successors.hpp>
@@ -30,9 +30,10 @@
 #include <tyr/planning/successors/transition_view.hpp>
 #include <urd/python/bindings.hpp>
 #include <urd/python/owner.hpp>
-#include <utility>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <utility>
+#include <yggdrasil/formatting/formatter.hpp>
 
 namespace tyr::planning
 {
@@ -56,16 +57,20 @@ ActionBindingFilter<Kind> filter_of(const std::optional<formalism::ActionVariant
 
 /// As filter_of, with `arrange`.
 template<TaskKind Kind>
-SuccessorOptions<Kind> options_of(const std::optional<formalism::ActionVariantView<LiftedTag>>& action,
-                                  const std::optional<nb::typed<nb::callable, bool(ActionBindingView<Kind>)>>& accept,
-                                  const std::optional<nb::typed<nb::callable, urd::Store<urd::sequence<std::size_t>>(urd::Store<urd::sequence<TransitionLabel<Kind>>>)>>& arrange,
-                                  const std::optional<nb::typed<nb::callable, bool()>>& stop)
+SuccessorOptions<Kind>
+options_of(const std::optional<formalism::ActionVariantView<LiftedTag>>& action,
+           const std::optional<nb::typed<nb::callable, bool(ActionBindingView<Kind>)>>& accept,
+           const std::optional<nb::typed<nb::callable, urd::Store<urd::sequence<std::size_t>>(urd::Store<urd::sequence<TransitionLabel<Kind>>>)>>& arrange,
+           const std::optional<nb::typed<nb::callable, bool()>>& stop)
 {
     auto options = SuccessorOptions<Kind> {};
     static_cast<ActionBindingFilter<Kind>&>(options) = filter_of<Kind>(action, accept, stop);
     if (arrange)
         options.arrange = [&arrange](std::span<const TransitionLabel<Kind>> labels, urd::Store<urd::sequence<std::size_t>>& order)
-        { order = nb::cast<urd::Store<urd::sequence<std::size_t>>>((*arrange)(urd::Store<urd::sequence<TransitionLabel<Kind>>>(labels.begin(), labels.end()))); };
+        {
+            order =
+                nb::cast<urd::Store<urd::sequence<std::size_t>>>((*arrange)(urd::Store<urd::sequence<TransitionLabel<Kind>>>(labels.begin(), labels.end())));
+        };
     return options;
 }
 
@@ -147,7 +152,8 @@ void bind_nature_environment(nb::module_& m)
             nb::keep_alive<0, 1>())
         .def(
             "successor",
-            [](Env& self, const NodeForm<Kind>& node, const TransitionVariantChildView<Kind>& transition) { return self.successor(urd::unpacked(node), transition); },
+            [](Env& self, const NodeForm<Kind>& node, const TransitionVariantChildView<Kind>& transition)
+            { return self.successor(urd::unpacked(node), transition); },
             "node"_a,
             "transition"_a,
             nb::keep_alive<0, 1>(),
@@ -169,9 +175,18 @@ void bind_general_environment(nb::module_& m)
     bind_environment_successors<GeneralTag, Kind>(m);
 
     nb::class_<Successors>(m, "Successors", "A node's successors, each in the list of its kind.")
-        .def_prop_ro("deterministic", [](Successors& self) -> auto& { return self.deterministic; }, nb::rv_policy::reference_internal)
-        .def_prop_ro("nondeterministic", [](Successors& self) -> auto& { return self.nondeterministic; }, nb::rv_policy::reference_internal)
-        .def_prop_ro("probabilistic", [](Successors& self) -> auto& { return self.probabilistic; }, nb::rv_policy::reference_internal)
+        .def_prop_ro(
+            "deterministic",
+            [](Successors& self) -> auto& { return self.deterministic; },
+            nb::rv_policy::reference_internal)
+        .def_prop_ro(
+            "nondeterministic",
+            [](Successors& self) -> auto& { return self.nondeterministic; },
+            nb::rv_policy::reference_internal)
+        .def_prop_ro(
+            "probabilistic",
+            [](Successors& self) -> auto& { return self.probabilistic; },
+            nb::rv_policy::reference_internal)
         .def_prop_ro("general", [](Successors& self) -> auto& { return self.general; }, nb::rv_policy::reference_internal);
 
     nb::class_<Env>(m, "Environment")
@@ -224,7 +239,8 @@ void bind_general_environment(nb::module_& m)
             nb::keep_alive<0, 1>())
         .def(
             "successor",
-            [](Env& self, const NodeForm<Kind>& node, const TransitionVariantChildView<Kind>& transition) { return self.successor(urd::unpacked(node), transition); },
+            [](Env& self, const NodeForm<Kind>& node, const TransitionVariantChildView<Kind>& transition)
+            { return self.successor(urd::unpacked(node), transition); },
             "node"_a,
             "transition"_a,
             nb::keep_alive<0, 1>(),

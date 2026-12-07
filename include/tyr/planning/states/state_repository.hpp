@@ -9,11 +9,10 @@
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
-#include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
 #include "tyr/planning/states/state_builder.hpp"
+#include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
-#include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/states/successor_hint.hpp"
 #include "tyr/planning/successors/transition_view.hpp"
 #include "tyr/planning/tasks/task.hpp"
@@ -28,9 +27,9 @@
 #include <tuple>
 #include <type_traits>
 #include <urd/config.hpp>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/slots/slots.hpp>

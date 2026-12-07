@@ -1,36 +1,36 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include "tyr/datalog/lifted/kckp/workspaces/program.hpp"
-#include "tyr/planning/successors/successor_buffers.hpp"
-#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 
+#include "../outcome_builder.hpp"
 #include "../outcome_distributions.hpp"
 #include "../temporal_transitions.hpp"
 #include "../transition_workspace.hpp"
 #include "../transitions.hpp"
-#include "tyr/planning/programs/lifted/effect_atom_index.hpp"
-#include "../outcome_builder.hpp"
 #include "tyr/datalog/lifted/contexts/program.hpp"
 #include "tyr/datalog/lifted/kckp/static_extensions.hpp"
+#include "tyr/datalog/lifted/kckp/workspaces/program.hpp"
 #include "tyr/datalog/solver.hpp"
+#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/grounding_context.hpp"
-#include "tyr/formalism/planning/requirements.hpp"
-#include "tyr/formalism/planning/analysis/variable_domains.hpp"
 #include "tyr/formalism/planning/action_effects.hpp"
+#include "tyr/formalism/planning/analysis/variable_domains.hpp"
 #include "tyr/formalism/planning/grounder.hpp"
+#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/programs/lifted/action.hpp"
+#include "tyr/planning/programs/lifted/effect_atom_index.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/successors/firing.hpp"
 #include "tyr/planning/successors/applicability_lifted.hpp"
+#include "tyr/planning/successors/firing.hpp"
 #include "tyr/planning/successors/ground/match_tree/match_tree.hpp"
+#include "tyr/planning/successors/successor_buffers.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 #include "tyr/planning/tasks/task_utils.hpp"
 
@@ -180,9 +180,11 @@ struct SuccessorGenerator<LiftedTag>::Impl
     /// Calls `callback` with each applicable binding (a builder drawn per enumeration) of the evaluated facts: of the
     /// action, or of all actions.
     template<typename Accept, typename Callback, typename Stop>
-    bool
-    for_each_applicable_action_binding(const Source& node, std::optional<formalism::ActionVariantView<LiftedTag>> action, Accept accept, Callback callback, Stop stop);
-
+    bool for_each_applicable_action_binding(const Source& node,
+                                            std::optional<formalism::ActionVariantView<LiftedTag>> action,
+                                            Accept accept,
+                                            Callback callback,
+                                            Stop stop);
 
     // The operations SuccessorGenerator forwards to (successor_generator_impl.hpp).
 
@@ -206,7 +208,6 @@ struct SuccessorGenerator<LiftedTag>::Impl
     std::shared_ptr<const Definition> definition;
     Evaluator evaluator;
 };
-
 
 SuccessorGenerator<LiftedTag>::Impl::Definition::Definition(TaskPtr<LiftedTag> task_) :
     task(std::move(task_)),
@@ -417,14 +418,15 @@ bool can_end(const Impl& impl, Part part, const Context& context)
 template<typename Impl>
 struct TransitionPolicy<LiftedTag, Impl>
 {
-
     /// A transition's: over the workspace's binding.
     static Binder<LiftedTag> binder(Impl& impl) { return Binder<LiftedTag> { &impl.evaluator.grounder, impl.definition->task->fdr_context().get() }; }
 
     /// The monitor's: over its own binding (it runs inside a transition, whose binding it must keep).
-    static Binder<LiftedTag> monitor_binder(Impl& impl) { return Binder<LiftedTag> { &impl.evaluator.monitor_grounder, impl.definition->task->fdr_context().get() }; }
+    static Binder<LiftedTag> monitor_binder(Impl& impl)
+    { return Binder<LiftedTag> { &impl.evaluator.monitor_grounder, impl.definition->task->fdr_context().get() }; }
 
-    static urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding(Impl& /*impl*/, Binder<LiftedTag> binder) { return binder.grounder->binding(); }
+    static urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding(Impl& /*impl*/, Binder<LiftedTag> binder)
+    { return binder.grounder->binding(); }
 
     template<formalism::ActionRowViewConcept Binding>
     static formalism::ActionVariantView<LiftedTag> action_of(Impl& /*impl*/, Binding binding)
@@ -442,7 +444,7 @@ struct TransitionPolicy<LiftedTag, Impl>
                                         Binder<LiftedTag> binder,
                                         formalism::ActionVariantView<LiftedTag> action,
                                         formalism::ConditionalEffectView<LiftedTag> effect,
-                                        F&& f)
+                                        F f)
     {
         const auto& mapping = impl.definition->action_program.conditional_effect_to_predicate_mapping();
         const auto it = mapping.find(std::pair(action, effect));
@@ -478,7 +480,7 @@ struct TransitionPolicy<LiftedTag, Impl>
                                         formalism::ActionVariantView<LiftedTag> action,
                                         formalism::ConditionalEffectView<LiftedTag> effect,
                                         const StateContext<LiftedTag>& /*state*/,
-                                        Apply&& apply)
+                                        Apply apply)
     { impl.evaluator.effect_atom_index.for_each_effect_binding(action, effect, binder.grounder->binding(), apply); }
 
     /// The key of a binding (a start's: the state's open actions name it by its key), a borrowed one interned.
@@ -522,9 +524,12 @@ template class ApplicableActions<LiftedTag>;
 template class SuccessorGenerator<LiftedTag>;
 
 template ActionBindingStatus SuccessorGenerator<LiftedTag>::check_action_binding(const ApplicableActions<LiftedTag>& actions, formalism::ActionRowView binding);
-template ActionBindingStatus SuccessorGenerator<LiftedTag>::check_action_binding(const ApplicableActions<LiftedTag>& actions, formalism::ActionRowBuilderView binding);
-template bool
-SuccessorGenerator<LiftedTag>::generate_successor(const ApplicableActions<LiftedTag>& actions, formalism::ActionRowView binding, const StateRepository<LiftedTag>& repository, SuccessorBuilder<DeterministicTag, LiftedTag>& out);
+template ActionBindingStatus SuccessorGenerator<LiftedTag>::check_action_binding(const ApplicableActions<LiftedTag>& actions,
+                                                                                 formalism::ActionRowBuilderView binding);
+template bool SuccessorGenerator<LiftedTag>::generate_successor(const ApplicableActions<LiftedTag>& actions,
+                                                                formalism::ActionRowView binding,
+                                                                const StateRepository<LiftedTag>& repository,
+                                                                SuccessorBuilder<DeterministicTag, LiftedTag>& out);
 template bool SuccessorGenerator<LiftedTag>::generate_successor(const ApplicableActions<LiftedTag>& actions,
                                                                 formalism::ActionRowBuilderView binding,
                                                                 const StateRepository<LiftedTag>& repository,
@@ -540,72 +545,63 @@ template bool SuccessorGenerator<LiftedTag>::generate_successor(const Applicable
                                                                 SuccessorBuilder<DeterministicTag, LiftedTag>& out,
                                                                 ScheduleRecorder& recorder);
 
-template void SuccessorGenerator<LiftedTag>::generate_successor<NondeterministicTag, formalism::ActionRowView>(
-    const ApplicableActions<LiftedTag>& actions,
-    formalism::ActionRowView binding,
-    const StateRepository<LiftedTag>& repository,
-    SuccessorBuilder<NondeterministicTag, LiftedTag>& out);
-template void SuccessorGenerator<LiftedTag>::generate_successor<NondeterministicTag, formalism::ActionRowBuilderView>(
-    const ApplicableActions<LiftedTag>& actions,
-    formalism::ActionRowBuilderView binding,
-    const StateRepository<LiftedTag>& repository,
-    SuccessorBuilder<NondeterministicTag, LiftedTag>& out);
-template void SuccessorGenerator<LiftedTag>::generate_end_successor<NondeterministicTag>(
-    const Source& node,
-    std::uint32_t open,
-    const StateRepository<LiftedTag>& repository,
-    SuccessorBuilder<NondeterministicTag, LiftedTag>& out);
-template void SuccessorGenerator<LiftedTag>::generate_timed_literal_successor<NondeterministicTag>(
-    const Source& node,
-    const StateRepository<LiftedTag>& repository,
-    SuccessorBuilder<NondeterministicTag, LiftedTag>& out);
-template void SuccessorGenerator<LiftedTag>::generate_successor<ProbabilisticTag, formalism::ActionRowView>(
-    const ApplicableActions<LiftedTag>& actions,
-    formalism::ActionRowView binding,
-    const StateRepository<LiftedTag>& repository,
-    SuccessorBuilder<ProbabilisticTag, LiftedTag>& out);
-template void SuccessorGenerator<LiftedTag>::generate_successor<ProbabilisticTag, formalism::ActionRowBuilderView>(
-    const ApplicableActions<LiftedTag>& actions,
-    formalism::ActionRowBuilderView binding,
-    const StateRepository<LiftedTag>& repository,
-    SuccessorBuilder<ProbabilisticTag, LiftedTag>& out);
 template void
-SuccessorGenerator<LiftedTag>::generate_end_successor<ProbabilisticTag>(const Source& node,
-                                                                        std::uint32_t open,
-                                                                        const StateRepository<LiftedTag>& repository,
-                                                                        SuccessorBuilder<ProbabilisticTag, LiftedTag>& out);
-template void SuccessorGenerator<LiftedTag>::generate_timed_literal_successor<ProbabilisticTag>(
-    const Source& node,
-    const StateRepository<LiftedTag>& repository,
-    SuccessorBuilder<ProbabilisticTag, LiftedTag>& out);
-template void SuccessorGenerator<LiftedTag>::generate_successor<GeneralTag, formalism::ActionRowView>(
-    const ApplicableActions<LiftedTag>& actions,
-    formalism::ActionRowView binding,
-    const StateRepository<LiftedTag>& repository,
-    SuccessorBuilder<GeneralTag, LiftedTag>& out);
-template void SuccessorGenerator<LiftedTag>::generate_successor<GeneralTag, formalism::ActionRowBuilderView>(
-    const ApplicableActions<LiftedTag>& actions,
-    formalism::ActionRowBuilderView binding,
-    const StateRepository<LiftedTag>& repository,
-    SuccessorBuilder<GeneralTag, LiftedTag>& out);
+SuccessorGenerator<LiftedTag>::generate_successor<NondeterministicTag, formalism::ActionRowView>(const ApplicableActions<LiftedTag>& actions,
+                                                                                                 formalism::ActionRowView binding,
+                                                                                                 const StateRepository<LiftedTag>& repository,
+                                                                                                 SuccessorBuilder<NondeterministicTag, LiftedTag>& out);
 template void
-SuccessorGenerator<LiftedTag>::generate_end_successor<GeneralTag>(const Source& node,
-                                                                  std::uint32_t open,
-                                                                  const StateRepository<LiftedTag>& repository,
-                                                                  SuccessorBuilder<GeneralTag, LiftedTag>& out);
+SuccessorGenerator<LiftedTag>::generate_successor<NondeterministicTag, formalism::ActionRowBuilderView>(const ApplicableActions<LiftedTag>& actions,
+                                                                                                        formalism::ActionRowBuilderView binding,
+                                                                                                        const StateRepository<LiftedTag>& repository,
+                                                                                                        SuccessorBuilder<NondeterministicTag, LiftedTag>& out);
+template void SuccessorGenerator<LiftedTag>::generate_end_successor<NondeterministicTag>(const Source& node,
+                                                                                         std::uint32_t open,
+                                                                                         const StateRepository<LiftedTag>& repository,
+                                                                                         SuccessorBuilder<NondeterministicTag, LiftedTag>& out);
+template void SuccessorGenerator<LiftedTag>::generate_timed_literal_successor<NondeterministicTag>(const Source& node,
+                                                                                                   const StateRepository<LiftedTag>& repository,
+                                                                                                   SuccessorBuilder<NondeterministicTag, LiftedTag>& out);
+template void SuccessorGenerator<LiftedTag>::generate_successor<ProbabilisticTag, formalism::ActionRowView>(const ApplicableActions<LiftedTag>& actions,
+                                                                                                            formalism::ActionRowView binding,
+                                                                                                            const StateRepository<LiftedTag>& repository,
+                                                                                                            SuccessorBuilder<ProbabilisticTag, LiftedTag>& out);
 template void
-SuccessorGenerator<LiftedTag>::generate_timed_literal_successor<GeneralTag>(const Source& node,
-                                                                            const StateRepository<LiftedTag>& repository,
-                                                                            SuccessorBuilder<GeneralTag, LiftedTag>& out);
+SuccessorGenerator<LiftedTag>::generate_successor<ProbabilisticTag, formalism::ActionRowBuilderView>(const ApplicableActions<LiftedTag>& actions,
+                                                                                                     formalism::ActionRowBuilderView binding,
+                                                                                                     const StateRepository<LiftedTag>& repository,
+                                                                                                     SuccessorBuilder<ProbabilisticTag, LiftedTag>& out);
+template void SuccessorGenerator<LiftedTag>::generate_end_successor<ProbabilisticTag>(const Source& node,
+                                                                                      std::uint32_t open,
+                                                                                      const StateRepository<LiftedTag>& repository,
+                                                                                      SuccessorBuilder<ProbabilisticTag, LiftedTag>& out);
+template void SuccessorGenerator<LiftedTag>::generate_timed_literal_successor<ProbabilisticTag>(const Source& node,
+                                                                                                const StateRepository<LiftedTag>& repository,
+                                                                                                SuccessorBuilder<ProbabilisticTag, LiftedTag>& out);
+template void SuccessorGenerator<LiftedTag>::generate_successor<GeneralTag, formalism::ActionRowView>(const ApplicableActions<LiftedTag>& actions,
+                                                                                                      formalism::ActionRowView binding,
+                                                                                                      const StateRepository<LiftedTag>& repository,
+                                                                                                      SuccessorBuilder<GeneralTag, LiftedTag>& out);
+template void SuccessorGenerator<LiftedTag>::generate_successor<GeneralTag, formalism::ActionRowBuilderView>(const ApplicableActions<LiftedTag>& actions,
+                                                                                                             formalism::ActionRowBuilderView binding,
+                                                                                                             const StateRepository<LiftedTag>& repository,
+                                                                                                             SuccessorBuilder<GeneralTag, LiftedTag>& out);
+template void SuccessorGenerator<LiftedTag>::generate_end_successor<GeneralTag>(const Source& node,
+                                                                                std::uint32_t open,
+                                                                                const StateRepository<LiftedTag>& repository,
+                                                                                SuccessorBuilder<GeneralTag, LiftedTag>& out);
+template void SuccessorGenerator<LiftedTag>::generate_timed_literal_successor<GeneralTag>(const Source& node,
+                                                                                          const StateRepository<LiftedTag>& repository,
+                                                                                          SuccessorBuilder<GeneralTag, LiftedTag>& out);
 
 template void SuccessorGenerator<LiftedTag>::generate_initial_successor<NondeterministicTag>(const Source& node,
-                                                                   const StateRepository<LiftedTag>& repository,
-                                                                   SuccessorBuilder<NondeterministicTag, LiftedTag>& out);
+                                                                                             const StateRepository<LiftedTag>& repository,
+                                                                                             SuccessorBuilder<NondeterministicTag, LiftedTag>& out);
 template void SuccessorGenerator<LiftedTag>::generate_initial_successor<ProbabilisticTag>(const Source& node,
-                                                                   const StateRepository<LiftedTag>& repository,
-                                                                   SuccessorBuilder<ProbabilisticTag, LiftedTag>& out);
+                                                                                          const StateRepository<LiftedTag>& repository,
+                                                                                          SuccessorBuilder<ProbabilisticTag, LiftedTag>& out);
 template void SuccessorGenerator<LiftedTag>::generate_initial_successor<GeneralTag>(const Source& node,
-                                                                   const StateRepository<LiftedTag>& repository,
-                                                                   SuccessorBuilder<GeneralTag, LiftedTag>& out);
+                                                                                    const StateRepository<LiftedTag>& repository,
+                                                                                    SuccessorBuilder<GeneralTag, LiftedTag>& out);
 
 }

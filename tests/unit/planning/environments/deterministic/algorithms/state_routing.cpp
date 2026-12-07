@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include "planning/environments/deterministic/successors/successor_compositions.hpp"
-#include "tyr/planning/nodes/metric.hpp"
 #include "planning/parser.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/fdr_value.hpp"
 #include "tyr/formalism/planning/parser.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
@@ -14,12 +14,12 @@
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash_concepts.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/heuristics/lmcut.hpp"
+#include "tyr/planning/nodes/metric.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <concepts>

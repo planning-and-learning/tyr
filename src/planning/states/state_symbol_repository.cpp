@@ -4,8 +4,8 @@
 #include "tyr/planning/states/state_symbol_repository.hpp"
 
 #include <memory>
-#include <yggdrasil/core/config.hpp>
 #include <utility>
+#include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
 #include <yggdrasil/formalism/keyed_impl.hpp>
 #include <yggdrasil/formalism/layer.hpp>

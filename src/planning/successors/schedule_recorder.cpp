@@ -19,7 +19,7 @@ namespace planning = tyr::planning;
 void planning::ScheduleRecorder::begin(const planning::TemporalNetworkBuilderView& start)
 {
     urd::clear_fields(*this);
-    m_network.clear(m_rows);
+    clear(m_network, m_rows);
     m_consistent = true;
     m_global.push_back(planning::Timepoint(0));
     include(start);
@@ -28,8 +28,8 @@ void planning::ScheduleRecorder::begin(const planning::TemporalNetworkBuilderVie
 void planning::ScheduleRecorder::include(const planning::TemporalNetworkBuilderView& step)
 {
     while (m_global.size() < step.timepoints())
-        m_global.push_back(m_network.add_timepoint(m_rows));
-    if (!m_network.include(step, m_global))
+        m_global.push_back(add_timepoint(m_network, m_rows));
+    if (!planning::include(m_network, step, m_global))
         m_consistent = false;
 }
 

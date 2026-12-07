@@ -50,11 +50,11 @@
 #include <stdexcept>
 #include <tuple>
 #include <type_traits>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/handle.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/view.hpp>
 #include <utility>
 #include <variant>
@@ -178,8 +178,7 @@ struct builder<::tyr::planning::State<Kind>, C>
     /// A state is identified by its unextended content: its facts, numeric values and agenda, not its derived
     /// atoms (the axioms' closure of the others). urd::hash_content / urd::equal_content compare states by it whichever
     /// repository they are read through (a parallel search's workers').
-    static constexpr auto identifying_members() noexcept
-    { return urd::Members<&builder::fact_storage, &builder::numeric_storage, &builder::timeline> {}; }
+    static constexpr auto identifying_members() noexcept { return urd::Members<&builder::fact_storage, &builder::numeric_storage, &builder::timeline> {}; }
 
     static constexpr auto functions() noexcept
     {

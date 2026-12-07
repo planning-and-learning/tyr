@@ -18,9 +18,9 @@
 #include <functional>
 #include <optional>
 #include <type_traits>
-#include <variant>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <variant>
 
 namespace tyr::planning
 {
@@ -53,8 +53,9 @@ struct GeneralSuccessors
 
 /// A callback over the general environment's successors: a SuccessorVisitor of each kind.
 template<typename V, typename Kind>
-concept GeneralSuccessorVisitor = SuccessorVisitor<V, SuccessorBuilder<DeterministicTag, Kind>> && SuccessorVisitor<V, SuccessorBuilder<NondeterministicTag, Kind>>
-                                  && SuccessorVisitor<V, SuccessorBuilder<ProbabilisticTag, Kind>> && SuccessorVisitor<V, SuccessorBuilder<GeneralTag, Kind>>;
+concept GeneralSuccessorVisitor =
+    SuccessorVisitor<V, SuccessorBuilder<DeterministicTag, Kind>> && SuccessorVisitor<V, SuccessorBuilder<NondeterministicTag, Kind>>
+    && SuccessorVisitor<V, SuccessorBuilder<ProbabilisticTag, Kind>> && SuccessorVisitor<V, SuccessorBuilder<GeneralTag, Kind>>;
 
 /// The general environment: an adversary picks a distribution over outcomes, chance an outcome of it (oneof and
 /// probabilistic effects, in any nesting). Each successor is of the kind its shape is (GeneralSuccessor). It generates;

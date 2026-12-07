@@ -35,6 +35,7 @@
 #include <urd/elements/flat_containers.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/repr/values/std_set.hpp>
 #include <urd/store.hpp>
 #include <utility>
 #include <yggdrasil/core/config.hpp>
@@ -42,7 +43,6 @@
 #include <yggdrasil/io/project_path.hpp>
 #include <yggdrasil/serialization/json.hpp>
 #include <yggdrasil/serialization/json_suite.hpp>
-#include <urd/repr/values/std_set.hpp>
 
 namespace tyr::tests
 {

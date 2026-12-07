@@ -207,8 +207,8 @@ public:
                            Recording& recording)
     {
         auto& network = parts.network;
-        network.expand(symbols, rows);
-        const auto now = network.add_timepoint(rows);
+        expand(network, symbols, rows);
+        const auto now = add_timepoint(network, rows);
         if (!parts.order(happening, now))
             return false;  // after what it interferes with
         if (!bound(parts, kind, now))
@@ -221,7 +221,7 @@ public:
         const auto read = TemporalNetworkBuilderView(&network, &symbols);
         accumulators.total_time = std::max(accumulators.total_time, read.makespan());
         project(parts, read, recording);
-        parts.network.intern(symbols, rows);
+        intern(parts.network, symbols, rows);
         return true;
     }
 
@@ -281,10 +281,10 @@ private:
         static_cast<void>(keep(*kept, Timepoint(0)));
         parts.renumber_timepoints(*kept);
         const auto old_timepoints = kept->keys();
-        auto kept_rows = m_buffers.draw<urd::Store<urd::sequence<TemporalNetworkBuilder::RowChild>>>();
+        auto kept_rows = m_buffers.draw<urd::Store<urd::sequence<urd::child<TemporalNetworkRow, StateSymbolRepository>>>>();
         auto gathered = m_buffers.draw<urd::Store<urd::sequence<formalism::Bound>>>();
         // Renumbered, the anchors are the first timepoints: the origin, then the open actions' starts.
-        parts.network.project(old_timepoints, static_cast<std::uint32_t>(parts.open.size()) + 1, *kept_rows, *gathered);
+        planning::project(parts.network, old_timepoints, static_cast<std::uint32_t>(parts.open.size()) + 1, *kept_rows, *gathered);
         recording.project(old_timepoints);
         auto objects = m_buffers.draw<urd::Store<urd::sequence<urd::index<formalism::Object>>>>();
         parts.sort_enabled(*objects);
@@ -293,7 +293,7 @@ private:
     /// The lists a projection works on.
     using ProjectionBuffers = ygg::Buffers<KeptTimepoints,
                                            urd::Store<urd::sequence<urd::index<formalism::Object>>>,
-                                           urd::Store<urd::sequence<TemporalNetworkBuilder::RowChild>>,
+                                           urd::Store<urd::sequence<urd::child<TemporalNetworkRow, StateSymbolRepository>>>,
                                            urd::Store<urd::sequence<formalism::Bound>>,
                                            urd::Store<urd::sequence<Window>>>;
 
@@ -339,27 +339,26 @@ void timed_literal_transition(Workspace& workspace,
         [](auto /*picks*/) { return true; },
         [&](auto /*picks*/, auto& outcome)
         {
-            return build_outcome(
-                repository,
-                outcome,
-                [&](planning::StateBuilder<Kind>& state)
-                {
-                    // The parent's facts, numeric values and temporal part with the literals applied; their writes the happening's.
-                    auto& happening = workspace.happening;
-                    happening.clear();
-                    collect_timed_literals(timed_literals, begin, end, fdr, happening.effects);
-                    auto accumulators = apply_fired_effects(state_context, happening.effects, state);
-                    const auto scheduled = workspace.stepper.add(
-                        urd::built(state.timeline),
-                        repository.template get<StateSymbolRepository>(),
-                        repository.builders(),
-                        happening,
-                        temporal,
-                        accumulators,
-                        [&](TimelineBuilder& parts) { return monitor(state, parts); },
-                        recording);
-                    return Applied { accumulators, scheduled };
-                });
+            return build_outcome(repository,
+                                 outcome,
+                                 [&](planning::StateBuilder<Kind>& state)
+                                 {
+                                     // The parent's facts, numeric values and temporal part with the literals applied; their writes the happening's.
+                                     auto& happening = workspace.happening;
+                                     happening.clear();
+                                     collect_timed_literals(timed_literals, begin, end, fdr, happening.effects);
+                                     auto accumulators = apply_fired_effects(state_context, happening.effects, state);
+                                     const auto scheduled = workspace.stepper.add(
+                                         urd::built(state.timeline),
+                                         repository.template get<StateSymbolRepository>(),
+                                         repository.builders(),
+                                         happening,
+                                         temporal,
+                                         accumulators,
+                                         [&](TimelineBuilder& parts) { return monitor(state, parts); },
+                                         recording);
+                                     return Applied { accumulators, scheduled };
+                                 });
         });
 }
 

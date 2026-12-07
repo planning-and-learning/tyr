@@ -11,11 +11,11 @@
 #include "utils.hpp"
 
 #include <cstddef>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/less.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -109,9 +109,8 @@ ConstraintTerm make_constraint_term(ParameterPosition parameter);
 ConstraintTerm make_constraint_term(urd::index<Object> object);
 ConstraintTerm make_constraint_term(const Term& term);
 ConstraintTerm make_invariant_parameter_term(size_t index);
-EqualityConjunction make_cover_equality_conjunction(const AtomBuilder<FluentTag>& pattern,
-                                                    const AtomBuilder<FluentTag>& atom,
-                                                    const urd::builder<Invariant, Repository>& inv);
+EqualityConjunction
+make_cover_equality_conjunction(const AtomBuilder<FluentTag>& pattern, const AtomBuilder<FluentTag>& atom, const urd::builder<Invariant, Repository>& inv);
 
 void ensure_cover(ConstraintSystem& system,
                   const AtomBuilder<FluentTag>& pattern,

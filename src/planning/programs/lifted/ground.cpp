@@ -27,6 +27,7 @@
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/conjunctive_effect_view.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/fdr_variable_view.hpp"
 #include "tyr/formalism/planning/invariant_view.hpp"
@@ -37,7 +38,6 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -74,7 +74,8 @@ void append_from_condition(formalism::ConjunctiveConditionView<LiftedTag> cond,
             urd::append(conj_cond.derived_literals, literal);
 };
 
-auto create_applicability_literal(formalism::ActionVariantView<LiftedTag> action, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
+auto create_applicability_literal(formalism::ActionVariantView<LiftedTag> action,
+                                  formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
     auto literal = formalism::checkout<formalism::Literal<LiftedTag, formalism::DerivedTag>>(context.builder());
 

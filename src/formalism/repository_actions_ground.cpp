@@ -1,7 +1,8 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
-// The repository's ground effects, actions and axioms of every environment (and their outcomes and choices), the timed literals, preferences and initial outcomes: their keys, their builders' types (checkouts, scratch records) and interning. A group of families that share what interning
-// instantiates (brokkr's template rule T5), chosen by hand (src/formalism/repository.cpp lists the groups).
+// The repository's ground effects, actions and axioms of every environment (and their outcomes and choices), the timed literals, preferences and initial
+// outcomes: their keys, their builders' types (checkouts, scratch records) and interning. A group of families that share what interning instantiates (brokkr's
+// template rule T5), chosen by hand (src/formalism/repository.cpp lists the groups).
 
 #include "tyr/formalism/interning.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -12,16 +13,29 @@
 #include <yggdrasil/formalism/repository_impl.hpp>
 #include <yggdrasil/formalism/repository_instantiations.hpp>
 
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::ConditionalEffect<tyr::GroundTag>>::value == 49, "repository_actions_ground.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::ConjunctiveEffect<tyr::GroundTag>>::value == 51, "repository_actions_ground.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::TimedLiteral>::value == 52, "repository_actions_ground.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::ActionVariant<tyr::GroundTag>>::value == 55, "repository_actions_ground.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::Axiom<tyr::GroundTag>>::value == 57, "repository_actions_ground.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::OutcomeTypes<tyr::GroundTag>>>::value == 61, "repository_actions_ground.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ChoiceTypes<tyr::GroundTag>>>::value == 68, "repository_actions_ground.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::DurativeActionTypes<tyr::GroundTag>>>::value == 76, "repository_actions_ground.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ActionTypes<tyr::GroundTag>>>::value == 84, "repository_actions_ground.cpp: a family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ProblemTypes>>::value == 88, "repository_actions_ground.cpp: a family moved");
+// NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers): the numbers are what these assertions check
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::ConditionalEffect<tyr::GroundTag>>::value == 49,
+              "repository_actions_ground.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::ConjunctiveEffect<tyr::GroundTag>>::value == 51,
+              "repository_actions_ground.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::TimedLiteral>::value == 52,
+              "repository_actions_ground.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::ActionVariant<tyr::GroundTag>>::value == 55,
+              "repository_actions_ground.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::Axiom<tyr::GroundTag>>::value == 57,
+              "repository_actions_ground.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::OutcomeTypes<tyr::GroundTag>>>::value == 61,
+              "repository_actions_ground.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ChoiceTypes<tyr::GroundTag>>>::value == 68,
+              "repository_actions_ground.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::DurativeActionTypes<tyr::GroundTag>>>::value
+                  == 76,
+              "repository_actions_ground.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ActionTypes<tyr::GroundTag>>>::value == 84,
+              "repository_actions_ground.cpp: a family moved");
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ProblemTypes>>::value == 88,
+              "repository_actions_ground.cpp: a family moved");
+// NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 49, 50)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 49, 50)

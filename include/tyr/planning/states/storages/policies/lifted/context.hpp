@@ -35,8 +35,7 @@ struct StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>
     UintVectorSet uint_vectors;
     FloatVectorSet float_vectors;
 
-    [[nodiscard]] size_t memory_usage() const noexcept
-    { return urd::memory_usage(uint_vectors) + urd::memory_usage(float_vectors); }
+    [[nodiscard]] size_t memory_usage() const noexcept { return urd::memory_usage(uint_vectors) + urd::memory_usage(float_vectors); }
 };
 
 }

@@ -154,9 +154,9 @@ urd::Store<urd::sequence<PositionMapping>> possible_mappings(const AtomBuilder<F
 }
 
 urd::Store<urd::sequence<AtomBuilder<FluentTag>>> possible_matches(const AtomBuilder<FluentTag>& part,
-                                                                    const AtomBuilder<FluentTag>& own_literal,
-                                                                    const AtomBuilder<FluentTag>& other_literal,
-                                                                    size_t num_rigid_variables)
+                                                                   const AtomBuilder<FluentTag>& own_literal,
+                                                                   const AtomBuilder<FluentTag>& other_literal,
+                                                                   size_t num_rigid_variables)
 {
     auto result = urd::Store<urd::sequence<AtomBuilder<FluentTag>>>();
 
@@ -176,8 +176,10 @@ urd::Store<urd::sequence<AtomBuilder<FluentTag>>> possible_matches(const AtomBui
 }
 }  // namespace
 
-urd::Store<urd::sequence<urd::builder<Invariant, Repository>>>
-refine_candidate(const urd::builder<Invariant, Repository>& inv, const Threat& threat, const urd::Store<urd::sequence<ActionVariantView<LiftedTag>>>& ops, CandidateStorage& storage)
+urd::Store<urd::sequence<urd::builder<Invariant, Repository>>> refine_candidate(const urd::builder<Invariant, Repository>& inv,
+                                                                                const Threat& threat,
+                                                                                const urd::Store<urd::sequence<ActionVariantView<LiftedTag>>>& ops,
+                                                                                CandidateStorage& storage)
 {
     auto result = urd::Store<urd::sequence<urd::builder<Invariant, Repository>>>();
 

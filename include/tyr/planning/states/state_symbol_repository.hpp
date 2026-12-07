@@ -86,7 +86,7 @@ public:
     using KeyedRepository::insert;
     using KeyedRepository::view;
     using NestsBase::get;
-    using NestsBase::get_ptr;
+    using NestsBase::pointer;
 
 private:
     friend class ygg::formalism::KeyedRepository<StateSymbolRepository>;

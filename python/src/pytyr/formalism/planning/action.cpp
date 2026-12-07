@@ -31,7 +31,12 @@ void bind_action(nb::module_& m, RepositoryBinding& repository)
             urd::python::bind_builder<K, Repository>(m);
             urd::python::bind_view<urd::borrowed_view<K, Repository>>(m);
         });
-    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_append<ActionTypes<LiftedTag>, DurativeActionTypes<LiftedTag>, ActionTypes<GroundTag>, DurativeActionTypes<GroundTag>, boost::mp11::mp_list<ActionVariant<LiftedTag>, ActionVariant<GroundTag>>>>>(
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity,
+                                                       boost::mp11::mp_append<ActionTypes<LiftedTag>,
+                                                                              DurativeActionTypes<LiftedTag>,
+                                                                              ActionTypes<GroundTag>,
+                                                                              DurativeActionTypes<GroundTag>,
+                                                                              boost::mp11::mp_list<ActionVariant<LiftedTag>, ActionVariant<GroundTag>>>>>(
         [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
         {
             urd::python::bind_record<K, Repository>(m);

@@ -22,6 +22,7 @@
 #include "tyr/formalism/planning/conjunctive_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/fdr_variable_view.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
@@ -38,7 +39,6 @@
 #include "tyr/planning/successors/ground/match_tree/declarations.hpp"
 #include "tyr/planning/successors/ground/match_tree/nodes/node_view.hpp"
 #include "tyr/planning/successors/ground/match_tree/repository.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -141,7 +141,7 @@ struct AtomStackEntry
     urd::handle<urd::builder<AtomSelectorNode<Tag>, Repository<Tag>>> result;
 
     AtomStackEntry(Builder<Tag>& builder,
-                   const Repository<Tag>& repository,
+                   const Repository<Tag>& /*repository*/,
                    BaseEntry<Tag> base_,
                    urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>> atom,
                    ElementSpan<Tag> true_elements_,
@@ -206,7 +206,7 @@ struct NegativeFactStackEntry
     urd::handle<urd::builder<NegativeFactSelectorNode<Tag>, Repository<Tag>>> result;
 
     NegativeFactStackEntry(Builder<Tag>& builder,
-                           const Repository<Tag>& repository,
+                           const Repository<Tag>& /*repository*/,
                            BaseEntry<Tag> base_,
                            urd::data<formalism::FDRFact<formalism::FluentTag>> fact,
                            ElementSpan<Tag> true_elements_,
@@ -236,7 +236,7 @@ struct ConstraintStackEntry
     urd::handle<urd::builder<NumericConstraintSelectorNode<Tag>, Repository<Tag>>> result;
 
     ConstraintStackEntry(Builder<Tag>& builder,
-                         const Repository<Tag>& repository,
+                         const Repository<Tag>& /*repository*/,
                          BaseEntry<Tag> base_,
                          urd::index<formalism::BinaryOperator<GroundTag, ::tyr::formalism::BooleanOperatorKind>> constraint,
                          ElementSpan<Tag> true_elements_,
@@ -299,7 +299,7 @@ std::optional<StackEntry<Tag>> next_entry(const AtomStackEntry<Tag>& el,
 }
 
 template<typename Tag>
-void push_result(AtomStackEntry<Tag>& el, const Node<Tag>& node, const Repository<Tag>& repository)
+void push_result(AtomStackEntry<Tag>& el, const Node<Tag>& node, const Repository<Tag>& /*repository*/)
 {
     if (!el.explored_true_child())
         urd::assign(el.result->true_child.emplace(), node);
@@ -335,7 +335,7 @@ std::optional<StackEntry<Tag>> next_entry(const VariableStackEntry<Tag>& el,
 }
 
 template<typename Tag>
-void push_result(VariableStackEntry<Tag>& el, const Node<Tag>& node, const Repository<Tag>& repository)
+void push_result(VariableStackEntry<Tag>& el, const Node<Tag>& node, const Repository<Tag>& /*repository*/)
 {
     if (!el.explored_children())
     {
@@ -368,7 +368,7 @@ std::optional<StackEntry<Tag>> next_entry(const NegativeFactStackEntry<Tag>& el,
 }
 
 template<typename Tag>
-void push_result(NegativeFactStackEntry<Tag>& el, const Node<Tag>& node, const Repository<Tag>& repository)
+void push_result(NegativeFactStackEntry<Tag>& el, const Node<Tag>& node, const Repository<Tag>& /*repository*/)
 {
     if (!el.explored_true_child())
         urd::assign(el.result->true_child.emplace(), node);
@@ -398,7 +398,7 @@ std::optional<StackEntry<Tag>> next_entry(const ConstraintStackEntry<Tag>& el,
 }
 
 template<typename Tag>
-void push_result(ConstraintStackEntry<Tag>& el, const Node<Tag>& node, const Repository<Tag>& repository)
+void push_result(ConstraintStackEntry<Tag>& el, const Node<Tag>& node, const Repository<Tag>& /*repository*/)
 {
     if (!el.result->true_child && !el.true_elements.empty())
         urd::assign(el.result->true_child.emplace(), node);

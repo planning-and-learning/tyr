@@ -12,9 +12,9 @@
 #include "tyr/formalism/function_term_value_builder.hpp"
 #include "tyr/formalism/object_builder.hpp"
 #include "tyr/formalism/planning/action_variant_builder.hpp"
-#include "tyr/formalism/planning/durative_action_builder.hpp"
 #include "tyr/formalism/planning/axiom_builder.hpp"
 #include "tyr/formalism/planning/domain_builder.hpp"
+#include "tyr/formalism/planning/durative_action_builder.hpp"
 #include "tyr/formalism/planning/fdr_fact_builder.hpp"
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 #include "tyr/formalism/planning/fdr_variable_builder.hpp"
@@ -23,14 +23,14 @@
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/predicate_builder.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
-#include <yggdrasil/core/config.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <yggdrasil/core/config.hpp>
 
 namespace urd
 {
@@ -108,7 +108,8 @@ struct builder<::tyr::formalism::Task<::tyr::GroundTag>, C>
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::ProbabilisticTag>, C>>> probabilistic_ground_actions;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::GeneralTag>, C>>> general_ground_actions;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>, C>>> deterministic_ground_durative_actions;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>, C>>> nondeterministic_ground_durative_actions;
+    urd::Store<urd::sequence<urd::child<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>, C>>>
+        nondeterministic_ground_durative_actions;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>, C>>> probabilistic_ground_durative_actions;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>, C>>> general_ground_durative_actions;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Axiom<::tyr::GroundTag>, C>>> ground_axioms;

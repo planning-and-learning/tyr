@@ -18,9 +18,9 @@
 #include <cstddef>
 #include <optional>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <utility>
 #include <yggdrasil/core/config.hpp>
-#include <urd/store.hpp>
 
 namespace tyr::formalism::invariant
 {
@@ -65,10 +65,7 @@ std::optional<InvariantSubstitution> match_cover_against_atom(std::size_t num_ri
 
 }  // namespace
 
-bool covers(std::size_t num_rigid_variables,
-            std::size_t num_counted_variables,
-            const AtomBuilder<FluentTag>& pattern,
-            const AtomBuilder<FluentTag>& element)
+bool covers(std::size_t num_rigid_variables, std::size_t num_counted_variables, const AtomBuilder<FluentTag>& pattern, const AtomBuilder<FluentTag>& element)
 { return match_cover_against_atom(num_rigid_variables, num_counted_variables, pattern, element).has_value(); }
 
 bool covers(const urd::builder<Invariant, Repository>& inv, const AtomBuilder<FluentTag>& element)

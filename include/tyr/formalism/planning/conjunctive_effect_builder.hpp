@@ -13,11 +13,11 @@
 #include "tyr/formalism/planning/fdr_fact_builder.hpp"
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 
@@ -31,8 +31,7 @@ struct builder<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>, C>
     urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>> index;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>>> literals;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>>> numeric_effects;
-    std::optional<urd::child<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::TotalCostTag>, C>>
-        total_cost_effect;  // :action-cost
+    std::optional<urd::child<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::TotalCostTag>, C>> total_cost_effect;  // :action-cost
 
     static constexpr auto fields() noexcept
     {
@@ -50,8 +49,7 @@ struct builder<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>, C>
     urd::Store<urd::sequence<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>>> add_facts;
     urd::Store<urd::sequence<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>>> del_facts;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> numeric_effects;
-    std::optional<urd::child<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>, C>>
-        total_cost_effect;  // :action-cost
+    std::optional<urd::child<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>, C>> total_cost_effect;  // :action-cost
 
     static constexpr auto fields() noexcept
     {

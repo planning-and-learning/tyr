@@ -28,8 +28,8 @@
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/action_data.hpp"
-#include "tyr/formalism/planning/action_variant_data.hpp"
 #include "tyr/formalism/planning/action_effects.hpp"
+#include "tyr/formalism/planning/action_variant_data.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/analysis/declarations.hpp"
@@ -45,6 +45,7 @@
 #include "tyr/formalism/planning/domain_data.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
 #include "tyr/formalism/planning/durative_action_view.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/fdr_variable_data.hpp"
@@ -65,7 +66,6 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_data.hpp"
 #include "tyr/formalism/variable_view.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <assert.h>

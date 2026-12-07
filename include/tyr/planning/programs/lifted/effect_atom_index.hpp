@@ -122,8 +122,9 @@ private:
 
     /// The atoms of the effect's predicate whose action binding is `binding`, as the entries of its row (an
     /// equal_range), or none if the effect has no predicate.
-    std::optional<std::pair<Atoms::const_iterator, Atoms::const_iterator>>
-    atoms(formalism::ActionVariantView<LiftedTag> action, formalism::ConditionalEffectView<LiftedTag> effect, std::span<const urd::index<formalism::Object>> binding);
+    std::optional<std::pair<Atoms::const_iterator, Atoms::const_iterator>> atoms(formalism::ActionVariantView<LiftedTag> action,
+                                                                                 formalism::ConditionalEffectView<LiftedTag> effect,
+                                                                                 std::span<const urd::index<formalism::Object>> binding);
 
     void rebuild(Groups& groups,
                  formalism::PredicateView<formalism::DerivedTag> effect_predicate,
@@ -138,7 +139,8 @@ private:
     const datalog::TaggedFactSets<formalism::DerivedTag>* m_facts;
     const formalism::Repository* m_repository;
     /// The applicability predicate of each action, by the action's index: the actions are those of one domain.
-    urd::Store<urd::map<urd::index<formalism::ActionVariant<LiftedTag>>, formalism::PredicateView<formalism::DerivedTag>>, urd::dense> m_applicability_predicates;
+    urd::Store<urd::map<urd::index<formalism::ActionVariant<LiftedTag>>, formalism::PredicateView<formalism::DerivedTag>>, urd::dense>
+        m_applicability_predicates;
     urd::Store<urd::map<formalism::PredicateView<formalism::DerivedTag>, Groups>> m_groups;
     urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> m_prefix;
     urd::data<ygg::Row<formalism::Predicate<formalism::DerivedTag>>> m_lookup;

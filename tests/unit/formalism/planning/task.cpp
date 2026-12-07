@@ -33,8 +33,9 @@ static_assert(std::totally_ordered<TaskIndex>);
 static_assert(std::totally_ordered<TaskData>);
 static_assert(std::totally_ordered<TaskView>);
 static_assert(std::same_as<TaskView, tyr::formalism::TaskView<::tyr::LiftedTag>>);
-static_assert(std::same_as<tyr::formalism::TaskListView<::tyr::LiftedTag>,
-                           urd::resolved_range<urd::Store<urd::sequence<urd::index<tyr::formalism::Task<::tyr::LiftedTag>>>, urd::flat>, tyr::formalism::Repository>>);
+static_assert(
+    std::same_as<tyr::formalism::TaskListView<::tyr::LiftedTag>,
+                 urd::resolved_range<urd::Store<urd::sequence<urd::index<tyr::formalism::Task<::tyr::LiftedTag>>>, urd::flat>, tyr::formalism::Repository>>);
 static_assert(requires(TaskData& data) {
     data.index;
     data.name;
@@ -84,8 +85,9 @@ static_assert(std::totally_ordered<TaskIndex>);
 static_assert(std::totally_ordered<TaskData>);
 static_assert(std::totally_ordered<TaskView>);
 static_assert(std::same_as<TaskView, tyr::formalism::TaskView<::tyr::GroundTag>>);
-static_assert(std::same_as<tyr::formalism::TaskListView<::tyr::GroundTag>,
-                           urd::resolved_range<urd::Store<urd::sequence<urd::index<tyr::formalism::Task<::tyr::GroundTag>>>, urd::flat>, tyr::formalism::Repository>>);
+static_assert(
+    std::same_as<tyr::formalism::TaskListView<::tyr::GroundTag>,
+                 urd::resolved_range<urd::Store<urd::sequence<urd::index<tyr::formalism::Task<::tyr::GroundTag>>>, urd::flat>, tyr::formalism::Repository>>);
 static_assert(requires(TaskData& data) {
     data.index;
     data.name;

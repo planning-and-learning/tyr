@@ -71,8 +71,8 @@ public:
 
     static constexpr auto functions() noexcept
     {
-        constexpr auto read = urd::Functions<urd::function<"get", &view_mixin::get, urd::arg<"index">>,
-                                             urd::function<"num_variables", &view_mixin::num_variables>> {};
+        constexpr auto read =
+            urd::Functions<urd::function<"get", &view_mixin::get, urd::arg<"index">>, urd::function<"num_variables", &view_mixin::num_variables>> {};
         // facts() and atoms(), where it has them (a builder's view).
         if constexpr (urd::Builder<urd::record_of<V>>)
             return read + urd::Functions<urd::function<"facts", &view_mixin::facts>, urd::function<"atoms", &view_mixin::atoms>> {};
@@ -120,8 +120,8 @@ public:
 
     static constexpr auto functions() noexcept
     {
-        constexpr auto read = urd::Functions<urd::function<"get", &view_mixin::get, urd::arg<"index">>,
-                                             urd::function<"num_variables", &view_mixin::num_variables>> {};
+        constexpr auto read =
+            urd::Functions<urd::function<"get", &view_mixin::get, urd::arg<"index">>, urd::function<"num_variables", &view_mixin::num_variables>> {};
         // facts() and atoms(), where it has them (a builder's view).
         if constexpr (urd::Builder<urd::record_of<V>>)
             return read + urd::Functions<urd::function<"facts", &view_mixin::facts>, urd::function<"atoms", &view_mixin::atoms>> {};

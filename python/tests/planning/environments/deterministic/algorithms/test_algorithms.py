@@ -5,7 +5,6 @@ import gc
 from datetime import timedelta
 from typing import Self
 
-import pytest
 from python.tests.planning.support.components import (
     algorithm_bindings,
     make_components_ground,
@@ -92,7 +91,9 @@ def _check_lazy_gbfs_relaxed_plan_requests_lifted(task: planning.lifted.Task) ->
         assert heuristic.num_plan_requests == result.statistics.num_expanded()
 
 
-def _gripper_environments() -> tuple[planning.ground.deterministic.Environment, planning.lifted.deterministic.Environment]:
+def _gripper_environments() -> tuple[
+    planning.ground.deterministic.Environment, planning.lifted.deterministic.Environment
+]:
     """The deterministic environments of the gripper task, ground and lifted: what a solver is made over."""
     ground_task, lifted_task = make_gripper_tasks()
     ground_repository, ground_evaluator, ground_generator = make_components_ground(ground_task)
@@ -104,7 +105,10 @@ def _gripper_environments() -> tuple[planning.ground.deterministic.Environment, 
 
 
 def test_planning_modules_export_expected_algorithm_submodules() -> None:
-    """Each kind's solvers are made over their collaborators (an environment, and a heuristic where they search by one)."""
+    """Each kind's solvers are made over their collaborators.
+
+    These are an environment, and a heuristic where they search by one.
+    """
     for kind, environment in zip(("ground", "lifted"), _gripper_environments(), strict=True):
         module = getattr(planning, kind)
         algorithms = module.deterministic
@@ -311,7 +315,9 @@ def test_nested_width_search_solvers_expose_expected_defaults() -> None:
     iw_max_arity = 5
 
     for task_module, environment in zip((planning.ground, planning.lifted), _gripper_environments(), strict=True):
-        iw_solver = algorithm_bindings(task_module, "iw").Solver(algorithm_bindings(task_module, "brfs").Solver(environment))
+        iw_solver = algorithm_bindings(task_module, "iw").Solver(
+            algorithm_bindings(task_module, "brfs").Solver(environment)
+        )
 
         assert isinstance(iw_solver.brfs_solver, algorithm_bindings(task_module, "brfs").Solver)
         assert iw_solver.brfs_solver.environment is not None

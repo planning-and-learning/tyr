@@ -67,13 +67,7 @@ private:
         if (result.status == RuleUpdateStatus::Completed)
             ++scheduler().statistics().num_rules_fired;
 
-        reduce_predicate_head_updates(*updates,
-                                      out.annotation_policy(),
-                                      fact_sets,
-                                      *annotations,
-                                      out.annotations(),
-                                      pending_heads,
-                                      pending_achievers);
+        reduce_predicate_head_updates(*updates, out.annotation_policy(), fact_sets, *annotations, out.annotations(), pending_heads, pending_achievers);
     }
 
     ProgramExecutionContext<GroundTag, AP, TP, CP>* m_ctx;

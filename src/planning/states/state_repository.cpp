@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/successors/transition_builder.hpp"
 
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
@@ -33,31 +32,31 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
-#include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_builder.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
 #include "tyr/planning/environments/general/successors/successor_builder.hpp"
 #include "tyr/planning/environments/successors/successor_builder.hpp"
 #include "tyr/planning/nodes/node_builder.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_data.hpp"
-#include "tyr/planning/successors/schedule_recorder.hpp"
-#include "tyr/planning/successors/schedule_recorder.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/storages/policies/config.hpp"
 #include "tyr/planning/states/storages/policies/policy.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
 #include "tyr/planning/states/successor_hint.hpp"
+#include "tyr/planning/successors/schedule_recorder.hpp"
+#include "tyr/planning/successors/transition_builder.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
 #include <atomic>
+#include <boost/mp11.hpp>
 #include <cassert>
 #include <memory>
 #include <optional>
 #include <span>
 #include <stdexcept>
 #include <type_traits>
-#include <boost/mp11.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/less.hpp>
 #include <urd/elements/view.hpp>
@@ -121,8 +120,8 @@ void clear_parts(StateBuilder<Kind>& state, StateSymbolRepository& symbols, Stat
     check_out_parts(state, builders);
     state.clear();
     auto& network = urd::built(state.timeline).network;
-    network.clear(builders);
-    network.intern(symbols, builders);
+    clear(network, builders);
+    intern(network, symbols, builders);
 }
 
 void prepare_builder(const Task<GroundTag>& task,
@@ -276,7 +275,6 @@ template<TaskKind Kind>
 StateRepositoryBuffers<Kind>& StateRepository<Kind>::buffers() const
 { return m_impl->evaluator.buffers; }
 
-
 template<TaskKind Kind>
 size_t StateRepository<Kind>::memory_usage() const noexcept
 {
@@ -344,19 +342,30 @@ std::optional<SuccessorHint<Kind>> parent_hint(const StateBuilder<Kind>& state, 
 /// task that is not `temporal` (no durative actions, no timed initial literals) has its parent's timeline, the empty one,
 /// so nothing of it is written, hashed or looked up. Its builder is given back after the step. Other states as they are.
 template<TaskKind Kind, typename Step>
-auto with_known_timeline(StateBuilder<Kind>& state, const std::optional<SuccessorHint<Kind>>& hint, bool temporal, Step&& step)
+auto with_known_timeline(StateBuilder<Kind>& state, const std::optional<SuccessorHint<Kind>>& hint, bool temporal, Step step)
 {
     if (!hint.has_value() || temporal)
         return step();
 
     using TimelineChild = urd::child<Timeline, StateRepository<Kind>>;
+
+    // Gives `state` its built timeline back when the step returns, however it returns.
     struct Restore
     {
-        TimelineChild& timeline;
+        explicit Restore(TimelineChild& timeline_) : timeline(&timeline_), built(std::move(timeline_)) {}
+
+        Restore(const Restore&) = delete;
+        Restore& operator=(const Restore&) = delete;
+        Restore(Restore&&) = delete;
+        Restore& operator=(Restore&&) = delete;
+
+        ~Restore() { *timeline = std::move(built); }
+
+        TimelineChild* timeline;
         TimelineChild built;
-        ~Restore() { timeline = std::move(built); }
     };
-    auto restore = Restore { state.timeline, std::move(state.timeline) };
+
+    const auto restore = Restore(state.timeline);
     state.timeline = hint->parent->timeline;
     return step();
 }
@@ -431,8 +440,8 @@ StateBuilderHandle<Kind> StateRepository<Kind>::insert(const StateBuilderView<Ki
     state->index = {};
     // Its network's rows are keys of the source's symbols: built again and interned here.
     auto& network = urd::built(state->timeline).network;
-    network.build(source.context().template get<StateSymbolRepository>(), builders());
-    network.intern(this->template get<StateSymbolRepository>(), builders());
+    build(network, source.context().template get<StateSymbolRepository>(), builders());
+    intern(network, this->template get<StateSymbolRepository>(), builders());
     insert(*state);
     return state;
 }
@@ -547,7 +556,9 @@ YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 0, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 2, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 3, 1)
-static_assert(boost::mp11::mp_find<tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>::Types, tyr::planning::TemporalNetworkRow>::value == 21, "state_repository.cpp: the temporal network row moved");
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-magic-numbers): the position is what the assertion checks
+static_assert(boost::mp11::mp_find<tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>::Types, tyr::planning::TemporalNetworkRow>::value == 21,
+              "state_repository.cpp: the temporal network row moved");
 // A state's temporal network row, interned into the symbols the state repository nests, through its builder storage.
 YGG_FORMALISM_INTERNING_IN(, tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 21, 22)
 YGG_FORMALISM_INTERNING_IN(, tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 21, 22)

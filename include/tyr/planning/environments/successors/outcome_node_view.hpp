@@ -24,7 +24,6 @@ public:
     [[nodiscard]] auto probability() const noexcept { return self().template member<&urd::record_of<V>::probability>(); }
 
     [[nodiscard]] auto failed() const noexcept { return self().template member<&urd::record_of<V>::failed>(); }
-
 };
 
 #endif

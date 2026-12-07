@@ -11,8 +11,8 @@
 #include "tyr/planning/states/storages/fact_storage_data.hpp"
 #include "tyr/planning/states/storages/fact_storage_view.hpp"
 #include "tyr/planning/states/storages/numeric_storage_view.hpp"
-#include "tyr/planning/states/timeline_view.hpp"
 #include "tyr/planning/states/successor_hint.hpp"
+#include "tyr/planning/states/timeline_view.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -124,7 +124,8 @@ auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSa
 }
 
 template<typename... Tags, bool ThreadSafe>
-void StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::read(const Handle& packed, urd::Store<urd::sequence<ygg::uint_t>>& values) const
+void StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::read(const Handle& packed,
+                                                                                          urd::Store<urd::sequence<ygg::uint_t>>& values) const
 {
     const auto& infos = m_layout->fluent_infos;
     const auto view = m_array_set->at(packed);

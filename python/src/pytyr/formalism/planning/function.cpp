@@ -20,7 +20,8 @@ namespace tyr::formalism
 void bind_function(nb::module_& m, RepositoryBinding& repository)
 {
     boost::mp11::mp_for_each<
-        boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_list<Function<StaticTag>, Function<FluentTag>, Function<TotalCostTag>, Function<TotalTimeTag>>>>(
+        boost::mp11::mp_transform<boost::mp11::mp_identity,
+                                  boost::mp11::mp_list<Function<StaticTag>, Function<FluentTag>, Function<TotalCostTag>, Function<TotalTimeTag>>>>(
         [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
         {
             urd::python::bind_record<K, Repository>(m);

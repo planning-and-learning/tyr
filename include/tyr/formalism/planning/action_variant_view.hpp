@@ -9,17 +9,17 @@
 #include "tyr/formalism/formatter.hpp"
 #include "tyr/formalism/planning/action_variant_data.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
+#include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
-#include "tyr/formalism/planning/declarations.hpp"
 
 #include <concepts>
 #include <fmt/base.h>
+#include <string>
+#include <type_traits>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/view.hpp>
-#include <string>
-#include <type_traits>
 #include <variant>
 #include <yggdrasil/formalism/row_view.hpp>
 #include <yggdrasil/formalism/values.hpp>
@@ -39,12 +39,14 @@ public:
     auto variant() const noexcept { return self().template member<&urd::record_of<V>::variant>(); }
 
     /// Its name: the action's it is (a durative action's: its start's).
-    const urd::flat_string& name() const
+    [[nodiscard]] const urd::flat_string& name() const
         requires std::same_as<T, ::tyr::LiftedTag>
     {
         return std::visit(
             [](const auto& action) -> const urd::flat_string&
-            { return ::tyr::formalism::visit_instantaneous(action, [](const auto& instantaneous) -> const urd::flat_string& { return instantaneous.name(); }); },
+            {
+                return ::tyr::formalism::visit_instantaneous(action, [](const auto& instantaneous) -> const urd::flat_string& { return instantaneous.name(); });
+            },
             variant());
     }
 
@@ -52,9 +54,9 @@ public:
     auto arity() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
     {
-        return std::visit(
-            [](const auto& action) { return ::tyr::formalism::visit_instantaneous(action, [](const auto& instantaneous) { return instantaneous.arity(); }); },
-            variant());
+        return std::visit([](const auto& action)
+                          { return ::tyr::formalism::visit_instantaneous(action, [](const auto& instantaneous) { return instantaneous.arity(); }); },
+                          variant());
     }
 
     /// Its rows' column types (a key of row pools): one object column per parameter, computed.

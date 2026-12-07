@@ -7,20 +7,19 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/conjunctive_condition_builder.hpp"
 #include "tyr/formalism/declarations.hpp"
+#include "tyr/formalism/planning/outcome_builder.hpp"
 #include "tyr/formalism/planning/probabilistic_effect_data.hpp"
 #include "tyr/formalism/planning/probabilistic_effect_view.hpp"
-#include "tyr/formalism/planning/outcome_builder.hpp"
 #include "tyr/formalism/variable_builder.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
-#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
-#include <yggdrasil/core/config.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <yggdrasil/core/config.hpp>
 
 namespace urd
 {

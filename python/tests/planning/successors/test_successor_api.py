@@ -11,11 +11,11 @@ from collections.abc import Sequence
 import pytest
 from pypddl.formalism import ParserOptions
 from pypddl_datasets import fetch_task
+from python.tests.planning.support.components import LiftedTransitionLabel
 from pyyggdrasil.execution import ExecutionContext
 
 from pytyr import formalism
 from pytyr.planning import lifted
-from python.tests.planning.support.components import LiftedTransitionLabel
 
 
 def test_the_three_levels_agree() -> None:
@@ -35,12 +35,20 @@ def test_the_three_levels_agree() -> None:
     simple = by_kind.deterministic
     simple_metrics = sorted(successor.node().metric() for successor in simple)
     assert simple
-    assert not by_kind.nondeterministic and not by_kind.probabilistic and not by_kind.general
+    assert not by_kind.nondeterministic
+    assert not by_kind.probabilistic
+    assert not by_kind.general
 
     # The steps apart, in place on the successor: the lookup, the axiom step, whether it can happen, interning.
     kept: list[lifted.deterministic.OwnedSuccessorBuilderView] = []
 
-    def visit(successor: lifted.deterministic.SuccessorBuilder) -> None:
+    def visit(
+        successor: lifted.deterministic.SuccessorBuilder
+        | lifted.nondeterministic.SuccessorBuilder
+        | lifted.probabilistic.SuccessorBuilder
+        | lifted.general.SuccessorBuilder,
+    ) -> None:
+        assert isinstance(successor, lifted.deterministic.SuccessorBuilder)
         state_repository.find(successor)
         axiom_evaluator.extend(successor, state_repository)
         assert successor_generator.applicable(successor, state_repository)
@@ -48,10 +56,7 @@ def test_the_three_levels_agree() -> None:
 
     assert general.for_each_successor(initial_node, visit)
     assert len(kept) == len(simple)
-    assert (
-        sorted(successor.node().metric() for successor in kept)
-        == simple_metrics
-    )
+    assert sorted(successor.node().metric() for successor in kept) == simple_metrics
 
     # What a search uses: the deterministic environment, one successor state per transition, interned into a
     # successor.

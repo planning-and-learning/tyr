@@ -27,6 +27,7 @@ from pyyggdrasil.execution import ExecutionContext
 from pytyr.formalism import Parser
 from pytyr.planning import SearchStatus
 from pytyr.planning.lifted import (
+    ActionTransitionBuilderView,
     AxiomEvaluator,
     ConjunctiveGoalStrategy,
     FFRPGHeuristic,
@@ -59,7 +60,6 @@ class SearchNodeStatus(Enum):
     GOAL = 4
 
 
-
 def kept(node: AnyNode) -> NodeBuilder:
     """The node `node` kept by its state's index: its g-value and accumulators with it."""
     accumulators = node.accumulators()
@@ -69,6 +69,16 @@ def kept(node: AnyNode) -> NodeBuilder:
         total_cost=accumulators.total_cost,
         total_time=accumulators.total_time,
     )
+
+
+def action_of(successor: SuccessorBuilderView) -> ActionTransitionBuilderView:
+    """The action transition `successor` is by: a classical search expands actions only, any other is an error."""
+    transition = successor.label().variant()
+    if not isinstance(transition, ActionTransitionBuilderView):
+        msg = f"gbfs_lazy expands actions only, not {type(transition).__name__}"
+        raise TypeError(msg)
+    return transition
+
 
 def labeled_successor_nodes(environment: Environment, node: AnyNode) -> list[SuccessorBuilderView]:
     """The successors of `node`, each registered and labeled by its transition (stored).
@@ -106,7 +116,12 @@ def backtrack_plan(
     # The trajectory contains at least the goal state.
     forward_state_trajectory = list(reversed(backward_state_trajectory))
 
-    start = NodeBuilder(state=forward_state_trajectory[0], metric=search_nodes[forward_state_trajectory[0]].g_value, total_cost=0.0, total_time=0.0)
+    start = NodeBuilder(
+        state=forward_state_trajectory[0],
+        metric=search_nodes[forward_state_trajectory[0]].g_value,
+        total_cost=0.0,
+        total_time=0.0,
+    )
     current_node: AnyNode = start.view(state_repository)
     successors: list[SuccessorBuilderView] = []
 
@@ -144,9 +159,7 @@ def find_solution(task: Task, environment: Environment, heuristic: Heuristic) ->
     initial_state = root.state().unpack()
 
     if goal_strategy.is_dynamic_goal_satisfied(initial_state, initial_state):
-        return SearchResult(
-            SearchStatus.SOLVED, PlanBuilder(start_node=root, successors=[]).view(state_repository)
-        )
+        return SearchResult(SearchStatus.SOLVED, PlanBuilder(start_node=root, successors=[]).view(state_repository))
 
     initial_h_value = heuristic.evaluate(initial_state)
     initial_g_value = root.metric()
@@ -155,8 +168,9 @@ def find_solution(task: Task, environment: Environment, heuristic: Heuristic) ->
     search_nodes: dict[StateIndex, SearchNode] = {}
     search_nodes[initial_state_index] = SearchNode(initial_g_value, None, SearchNodeStatus.NEW)
 
-    # The queue holds nodes kept by their states' indices (and their g-values), cheap to keep: such a node is read in place
-    # through its state repository (packed.view(state_repository)), its state unpacked from the repository on demand.
+    # The queue holds nodes kept by their states' indices (and their g-values), cheap to keep: such a node is read in
+    # place through its state repository (packed.view(state_repository)), its state unpacked from the repository on
+    # demand.
     # The step breaks ties in insertion order.
     queue: PriorityQueue[tuple[float, float, int, NodeBuilder]] = PriorityQueue()
     step = 0
@@ -194,8 +208,7 @@ def find_solution(task: Task, environment: Environment, heuristic: Heuristic) ->
 
             succ_search_node.parent = state_index
 
-            action = successor.label().variant().binding()
-            if relaxed_plan is not None and action in relaxed_plan:
+            if relaxed_plan is not None and action_of(successor).binding() in relaxed_plan:
                 pass  # the action is applicable and in the relaxed plan: a preferred successor
 
             if goal_strategy.is_dynamic_goal_satisfied(initial_state, succ_state):
@@ -204,7 +217,12 @@ def find_solution(task: Task, environment: Environment, heuristic: Heuristic) ->
             succ_search_node.status = SearchNodeStatus.OPEN
             step += 1
             accumulators = succ_node.accumulators()
-            succ_packed = NodeBuilder(state=succ_state_index, metric=succ_g_value, total_cost=accumulators.total_cost, total_time=accumulators.total_time)
+            succ_packed = NodeBuilder(
+                state=succ_state_index,
+                metric=succ_g_value,
+                total_cost=accumulators.total_cost,
+                total_time=accumulators.total_time,
+            )
             queue.put((state_h_value, succ_g_value, step, succ_packed))
 
     return SearchResult(SearchStatus.EXHAUSTED)

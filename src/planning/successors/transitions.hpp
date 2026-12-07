@@ -28,10 +28,10 @@
 #include <cstdint>
 #include <optional>
 #include <span>
-#include <utility>
-#include <variant>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <utility>
+#include <variant>
 
 namespace tyr::planning
 {
@@ -178,7 +178,7 @@ void bind_enabled(Impl& impl, Binder<Kind> binder, formalism::ActionRowView row,
 {
     using Policy = TransitionPolicy<Kind, Impl>;
     Policy::bind(binder, row);
-    for (const auto& object : parts.objects_of(enabled))
+    for (const auto& object : objects_of(parts, enabled))
         Policy::binding(impl, binder).push_back(std::get<urd::index<formalism::Object>>(object));
 }
 
@@ -205,19 +205,20 @@ void monitor_open_actions(Impl& impl, const StateRepository<Kind>& repository, c
     const auto context = StateContext<Kind>(repository, state);
     for (std::uint32_t position = 0; position < parts.open.size(); ++position)
     {
-        if (parts.enabled_of(position).empty())
+        if (enabled_of(parts, position).empty())
             continue;
         const auto row = urd::resolve(parts.open[position].action, *repository.task()->repository());
         with_running_durative_action(Policy::action_of(impl, row),
                                      [&](auto part)
                                      {
                                          const auto timed_effects = part.timed_effects();
-                                         parts.disable_if(position,
-                                                          [&](const EnabledEffect& enabled)
-                                                          {
-                                                              bind_enabled<Kind>(impl, binder, row, parts, enabled);
-                                                              return !holds(binder, timed_effects[enabled.effect.value].over_all_condition(), context);
-                                                          });
+                                         disable_if(parts,
+                                                    position,
+                                                    [&](const EnabledEffect& enabled)
+                                                    {
+                                                        bind_enabled<Kind>(impl, binder, row, parts, enabled);
+                                                        return !holds(binder, timed_effects[enabled.effect.value].over_all_condition(), context);
+                                                    });
                                      });
     }
 }
@@ -259,21 +260,14 @@ auto firing_in(Impl& impl, Binder<Kind> binder, const StateContext<Kind>& contex
 /// The distributions of the choices of `owner` (an action, or a durative action's start or end) whose instances fire, as
 /// `firing` gives an effect's bindings.
 template<TaskKind Kind, typename Impl, NatureEnvironment E>
-OutcomeRange outcome_set(Impl& impl,
-                         Binder<Kind> binder,
-                         formalism::ActionVariantView<Kind> action,
-                         formalism::ActionView<Kind, E> owner,
-                         ForEachFiringBinding<Kind> firing)
+OutcomeRange
+outcome_set(Impl& impl, Binder<Kind> binder, formalism::ActionVariantView<Kind> action, formalism::ActionView<Kind, E> owner, ForEachFiringBinding<Kind> firing)
 {
     auto& workspace = impl.evaluator.transitions;
     workspace.outcome_distributions.clear();
     workspace.outcome_builder.clear();
     auto own = [&](formalism::ConditionalEffectView<Kind> effect, auto apply) { firing(action, effect, apply); };
-    return workspace.outcome_builder.build(workspace.outcome_distributions,
-                                           action,
-                                           owner.choices(),
-                                           TransitionPolicy<Kind, Impl>::binding(impl, binder),
-                                           own);
+    return workspace.outcome_builder.build(workspace.outcome_distributions, action, owner.choices(), TransitionPolicy<Kind, Impl>::binding(impl, binder), own);
 }
 
 /// A deterministic owner has no choices: one outcome.
@@ -355,30 +349,29 @@ void apply_transition(Impl& impl,
         [&](auto picks, auto& outcome)
         {
             const auto picked = bound(picks);
-            return build_outcome(
-                repository,
-                outcome,
-                [&](StateBuilder<Kind>& state)
-                {
-                    if (picks.data() != collected)
-                    {
-                        collected = picks.data();
-                        static_cast<void>(collect(effects, picked, context, binder, firing, workspace.happening.effects, workspace.families));
-                    }
-                    auto accumulators = apply_fired_effects(context, workspace.happening.effects, state);
-                    const auto scheduled =
-                        !impl.definition->temporal
-                        || workspace.stepper.add(
-                            urd::built(state.timeline),
-                            repository.template get<StateSymbolRepository>(),
-                            repository.builders(),
-                            workspace.happening,
-                            temporal,
-                            accumulators,
-                            [&](TimelineBuilder& parts) { return monitor_open_actions<Kind>(impl, repository, state, parts); },
-                            recording);
-                    return Applied { accumulators, scheduled };
-                });
+            return build_outcome(repository,
+                                 outcome,
+                                 [&](StateBuilder<Kind>& state)
+                                 {
+                                     if (picks.data() != collected)
+                                     {
+                                         collected = picks.data();
+                                         static_cast<void>(collect(effects, picked, context, binder, firing, workspace.happening.effects, workspace.families));
+                                     }
+                                     auto accumulators = apply_fired_effects(context, workspace.happening.effects, state);
+                                     const auto scheduled =
+                                         !impl.definition->temporal
+                                         || workspace.stepper.add(
+                                             urd::built(state.timeline),
+                                             repository.template get<StateSymbolRepository>(),
+                                             repository.builders(),
+                                             workspace.happening,
+                                             temporal,
+                                             accumulators,
+                                             [&](TimelineBuilder& parts) { return monitor_open_actions<Kind>(impl, repository, state, parts); },
+                                             recording);
+                                     return Applied { accumulators, scheduled };
+                                 });
         });
 }
 
@@ -485,8 +478,8 @@ void action_transition(Impl& impl, const NodeBuilderView<Kind>& node, const Stat
         return;
     }
     auto firing = firing_in<Kind>(impl, binder, context);
-    const auto set = std::visit([&](auto record) { return outcome_set<Kind>(impl, binder, action, formalism::instantaneous_of(record), firing); },
-                                action.variant());
+    const auto set =
+        std::visit([&](auto record) { return outcome_set<Kind>(impl, binder, action, formalism::instantaneous_of(record), firing); }, action.variant());
     workspace.transition_parts.clear();
     workspace.transition_parts.push_back(part);
     apply_transition<Kind>(impl, binder, repository, context, label, set, firing, temporal, recording, out);
@@ -501,9 +494,9 @@ void for_each_enabled_binding(Impl& impl,
                               const TimelineBuilder& parts,
                               std::uint32_t open,
                               std::uint32_t effect,
-                              F&& f)
+                              F f)
 {
-    for (const auto& enabled : parts.enabled_of(open))
+    for (const auto& enabled : enabled_of(parts, open))
         if (enabled.effect.value == effect)
         {
             bind_enabled<Kind>(impl, binder, row, parts, enabled);
@@ -531,7 +524,7 @@ void read_end(Impl& impl,
     read_effects<Kind>(impl, binder, action, end.effects());
     read_owner_choices<Kind>(impl, binder, action, end);
     const auto timed_effects = part.timed_effects();
-    for (const auto& enabled : parts.enabled_of(open))
+    for (const auto& enabled : enabled_of(parts, open))
     {
         bind_enabled<Kind>(impl, binder, row, parts, enabled);
         const auto timed = timed_effects[enabled.effect.value];
@@ -560,11 +553,8 @@ void end_open_action(Impl& impl,
     const auto row = urd::resolve(open_action.action, *repository.task()->repository());
     const auto label = [&](auto& transition) { build_end_transition(transition, repository.builders(), row, open); };
     const auto end = part.end();
-    const auto bounds = duration_bounds(
-        part.end_bounds(),
-        [&](auto bound) { return value_of(bound, state, binder); },
-        open_action.min_duration,
-        open_action.max_duration);
+    const auto bounds =
+        duration_bounds(part.end_bounds(), [&](auto bound) { return value_of(bound, state, binder); }, open_action.min_duration, open_action.max_duration);
     if (!bounds || !holds(binder, end.condition(), state))
     {
         start_successor(out, repository, label);

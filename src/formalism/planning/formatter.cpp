@@ -3,10 +3,10 @@
 
 #include "tyr/formalism/planning/formatter.hpp"
 
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/planning_domain.hpp"
 #include "tyr/formalism/planning/planning_task.hpp"
 #include "tyr/formalism/repository.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <concepts>
@@ -17,12 +17,12 @@
 #include <string>
 #include <string_view>
 #include <urd/format.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <utility>
 #include <variant>
 #include <yggdrasil/formalism/formatter.hpp>
 #include <yggdrasil/formatting/cista_formatters.hpp>
-#include <urd/repr/sequences/sequence.hpp>
-#include <urd/store.hpp>
 
 // What each record of the planning formalism is in PDDL (the shared records' in src/formalism/formatter.cpp). A list is
 // written as its elements, each after a space, so that an empty one leaves its parentheses closed: (and), (p).
@@ -227,6 +227,8 @@ fmt::formatter<urd::index_view<tf::Action<T, E>, tf::Repository>>::format(const 
     return fmt::format_to(out, ")");
 }
 
+namespace
+{
 /// Writes `bounds` as duration constraints, each in (at end ...) where `at_end`.
 template<tyr::TaskKind T>
 fmt::format_context::iterator format_duration_bounds(fmt::format_context::iterator out, tf::DurationBoundsView<T> bounds, bool at_end)
@@ -242,11 +244,12 @@ fmt::format_context::iterator format_duration_bounds(fmt::format_context::iterat
     write(bounds.strict_max(), "<");
     return out;
 }
+}
 
 template<tyr::TaskKind T, tyr::EnvironmentTag E>
 fmt::format_context::iterator
 fmt::formatter<urd::index_view<tf::DurativeAction<T, E>, tf::Repository>>::format(const urd::index_view<tf::DurativeAction<T, E>, tf::Repository>& value,
-                                                                               fmt::format_context& context) const
+                                                                                  fmt::format_context& context) const
 {
     auto out = context.out();
     const auto start = value.start();
@@ -278,7 +281,9 @@ template<tyr::TaskKind T>
 fmt::format_context::iterator
 fmt::formatter<urd::index_view<tf::ActionVariant<T>, tf::Repository>>::format(const urd::index_view<tf::ActionVariant<T>, tf::Repository>& value,
                                                                               fmt::format_context& context) const
-{ return std::visit([&](auto action) { return fmt::format_to(context.out(), "{}", action); }, value.variant()); }
+{
+    return std::visit([&](auto action) { return fmt::format_to(context.out(), "{}", action); }, value.variant());
+}
 
 template<tyr::TaskKind T>
 fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Axiom<T>, tf::Repository>>::format(const urd::index_view<tf::Axiom<T>, tf::Repository>& value,
@@ -483,9 +488,9 @@ template<tyr::TaskKind T>
 fmt::format_context::iterator fmt::formatter<tf::PlanningTask<T>>::format(const tf::PlanningTask<T>& value, fmt::format_context& context) const
 { return fmt::format_to(context.out(), "{}\n{}", value.task().domain(), value.task()); }
 
-fmt::format_context::iterator
-fmt::formatter<std::pair<tf::ActionVariantView<GroundTag>, tf::PlanFormatting>>::format(const std::pair<tf::ActionVariantView<GroundTag>, tf::PlanFormatting>& value,
-                                                                                 fmt::format_context& context) const
+fmt::format_context::iterator fmt::formatter<std::pair<tf::ActionVariantView<GroundTag>, tf::PlanFormatting>>::format(
+    const std::pair<tf::ActionVariantView<GroundTag>, tf::PlanFormatting>& value,
+    fmt::format_context& context) const
 { return fmt::format_to(context.out(), "{}", std::make_pair(tf::row_of(value.first), value.second)); }
 
 // Each family's formatter, once for each record of the family the repository stores.

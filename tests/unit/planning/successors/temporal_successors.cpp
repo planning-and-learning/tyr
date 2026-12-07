@@ -32,11 +32,11 @@
 #include <tuple>
 #include <urd/elements/clone.hpp>
 #include <urd/elements/view.hpp>
-#include <utility>
-#include <yggdrasil/execution/onetbb.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/std_set.hpp>
 #include <urd/store.hpp>
+#include <utility>
+#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::tests::planning_temporal_successors
 {
@@ -175,7 +175,8 @@ void for_each_registered_successor(Services<Kind>& services, const planning::Nod
 /// The search space of a task explored breadth first through successors with outcomes: per depth the sorted labels of
 /// the transitions generated, and the depth at which a goal state is first reached (each node once).
 template<TaskKind Kind>
-std::pair<urd::Store<urd::sequence<urd::Store<urd::sequence<Label>>>>, std::optional<std::size_t>> explore(const planning::TaskPtr<Kind>& task, std::size_t max_depth)
+std::pair<urd::Store<urd::sequence<urd::Store<urd::sequence<Label>>>>, std::optional<std::size_t>> explore(const planning::TaskPtr<Kind>& task,
+                                                                                                           std::size_t max_depth)
 {
     auto services = Services<Kind>(task);
     auto& state_repository = services.repository;
@@ -221,7 +222,8 @@ std::pair<urd::Store<urd::sequence<urd::Store<urd::sequence<Label>>>>, std::opti
 }
 
 /// Both kinds of a task explored alike.
-std::pair<urd::Store<urd::sequence<urd::Store<urd::sequence<Label>>>>, std::optional<std::size_t>> explore_both(formalism::PlanningTask<LiftedTag> formalism_task, std::size_t max_depth)
+std::pair<urd::Store<urd::sequence<urd::Store<urd::sequence<Label>>>>, std::optional<std::size_t>>
+explore_both(formalism::PlanningTask<LiftedTag> formalism_task, std::size_t max_depth)
 {
     const auto lifted = planning::Task<LiftedTag>::create(std::move(formalism_task));
     const auto execution_context = ygg::ExecutionContext::create(1);
@@ -250,7 +252,11 @@ TEST(TyrTests, TemporalTransitionsStartEndAndProtectOverAll)
     // After work(o1) starts: work(o2) starts or work(o1) ends (block may not start); likewise after work(o2); after block
     // starts: it ends (a work started now would have its over-all condition false).
     EXPECT_EQ(layers[1],
-              (urd::Store<urd::sequence<Label>> { { START, "work o1", 0 }, { START, "work o2", 0 }, { END, "block", 0 }, { END, "work o1", 0 }, { END, "work o2", 0 } }));
+              (urd::Store<urd::sequence<Label>> { { START, "work o1", 0 },
+                                                  { START, "work o2", 0 },
+                                                  { END, "block", 0 },
+                                                  { END, "work o1", 0 },
+                                                  { END, "work o2", 0 } }));
     EXPECT_EQ(goal_depth, std::optional<std::size_t>(4));
 }
 
@@ -448,27 +454,28 @@ using Reached = std::tuple<Step, std::string, std::uint32_t, std::uint32_t, ygg:
 /// The deterministic successors of `node` that can happen (the four steps: find, extend, applicable, insert), and the
 /// labels of those that cannot (an open over-all condition fails).
 template<TaskKind Kind>
-std::pair<urd::Store<urd::sequence<Reached>>, urd::Store<urd::sequence<Label>>> deterministic_successors(Services<Kind>& services, const planning::NodeBuilder<Kind>& node)
+std::pair<urd::Store<urd::sequence<Reached>>, urd::Store<urd::sequence<Label>>> deterministic_successors(Services<Kind>& services,
+                                                                                                         const planning::NodeBuilder<Kind>& node)
 {
     auto reached = urd::Store<urd::sequence<Reached>>();
     auto failed = urd::Store<urd::sequence<Label>>();
-    services.deterministic.for_each_successor(
-        view_of(node, *services.repository),
-        [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
-        {
-            const auto label = label_of(planning::TransitionLabel<Kind>(&urd::built(successor.label), services.repository.get()));
-            services.repository->find(successor);
-            services.axiom_evaluator->extend(successor, *services.repository);
-            if (!services.generator->applicable(successor, *services.repository))
-            {
-                failed.push_back(label);
-                return;
-            }
-            const auto labeled = services.repository->insert(successor);
-            const auto& reached_node = urd::built(labeled.node);
-            const auto& [kind, name, open] = label;
-            reached.emplace_back(kind, name, open, urd::built(reached_node.state).index.value, reached_node.metric);
-        });
+    services.deterministic.for_each_successor(view_of(node, *services.repository),
+                                              [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
+                                              {
+                                                  const auto label =
+                                                      label_of(planning::TransitionLabel<Kind>(&urd::built(successor.label), services.repository.get()));
+                                                  services.repository->find(successor);
+                                                  services.axiom_evaluator->extend(successor, *services.repository);
+                                                  if (!services.generator->applicable(successor, *services.repository))
+                                                  {
+                                                      failed.push_back(label);
+                                                      return;
+                                                  }
+                                                  const auto labeled = services.repository->insert(successor);
+                                                  const auto& reached_node = urd::built(labeled.node);
+                                                  const auto& [kind, name, open] = label;
+                                                  reached.emplace_back(kind, name, open, urd::built(reached_node.state).index.value, reached_node.metric);
+                                              });
     std::ranges::sort(reached);
     std::ranges::sort(failed);
     return { reached, failed };
@@ -486,7 +493,8 @@ urd::Store<urd::sequence<Reached>> general_successors(Services<Kind>& services, 
                                   {
                                       if constexpr (std::same_as<S, planning::SuccessorBuilder<tyr::DeterministicTag, Kind>>)
                                       {
-                                          const auto [kind, name, open] = label_of(urd::resolve(std::as_const(successor), std::as_const(*services.repository)).label());
+                                          const auto [kind, name, open] =
+                                              label_of(urd::resolve(std::as_const(successor), std::as_const(*services.repository)).label());
                                           const auto& outcome = urd::built(successor.node);
                                           reached.emplace_back(kind, name, open, urd::built(outcome.state).index.value, outcome.metric);
                                       }

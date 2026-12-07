@@ -444,7 +444,9 @@ def _check_python_goal_and_pruning_workers_lifted(task: planning.lifted.Task) ->
 
 def _check_missing_or_null_python_strategy_workers_ground(task: planning.ground.Task) -> None:
     class MissingWorkerGoalStrategy(planning.ground.GoalStrategy):
-        def make_worker(self, _worker_index: planning.WorkerIndex) -> None:
+        # It returns None to test the rejection of a missing worker; the stubs promise a GoalStrategy.
+        @override
+        def make_worker(self, worker_index: planning.WorkerIndex) -> None:  # pyright: ignore[reportIncompatibleMethodOverride]
             return None
 
         @override
@@ -460,7 +462,9 @@ def _check_missing_or_null_python_strategy_workers_ground(task: planning.ground.
             return False
 
     class MissingWorkerPruningStrategy(planning.ground.PruningStrategy):
-        def make_worker(self, _worker_index: planning.WorkerIndex) -> None:
+        # It returns None to test the rejection of a missing worker; the stubs promise a PruningStrategy.
+        @override
+        def make_worker(self, worker_index: planning.WorkerIndex) -> None:  # pyright: ignore[reportIncompatibleMethodOverride]
             return None
 
     state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
@@ -486,7 +490,9 @@ def _check_missing_or_null_python_strategy_workers_ground(task: planning.ground.
 
 def _check_missing_or_null_python_strategy_workers_lifted(task: planning.lifted.Task) -> None:
     class MissingWorkerGoalStrategy(planning.lifted.GoalStrategy):
-        def make_worker(self, _worker_index: planning.WorkerIndex) -> None:
+        # It returns None to test the rejection of a missing worker; the stubs promise a GoalStrategy.
+        @override
+        def make_worker(self, worker_index: planning.WorkerIndex) -> None:  # pyright: ignore[reportIncompatibleMethodOverride]
             return None
 
         @override
@@ -502,7 +508,9 @@ def _check_missing_or_null_python_strategy_workers_lifted(task: planning.lifted.
             return False
 
     class MissingWorkerPruningStrategy(planning.lifted.PruningStrategy):
-        def make_worker(self, _worker_index: planning.WorkerIndex) -> None:
+        # It returns None to test the rejection of a missing worker; the stubs promise a PruningStrategy.
+        @override
+        def make_worker(self, worker_index: planning.WorkerIndex) -> None:  # pyright: ignore[reportIncompatibleMethodOverride]
             return None
 
     state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)

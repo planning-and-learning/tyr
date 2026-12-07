@@ -9,7 +9,6 @@ from pypddl.formalism import ParserOptions
 from pypddl_datasets import fetch_task
 from pyyggdrasil.execution import ExecutionContext
 
-from pytyr import planning
 from pytyr.formalism import OptimizationDirection, Parser
 from pytyr.planning import ground, lifted
 
@@ -33,19 +32,31 @@ def _services(module: ModuleType, task: ground.Task | lifted.Task):  # noqa: ANN
     )
 
 
-def _initial_transition(module: ModuleType, repository):  # noqa: ANN001, ANN202: a module's state repository
+def _initial_transition(
+    module: ModuleType, repository: ground.StateRepository | lifted.StateRepository
+) -> tuple[
+    ground.TransitionVariantBuilder | lifted.TransitionVariantBuilder,
+    ground.TransitionVariantBuilderView | lifted.TransitionVariantBuilderView,
+]:
     """The initial transition, a label of its own (its builder and the view of it, which must outlive it)."""
     label = module.TransitionVariantBuilder()
     label.set_variant(module.InitialTransitionBuilder())
     return label, label.view(repository)
 
 
-def _initial_distribution(module: ModuleType, environment):  # noqa: ANN001, ANN202: a module's environment
+def _initial_distribution(
+    environment: ground.probabilistic.Environment | lifted.probabilistic.Environment,
+) -> ground.probabilistic.SuccessorBuilder | lifted.probabilistic.SuccessorBuilder:
     """The task's initial distribution: the successor of the initial node by the initial transition."""
+    if isinstance(environment, lifted.probabilistic.Environment):
+        lifted_repository = environment.state_repository()
+        lifted_label = lifted.TransitionVariantBuilder(lifted.InitialTransitionBuilder())
+        lifted_node = lifted_repository.initial_node(environment.axiom_evaluator())
+        return environment.successor(lifted_node, lifted_label.view(lifted_repository))
     repository = environment.state_repository()
+    label = ground.TransitionVariantBuilder(ground.InitialTransitionBuilder())
     initial_node = repository.initial_node(environment.axiom_evaluator())
-    _label, view = _initial_transition(module, repository)
-    return environment.successor(initial_node, view)
+    return environment.successor(initial_node, label.view(repository))
 
 
 @pytest.mark.parametrize("module", [lifted, ground])
@@ -57,8 +68,10 @@ def test_a_probabilistic_initial_state_is_the_initial_distribution(module: Modul
     task = _task(module, TASKS / "ppddl/domain_initial.pddl", TASKS / "ppddl/initial-1.pddl")
     assert len(task.task().initial_outcomes()) == 2 + 3
     environment = module.probabilistic.Environment(*_services(module, task))
-    initial = _initial_distribution(module, environment)
-    assert isinstance(initial.view(environment.state_repository()).label().variant(), module.InitialTransitionBuilderView)
+    initial = _initial_distribution(environment)
+    assert isinstance(
+        initial.view(environment.state_repository()).label().variant(), module.InitialTransitionBuilderView
+    )
     outcomes = initial.view(environment.state_repository()).outcomes()
     assert len(outcomes) == 6
     assert sum(outcome.probability() for outcome in outcomes) == pytest.approx(1.0)
@@ -98,7 +111,7 @@ def test_an_ippc2004_task_has_probabilistic_successors(module: ModuleType) -> No
     task_files = fetch_task("probabilistic/tests/ippc2004-bw-nc-pc/test-1.pddl")
     task = _task(module, task_files.domain_path, task_files.task_path)
     environment = module.probabilistic.Environment(*_services(module, task))
-    initial_distribution = _initial_distribution(module, environment).view(environment.state_repository()).outcomes()
+    initial_distribution = _initial_distribution(environment).view(environment.state_repository()).outcomes()
     assert len(initial_distribution) == 1
     assert initial_distribution[0].probability() == 1
     initial = environment.state_repository().initial_node(environment.axiom_evaluator())

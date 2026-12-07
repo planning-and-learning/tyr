@@ -11,12 +11,11 @@
 #include "tyr/formalism/planning/outcome_view.hpp"
 
 #include <boost/mp11/list.hpp>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
-#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 
@@ -61,11 +60,7 @@ struct builder<::tyr::formalism::Outcome<T, E>, C>
     urd::Store<urd::sequence<urd::child<::tyr::formalism::ConditionalEffect<T>, C>>> effects;
     urd::Store<urd::sequence<::tyr::formalism::ChoiceChild<T, E, C>>> choices;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"effects", &builder::effects>,
-                           urd::field<"choices", &builder::choices>> {};
-    }
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"effects", &builder::effects>, urd::field<"choices", &builder::choices>> {}; }
 };
 }  // namespace urd
 

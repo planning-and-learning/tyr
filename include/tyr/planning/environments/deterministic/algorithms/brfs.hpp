@@ -52,33 +52,37 @@ class Solver
 public:
     /// Over `environment` (invalid_argument where it is none), with `options`.
     explicit Solver(std::shared_ptr<Environment<DeterministicTag, Kind>> environment, Options<Kind> options_ = {}) :
-        options(std::move(options_)),
+        m_options(std::move(options_)),
         m_environment(std::move(environment))
     {
         if (!m_environment)
             throw std::invalid_argument("brfs::Solver: environment is required.");
     }
 
-    Options<Kind> options;
+    /// Its options, which each solve() runs with.
+    [[nodiscard]] Options<Kind>& options() noexcept { return m_options; }
+
+    [[nodiscard]] const Options<Kind>& options() const noexcept { return m_options; }
 
     [[nodiscard]] const std::shared_ptr<Environment<DeterministicTag, Kind>>& environment() const noexcept { return m_environment; }
 
     /// The state repository its nodes are of: its environment's.
-    StateRepository<Kind>& state_repository() const { return *m_environment->state_repository(); }
+    [[nodiscard]] StateRepository<Kind>& state_repository() const { return *m_environment->state_repository(); }
 
     OwnedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedNodeBuilderView<Kind>> start_node)
     {
         if (!start_node)
-            start_node = options.start_node;
+            start_node = m_options.start_node;
 
         auto& state_repository = *m_environment->state_repository();
         const auto node = tyr::planning::normalize_start_node(*state_repository.task(), state_repository, *m_environment->axiom_evaluator(), start_node);
         return OwnedNodeBuilderView<Kind>(keyed_node<Kind>(urd::resolve(node, state_repository)), &state_repository);
     }
 
-    SearchResult<Kind> solve() { return find_solution(*m_environment, options); }
+    SearchResult<Kind> solve() { return find_solution(*m_environment, m_options); }
 
 private:
+    Options<Kind> m_options;
     std::shared_ptr<Environment<DeterministicTag, Kind>> m_environment;
 };
 }

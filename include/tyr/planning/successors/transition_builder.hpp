@@ -8,10 +8,10 @@
 #include "tyr/planning/declarations.hpp"
 
 #include <cstdint>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/view_decl.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
 #include <yggdrasil/formalism/row_builder.hpp>
@@ -42,7 +42,6 @@ struct builder<::tyr::planning::EndTransition, C>
 template<typename C>
 struct builder<::tyr::planning::TimedLiteralTransition, C>
 {
-
     static constexpr auto fields() noexcept { return urd::Fields<> {}; }
 };
 
@@ -50,7 +49,6 @@ struct builder<::tyr::planning::TimedLiteralTransition, C>
 template<typename C>
 struct builder<::tyr::planning::InitialTransition, C>
 {
-
     static constexpr auto fields() noexcept { return urd::Fields<> {}; }
 };
 
@@ -58,7 +56,11 @@ struct builder<::tyr::planning::InitialTransition, C>
 template<typename C>
 struct builder<::tyr::planning::TransitionVariant, C>
 {
-    std::variant<urd::child<::tyr::planning::ActionTransition, C>, urd::child<::tyr::planning::EndTransition, C>, urd::child<::tyr::planning::TimedLiteralTransition, C>, urd::child<::tyr::planning::InitialTransition, C>> variant;
+    std::variant<urd::child<::tyr::planning::ActionTransition, C>,
+                 urd::child<::tyr::planning::EndTransition, C>,
+                 urd::child<::tyr::planning::TimedLiteralTransition, C>,
+                 urd::child<::tyr::planning::InitialTransition, C>>
+        variant;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"variant", &builder::variant>> {}; }
 };

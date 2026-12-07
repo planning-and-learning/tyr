@@ -43,9 +43,9 @@
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/successors/firing.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/applicability_lifted.hpp"
+#include "tyr/planning/successors/firing.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -197,7 +197,8 @@ void compute_touched_delta(const StateContext<Kind>& parent, const StateContext<
     erase_if(delta.fluents, [](const auto& change) { return change.from == change.to; });
 
     for (const auto& effect : fired.numerics())
-        delta.numerics.push_back(StateDelta::NumericChange { effect.fterm, parent.numeric_storage().get(effect.fterm), successor.numeric_storage().get(effect.fterm) });
+        delta.numerics.push_back(
+            StateDelta::NumericChange { effect.fterm, parent.numeric_storage().get(effect.fterm), successor.numeric_storage().get(effect.fterm) });
     std::ranges::sort(delta.numerics, {}, [](const auto& change) { return ygg::uint_t(change.fterm.value); });
     delta.numerics.erase(std::ranges::unique(delta.numerics, {}, [](const auto& change) { return ygg::uint_t(change.fterm.value); }).begin(),
                          delta.numerics.end());
@@ -262,9 +263,7 @@ bool collect(formalism::ActionVariantView<LiftedTag> action,
 }
 
 template<TaskKind Kind>
-Accumulators apply_fired_effects(const StateContext<Kind>& parent,
-                                 const FiredEffects& fired,
-                                 StateBuilder<Kind>& successor)
+Accumulators apply_fired_effects(const StateContext<Kind>& parent, const FiredEffects& fired, StateBuilder<Kind>& successor)
 {
     auto accumulators = parent.accumulators();
 
@@ -320,11 +319,7 @@ template bool collect(std::span<const BoundEffects<LiftedTag>>,
                       formalism::EffectFamilyList&);
 template bool collect(formalism::ActionVariantView<GroundTag>, const StateContext<GroundTag>&, FiredEffects&, formalism::EffectFamilyList&);
 template bool collect(formalism::ActionVariantView<GroundTag>, const StateContext<LiftedTag>&, FiredEffects&, formalism::EffectFamilyList&);
-template Accumulators apply_fired_effects(const StateContext<GroundTag>&,
-                                          const FiredEffects&,
-                                          StateBuilder<GroundTag>&);
-template Accumulators apply_fired_effects(const StateContext<LiftedTag>&,
-                                          const FiredEffects&,
-                                          StateBuilder<LiftedTag>&);
+template Accumulators apply_fired_effects(const StateContext<GroundTag>&, const FiredEffects&, StateBuilder<GroundTag>&);
+template Accumulators apply_fired_effects(const StateContext<LiftedTag>&, const FiredEffects&, StateBuilder<LiftedTag>&);
 
 }

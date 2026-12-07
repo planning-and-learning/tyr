@@ -152,10 +152,8 @@ public:
         const auto metric = engine.evaluate_successor_metric(*worker.state_repository, *target, accumulators);
         if (!detail::register_successor_state(*worker.successor_generator, *worker.state_repository, *worker.axiom_evaluator, *target))
             return AcceptanceResult::DISCARDED;
-        auto node = NodeBuilder<Kind> { .state = std::move(target),
-                                        .metric = metric,
-                                        .total_cost = accumulators.total_cost,
-                                        .total_time = accumulators.total_time };
+        auto node =
+            NodeBuilder<Kind> { .state = std::move(target), .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time };
         const auto g_value = compute_successor_g_value(metadata.source_g_value, node.metric, engine.m_options->cost_mode);
         if (!std::isfinite(g_value))
             throw std::runtime_error("find_solution(...): successor path cost is not finite.");
@@ -245,7 +243,7 @@ public:
     { std::forward<Callback>(callback)(m_worker); }
 
     std::pair<OwnedPlanBuilderView<DeterministicTag, Kind>, OwnedNodeBuilderView<Kind>> reconstruct_solution(WorkerStateIndex<Kind> goal,
-                                                                                                            const OptionsT<SearchPolicy>& options)
+                                                                                                             const OptionsT<SearchPolicy>& options)
     {
         auto& worker = get(goal.worker);
         const auto& search_node = worker.search_node(goal.state);

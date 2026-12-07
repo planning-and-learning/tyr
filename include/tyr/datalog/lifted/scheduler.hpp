@@ -61,7 +61,8 @@ public:
     /// Active rules in index order (the dense set iterates in it): the rule processing order assigns
     /// program-repository rows (first-derivation order) that delta bitsets are indexed by, so it must
     /// be identical on every platform.
-    [[nodiscard]] const urd::Store<urd::sequence<urd::index<formalism::Rule<LiftedTag>>>, urd::flat>& active_rules() const noexcept { return m_sorted_active_rules; }
+    [[nodiscard]] const urd::Store<urd::sequence<urd::index<formalism::Rule<LiftedTag>>>, urd::flat>& active_rules() const noexcept
+    { return m_sorted_active_rules; }
 
     [[nodiscard]] bool requires_full_enumeration(urd::index<formalism::Rule<LiftedTag>> rule) const noexcept { return m_full_enumeration_rules.contains(rule); }
 

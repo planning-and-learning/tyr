@@ -35,7 +35,7 @@ namespace tyr::formalism
 /// The value a numeric effect gives: its arithmetic operation on `lhs` (the current value) and `rhs` (its operand), the
 /// operand for assign.
 template<typename T>
-inline T apply(NumericEffectOperatorKind op, const T& lhs, T rhs)
+inline T apply(NumericEffectOperatorKind op, const T& lhs, const T& rhs)
 {
     const auto arithmetic = arithmetic_of(op);
     return arithmetic.has_value() ? apply(*arithmetic, lhs, rhs) : rhs;

@@ -69,10 +69,17 @@ void bind_solver(nb::module_& m, const std::string& name)
     using T = Solver<Kind>;
 
     nb::class_<T>(m, name.c_str())
-        .def(nb::init<std::shared_ptr<Environment<DeterministicTag, Kind>>, HeuristicPtr<Kind>, Options<Kind>>(), "environment"_a, "heuristic"_a, "options"_a = Options<Kind>())
+        .def(nb::init<std::shared_ptr<Environment<DeterministicTag, Kind>>, HeuristicPtr<Kind>, Options<Kind>>(),
+             "environment"_a,
+             "heuristic"_a,
+             "options"_a = Options<Kind>())
         .def_prop_ro("environment", &T::environment)
         .def_prop_ro("heuristic", &T::heuristic)
-        .def_rw("options", &T::options)
+        .def_prop_rw(
+            "options",
+            [](T& self) -> Options<Kind>& { return self.options(); },
+            [](T& self, Options<Kind> options) { self.options() = std::move(options); },
+            nb::rv_policy::reference_internal)
         .def("solve", &T::solve, nb::call_guard<nb::gil_scoped_release>(), nb::keep_alive<0, 1>());
 }
 

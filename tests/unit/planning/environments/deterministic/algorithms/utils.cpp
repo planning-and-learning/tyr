@@ -8,13 +8,13 @@
 #include <memory>
 #include <stdexcept>
 #include <string_view>
+#include <tyr/planning/axioms/axiom_evaluator.hpp>
 #include <tyr/planning/environments/deterministic/algorithms/astar_eager.hpp>
 #include <tyr/planning/environments/deterministic/algorithms/brfs.hpp>
 #include <tyr/planning/environments/deterministic/algorithms/gbfs_lazy.hpp>
 #include <tyr/planning/environments/deterministic/algorithms/iw.hpp>
 #include <tyr/planning/environments/deterministic/algorithms/siw.hpp>
 #include <tyr/planning/environments/deterministic/algorithms/utils.hpp>
-#include <tyr/planning/axioms/axiom_evaluator.hpp>
 #include <tyr/planning/heuristics/blind.hpp>
 #include <tyr/planning/successors/successor_generator.hpp>
 #include <tyr/planning/tasks/ground/task.hpp>
@@ -30,12 +30,14 @@ std::shared_ptr<tyr::planning::Environment<tyr::DeterministicTag, GroundTag>> gr
 {
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
     auto execution_context = ygg::ExecutionContext::create(1);
-    auto task = tyr::planning::Task<LiftedTag>(make_test_parser(root / "classical/tests/gripper/domain.pddl").parse_task(root / "classical/tests/gripper/test-1.pddl"))
-                    .instantiate_ground_task(*execution_context)
-                    .task;
-    return std::make_shared<tyr::planning::Environment<tyr::DeterministicTag, GroundTag>>(tyr::planning::SuccessorGenerator<GroundTag>::create(task, execution_context),
-                                                                                         tyr::planning::StateRepository<GroundTag>::create(task),
-                                                                                         tyr::planning::AxiomEvaluator<GroundTag>::create(task, execution_context));
+    auto task =
+        tyr::planning::Task<LiftedTag>(make_test_parser(root / "classical/tests/gripper/domain.pddl").parse_task(root / "classical/tests/gripper/test-1.pddl"))
+            .instantiate_ground_task(*execution_context)
+            .task;
+    return std::make_shared<tyr::planning::Environment<tyr::DeterministicTag, GroundTag>>(
+        tyr::planning::SuccessorGenerator<GroundTag>::create(task, execution_context),
+        tyr::planning::StateRepository<GroundTag>::create(task),
+        tyr::planning::AxiomEvaluator<GroundTag>::create(task, execution_context));
 }
 
 template<typename Callable>
@@ -71,13 +73,16 @@ TEST(PlanningAlgorithmUtilsTest, BlindHeuristicHasNoRelaxedPlan)
 
 TEST(PlanningAlgorithmUtilsTest, SolverAdaptersRejectMissingRequiredMembersWhenMade)
 {
-    expect_invalid_argument_message([] { (void) tyr::planning::astar_eager::Solver<GroundTag>(nullptr, nullptr); }, "astar_eager::Solver: environment is required");
+    expect_invalid_argument_message([] { (void) tyr::planning::astar_eager::Solver<GroundTag>(nullptr, nullptr); },
+                                    "astar_eager::Solver: environment is required");
     expect_invalid_argument_message([] { (void) tyr::planning::brfs::Solver<GroundTag>(nullptr); }, "brfs::Solver: environment is required");
     expect_invalid_argument_message([] { (void) tyr::planning::gbfs_lazy::Solver<GroundTag>(nullptr, nullptr); }, "gbfs_lazy::Solver: environment is required");
 
     const auto environment = gripper_environment();
-    expect_invalid_argument_message([&] { (void) tyr::planning::astar_eager::Solver<GroundTag>(environment, nullptr); }, "astar_eager::Solver: heuristic is required");
-    expect_invalid_argument_message([&] { (void) tyr::planning::gbfs_lazy::Solver<GroundTag>(environment, nullptr); }, "gbfs_lazy::Solver: heuristic is required");
+    expect_invalid_argument_message([&] { (void) tyr::planning::astar_eager::Solver<GroundTag>(environment, nullptr); },
+                                    "astar_eager::Solver: heuristic is required");
+    expect_invalid_argument_message([&] { (void) tyr::planning::gbfs_lazy::Solver<GroundTag>(environment, nullptr); },
+                                    "gbfs_lazy::Solver: heuristic is required");
 }
 
 TEST(PlanningAlgorithmUtilsTest, WidthSolverAdaptersExposeNestedDefaults)
@@ -86,15 +91,15 @@ TEST(PlanningAlgorithmUtilsTest, WidthSolverAdaptersExposeNestedDefaults)
     auto iw_solver = tyr::planning::iw::Solver<GroundTag>(tyr::planning::brfs::Solver<GroundTag>(environment));
 
     EXPECT_EQ(iw_solver.brfs_solver().environment(), environment);
-    EXPECT_EQ(iw_solver.max_arity, tyr::planning::iw::MaxArity);
-    EXPECT_EQ(iw_solver.options.event_handler, nullptr);
+    EXPECT_EQ(iw_solver.max_arity(), tyr::planning::iw::MaxArity);
+    EXPECT_EQ(iw_solver.options().event_handler, nullptr);
 
     auto siw_solver = tyr::planning::siw::Solver<GroundTag>(iw_solver);
 
     EXPECT_EQ(siw_solver.iw_solver().brfs_solver().environment(), environment);
-    EXPECT_EQ(siw_solver.iw_solver().max_arity, tyr::planning::iw::MaxArity);
-    EXPECT_EQ(siw_solver.iw_solver().options.event_handler, nullptr);
-    EXPECT_EQ(siw_solver.options.event_handler, nullptr);
+    EXPECT_EQ(siw_solver.iw_solver().max_arity(), tyr::planning::iw::MaxArity);
+    EXPECT_EQ(siw_solver.iw_solver().options().event_handler, nullptr);
+    EXPECT_EQ(siw_solver.options().event_handler, nullptr);
 }
 
 }

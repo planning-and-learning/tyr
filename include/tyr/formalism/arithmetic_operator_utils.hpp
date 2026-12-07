@@ -64,7 +64,7 @@ concept ArithmeticAlgebra = requires(const A& algebra, ygg::float_t value, Arith
 struct OperatorAlgebra
 {
     template<typename V>
-    V operation(ArithmeticOperatorKind op, const V& left, const V& right) const
+    [[nodiscard]] V operation(ArithmeticOperatorKind op, const V& left, const V& right) const
     { return apply(op, left, right); }
 };
 

@@ -28,7 +28,10 @@ struct data<::tyr::formalism::MetricMultiOperator>
 
     data() = default;
 
-    data(::tyr::formalism::ArithmeticOperatorKind operation_, urd::Store<urd::sequence<::tyr::formalism::MetricExpression>, urd::flat> operands_) : index(), operation(operation_), operands(std::move(operands_))
+    data(::tyr::formalism::ArithmeticOperatorKind operation_, urd::Store<urd::sequence<::tyr::formalism::MetricExpression>, urd::flat> operands_) :
+        index(),
+        operation(operation_),
+        operands(std::move(operands_))
     {
         if (!::tyr::formalism::is_multi(operation))
             throw std::invalid_argument("a metric's multi operator must be Add or Mul");
@@ -40,7 +43,8 @@ struct data<::tyr::formalism::MetricMultiOperator>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"operation", &data::operation>, urd::field<"operands", &data::operands, urd::sorted>> {}; }
+    static constexpr auto fields() noexcept
+    { return urd::Fields<urd::field<"operation", &data::operation>, urd::field<"operands", &data::operands, urd::sorted>> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 

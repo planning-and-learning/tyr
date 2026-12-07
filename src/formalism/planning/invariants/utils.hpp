@@ -18,18 +18,18 @@
 #include <cstddef>
 #include <ranges>
 #include <urd/elements/child.hpp>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/clone.hpp>
 #include <urd/elements/equal_to.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/less.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/kinds.hpp>
+#include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/slots/slots.hpp>
 #include <urd/store.hpp>
 #include <utility>
 #include <variant>
 #include <yggdrasil/core/config.hpp>
-#include <urd/repr/sequences/sequence.hpp>
 
 namespace tyr::formalism::invariant
 {

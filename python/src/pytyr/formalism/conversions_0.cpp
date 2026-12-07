@@ -8,5 +8,7 @@
 
 #include <boost/preprocessor/repetition/repeat_from_to.hpp>
 
+// NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers): the numbers are what these assertions check
 static_assert(boost::mp11::mp_size<tyr::python::FormalismKinds>::value == 101, "conversions_*.cpp: the kinds' count");
+// NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 BOOST_PP_REPEAT_FROM_TO(0, 50, URD_PYTHON_CONVERSIONS_AT, (, tyr::formalism::Repository, tyr::python::FormalismKinds))

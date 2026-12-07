@@ -5,7 +5,6 @@
 #define TYR_PLANNING_SUCCESSORS_APPLICABILITY_HPP_
 
 #include "tyr/declarations.hpp"
-#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/arithmetic_operator_utils.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
@@ -13,6 +12,7 @@
 #include "tyr/formalism/conjunctive_condition_view.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
+#include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/function_term_value_view.hpp"
 #include "tyr/formalism/function_term_view.hpp"
 #include "tyr/formalism/function_view.hpp"
@@ -29,6 +29,7 @@
 #include "tyr/formalism/planning/conjunctive_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/fdr_value.hpp"
 #include "tyr/formalism/planning/fdr_variable_view.hpp"
@@ -45,7 +46,6 @@
 #include "tyr/planning/successors/applicability_decl.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -259,10 +259,10 @@ struct NumericEvaluation : formalism::OperatorAlgebra
 
     const StateContext<Kind>* context;
 
-    Value number(ygg::float_t value) const { return value; }
+    [[nodiscard]] Value number(ygg::float_t value) const { return value; }
 
     template<typename Leaf>
-    Value leaf(const Leaf& part) const
+    [[nodiscard]] Value leaf(const Leaf& part) const
     { return evaluate(part, *context); }
 };
 
@@ -356,9 +356,7 @@ bool is_applicable(formalism::FDRFactListView<formalism::FluentTag> elements, co
 
 template<TaskKind Kind>
 bool is_applicable(formalism::BooleanOperatorView<GroundTag> element, const StateContext<Kind>& context)
-{
-    return evaluate(std::move(element), context);
-}
+{ return evaluate(std::move(element), context); }
 
 template<TaskKind Kind>
 bool is_applicable(formalism::BooleanOperatorListView<GroundTag> elements, const StateContext<Kind>& context)
@@ -585,7 +583,6 @@ extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, for
 
 extern template ygg::float_t evaluate(formalism::Duration element, const StateContext<LiftedTag>& context);
 extern template ygg::float_t evaluate(formalism::Duration element, const StateContext<GroundTag>& context);
-
 
 extern template ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<LiftedTag>& context);
 extern template ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<GroundTag>& context);

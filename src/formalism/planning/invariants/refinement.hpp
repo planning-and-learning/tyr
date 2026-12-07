@@ -20,9 +20,9 @@ namespace tyr::formalism::invariant
 /// The candidates that extend `inv` by an atom a delete effect of the threat's action can balance its add with, each held
 /// in `storage`.
 urd::Store<urd::sequence<urd::builder<Invariant, Repository>>> refine_candidate(const urd::builder<Invariant, Repository>& inv,
-                                                                  const Threat& threat,
-                                                                  const urd::Store<urd::sequence<ActionVariantView<LiftedTag>>>& ops,
-                                                                  CandidateStorage& storage);
+                                                                                const Threat& threat,
+                                                                                const urd::Store<urd::sequence<ActionVariantView<LiftedTag>>>& ops,
+                                                                                CandidateStorage& storage);
 
 /// One candidate per predicate and position of its counted variable (or none), each held in `storage`.
 urd::Store<urd::sequence<urd::builder<Invariant, Repository>>> make_initial_candidates(PredicateListView<FluentTag> predicates, CandidateStorage& storage);

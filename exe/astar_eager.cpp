@@ -35,8 +35,7 @@ try
             options.parallel_search_mode = program.get<std::string>("--parallel-search-mode") == "synchronous" ?
                                                planning::astar_eager::ParallelSearchMode::SYNCHRONOUS :
                                                planning::astar_eager::ParallelSearchMode::ASYNCHRONOUS;
-            auto environment =
-                planning::Environment<tyr::DeterministicTag, Kind>(search.successor_generator, search.state_repository, search.axiom_evaluator);
+            auto environment = planning::Environment<tyr::DeterministicTag, Kind>(search.successor_generator, search.state_repository, search.axiom_evaluator);
             return planning::astar_eager::find_solution(environment, *search.heuristic, options);
         },
         false);

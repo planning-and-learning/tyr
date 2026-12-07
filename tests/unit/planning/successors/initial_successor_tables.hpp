@@ -38,8 +38,9 @@ void register_initial_successor_tables(ygg::serialization::Dictionaries& diction
     dictionaries.template register_table<planning::SuccessorBuilderView<tyr::DeterministicTag, Kind>>("deterministic_successors", "Z");
     dictionaries.template register_table<planning::SuccessorBuilderView<tyr::NondeterministicTag, Kind>>("nondeterministic_successors", "Y");
     dictionaries.template register_table<planning::SuccessorBuilderView<tyr::ProbabilisticTag, Kind>>("probabilistic_successors", "X");
-    dictionaries.template register_table<urd::borrowed_view<planning::TransitionVariant, Repository, urd::builder<planning::TransitionVariant, Repository>>>("labels",
-                                                                                                                                           "L");
+    dictionaries.template register_table<urd::borrowed_view<planning::TransitionVariant, Repository, urd::builder<planning::TransitionVariant, Repository>>>(
+        "labels",
+        "L");
     // The record of its kind a label is: each kind a table of its own.
     dictionaries.template register_table<urd::borrowed_view<planning::ActionTransition, Repository, urd::builder<planning::ActionTransition, Repository>>>(
         "action_transitions",
@@ -47,17 +48,17 @@ void register_initial_successor_tables(ygg::serialization::Dictionaries& diction
     dictionaries.template register_table<urd::borrowed_view<planning::EndTransition, Repository, urd::builder<planning::EndTransition, Repository>>>(
         "end_transitions",
         "E");
-    dictionaries.template register_table<
-        urd::borrowed_view<planning::TimedLiteralTransition, Repository, urd::builder<planning::TimedLiteralTransition, Repository>>>("timed_literal_transitions",
-                                                                                                                                       "M");
+    dictionaries
+        .template register_table<urd::borrowed_view<planning::TimedLiteralTransition, Repository, urd::builder<planning::TimedLiteralTransition, Repository>>>(
+            "timed_literal_transitions",
+            "M");
     dictionaries.template register_table<urd::borrowed_view<planning::InitialTransition, Repository, urd::builder<planning::InitialTransition, Repository>>>(
         "initial_transitions",
         "I");
     dictionaries.template register_table<formalism::ActionRowView>("bindings", "B");
-    dictionaries.template register_table<
-        urd::borrowed_view<ygg::Row<formalism::ActionVariant<LiftedTag>>,
-                           formalism::Repository,
-                           urd::builder<ygg::Row<formalism::ActionVariant<LiftedTag>>, formalism::Repository>>>(
+    dictionaries.template register_table<urd::borrowed_view<ygg::Row<formalism::ActionVariant<LiftedTag>>,
+                                                            formalism::Repository,
+                                                            urd::builder<ygg::Row<formalism::ActionVariant<LiftedTag>>, formalism::Repository>>>(
         "built_bindings",
         "b");
     dictionaries.template register_table<formalism::ActionVariantView<LiftedTag>>("actions", "A", Indices { "name" });
@@ -65,9 +66,10 @@ void register_initial_successor_tables(ygg::serialization::Dictionaries& diction
     dictionaries.template register_table<urd::borrowed_view<planning::Distribution<Kind>, Repository, urd::builder<planning::Distribution<Kind>, Repository>>>(
         "distributions",
         "D");
-    dictionaries.template register_table<urd::borrowed_view<planning::OutcomeNode<tyr::GeneralTag, Kind>,
-                                                            Repository,
-                                                            urd::builder<planning::OutcomeNode<tyr::GeneralTag, Kind>, Repository>>>("outcomes", "O");
+    dictionaries.template register_table<
+        urd::borrowed_view<planning::OutcomeNode<tyr::GeneralTag, Kind>, Repository, urd::builder<planning::OutcomeNode<tyr::GeneralTag, Kind>, Repository>>>(
+        "outcomes",
+        "O");
     dictionaries.template register_table<urd::borrowed_view<planning::OutcomeNode<tyr::NondeterministicTag, Kind>,
                                                             Repository,
                                                             urd::builder<planning::OutcomeNode<tyr::NondeterministicTag, Kind>, Repository>>>(
@@ -86,8 +88,13 @@ void register_initial_successor_tables(ygg::serialization::Dictionaries& diction
     dictionaries.template register_table<planning::NumericStorageBuilderView<Kind>>("numeric_storages", "n");
     dictionaries.template register_table<planning::TimelineBuilderView>("timelines", "T");
     dictionaries.template register_table<urd::borrowed_view<planning::Frontier, planning::StateSymbolRepository, planning::FrontierBuilder>>("frontiers", "R");
-    dictionaries.template register_table<urd::borrowed_view<planning::TemporalNetwork, planning::StateSymbolRepository, planning::TemporalNetworkBuilder>>("networks", "W");
-    dictionaries.template register_table<urd::index_view<planning::TemporalNetworkRow, planning::StateSymbolRepository, urd::index<planning::TemporalNetworkRow>>>("network_rows", "w");
+    dictionaries.template register_table<urd::borrowed_view<planning::TemporalNetwork, planning::StateSymbolRepository, planning::TemporalNetworkBuilder>>(
+        "networks",
+        "W");
+    dictionaries
+        .template register_table<urd::index_view<planning::TemporalNetworkRow, planning::StateSymbolRepository, urd::index<planning::TemporalNetworkRow>>>(
+            "network_rows",
+            "w");
 }
 
 }

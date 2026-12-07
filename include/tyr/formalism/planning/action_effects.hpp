@@ -7,19 +7,19 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
-#include "tyr/formalism/planning/one_of_effect_view.hpp"
-#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/durative_action_view.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
+#include "tyr/formalism/planning/one_of_effect_view.hpp"
 #include "tyr/formalism/planning/outcome_view.hpp"
+#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 
 #include <cstddef>
 #include <span>
 #include <urd/elements/view.hpp>
-#include <variant>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <variant>
 
 namespace tyr::formalism
 {

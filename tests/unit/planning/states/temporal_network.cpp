@@ -28,14 +28,18 @@ constexpr formalism::Bound at_most(ygg::float_t value) { return formalism::Bound
 
 constexpr formalism::Bound strictly(ygg::float_t value) { return formalism::Bound { value, true }; }
 
-/// Where the networks' rows are drawn from: declared before them, so that it outlives them.
-urd::Store<urd::slots<tyr::planning::TemporalNetworkRowBuilder>> rows;
+/// Where the networks' rows are drawn from: created before them, so that it outlives them.
+urd::Store<urd::slots<tyr::planning::TemporalNetworkRowBuilder>>& row_pool()
+{
+    static auto pool = urd::Store<urd::slots<tyr::planning::TemporalNetworkRowBuilder>> {};
+    return pool;
+}
 
 /// A network of the origin alone.
 Network origin()
 {
     auto network = Network();
-    network.clear(rows);
+    tyr::planning::clear(network, row_pool());
     return network;
 }
 
@@ -50,8 +54,8 @@ auto read(const Network& network)
 TEST(TyrTests, TemporalNetworkPropagatesEarliestTimes)
 {
     auto network = origin();
-    const auto start = network.add_timepoint(rows);
-    const auto end = network.add_timepoint(rows);
+    const auto start = tyr::planning::add_timepoint(network, row_pool());
+    const auto end = tyr::planning::add_timepoint(network, row_pool());
     ASSERT_TRUE(network.constrain_between(start, end, at_most(2), at_most(5)));  // a duration in [2, 5]
     ASSERT_TRUE(network.constrain(start, Timepoint(0), at_most(-1)));            // the start at time 1 or later
     EXPECT_DOUBLE_EQ(read(network).earliest(start).value, 1);
@@ -59,7 +63,7 @@ TEST(TyrTests, TemporalNetworkPropagatesEarliestTimes)
     EXPECT_EQ(read(network).latest(end), formalism::unbounded);
 
     // A happening after the end, separated by epsilon.
-    const auto next = network.add_timepoint(rows);
+    const auto next = tyr::planning::add_timepoint(network, row_pool());
     ASSERT_TRUE(network.constrain(next, end, at_most(-temporal_epsilon)));
     EXPECT_NEAR(read(network).earliest(next).value, 3 + temporal_epsilon, 1e-12);
 }
@@ -68,8 +72,8 @@ TEST(TyrTests, TemporalNetworkPropagatesEarliestTimes)
 TEST(TyrTests, TemporalNetworkRejectsInconsistency)
 {
     auto network = origin();
-    const auto start = network.add_timepoint(rows);
-    const auto end = network.add_timepoint(rows);
+    const auto start = tyr::planning::add_timepoint(network, row_pool());
+    const auto end = tyr::planning::add_timepoint(network, row_pool());
     ASSERT_TRUE(network.constrain_between(start, end, at_most(2), at_most(5)));
     const auto before = std::array { read(network).distance(start, end), read(network).distance(end, start) };
     EXPECT_FALSE(network.constrain(start, end, at_most(1)));  // shorter than its minimum duration
@@ -84,16 +88,16 @@ TEST(TyrTests, TemporalNetworkRejectsInconsistency)
 TEST(TyrTests, TemporalNetworkProjectsExactly)
 {
     auto network = origin();
-    const auto a = network.add_timepoint(rows);
-    const auto b = network.add_timepoint(rows);
-    const auto c = network.add_timepoint(rows);
+    const auto a = tyr::planning::add_timepoint(network, row_pool());
+    const auto b = tyr::planning::add_timepoint(network, row_pool());
+    const auto c = tyr::planning::add_timepoint(network, row_pool());
     ASSERT_TRUE(network.constrain_between(a, b, at_most(1), at_most(2)));
     ASSERT_TRUE(network.constrain_between(b, c, at_most(3), at_most(4)));
     const auto kept = std::array<Timepoint, 3> { Timepoint(0), a, c };
-    auto kept_rows = urd::Store<urd::sequence<Network::RowChild>> {};
+    auto kept_rows = urd::Store<urd::sequence<urd::child<tyr::planning::TemporalNetworkRow, tyr::planning::StateSymbolRepository>>> {};
     auto gathered = urd::Store<urd::sequence<formalism::Bound>> {};
-    network.project(kept, 3, kept_rows, gathered);  // every timepoint kept an anchor: all bounds stay
-    ASSERT_EQ(network.timepoints(), 3);
+    tyr::planning::project(network, kept, 3, kept_rows, gathered);  // every timepoint kept an anchor: all bounds stay
+    ASSERT_EQ(network.rows.size(), 3);
     // c - a in [4, 6], through the projected-out b.
     EXPECT_DOUBLE_EQ(read(network).distance(Timepoint(1), Timepoint(2)).value, 6);
     EXPECT_DOUBLE_EQ(read(network).distance(Timepoint(2), Timepoint(1)).value, -4);
@@ -104,8 +108,8 @@ TEST(TyrTests, TemporalNetworkProjectsExactly)
 TEST(TyrTests, TemporalNetworkKeepsStrictBounds)
 {
     auto network = origin();
-    const auto start = network.add_timepoint(rows);
-    const auto end = network.add_timepoint(rows);
+    const auto start = tyr::planning::add_timepoint(network, row_pool());
+    const auto end = tyr::planning::add_timepoint(network, row_pool());
     // A duration in (5, 8), the start at time 0.
     ASSERT_TRUE(network.constrain_between(start, end, strictly(5), strictly(8)));
     ASSERT_TRUE(network.constrain_between(Timepoint(0), start, at_most(0), at_most(0)));
@@ -127,12 +131,12 @@ TEST(TyrTests, TemporalNetworkKeepsStrictBounds)
 TEST(TyrTests, TemporalNetworkRejectsAnEmptyOpenInterval)
 {
     auto network = origin();
-    const auto a = network.add_timepoint(rows);
-    const auto b = network.add_timepoint(rows);
+    const auto a = tyr::planning::add_timepoint(network, row_pool());
+    const auto b = tyr::planning::add_timepoint(network, row_pool());
     ASSERT_TRUE(network.constrain_between(a, b, at_most(3), at_most(3)));
     auto open = origin();
-    const auto c = open.add_timepoint(rows);
-    const auto d = open.add_timepoint(rows);
+    const auto c = tyr::planning::add_timepoint(open, row_pool());
+    const auto d = tyr::planning::add_timepoint(open, row_pool());
     EXPECT_FALSE(open.constrain_between(c, d, strictly(3), at_most(3)));
     EXPECT_TRUE(formalism::Bound::admits(at_most(3), at_most(3)));
     EXPECT_FALSE(formalism::Bound::admits(strictly(3), at_most(3)));

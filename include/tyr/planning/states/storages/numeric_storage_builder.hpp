@@ -17,9 +17,9 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/pack.hpp>
-#include <yggdrasil/core/config.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <yggdrasil/core/config.hpp>
 
 namespace urd
 {

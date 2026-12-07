@@ -16,7 +16,6 @@
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
-#include <vector>
 #include <ranges>
 #include <tyr/datalog/applicability.hpp>
 #include <tyr/datalog/applicability_lifted.hpp>
@@ -44,6 +43,7 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
+#include <vector>
 #include <vefr/kckp/kckp.hpp>
 #include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/formalism/copy.hpp>
@@ -65,14 +65,14 @@ void bind_tagged_fact_sets(nb::module_& m, const char* name)
     auto cls = nb::class_<Sets>(m, name);
     cls.def("predicates", &predicates<T>, "Its predicates.")
         .def(
-           "rows",
-           [](const Sets& self, formalism::PredicateView<T> predicate)
-           {
-               const auto found = rows(self, predicate);
-               return nb::make_iterator(nb::type<Sets>(), "RowIterator", found.begin(), found.end());
-           },
-           "predicate"_a,
-           nb::keep_alive<0, 1>())
+            "rows",
+            [](const Sets& self, formalism::PredicateView<T> predicate)
+            {
+                const auto found = rows(self, predicate);
+                return nb::make_iterator(nb::type<Sets>(), "RowIterator", found.begin(), found.end());
+            },
+            "predicate"_a,
+            nb::keep_alive<0, 1>())
         .def("contains", [](const Sets& self, formalism::PredicateRowKey<T> fact) { return contains(self, fact); }, "fact"_a);
     if constexpr (has_function_facts<T>)
         cls.def("value", [](const Sets& self, formalism::FunctionRowKey<T> fact) { return value(self, fact); }, "fact"_a);

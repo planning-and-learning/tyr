@@ -10,7 +10,6 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
-#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/store.hpp>
@@ -39,7 +38,7 @@ struct data<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>>
          urd::Store<urd::sequence<ygg::float_t>, urd::flat> probabilities_) :
         index(),
         variables(std::move(variables_)),
-        condition(std::move(condition_)),
+        condition(condition_),
         outcomes(std::move(outcomes_)),
         probabilities(std::move(probabilities_))
     {
@@ -61,7 +60,8 @@ struct data<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>>
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>> key() const noexcept { return urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>> key() const noexcept
+    { return urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>>(index); }
 };
 
 /// A ground probabilistic effect: its condition, outcomes and their probabilities for one binding of its variables.
@@ -79,7 +79,7 @@ struct data<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>>
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag, E>>>, urd::flat> outcomes_,
          urd::Store<urd::sequence<ygg::float_t>, urd::flat> probabilities_) :
         index(),
-        condition(std::move(condition_)),
+        condition(condition_),
         outcomes(std::move(outcomes_)),
         probabilities(std::move(probabilities_))
     {
@@ -93,14 +93,14 @@ struct data<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>>
 
     static constexpr auto fields() noexcept
     {
-        return urd::Fields<urd::field<"condition", &data::condition>,
-                           urd::field<"outcomes", &data::outcomes>,
-                           urd::field<"probabilities", &data::probabilities>> {};
+        return urd::
+            Fields<urd::field<"condition", &data::condition>, urd::field<"outcomes", &data::outcomes>, urd::field<"probabilities", &data::probabilities>> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>> key() const noexcept { return urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>> key() const noexcept
+    { return urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>>(index); }
 };
 }  // namespace urd
 

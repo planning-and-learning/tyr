@@ -4,7 +4,6 @@
 #ifndef TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_ENGINE_HPP_
 #define TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_ENGINE_HPP_
 
-#include "tyr/planning/nodes/metric.hpp"
 #include "../repository_statistics.hpp"
 #include "concepts.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
@@ -14,6 +13,7 @@
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/heuristics/heuristic.hpp"
+#include "tyr/planning/nodes/metric.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
@@ -494,9 +494,7 @@ private:
         worker.environment.for_each_successor(node, std::ref(route), options);
     }
 
-    ygg::float_t evaluate_successor_metric(const StateRepository<Kind>& repository,
-                                           const StateBuilder<Kind>& state,
-                                           const Accumulators& accumulators)
+    ygg::float_t evaluate_successor_metric(const StateRepository<Kind>& repository, const StateBuilder<Kind>& state, const Accumulators& accumulators)
     { return planning::evaluate_successor_metric(repository, state, accumulators); }
 
     void solve(WorkerData& worker, const NodeBuilderView<Kind>& node)

@@ -82,8 +82,15 @@ void bind_solver(nb::module_& m, const std::string& name)
     nb::class_<T>(m, name.c_str())
         .def(nb::init<brfs::Solver<Kind>, ygg::uint_t, Options<Kind>>(), "brfs_solver"_a, "max_arity"_a = MaxArity, "options"_a = Options<Kind>())
         .def_prop_ro("brfs_solver", &T::brfs_solver)
-        .def_rw("max_arity", &T::max_arity)
-        .def_rw("options", &T::options)
+        .def_prop_rw(
+            "max_arity",
+            [](const T& self) { return self.max_arity(); },
+            [](T& self, ygg::uint_t max_arity) { self.max_arity() = max_arity; })
+        .def_prop_rw(
+            "options",
+            [](T& self) -> Options<Kind>& { return self.options(); },
+            [](T& self, Options<Kind> options) { self.options() = std::move(options); },
+            nb::rv_policy::reference_internal)
         .def("solve", &T::solve, nb::call_guard<nb::gil_scoped_release>(), nb::keep_alive<0, 1>());
 }
 

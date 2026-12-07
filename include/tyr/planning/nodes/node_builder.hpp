@@ -10,9 +10,9 @@
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_view_concepts.hpp"
 
-#include <urd/elements/pack.hpp>
 #include <urd/elements/children.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <utility>
 #include <yggdrasil/core/config.hpp>
 
@@ -46,9 +46,7 @@ namespace tyr::planning
 /// (a start node, a goal node, a step of a trajectory).
 template<TaskKind Kind>
 NodeBuilder<Kind> keyed_node(urd::index<State<Kind>> state, ygg::float_t metric, Accumulators accumulators = {})
-{
-    return NodeBuilder<Kind> { .state = state, .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time };
-}
+{ return NodeBuilder<Kind> { .state = state, .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time }; }
 
 /// The node a view of one reads, kept beyond it: its state by its key (registered), its metric and its accumulators.
 template<TaskKind Kind, typename V>

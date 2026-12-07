@@ -8,10 +8,11 @@
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
-#include "tyr/formalism/planning/one_of_effect_view.hpp"
-#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
+#include "tyr/formalism/planning/one_of_effect_view.hpp"
 #include "tyr/formalism/planning/outcome_view.hpp"
+#include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/environments/general/successors/successor_builder.hpp"
@@ -27,20 +28,19 @@
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
 #include "tyr/planning/successors/transition_builder.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <span>
 #include <stdexcept>
-#include <urd/elements/pack.hpp>
+#include <type_traits>
 #include <urd/elements/children.hpp>
 #include <urd/elements/content.hpp>
 #include <urd/elements/handle.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
-#include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -235,7 +235,6 @@ private:
     urd::Store<urd::sequence<std::uint32_t>> m_strategy;
 };
 
-
 /// Writes into `out` (of `repository`'s states) the successor in environment E labeled `label` of the set of distributions
 /// `set`: each joint outcome an outcome that `make(picks, outcome)` fills (its node: the transition applied with the
 /// picked outcomes), returning whether it is valid (false: the happening does not fit the state's temporal network, the
@@ -359,7 +358,7 @@ bool build_outcome(const StateRepository<Kind>& /*repository*/, DeterministicOut
 /// Calls `f(durative_action)` with the durative action an open action's binding names (its ActionVariant `action`):
 /// std::logic_error where it names an action.
 template<TaskKind Kind, typename F>
-auto with_running_durative_action(formalism::ActionVariantView<Kind> action, F&& f)
+auto with_running_durative_action(formalism::ActionVariantView<Kind> action, F f)
 {
     // Of the same type for every durative action (f reads what every environment's has).
     using Result = std::invoke_result_t<F&, formalism::DurativeActionView<Kind, DeterministicTag>>;

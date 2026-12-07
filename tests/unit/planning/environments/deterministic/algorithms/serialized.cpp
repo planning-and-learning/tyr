@@ -30,8 +30,8 @@
 #include <tyr/planning/environments/deterministic/algorithms/siw/event_handler.hpp>
 #include <tyr/planning/environments/deterministic/algorithms/statistics.hpp>
 #include <tyr/planning/environments/deterministic/algorithms/utils.hpp>
-#include <tyr/planning/environments/deterministic/successors/successor_view.hpp>
 #include <tyr/planning/environments/deterministic/plans/plan_view.hpp>
+#include <tyr/planning/environments/deterministic/successors/successor_view.hpp>
 #include <tyr/planning/nodes/node_concepts.hpp>
 #include <tyr/planning/nodes/node_view.hpp>
 #include <tyr/planning/states/state_repository.hpp>
@@ -40,8 +40,8 @@
 #include <tyr/planning/successors/successor_generator.hpp>
 #include <tyr/planning/tasks/ground/task.hpp>
 #include <tyr/planning/tasks/lifted/task.hpp>
-#include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/queues/queue.hpp>
+#include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <vector>
 #include <yggdrasil/execution/onetbb.hpp>
@@ -167,7 +167,12 @@ struct ScriptedSolver
     tyr::planning::TaskPtr<GroundTag> task;
     tyr::planning::StateRepositoryPtr<GroundTag> repository;
     tyr::planning::AxiomEvaluatorPtr<GroundTag> axiom_evaluator;
-    Options options;
+    Options own_options;
+
+    /// Its options, as a solver offers them (serialized::SolverConcept).
+    [[nodiscard]] Options& options() noexcept { return own_options; }
+
+    [[nodiscard]] const Options& options() const noexcept { return own_options; }
 
     explicit ScriptedSolver(urd::Store<urd::queue<tyr::planning::SearchResult<GroundTag>>, urd::fifo> results_,
                             tyr::planning::TaskPtr<GroundTag> task_ = nullptr,
@@ -183,14 +188,14 @@ struct ScriptedSolver
     tyr::planning::OwnedNodeBuilderView<GroundTag> normalize_start_node(std::optional<tyr::planning::OwnedNodeBuilderView<GroundTag>> start_node)
     {
         if (!start_node)
-            start_node = options.start_node;
+            start_node = own_options.start_node;
         if (!task || !repository || !axiom_evaluator)
             throw std::invalid_argument("ScriptedSolver::normalize_start_node(): context is required.");
         const auto node = tyr::planning::normalize_start_node(*task, *repository, *axiom_evaluator, start_node);
         return tyr::planning::OwnedNodeBuilderView<GroundTag>(tyr::planning::keyed_node<GroundTag>(urd::resolve(node, *repository)), repository.get());
     }
 
-    tyr::planning::StateRepository<GroundTag>& state_repository() const
+    [[nodiscard]] tyr::planning::StateRepository<GroundTag>& state_repository() const
     {
         if (!repository)
             throw std::invalid_argument("ScriptedSolver::state_repository(): context is required.");
@@ -208,7 +213,12 @@ struct ScriptedSolver
 /// ScriptedSolver without normalize_start_node.
 struct SolverWithoutNormalization
 {
-    ScriptedSolver::Options options;
+    ScriptedSolver::Options own_options;
+
+    /// Its options, as a solver offers them (serialized::SolverConcept).
+    [[nodiscard]] ScriptedSolver::Options& options() noexcept { return own_options; }
+
+    [[nodiscard]] const ScriptedSolver::Options& options() const noexcept { return own_options; }
 
     tyr::planning::SearchResult<GroundTag> solve();
 };
@@ -484,8 +494,8 @@ TEST(TyrPlanningSerialized, BorrowsNoncopyableReaderAndCopiesEachCustomPayload)
                       const tyr::planning::SearchResult<GroundTag>& result) mutable -> const SubsearchStatistics*
     {
         EXPECT_NE(&local_solver, &solver);
-        EXPECT_EQ(local_solver.options.goal_strategy, options.subgoal_strategy);
-        EXPECT_TRUE(local_solver.options.start_node.has_value());
+        EXPECT_EQ(local_solver.options().goal_strategy, options.subgoal_strategy);
+        EXPECT_TRUE(local_solver.options().start_node.has_value());
         EXPECT_EQ(result.statistics.num_generated_successors(), 1);
         payload->sequence = ++num_reads;
         return payload.get();
@@ -558,7 +568,7 @@ TEST(TyrPlanningSerialized, ZeroSubsearchesUsesDefaultStartAndReturnsExhaustedPa
         tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
         {}
     };
-    solver.options.search_budget.max_time = std::chrono::steady_clock::duration::zero();
+    solver.options().search_budget.max_time = std::chrono::steady_clock::duration::zero();
     auto options = tyr::planning::serialized::Options<GroundTag> {};
     auto event_handler = std::make_shared<RecordingSerializedEventHandler<>>();
     options.event_handler = event_handler;
@@ -709,7 +719,7 @@ TEST(TyrPlanningSerialized, ExpiredBudgetDoesNotStartSubsearch)
         tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
         {}
     };
-    solver.options.search_budget.max_time = std::chrono::steady_clock::duration::zero();
+    solver.options().search_budget.max_time = std::chrono::steady_clock::duration::zero();
     auto options = tyr::planning::serialized::Options<GroundTag> {};
     auto event_handler = std::make_shared<RecordingSerializedEventHandler<>>();
     options.event_handler = event_handler;
@@ -740,7 +750,7 @@ TEST(TyrPlanningSerialized, SlowSubsearchStartDoesNotRegrantNestedBudget)
     options.goal_strategy = std::make_shared<NeverSatisfiedGoalStrategy>();
     options.max_num_subsearches = 1;
     options.max_time = std::chrono::milliseconds(100);
-    solver.options.search_budget.max_num_states = 1;
+    solver.options().search_budget.max_num_states = 1;
 
     const auto result = tyr::planning::serialized::find_solution(solver, options);
 
@@ -778,7 +788,7 @@ TEST(TyrPlanningSerialized, IwDeadlineStopsBeforeStartingAnotherWidth)
         tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
         {}
     };
-    brfs_solver.options.pruning_strategy = std::make_shared<AlwaysPruningStrategy>();
+    brfs_solver.options().pruning_strategy = std::make_shared<AlwaysPruningStrategy>();
     auto event_handler = std::make_shared<RecordingIwEventHandler>(std::chrono::milliseconds(10));
     auto options = tyr::planning::iw::Options<GroundTag> {};
     options.event_handler = event_handler;
@@ -805,7 +815,7 @@ TEST(TyrPlanningSerialized, SiwUsesUnderlyingBrfsBudgetBeforeStartingIw)
     };
     auto iw_solver = tyr::planning::iw::Solver<GroundTag> { std::move(brfs_solver), 1, {} };
     auto iw_event_handler = std::make_shared<RecordingIwEventHandler>();
-    iw_solver.options.event_handler = iw_event_handler;
+    iw_solver.options().event_handler = iw_event_handler;
 
     const auto result = tyr::planning::siw::find_solution(iw_solver);
 
@@ -865,7 +875,7 @@ TEST(TyrPlanningSerialized, BrfsWrapperMatchesDirectBrfs)
         tyr::tests::deterministic_environment(serialized_context.successor_generator, serialized_context.state_repository, serialized_context.axiom_evaluator),
         tyr::planning::brfs::Options<GroundTag> {}
     };
-    brfs_solver.options.event_handler = tyr::planning::brfs::DefaultEventHandler<GroundTag>::create();
+    brfs_solver.options().event_handler = tyr::planning::brfs::DefaultEventHandler<GroundTag>::create();
 
     auto serialized_options = tyr::planning::serialized::Options<GroundTag> {};
     const auto event_handler = tyr::planning::serialized::DefaultEventHandler<GroundTag>::create();
@@ -894,12 +904,7 @@ TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)
     auto context = create_gripper_context();
     auto start_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     auto successors = tyr::tests::OwnedSuccessorBuilderViewList<GroundTag> {};
-    tyr::tests::get_labeled_successor_nodes(*context.successor_generator,
-                                            start_node,
-                                            {},
-                                            *context.state_repository,
-                                            *context.axiom_evaluator,
-                                            successors);
+    tyr::tests::get_labeled_successor_nodes(*context.successor_generator, start_node, {}, *context.state_repository, *context.axiom_evaluator, successors);
     ASSERT_FALSE(successors.empty());
 
     const auto first_labeled_succ_node_it =
@@ -938,9 +943,11 @@ TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)
     second_subresult.statistics.set_axiom_bindings_memory_usage(7);
     second_subresult.statistics.set_function_bindings_memory_usage(70);
     second_subresult.goal_node = tyr::tests::packed<GroundTag>(repeated_start_node);
-    second_subresult.plan = tyr::tests::make_plan<GroundTag>(
-        second_start_node,
-        { tyr::tests::labeled_successor<GroundTag>(*context.state_repository, tyr::tests::label_binding(first_labeled_succ_node.label()), repeated_start_node) });
+    second_subresult.plan =
+        tyr::tests::make_plan<GroundTag>(second_start_node,
+                                         { tyr::tests::labeled_successor<GroundTag>(*context.state_repository,
+                                                                                    tyr::tests::label_binding(first_labeled_succ_node.label()),
+                                                                                    repeated_start_node) });
 
     auto solver =
         ScriptedSolver(results_of(std::move(first_subresult), std::move(second_subresult)), context.task, context.state_repository, context.axiom_evaluator);

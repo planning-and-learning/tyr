@@ -3,8 +3,8 @@
 
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 
-#include "tyr/planning/nodes/metric.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
+#include "tyr/planning/nodes/metric.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"

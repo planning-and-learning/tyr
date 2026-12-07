@@ -6,9 +6,9 @@
 
 #include "engine.hpp"
 #include "parent_state.hpp"
+#include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy/event_handler.hpp"
-#include "tyr/planning/accumulators.hpp"
 
 #include <algorithm>
 #include <array>
@@ -43,9 +43,9 @@ public:
 
     struct SearchNode
     {
-        ygg::float_t g_value;
+        ygg::float_t g_value {};
         ParentState parent_state;
-        SearchNodeStatus status;
+        SearchNodeStatus status {};
         /// What its path accumulated (total-cost, total-time): what its successors continue.
         Accumulators accumulators;
     };
@@ -62,10 +62,10 @@ public:
     {
         using KeyType = std::tuple<ygg::float_t, ygg::float_t, ygg::uint_t>;
 
-        ygg::float_t g_value;
-        ygg::float_t h_value;
-        urd::index<State<Kind>> state;
-        ygg::uint_t step;
+        ygg::float_t g_value {};
+        ygg::float_t h_value {};
+        urd::index<State<Kind>> state {};
+        ygg::uint_t step {};
 
         [[nodiscard]] KeyType key() const { return std::make_tuple(h_value, g_value, step); }
     };

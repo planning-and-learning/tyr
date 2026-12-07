@@ -65,7 +65,7 @@ ActionView<T, E> instantaneous_of(DurativeActionView<T, E> durative_action)
 /// `f` of the instantaneous action of what `action` reads, in whichever form a view reads it (an interned view, a child
 /// view of a builder's member, a builder's view): itself, or a durative action's start.
 template<typename V, typename F>
-decltype(auto) visit_instantaneous(const V& action, F&& f)
+decltype(auto) visit_instantaneous(const V& action, F f)
 {
     if constexpr (is_durative_action_record<typename urd::view_kind<V>::type>)
         return visit_instantaneous(action.start(), f);
@@ -75,7 +75,7 @@ decltype(auto) visit_instantaneous(const V& action, F&& f)
 
 /// Calls `f(action)` for each action of `domain` (a DomainView), of every environment.
 template<typename Domain, typename F>
-void for_each_action(Domain domain, F&& f)
+void for_each_action(Domain domain, F f)
 {
     boost::mp11::mp_for_each<EnvironmentTags>(
         [&]<EnvironmentTag E>(E /*environment*/)
@@ -87,7 +87,7 @@ void for_each_action(Domain domain, F&& f)
 
 /// Calls `f(durative_action)` for each durative action of `domain` (a DomainView), of every environment.
 template<typename Domain, typename F>
-void for_each_durative_action(Domain domain, F&& f)
+void for_each_durative_action(Domain domain, F f)
 {
     boost::mp11::mp_for_each<EnvironmentTags>(
         [&]<EnvironmentTag E>(E /*environment*/)
@@ -108,7 +108,7 @@ bool has_durative_actions(Domain domain)
 
 /// Calls `f(action)` for each ground action of `task` (a ground TaskView), of every environment.
 template<typename Task, typename F>
-void for_each_ground_action(Task task, F&& f)
+void for_each_ground_action(Task task, F f)
 {
     boost::mp11::mp_for_each<EnvironmentTags>(
         [&]<EnvironmentTag E>(E /*environment*/)
@@ -120,7 +120,7 @@ void for_each_ground_action(Task task, F&& f)
 
 /// Calls `f(durative_action)` for each ground durative action of `task` (a ground TaskView), of every environment.
 template<typename Task, typename F>
-void for_each_ground_durative_action(Task task, F&& f)
+void for_each_ground_durative_action(Task task, F f)
 {
     boost::mp11::mp_for_each<EnvironmentTags>(
         [&]<EnvironmentTag E>(E /*environment*/)
@@ -133,29 +133,39 @@ void for_each_ground_durative_action(Task task, F&& f)
 /// Whether a transition by `action` starts a durative action (rather than applying an action).
 template<TaskKind T>
 bool is_durative(ActionVariantView<T> action)
-{ return std::visit([]<typename V>(V /*concrete*/) { return is_durative_action_record<typename urd::view_kind<V>::type>; }, action.variant()); }
+{
+    return std::visit([]<typename V>(V /*concrete*/) { return is_durative_action_record<typename urd::view_kind<V>::type>; }, action.variant());
+}
 
 /// The precondition of what `action` is (a durative action's at its start).
 template<TaskKind T>
 ConjunctiveConditionView<T> condition_of(ActionVariantView<T> action)
-{ return std::visit([](auto concrete) { return instantaneous_of(concrete).condition(); }, action.variant()); }
+{
+    return std::visit([](auto concrete) { return instantaneous_of(concrete).condition(); }, action.variant());
+}
 
 /// The conditional effects of what `action` is (a durative action's at its start).
 template<TaskKind T>
 ConditionalEffectListView<T> effects_of(ActionVariantView<T> action)
-{ return std::visit([](auto concrete) { return instantaneous_of(concrete).effects(); }, action.variant()); }
+{
+    return std::visit([](auto concrete) { return instantaneous_of(concrete).effects(); }, action.variant());
+}
 
 /// The parameters of the lifted action `action` is (a durative action's: its start's).
 template<TaskKind T>
     requires std::same_as<T, LiftedTag>
 auto variables_of(ActionVariantView<T> action)
-{ return std::visit([](auto concrete) { return instantaneous_of(concrete).variables(); }, action.variant()); }
+{
+    return std::visit([](auto concrete) { return instantaneous_of(concrete).variables(); }, action.variant());
+}
 
 /// The binding of the ground action `action` is (a durative action's: its start's).
 template<TaskKind T>
     requires std::same_as<T, GroundTag>
 auto row_of(ActionVariantView<T> action)
-{ return std::visit([](auto concrete) { return instantaneous_of(concrete).row(); }, action.variant()); }
+{
+    return std::visit([](auto concrete) { return instantaneous_of(concrete).row(); }, action.variant());
+}
 
 }
 

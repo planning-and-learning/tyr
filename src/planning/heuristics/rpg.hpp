@@ -35,6 +35,7 @@
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/conjunctive_effect_view.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/fdr_variable_view.hpp"
 #include "tyr/formalism/planning/invariant_view.hpp"
@@ -50,7 +51,6 @@
 #include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/tasks/task.hpp"
 #include "tyr/planning/tasks/task_utils.hpp"
-#include "tyr/formalism/planning/environment_actions.hpp"
 
 #include <boost/mp11.hpp>
 #include <concepts>

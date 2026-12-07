@@ -49,10 +49,10 @@
 #include <ranges>
 #include <tuple>
 #include <type_traits>
-#include <urd/elements/pack.hpp>
 #include <urd/elements/child.hpp>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/pack.hpp>
 #include <urd/elements/view.hpp>
 #include <urd/repr/slots/slots.hpp>
 #include <urd/store.hpp>
@@ -80,7 +80,6 @@ public:
     [[nodiscard]] auto numeric_storage() const { return urd::built_view(self().template member<&urd::record_of<V>::numeric_storage>()); }
 
     [[nodiscard]] auto timeline() const { return urd::built_view(self().template member<&urd::record_of<V>::timeline>()); }
-
 
     [[nodiscard]] const auto& formalism_repository() const noexcept { return self().context().task()->repository(); }
 
@@ -290,7 +289,6 @@ public:
     [[nodiscard]] auto numeric_storage() const noexcept { return self().template member<&urd::record_of<V>::numeric_storage>(); }
 
     [[nodiscard]] auto timeline() const noexcept { return self().template member<&urd::record_of<V>::timeline>(); }
-
 
     /// The state unpacked (urd::unpacked): a child by the form it holds; a registered state by its key (its index kept)
     /// and a record held outside its repository, each as its repository unpacks it.

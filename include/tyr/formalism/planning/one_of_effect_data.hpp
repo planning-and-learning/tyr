@@ -10,7 +10,6 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
-#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/store.hpp>
@@ -37,7 +36,7 @@ struct data<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>>
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag, E>>>, urd::flat> outcomes_) :
         index(),
         variables(std::move(variables_)),
-        condition(std::move(condition_)),
+        condition(condition_),
         outcomes(std::move(outcomes_))
     {
     }
@@ -49,15 +48,12 @@ struct data<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>>
     ~data() = default;
 
     static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"variables", &data::variables>,
-                           urd::field<"condition", &data::condition>,
-                           urd::field<"outcomes", &data::outcomes>> {};
-    }
+    { return urd::Fields<urd::field<"variables", &data::variables>, urd::field<"condition", &data::condition>, urd::field<"outcomes", &data::outcomes>> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>> key() const noexcept { return urd::key<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>> key() const noexcept
+    { return urd::key<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>>(index); }
 };
 
 /// A ground oneof: its condition and outcomes for one binding of its variables.
@@ -73,7 +69,7 @@ struct data<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>>
     data(urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag, E>>>, urd::flat> outcomes_) :
         index(),
-        condition(std::move(condition_)),
+        condition(condition_),
         outcomes(std::move(outcomes_))
     {
     }
@@ -84,15 +80,12 @@ struct data<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"condition", &data::condition>,
-                           urd::field<"outcomes", &data::outcomes>> {};
-    }
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"condition", &data::condition>, urd::field<"outcomes", &data::outcomes>> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
-    [[nodiscard]] urd::key<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>> key() const noexcept { return urd::key<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>>(index); }
+    [[nodiscard]] urd::key<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>> key() const noexcept
+    { return urd::key<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>>(index); }
 };
 }  // namespace urd
 
