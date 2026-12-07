@@ -48,7 +48,7 @@ using FunctionFacts = urd::Store<urd::map<urd::index<ygg::Row<formalism::Functio
 /// Whether the facts of kind T include function values: static and fluent ones do; no function is derived, so the
 /// derived facts are those of predicates alone.
 template<formalism::FactKind T>
-inline constexpr bool has_function_facts = boost::mp11::mp_contains<formalism::StaticFluentTags, T>::value;
+inline constexpr bool has_function_facts = boost::mp11::mp_set_contains<formalism::StaticFluentTags, T>::value;
 
 /// The facts of kind T: those of each predicate and of each function, at its index, and the repository their rows are
 /// read through. A kind without function facts (has_function_facts) has no function.

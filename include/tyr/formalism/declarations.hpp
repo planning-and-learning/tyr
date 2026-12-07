@@ -70,6 +70,7 @@ template<typename T>
 concept NumericEffectFactKind = std::same_as<T, FluentTag> || std::same_as<T, TotalCostTag>;
 
 using StaticFluentTags = boost::mp11::mp_list<StaticTag, FluentTag>;
+static_assert(boost::mp11::mp_is_set<StaticFluentTags>::value, "tyr::formalism::StaticFluentTags: each tag once");
 using StaticFluentDerivedTags = boost::mp11::mp_list<StaticTag, FluentTag, DerivedTag>;
 /// The kinds of functions: static, fluent, and the two accumulators.
 using FunctionTags = boost::mp11::mp_list<StaticTag, FluentTag, TotalCostTag, TotalTimeTag>;
@@ -277,10 +278,10 @@ concept PolarityKind = std::same_as<T, PositiveTag> || std::same_as<T, NegativeT
 
 using PositiveNegativeTags = boost::mp11::mp_list<PositiveTag, NegativeTag>;
 
-/// The pointer to the member that Tag selects: Tag's position in Tags (a boost::mp11 list) picks one of Members, one per
+/// The pointer to the member that Tag selects: Tag's position in Tags (a boost::mp11 list, each tag once) picks one of Members, one per
 /// tag.
 template<typename Tags, typename Tag, auto... Members>
-    requires(boost::mp11::mp_contains<Tags, Tag>::value && boost::mp11::mp_size<Tags>::value == sizeof...(Members))
+    requires(boost::mp11::mp_is_set<Tags>::value && boost::mp11::mp_set_contains<Tags, Tag>::value && boost::mp11::mp_size<Tags>::value == sizeof...(Members))
 inline constexpr auto tagged_member_pointer = std::get<boost::mp11::mp_find<Tags, Tag>::value>(std::tuple(Members...));
 
 /// The member of self that Tag selects (see tagged_member_pointer).
