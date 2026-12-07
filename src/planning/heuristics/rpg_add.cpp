@@ -40,7 +40,7 @@ struct AddRPGHeuristic<Kind>::Impl :
 };
 
 template<TaskKind Kind>
-AddRPGHeuristic<Kind>::AddRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode, bool split_rules) :
+AddRPGHeuristic<Kind>::AddRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode, SplitOptions split_rules) :
     m_impl(std::make_unique<Impl>(std::move(task), std::move(execution_context), cost_mode, split_rules))
 {
 }
@@ -60,7 +60,7 @@ template<TaskKind Kind>
 AddRPGHeuristic<Kind>& AddRPGHeuristic<Kind>::operator=(AddRPGHeuristic&&) noexcept = default;
 
 template<TaskKind Kind>
-AddRPGHeuristicPtr<Kind> AddRPGHeuristic<Kind>::create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode, bool split_rules)
+AddRPGHeuristicPtr<Kind> AddRPGHeuristic<Kind>::create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode, SplitOptions split_rules)
 { return std::make_shared<AddRPGHeuristic<Kind>>(std::move(task), std::move(execution_context), cost_mode, split_rules); }
 
 template<TaskKind Kind>

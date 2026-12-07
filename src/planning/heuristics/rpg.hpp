@@ -83,10 +83,12 @@ template<TaskKind Kind>
 struct RPGDefinition
 {
     TaskPtr<Kind> task;
+    SplitOptions split_options;
     RPGProgram<Kind> rpg_program;
 
-    RPGDefinition(TaskPtr<Kind> task_, CostMode cost_mode, bool split_rules = false) :
+    RPGDefinition(TaskPtr<Kind> task_, CostMode cost_mode, SplitOptions split_rules = false) :
         task(std::move(task_)),
+        split_options(split_rules),
         rpg_program(this->task->get_formalism_task(), cost_mode, split_rules)
     {
     }
@@ -140,7 +142,7 @@ public:
     using Policy = RPGPolicy<Kind>;
     using Workspace = datalog::ProgramWorkspace<Kind, AP, TP, CP>;
 
-    RPGEvaluator(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, bool split_rules = true) :
+    RPGEvaluator(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, SplitOptions split_rules = true) :
         // h_max, h_add and FF aggregate over the minimal bindings of a rule, so splitting preserves them (LM-cut builds its own definition).
         RPGEvaluator(std::make_shared<Definition>(std::move(task), cost_mode, split_rules), std::move(execution_context))
     {
@@ -218,6 +220,15 @@ protected:
 
     /// Whether the witness instantiates an action rule.
     [[nodiscard]] bool is_action_witness(const datalog::WitnessAnnotation<Kind>& witness) const { return Policy::is_action_witness(*m_definition, witness); }
+
+    /// Whether the witness instantiates one of the rules that an action rule was split into by its heads, and FF quotients them.
+    [[nodiscard]] bool is_quotiented_head_group_witness(const datalog::WitnessAnnotation<Kind>& witness) const
+    { return m_definition->split_options.quotient && Policy::is_head_group_witness(*m_definition, witness); }
+
+    /// Whether the action adds the atom.
+    template<typename ActionBinding, typename Atom>
+    [[nodiscard]] static bool has_add_effect(ActionBinding action, Atom atom)
+    { return Policy::has_add_effect(action, atom); }
 
     /// Calls back the binding of every action whose rule the witness instantiates; identical relaxed rules share one rule.
     template<typename Callback>

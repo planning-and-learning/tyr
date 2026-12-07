@@ -43,6 +43,16 @@ enum class CostMode : std::uint8_t
     GENERAL
 };
 
+/// How the relaxed planning graph program splits its action rules (lifted tasks only). A bool selects the plain splitting.
+struct SplitOptions
+{
+    bool split = true;         ///< Project away the variables that no head of an action rule uses.
+    bool head_groups = false;  ///< Split an action rule into one rule per group of heads with the same parameters.
+    bool quotient = true;      ///< FF over head groups: count an action that adds an atom at its cost once.
+
+    SplitOptions(bool split_ = true) : split(split_) {}  // NOLINT(google-explicit-constructor): a bool selects the plain splitting.
+};
+
 }
 
 #endif

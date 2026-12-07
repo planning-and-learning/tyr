@@ -67,6 +67,13 @@ struct RPGPolicy<GroundTag>
                 callback(detail::to_action_binding(action));
     }
 
+    /// Ground programs are not split.
+    static bool is_head_group_witness(const RPGDefinition<GroundTag>&, const datalog::WitnessAnnotation<GroundTag>&) noexcept { return false; }
+
+    template<typename ActionBinding, typename Atom>
+    static bool has_add_effect(ActionBinding, Atom) noexcept
+    { return false; }
+
     template<typename Workspace, typename Callback>
     static void visit_witness_rule_instance(Workspace& workspace, const datalog::WitnessAnnotation<GroundTag>& witness, Callback&& callback)
     {

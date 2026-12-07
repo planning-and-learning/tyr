@@ -36,7 +36,7 @@ class AddRPGHeuristic : public Heuristic<Kind>
 {
 public:
     /// With split_rules, the action rules project away variables that only some preconditions use (lifted tasks only).
-    AddRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
+    AddRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, SplitOptions split_rules = true);
     ~AddRPGHeuristic() override;
 
     AddRPGHeuristic(const AddRPGHeuristic&) = delete;
@@ -45,7 +45,7 @@ public:
     AddRPGHeuristic& operator=(AddRPGHeuristic&&) noexcept;
 
     static AddRPGHeuristicPtr<Kind>
-    create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
+    create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, SplitOptions split_rules = true);
 
     using Heuristic<Kind>::evaluate;
 

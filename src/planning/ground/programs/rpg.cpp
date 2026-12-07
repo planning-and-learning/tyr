@@ -204,7 +204,7 @@ create_rpg_datalog_program(const formalism::PlanningTask<GroundTag>& planning_ta
 }  // namespace
 
 template<>
-RPGProgram<GroundTag>::RPGProgram(const formalism::PlanningTask<GroundTag>& task, CostMode cost_mode, bool) :
+RPGProgram<GroundTag>::RPGProgram(const formalism::PlanningTask<GroundTag>& task, CostMode cost_mode, SplitOptions) :
     m_rule_to_action(),
     m_datalog_program(create_rpg_datalog_program(task, cost_mode, m_rule_to_action))
 {

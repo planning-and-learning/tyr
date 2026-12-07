@@ -104,9 +104,27 @@ auto create_delete_free_goal(formalism::ConjunctiveConditionView<GroundTag> goal
     return context.destination().insert(*conj_cond, context.builder());
 }
 
+/// Whether the literal adds an atom in the delete relaxation: a positive effect whose atom is no positive precondition of the
+/// action or the effect, since every binding of the rule already has such an atom. Atoms are compared by identity, so an
+/// effect over other parameters is kept.
+template<typename Literal>
+bool is_relaxed_add_effect(formalism::ActionView<LiftedTag> action, formalism::ConditionalEffectView<LiftedTag> cond_eff, Literal literal, bool drop_preconditions)
+{
+    if (!literal.get_polarity())
+        return false;
+    if (!drop_preconditions)
+        return true;
+    const auto atom = literal.get_atom().index();
+    const auto is_precondition = [&](const auto& literals)
+    { return std::ranges::any_of(literals, [&](const auto precondition) { return precondition.get_polarity() && precondition.get_atom().index() == atom; }); };
+    return !is_precondition(action.get_condition().get_literals<formalism::FluentTag>())
+           && !is_precondition(cond_eff.get_condition().template get_literals<formalism::FluentTag>());
+}
+
 auto create_rpg_cond_effect_rule(formalism::ActionView<LiftedTag> action,
                                  formalism::ConditionalEffectView<LiftedTag> cond_eff,
-                                 formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
+                                 formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
+                                 bool drop_preconditions)
 {
     auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(context.builder());
 
@@ -120,7 +138,7 @@ auto create_rpg_cond_effect_rule(formalism::ActionView<LiftedTag> action,
         urd::append(rule->variables, variable);
     urd::store(rule->body, new_conj_cond);
     for (const auto literal : cond_eff.get_effect().get_literals())
-        if (literal.get_polarity())  /// ignore delete effects
+        if (is_relaxed_add_effect(action, cond_eff, literal, drop_preconditions))
             urd::append(rule->fluent_heads, literal.get_atom());
     rule->cost = 1;
 
@@ -130,13 +148,14 @@ auto create_rpg_cond_effect_rule(formalism::ActionView<LiftedTag> action,
 void translate_action_to_rpg_rules(formalism::ActionView<LiftedTag> action,
                                    urd::builder<formalism::Program<LiftedTag>, formalism::Repository>& program,
                                    formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
-                                   RPGProgram<LiftedTag>::RuleToActionMapping& rule_to_action)
+                                   RPGProgram<LiftedTag>::RuleToActionMapping& rule_to_action,
+                                   bool drop_preconditions)
 {
     for (const auto cond_eff : action.get_effects())
     {
-        if (std::ranges::any_of(cond_eff.get_effect().get_literals(), [](const auto literal) { return literal.get_polarity(); }))
+        if (std::ranges::any_of(cond_eff.get_effect().get_literals(), [&](const auto literal) { return is_relaxed_add_effect(action, cond_eff, literal, drop_preconditions); }))
         {
-            const auto rule = create_rpg_cond_effect_rule(action, cond_eff, context).first;
+            const auto rule = create_rpg_cond_effect_rule(action, cond_eff, context, drop_preconditions).first;
 
             urd::append(program.rules, rule);
             rule_to_action[rule.index()].push_back(action);
@@ -144,7 +163,10 @@ void translate_action_to_rpg_rules(formalism::ActionView<LiftedTag> action,
     }
 }
 
-auto create_rpg_program(formalism::TaskView<LiftedTag> task, RPGProgram<LiftedTag>::RuleToActionMapping& rule_to_action, formalism::Repository& destination)
+auto create_rpg_program(formalism::TaskView<LiftedTag> task,
+                        RPGProgram<LiftedTag>::RuleToActionMapping& rule_to_action,
+                        formalism::Repository& destination,
+                        bool drop_preconditions)
 {
     auto builder = formalism::Builder();
     auto context = formalism::GroundingContext(builder, destination);
@@ -155,14 +177,14 @@ auto create_rpg_program(formalism::TaskView<LiftedTag> task, RPGProgram<LiftedTa
     urd::store(program->goal, create_delete_free_goal(task.get_goal(), context).first);
 
     for (const auto action : task.get_domain().get_actions())
-        translate_action_to_rpg_rules(action, *program, context, rule_to_action);
+        translate_action_to_rpg_rules(action, *program, context, rule_to_action, drop_preconditions);
 
     return destination.insert(*program, builder).first;
 }
 
 auto create_rpg_datalog_program(const formalism::PlanningTask<LiftedTag>& planning_task,
                                 CostMode cost_mode,
-                                bool split_rules,
+                                SplitOptions split_rules,
                                 RPGProgram<LiftedTag>::RuleToActionMapping& rule_to_action,
                                 datalog::RuleSplitting& rule_splitting)
 {
@@ -170,10 +192,11 @@ auto create_rpg_datalog_program(const formalism::PlanningTask<LiftedTag>& planni
 
     const auto task = planning_task.get_task();
     auto repository = layer_over(planning_task.get_repository());
-    const auto program = create_rpg_program(task, rule_to_action, *repository);
+    // Effects that are preconditions derive nothing; with head groups each would get a rule of its own.
+    const auto program = create_rpg_program(task, rule_to_action, *repository, split_rules.split && split_rules.head_groups);
     auto result = LayeredProgram { program, std::move(repository) };
 
-    if (split_rules)
+    if (split_rules.split)
     {
         // Each transform maps the rules of its source to its output: the actions follow their rules.
         const auto map_rules = [&](const datalog::RuleMapping& rules)
@@ -193,11 +216,26 @@ auto create_rpg_datalog_program(const formalism::PlanningTask<LiftedTag>& planni
                            rules,
                            [&](formalism::ProgramView<LiftedTag> source, formalism::Repository& destination, datalog::RuleMapping& output_rules)
                            {
-                               const auto output = datalog::split_rules(source, destination, rule_splitting);
+                               const auto output = datalog::split_rules(source, destination, rule_splitting, split_rules.head_groups);
                                output_rules = rule_splitting.rules;
                                return output;
                            });
-        map_rules(rules);
+        // A rule split per group of heads has several main rules, each of which instantiates the rule's actions.
+        auto mapped = RPGProgram<LiftedTag>::RuleToActionMapping {};
+        for (const auto& [rule, actions] : rule_to_action)
+        {
+            const auto add = [&](const auto target)
+            {
+                auto& mapped_actions = mapped[target];
+                mapped_actions.insert(mapped_actions.end(), actions.begin(), actions.end());
+            };
+            if (const auto it = rule_splitting.main_rules.find(rule); it != rule_splitting.main_rules.end())
+                for (const auto target : it->second)
+                    add(target);
+            else
+                add(rules.at(rule));
+        }
+        rule_to_action = std::move(mapped);
     }
 
     return datalog::Program<LiftedTag>(result.program, std::move(result.repository));
@@ -206,7 +244,7 @@ auto create_rpg_datalog_program(const formalism::PlanningTask<LiftedTag>& planni
 }
 
 template<>
-RPGProgram<LiftedTag>::RPGProgram(const formalism::PlanningTask<LiftedTag>& task, CostMode cost_mode, bool split_rules) :
+RPGProgram<LiftedTag>::RPGProgram(const formalism::PlanningTask<LiftedTag>& task, CostMode cost_mode, SplitOptions split_rules) :
     m_rule_to_action(),
     m_rule_splitting(),
     m_datalog_program(create_rpg_datalog_program(task, cost_mode, split_rules, m_rule_to_action, m_rule_splitting))

@@ -77,7 +77,7 @@ public:
     using RuleToActionMapping = urd::Store<urd::map<Rule, Actions>>;
 
     /// With split_rules, action rules project away the variables that only some of their preconditions use (lifted tasks only).
-    explicit RPGProgram(const Task& task, CostMode cost_mode = CostMode::UNIT, bool split_rules = false);
+    explicit RPGProgram(const Task& task, CostMode cost_mode = CostMode::UNIT, SplitOptions split_rules = false);
 
     [[nodiscard]] const RuleToActionMapping& get_rule_to_action_mapping() const noexcept { return m_rule_to_action; }
 
@@ -99,10 +99,10 @@ private:
 };
 
 template<>
-RPGProgram<GroundTag>::RPGProgram(const formalism::PlanningTask<GroundTag>& task, CostMode cost_mode, bool split_rules);
+RPGProgram<GroundTag>::RPGProgram(const formalism::PlanningTask<GroundTag>& task, CostMode cost_mode, SplitOptions split_rules);
 
 template<>
-RPGProgram<LiftedTag>::RPGProgram(const formalism::PlanningTask<LiftedTag>& task, CostMode cost_mode, bool split_rules);
+RPGProgram<LiftedTag>::RPGProgram(const formalism::PlanningTask<LiftedTag>& task, CostMode cost_mode, SplitOptions split_rules);
 }
 
 #endif

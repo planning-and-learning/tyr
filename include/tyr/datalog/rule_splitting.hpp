@@ -31,6 +31,7 @@
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/repr/values/std_set.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <vector>
@@ -50,8 +51,13 @@ struct RuleSplitting
         urd::Store<urd::sequence<ygg::uint_t>> source_positions;
     };
 
-    /// The rule that replaces each source rule: the main rule of a split one, or the rule itself.
+    /// The rule that replaces each source rule: the (first) main rule of a split one, or the rule itself.
     RuleMapping rules;
+    /// The main rules of each split source rule: one per group of heads that keeps variables no other group keeps.
+    urd::Store<urd::map<Rule, urd::Store<urd::sequence<Rule>>>> main_rules;
+    /// The main rules of the source rules split into several: an instance of one is part of an action, whose other effects
+    /// other main rules derive.
+    urd::Store<urd::set<Rule>> head_group_rules;
     /// The origin of every rule that splitting created, main rules and projection rules alike.
     urd::Store<urd::map<Rule, Origin>> origins;
     /// The projection rule that derives each projection predicate.
@@ -59,10 +65,12 @@ struct RuleSplitting
 };
 
 /// Writes the program into `repository`, a layer over the program's (adding only its new records), and projects the variables of its predicate rules that occur
-/// in no head and only in some preconditions: the preconditions that use such a variable are replaced by an atom over their variables that the rest of the rule
+/// in no head (or, per group of heads with the same parameters, in none of the group's heads) and only in some preconditions: the preconditions that use such a variable are replaced by an atom over their variables that the rest of the rule
 /// needs, which a projection rule of cost 0 derives. Rules with numeric constraints are kept as they are. The minimal sum and max costs of every atom are
 /// preserved.
-formalism::ProgramView<LiftedTag> split_rules(formalism::ProgramView<LiftedTag> program, formalism::Repository& repository, RuleSplitting& splitting);
+/// With head_groups, a rule whose heads use different parameters is split into one rule per group of heads with the same parameters.
+formalism::ProgramView<LiftedTag>
+split_rules(formalism::ProgramView<LiftedTag> program, formalism::Repository& repository, RuleSplitting& splitting, bool head_groups = false);
 
 }
 
