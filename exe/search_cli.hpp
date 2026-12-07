@@ -157,8 +157,8 @@ inline void add_common_arguments(argparse::ArgumentParser& program)
     program.add_argument("--disable-ff-quotienting")
         .default_value(false)
         .implicit_value(true)
-        .help("With --split-head-groups, let FF add the action that each head group's witness recovers instead of reusing a planned "
-              "action that adds the atom at its cost.");
+        .help("With --split-head-groups, let FF count every action that a head group's witness recovers instead of the actions "
+              "restricted to the parameters of their add effects.");
     program.add_argument("-H", "--heuristic-type").default_value("blind").choices("blind", "goal_count", "rpg_max", "rpg_add", "rpg_ff", "lmcut");
     program.add_argument("--heuristic-cost-type").default_value("unit").choices("unit", "general");
     program.add_argument("--search-cost-type").default_value("general").choices("unit", "general");

@@ -221,14 +221,14 @@ protected:
     /// Whether the witness instantiates an action rule.
     [[nodiscard]] bool is_action_witness(const datalog::WitnessAnnotation<Kind>& witness) const { return Policy::is_action_witness(*m_definition, witness); }
 
-    /// Whether the witness instantiates one of the rules that an action rule was split into by its heads, and FF quotients them.
-    [[nodiscard]] bool is_quotiented_head_group_witness(const datalog::WitnessAnnotation<Kind>& witness) const
-    { return m_definition->split_options.quotient && Policy::is_head_group_witness(*m_definition, witness); }
-
-    /// Whether the action adds the atom.
-    template<typename ActionBinding, typename Atom>
-    [[nodiscard]] static bool has_add_effect(ActionBinding action, Atom atom)
-    { return Policy::has_add_effect(action, atom); }
+    /// The action that FF counts for the witness whose action get_action_binding just recovered: with head groups, the action
+    /// restricted to the parameters of its add effects (unless FF does not quotient), otherwise none (the action itself).
+    std::optional<formalism::ActionRowView> get_effect_binding(const datalog::WitnessAnnotation<Kind>& witness)
+    {
+        if (!m_definition->split_options.quotient)
+            return std::nullopt;
+        return Policy::effect_binding(*m_definition, m_workspace, witness);
+    }
 
     /// Calls back the binding of every action whose rule the witness instantiates; identical relaxed rules share one rule.
     template<typename Callback>

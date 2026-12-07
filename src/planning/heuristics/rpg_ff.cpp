@@ -25,9 +25,7 @@
 #include "tyr/datalog/policies/termination.hpp"
 
 #include <boost/mp11.hpp>
-#include <algorithm>
 #include <cassert>
-#include <concepts>
 #include <tuple>
 #include <urd/elements/flat.hpp>
 #include <urd/elements/hash.hpp>
@@ -61,13 +59,13 @@ struct FFRPGHeuristic<Kind>::Impl :
     {
         Base::set_goal(goal);
         m_relaxed_plan.clear();
-        m_plan_actions.clear();
+        m_counted.clear();
     }
 
     ygg::float_t evaluate(const StateView<Kind>& state)
     {
         m_relaxed_plan.clear();
-        m_plan_actions.clear();
+        m_counted.clear();
         return Base::evaluate(state);
     }
 
@@ -89,7 +87,7 @@ struct FFRPGHeuristic<Kind>::Impl :
             }
         }
 
-        return static_cast<ygg::float_t>(m_relaxed_plan.size());
+        return static_cast<ygg::float_t>(m_counted.size());
     }
 
     [[nodiscard]] const auto& get_relaxed_plan() const noexcept { return m_relaxed_plan; }
@@ -117,24 +115,19 @@ private:
             return;
 
         const auto* witness = std::get_if<datalog::WitnessAnnotation<Kind>>(annotation);
-        if (!witness)
-            return;
-        // A witness of a rule that an action rule was split into by its heads recovers its action independently of the other
-        // heads' witnesses: an action of the plan that adds the atom at its cost is a cheapest achiever, so the effects of one
-        // action count once, as with the unsplit rule.
-        if constexpr (std::same_as<F, formalism::FluentTag>)
-            if (this->is_quotiented_head_group_witness(*witness)
-                && std::ranges::any_of(m_plan_actions,
-                                       [&](const auto& planned) { return planned.second == witness->get_cost() && this->has_add_effect(planned.first, head); }))
-                return;  // Its preconditions were extracted with it.
-        extract_relaxed_plan(*witness);
+        if (witness)
+            extract_relaxed_plan(*witness);
     }
 
     /// Adds the action that the witness recovers, and extracts its preconditions.
     void extract_relaxed_plan(const datalog::WitnessAnnotation<Kind>& witness)
     {
-        if (const auto action_binding = this->get_action_binding(witness); action_binding && m_relaxed_plan.insert(*action_binding).second)
-            m_plan_actions.emplace_back(*action_binding, witness.get_cost());
+        if (const auto action_binding = this->get_action_binding(witness))
+        {
+            m_relaxed_plan.insert(*action_binding);
+            const auto effects = this->get_effect_binding(witness);
+            m_counted.insert(effects ? *effects : *action_binding);
+        }
 
         this->for_each_witness_precondition(witness, [&](const auto precondition) { extract_relaxed_plan(precondition); });
     }
@@ -146,9 +139,8 @@ private:
 
     datalog::MutableFamily<PredicateMarkings> m_predicate_markings;
     urd::Store<urd::set<formalism::ActionRowView>> m_relaxed_plan;
-    /// The actions of the relaxed plan with the costs of the atoms they were added for, in order; cleared, with its capacity,
-    /// per evaluation.
-    std::vector<std::pair<formalism::ActionRowView, datalog::Cost>> m_plan_actions;
+    /// The actions that FF counts: those of the relaxed plan, with head groups restricted to the parameters of their add effects.
+    urd::Store<urd::set<formalism::ActionRowView>> m_counted;
 };
 
 template<TaskKind Kind>

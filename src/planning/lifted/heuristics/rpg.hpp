@@ -27,7 +27,6 @@
 #include "tyr/formalism/datalog/grounder.hpp"
 #include "tyr/formalism/planning/grounder.hpp"
 #include "tyr/planning/lifted/task.hpp"
-#include "tyr/formalism/unification/term_operations.hpp"
 #include "tyr/planning/programs/rpg.hpp"
 #include "tyr/planning/state_builder.hpp"
 #include "tyr/planning/state_data.hpp"
@@ -35,7 +34,6 @@
 #include "tyr/planning/state_storage/policy.hpp"
 #include "tyr/planning/task_utils.hpp"
 
-#include <algorithm>
 #include <cassert>
 #include <deque>
 #include <fmt/ostream.h>
@@ -173,52 +171,29 @@ struct RPGPolicy<LiftedTag>
         std::forward<Callback>(callback)(instance);
     }
 
-    /// Whether the witness instantiates one of several rules that an action rule was split into, each deriving some of its
-    /// effects: the action the witness recovers need not be the one that another of them recovers for the same action.
-    static bool is_head_group_witness(const RPGDefinition<LiftedTag>& definition, const datalog::WitnessAnnotation<LiftedTag>& witness)
+    /// With head groups, the action that for_each_action_binding last recovered from the witness, restricted to the parameters
+    /// that occur in its add effects (the others take one fixed object): the groups choose the other parameters independently,
+    /// so the actions they recover for the same effects become one.
+    template<typename Workspace>
+    static std::optional<formalism::ActionRowView>
+    effect_binding(const RPGDefinition<LiftedTag>& definition, Workspace& workspace, const datalog::WitnessAnnotation<LiftedTag>& witness)
     {
-        return definition.rpg_program.get_rule_splitting().head_group_rules.contains(
-            witness.get_rule_key().template get<formalism::Rule<LiftedTag>>());
-    }
-
-    /// Whether the action adds the atom: an effect of its schema, outside the conditional effects' own variables, grounds to it.
-    static bool has_add_effect(formalism::ActionRowView action, formalism::PredicateRowView<formalism::FluentTag> atom)
-    {
-        const auto schema = action.get_relation();
-        const auto objects = atom.template get<urd::index<formalism::Object>>();
-        for (const auto cond_eff : schema.get_effects())
-            for (const auto literal : cond_eff.get_effect().get_literals())
-            {
-                if (!literal.get_polarity() || literal.get_atom().get_predicate().index() != atom.get_relation().index())
-                    continue;
-                auto position = size_t { 0 };
-                auto equal = true;
-                for (const auto term : literal.get_atom().get_terms())
-                {
-                    const auto value = urd::as_member<formalism::Term>(term);
-                    auto object = urd::index<formalism::Object> {};
-                    if (formalism::unification::is_parameter(value))
-                    {
-                        const auto parameter = formalism::unification::get_parameter(value).value;
-                        if (parameter >= schema.get_arity())
-                        {
-                            equal = false;  // A conditional effect's own variable.
-                            break;
-                        }
-                        object = action.template resolve<formalism::Object>(parameter).index();
-                    }
-                    else
-                        object = formalism::unification::get_object(value);
-                    if (objects[position++] != object)
-                    {
-                        equal = false;
-                        break;
-                    }
-                }
-                if (equal)
-                    return true;
-            }
-        return false;
+        const auto rule = witness.get_rule_key().template get<formalism::Rule<LiftedTag>>();
+        const auto& groups = definition.rpg_program.get_rule_splitting().head_group_rules;
+        const auto it = groups.find(rule);
+        if (it == groups.end() || workspace.binding.empty())
+            return std::nullopt;
+        const auto filler = workspace.binding.front();
+        auto head = it->second.begin();
+        for (size_t i = 0; i < workspace.binding.size(); ++i)
+        {
+            if (head != it->second.end() && *head == i)
+                ++head;
+            else
+                workspace.binding[i] = filler;
+        }
+        auto grounder_context = formalism::GroundingContext { workspace.planning_builder, *definition.task->get_repository(), workspace.binding };
+        return formalism::ground(definition.rpg_program.get_rule_to_action_mapping().at(rule).front(), grounder_context).first;
     }
 
     template<typename Workspace>

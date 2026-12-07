@@ -68,11 +68,10 @@ struct RPGPolicy<GroundTag>
     }
 
     /// Ground programs are not split.
-    static bool is_head_group_witness(const RPGDefinition<GroundTag>&, const datalog::WitnessAnnotation<GroundTag>&) noexcept { return false; }
-
-    template<typename ActionBinding, typename Atom>
-    static bool has_add_effect(ActionBinding, Atom) noexcept
-    { return false; }
+    template<typename Workspace>
+    static std::optional<formalism::ActionRowView>
+    effect_binding(const RPGDefinition<GroundTag>&, Workspace&, const datalog::WitnessAnnotation<GroundTag>&) noexcept
+    { return std::nullopt; }
 
     template<typename Workspace, typename Callback>
     static void visit_witness_rule_instance(Workspace& workspace, const datalog::WitnessAnnotation<GroundTag>& witness, Callback&& callback)

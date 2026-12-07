@@ -189,8 +189,14 @@ public:
             result.push_back(main_rule);
         }
         if (result.size() > 1)
+        {
+            auto positions = urd::Store<urd::sequence<ygg::uint_t>> {};
+            for (const auto parameter : head_parameters)
+                positions.push_back(parameter.value);
+            std::ranges::sort(positions);
             for (const auto rule : result)
-                m_splitting->head_group_rules.insert(rule);
+                m_splitting->head_group_rules.emplace(rule, positions);
+        }
         return result;
     }
 
