@@ -6,6 +6,7 @@
 
 #include "tyr/formalism/interning.hpp"
 #include "tyr/formalism/repository.hpp"
+#include "tyr/formalism/repository_instantiations.hpp"
 
 #include <boost/mp11.hpp>
 #include <yggdrasil/formalism/builder_instantiations.hpp>
@@ -40,24 +41,32 @@ static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boos
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 49, 50)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 49, 50)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 49, 50)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 49, 50)
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 51, 54)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 51, 54)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 51, 54)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 51, 54)
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 55, 56)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 55, 56)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 55, 56)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 55, 56)
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 57, 58)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 57, 58)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 57, 58)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 57, 58)
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 61, 64)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 61, 64)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 61, 64)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 61, 64)
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 68, 72)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 68, 72)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 68, 72)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 68, 72)
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 76, 80)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 76, 80)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 76, 80)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 76, 80)
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 84, 88)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 84, 88)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 84, 88)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 84, 88)

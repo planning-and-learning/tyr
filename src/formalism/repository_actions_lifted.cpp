@@ -6,6 +6,7 @@
 
 #include "tyr/formalism/interning.hpp"
 #include "tyr/formalism/repository.hpp"
+#include "tyr/formalism/repository_instantiations.hpp"
 
 #include <boost/mp11.hpp>
 #include <yggdrasil/formalism/builder_instantiations.hpp>
@@ -37,32 +38,41 @@ static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boos
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 48, 49)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 48, 49)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 48, 49)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 48, 49)
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 50, 51)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 50, 51)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 50, 51)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 50, 51)
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 54, 55)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 54, 55)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 54, 55)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 54, 55)
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 56, 57)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 56, 57)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 56, 57)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 56, 57)
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 58, 61)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 58, 61)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 58, 61)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 58, 61)
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 64, 68)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 64, 68)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 64, 68)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 64, 68)
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 72, 76)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 72, 76)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 72, 76)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 72, 76)
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 80, 84)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 80, 84)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 80, 84)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 80, 84)
 static_assert(boost::mp11::mp_find<tyr::formalism::Builder::Types, ygg::Row<tyr::formalism::ActionVariant<tyr::LiftedTag>>>::value == 108,
               "repository_actions_lifted.cpp: the rows moved");
 // NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 108, 110)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 108, 110)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 108, 110)
 // Interning and finding a lifted action binding being built, as a transition's label holds it (an ActionRowBuilderView).
 YGG_FORMALISM_VIEW_INTERNING_OF(, tyr::formalism::Builder, ygg::Row<tyr::formalism::ActionVariant<tyr::LiftedTag>>)
 YGG_FORMALISM_VIEW_FINDING_OF(, tyr::formalism::Builder, ygg::Row<tyr::formalism::ActionVariant<tyr::LiftedTag>>)

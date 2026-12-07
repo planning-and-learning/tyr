@@ -3,6 +3,7 @@
 
 #include "tyr/formalism/formatter.hpp"
 
+#include "tyr/formalism/declarations_instantiations.hpp"
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/parameter_position.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
@@ -16,6 +17,7 @@
 #include <fmt/ranges.h>
 #include <urd/dot.hpp>
 #include <urd/format.hpp>
+#include <urd/out_of_line_instantiations.hpp>
 #include <variant>
 #include <yggdrasil/formalism/formatter.hpp>
 #include <yggdrasil/formatting/cista_formatters.hpp>
@@ -311,3 +313,7 @@ fmt::formatter<tyr::formalism::unification::SubstitutionFunction<T>>::format(con
 
 template struct fmt::formatter<tyr::formalism::unification::SubstitutionFunction<tyr::formalism::Term>>;
 template struct fmt::formatter<tyr::formalism::unification::SubstitutionFunction<urd::index<tyr::formalism::Object>>>;
+
+// The writers of the repository's builders and their views, and the comparisons and hashes of the builders
+// (urd::out_of_line: tyr/formalism/declarations.hpp).
+URD_OUT_OF_LINE(tf::Repository, 111)

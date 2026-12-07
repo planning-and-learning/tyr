@@ -7,7 +7,10 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 
+#include <boost/mp11/algorithm.hpp>
+#include <boost/mp11/bind.hpp>
 #include <boost/mp11/list.hpp>
+#include <boost/mp11/set.hpp>
 #include <concepts>
 #include <cstdint>
 #include <memory>
@@ -17,6 +20,7 @@
 #include <urd/elements/flat_containers_decl.hpp>
 #include <urd/elements/handle_decl.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/out_of_line.hpp>
 #include <yggdrasil/core/unsigned_integer.hpp>
 #include <yggdrasil/execution/declarations.hpp>
 
@@ -267,6 +271,32 @@ class SuccessorGenerator;
 template<TaskKind Kind>
 using SuccessorGeneratorPtr = std::shared_ptr<SuccessorGenerator<Kind>>;
 
+/// The kinds whose builders a state repository holds (StateRepositoryBuilderTypes: states/state_repository.hpp), each before
+/// the parts it holds.
+template<TaskKind Kind>
+using StateRepositoryTypes = boost::mp11::mp_list<Successor<NondeterministicTag, Kind>,
+                                                  Successor<ProbabilisticTag, Kind>,
+                                                  Successor<GeneralTag, Kind>,
+                                                  Distribution<Kind>,
+                                                  OutcomeNode<NondeterministicTag, Kind>,
+                                                  OutcomeNode<ProbabilisticTag, Kind>,
+                                                  OutcomeNode<GeneralTag, Kind>,
+                                                  Plan<DeterministicTag, Kind>,
+                                                  Successor<DeterministicTag, Kind>,
+                                                  Node<Kind>,
+                                                  TransitionVariant,
+                                                  ActionTransition,
+                                                  EndTransition,
+                                                  TimedLiteralTransition,
+                                                  InitialTransition,
+                                                  ygg::Row<formalism::ActionVariant<LiftedTag>>,
+                                                  State<Kind>,
+                                                  FactStorage<Kind>,
+                                                  AtomStorage<Kind>,
+                                                  NumericStorage<Kind>,
+                                                  Timeline,
+                                                  TemporalNetworkRow>;
+
 template<TaskKind Kind>
 class StateRepository;
 template<TaskKind Kind>
@@ -465,5 +495,19 @@ using DefaultEventHandlerPtr = std::shared_ptr<DefaultEventHandler<Kind>>;
 }
 
 }
+
+/// A state repository's builders, of its kinds but its plans and states (whose views tyr writes itself: a plan's every
+/// view, planning/environments/deterministic/plans/plan_view.hpp; a state's builder's, planning/states/state_view.hpp), are
+/// written (as are their views), compared and hashed out of line, in src/planning/formatter.cpp: a source writing or
+/// comparing a record calls them instead of compiling them for every record below it (urd/elements/out_of_line.hpp).
+template<tyr::TaskKind Kind>
+struct urd::out_of_line<tyr::planning::StateRepository<Kind>>
+{
+    using kinds =
+        boost::mp11::mp_remove_if_q<tyr::planning::StateRepositoryTypes<Kind>,
+                                    boost::mp11::mp_bind<boost::mp11::mp_set_contains,
+                                                         boost::mp11::mp_list<tyr::planning::Plan<tyr::DeterministicTag, Kind>, tyr::planning::State<Kind>>,
+                                                         boost::mp11::_1>>;
+};
 
 #endif

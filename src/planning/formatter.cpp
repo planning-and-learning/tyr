@@ -3,13 +3,73 @@
 
 #include "tyr/formalism/planning/formatter.hpp"
 
+#include "tyr/formalism/atom_view.hpp"
+#include "tyr/formalism/binary_operator_view.hpp"
+#include "tyr/formalism/conjunctive_condition_view.hpp"
+#include "tyr/formalism/declarations.hpp"
+#include "tyr/formalism/declarations_instantiations.hpp"
+#include "tyr/formalism/function_term_value_view.hpp"
+#include "tyr/formalism/function_term_view.hpp"
+#include "tyr/formalism/function_view.hpp"
+#include "tyr/formalism/literal_view.hpp"
+#include "tyr/formalism/multi_operator_view.hpp"
+#include "tyr/formalism/numeric_effect_view.hpp"
+#include "tyr/formalism/object_view.hpp"
+#include "tyr/formalism/parameter_position.hpp"
+#include "tyr/formalism/planning/action_variant_view.hpp"
+#include "tyr/formalism/planning/action_view.hpp"
+#include "tyr/formalism/planning/axiom_view.hpp"
+#include "tyr/formalism/planning/conditional_effect_view.hpp"
+#include "tyr/formalism/planning/conjunctive_effect_view.hpp"
+#include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/planning/domain_view.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
+#include "tyr/formalism/planning/fdr_context.hpp"
+#include "tyr/formalism/planning/fdr_fact_view.hpp"
+#include "tyr/formalism/planning/fdr_variable_view.hpp"
+#include "tyr/formalism/planning/invariant_view.hpp"
+#include "tyr/formalism/planning/metric_view.hpp"
+#include "tyr/formalism/planning/requirements.hpp"
+#include "tyr/formalism/planning/task_view.hpp"
+#include "tyr/formalism/predicate_view.hpp"
+#include "tyr/formalism/repository.hpp"
+#include "tyr/formalism/unary_operator_view.hpp"
+#include "tyr/formalism/variable_view.hpp"
+#include "tyr/planning/axioms/axiom_evaluator.hpp"
+#include "tyr/planning/declarations.hpp"
+#include "tyr/planning/declarations_instantiations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/siw/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
+#include "tyr/planning/environments/deterministic/plans/plan_builder.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
+#include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
+#include "tyr/planning/environments/general/successors/distribution_view.hpp"
+#include "tyr/planning/environments/general/successors/successor_builder.hpp"
+#include "tyr/planning/environments/general/successors/successor_view.hpp"
+#include "tyr/planning/environments/nondeterministic/successors/outcome_node_view.hpp"
+#include "tyr/planning/environments/successors/outcome_node_view.hpp"
+#include "tyr/planning/environments/successors/successor_builder.hpp"
+#include "tyr/planning/environments/successors/successor_view.hpp"
+#include "tyr/planning/nodes/node_builder.hpp"
+#include "tyr/planning/states/state_builder.hpp"
+#include "tyr/planning/states/state_data.hpp"
+#include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/state_view.hpp"
+#include "tyr/planning/states/storages/policies/config.hpp"
+#include "tyr/planning/states/storages/policies/policy.hpp"
+#include "tyr/planning/states/storages/state_storage.hpp"
+#include "tyr/planning/states/successor_hint.hpp"
+#include "tyr/planning/successors/applicability.hpp"
+#include "tyr/planning/successors/ground/match_tree/declarations.hpp"
+#include "tyr/planning/successors/ground/match_tree/declarations_instantiations.hpp"
+#include "tyr/planning/successors/ground/match_tree/match_tree.hpp"
+#include "tyr/planning/successors/ground/match_tree/nodes/node_view.hpp"
+#include "tyr/planning/successors/ground/match_tree/repository.hpp"
+#include "tyr/planning/successors/schedule_recorder.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
+#include "tyr/planning/successors/transition_builder.hpp"
 #include "tyr/planning/successors/transition_view.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -24,6 +84,7 @@
 #include <string>
 #include <string_view>
 #include <urd/format.hpp>
+#include <urd/out_of_line_instantiations.hpp>
 #include <yggdrasil/core/chrono.hpp>
 #include <yggdrasil/formatting/cista_formatters.hpp>
 #include <yggdrasil/io/iostream.hpp>
@@ -215,3 +276,19 @@ template struct fmt::formatter<tyr::planning::siw::Statistics<::tyr::LiftedTag>>
 template struct fmt::formatter<tyr::planning::PlanBuilderView<tyr::DeterministicTag, ::tyr::LiftedTag>>;
 template struct fmt::formatter<::tyr::planning::SharedStateBuilderView<::tyr::LiftedTag>>;
 template struct fmt::formatter<::tyr::planning::StateBuilderView<::tyr::LiftedTag>>;
+
+// The writers of tyr::planning::match_tree::Repository<tyr::formalism::ActionVariant<tyr::GroundTag>>'s builders and their views, and the comparisons and
+// hashes of the builders (urd::out_of_line: tyr/planning/successors/ground/match_tree/declarations.hpp).
+URD_OUT_OF_LINE(tyr::planning::match_tree::Repository<tyr::formalism::ActionVariant<tyr::GroundTag>>, 5)
+
+// The writers of tyr::planning::match_tree::Repository<tyr::formalism::Axiom<tyr::GroundTag>>'s builders and their views, and the comparisons and hashes of the
+// builders (urd::out_of_line: tyr/planning/successors/ground/match_tree/declarations.hpp).
+URD_OUT_OF_LINE(tyr::planning::match_tree::Repository<tyr::formalism::Axiom<tyr::GroundTag>>, 5)
+
+// The writers of tyr::planning::StateRepository<tyr::GroundTag>'s builders and their views, and the comparisons and hashes of the builders
+// (urd::out_of_line: tyr/planning/declarations.hpp).
+URD_OUT_OF_LINE(tyr::planning::StateRepository<tyr::GroundTag>, 20)
+
+// The writers of tyr::planning::StateRepository<tyr::LiftedTag>'s builders and their views, and the comparisons and hashes of the builders
+// (urd::out_of_line: tyr/planning/declarations.hpp).
+URD_OUT_OF_LINE(tyr::planning::StateRepository<tyr::LiftedTag>, 20)

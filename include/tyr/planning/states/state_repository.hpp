@@ -58,29 +58,7 @@ using StateStorageTypes = boost::mp11::mp_list<FactStorage<Kind>, AtomStorage<Ki
 /// until it is checked out again, and a storage's pools are destroyed in type order (ygg::Family), so the pools of its
 /// parts outlive its own.
 template<TaskKind Kind>
-struct StateRepositoryBuilderTypes :
-    ygg::formalism::Builders<Successor<NondeterministicTag, Kind>,
-                             Successor<ProbabilisticTag, Kind>,
-                             Successor<GeneralTag, Kind>,
-                             Distribution<Kind>,
-                             OutcomeNode<NondeterministicTag, Kind>,
-                             OutcomeNode<ProbabilisticTag, Kind>,
-                             OutcomeNode<GeneralTag, Kind>,
-                             Plan<DeterministicTag, Kind>,
-                             Successor<DeterministicTag, Kind>,
-                             Node<Kind>,
-                             TransitionVariant,
-                             ActionTransition,
-                             EndTransition,
-                             TimedLiteralTransition,
-                             InitialTransition,
-                             ygg::Row<formalism::ActionVariant<LiftedTag>>,
-                             State<Kind>,
-                             FactStorage<Kind>,
-                             AtomStorage<Kind>,
-                             NumericStorage<Kind>,
-                             Timeline,
-                             TemporalNetworkRow>
+struct StateRepositoryBuilderTypes : boost::mp11::mp_apply<ygg::formalism::Builders, StateRepositoryTypes<Kind>>
 {
 };
 

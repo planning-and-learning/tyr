@@ -39,12 +39,14 @@
 #include "tyr/planning/successors/ground/match_tree/declarations.hpp"
 #include "tyr/planning/successors/ground/match_tree/nodes/node_view.hpp"
 #include "tyr/planning/successors/ground/match_tree/repository.hpp"
+#include "tyr/planning/successors/ground/match_tree/repository_instantiations.hpp"
 
 #include <algorithm>
 #include <cassert>
 #include <memory>
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
 #include <urd/repr/queues/queue.hpp>
@@ -761,7 +763,8 @@ MatchTree<Tag>::MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalis
             continue;
         }
 
-        assert(produced);
+        if (!produced)
+            throw std::logic_error("match_tree: an entry finished without producing a node");
 
         stack.pop();
 
@@ -887,4 +890,6 @@ YGG_FORMALISM_SYMBOL_CONTEXT(, tyr::planning::match_tree::Repository<tyr::formal
 YGG_FORMALISM_BUILDER(, tyr::planning::match_tree::GroundActionBuilder, 5)
 YGG_FORMALISM_BUILDER(, tyr::planning::match_tree::GroundAxiomBuilder, 5)
 YGG_FORMALISM_INTERNING(, tyr::planning::match_tree::GroundActionBuilder, 0, 5)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::planning::match_tree::GroundActionBuilder, 0, 5)
 YGG_FORMALISM_INTERNING(, tyr::planning::match_tree::GroundAxiomBuilder, 0, 5)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::planning::match_tree::GroundAxiomBuilder, 0, 5)

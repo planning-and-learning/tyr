@@ -10,6 +10,7 @@
 #include <concepts>
 #include <string_view>
 #include <urd/elements/concepts.hpp>
+#include <urd/elements/out_of_line.hpp>
 #include <variant>
 #include <vector>
 
@@ -86,5 +87,14 @@ template<typename Tag>
 using RepositoryPtr = std::unique_ptr<Repository<Tag>>;
 
 }
+
+/// The repository's builders, of its kinds, are written (as are their views), compared and hashed out of line, in
+/// src/planning/formatter.cpp: a source writing or comparing a record calls them instead of compiling them for every record
+/// below it (urd/elements/out_of_line.hpp).
+template<typename Tag>
+struct urd::out_of_line<tyr::planning::match_tree::Repository<Tag>>
+{
+    using kinds = tyr::planning::match_tree::RepositoryTypes<Tag>;
+};
 
 #endif

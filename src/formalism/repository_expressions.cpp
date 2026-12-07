@@ -7,6 +7,7 @@
 
 #include "tyr/formalism/interning.hpp"
 #include "tyr/formalism/repository.hpp"
+#include "tyr/formalism/repository_instantiations.hpp"
 
 #include <boost/mp11.hpp>
 #include <yggdrasil/formalism/builder_instantiations.hpp>
@@ -26,3 +27,4 @@ static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr:
 YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 33, 48)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 33, 48)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 33, 48)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 33, 48)

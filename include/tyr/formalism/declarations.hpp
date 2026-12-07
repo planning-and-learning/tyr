@@ -19,6 +19,7 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers_decl.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/out_of_line.hpp>
 #include <urd/store_decl.hpp>
 #include <utility>
 #include <variant>
@@ -759,5 +760,14 @@ using MetricExpressionView = std::variant<ygg::float_t,
 class VariableDependencyGraph;
 
 }
+
+/// The repository's builders, of its kinds, are written (as are their views), compared and hashed out of line, in
+/// src/formalism/formatter.cpp: a source writing or comparing a record calls them instead of compiling them for every
+/// record below it (urd/elements/out_of_line.hpp).
+template<>
+struct urd::out_of_line<tyr::formalism::Repository>
+{
+    using kinds = tyr::formalism::BuilderTypes;
+};
 
 #endif
