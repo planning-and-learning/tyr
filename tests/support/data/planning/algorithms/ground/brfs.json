@@ -1135,8 +1135,8 @@
             "domain_file": "temporal/tests/ipc2002-zenotravel-time-automatic/domain.pddl",
             "task_file": "temporal/tests/ipc2002-zenotravel-time-automatic/test-1.pddl",
             "default": {
-                "num_generated_successors": 12,
-                "num_expanded": 6,
+                "num_generated_successors": 8,
+                "num_expanded": 4,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -1154,8 +1154,8 @@
             "domain_file": "temporal/tests/ipc2002-zenotravel-time-simple-automatic/domain.pddl",
             "task_file": "temporal/tests/ipc2002-zenotravel-time-simple-automatic/test-1.pddl",
             "default": {
-                "num_generated_successors": 11,
-                "num_expanded": 5,
+                "num_generated_successors": 9,
+                "num_expanded": 4,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -1324,8 +1324,8 @@
             "domain_file": "temporal/tests/ipc2006-tpp-metric-time/domain.pddl",
             "task_file": "temporal/tests/ipc2006-tpp-metric-time/test-1.pddl",
             "default": {
-                "num_generated_successors": 35,
-                "num_expanded": 29,
+                "num_generated_successors": 36,
+                "num_expanded": 30,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {

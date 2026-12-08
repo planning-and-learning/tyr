@@ -15,6 +15,7 @@
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_position.hpp"
+#include "tyr/formalism/planning/action_effects.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
@@ -22,6 +23,7 @@
 #include "tyr/formalism/planning/conjunctive_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
+#include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/fdr_variable_view.hpp"
@@ -51,6 +53,7 @@
 #include <urd/repr/maps/unordered_flat_map.hpp>
 #include <urd/repr/queues/queue.hpp>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <utility>
 #include <variant>
@@ -427,6 +430,41 @@ inline auto condition(formalism::AxiomView<GroundTag> el) { return el.body(); }
 
 inline auto condition(formalism::ActionVariantView<GroundTag> el) { return formalism::condition_of(el); }
 
+template<typename F>
+void for_each_untouched_over_all_fact(formalism::AxiomView<GroundTag> /*el*/, F /*f*/)
+{
+}
+
+/// Calls `f(fact, positive)` for each fluent over-all fact of a durative action whose variable no start effect assigns:
+/// it holds right after the start (applicable) only where it holds now, so the start is matched on it too.
+template<typename F>
+void for_each_untouched_over_all_fact(formalism::ActionVariantView<GroundTag> el, F f)
+{
+    std::visit(
+        [&]<typename V>(V concrete)
+        {
+            if constexpr (formalism::is_durative_action_record<typename urd::view_kind<V>::type>)
+            {
+                auto touched = urd::Store<urd::set<urd::index<formalism::FDRVariable<formalism::FluentTag>>>> {};
+                formalism::for_each_effect(concrete.start(),
+                                           [&](formalism::ConditionalEffectView<GroundTag> effect, formalism::OutcomePath /*path*/)
+                                           {
+                                               for (const auto fact : effect.effect().template facts<formalism::PositiveTag>())
+                                                   touched.insert(fact.variable().index());
+                                               for (const auto fact : effect.effect().template facts<formalism::NegativeTag>())
+                                                   touched.insert(fact.variable().index());
+                                           });
+                for (const auto fact : concrete.over_all().template facts<formalism::PositiveTag>())
+                    if (!touched.contains(fact.variable().index()))
+                        f(fact, true);
+                for (const auto fact : concrete.over_all().template facts<formalism::NegativeTag>())
+                    if (!touched.contains(fact.variable().index()))
+                        f(fact, false);
+            }
+        },
+        el.variant());
+}
+
 template<typename Tag>
 static std::optional<StackEntry<Tag>> try_create_atom_stack_entry(urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>> atom,
                                                                   BaseEntry<Tag> base,
@@ -698,6 +736,21 @@ MatchTree<Tag>::MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalis
             occurrences[key].push_back(element);
             details[element][key] = std::monostate {};
         }
+
+        for_each_untouched_over_all_fact(
+            element,
+            [&](const auto fact, bool positive)
+            {
+                const auto key = positive ? PreconditionVariant(fact.variable()) :
+                                            PreconditionVariant(urd::data<formalism::FDRFact<formalism::FluentTag>>(fact.variable().index(), fact.value()));
+                if (details[element].contains(key))
+                    return;
+                occurrences[key].push_back(element);
+                if (positive)
+                    details[element][key] = fact.value();
+                else
+                    details[element][key] = std::monostate {};
+            });
     }
 
     auto sorted_preconditions = SortedPreconditions<Tag>(occurrences.begin(), occurrences.end());

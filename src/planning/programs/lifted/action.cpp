@@ -108,6 +108,18 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
                     for (const auto later : { concrete.over_all(), concrete.end().condition() })
                         for (const auto literal : later.template literals<formalism::StaticTag>())
                             urd::append(body->static_literals, literal);
+                    // A fluent over-all literal whose predicate no start effect changes holds right after the start
+                    // (applicable) only where it holds now.
+                    auto touched = urd::Store<urd::set<urd::index<formalism::Predicate<formalism::FluentTag>>>> {};
+                    formalism::for_each_effect(concrete.start(),
+                                               [&](formalism::ConditionalEffectView<LiftedTag> effect, formalism::OutcomePath /*path*/)
+                                               {
+                                                   for (const auto literal : effect.effect().literals())
+                                                       touched.insert(literal.atom().predicate().index());
+                                               });
+                    for (const auto literal : concrete.over_all().template literals<formalism::FluentTag>())
+                        if (!touched.contains(literal.atom().predicate().index()))
+                            urd::append(body->fluent_literals, literal);
                     rule->body = repository.insert(*body, builder).first;
                 }
             },

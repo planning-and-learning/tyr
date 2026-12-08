@@ -5801,8 +5801,8 @@
             "domain_file": "temporal/tests/ipc2002-zenotravel-time-simple-automatic/domain.pddl",
             "task_file": "temporal/tests/ipc2002-zenotravel-time-simple-automatic/test-1.pddl",
             "blind_unit": {
-                "num_generated_successors": 11,
-                "num_expanded": 5,
+                "num_generated_successors": 9,
+                "num_expanded": 4,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -5815,8 +5815,8 @@
                 }
             },
             "blind_general": {
-                "num_generated_successors": 11,
-                "num_expanded": 5,
+                "num_generated_successors": 9,
+                "num_expanded": 4,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
