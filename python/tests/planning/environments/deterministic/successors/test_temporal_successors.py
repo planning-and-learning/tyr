@@ -4,7 +4,9 @@
 from pathlib import Path
 from types import ModuleType
 
+import pytest
 from pypddl.formalism import ParserOptions
+from pypddl_datasets import fetch_task
 from pyyggdrasil.execution import ExecutionContext
 
 from pytyr.formalism import Parser
@@ -95,3 +97,63 @@ def test_temporal_deterministic_successors_are_the_single_outcomes() -> None:
         assert deterministic
         assert deterministic == nondeterministic
         assert not_applicable > 0
+
+
+# Temporal test tasks: with timed initial literals (their successors past a timed literal), and with mutex groups of
+# durative actions (the ground task's multi-valued variables).
+TEMPORAL_TASKS = (
+    "ipc2004-airport-temporal-time-windows-adl",
+    "ipc2004-airport-temporal-time-windows-strips",
+    "ipc2004-pipesworld-no-tankage-temporal-deadlines-strips",
+    "ipc2004-satellite-complex-time-windows-strips",
+    "ipc2004-satellite-time-time-windows-strips",
+    "ipc2004-umts-flaw-temporal-strips",
+    "ipc2004-umts-flaw-temporal-time-windows-strips",
+    "ipc2004-umts-temporal-strips",
+    "ipc2004-umts-temporal-time-windows-strips",
+    "ipc2006-trucks-time-constraints-timed-initial-literals",
+    "ipc2002-depots-time-simple-automatic",
+    "ipc2002-driverlog-time-simple-automatic",
+    "ipc2002-rovers-time-simple-automatic",
+    "ipc2002-satellite-time-simple-automatic",
+    "ipc2002-zenotravel-time-simple-automatic",
+    "ipc2006-storage-time",
+    "ipc2008-elevator-temporal-satisficing-strips",
+    "ipc2011-openstacks-temporal-satisficing",
+    "ipc2014-floor-tile-temporal-satisficing",
+    "ipc2014-parking-temporal-satisficing",
+)
+
+
+def _named_successors(module: ModuleType, task: ground.Task | lifted.Task) -> list[tuple[str, tuple[str, ...], float]]:
+    """The successors of the initial node and of its successors, each by its label, fluent atoms (names) and metric."""
+    execution = ExecutionContext(1)
+    repository = module.StateRepository(task)
+    evaluator = module.AxiomEvaluator(task, execution)
+    generator = module.SuccessorGenerator(task, execution)
+    environment = module.general.Environment(generator, repository, evaluator)
+    result: list[tuple[str, tuple[str, ...], float]] = []
+    frontier = [repository.initial_node(evaluator)]
+    for _ in range(2):
+        reached = []
+        for node in frontier:
+            for successor in environment.successors(node).deterministic:
+                atoms = tuple(sorted(str(atom) for atom in successor.node().state().unpack().fluent_atoms()))
+                result.append((str(successor.label()), atoms, round(successor.node().metric(), 6)))
+                reached.append(successor.node())
+        frontier = reached
+    return sorted(result)
+
+
+@pytest.mark.parametrize("name", TEMPORAL_TASKS)
+def test_temporal_successors_alike_ground_and_lifted(name: str) -> None:
+    """Ground and lifted reach the same successors, by name and time, to depth two.
+
+    Past a timed literal of the task too; and the ground task's mutex groups (its multi-valued variables) admit every
+    state the lifted task reaches, at the same time.
+    """
+    fetched = fetch_task(f"temporal/tests/{name}/test-1.pddl")
+    options = ParserOptions()
+    task = lifted.Task(Parser(str(fetched.domain_path), options).parse_task(str(fetched.task_path), options))
+    ground_task = task.instantiate_ground_task(ExecutionContext(1)).task
+    assert _named_successors(lifted, task) == _named_successors(ground, ground_task)

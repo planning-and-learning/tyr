@@ -203,6 +203,7 @@ void bind_general_environment(nb::module_& m)
             [](Env& self, const NodeForm<Kind>& node, bool insert) { return self.successors(urd::unpacked(node), insert); },
             "node"_a,
             "insert"_a = true,
+            nb::keep_alive<0, 1>(),
             "Every step at once: the successors of the transitions that can happen, each in the list of its kind, their states "
             "closed under the axioms; registered unless `insert` is False; each label the successor's own.")
         .def(
