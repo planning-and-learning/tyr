@@ -30,8 +30,8 @@ struct RecordedDuration
 class ScheduleRecorder
 {
 public:
-    /// Starts at a state whose network is `start`.
-    void begin(const TemporalNetworkBuilderView& start);
+    /// Starts at a state whose network is `start`, its origin at time `origin` (origin_time).
+    void begin(const TemporalNetworkBuilderView& start, ygg::float_t origin);
 
     /// What a step's network requires, and its happening (the network's last timepoint).
     void record(const TemporalNetworkBuilderView& step);
@@ -53,8 +53,9 @@ public:
     [[nodiscard]] Schedule solve(const StateSymbolRepository& symbols);
 
 private:
-    /// What a network requires, its timepoints mapped to the recording's (added where they are new).
-    void include(const TemporalNetworkBuilderView& step);
+    /// What a network requires, its origin at time `origin`, its timepoints mapped to the recording's (added where they
+    /// are new).
+    void include(const TemporalNetworkBuilderView& step, ygg::float_t origin);
 
     /// Its network's rows: declared first, so that they outlive the network that holds them.
     urd::Store<urd::slots<TemporalNetworkRowBuilder>> m_rows;

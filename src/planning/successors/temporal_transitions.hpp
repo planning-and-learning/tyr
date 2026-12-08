@@ -190,7 +190,8 @@ public:
 
     /// Adds `happening` to `parts`: false if the network becomes inconsistent (the happening cannot be scheduled).
     /// The total-time of `accumulators` (the successor's) becomes the latest earliest time of a happening so far (it is
-    /// the parent's on entry), a strict one epsilon inside its bound (TemporalNetwork::earliest_time). Once the open
+    /// the parent's on entry), a strict one epsilon inside its bound (TemporalNetwork::earliest_time). The network is
+    /// stepped with its origin at time 0 and stored with it at its origin_time (the task has `timed_literals`). Once the open
     /// actions are updated, `monitor(parts)` disables the timed effects whose over-all part fails; then what the state no
     /// longer reads goes.
     /// `recording` (a ScheduleRecorder, or NoRecording) records the step's network before it is projected, the action it
@@ -200,6 +201,7 @@ public:
     [[nodiscard]] bool add(TimelineBuilder& parts,
                            StateSymbolRepository& symbols,
                            Rows& rows,
+                           std::size_t timed_literals,
                            const Happening& happening,
                            const Kind& kind,
                            Accumulators& accumulators,
@@ -208,6 +210,7 @@ public:
     {
         auto& network = parts.network;
         expand(network, symbols, rows);
+        shift_origin(network, -origin_time(parts.next_timed_literal, timed_literals, accumulators.total_time));
         const auto now = add_timepoint(network, rows);
         if (!parts.order(happening, now))
             return false;  // after what it interferes with
@@ -221,6 +224,7 @@ public:
         const auto read = TemporalNetworkBuilderView(&network, &symbols);
         accumulators.total_time = std::max(accumulators.total_time, read.makespan());
         project(parts, read, recording);
+        shift_origin(parts.network, origin_time(parts.next_timed_literal, timed_literals, accumulators.total_time));
         intern(parts.network, symbols, rows);
         return true;
     }
@@ -352,6 +356,7 @@ void timed_literal_transition(Workspace& workspace,
                                          urd::built(state.timeline),
                                          repository.template get<StateSymbolRepository>(),
                                          repository.builders(),
+                                         timed_literals.size(),
                                          happening,
                                          temporal,
                                          accumulators,

@@ -11,6 +11,7 @@
 #include "tyr/planning/declarations.hpp"
 
 #include <compare>
+#include <cstddef>
 #include <cstdint>
 #include <string_view>
 #include <urd/elements/concepts.hpp>
@@ -32,6 +33,12 @@ namespace tyr::planning
 /// The separation of interfering happenings (PDDL 2.1's epsilon), and how far inside a strict bound a schedule chooses a
 /// time (earliest_time).
 inline constexpr ygg::float_t temporal_epsilon = static_cast<ygg::float_t>(0.001);
+
+/// The time a stored temporal network's origin stands for: the total-time of the node that holds its state once no
+/// timed literal is ahead (`next` past the task's `timed_literals`), so that states equal but for a shift in time are
+/// one state (the node holds when, as it holds the cost); 0 while one is ahead, as it happens at a fixed time.
+[[nodiscard]] inline ygg::float_t origin_time(TimedLiteralPosition next, std::size_t timed_literals, ygg::float_t total_time) noexcept
+{ return next.value < timed_literals ? ygg::float_t { 0 } : total_time; }
 
 /// A timepoint of the frontier and the FDR variable it is the frontier of (it wrote it, read it, or protects it over
 /// all).

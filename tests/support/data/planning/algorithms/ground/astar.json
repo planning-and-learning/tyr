@@ -5736,8 +5736,8 @@
             "domain_file": "temporal/tests/ipc2004-pipesworld-no-tankage-temporal-strips/domain.pddl",
             "task_file": "temporal/tests/ipc2004-pipesworld-no-tankage-temporal-strips/test-1.pddl",
             "blind_unit": {
-                "num_generated_successors": 7363,
-                "num_expanded": 3941,
+                "num_generated_successors": 7153,
+                "num_expanded": 3825,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -5758,8 +5758,8 @@
                 }
             },
             "blind_general": {
-                "num_generated_successors": 4399,
-                "num_expanded": 1965,
+                "num_generated_successors": 4374,
+                "num_expanded": 1959,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -5791,8 +5791,8 @@
             "domain_file": "temporal/tests/ipc2006-storage-time/domain.pddl",
             "task_file": "temporal/tests/ipc2006-storage-time/test-1.pddl",
             "blind_unit": {
-                "num_generated_successors": 20,
-                "num_expanded": 14,
+                "num_generated_successors": 18,
+                "num_expanded": 13,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -5809,8 +5809,8 @@
                 }
             },
             "blind_general": {
-                "num_generated_successors": 16,
-                "num_expanded": 10,
+                "num_generated_successors": 14,
+                "num_expanded": 9,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -5902,7 +5902,7 @@
             "domain_file": "temporal/tests/ipc2008-woodworking-temporal-satisficing-numeric-fluents/domain.pddl",
             "task_file": "temporal/tests/ipc2008-woodworking-temporal-satisficing-numeric-fluents/test-1.pddl",
             "blind_unit": {
-                "num_generated_successors": 314,
+                "num_generated_successors": 312,
                 "num_expanded": 203,
                 "num_deadends": 0,
                 "num_pruned": 0,
@@ -5920,7 +5920,7 @@
                 }
             },
             "blind_general": {
-                "num_generated_successors": 377,
+                "num_generated_successors": 375,
                 "num_expanded": 226,
                 "num_deadends": 0,
                 "num_pruned": 0,

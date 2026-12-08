@@ -164,18 +164,42 @@ Timepoint add_timepoint(urd::builder<TemporalNetwork, C>& network, Source& sourc
     return added;
 }
 
-/// Constrains `network` by every finite bound of `other`, the timepoint t of `other` its `timepoint_of[t]`: false if that
-/// is inconsistent (then the bounds that kept it consistent are added). Its rows expanded.
+/// Moves its origin `delta` later: each finite bound into the origin grows by `delta`, each out of it shrinks by it (the
+/// network stays closed: a path through the origin keeps its value). A stored network's origin is its origin_time; one
+/// being stepped is at time 0. Its rows built.
+template<typename C>
+void shift_origin(urd::builder<TemporalNetwork, C>& network, ygg::float_t delta)
+{
+    auto& out_of_origin = urd::built(network.rows[0]).bounds;
+    for (std::size_t j = 1; j < out_of_origin.size(); ++j)
+        if (out_of_origin[j].value != formalism::infinity)
+            out_of_origin[j].value -= delta;
+    for (std::size_t i = 1; i < network.rows.size(); ++i)
+    {
+        auto& into_origin = urd::built(network.rows[i]).bounds[0];
+        if (into_origin.value != formalism::infinity)
+            into_origin.value += delta;
+    }
+}
+
+/// Constrains `network` by every finite bound of `other`, the timepoint t of `other` its `timepoint_of[t]` and its origin
+/// at time `origin` (`network`'s at 0): false if that is inconsistent (then the bounds that kept it consistent are added).
+/// Its rows expanded.
 template<typename C>
 [[nodiscard]] bool include(urd::builder<TemporalNetwork, C>& network,
                            const urd::borrowed_view<TemporalNetwork, C, urd::builder<TemporalNetwork, C>>& other,
-                           std::span<const Timepoint> timepoint_of)
+                           std::span<const Timepoint> timepoint_of,
+                           ygg::float_t origin)
 {
     auto consistent = true;
     for (std::uint32_t i = 0; i < other.timepoints(); ++i)
         for (std::uint32_t j = 0; j < other.timepoints(); ++j)
         {
-            const auto bound = other.distance(Timepoint(i), Timepoint(j));
+            auto bound = other.distance(Timepoint(i), Timepoint(j));
+            if (bound.value != formalism::infinity && i == 0 && j != 0)
+                bound.value += origin;
+            else if (bound.value != formalism::infinity && j == 0 && i != 0)
+                bound.value -= origin;
             if (i != j && bound.value != formalism::infinity && !network.constrain(timepoint_of[i], timepoint_of[j], bound))
                 consistent = false;
         }

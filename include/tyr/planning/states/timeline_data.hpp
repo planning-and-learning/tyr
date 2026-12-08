@@ -23,11 +23,13 @@
 namespace urd
 {
 
-/// A state's timeline as its state symbol repository stores it: its open durative actions, its frontier (the timepoints
-/// a new happening is ordered after), the next timed initial literal to happen (how many have), the temporal network over
-/// the frontier (the origin, then the open actions' starts: the anchors; of its bounds only those into an anchor, the
-/// only ones a future happening reads), and the timed effects its open actions enabled with their objects. Canonical once the stepper ordered it: two states
-/// with equal facts and numeric values are the same state iff their timelines are. A classical state's holds nothing (its network the origin alone).
+/// A state's timeline as its state symbol repository stores it: its open durative actions, its frontier (the
+/// timepoints a new happening is ordered after), the next timed initial literal to happen (how many have), the
+/// temporal network over the frontier (the origin, then the open actions' starts: the anchors; of its bounds only
+/// those into an anchor, the only ones a future happening reads; its origin at its origin_time, so that a state
+/// holds no time a node holds), and the timed effects its open actions enabled with their objects. Canonical once
+/// the stepper ordered it: two states with equal facts and numeric values are the same state iff their timelines
+/// are. A classical state's holds nothing (its network the origin alone).
 template<>
 struct data<::tyr::planning::Timeline>
 {

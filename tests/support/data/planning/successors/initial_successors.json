@@ -393290,7 +393290,7 @@
                             {
                                 "rows": [
                                     "w2",
-                                    "w3"
+                                    "w2"
                                 ]
                             }
                         ]
@@ -393326,14 +393326,6 @@
                                 "bounds": [
                                     {
                                         "value": 0.0,
-                                        "strict": false
-                                    }
-                                ]
-                            },
-                            {
-                                "bounds": [
-                                    {
-                                        "value": -6.12,
                                         "strict": false
                                     }
                                 ]
@@ -394439,7 +394431,7 @@
                             {
                                 "rows": [
                                     "w2",
-                                    "w3"
+                                    "w2"
                                 ]
                             }
                         ]
@@ -394475,14 +394467,6 @@
                                 "bounds": [
                                     {
                                         "value": 0.0,
-                                        "strict": false
-                                    }
-                                ]
-                            },
-                            {
-                                "bounds": [
-                                    {
-                                        "value": -6.12,
                                         "strict": false
                                     }
                                 ]
@@ -437831,7 +437815,7 @@
                             {
                                 "rows": [
                                     "w2",
-                                    "w3"
+                                    "w2"
                                 ]
                             }
                         ]
@@ -437867,14 +437851,6 @@
                                 "bounds": [
                                     {
                                         "value": 0.0,
-                                        "strict": false
-                                    }
-                                ]
-                            },
-                            {
-                                "bounds": [
-                                    {
-                                        "value": -842.6999999999999,
                                         "strict": false
                                     }
                                 ]
@@ -438666,7 +438642,7 @@
                             {
                                 "rows": [
                                     "w2",
-                                    "w3"
+                                    "w2"
                                 ]
                             }
                         ]
@@ -438702,14 +438678,6 @@
                                 "bounds": [
                                     {
                                         "value": 0.0,
-                                        "strict": false
-                                    }
-                                ]
-                            },
-                            {
-                                "bounds": [
-                                    {
-                                        "value": -842.6999999999999,
                                         "strict": false
                                     }
                                 ]

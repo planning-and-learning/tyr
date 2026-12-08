@@ -1274,8 +1274,8 @@
             "domain_file": "temporal/tests/ipc2004-pipesworld-no-tankage-temporal-strips/domain.pddl",
             "task_file": "temporal/tests/ipc2004-pipesworld-no-tankage-temporal-strips/test-1.pddl",
             "default": {
-                "num_generated_successors": 5038,
-                "num_expanded": 2527,
+                "num_generated_successors": 4922,
+                "num_expanded": 2480,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -1301,7 +1301,7 @@
             "domain_file": "temporal/tests/ipc2006-storage-time/domain.pddl",
             "task_file": "temporal/tests/ipc2006-storage-time/test-1.pddl",
             "default": {
-                "num_generated_successors": 16,
+                "num_generated_successors": 15,
                 "num_expanded": 10,
                 "num_deadends": 0,
                 "num_pruned": 0,
@@ -1324,8 +1324,8 @@
             "domain_file": "temporal/tests/ipc2006-tpp-metric-time/domain.pddl",
             "task_file": "temporal/tests/ipc2006-tpp-metric-time/test-1.pddl",
             "default": {
-                "num_generated_successors": 33,
-                "num_expanded": 26,
+                "num_generated_successors": 23,
+                "num_expanded": 20,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {

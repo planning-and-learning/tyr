@@ -16,26 +16,26 @@
 
 namespace planning = tyr::planning;
 
-void planning::ScheduleRecorder::begin(const planning::TemporalNetworkBuilderView& start)
+void planning::ScheduleRecorder::begin(const planning::TemporalNetworkBuilderView& start, ygg::float_t origin)
 {
     urd::clear_fields(*this);
     clear(m_network, m_rows);
     m_consistent = true;
     m_global.push_back(planning::Timepoint(0));
-    include(start);
+    include(start, origin);
 }
 
-void planning::ScheduleRecorder::include(const planning::TemporalNetworkBuilderView& step)
+void planning::ScheduleRecorder::include(const planning::TemporalNetworkBuilderView& step, ygg::float_t origin)
 {
     while (m_global.size() < step.timepoints())
         m_global.push_back(add_timepoint(m_network, m_rows));
-    if (!planning::include(m_network, step, m_global))
+    if (!planning::include(m_network, step, m_global, origin))
         m_consistent = false;
 }
 
 void planning::ScheduleRecorder::record(const planning::TemporalNetworkBuilderView& step)
 {
-    include(step);
+    include(step, 0);
     m_happenings.push_back(m_global.at(step.timepoints() - 1));
 }
 
