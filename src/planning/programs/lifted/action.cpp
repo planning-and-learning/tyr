@@ -30,6 +30,7 @@
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/conjunctive_effect_view.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
+#include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/fdr_variable_view.hpp"
@@ -46,6 +47,7 @@
 #include <urd/elements/clone.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
+#include <variant>
 #include <yggdrasil/formalism/row_view.hpp>
 
 namespace tyr::planning
@@ -86,11 +88,30 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
 
         urd::append(program->derived_predicates, applicability_predicate);
 
-        // The action's rule: its body is the action's precondition.
+        // The action's rule: its body is the action's precondition; a durative action's also holds the static literals of
+        // its over-all and end conditions, which no effect changes: a start they rule out could never end (can_end), so
+        // its binding is not listed.
         auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(builder);
         for (const auto variable : formalism::variables_of(action))
             urd::append(rule->variables, variable);
-        rule->body = formalism::condition_of(action);
+        const auto start = formalism::condition_of(action);
+        rule->body = start;
+        std::visit(
+            [&]<typename V>(V concrete)
+            {
+                if constexpr (formalism::is_durative_action_record<typename urd::view_kind<V>::type>)
+                {
+                    auto body = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
+                    for (const auto variable : start.variables())
+                        urd::append(body->variables, variable);
+                    append_condition(start, *body);
+                    for (const auto later : { concrete.over_all(), concrete.end().condition() })
+                        for (const auto literal : later.template literals<formalism::StaticTag>())
+                            urd::append(body->static_literals, literal);
+                    rule->body = repository.insert(*body, builder).first;
+                }
+            },
+            action.variant());
         urd::append(rule->derived_heads, create_applicability_atom(action, context).first);
         urd::append(program->rules, repository.insert(*rule, builder).first);
 

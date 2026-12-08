@@ -19,7 +19,7 @@
 #include "tyr/planning/successors/transition_view.hpp"
 
 #include <concepts>
-#include <stdexcept>
+#include <optional>
 #include <type_traits>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -52,13 +52,14 @@ void label_by(Successor& successor, planning::StateRepository<Kind>& repository,
 { planning::build_action_transition(urd::builder_of(successor.label, repository.builders()), repository.builders(), binding); }
 
 /// The registered successor by `binding` of the node of `actions` (its applicable actions; its state stored as its
-/// changes to the node's).
+/// changes to the node's); none where the transition cannot happen (a durative action whose over-all or end condition
+/// can never hold: the lifted generator lists it by its start condition alone).
 template<TaskKind Kind, typename Binding>
-planning::NodeBuilder<Kind> registered_successor(planning::SuccessorGenerator<Kind>& generator,
-                                                 const planning::ApplicableActions<Kind>& actions,
-                                                 Binding binding,
-                                                 planning::StateRepository<Kind>& repository,
-                                                 planning::AxiomEvaluator<Kind>& axiom_evaluator)
+std::optional<planning::NodeBuilder<Kind>> registered_successor(planning::SuccessorGenerator<Kind>& generator,
+                                                                const planning::ApplicableActions<Kind>& actions,
+                                                                Binding binding,
+                                                                planning::StateRepository<Kind>& repository,
+                                                                planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
     const auto& node = actions.node();
     // Its state a builder of the repository, its parent the node's state.
@@ -67,7 +68,7 @@ planning::NodeBuilder<Kind> registered_successor(planning::SuccessorGenerator<Ki
     state->parent = node.state().unpack();
     urd::builder_of(successor.node, repository.builders()).state = std::move(state);
     if (!generator.generate_successor(actions, binding, repository, successor))
-        throw std::invalid_argument("successor: the transition cannot happen.");
+        return std::nullopt;
     repository.find(successor);
     axiom_evaluator.extend(successor, repository);
     if (auto& registered = planning::state_of(successor); registered.index.is_none())
@@ -75,7 +76,8 @@ planning::NodeBuilder<Kind> registered_successor(planning::SuccessorGenerator<Ki
     return std::exchange(urd::built(successor.node), {});
 }
 
-/// The registered successors of the applicable bindings `filter` reports, each labeled by its transition, stored.
+/// The registered successors of the applicable bindings `filter` reports that can happen, each labeled by its
+/// transition, stored.
 template<TaskKind Kind>
 void labeled_successors(planning::SuccessorGenerator<Kind>& generator,
                         const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
@@ -90,10 +92,12 @@ void labeled_successors(planning::SuccessorGenerator<Kind>& generator,
                                                  [&](planning::ActionBindingView<Kind> borrowed)
                                                  {
                                                      const auto binding = interned_binding<Kind>(generator, borrowed);
+                                                     auto successor = registered_successor(generator, actions, binding, repository, axiom_evaluator);
+                                                     if (!successor.has_value())
+                                                         return true;
                                                      auto& labeled = out_successors.emplace_back();
                                                      label_by(labeled, repository, binding);
-                                                     urd::builder_of(labeled.node, repository.builders()) =
-                                                         registered_successor(generator, actions, binding, repository, axiom_evaluator);
+                                                     urd::builder_of(labeled.node, repository.builders()) = std::move(*successor);
                                                      return true;
                                                  });
 }

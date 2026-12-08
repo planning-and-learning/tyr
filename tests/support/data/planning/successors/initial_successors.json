@@ -353622,24 +353622,8 @@
                                 "relation": "A1",
                                 "values": [
                                     8,
-                                    10,
-                                    11
-                                ]
-                            },
-                            {
-                                "relation": "A1",
-                                "values": [
-                                    8,
-                                    10,
-                                    12
-                                ]
-                            },
-                            {
-                                "relation": "A1",
-                                "values": [
-                                    8,
-                                    10,
-                                    13
+                                    9,
+                                    10
                                 ]
                             },
                             {
@@ -353654,8 +353638,24 @@
                                 "relation": "A3",
                                 "values": [
                                     8,
-                                    9,
-                                    10
+                                    10,
+                                    11
+                                ]
+                            },
+                            {
+                                "relation": "A3",
+                                "values": [
+                                    8,
+                                    10,
+                                    12
+                                ]
+                            },
+                            {
+                                "relation": "A3",
+                                "values": [
+                                    8,
+                                    10,
+                                    13
                                 ]
                             }
                         ]
@@ -353667,13 +353667,13 @@
                                 "name": "calibrate"
                             },
                             {
-                                "name": "navigate"
-                            },
-                            {
                                 "name": "sample_rock"
                             },
                             {
                                 "name": "sample_soil"
+                            },
+                            {
+                                "name": "navigate"
                             }
                         ]
                     },
@@ -353768,19 +353768,19 @@
                             {
                                 "fact_storage": "F1",
                                 "atom_storage": "a0",
-                                "numeric_storage": "n1",
+                                "numeric_storage": "n2",
                                 "timeline": "T3"
                             },
                             {
-                                "fact_storage": "F1",
+                                "fact_storage": "F2",
                                 "atom_storage": "a0",
-                                "numeric_storage": "n1",
+                                "numeric_storage": "n3",
                                 "timeline": "T4"
                             },
                             {
                                 "fact_storage": "F2",
                                 "atom_storage": "a0",
-                                "numeric_storage": "n2",
+                                "numeric_storage": "n3",
                                 "timeline": "T5"
                             },
                             {
@@ -353806,20 +353806,20 @@
                             },
                             {
                                 "indices": [
-                                    1,
-                                    2,
-                                    3,
-                                    4,
-                                    5
-                                ]
-                            },
-                            {
-                                "indices": [
                                     0,
                                     1,
                                     2,
                                     3,
                                     4
+                                ]
+                            },
+                            {
+                                "indices": [
+                                    1,
+                                    2,
+                                    3,
+                                    4,
+                                    5
                                 ]
                             }
                         ]
@@ -353842,17 +353842,17 @@
                             },
                             {
                                 "values": [
-                                    42.0
-                                ]
-                            },
-                            {
-                                "values": [
                                     45.0
                                 ]
                             },
                             {
                                 "values": [
                                     47.0
+                                ]
+                            },
+                            {
+                                "values": [
+                                    42.0
                                 ]
                             }
                         ]
@@ -353912,6 +353912,54 @@
                                 "open": [
                                     {
                                         "action": [
+                                            7,
+                                            0
+                                        ],
+                                        "start": 1,
+                                        "min_duration": {
+                                            "value": 8.0,
+                                            "strict": false
+                                        },
+                                        "max_duration": {
+                                            "value": 8.0,
+                                            "strict": false
+                                        }
+                                    }
+                                ],
+                                "frontier": "R1",
+                                "next_timed_literal": 0,
+                                "network": "W0",
+                                "enabled": [],
+                                "enabled_objects": []
+                            },
+                            {
+                                "open": [
+                                    {
+                                        "action": [
+                                            8,
+                                            0
+                                        ],
+                                        "start": 1,
+                                        "min_duration": {
+                                            "value": 10.0,
+                                            "strict": false
+                                        },
+                                        "max_duration": {
+                                            "value": 10.0,
+                                            "strict": false
+                                        }
+                                    }
+                                ],
+                                "frontier": "R2",
+                                "next_timed_literal": 0,
+                                "network": "W0",
+                                "enabled": [],
+                                "enabled_objects": []
+                            },
+                            {
+                                "open": [
+                                    {
+                                        "action": [
                                             5,
                                             0
                                         ],
@@ -353926,7 +353974,7 @@
                                         }
                                     }
                                 ],
-                                "frontier": "R1",
+                                "frontier": "R3",
                                 "next_timed_literal": 0,
                                 "network": "W0",
                                 "enabled": [],
@@ -353950,7 +353998,7 @@
                                         }
                                     }
                                 ],
-                                "frontier": "R1",
+                                "frontier": "R3",
                                 "next_timed_literal": 0,
                                 "network": "W0",
                                 "enabled": [],
@@ -353970,54 +354018,6 @@
                                         },
                                         "max_duration": {
                                             "value": 5.0,
-                                            "strict": false
-                                        }
-                                    }
-                                ],
-                                "frontier": "R1",
-                                "next_timed_literal": 0,
-                                "network": "W0",
-                                "enabled": [],
-                                "enabled_objects": []
-                            },
-                            {
-                                "open": [
-                                    {
-                                        "action": [
-                                            7,
-                                            0
-                                        ],
-                                        "start": 1,
-                                        "min_duration": {
-                                            "value": 8.0,
-                                            "strict": false
-                                        },
-                                        "max_duration": {
-                                            "value": 8.0,
-                                            "strict": false
-                                        }
-                                    }
-                                ],
-                                "frontier": "R2",
-                                "next_timed_literal": 0,
-                                "network": "W0",
-                                "enabled": [],
-                                "enabled_objects": []
-                            },
-                            {
-                                "open": [
-                                    {
-                                        "action": [
-                                            8,
-                                            0
-                                        ],
-                                        "start": 1,
-                                        "min_duration": {
-                                            "value": 10.0,
-                                            "strict": false
-                                        },
-                                        "max_duration": {
-                                            "value": 10.0,
                                             "strict": false
                                         }
                                     }
@@ -354042,30 +354042,6 @@
                                         "timepoint": 1
                                     }
                                 ],
-                                "numeric_writers": [
-                                    {
-                                        "term": 0,
-                                        "timepoint": 1
-                                    }
-                                ],
-                                "numeric_readers": [],
-                                "every_readers": [],
-                                "every_over_all": []
-                            },
-                            {
-                                "writers": [
-                                    {
-                                        "variable": 0,
-                                        "timepoint": 1
-                                    }
-                                ],
-                                "readers": [
-                                    {
-                                        "variable": 3,
-                                        "timepoint": 1
-                                    }
-                                ],
-                                "over_all": [],
                                 "numeric_writers": [
                                     {
                                         "term": 0,
@@ -354132,6 +354108,30 @@
                                         "timepoint": 1
                                     }
                                 ],
+                                "numeric_writers": [
+                                    {
+                                        "term": 0,
+                                        "timepoint": 1
+                                    }
+                                ],
+                                "numeric_readers": [],
+                                "every_readers": [],
+                                "every_over_all": []
+                            },
+                            {
+                                "writers": [
+                                    {
+                                        "variable": 0,
+                                        "timepoint": 1
+                                    }
+                                ],
+                                "readers": [
+                                    {
+                                        "variable": 3,
+                                        "timepoint": 1
+                                    }
+                                ],
+                                "over_all": [],
                                 "numeric_writers": [
                                     {
                                         "term": 0,
@@ -362378,24 +362378,8 @@
                                 "relation": "A1",
                                 "values": [
                                     8,
-                                    10,
-                                    11
-                                ]
-                            },
-                            {
-                                "relation": "A1",
-                                "values": [
-                                    8,
-                                    10,
-                                    12
-                                ]
-                            },
-                            {
-                                "relation": "A1",
-                                "values": [
-                                    8,
-                                    10,
-                                    13
+                                    9,
+                                    10
                                 ]
                             },
                             {
@@ -362410,8 +362394,24 @@
                                 "relation": "A3",
                                 "values": [
                                     8,
-                                    9,
-                                    10
+                                    10,
+                                    11
+                                ]
+                            },
+                            {
+                                "relation": "A3",
+                                "values": [
+                                    8,
+                                    10,
+                                    12
+                                ]
+                            },
+                            {
+                                "relation": "A3",
+                                "values": [
+                                    8,
+                                    10,
+                                    13
                                 ]
                             }
                         ]
@@ -362423,13 +362423,13 @@
                                 "name": "calibrate"
                             },
                             {
-                                "name": "navigate"
-                            },
-                            {
                                 "name": "sample_rock"
                             },
                             {
                                 "name": "sample_soil"
+                            },
+                            {
+                                "name": "navigate"
                             }
                         ]
                     },
@@ -362528,7 +362528,7 @@
                                 "timeline": "T3"
                             },
                             {
-                                "fact_storage": "F1",
+                                "fact_storage": "F2",
                                 "atom_storage": "a0",
                                 "numeric_storage": "n0",
                                 "timeline": "T4"
@@ -362562,20 +362562,20 @@
                             },
                             {
                                 "indices": [
-                                    1,
-                                    2,
-                                    3,
-                                    4,
-                                    5
-                                ]
-                            },
-                            {
-                                "indices": [
                                     0,
                                     1,
                                     2,
                                     3,
                                     4
+                                ]
+                            },
+                            {
+                                "indices": [
+                                    1,
+                                    2,
+                                    3,
+                                    4,
+                                    5
                                 ]
                             }
                         ]
@@ -362651,6 +362651,54 @@
                                 "open": [
                                     {
                                         "action": [
+                                            6,
+                                            0
+                                        ],
+                                        "start": 1,
+                                        "min_duration": {
+                                            "value": 8.0,
+                                            "strict": false
+                                        },
+                                        "max_duration": {
+                                            "value": 8.0,
+                                            "strict": false
+                                        }
+                                    }
+                                ],
+                                "frontier": "R1",
+                                "next_timed_literal": 0,
+                                "network": "W0",
+                                "enabled": [],
+                                "enabled_objects": []
+                            },
+                            {
+                                "open": [
+                                    {
+                                        "action": [
+                                            7,
+                                            0
+                                        ],
+                                        "start": 1,
+                                        "min_duration": {
+                                            "value": 10.0,
+                                            "strict": false
+                                        },
+                                        "max_duration": {
+                                            "value": 10.0,
+                                            "strict": false
+                                        }
+                                    }
+                                ],
+                                "frontier": "R2",
+                                "next_timed_literal": 0,
+                                "network": "W0",
+                                "enabled": [],
+                                "enabled_objects": []
+                            },
+                            {
+                                "open": [
+                                    {
+                                        "action": [
                                             5,
                                             0
                                         ],
@@ -362665,7 +362713,7 @@
                                         }
                                     }
                                 ],
-                                "frontier": "R1",
+                                "frontier": "R3",
                                 "next_timed_literal": 0,
                                 "network": "W0",
                                 "enabled": [],
@@ -362689,7 +362737,7 @@
                                         }
                                     }
                                 ],
-                                "frontier": "R1",
+                                "frontier": "R3",
                                 "next_timed_literal": 0,
                                 "network": "W0",
                                 "enabled": [],
@@ -362709,54 +362757,6 @@
                                         },
                                         "max_duration": {
                                             "value": 5.0,
-                                            "strict": false
-                                        }
-                                    }
-                                ],
-                                "frontier": "R1",
-                                "next_timed_literal": 0,
-                                "network": "W0",
-                                "enabled": [],
-                                "enabled_objects": []
-                            },
-                            {
-                                "open": [
-                                    {
-                                        "action": [
-                                            6,
-                                            0
-                                        ],
-                                        "start": 1,
-                                        "min_duration": {
-                                            "value": 8.0,
-                                            "strict": false
-                                        },
-                                        "max_duration": {
-                                            "value": 8.0,
-                                            "strict": false
-                                        }
-                                    }
-                                ],
-                                "frontier": "R2",
-                                "next_timed_literal": 0,
-                                "network": "W0",
-                                "enabled": [],
-                                "enabled_objects": []
-                            },
-                            {
-                                "open": [
-                                    {
-                                        "action": [
-                                            7,
-                                            0
-                                        ],
-                                        "start": 1,
-                                        "min_duration": {
-                                            "value": 10.0,
-                                            "strict": false
-                                        },
-                                        "max_duration": {
-                                            "value": 10.0,
                                             "strict": false
                                         }
                                     }
@@ -362781,25 +362781,6 @@
                                         "timepoint": 1
                                     }
                                 ],
-                                "numeric_writers": [],
-                                "numeric_readers": [],
-                                "every_readers": [],
-                                "every_over_all": []
-                            },
-                            {
-                                "writers": [
-                                    {
-                                        "variable": 0,
-                                        "timepoint": 1
-                                    }
-                                ],
-                                "readers": [
-                                    {
-                                        "variable": 3,
-                                        "timepoint": 1
-                                    }
-                                ],
-                                "over_all": [],
                                 "numeric_writers": [],
                                 "numeric_readers": [],
                                 "every_readers": [],
@@ -362856,6 +362837,25 @@
                                         "timepoint": 1
                                     }
                                 ],
+                                "numeric_writers": [],
+                                "numeric_readers": [],
+                                "every_readers": [],
+                                "every_over_all": []
+                            },
+                            {
+                                "writers": [
+                                    {
+                                        "variable": 0,
+                                        "timepoint": 1
+                                    }
+                                ],
+                                "readers": [
+                                    {
+                                        "variable": 3,
+                                        "timepoint": 1
+                                    }
+                                ],
+                                "over_all": [],
                                 "numeric_writers": [],
                                 "numeric_readers": [],
                                 "every_readers": [],
@@ -397095,9 +397095,7 @@
                                 "values": [
                                     0,
                                     1,
-                                    20,
                                     5,
-                                    11,
                                     20
                                 ]
                             },
@@ -397106,7 +397104,9 @@
                                 "values": [
                                     0,
                                     1,
+                                    20,
                                     5,
+                                    11,
                                     20
                                 ]
                             }
@@ -397116,10 +397116,10 @@
                         "prefix": "A",
                         "rows": [
                             {
-                                "name": "move"
+                                "name": "park"
                             },
                             {
-                                "name": "park"
+                                "name": "move"
                             }
                         ]
                     },
@@ -397187,9 +397187,7 @@
                                     2,
                                     3,
                                     4,
-                                    5,
-                                    7,
-                                    8
+                                    5
                                 ]
                             },
                             {
@@ -397199,7 +397197,9 @@
                                     2,
                                     3,
                                     4,
-                                    5
+                                    5,
+                                    24,
+                                    25
                                 ]
                             }
                         ]
@@ -397207,6 +397207,42 @@
                     "atom_storages": {
                         "prefix": "a",
                         "rows": [
+                            {
+                                "indices": [
+                                    0,
+                                    1,
+                                    2,
+                                    3,
+                                    4,
+                                    5,
+                                    6,
+                                    7,
+                                    8,
+                                    9,
+                                    10,
+                                    11,
+                                    12,
+                                    13,
+                                    14,
+                                    15,
+                                    16,
+                                    17,
+                                    18,
+                                    19,
+                                    20,
+                                    21,
+                                    22,
+                                    23,
+                                    24,
+                                    25,
+                                    26,
+                                    27,
+                                    28,
+                                    29,
+                                    30,
+                                    31
+                                ]
+                            },
                             {
                                 "indices": [
                                     0,
@@ -397275,42 +397311,6 @@
                                     63,
                                     64
                                 ]
-                            },
-                            {
-                                "indices": [
-                                    0,
-                                    1,
-                                    2,
-                                    3,
-                                    4,
-                                    5,
-                                    6,
-                                    7,
-                                    8,
-                                    9,
-                                    10,
-                                    11,
-                                    12,
-                                    13,
-                                    14,
-                                    15,
-                                    16,
-                                    17,
-                                    18,
-                                    19,
-                                    20,
-                                    21,
-                                    22,
-                                    23,
-                                    24,
-                                    25,
-                                    26,
-                                    27,
-                                    28,
-                                    29,
-                                    30,
-                                    31
-                                ]
                             }
                         ]
                     },
@@ -397329,16 +397329,16 @@
                                 "open": [
                                     {
                                         "action": [
-                                            0,
-                                            0
+                                            1,
+                                            19
                                         ],
                                         "start": 1,
                                         "min_duration": {
-                                            "value": 13.333333333333334,
+                                            "value": 40.0,
                                             "strict": false
                                         },
                                         "max_duration": {
-                                            "value": 13.333333333333334,
+                                            "value": 40.0,
                                             "strict": false
                                         }
                                     }
@@ -397353,16 +397353,16 @@
                                 "open": [
                                     {
                                         "action": [
-                                            1,
-                                            19
+                                            0,
+                                            0
                                         ],
                                         "start": 1,
                                         "min_duration": {
-                                            "value": 40.0,
+                                            "value": 13.333333333333334,
                                             "strict": false
                                         },
                                         "max_duration": {
-                                            "value": 40.0,
+                                            "value": 13.333333333333334,
                                             "strict": false
                                         }
                                     }
@@ -397379,13 +397379,36 @@
                         "prefix": "R",
                         "rows": [
                             {
-                                "writers": [
+                                "writers": [],
+                                "readers": [
                                     {
-                                        "variable": 7,
+                                        "variable": 4,
+                                        "timepoint": 1
+                                    }
+                                ],
+                                "over_all": [
+                                    {
+                                        "variable": 0,
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 8,
+                                        "variable": 3,
+                                        "timepoint": 1
+                                    }
+                                ],
+                                "numeric_writers": [],
+                                "numeric_readers": [],
+                                "every_readers": [],
+                                "every_over_all": []
+                            },
+                            {
+                                "writers": [
+                                    {
+                                        "variable": 24,
+                                        "timepoint": 1
+                                    },
+                                    {
+                                        "variable": 25,
                                         "timepoint": 1
                                     }
                                 ],
@@ -397411,29 +397434,6 @@
                                 "every_over_all": [
                                     1
                                 ]
-                            },
-                            {
-                                "writers": [],
-                                "readers": [
-                                    {
-                                        "variable": 4,
-                                        "timepoint": 1
-                                    }
-                                ],
-                                "over_all": [
-                                    {
-                                        "variable": 0,
-                                        "timepoint": 1
-                                    },
-                                    {
-                                        "variable": 3,
-                                        "timepoint": 1
-                                    }
-                                ],
-                                "numeric_writers": [],
-                                "numeric_readers": [],
-                                "every_readers": [],
-                                "every_over_all": []
                             }
                         ]
                     },
@@ -398282,8 +398282,8 @@
                                     34,
                                     35,
                                     36,
-                                    38,
-                                    39
+                                    40,
+                                    41
                                 ]
                             }
                         ]
@@ -398347,11 +398347,11 @@
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 38,
+                                        "variable": 40,
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 39,
+                                        "variable": 41,
                                         "timepoint": 1
                                     }
                                 ],
@@ -398862,18 +398862,18 @@
                             {
                                 "relation": "A0",
                                 "values": [
+                                    0
+                                ]
+                            },
+                            {
+                                "relation": "A1",
+                                "values": [
                                     0,
                                     2,
                                     21,
                                     4,
                                     5,
                                     21
-                                ]
-                            },
-                            {
-                                "relation": "A1",
-                                "values": [
-                                    0
                                 ]
                             }
                         ]
@@ -398882,10 +398882,10 @@
                         "prefix": "A",
                         "rows": [
                             {
-                                "name": "pushback"
+                                "name": "startup"
                             },
                             {
-                                "name": "startup"
+                                "name": "pushback"
                             }
                         ]
                     },
@@ -398964,9 +398964,7 @@
                                     1,
                                     2,
                                     3,
-                                    4,
-                                    6,
-                                    7
+                                    4
                                 ]
                             },
                             {
@@ -398975,7 +398973,9 @@
                                     1,
                                     2,
                                     3,
-                                    4
+                                    4,
+                                    6,
+                                    7
                                 ]
                             },
                             {
@@ -398999,6 +398999,27 @@
                     "atom_storages": {
                         "prefix": "a",
                         "rows": [
+                            {
+                                "indices": [
+                                    0,
+                                    1,
+                                    2,
+                                    3,
+                                    4,
+                                    5,
+                                    6,
+                                    7,
+                                    8,
+                                    9,
+                                    10,
+                                    11,
+                                    12,
+                                    13,
+                                    14,
+                                    15,
+                                    16
+                                ]
+                            },
                             {
                                 "indices": [
                                     0,
@@ -399087,27 +399108,6 @@
                                     13,
                                     14,
                                     15,
-                                    16
-                                ]
-                            },
-                            {
-                                "indices": [
-                                    0,
-                                    1,
-                                    2,
-                                    3,
-                                    4,
-                                    5,
-                                    6,
-                                    7,
-                                    8,
-                                    9,
-                                    10,
-                                    11,
-                                    12,
-                                    13,
-                                    14,
-                                    15,
                                     16,
                                     66,
                                     67,
@@ -399135,16 +399135,16 @@
                                 "open": [
                                     {
                                         "action": [
-                                            2,
+                                            3,
                                             0
                                         ],
                                         "start": 1,
                                         "min_duration": {
-                                            "value": 12.0,
+                                            "value": 120.0,
                                             "strict": false
                                         },
                                         "max_duration": {
-                                            "value": 12.0,
+                                            "value": 120.0,
                                             "strict": false
                                         }
                                     }
@@ -399159,16 +399159,16 @@
                                 "open": [
                                     {
                                         "action": [
-                                            3,
+                                            2,
                                             0
                                         ],
                                         "start": 1,
                                         "min_duration": {
-                                            "value": 120.0,
+                                            "value": 12.0,
                                             "strict": false
                                         },
                                         "max_duration": {
-                                            "value": 120.0,
+                                            "value": 12.0,
                                             "strict": false
                                         }
                                     }
@@ -399192,6 +399192,20 @@
                     "frontiers": {
                         "prefix": "R",
                         "rows": [
+                            {
+                                "writers": [],
+                                "readers": [
+                                    {
+                                        "variable": 3,
+                                        "timepoint": 1
+                                    }
+                                ],
+                                "over_all": [],
+                                "numeric_writers": [],
+                                "numeric_readers": [],
+                                "every_readers": [],
+                                "every_over_all": []
+                            },
                             {
                                 "writers": [
                                     {
@@ -399225,20 +399239,6 @@
                                 "every_over_all": [
                                     1
                                 ]
-                            },
-                            {
-                                "writers": [],
-                                "readers": [
-                                    {
-                                        "variable": 3,
-                                        "timepoint": 1
-                                    }
-                                ],
-                                "over_all": [],
-                                "numeric_writers": [],
-                                "numeric_readers": [],
-                                "every_readers": [],
-                                "every_over_all": []
                             },
                             {
                                 "writers": [
@@ -401631,8 +401631,8 @@
                                     34,
                                     35,
                                     36,
-                                    38,
-                                    39
+                                    40,
+                                    41
                                 ]
                             },
                             {
@@ -401752,11 +401752,11 @@
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 38,
+                                        "variable": 40,
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 39,
+                                        "variable": 41,
                                         "timepoint": 1
                                     }
                                 ],
@@ -445801,24 +445801,8 @@
                                 "relation": "A1",
                                 "values": [
                                     8,
-                                    10,
-                                    11
-                                ]
-                            },
-                            {
-                                "relation": "A1",
-                                "values": [
-                                    8,
-                                    10,
-                                    12
-                                ]
-                            },
-                            {
-                                "relation": "A1",
-                                "values": [
-                                    8,
-                                    10,
-                                    13
+                                    9,
+                                    10
                                 ]
                             },
                             {
@@ -445833,8 +445817,24 @@
                                 "relation": "A3",
                                 "values": [
                                     8,
-                                    9,
-                                    10
+                                    10,
+                                    11
+                                ]
+                            },
+                            {
+                                "relation": "A3",
+                                "values": [
+                                    8,
+                                    10,
+                                    12
+                                ]
+                            },
+                            {
+                                "relation": "A3",
+                                "values": [
+                                    8,
+                                    10,
+                                    13
                                 ]
                             }
                         ]
@@ -445846,13 +445846,13 @@
                                 "name": "calibrate"
                             },
                             {
-                                "name": "navigate"
-                            },
-                            {
                                 "name": "sample_rock"
                             },
                             {
                                 "name": "sample_soil"
+                            },
+                            {
+                                "name": "navigate"
                             }
                         ]
                     },
@@ -445947,19 +445947,19 @@
                             {
                                 "fact_storage": "F1",
                                 "atom_storage": "a0",
-                                "numeric_storage": "n1",
+                                "numeric_storage": "n2",
                                 "timeline": "T3"
                             },
                             {
-                                "fact_storage": "F1",
+                                "fact_storage": "F2",
                                 "atom_storage": "a0",
-                                "numeric_storage": "n1",
+                                "numeric_storage": "n3",
                                 "timeline": "T4"
                             },
                             {
                                 "fact_storage": "F2",
                                 "atom_storage": "a0",
-                                "numeric_storage": "n2",
+                                "numeric_storage": "n3",
                                 "timeline": "T5"
                             },
                             {
@@ -445985,20 +445985,20 @@
                             },
                             {
                                 "indices": [
-                                    1,
-                                    2,
-                                    3,
-                                    4,
-                                    5
-                                ]
-                            },
-                            {
-                                "indices": [
                                     0,
                                     1,
                                     2,
                                     3,
                                     4
+                                ]
+                            },
+                            {
+                                "indices": [
+                                    1,
+                                    2,
+                                    3,
+                                    4,
+                                    5
                                 ]
                             }
                         ]
@@ -446021,17 +446021,17 @@
                             },
                             {
                                 "values": [
-                                    42.0
-                                ]
-                            },
-                            {
-                                "values": [
                                     45.0
                                 ]
                             },
                             {
                                 "values": [
                                     47.0
+                                ]
+                            },
+                            {
+                                "values": [
+                                    42.0
                                 ]
                             }
                         ]
@@ -446091,6 +446091,54 @@
                                 "open": [
                                     {
                                         "action": [
+                                            7,
+                                            0
+                                        ],
+                                        "start": 1,
+                                        "min_duration": {
+                                            "value": 8.0,
+                                            "strict": false
+                                        },
+                                        "max_duration": {
+                                            "value": 8.0,
+                                            "strict": false
+                                        }
+                                    }
+                                ],
+                                "frontier": "R1",
+                                "next_timed_literal": 0,
+                                "network": "W0",
+                                "enabled": [],
+                                "enabled_objects": []
+                            },
+                            {
+                                "open": [
+                                    {
+                                        "action": [
+                                            8,
+                                            0
+                                        ],
+                                        "start": 1,
+                                        "min_duration": {
+                                            "value": 10.0,
+                                            "strict": false
+                                        },
+                                        "max_duration": {
+                                            "value": 10.0,
+                                            "strict": false
+                                        }
+                                    }
+                                ],
+                                "frontier": "R2",
+                                "next_timed_literal": 0,
+                                "network": "W0",
+                                "enabled": [],
+                                "enabled_objects": []
+                            },
+                            {
+                                "open": [
+                                    {
+                                        "action": [
                                             5,
                                             0
                                         ],
@@ -446105,7 +446153,7 @@
                                         }
                                     }
                                 ],
-                                "frontier": "R1",
+                                "frontier": "R3",
                                 "next_timed_literal": 0,
                                 "network": "W0",
                                 "enabled": [],
@@ -446129,7 +446177,7 @@
                                         }
                                     }
                                 ],
-                                "frontier": "R1",
+                                "frontier": "R3",
                                 "next_timed_literal": 0,
                                 "network": "W0",
                                 "enabled": [],
@@ -446149,54 +446197,6 @@
                                         },
                                         "max_duration": {
                                             "value": 5.0,
-                                            "strict": false
-                                        }
-                                    }
-                                ],
-                                "frontier": "R1",
-                                "next_timed_literal": 0,
-                                "network": "W0",
-                                "enabled": [],
-                                "enabled_objects": []
-                            },
-                            {
-                                "open": [
-                                    {
-                                        "action": [
-                                            7,
-                                            0
-                                        ],
-                                        "start": 1,
-                                        "min_duration": {
-                                            "value": 8.0,
-                                            "strict": false
-                                        },
-                                        "max_duration": {
-                                            "value": 8.0,
-                                            "strict": false
-                                        }
-                                    }
-                                ],
-                                "frontier": "R2",
-                                "next_timed_literal": 0,
-                                "network": "W0",
-                                "enabled": [],
-                                "enabled_objects": []
-                            },
-                            {
-                                "open": [
-                                    {
-                                        "action": [
-                                            8,
-                                            0
-                                        ],
-                                        "start": 1,
-                                        "min_duration": {
-                                            "value": 10.0,
-                                            "strict": false
-                                        },
-                                        "max_duration": {
-                                            "value": 10.0,
                                             "strict": false
                                         }
                                     }
@@ -446221,30 +446221,6 @@
                                         "timepoint": 1
                                     }
                                 ],
-                                "numeric_writers": [
-                                    {
-                                        "term": 0,
-                                        "timepoint": 1
-                                    }
-                                ],
-                                "numeric_readers": [],
-                                "every_readers": [],
-                                "every_over_all": []
-                            },
-                            {
-                                "writers": [
-                                    {
-                                        "variable": 0,
-                                        "timepoint": 1
-                                    }
-                                ],
-                                "readers": [
-                                    {
-                                        "variable": 3,
-                                        "timepoint": 1
-                                    }
-                                ],
-                                "over_all": [],
                                 "numeric_writers": [
                                     {
                                         "term": 0,
@@ -446311,6 +446287,30 @@
                                         "timepoint": 1
                                     }
                                 ],
+                                "numeric_writers": [
+                                    {
+                                        "term": 0,
+                                        "timepoint": 1
+                                    }
+                                ],
+                                "numeric_readers": [],
+                                "every_readers": [],
+                                "every_over_all": []
+                            },
+                            {
+                                "writers": [
+                                    {
+                                        "variable": 0,
+                                        "timepoint": 1
+                                    }
+                                ],
+                                "readers": [
+                                    {
+                                        "variable": 3,
+                                        "timepoint": 1
+                                    }
+                                ],
+                                "over_all": [],
                                 "numeric_writers": [
                                     {
                                         "term": 0,
