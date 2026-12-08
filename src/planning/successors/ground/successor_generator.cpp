@@ -19,12 +19,14 @@
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/object_view.hpp"
 #include "tyr/formalism/parameter_position.hpp"
+#include "tyr/formalism/planning/action_effects.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/conjunctive_effect_view.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
+#include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/fdr_variable_view.hpp"
@@ -32,6 +34,7 @@
 #include "tyr/formalism/planning/metric_view.hpp"
 #include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
+#include "tyr/formalism/planning/timed_literal_view.hpp"
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
@@ -99,6 +102,8 @@ struct SuccessorGenerator<GroundTag>::Impl
         ActionBindingMap action_binding_to_ground_action;
         /// Whether the task is temporal (formalism::is_temporal): its transitions keep a temporal network.
         bool temporal;
+        /// The fluent atoms some effect or timed initial literal adds (can_end).
+        urd::Store<urd::set<urd::index<formalism::Atom<GroundTag, formalism::FluentTag>>>> added_atoms;
     };
 
     struct Evaluator
@@ -151,6 +156,12 @@ struct SuccessorGenerator<GroundTag>::Impl
     /// tuple the ground task does not have). Foreign schemas or objects, or a wrong arity, throw invalid_argument.
     template<typename Objects>
     std::optional<ActionBindingStatus> admit(formalism::ActionVariantView<LiftedTag> action, Objects objects);
+
+    /// Whether a durative action started now can end: each positive fluent fact of its over-all and end conditions holds
+    /// now or names an atom some effect or timed initial literal adds (the lifted check, per atom). Grounding's reachability
+    /// is from the initial state: a timed initial literal deleting an atom for good comes later.
+    template<typename Part>
+    bool can_end(Part part, Binder<GroundTag> binder, const StateContext<GroundTag>& context) const;
 
     /// The ground action a binding names (an interned row: its ground action; a row being built: the ground action of its
     /// interned row, invalid_argument if there is none).
@@ -244,8 +255,20 @@ SuccessorGenerator<GroundTag>::Impl::Definition::Definition(TaskPtr<GroundTag> t
         formalism::ActionVariantViewList<GroundTag>(task->task().ground_actions().begin(), task->task().ground_actions().end()),
         task->repository())),
     action_binding_to_ground_action(),
-    temporal(formalism::is_temporal(task->task()))
+    temporal(formalism::is_temporal(task->task())),
+    added_atoms()
 {
+    for (const auto action : task->task().ground_actions())
+        formalism::for_each_effect(action,
+                                   [&](formalism::ConditionalEffectView<GroundTag> effect, formalism::OutcomePath /*path*/)
+                                   {
+                                       for (const auto fact : effect.effect().template facts<formalism::PositiveTag>())
+                                           if (const auto atom = fact.atom())
+                                               added_atoms.insert(atom->index());
+                                   });
+    for (const auto timed_literal : task->task().timed_literals())
+        if (timed_literal.literal().polarity())
+            added_atoms.insert(timed_literal.literal().atom().index());
     auto schema_actions = urd::Store<urd::map<formalism::ActionVariantView<LiftedTag>, formalism::ActionVariantViewList<GroundTag>>> {};
     for (const auto action : task->task().domain().actions())
         schema_actions.try_emplace(action);
@@ -303,6 +326,21 @@ std::optional<ActionBindingStatus> SuccessorGenerator<GroundTag>::Impl::admit(fo
     if (!binding || !definition->action_binding_to_ground_action.contains(*binding))
         return ActionBindingStatus::INAPPLICABLE;
     return std::nullopt;
+}
+
+template<typename Part>
+bool SuccessorGenerator<GroundTag>::Impl::can_end(Part part, Binder<GroundTag> /*binder*/, const StateContext<GroundTag>& context) const
+{
+    const auto may_hold = [&](formalism::ConjunctiveConditionView<GroundTag> condition)
+    {
+        return std::ranges::all_of(condition.template facts<formalism::PositiveTag>(),
+                                   [&](const auto fact)
+                                   {
+                                       const auto atom = fact.atom();
+                                       return !atom || definition->added_atoms.contains(atom->index()) || is_applicable<formalism::PositiveTag>(fact, context);
+                                   });
+    };
+    return may_hold(part.over_all()) && may_hold(part.end().condition());
 }
 
 namespace
@@ -363,8 +401,8 @@ struct TransitionPolicy<GroundTag, Impl>
     { return impl.admit(::tyr::planning::action_of(binding), binding.template resolve<formalism::Object>()); }
 
     template<typename Part>
-    static bool can_end(Impl& /*impl*/, Binder<GroundTag> /*binder*/, Part /*part*/, const StateContext<GroundTag>& /*context*/)
-    { return true; }
+    static bool can_end(Impl& impl, Binder<GroundTag> binder, Part part, const StateContext<GroundTag>& context)
+    { return impl.can_end(part, binder, context); }
 };
 
 }  // namespace tyr::planning

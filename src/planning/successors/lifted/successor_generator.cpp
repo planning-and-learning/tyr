@@ -173,6 +173,13 @@ struct SuccessorGenerator<LiftedTag>::Impl
     template<typename Objects>
     std::optional<ActionBindingStatus> admit(formalism::ActionVariantView<LiftedTag> action, Objects objects);
 
+    /// Whether a durative action started now in `binder`'s binding can end, as the ground task decides it statically (it
+    /// keeps no durative action whose over-all or end condition no reachable atom satisfies): each static literal of those
+    /// conditions holds, and each positive fluent one holds now or names a predicate some effect or timed initial literal
+    /// adds.
+    template<typename Part>
+    bool can_end(Part part, Binder<LiftedTag> binder, const StateContext<LiftedTag>& context) const;
+
     /// Computes into the workspace the facts of the node's state: with the filter's action's schema program, or with the
     /// full program for all actions (SuccessorGenerator::applicable_actions; they are read through its handle).
     void evaluate(const Source& node, const ActionBindingFilter<LiftedTag>& filter);
@@ -346,6 +353,25 @@ std::optional<ActionBindingStatus> SuccessorGenerator<LiftedTag>::Impl::admit(fo
     return std::nullopt;
 }
 
+// ponytail: a predicate's adders stand in for the ground task's relaxed reachability of each atom; prunes less where that
+// reachability is stronger, and reads no derived literal.
+template<typename Part>
+bool SuccessorGenerator<LiftedTag>::Impl::can_end(Part part, Binder<LiftedTag> binder, const StateContext<LiftedTag>& context) const
+{
+    const auto bound = context_of(context, binder);
+    const auto may_hold = [&](formalism::ConjunctiveConditionView<LiftedTag> condition)
+    {
+        return std::ranges::all_of(condition.template literals<formalism::StaticTag>(), [&](const auto literal) { return is_applicable(literal, bound); })
+               && std::ranges::all_of(condition.template literals<formalism::FluentTag>(),
+                                      [&](const auto literal)
+                                      {
+                                          return !literal.polarity() || definition->added_predicates.contains(literal.atom().predicate().index())
+                                                 || is_applicable(literal, bound);
+                                      });
+    };
+    return may_hold(part.over_all()) && may_hold(part.end().condition());
+}
+
 bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(const Source& node,
                                                                              const ActionBindingFilter<LiftedTag>& filter,
                                                                              const std::function<bool(ActionBindingView<LiftedTag>)>& callback)
@@ -387,27 +413,6 @@ void set_binding(urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::f
     objects.clear();
     for (const auto value : binding.values())
         objects.push_back(ygg::decode_value<urd::index<formalism::Object>>(value));
-}
-
-/// Whether a durative action started now can end, as the ground task decides it statically (it keeps no durative action
-/// whose over-all or end condition no reachable atom satisfies): each static literal of those conditions holds, and
-/// each positive fluent one holds now or names a predicate some effect or timed initial literal adds.
-// ponytail: a predicate's adders stand in for the ground task's relaxed reachability of each atom; prunes less where that
-// reachability is stronger, and reads no derived literal.
-template<typename Impl, typename Part, typename Context>
-bool can_end(const Impl& impl, Part part, const Context& context)
-{
-    const auto may_hold = [&](formalism::ConjunctiveConditionView<LiftedTag> condition)
-    {
-        return std::ranges::all_of(condition.template literals<formalism::StaticTag>(), [&](const auto literal) { return is_applicable(literal, context); })
-               && std::ranges::all_of(condition.template literals<formalism::FluentTag>(),
-                                      [&](const auto literal)
-                                      {
-                                          return !literal.polarity() || impl.definition->added_predicates.contains(literal.atom().predicate().index())
-                                                 || is_applicable(literal, context);
-                                      });
-    };
-    return may_hold(part.over_all()) && may_hold(part.end().condition());
 }
 
 }  // namespace
@@ -510,7 +515,7 @@ struct TransitionPolicy<LiftedTag, Impl>
 
     template<typename Part>
     static bool can_end(Impl& impl, Binder<LiftedTag> binder, Part part, const StateContext<LiftedTag>& context)
-    { return ::tyr::planning::can_end(impl, part, context_of(context, binder)); }
+    { return impl.can_end(part, binder, context); }
 };
 
 }  // namespace tyr::planning
