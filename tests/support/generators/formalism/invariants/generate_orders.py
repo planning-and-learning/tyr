@@ -3,8 +3,9 @@
 
 """Expected greedy invariant orders: tyr's own, recorded so that changes to the orders show up in review.
 
-For every domain of ipc.json and synthesis.json, records the order under each composition of criteria below over the
-synthesized invariants, in the invariant format of those fixtures. Random is left out: it is tested for reproducibility.
+For every domain of ipc.json, synthesis.json and temporal.json, records the order under each composition of criteria
+below over the synthesized invariants, in the invariant format of those fixtures. Random is left out: it is tested for
+reproducibility.
 
 Usage:
     python generate_orders.py
@@ -30,7 +31,7 @@ from pytyr.formalism import (
 )
 
 DATA = Path(__file__).resolve().parents[5] / "tests/support/data/formalism/invariants"
-SOURCES = (DATA / "ipc.json", DATA / "synthesis.json")
+SOURCES = (DATA / "ipc.json", DATA / "synthesis.json", DATA / "temporal.json")
 OUTPUT = DATA / "orders.json"
 CRITERIA = {
     "min_stolen_predicates": InvariantOrderOptions(

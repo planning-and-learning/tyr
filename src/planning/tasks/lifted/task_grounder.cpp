@@ -648,12 +648,10 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
 
     auto fdr_context = std::shared_ptr<formalism::FDRContext> { nullptr };
 
-    // ponytail: invariants are synthesized for instantaneous actions only: a delete at a durative action's start does not
-    // balance an add at its end (another action may add in between). Its tasks get a binary variable per atom; synthesize
-    // over start and end snap actions to get their mutex groups back.
-    const auto durative = formalism::has_durative_actions(planning_domain.domain());
-    // Likewise a timed initial literal or a probabilistic initial effect makes atoms true whatever an invariant's balance.
-    if (options.disable_invariant_synthesis || durative || !task.timed_literals().empty() || !task.initial_outcomes().empty())
+    // A timed initial literal or a probabilistic initial effect makes atoms true whatever an invariant's balance.
+    // ponytail: no groups for such a task; drop only the groups a timed literal adds to (or some initial outcome violates)
+    // if those tasks need them.
+    if (options.disable_invariant_synthesis || !task.timed_literals().empty() || !task.initial_outcomes().empty())
     {
         fdr_context = std::make_shared<formalism::FDRContext>(fluent_atoms, repository);
     }

@@ -238,7 +238,10 @@ TEST(TyrTests, TyrFormalismPlanningInvariantsSynthesis) { check_suite("tests/sup
 /// One domain file per IPC domain directory (up to five for directories with a domain file per problem).
 TEST(TyrTests, TyrFormalismPlanningInvariantsSynthesisIpc) { check_suite("tests/support/data/formalism/invariants/ipc.json"); }
 
-/// Every domain of ipc.json and synthesis.json, so that any change to an order shows up in review.
+/// The temporal test domains (generate_temporal.py): tyr's own invariants, durative actions checked as snap actions.
+TEST(TyrTests, TyrFormalismPlanningInvariantsSynthesisTemporal) { check_suite("tests/support/data/formalism/invariants/temporal.json"); }
+
+/// Every domain of ipc.json, synthesis.json and temporal.json, so that any change to an order shows up in review.
 TEST(TyrTests, TyrFormalismPlanningInvariantOrders) { check_orders("tests/support/data/formalism/invariants/orders.json"); }
 
 TEST(TyrTests, TyrFormalismPlanningInvariantOrderTakesFewestStolenPredicatesFirst)

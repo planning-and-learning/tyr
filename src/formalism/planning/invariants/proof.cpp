@@ -7,7 +7,9 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/planning/action_effects.hpp"
+#include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/invariant_builder.hpp"
 #include "tyr/formalism/unification/apply_substitution.hpp"
@@ -18,6 +20,7 @@
 #include <cassert>
 #include <cstddef>
 #include <optional>
+#include <type_traits>
 #include <urd/elements/clone.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/kinds.hpp>
@@ -113,8 +116,9 @@ struct EffectAtomRef
 };
 
 /// The atoms of the candidate's predicates that the action adds (or deletes: an overridden delete deletes nothing).
+template<EnvironmentTag E>
 urd::Store<urd::sequence<EffectAtomRef>>
-collect_relevant_effect_atoms(ActionVariantView<LiftedTag> op, const urd::builder<Invariant, Repository>& inv, bool polarity)
+collect_relevant_effect_atoms(ActionView<LiftedTag, E> op, const urd::builder<Invariant, Repository>& inv, bool polarity)
 {
     auto result = urd::Store<urd::sequence<EffectAtomRef>>();
 
@@ -135,7 +139,8 @@ collect_relevant_effect_atoms(ActionVariantView<LiftedTag> op, const urd::builde
     return result;
 }
 
-std::size_t max_num_effect_variables(ActionVariantView<LiftedTag> op)
+template<EnvironmentTag E>
+std::size_t max_num_effect_variables(ActionView<LiftedTag, E> op)
 {
     std::size_t result = 0;
     const auto visit_effect = [&](ConditionalEffectView<LiftedTag> effect) { result = std::max(result, static_cast<std::size_t>(effect.arity())); };
@@ -143,12 +148,26 @@ std::size_t max_num_effect_variables(ActionVariantView<LiftedTag> op)
     return result;
 }
 
+/// What holds when the action applies: its precondition, and where it is the end of `ending` the over-all condition of
+/// `ending` too (it holds until the end applies).
+template<EnvironmentTag E>
+void append_precondition(Conjunction& conjunction, ActionView<LiftedTag, E> op, std::type_identity_t<std::optional<DurativeActionView<LiftedTag, E>>> ending)
+{
+    append_condition(conjunction, op.condition(), nullptr);
+    if (ending.has_value())
+        append_condition(conjunction, ending->over_all(), nullptr);
+}
+
 /// What holds when the action applies and the add effect adds something new: the precondition, the add effect's condition
 /// and the added atom being false (Helmert 2009, Fig. 7: o'.precond ∧ e.cond ∧ ¬e.atom).
-Conjunction build_add_effect_produced(ActionVariantView<LiftedTag> op, ConditionalEffectView<LiftedTag> add_effect, const AtomBuilder<FluentTag>& add_atom)
+template<EnvironmentTag E>
+Conjunction build_add_effect_produced(ActionView<LiftedTag, E> op,
+                                      std::type_identity_t<std::optional<DurativeActionView<LiftedTag, E>>> ending,
+                                      ConditionalEffectView<LiftedTag> add_effect,
+                                      const AtomBuilder<FluentTag>& add_atom)
 {
     auto produced = Conjunction();
-    append_condition(produced, condition_of(op), nullptr);
+    append_precondition(produced, op, ending);
     append_condition(produced, add_effect.condition(), nullptr);
     produced.fluent_literals.emplace_back(urd::clone(add_atom), false);
     return produced;
@@ -188,7 +207,8 @@ bool add_entailment(ConstraintSystem& system,
     return true;
 }
 
-ConstraintSystem make_param_system(ActionVariantView<LiftedTag> op, ConditionalEffectView<LiftedTag> add_effect, const EqualityConjunction& add_cover)
+template<EnvironmentTag E>
+ConstraintSystem make_param_system(ActionView<LiftedTag, E> op, ConditionalEffectView<LiftedTag> add_effect, const EqualityConjunction& add_cover)
 {
     ConstraintSystem param_system;
     const auto& representative = add_cover.representative();
@@ -238,12 +258,9 @@ ConstraintSystem make_param_system(ActionVariantView<LiftedTag> op, ConditionalE
     return param_system;
 }
 
-/// The delete effect balances the add effect if its condition and the deleted atom are entailed by what produced the add:
-/// every required literal equals some literal of the same predicate and sign in `produced`.
-std::optional<ConstraintSystem> make_balance_system(const AtomBuilder<FluentTag>& add_atom,
-                                                    const Conjunction& del_condition,
-                                                    const AtomBuilder<FluentTag>& del_atom,
-                                                    const Conjunction& produced)
+/// The delete effect's condition and the deleted atom entailed by `produced`: every required literal equals some literal of
+/// the same predicate and sign in it.
+std::optional<ConstraintSystem> make_entailment_system(const Conjunction& del_condition, const AtomBuilder<FluentTag>& del_atom, const Conjunction& produced)
 {
     ConstraintSystem system;
 
@@ -254,22 +271,28 @@ std::optional<ConstraintSystem> make_balance_system(const AtomBuilder<FluentTag>
         || !add_entailment(system, del_fluent_required, produced.fluent_literals)
         || !add_entailment(system, del_condition.derived_literals, produced.derived_literals))
         return std::nullopt;
-
-    ensure_inequality(system, add_atom, del_atom);
     return system;
 }
 
-}  // namespace
-
-bool is_overridden_delete(ConditionalEffectView<LiftedTag> effect, LiteralView<LiftedTag, FluentTag> literal)
+/// The delete effect balances the add effect if its condition and the deleted atom are entailed by what produced the add
+/// (make_entailment_system), and it deletes another atom.
+std::optional<ConstraintSystem> make_balance_system(const AtomBuilder<FluentTag>& add_atom,
+                                                    const Conjunction& del_condition,
+                                                    const AtomBuilder<FluentTag>& del_atom,
+                                                    const Conjunction& produced)
 {
-    if (literal.polarity())
-        return false;
-    const auto literals = effect.effect().literals();
-    return std::ranges::any_of(literals, [&](const auto other) { return other.polarity() && other.atom().index() == literal.atom().index(); });
+    auto system = make_entailment_system(del_condition, del_atom, produced);
+    if (system.has_value())
+        ensure_inequality(*system, add_atom, del_atom);
+    return system;
 }
 
-bool is_operator_too_heavy(ActionVariantView<LiftedTag> op, const urd::builder<Invariant, Repository>& inv)
+/// Whether one application of the action can add two atoms of one instance of the candidate (`ending`: the durative
+/// action whose end `op` is, if it is one).
+template<EnvironmentTag E>
+bool is_operator_too_heavy(ActionView<LiftedTag, E> op,
+                           std::type_identity_t<std::optional<DurativeActionView<LiftedTag, E>>> ending,
+                           const urd::builder<Invariant, Repository>& inv)
 {
     const auto add_effects = collect_relevant_effect_atoms(op, inv, true);
     const std::size_t num_op_variables = op.arity();
@@ -309,7 +332,7 @@ bool is_operator_too_heavy(ActionVariantView<LiftedTag> op, const urd::builder<I
             ensure_cover(system, *rhs_pattern, rhs_atom, inv);
 
             auto conjunction = Conjunction();
-            append_condition(conjunction, condition_of(op), nullptr);
+            append_precondition(conjunction, op, ending);
             append_condition(conjunction, eff1.effect.condition(), &lhs_sigma);
             append_condition(conjunction, eff2.effect.condition(), &rhs_sigma);
             conjunction.fluent_literals.emplace_back(std::move(lhs_atom), false);
@@ -325,7 +348,18 @@ bool is_operator_too_heavy(ActionVariantView<LiftedTag> op, const urd::builder<I
     return false;
 }
 
-bool is_add_effect_unbalanced(ActionVariantView<LiftedTag> op,
+/// Whether the add effect's atom can be added without some delete effect of the action deleting an atom of the same
+/// instance of the candidate. The add effect is at `path` in the action; a delete balances it only if it happens whenever
+/// the add does: its path is a prefix of the add's (nature picks one outcome per choice, a delete in another one may not
+/// happen).
+///
+/// Where `op` is the end of `ending`, a delete of its start balances the add too if the start's condition entails its atom
+/// and the start adds no atom of the candidate: the started action holds the deleted atom's weight until it ends, whatever
+/// happens in between (counting each open instance, a reachable state's weight stays at most one). That atom may be the
+/// added one (a lock released at the end).
+template<EnvironmentTag E>
+bool is_add_effect_unbalanced(ActionView<LiftedTag, E> op,
+                              std::type_identity_t<std::optional<DurativeActionView<LiftedTag, E>>> ending,
                               ConditionalEffectView<LiftedTag> add_effect,
                               OutcomePath path,
                               const AtomBuilder<FluentTag>& add_atom,
@@ -338,7 +372,7 @@ bool is_add_effect_unbalanced(ActionVariantView<LiftedTag> op,
     const auto add_cover = make_cover_equality_conjunction(*add_pattern, add_atom, inv);
 
     auto param_system = make_param_system(op, add_effect, add_cover);
-    const auto produced = build_add_effect_produced(op, add_effect, add_atom);
+    const auto produced = build_add_effect_produced(op, ending, add_effect, add_atom);
 
     const auto del_effects = collect_relevant_effect_atoms(op, inv, false);
 
@@ -373,39 +407,132 @@ bool is_add_effect_unbalanced(ActionVariantView<LiftedTag> op,
             return false;
     }
 
+    if (!ending.has_value())
+        return true;
+    const auto start = ending->start();
+    if (!collect_relevant_effect_atoms(start, inv, true).empty())
+        return true;
+    auto start_condition = Conjunction();
+    append_condition(start_condition, start.condition(), nullptr);
+    const std::size_t start_fresh_base = num_op_variables + std::max(max_num_effect_variables(op), max_num_effect_variables(start));
+    for (const auto& del_ref : collect_relevant_effect_atoms(start, inv, false))
+    {
+        // A delete in one outcome of the start's choices may not happen.
+        const auto* del_pattern = find_part(inv, predicate_of(del_ref.atom));
+        if (del_pattern == nullptr || !del_ref.path.empty())
+            continue;
+
+        const auto sigma = make_effect_alpha_renaming(del_ref.effect, num_op_variables, start_fresh_base);
+        const auto del_atom = unification::apply_substitution(del_ref.atom, sigma);
+        auto del_condition = Conjunction();
+        append_condition(del_condition, del_ref.effect.condition(), &sigma);
+
+        auto entailment_system = make_entailment_system(del_condition, del_atom, start_condition);
+        if (!entailment_system.has_value())
+            continue;
+
+        ConstraintSystem system;
+        system.add_equality_conjunction(add_cover);
+        ensure_cover(system, *del_pattern, del_atom, inv);
+        system.extend(*entailment_system);
+        system.extend(param_system);
+
+        if (system.is_solvable())
+            return false;
+    }
+
     return true;
+}
+
+/// The threat of the candidate in `op` (of the `op_index`-th action; `ending`: the durative action whose end `op` is, if it
+/// is one), or why it fails there; none if `op` keeps it.
+template<EnvironmentTag E>
+std::optional<ProofResult> check_part(std::size_t op_index,
+                                      ActionView<LiftedTag, E> op,
+                                      std::type_identity_t<std::optional<DurativeActionView<LiftedTag, E>>> ending,
+                                      const urd::builder<Invariant, Repository>& inv)
+{
+    if (is_operator_too_heavy(op, ending, inv))
+        return ProofResult { ProofStatus::TooHeavy, std::nullopt };
+
+    auto threat = std::optional<Threat> {};
+    const auto visit_effect = [&](ConditionalEffectView<LiftedTag> effect, OutcomePath path)
+    {
+        const auto literals = effect.effect().literals();
+        for (std::size_t literal_index = 0; literal_index < literals.size() && !threat; ++literal_index)
+        {
+            const auto literal = literals[static_cast<std::ptrdiff_t>(literal_index)];
+            if (!literal.polarity())
+                continue;
+
+            const auto add_atom = atom_builder(literal.atom());
+            if (!has_predicate(inv, predicate_of(add_atom)))
+                continue;
+
+            if (is_add_effect_unbalanced(op, ending, effect, path, add_atom, inv))
+                threat = Threat { op_index, effect, literal_index };
+        }
+    };
+    for_each_effect(op, visit_effect);
+    if (threat)
+        return ProofResult { ProofStatus::UnbalancedAddEffect, threat };
+    return std::nullopt;
+}
+
+/// The first add of a candidate's atom by a timed effect of the durative action (of the `op_index`-th action): nothing
+/// balances it. None if there is none.
+template<EnvironmentTag E>
+std::optional<Threat> timed_add_threat(std::size_t op_index, DurativeActionView<LiftedTag, E> durative_action, const urd::builder<Invariant, Repository>& inv)
+{
+    for (const auto timed : durative_action.timed_effects())
+    {
+        const auto literals = timed.effect().effect().literals();
+        for (std::size_t literal_index = 0; literal_index < literals.size(); ++literal_index)
+        {
+            const auto literal = literals[static_cast<std::ptrdiff_t>(literal_index)];
+            if (literal.polarity() && has_predicate(inv, literal.atom().predicate().index()))
+                return Threat { op_index, timed.effect(), literal_index };
+        }
+    }
+    return std::nullopt;
+}
+}  // namespace
+
+bool is_overridden_delete(ConditionalEffectView<LiftedTag> effect, LiteralView<LiftedTag, FluentTag> literal)
+{
+    if (literal.polarity())
+        return false;
+    const auto literals = effect.effect().literals();
+    return std::ranges::any_of(literals, [&](const auto other) { return other.polarity() && other.atom().index() == literal.atom().index(); });
 }
 
 ProofResult prove_invariant(const urd::builder<Invariant, Repository>& inv, const urd::Store<urd::sequence<ActionVariantView<LiftedTag>>>& ops)
 {
+    // An instantaneous action is checked whole, a durative action as its start and then its end (snap actions): an end
+    // applies with its over-all condition holding, and is balanced by its start's deletes too (is_add_effect_unbalanced).
     for (std::size_t op_index = 0; op_index < ops.size(); ++op_index)
     {
-        const auto op = ops[op_index];
-
-        if (is_operator_too_heavy(op, inv))
-            return { ProofStatus::TooHeavy, std::nullopt };
-
-        auto threat = std::optional<Threat> {};
-        const auto visit_effect = [&](ConditionalEffectView<LiftedTag> effect, OutcomePath path)
-        {
-            const auto literals = effect.effect().literals();
-            for (std::size_t literal_index = 0; literal_index < literals.size() && !threat; ++literal_index)
+        const auto result = std::visit(
+            [&]<typename V>(V concrete) -> std::optional<ProofResult>
             {
-                const auto literal = literals[static_cast<std::ptrdiff_t>(literal_index)];
-                if (!literal.polarity())
-                    continue;
-
-                const auto add_atom = atom_builder(literal.atom());
-                if (!has_predicate(inv, predicate_of(add_atom)))
-                    continue;
-
-                if (is_add_effect_unbalanced(op, effect, path, add_atom, inv))
-                    threat = Threat { op_index, effect, literal_index };
-            }
-        };
-        for_each_effect(op, visit_effect);
-        if (threat)
-            return { ProofStatus::UnbalancedAddEffect, threat };
+                if constexpr (is_durative_action_record<typename urd::view_kind<V>::type>)
+                {
+                    if (auto result = check_part(op_index, concrete.start(), std::nullopt, inv))
+                        return result;
+                    if (auto result = check_part(op_index, concrete.end(), concrete, inv))
+                        return result;
+                    if (auto threat = timed_add_threat(op_index, concrete, inv))
+                        return ProofResult { ProofStatus::UnbalancedAddEffect, threat };
+                    return std::nullopt;
+                }
+                else
+                {
+                    return check_part(op_index, concrete, std::nullopt, inv);
+                }
+            },
+            ops[op_index].variant());
+        if (result)
+            return *result;
     }
 
     return { ProofStatus::Proven, std::nullopt };
