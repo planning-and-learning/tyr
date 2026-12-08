@@ -52,8 +52,8 @@ void label_by(Successor& successor, planning::StateRepository<Kind>& repository,
 { planning::build_action_transition(urd::builder_of(successor.label, repository.builders()), repository.builders(), binding); }
 
 /// The registered successor by `binding` of the node of `actions` (its applicable actions; its state stored as its
-/// changes to the node's); none where the transition cannot happen (a durative action whose over-all or end condition
-/// can never hold: the lifted generator lists it by its start condition alone).
+/// changes to the node's); none where the transition cannot happen (a durative start that could never end, or whose
+/// open actions' over-all conditions fail once applied: the environment keeps only the others).
 template<TaskKind Kind, typename Binding>
 std::optional<planning::NodeBuilder<Kind>> registered_successor(planning::SuccessorGenerator<Kind>& generator,
                                                                 const planning::ApplicableActions<Kind>& actions,
@@ -71,6 +71,8 @@ std::optional<planning::NodeBuilder<Kind>> registered_successor(planning::Succes
         return std::nullopt;
     repository.find(successor);
     axiom_evaluator.extend(successor, repository);
+    if (!generator.applicable(successor, repository))
+        return std::nullopt;
     if (auto& registered = planning::state_of(successor); registered.index.is_none())
         repository.insert(registered);
     return std::exchange(urd::built(successor.node), {});
