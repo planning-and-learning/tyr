@@ -320,9 +320,9 @@ for (const auto& kept : successors)
 
 Tyr consumes native dependencies from Python packages:
 
-- `pyyggdrasil >= 0.14.0, < 0.15` for shared third-party native dependencies.
-- `pyvefr >= 0.5.0, < 0.6` for vefr's graph algorithms (k-clique enumeration in k-partite graphs).
-- `pypddl >= 1.15.0, < 1.16` for Loki's PDDL parser library, headers, and CMake package.
+- `pyyggdrasil >= 0.15.0, < 0.16` for shared third-party native dependencies.
+- `pyvefr >= 0.6.0, < 0.7` for vefr's graph algorithms (k-clique enumeration in k-partite graphs).
+- `pypddl >= 1.16.0, < 1.17` for Loki's PDDL parser library, headers, and CMake package.
 - `pypddl-datasets >= 0.0.22, < 0.1` for the PDDL benchmark data used by the C++ tests and benchmarks (resolved from its cache at CMake configure time).
 
 The shared workspace layout, layered install order, and the common
@@ -336,7 +336,7 @@ Install Tyr's native dependency providers into the active Python environment,
 then configure CMake with their native prefixes:
 
 ```console
-python -m pip install 'pyyggdrasil>=0.14.0,<0.15' 'pyvefr>=0.5.0,<0.6' 'pybrokkr>=0.3.1,<0.4' 'pypddl>=1.15.0,<1.16' 'pypddl-datasets>=0.0.22,<0.1'
+python -m pip install 'pyyggdrasil>=0.15.0,<0.16' 'pyvefr>=0.6.0,<0.7' 'pybrokkr>=0.4.0,<0.5' 'pypddl>=1.16.0,<1.17' 'pypddl-datasets>=0.0.22,<0.1'
 
 cmake -S . -B build \
   -DPython_EXECUTABLE="$(python -c 'import sys; print(sys.executable)')"

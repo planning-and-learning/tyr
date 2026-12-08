@@ -50,7 +50,9 @@ std::size_t ground_choices(const std::string& family, const std::string& name)
         {
             ++count;
             if constexpr (std::same_as<E, tyr::ProbabilisticTag>)
+            {
                 EXPECT_EQ(choice.probabilities().size(), choice.outcomes().size());
+            }
         }
     return count;
 }

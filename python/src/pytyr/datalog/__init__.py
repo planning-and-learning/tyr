@@ -18,7 +18,6 @@ from pytyr._pytyr.datalog import (
     StaticFactSets as StaticFactSets,
     SumMinCostAnnotationPolicy as SumMinCostAnnotationPolicy,
     SumTerminationPolicy as SumTerminationPolicy,
-    VertexData as VertexData,
 )
 from pytyr.datalog import (
     ground as ground,

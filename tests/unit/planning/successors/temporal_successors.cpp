@@ -515,7 +515,6 @@ template<TaskKind Kind>
 void expect_deterministic_temporal_successors(const planning::TaskPtr<Kind>& task)
 {
     auto services = Services<Kind>(task);
-    auto& repository = services.repository;
     auto layer = urd::Store<urd::sequence<planning::NodeBuilder<Kind>>>();
     layer.push_back(services.initial_node());
     auto seen = urd::Store<urd::set<std::uint32_t>, urd::sorted> {};

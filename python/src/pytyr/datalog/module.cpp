@@ -8,9 +8,6 @@
 #include "lifted/module.hpp"
 #include "pytyr/module.hpp"
 
-#include <urd/python/bindings.hpp>
-#include <vefr/kckp/kckp.hpp>
-
 namespace tyr::datalog
 {
 
@@ -19,7 +16,6 @@ void bind_module_definitions(nb::module_& m)
     bind_fact_sets(m);
     bind_annotations(m);
     bind_policies(m);
-    urd::python::bind_data<vefr::kckp::Vertex>(m);
 
     nb::class_<ProgramStatistics>(m, "ProgramStatistics")
         .def(nb::init<>())

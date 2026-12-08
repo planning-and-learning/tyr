@@ -44,7 +44,7 @@ void RuleWorkspace<LiftedTag>::Common::initialize_iteration(const AssignmentSets
                 { static_consistency_graph->initialize_dynamic_consistency_graphs(assignment_sets, delta_graph, full_graph); });
 }
 
-RuleWorkspace<LiftedTag>::Iteration::Iteration(const ConstRuleWorkspace<LiftedTag>&, const Common& common) : kckp_workspace(common.kckp.get_graph()) {}
+RuleWorkspace<LiftedTag>::Iteration::Iteration(const ConstRuleWorkspace<LiftedTag>&, const Common& common) : kckp_workspace(common.kckp.graph()) {}
 
 void RuleWorkspace<LiftedTag>::Iteration::clear() noexcept { head_updates.clear(); }
 

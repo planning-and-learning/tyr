@@ -643,7 +643,8 @@ void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
 
     const auto g_value = tyr::planning::compute_successor_g_value(start.metric(), selected->node().metric(), CostMode::GENERAL);
     const auto final_node = tyr::tests::node_of_state<Kind>(tyr::tests::built_state(selected->node()), g_value);
-    const auto default_node = SequentialSearchNode<Kind> { std::numeric_limits<ygg::float_t>::infinity(), urd::index<tyr::planning::State<Kind>>() };
+    const auto default_node =
+        SequentialSearchNode<Kind> { std::numeric_limits<ygg::float_t>::infinity(), urd::index<tyr::planning::State<Kind>>(), tyr::planning::Accumulators {} };
     auto search_nodes = urd::Store<urd::sequence<SequentialSearchNode<Kind>>, urd::stable_refs> {};
     search_node(static_cast<ygg::uint_t>(tyr::tests::built_state(start).pack().index().value), search_nodes, default_node) =
         SequentialSearchNode<Kind> { start.metric(), urd::index<tyr::planning::State<Kind>>(), tyr::planning::Accumulators { start.metric(), 0 } };
@@ -710,7 +711,7 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
         const auto middle_index = tyr::planning::WorkerStateIndex<Kind> { urd::index<tyr::planning::Worker>(1), middle_state.pack().index() };
         const auto final = tyr::planning::WorkerStateIndex<Kind> { urd::index<tyr::planning::Worker>(0), final_state.pack().index() };
         const auto no_parent = tyr::planning::WorkerStateIndex<Kind> { urd::index<tyr::planning::Worker>(), urd::index<tyr::planning::State<Kind>>() };
-        const auto default_node = ParallelSearchNode<Kind> { std::numeric_limits<ygg::float_t>::infinity(), no_parent };
+        const auto default_node = ParallelSearchNode<Kind> { std::numeric_limits<ygg::float_t>::infinity(), no_parent, tyr::planning::Accumulators {} };
         auto first_search_nodes = urd::Store<urd::sequence<ParallelSearchNode<Kind>>, urd::stable_refs> {};
         auto second_search_nodes = urd::Store<urd::sequence<ParallelSearchNode<Kind>>, urd::stable_refs> {};
         search_node(static_cast<ygg::uint_t>(root.state.value), first_search_nodes, default_node) =

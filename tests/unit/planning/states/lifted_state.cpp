@@ -112,7 +112,7 @@ TEST(TyrPlanningLiftedStateTest, BuilderRegistrationRetainsClosureAndReusesOwned
     EXPECT_EQ(target->share(target->insert(borrowed)), retained);
     EXPECT_EQ(target->size<::tyr::planning::State<::tyr::LiftedTag>>(), 1);
     auto foreign = tyr::planning::StateRepository<tyr::LiftedTag>::create(make_task());
-    EXPECT_THROW(foreign->share(foreign->insert(borrowed)), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(foreign->share(foreign->insert(borrowed))), std::invalid_argument);
     EXPECT_EQ(foreign->size<::tyr::planning::State<::tyr::LiftedTag>>(), 0);
 
     source.clear();

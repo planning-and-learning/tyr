@@ -147,9 +147,9 @@ add_definitions(-DROOT_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
 # Dependencies
 
-set(TYR_YGGDRASIL_REQUIRED_VERSION 0.14.0)
-set(TYR_LOKI_REQUIRED_VERSION 1.15.0)
-set(TYR_VEFR_REQUIRED_VERSION 0.5.0)
+set(TYR_YGGDRASIL_REQUIRED_VERSION 0.15.0)
+set(TYR_LOKI_REQUIRED_VERSION 1.16.0)
+set(TYR_VEFR_REQUIRED_VERSION 0.6.0)
 
 brokkr_find_python_native_prefix(pyurd URD_PREFIX)
 brokkr_find_python_native_prefix(pyurd_native URD_NATIVE_PREFIX)

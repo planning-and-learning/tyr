@@ -118,7 +118,8 @@ public:
 
     SearchNode& search_node(urd::index<State<Kind>> state)
     {
-        static const auto default_node = SearchNode { std::numeric_limits<ygg::float_t>::infinity(), ParentPolicy::no_parent(), SearchNodeStatus::NEW };
+        static const auto default_node =
+            SearchNode { std::numeric_limits<ygg::float_t>::infinity(), ParentPolicy::no_parent(), SearchNodeStatus::NEW, Accumulators {} };
         return detail::search_node(state, m_search_nodes, default_node);
     }
 

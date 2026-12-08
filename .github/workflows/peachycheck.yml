@@ -27,7 +27,7 @@ jobs:
           prepare: |
             "$PYTHON" -m venv .venv
             .venv/bin/python -m pip install 'scikit-build-core>=1.0.3,<2' 'cmake>=3.21' 'ninja>=1.5' \
-              'nanobind-backend>=1.0' 'pybrokkr>=0.3.1,<0.4' 'pyyggdrasil>=0.14.0,<0.15' 'pypddl>=1.15.0,<1.16' 'pyvefr>=0.5.0,<0.6' \
+              'nanobind-backend>=1.0' 'pybrokkr>=0.4.0,<0.5' 'pyyggdrasil>=0.15.0,<0.16' 'pypddl>=1.16.0,<1.17' 'pyvefr>=0.6.0,<0.7' \
               'pypddl-datasets>=0.0.22,<0.1' 'lab>=8.10,<9'
             PREFIX="$(.venv/bin/python -c 'import pypddl, pyyggdrasil; print(f"{pypddl.native_prefix()};{pyyggdrasil.native_prefix()}")')"
             cmake -S . -B build/peachycheck -G Ninja -DCMAKE_MAKE_PROGRAM="$PWD/.venv/bin/ninja" \
@@ -41,5 +41,5 @@ jobs:
       - name: Schema rules
         run: |
           python3 -m venv "$RUNNER_TEMP/rules"
-          "$RUNNER_TEMP/rules/bin/python" -m pip install --quiet "pybrokkr[fallbacks]>=0.3.1,<0.4"
+          "$RUNNER_TEMP/rules/bin/python" -m pip install --quiet "pybrokkr[fallbacks]>=0.4.0,<0.5"
           "$RUNNER_TEMP/rules/bin/python" -m pybrokkr.rules S --compile-commands build/peachycheck/compile_commands.json -j 4

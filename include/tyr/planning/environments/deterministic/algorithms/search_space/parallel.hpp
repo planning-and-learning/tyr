@@ -160,7 +160,7 @@ private:
     { return worker(state, workers).search_node(state.state); }
 
     /// A worker's state as a node of the caller's repository, built: the state registered there (the builder its insert
-    /// gives), and its g value.
+    /// gives), its g value and its accumulators.
     template<TaskKind Kind, SearchNodeConcept<WorkerStateIndex<Kind>> SearchNode>
     static NodeBuilder<Kind>
     materialize(WorkerStateIndex<Kind> state, std::span<const WorkerSearchSpaceView<Kind, SearchNode>> workers, StateRepository<Kind>& caller_repository)
@@ -168,7 +168,11 @@ private:
         const auto& owner = worker(state, workers);
         const auto source_state = owner.state_repository().registered_state(state.state);
         auto target_state = caller_repository.insert(urd::resolve(*source_state, owner.state_repository()));
-        return NodeBuilder<Kind> { .state = std::move(target_state), .metric = static_cast<ygg::float_t>(search_node(state, workers).g_value) };
+        const auto& node = search_node(state, workers);
+        return NodeBuilder<Kind> { .state = std::move(target_state),
+                                   .metric = static_cast<ygg::float_t>(node.g_value),
+                                   .total_cost = node.accumulators.total_cost,
+                                   .total_time = node.accumulators.total_time };
     }
 };
 

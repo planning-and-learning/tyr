@@ -316,7 +316,7 @@ private:
         constexpr size_t kNumStripes = 2;
         constexpr size_t kParallelThreshold = 1024;
         auto& kckp_algorithm = rctx.out().kckp();
-        if (kckp_algorithm.get_iteration() > 1 && rctx.in().cws_rule().rule().body().arity() > 2 && !rctx.stratum_in().is_single_threaded())
+        if (kckp_algorithm.iteration() > 1 && rctx.in().cws_rule().rule().body().arity() > 2 && !rctx.stratum_in().is_single_threaded())
         {
             const auto& delta_edges = kckp_algorithm.materialize_delta_edges();
             if (delta_edges.size() >= kParallelThreshold)
@@ -494,7 +494,7 @@ private:
         auto& kckp_algorithm = rctx.out().kckp();
         auto num_literals = size_t { 0 };
         boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { num_literals += hyperedge_condition.template literals<F>().size(); });
-        if (num_literals == 0 || kckp_algorithm.get_iteration() <= 1)
+        if (num_literals == 0 || kckp_algorithm.iteration() <= 1)
             return;
 
         const auto& graph = cws_rule.static_consistency_graph();

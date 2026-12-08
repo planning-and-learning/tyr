@@ -159,7 +159,8 @@ public:
         static const auto default_node = SearchNode { std::numeric_limits<ygg::float_t>::infinity(),
                                                       std::numeric_limits<ygg::float_t>::quiet_NaN(),
                                                       ParentPolicy::no_parent(),
-                                                      SearchNodeStatus::NEW };
+                                                      SearchNodeStatus::NEW,
+                                                      Accumulators {} };
         return detail::search_node(state, m_search_nodes, default_node);
     }
 

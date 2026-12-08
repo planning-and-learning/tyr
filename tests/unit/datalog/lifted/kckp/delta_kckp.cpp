@@ -119,15 +119,15 @@ TEST(TyrKCKPDelta, DeltaEdgesSupportRoundRobinAnchorReplay)
     };
     update(tyr::datalog::AssignmentSets(static_assignments, with_fluent(empty_assignments)));
     update(tyr::datalog::AssignmentSets(static_assignments, with_fluent(initial_assignments)));
-    ASSERT_EQ(kckp.get_iteration(), 2);
+    ASSERT_EQ(kckp.iteration(), 2);
 
     auto authoritative_edges = urd::Store<urd::sequence<vefr::kckp::Edge>> {};
-    kckp.get_delta_graph().matrix.for_each_edge([&](auto&& edge) { authoritative_edges.push_back(edge); });
+    kckp.delta_graph().matrix.for_each_edge([&](auto&& edge) { authoritative_edges.push_back(edge); });
     ASSERT_FALSE(authoritative_edges.empty());
     const auto& delta_edges = kckp.materialize_delta_edges();
     ASSERT_EQ(delta_edges, authoritative_edges);
 
-    const auto& layout = kckp.get_graph();
+    const auto& layout = kckp.graph();
     EXPECT_TRUE(std::ranges::any_of(delta_edges,
                                     [&](const auto& edge)
                                     {
@@ -260,14 +260,14 @@ TEST(TyrKCKPDelta, StaticOnlyAdjacencyPreservesFullAndClearsDelta)
             });
     };
     update();
-    ASSERT_EQ(kckp.get_iteration(), 1);
-    EXPECT_EQ(collect_edges(kckp.get_full_graph()), expected);
-    EXPECT_EQ(collect_edges(kckp.get_delta_graph()), expected);
+    ASSERT_EQ(kckp.iteration(), 1);
+    EXPECT_EQ(collect_edges(kckp.full_graph()), expected);
+    EXPECT_EQ(collect_edges(kckp.delta_graph()), expected);
 
     update();
-    ASSERT_EQ(kckp.get_iteration(), 2);
-    EXPECT_EQ(collect_edges(kckp.get_full_graph()), expected);
-    EXPECT_TRUE(collect_edges(kckp.get_delta_graph()).empty());
+    ASSERT_EQ(kckp.iteration(), 2);
+    EXPECT_EQ(collect_edges(kckp.full_graph()), expected);
+    EXPECT_TRUE(collect_edges(kckp.delta_graph()).empty());
 
     // Add a source after target vertices already exist; only its static row is new.
     auto additional = tyr::datalog::ProgramWorkspace<LiftedTag>(program);
@@ -292,10 +292,10 @@ TEST(TyrKCKPDelta, StaticOnlyAdjacencyPreservesFullAndClearsDelta)
     auto expanded = expected;
     expanded.insert(expanded.end(), added.begin(), added.end());
     std::ranges::sort(expanded);
-    EXPECT_EQ(collect_edges(kckp.get_full_graph()), expanded);
-    EXPECT_EQ(collect_edges(kckp.get_delta_graph()), added);
+    EXPECT_EQ(collect_edges(kckp.full_graph()), expanded);
+    EXPECT_EQ(collect_edges(kckp.delta_graph()), added);
     update();
-    EXPECT_TRUE(collect_edges(kckp.get_delta_graph()).empty());
+    EXPECT_TRUE(collect_edges(kckp.delta_graph()).empty());
 }
 
 TEST(TyrKCKPDelta, MixedAdjacencyMatchesAcrossIterations)
@@ -417,26 +417,26 @@ TEST(TyrKCKPDelta, MixedAdjacencyMatchesAcrossIterations)
         kckp.update([&](auto& delta_graph, auto& full_graph) { static_graph.initialize_dynamic_consistency_graphs(assignment_sets, delta_graph, full_graph); });
     };
     update(tyr::datalog::AssignmentSets(static_assignments, with_fluent(first_assignments)));
-    EXPECT_EQ(count_vertices(kckp.get_full_graph()), 5);
-    EXPECT_EQ(count_vertices(kckp.get_delta_graph()), 5);
-    EXPECT_EQ(count_edges(kckp.get_full_graph()), 6);
-    EXPECT_EQ(count_edges(kckp.get_delta_graph()), 6);
+    EXPECT_EQ(count_vertices(kckp.full_graph()), 5);
+    EXPECT_EQ(count_vertices(kckp.delta_graph()), 5);
+    EXPECT_EQ(count_edges(kckp.full_graph()), 6);
+    EXPECT_EQ(count_edges(kckp.delta_graph()), 6);
     EXPECT_EQ(collect_cliques(false), first_expected);
     EXPECT_EQ(collect_cliques(true), first_expected);
 
     update(tyr::datalog::AssignmentSets(static_assignments, with_fluent(second_assignments)));
-    EXPECT_EQ(count_vertices(kckp.get_full_graph()), 7);
-    EXPECT_EQ(count_vertices(kckp.get_delta_graph()), 5);
-    EXPECT_EQ(count_edges(kckp.get_full_graph()), 11);
-    EXPECT_EQ(count_edges(kckp.get_delta_graph()), 5);
+    EXPECT_EQ(count_vertices(kckp.full_graph()), 7);
+    EXPECT_EQ(count_vertices(kckp.delta_graph()), 5);
+    EXPECT_EQ(count_edges(kckp.full_graph()), 11);
+    EXPECT_EQ(count_edges(kckp.delta_graph()), 5);
     EXPECT_EQ(collect_cliques(false), second_expected);
     EXPECT_EQ(collect_cliques(true), (urd::Store<urd::sequence<Binding>> { { "truck-2", "city-loc-1", "city-loc-3" } }));
 
     update(tyr::datalog::AssignmentSets(static_assignments, with_fluent(second_assignments)));
-    EXPECT_EQ(count_vertices(kckp.get_full_graph()), 7);
-    EXPECT_EQ(count_vertices(kckp.get_delta_graph()), 0);
-    EXPECT_EQ(count_edges(kckp.get_full_graph()), 11);
-    EXPECT_EQ(count_edges(kckp.get_delta_graph()), 0);
+    EXPECT_EQ(count_vertices(kckp.full_graph()), 7);
+    EXPECT_EQ(count_vertices(kckp.delta_graph()), 0);
+    EXPECT_EQ(count_edges(kckp.full_graph()), 11);
+    EXPECT_EQ(count_edges(kckp.delta_graph()), 0);
     EXPECT_EQ(collect_cliques(false), second_expected);
     EXPECT_TRUE(collect_cliques(true).empty());
 }
