@@ -32,14 +32,6 @@ The library consists of a **formalism** and a **planning** component. The formal
 
 Pytyr is available at [PyPI](https://pypi.org/project/pytyr/) and can be installed with `pip install pytyr`.
 
-Detailed examples are available in the `python/examples` directory:
-
-- [`structures.py`](python/examples/formalism/planning/structures.py) – Parse and traverse all planning formalism structures.
-- [`builder.py`](python/examples/formalism/planning/builder.py) – Create new planning formalism structures.
-- [`invariants.py`](python/examples/formalism/planning/invariants.py) – Synthesize invariants, access candidate variable bindings, and match atoms through unification.
-- [`astar_eager.py`](python/examples/planning/astar_eager.py) – Use and customize off-the-shelf search algorithms.
-- [`gbfs_lazy.py`](python/examples/planning/gbfs_lazy.py) – Implement a custom search algorithm from scratch.
-
 The Python interface for implementing search algorithms is:
 
 ```py
@@ -179,6 +171,15 @@ general.for_each_successor(initial_node, keep)  # each successor as the builder 
 for kept in successors:
     replayed = general.successor(initial_node, kept.label())
 ```
+
+Detailed examples are available in the `python/examples` directory:
+
+- [`structures.py`](python/examples/formalism/planning/structures.py) – Parse and traverse all planning formalism structures.
+- [`builder.py`](python/examples/formalism/planning/builder.py) – Create new planning formalism structures.
+- [`invariants.py`](python/examples/formalism/planning/invariants.py) – Synthesize invariants, access candidate variable bindings, and match atoms through unification.
+- [`astar_eager.py`](python/examples/planning/astar_eager.py) – Use and customize off-the-shelf search algorithms.
+- [`gbfs_lazy.py`](python/examples/planning/gbfs_lazy.py) – Implement a custom search algorithm from scratch.
+
 
 ## C++ Interface
 
