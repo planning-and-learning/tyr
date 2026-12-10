@@ -1,7 +1,11 @@
 # Copyright (C) 2026 Dominik Drexler
 # SPDX-License-Identifier: AGPL-3.0-only
 
-"""Regenerate the gbfs (lazy) search-statistics fixtures."""
+"""Regenerate the gbfs (lazy) search-statistics fixtures.
+
+Usage (from the repository root):
+    python -m tests.support.generators.planning.algorithms.generate_gbfs [CASE ...]
+"""
 
 from __future__ import annotations
 

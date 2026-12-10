@@ -413,9 +413,47 @@ ground_pruned_action(formalism::ActionView<LiftedTag, E> element,
     return context.destination().insert(*action, context.builder()).first;
 }
 
-/// Grounds the action binding of the context: of `element`, the action or durative action its variant is (a durative
-/// action's start and end, then the rest: none where its over-all or end condition no reachable atom satisfies, as it
-/// can never end), as ground_pruned_action says. Its ground ActionVariant.
+/// The ground action of the instantaneous action `element` (ground_pruned_action, not instant): none where it is pruned.
+template<EnvironmentTag E, formalism::EffectBindingEnumerator ForEachEffectBinding>
+std::optional<formalism::ActionView<GroundTag, E>>
+ground_pruned_snap_actions(formalism::ActionView<LiftedTag, E> element,
+                           formalism::ActionRowView binding,
+                           const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>& fluent_atoms,
+                           const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::DerivedTag>>>& derived_atoms,
+                           ForEachEffectBinding& for_each_effect_binding,
+                           const StaticState& static_state,
+                           formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
+                           const formalism::FDRContext& fdr_context)
+{ return ground_pruned_action(element, binding, false, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, fdr_context); }
+
+/// The ground durative action of `element`: its start and end (instant), then the rest; none where either is pruned or
+/// its over-all or end condition no reachable atom satisfies (it can never end).
+template<EnvironmentTag E, formalism::EffectBindingEnumerator ForEachEffectBinding>
+std::optional<formalism::DurativeActionView<GroundTag, E>>
+ground_pruned_snap_actions(formalism::DurativeActionView<LiftedTag, E> element,
+                           formalism::ActionRowView binding,
+                           const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>& fluent_atoms,
+                           const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::DerivedTag>>>& derived_atoms,
+                           ForEachEffectBinding& for_each_effect_binding,
+                           const StaticState& static_state,
+                           formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
+                           const formalism::FDRContext& fdr_context)
+{
+    const auto start =
+        ground_pruned_action(element.start(), binding, true, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, fdr_context);
+    const auto end =
+        ground_pruned_action(element.end(), binding, true, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, fdr_context);
+    if (!start || !end)
+        return std::nullopt;
+    const auto ground_condition = [&](formalism::ConjunctiveConditionView<LiftedTag> condition)
+    { return ground_pruned(condition, fluent_atoms, derived_atoms, static_state, context, fdr_context); };
+    const auto ground_effect = [&](formalism::ConditionalEffectView<LiftedTag> effect)
+    { return ground_pruned(effect, fluent_atoms, derived_atoms, static_state, context, fdr_context); };
+    return formalism::ground_durative_action(element, *start, *end, context, for_each_effect_binding, ground_condition, ground_effect);
+}
+
+/// Grounds the action binding of the context: of `element`, the action or durative action its variant is
+/// (ground_pruned_snap_actions). Its ground ActionVariant.
 template<formalism::EffectBindingEnumerator ForEachEffectBinding>
 std::optional<formalism::ActionVariantView<GroundTag>>
 ground_pruned(formalism::ActionVariantView<LiftedTag> element,
@@ -429,42 +467,13 @@ ground_pruned(formalism::ActionVariantView<LiftedTag> element,
     const auto binding = formalism::ground(element, context).first;
     auto variant = formalism::checkout<formalism::ActionVariant<GroundTag>>(context.builder());
     const auto grounded = std::visit(
-        [&]<typename V>(V action) -> bool
+        [&](auto action)
         {
-            if constexpr (formalism::is_durative_action_record<typename urd::view_kind<V>::type>)
-            {
-                const auto start = ground_pruned_action(action.start(),
-                                                        binding,
-                                                        true,
-                                                        fluent_atoms,
-                                                        derived_atoms,
-                                                        for_each_effect_binding,
-                                                        static_state,
-                                                        context,
-                                                        fdr_context);
-                const auto end =
-                    ground_pruned_action(action.end(), binding, true, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, fdr_context);
-                if (!start || !end)
-                    return false;
-                const auto ground_condition = [&](formalism::ConjunctiveConditionView<LiftedTag> condition)
-                { return ground_pruned(condition, fluent_atoms, derived_atoms, static_state, context, fdr_context); };
-                const auto ground_effect = [&](formalism::ConditionalEffectView<LiftedTag> effect)
-                { return ground_pruned(effect, fluent_atoms, derived_atoms, static_state, context, fdr_context); };
-                const auto ground_durative =
-                    formalism::ground_durative_action(action, *start, *end, context, for_each_effect_binding, ground_condition, ground_effect);
-                if (!ground_durative)
-                    return false;
-                variant->variant = ground_durative->index();
-            }
-            else
-            {
-                const auto ground_action =
-                    ground_pruned_action(action, binding, false, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, fdr_context);
-                if (!ground_action)
-                    return false;
-                variant->variant = ground_action->index();
-            }
-            return true;
+            const auto grounded_action =
+                ground_pruned_snap_actions(action, binding, fluent_atoms, derived_atoms, for_each_effect_binding, static_state, context, fdr_context);
+            if (grounded_action)
+                variant->variant = grounded_action->index();
+            return grounded_action.has_value();
         },
         element.variant());
     if (!grounded)

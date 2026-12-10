@@ -5545,15 +5545,297 @@
             }
         },
         {
+            "name": "Ipc2002DriverlogTimeAutomatic",
+            "domain_file": "temporal/tests/ipc2002-driverlog-time-automatic/domain.pddl",
+            "task_file": "temporal/tests/ipc2002-driverlog-time-automatic/test-1.pddl",
+            "blind_unit": {
+                "num_generated_successors": 46409,
+                "num_expanded": 29492,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 303.006,
+                    "length": 14,
+                    "actions": [
+                        "start (walk driver1 s2 p1-2)",
+                        "end (walk driver1 s2 p1-2)",
+                        "start (walk driver1 p1-2 s1)",
+                        "end (walk driver1 p1-2 s1)",
+                        "start (walk driver1 s1 p1-0)",
+                        "end (walk driver1 s1 p1-0)",
+                        "start (walk driver1 p1-0 s0)",
+                        "end (walk driver1 p1-0 s0)",
+                        "start (board-truck driver1 truck1 s0)",
+                        "end (board-truck driver1 truck1 s0)",
+                        "start (drive-truck truck1 s0 s1 driver1)",
+                        "end (drive-truck truck1 s0 s1 driver1)",
+                        "start (disembark-truck driver1 truck1 s1)",
+                        "end (disembark-truck driver1 truck1 s1)"
+                    ]
+                }
+            },
+            "hmax_unit": {
+                "num_generated_successors": 998,
+                "num_expanded": 328,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 303.006,
+                    "length": 14,
+                    "actions": [
+                        "start (walk driver1 s2 p1-2)",
+                        "end (walk driver1 s2 p1-2)",
+                        "start (walk driver1 p1-2 s1)",
+                        "end (walk driver1 p1-2 s1)",
+                        "start (walk driver1 s1 p1-0)",
+                        "end (walk driver1 s1 p1-0)",
+                        "start (walk driver1 p1-0 s0)",
+                        "end (walk driver1 p1-0 s0)",
+                        "start (board-truck driver1 truck1 s0)",
+                        "end (board-truck driver1 truck1 s0)",
+                        "start (drive-truck truck1 s0 s1 driver1)",
+                        "end (drive-truck truck1 s0 s1 driver1)",
+                        "start (disembark-truck driver1 truck1 s1)",
+                        "end (disembark-truck driver1 truck1 s1)"
+                    ]
+                }
+            },
+            "hadd_unit": {
+                "num_generated_successors": 131,
+                "num_expanded": 20,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 303.006,
+                    "length": 14,
+                    "actions": [
+                        "start (walk driver1 s2 p1-2)",
+                        "end (walk driver1 s2 p1-2)",
+                        "start (walk driver1 p1-2 s1)",
+                        "end (walk driver1 p1-2 s1)",
+                        "start (walk driver1 s1 p1-0)",
+                        "end (walk driver1 s1 p1-0)",
+                        "start (walk driver1 p1-0 s0)",
+                        "end (walk driver1 p1-0 s0)",
+                        "start (board-truck driver1 truck1 s0)",
+                        "end (board-truck driver1 truck1 s0)",
+                        "start (drive-truck truck1 s0 s1 driver1)",
+                        "end (drive-truck truck1 s0 s1 driver1)",
+                        "start (disembark-truck driver1 truck1 s1)",
+                        "end (disembark-truck driver1 truck1 s1)"
+                    ]
+                }
+            },
+            "hff_unit": {
+                "num_generated_successors": 803,
+                "num_expanded": 157,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 302.005,
+                    "length": 16,
+                    "actions": [
+                        "start (walk driver1 s2 p1-2)",
+                        "end (walk driver1 s2 p1-2)",
+                        "start (walk driver1 p1-2 s1)",
+                        "end (walk driver1 p1-2 s1)",
+                        "start (walk driver2 s2 p1-2)",
+                        "end (walk driver2 s2 p1-2)",
+                        "start (walk driver2 p1-2 s1)",
+                        "end (walk driver2 p1-2 s1)",
+                        "start (walk driver2 s1 p1-0)",
+                        "end (walk driver2 s1 p1-0)",
+                        "start (walk driver2 p1-0 s0)",
+                        "end (walk driver2 p1-0 s0)",
+                        "start (board-truck driver2 truck1 s0)",
+                        "end (board-truck driver2 truck1 s0)",
+                        "start (drive-truck truck1 s0 s1 driver2)",
+                        "end (drive-truck truck1 s0 s1 driver2)"
+                    ]
+                }
+            },
+            "skipped": {
+                "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+            }
+        },
+        {
+            "name": "Ipc2002DriverlogTimeSimpleAutomatic",
+            "domain_file": "temporal/tests/ipc2002-driverlog-time-simple-automatic/domain.pddl",
+            "task_file": "temporal/tests/ipc2002-driverlog-time-simple-automatic/test-1.pddl",
+            "blind_unit": {
+                "num_generated_successors": 36499,
+                "num_expanded": 24300,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 92.006,
+                    "length": 14,
+                    "actions": [
+                        "start (walk driver1 s2 p1-2)",
+                        "end (walk driver1 s2 p1-2)",
+                        "start (walk driver1 p1-2 s1)",
+                        "end (walk driver1 p1-2 s1)",
+                        "start (walk driver1 s1 p1-0)",
+                        "end (walk driver1 s1 p1-0)",
+                        "start (walk driver1 p1-0 s0)",
+                        "end (walk driver1 p1-0 s0)",
+                        "start (board-truck driver1 truck1 s0)",
+                        "end (board-truck driver1 truck1 s0)",
+                        "start (drive-truck truck1 s0 s1 driver1)",
+                        "end (drive-truck truck1 s0 s1 driver1)",
+                        "start (disembark-truck driver1 truck1 s1)",
+                        "end (disembark-truck driver1 truck1 s1)"
+                    ]
+                }
+            },
+            "hmax_unit": {
+                "num_generated_successors": 998,
+                "num_expanded": 328,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 92.006,
+                    "length": 14,
+                    "actions": [
+                        "start (walk driver1 s2 p1-2)",
+                        "end (walk driver1 s2 p1-2)",
+                        "start (walk driver1 p1-2 s1)",
+                        "end (walk driver1 p1-2 s1)",
+                        "start (walk driver1 s1 p1-0)",
+                        "end (walk driver1 s1 p1-0)",
+                        "start (walk driver1 p1-0 s0)",
+                        "end (walk driver1 p1-0 s0)",
+                        "start (board-truck driver1 truck1 s0)",
+                        "end (board-truck driver1 truck1 s0)",
+                        "start (drive-truck truck1 s0 s1 driver1)",
+                        "end (drive-truck truck1 s0 s1 driver1)",
+                        "start (disembark-truck driver1 truck1 s1)",
+                        "end (disembark-truck driver1 truck1 s1)"
+                    ]
+                }
+            },
+            "hadd_unit": {
+                "num_generated_successors": 131,
+                "num_expanded": 20,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 92.006,
+                    "length": 14,
+                    "actions": [
+                        "start (walk driver1 s2 p1-2)",
+                        "end (walk driver1 s2 p1-2)",
+                        "start (walk driver1 p1-2 s1)",
+                        "end (walk driver1 p1-2 s1)",
+                        "start (walk driver1 s1 p1-0)",
+                        "end (walk driver1 s1 p1-0)",
+                        "start (walk driver1 p1-0 s0)",
+                        "end (walk driver1 p1-0 s0)",
+                        "start (board-truck driver1 truck1 s0)",
+                        "end (board-truck driver1 truck1 s0)",
+                        "start (drive-truck truck1 s0 s1 driver1)",
+                        "end (drive-truck truck1 s0 s1 driver1)",
+                        "start (disembark-truck driver1 truck1 s1)",
+                        "end (disembark-truck driver1 truck1 s1)"
+                    ]
+                }
+            },
+            "hff_unit": {
+                "num_generated_successors": 803,
+                "num_expanded": 157,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 91.005,
+                    "length": 16,
+                    "actions": [
+                        "start (walk driver1 s2 p1-2)",
+                        "end (walk driver1 s2 p1-2)",
+                        "start (walk driver1 p1-2 s1)",
+                        "end (walk driver1 p1-2 s1)",
+                        "start (walk driver2 s2 p1-2)",
+                        "end (walk driver2 s2 p1-2)",
+                        "start (walk driver2 p1-2 s1)",
+                        "end (walk driver2 p1-2 s1)",
+                        "start (walk driver2 s1 p1-0)",
+                        "end (walk driver2 s1 p1-0)",
+                        "start (walk driver2 p1-0 s0)",
+                        "end (walk driver2 p1-0 s0)",
+                        "start (board-truck driver2 truck1 s0)",
+                        "end (board-truck driver2 truck1 s0)",
+                        "start (drive-truck truck1 s0 s1 driver2)",
+                        "end (drive-truck truck1 s0 s1 driver2)"
+                    ]
+                }
+            },
+            "skipped": {
+                "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+            }
+        },
+        {
             "name": "Ipc2002ZenotravelTimeAutomatic",
             "domain_file": "temporal/tests/ipc2002-zenotravel-time-automatic/domain.pddl",
             "task_file": "temporal/tests/ipc2002-zenotravel-time-automatic/test-1.pddl",
+            "blind_unit": {
+                "num_generated_successors": 12,
+                "num_expanded": 7,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 27.25696969697,
+                    "length": 2,
+                    "actions": [
+                        "start (fly plane1 city0 city1)",
+                        "end (fly plane1 city0 city1)"
+                    ]
+                }
+            },
+            "hmax_unit": {
+                "num_generated_successors": 7,
+                "num_expanded": 2,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 27.25696969697,
+                    "length": 2,
+                    "actions": [
+                        "start (fly plane1 city0 city1)",
+                        "end (fly plane1 city0 city1)"
+                    ]
+                }
+            },
+            "hadd_unit": {
+                "num_generated_successors": 7,
+                "num_expanded": 2,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 27.25696969697,
+                    "length": 2,
+                    "actions": [
+                        "start (fly plane1 city0 city1)",
+                        "end (fly plane1 city0 city1)"
+                    ]
+                }
+            },
+            "hff_unit": {
+                "num_generated_successors": 7,
+                "num_expanded": 2,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 27.25696969697,
+                    "length": 2,
+                    "actions": [
+                        "start (fly plane1 city0 city1)",
+                        "end (fly plane1 city0 city1)"
+                    ]
+                }
+            },
             "skipped": {
-                "blind_unit": "rejected: astar_eager::find_solution(...): the task's metric combines total-cost or total-time with more, which a search that keeps one path value per state does not order nodes by (a node's metric and accumulators give it).",
-                "blind_general": "rejected: astar_eager::find_solution(...): the task's metric combines total-cost or total-time with more, which a search that keeps one path value per state does not order nodes by (a node's metric and accumulators give it).",
-                "hmax_unit": "unsupported heuristic: MaxRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hadd_unit": "unsupported heuristic: AddRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hff_unit": "unsupported heuristic: FFRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
@@ -5575,11 +5857,50 @@
                     ]
                 }
             },
+            "hmax_unit": {
+                "num_generated_successors": 6,
+                "num_expanded": 2,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 180,
+                    "length": 2,
+                    "actions": [
+                        "start (fly plane1 city0 city1 fl1 fl0)",
+                        "end (fly plane1 city0 city1 fl1 fl0)"
+                    ]
+                }
+            },
+            "hadd_unit": {
+                "num_generated_successors": 6,
+                "num_expanded": 2,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 180,
+                    "length": 2,
+                    "actions": [
+                        "start (fly plane1 city0 city1 fl1 fl0)",
+                        "end (fly plane1 city0 city1 fl1 fl0)"
+                    ]
+                }
+            },
+            "hff_unit": {
+                "num_generated_successors": 6,
+                "num_expanded": 2,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 180,
+                    "length": 2,
+                    "actions": [
+                        "start (fly plane1 city0 city1 fl1 fl0)",
+                        "end (fly plane1 city0 city1 fl1 fl0)"
+                    ]
+                }
+            },
             "skipped": {
                 "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hmax_unit": "unsupported heuristic: MaxRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hadd_unit": "unsupported heuristic: AddRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hff_unit": "unsupported heuristic: FFRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
                 "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
@@ -5615,11 +5936,92 @@
                     ]
                 }
             },
+            "hmax_unit": {
+                "num_generated_successors": 18,
+                "num_expanded": 16,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 64.006,
+                    "length": 16,
+                    "actions": [
+                        "start (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "start (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "end (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "end (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "start (park_seg_pp_0_60_south airplane_cfbeg)",
+                        "end (park_seg_pp_0_60_south airplane_cfbeg)"
+                    ]
+                }
+            },
+            "hadd_unit": {
+                "num_generated_successors": 18,
+                "num_expanded": 16,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 64.006,
+                    "length": 16,
+                    "actions": [
+                        "start (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "start (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "end (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "end (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "start (park_seg_pp_0_60_south airplane_cfbeg)",
+                        "end (park_seg_pp_0_60_south airplane_cfbeg)"
+                    ]
+                }
+            },
+            "hff_unit": {
+                "num_generated_successors": 18,
+                "num_expanded": 16,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 64.006,
+                    "length": 16,
+                    "actions": [
+                        "start (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "start (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "end (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "end (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "start (park_seg_pp_0_60_south airplane_cfbeg)",
+                        "end (park_seg_pp_0_60_south airplane_cfbeg)"
+                    ]
+                }
+            },
             "skipped": {
                 "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hmax_unit": "unsupported heuristic: MaxRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hadd_unit": "unsupported heuristic: AddRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hff_unit": "unsupported heuristic: FFRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
                 "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
@@ -5630,9 +6032,9 @@
             "skipped": {
                 "blind_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hmax_unit": "unsupported heuristic: MaxRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hadd_unit": "unsupported heuristic: AddRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hff_unit": "unsupported heuristic: FFRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hadd_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hff_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
@@ -5668,11 +6070,92 @@
                     ]
                 }
             },
+            "hmax_unit": {
+                "num_generated_successors": 34,
+                "num_expanded": 16,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 64.006,
+                    "length": 16,
+                    "actions": [
+                        "start (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "start (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "end (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "end (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "start (park_seg_pp_0_60_south airplane_cfbeg)",
+                        "end (park_seg_pp_0_60_south airplane_cfbeg)"
+                    ]
+                }
+            },
+            "hadd_unit": {
+                "num_generated_successors": 36,
+                "num_expanded": 18,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 64.006,
+                    "length": 16,
+                    "actions": [
+                        "start (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "start (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "end (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "end (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "start (park_seg_pp_0_60_south airplane_cfbeg)",
+                        "end (park_seg_pp_0_60_south airplane_cfbeg)"
+                    ]
+                }
+            },
+            "hff_unit": {
+                "num_generated_successors": 34,
+                "num_expanded": 16,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 64.006,
+                    "length": 16,
+                    "actions": [
+                        "start (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "start (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "end (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "end (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "start (park_seg_pp_0_60_south airplane_cfbeg)",
+                        "end (park_seg_pp_0_60_south airplane_cfbeg)"
+                    ]
+                }
+            },
             "skipped": {
                 "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hmax_unit": "unsupported heuristic: MaxRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hadd_unit": "unsupported heuristic: AddRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hff_unit": "unsupported heuristic: FFRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
                 "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
@@ -5724,10 +6207,73 @@
                     ]
                 }
             },
+            "hmax_unit": {
+                "num_generated_successors": 375,
+                "num_expanded": 97,
+                "num_deadends": 97,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 6.002,
+                    "length": 10,
+                    "actions": [
+                        "start (pop-unitarypipe s13 b1 a1 a3 b5 lco oca1)",
+                        "end (pop-unitarypipe s13 b1 a1 a3 b5 lco oca1)",
+                        "start (push-unitarypipe s12 b5 a1 a2 b4 oca1 lco)",
+                        "start (push-unitarypipe s13 b2 a1 a3 b1 gasoleo lco)",
+                        "end (push-unitarypipe s12 b5 a1 a2 b4 oca1 lco)",
+                        "end (push-unitarypipe s13 b2 a1 a3 b1 gasoleo lco)",
+                        "start (push-unitarypipe s13 b3 a1 a3 b2 rat-a gasoleo)",
+                        "start (push-unitarypipe s12 b0 a1 a2 b5 oc1b oca1)",
+                        "end (push-unitarypipe s13 b3 a1 a3 b2 rat-a gasoleo)",
+                        "end (push-unitarypipe s12 b0 a1 a2 b5 oc1b oca1)"
+                    ]
+                }
+            },
+            "hadd_unit": {
+                "num_generated_successors": 112,
+                "num_expanded": 23,
+                "num_deadends": 23,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 6.002,
+                    "length": 10,
+                    "actions": [
+                        "start (pop-unitarypipe s13 b1 a1 a3 b5 lco oca1)",
+                        "end (pop-unitarypipe s13 b1 a1 a3 b5 lco oca1)",
+                        "start (push-unitarypipe s12 b5 a1 a2 b4 oca1 lco)",
+                        "end (push-unitarypipe s12 b5 a1 a2 b4 oca1 lco)",
+                        "start (push-unitarypipe s12 b0 a1 a2 b5 oc1b oca1)",
+                        "end (push-unitarypipe s12 b0 a1 a2 b5 oc1b oca1)",
+                        "start (push-unitarypipe s13 b2 a1 a3 b1 gasoleo lco)",
+                        "end (push-unitarypipe s13 b2 a1 a3 b1 gasoleo lco)",
+                        "start (push-unitarypipe s13 b3 a1 a3 b2 rat-a gasoleo)",
+                        "end (push-unitarypipe s13 b3 a1 a3 b2 rat-a gasoleo)"
+                    ]
+                }
+            },
+            "hff_unit": {
+                "num_generated_successors": 116,
+                "num_expanded": 27,
+                "num_deadends": 27,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 6.002,
+                    "length": 10,
+                    "actions": [
+                        "start (pop-unitarypipe s13 b1 a1 a3 b5 lco oca1)",
+                        "end (pop-unitarypipe s13 b1 a1 a3 b5 lco oca1)",
+                        "start (push-unitarypipe s12 b5 a1 a2 b4 oca1 lco)",
+                        "start (push-unitarypipe s13 b2 a1 a3 b1 gasoleo lco)",
+                        "end (push-unitarypipe s12 b5 a1 a2 b4 oca1 lco)",
+                        "start (push-unitarypipe s12 b0 a1 a2 b5 oc1b oca1)",
+                        "end (push-unitarypipe s13 b2 a1 a3 b1 gasoleo lco)",
+                        "start (push-unitarypipe s13 b3 a1 a3 b2 rat-a gasoleo)",
+                        "end (push-unitarypipe s13 b3 a1 a3 b2 rat-a gasoleo)",
+                        "end (push-unitarypipe s12 b0 a1 a2 b5 oc1b oca1)"
+                    ]
+                }
+            },
             "skipped": {
-                "hmax_unit": "unsupported heuristic: MaxRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hadd_unit": "unsupported heuristic: AddRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hff_unit": "unsupported heuristic: FFRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
                 "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
@@ -5779,10 +6325,73 @@
                     ]
                 }
             },
+            "hmax_unit": {
+                "num_generated_successors": 278,
+                "num_expanded": 97,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 6.002,
+                    "length": 10,
+                    "actions": [
+                        "start (pop-unitarypipe s13 b1 a1 a3 b5 lco oca1)",
+                        "end (pop-unitarypipe s13 b1 a1 a3 b5 lco oca1)",
+                        "start (push-unitarypipe s12 b5 a1 a2 b4 oca1 lco)",
+                        "start (push-unitarypipe s13 b2 a1 a3 b1 gasoleo lco)",
+                        "end (push-unitarypipe s12 b5 a1 a2 b4 oca1 lco)",
+                        "end (push-unitarypipe s13 b2 a1 a3 b1 gasoleo lco)",
+                        "start (push-unitarypipe s13 b3 a1 a3 b2 rat-a gasoleo)",
+                        "start (push-unitarypipe s12 b0 a1 a2 b5 oc1b oca1)",
+                        "end (push-unitarypipe s13 b3 a1 a3 b2 rat-a gasoleo)",
+                        "end (push-unitarypipe s12 b0 a1 a2 b5 oc1b oca1)"
+                    ]
+                }
+            },
+            "hadd_unit": {
+                "num_generated_successors": 89,
+                "num_expanded": 23,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 6.002,
+                    "length": 10,
+                    "actions": [
+                        "start (pop-unitarypipe s13 b1 a1 a3 b5 lco oca1)",
+                        "end (pop-unitarypipe s13 b1 a1 a3 b5 lco oca1)",
+                        "start (push-unitarypipe s12 b5 a1 a2 b4 oca1 lco)",
+                        "end (push-unitarypipe s12 b5 a1 a2 b4 oca1 lco)",
+                        "start (push-unitarypipe s12 b0 a1 a2 b5 oc1b oca1)",
+                        "end (push-unitarypipe s12 b0 a1 a2 b5 oc1b oca1)",
+                        "start (push-unitarypipe s13 b2 a1 a3 b1 gasoleo lco)",
+                        "end (push-unitarypipe s13 b2 a1 a3 b1 gasoleo lco)",
+                        "start (push-unitarypipe s13 b3 a1 a3 b2 rat-a gasoleo)",
+                        "end (push-unitarypipe s13 b3 a1 a3 b2 rat-a gasoleo)"
+                    ]
+                }
+            },
+            "hff_unit": {
+                "num_generated_successors": 89,
+                "num_expanded": 27,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 6.002,
+                    "length": 10,
+                    "actions": [
+                        "start (pop-unitarypipe s13 b1 a1 a3 b5 lco oca1)",
+                        "end (pop-unitarypipe s13 b1 a1 a3 b5 lco oca1)",
+                        "start (push-unitarypipe s12 b5 a1 a2 b4 oca1 lco)",
+                        "start (push-unitarypipe s13 b2 a1 a3 b1 gasoleo lco)",
+                        "end (push-unitarypipe s12 b5 a1 a2 b4 oca1 lco)",
+                        "start (push-unitarypipe s12 b0 a1 a2 b5 oc1b oca1)",
+                        "end (push-unitarypipe s13 b2 a1 a3 b1 gasoleo lco)",
+                        "start (push-unitarypipe s13 b3 a1 a3 b2 rat-a gasoleo)",
+                        "end (push-unitarypipe s13 b3 a1 a3 b2 rat-a gasoleo)",
+                        "end (push-unitarypipe s12 b0 a1 a2 b5 oc1b oca1)"
+                    ]
+                }
+            },
             "skipped": {
-                "hmax_unit": "unsupported heuristic: MaxRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hadd_unit": "unsupported heuristic: AddRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hff_unit": "unsupported heuristic: FFRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
                 "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
@@ -5826,10 +6435,61 @@
                     ]
                 }
             },
+            "hmax_unit": {
+                "num_generated_successors": 13,
+                "num_expanded": 7,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 3,
+                    "length": 6,
+                    "actions": [
+                        "start (go-out hoist0 depot0-1-1 loadarea)",
+                        "end (go-out hoist0 depot0-1-1 loadarea)",
+                        "start (lift hoist0 crate0 container-0-0 loadarea container0)",
+                        "start (drop hoist0 crate0 depot0-1-1 loadarea depot0)",
+                        "end (drop hoist0 crate0 depot0-1-1 loadarea depot0)",
+                        "end (lift hoist0 crate0 container-0-0 loadarea container0)"
+                    ]
+                }
+            },
+            "hadd_unit": {
+                "num_generated_successors": 13,
+                "num_expanded": 7,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 3,
+                    "length": 6,
+                    "actions": [
+                        "start (go-out hoist0 depot0-1-1 loadarea)",
+                        "end (go-out hoist0 depot0-1-1 loadarea)",
+                        "start (lift hoist0 crate0 container-0-0 loadarea container0)",
+                        "start (drop hoist0 crate0 depot0-1-1 loadarea depot0)",
+                        "end (drop hoist0 crate0 depot0-1-1 loadarea depot0)",
+                        "end (lift hoist0 crate0 container-0-0 loadarea container0)"
+                    ]
+                }
+            },
+            "hff_unit": {
+                "num_generated_successors": 13,
+                "num_expanded": 7,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 3,
+                    "length": 6,
+                    "actions": [
+                        "start (go-out hoist0 depot0-1-1 loadarea)",
+                        "end (go-out hoist0 depot0-1-1 loadarea)",
+                        "start (lift hoist0 crate0 container-0-0 loadarea container0)",
+                        "start (drop hoist0 crate0 depot0-1-1 loadarea depot0)",
+                        "end (drop hoist0 crate0 depot0-1-1 loadarea depot0)",
+                        "end (lift hoist0 crate0 container-0-0 loadarea container0)"
+                    ]
+                }
+            },
             "skipped": {
-                "hmax_unit": "unsupported heuristic: MaxRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hadd_unit": "unsupported heuristic: AddRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hff_unit": "unsupported heuristic: FFRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
                 "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
@@ -5837,12 +6497,225 @@
             "name": "Ipc2006TppMetricTime",
             "domain_file": "temporal/tests/ipc2006-tpp-metric-time/domain.pddl",
             "task_file": "temporal/tests/ipc2006-tpp-metric-time/test-1.pddl",
+            "blind_unit": {
+                "num_generated_successors": 38,
+                "num_expanded": 32,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 5805.125,
+                    "length": 10,
+                    "actions": [
+                        "start (drive truck1 depot1 market1)",
+                        "end (drive truck1 depot1 market1)",
+                        "start (buy-all truck1 goods1 market1)",
+                        "start (load goods1 truck1 market1)",
+                        "end (buy-all truck1 goods1 market1)",
+                        "end (load goods1 truck1 market1)",
+                        "start (drive truck1 market1 depot1)",
+                        "end (drive truck1 market1 depot1)",
+                        "start (unload truck1 goods1 depot1)",
+                        "end (unload truck1 goods1 depot1)"
+                    ]
+                }
+            },
+            "blind_general": {
+                "num_generated_successors": 22,
+                "num_expanded": 19,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 5805.125,
+                    "length": 10,
+                    "actions": [
+                        "start (drive truck1 depot1 market1)",
+                        "end (drive truck1 depot1 market1)",
+                        "start (buy-all truck1 goods1 market1)",
+                        "start (load goods1 truck1 market1)",
+                        "end (buy-all truck1 goods1 market1)",
+                        "end (load goods1 truck1 market1)",
+                        "start (drive truck1 market1 depot1)",
+                        "end (drive truck1 market1 depot1)",
+                        "start (unload truck1 goods1 depot1)",
+                        "end (unload truck1 goods1 depot1)"
+                    ]
+                }
+            },
+            "hmax_unit": {
+                "num_generated_successors": 38,
+                "num_expanded": 31,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 5805.125,
+                    "length": 10,
+                    "actions": [
+                        "start (drive truck1 depot1 market1)",
+                        "end (drive truck1 depot1 market1)",
+                        "start (buy-all truck1 goods1 market1)",
+                        "end (buy-all truck1 goods1 market1)",
+                        "start (load goods1 truck1 market1)",
+                        "end (load goods1 truck1 market1)",
+                        "start (drive truck1 market1 depot1)",
+                        "end (drive truck1 market1 depot1)",
+                        "start (unload truck1 goods1 depot1)",
+                        "end (unload truck1 goods1 depot1)"
+                    ]
+                }
+            },
+            "hadd_unit": {
+                "num_generated_successors": 38,
+                "num_expanded": 31,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 5805.125,
+                    "length": 10,
+                    "actions": [
+                        "start (drive truck1 depot1 market1)",
+                        "end (drive truck1 depot1 market1)",
+                        "start (buy-all truck1 goods1 market1)",
+                        "end (buy-all truck1 goods1 market1)",
+                        "start (load goods1 truck1 market1)",
+                        "end (load goods1 truck1 market1)",
+                        "start (drive truck1 market1 depot1)",
+                        "end (drive truck1 market1 depot1)",
+                        "start (unload truck1 goods1 depot1)",
+                        "end (unload truck1 goods1 depot1)"
+                    ]
+                }
+            },
+            "hff_unit": {
+                "num_generated_successors": 38,
+                "num_expanded": 31,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 5805.125,
+                    "length": 10,
+                    "actions": [
+                        "start (drive truck1 depot1 market1)",
+                        "end (drive truck1 depot1 market1)",
+                        "start (buy-all truck1 goods1 market1)",
+                        "end (buy-all truck1 goods1 market1)",
+                        "start (load goods1 truck1 market1)",
+                        "end (load goods1 truck1 market1)",
+                        "start (drive truck1 market1 depot1)",
+                        "end (drive truck1 market1 depot1)",
+                        "start (unload truck1 goods1 depot1)",
+                        "end (unload truck1 goods1 depot1)"
+                    ]
+                }
+            },
             "skipped": {
-                "blind_unit": "rejected: astar_eager::find_solution(...): the task's metric combines total-cost or total-time with more, which a search that keeps one path value per state does not order nodes by (a node's metric and accumulators give it).",
-                "blind_general": "rejected: astar_eager::find_solution(...): the task's metric combines total-cost or total-time with more, which a search that keeps one path value per state does not order nodes by (a node's metric and accumulators give it).",
-                "hmax_unit": "unsupported heuristic: MaxRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hadd_unit": "unsupported heuristic: AddRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hff_unit": "unsupported heuristic: FFRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+            }
+        },
+        {
+            "name": "Ipc2008OpenstacksTemporalSatisficingNumericFluents",
+            "domain_file": "temporal/tests/ipc2008-openstacks-temporal-satisficing-numeric-fluents/domain.pddl",
+            "task_file": "temporal/tests/ipc2008-openstacks-temporal-satisficing-numeric-fluents/test-1.pddl",
+            "hadd_unit": {
+                "num_generated_successors": 527,
+                "num_expanded": 305,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 94.01,
+                    "length": 30,
+                    "actions": [
+                        "start (start-order o4)",
+                        "end (start-order o4)",
+                        "start (start-order o2)",
+                        "end (start-order o2)",
+                        "start (start-order o3)",
+                        "end (start-order o3)",
+                        "start (start-order o1)",
+                        "end (start-order o1)",
+                        "start (make-product-p3)",
+                        "end (make-product-p3)",
+                        "start (make-product-p2)",
+                        "end (make-product-p2)",
+                        "start (ship-order-o3)",
+                        "end (ship-order-o3)",
+                        "start (start-order o5)",
+                        "end (start-order o5)",
+                        "start (make-product-p5)",
+                        "end (make-product-p5)",
+                        "start (ship-order-o5)",
+                        "end (ship-order-o5)",
+                        "start (ship-order-o1)",
+                        "end (ship-order-o1)",
+                        "start (make-product-p4)",
+                        "end (make-product-p4)",
+                        "start (ship-order-o4)",
+                        "end (ship-order-o4)",
+                        "start (make-product-p1)",
+                        "end (make-product-p1)",
+                        "start (ship-order-o2)",
+                        "end (ship-order-o2)"
+                    ]
+                }
+            },
+            "skipped": {
+                "blind_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hff_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+            }
+        },
+        {
+            "name": "Ipc2008OpenstacksTemporalSatisficingStrips",
+            "domain_file": "temporal/tests/ipc2008-openstacks-temporal-satisficing-strips/domain.pddl",
+            "task_file": "temporal/tests/ipc2008-openstacks-temporal-satisficing-strips/test-1.pddl",
+            "hadd_unit": {
+                "num_generated_successors": 407,
+                "num_expanded": 149,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 139.01,
+                    "length": 30,
+                    "actions": [
+                        "start (start-order o4 n4 n3)",
+                        "end (start-order o4 n4 n3)",
+                        "start (start-order o2 n3 n2)",
+                        "end (start-order o2 n3 n2)",
+                        "start (start-order o3 n2 n1)",
+                        "end (start-order o3 n2 n1)",
+                        "start (make-product-p3)",
+                        "end (make-product-p3)",
+                        "start (ship-order-o3 n1 n2)",
+                        "end (ship-order-o3 n1 n2)",
+                        "start (start-order o1 n2 n1)",
+                        "end (start-order o1 n2 n1)",
+                        "start (make-product-p2)",
+                        "end (make-product-p2)",
+                        "start (start-order o5 n1 n0)",
+                        "end (start-order o5 n1 n0)",
+                        "start (ship-order-o1 n0 n1)",
+                        "end (ship-order-o1 n0 n1)",
+                        "start (make-product-p5)",
+                        "end (make-product-p5)",
+                        "start (ship-order-o5 n1 n2)",
+                        "end (ship-order-o5 n1 n2)",
+                        "start (make-product-p4)",
+                        "end (make-product-p4)",
+                        "start (ship-order-o4 n2 n3)",
+                        "end (ship-order-o4 n2 n3)",
+                        "start (make-product-p1)",
+                        "end (make-product-p1)",
+                        "start (ship-order-o2 n3 n4)",
+                        "end (ship-order-o2 n3 n4)"
+                    ]
+                }
+            },
+            "skipped": {
+                "blind_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hff_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
@@ -5890,10 +6763,149 @@
                     ]
                 }
             },
+            "hmax_unit": {
+                "num_generated_successors": 11,
+                "num_expanded": 8,
+                "num_deadends": 3,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 4.003,
+                    "length": 8,
+                    "actions": [
+                        "start (jump pos-3-4 pos-2-4 pos-1-4)",
+                        "end (jump pos-3-4 pos-2-4 pos-1-4)",
+                        "start (jump pos-1-4 pos-1-3 pos-1-2)",
+                        "end (jump pos-1-4 pos-1-3 pos-1-2)",
+                        "start (jump pos-1-2 pos-2-2 pos-3-2)",
+                        "end (jump pos-1-2 pos-2-2 pos-3-2)",
+                        "start (jump pos-3-1 pos-3-2 pos-3-3)",
+                        "end (jump pos-3-1 pos-3-2 pos-3-3)"
+                    ]
+                }
+            },
+            "hadd_unit": {
+                "num_generated_successors": 11,
+                "num_expanded": 8,
+                "num_deadends": 3,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 4.003,
+                    "length": 8,
+                    "actions": [
+                        "start (jump pos-3-4 pos-2-4 pos-1-4)",
+                        "end (jump pos-3-4 pos-2-4 pos-1-4)",
+                        "start (jump pos-1-4 pos-1-3 pos-1-2)",
+                        "end (jump pos-1-4 pos-1-3 pos-1-2)",
+                        "start (jump pos-1-2 pos-2-2 pos-3-2)",
+                        "end (jump pos-1-2 pos-2-2 pos-3-2)",
+                        "start (jump pos-3-1 pos-3-2 pos-3-3)",
+                        "end (jump pos-3-1 pos-3-2 pos-3-3)"
+                    ]
+                }
+            },
+            "hff_unit": {
+                "num_generated_successors": 11,
+                "num_expanded": 8,
+                "num_deadends": 3,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 4.003,
+                    "length": 8,
+                    "actions": [
+                        "start (jump pos-3-4 pos-2-4 pos-1-4)",
+                        "end (jump pos-3-4 pos-2-4 pos-1-4)",
+                        "start (jump pos-1-4 pos-1-3 pos-1-2)",
+                        "end (jump pos-1-4 pos-1-3 pos-1-2)",
+                        "start (jump pos-1-2 pos-2-2 pos-3-2)",
+                        "end (jump pos-1-2 pos-2-2 pos-3-2)",
+                        "start (jump pos-3-1 pos-3-2 pos-3-3)",
+                        "end (jump pos-3-1 pos-3-2 pos-3-3)"
+                    ]
+                }
+            },
             "skipped": {
-                "hmax_unit": "unsupported heuristic: MaxRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hadd_unit": "unsupported heuristic: AddRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hff_unit": "unsupported heuristic: FFRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+            }
+        },
+        {
+            "name": "Ipc2008TransportTemporalSatisficingNumericFluents",
+            "domain_file": "temporal/tests/ipc2008-transport-temporal-satisficing-numeric-fluents/domain.pddl",
+            "task_file": "temporal/tests/ipc2008-transport-temporal-satisficing-numeric-fluents/test-1.pddl",
+            "hmax_unit": {
+                "num_generated_successors": 4821,
+                "num_expanded": 1519,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 52.002,
+                    "length": 12,
+                    "actions": [
+                        "start (pick-up truck-2 city-loc-4 package-2)",
+                        "start (pick-up truck-1 city-loc-3 package-1)",
+                        "end (pick-up truck-1 city-loc-3 package-1)",
+                        "start (drive truck-1 city-loc-3 city-loc-2)",
+                        "end (pick-up truck-2 city-loc-4 package-2)",
+                        "start (drive truck-2 city-loc-4 city-loc-3)",
+                        "end (drive truck-1 city-loc-3 city-loc-2)",
+                        "end (drive truck-2 city-loc-4 city-loc-3)",
+                        "start (drop truck-2 city-loc-3 package-2)",
+                        "start (drop truck-1 city-loc-2 package-1)",
+                        "end (drop truck-1 city-loc-2 package-1)",
+                        "end (drop truck-2 city-loc-3 package-2)"
+                    ]
+                }
+            },
+            "hadd_unit": {
+                "num_generated_successors": 127,
+                "num_expanded": 22,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 52.002,
+                    "length": 12,
+                    "actions": [
+                        "start (pick-up truck-2 city-loc-4 package-2)",
+                        "end (pick-up truck-2 city-loc-4 package-2)",
+                        "start (drive truck-2 city-loc-4 city-loc-3)",
+                        "end (drive truck-2 city-loc-4 city-loc-3)",
+                        "start (pick-up truck-1 city-loc-3 package-1)",
+                        "end (pick-up truck-1 city-loc-3 package-1)",
+                        "start (drive truck-1 city-loc-3 city-loc-2)",
+                        "end (drive truck-1 city-loc-3 city-loc-2)",
+                        "start (drop truck-2 city-loc-3 package-2)",
+                        "end (drop truck-2 city-loc-3 package-2)",
+                        "start (drop truck-1 city-loc-2 package-1)",
+                        "end (drop truck-1 city-loc-2 package-1)"
+                    ]
+                }
+            },
+            "hff_unit": {
+                "num_generated_successors": 257,
+                "num_expanded": 57,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 52.002,
+                    "length": 12,
+                    "actions": [
+                        "start (pick-up truck-2 city-loc-4 package-2)",
+                        "start (pick-up truck-1 city-loc-3 package-1)",
+                        "end (pick-up truck-1 city-loc-3 package-1)",
+                        "start (drive truck-1 city-loc-3 city-loc-2)",
+                        "end (drive truck-1 city-loc-3 city-loc-2)",
+                        "start (drop truck-1 city-loc-2 package-1)",
+                        "end (drop truck-1 city-loc-2 package-1)",
+                        "end (pick-up truck-2 city-loc-4 package-2)",
+                        "start (drive truck-2 city-loc-4 city-loc-3)",
+                        "end (drive truck-2 city-loc-4 city-loc-3)",
+                        "start (drop truck-2 city-loc-3 package-2)",
+                        "end (drop truck-2 city-loc-3 package-2)"
+                    ]
+                }
+            },
+            "skipped": {
+                "blind_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
@@ -5939,10 +6951,128 @@
                     ]
                 }
             },
+            "hmax_unit": {
+                "num_generated_successors": 146,
+                "num_expanded": 52,
+                "num_deadends": 26,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 90.002,
+                    "length": 6,
+                    "actions": [
+                        "start (do-saw b1 p1 saw0 oak rough)",
+                        "end (do-saw b1 p1 saw0 oak rough)",
+                        "start (do-saw b1 p0 saw0 oak rough)",
+                        "end (do-saw b1 p0 saw0 oak rough)",
+                        "start (do-saw b0 p2 saw0 cherry smooth)",
+                        "end (do-saw b0 p2 saw0 cherry smooth)"
+                    ]
+                }
+            },
+            "hadd_unit": {
+                "num_generated_successors": 21,
+                "num_expanded": 6,
+                "num_deadends": 3,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 90.002,
+                    "length": 6,
+                    "actions": [
+                        "start (do-saw b1 p0 saw0 oak rough)",
+                        "end (do-saw b1 p0 saw0 oak rough)",
+                        "start (do-saw b0 p2 saw0 cherry smooth)",
+                        "end (do-saw b0 p2 saw0 cherry smooth)",
+                        "start (do-saw b1 p1 saw0 oak rough)",
+                        "end (do-saw b1 p1 saw0 oak rough)"
+                    ]
+                }
+            },
+            "hff_unit": {
+                "num_generated_successors": 28,
+                "num_expanded": 9,
+                "num_deadends": 3,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 90.002,
+                    "length": 6,
+                    "actions": [
+                        "start (do-saw b1 p0 saw0 oak rough)",
+                        "end (do-saw b1 p0 saw0 oak rough)",
+                        "start (do-saw b1 p1 saw0 oak rough)",
+                        "end (do-saw b1 p1 saw0 oak rough)",
+                        "start (do-saw b0 p2 saw0 cherry smooth)",
+                        "end (do-saw b0 p2 saw0 cherry smooth)"
+                    ]
+                }
+            },
             "skipped": {
-                "hmax_unit": "unsupported heuristic: MaxRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hadd_unit": "unsupported heuristic: AddRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hff_unit": "unsupported heuristic: FFRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+            }
+        },
+        {
+            "name": "Ipc2011OpenstacksTemporalSatisficing",
+            "domain_file": "temporal/tests/ipc2011-openstacks-temporal-satisficing/domain.pddl",
+            "task_file": "temporal/tests/ipc2011-openstacks-temporal-satisficing/test-1.pddl",
+            "skipped": {
+                "blind_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hadd_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hff_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+            }
+        },
+        {
+            "name": "Ipc2011ParkingTemporalSatisficing",
+            "domain_file": "temporal/tests/ipc2011-parking-temporal-satisficing/domain.pddl",
+            "task_file": "temporal/tests/ipc2011-parking-temporal-satisficing/test-1.pddl",
+            "hadd_unit": {
+                "num_generated_successors": 452,
+                "num_expanded": 40,
+                "num_deadends": 56,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 26.012,
+                    "length": 30,
+                    "actions": [
+                        "start (move-car-to-curb car_06 car_09 curb_6)",
+                        "end (move-car-to-curb car_06 car_09 curb_6)",
+                        "start (move-curb-to-car car_09 curb_3 car_06)",
+                        "end (move-curb-to-car car_09 curb_3 car_06)",
+                        "start (move-car-to-curb car_03 car_04 curb_3)",
+                        "end (move-car-to-curb car_03 car_04 curb_3)",
+                        "start (move-car-to-car car_10 car_07 car_03)",
+                        "end (move-car-to-car car_10 car_07 car_03)",
+                        "start (move-curb-to-car car_04 curb_2 car_07)",
+                        "end (move-curb-to-car car_04 curb_2 car_07)",
+                        "start (move-curb-to-curb car_02 curb_5 curb_2)",
+                        "end (move-curb-to-curb car_02 curb_5 curb_2)",
+                        "start (move-car-to-car car_09 car_06 car_02)",
+                        "end (move-car-to-car car_09 car_06 car_02)",
+                        "start (move-car-to-car car_04 car_07 car_06)",
+                        "end (move-car-to-car car_04 car_07 car_06)",
+                        "start (move-car-to-curb car_05 car_01 curb_5)",
+                        "end (move-car-to-curb car_05 car_01 curb_5)",
+                        "start (move-curb-to-car car_07 curb_4 car_05)",
+                        "end (move-curb-to-car car_07 curb_4 car_05)",
+                        "start (move-car-to-curb car_00 car_08 curb_4)",
+                        "end (move-car-to-curb car_00 car_08 curb_4)",
+                        "start (move-curb-to-car car_08 curb_0 car_01)",
+                        "end (move-curb-to-car car_08 curb_0 car_01)",
+                        "start (move-curb-to-curb car_00 curb_4 curb_0)",
+                        "end (move-curb-to-curb car_00 curb_4 curb_0)",
+                        "start (move-car-to-curb car_04 car_06 curb_4)",
+                        "end (move-car-to-curb car_04 car_06 curb_4)",
+                        "start (move-car-to-car car_07 car_05 car_00)",
+                        "end (move-car-to-car car_07 car_05 car_00)"
+                    ]
+                }
+            },
+            "skipped": {
+                "blind_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hff_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
@@ -6006,10 +7136,91 @@
                     ]
                 }
             },
+            "hmax_unit": {
+                "num_generated_successors": 283,
+                "num_expanded": 143,
+                "num_deadends": 117,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 6.005,
+                    "length": 16,
+                    "actions": [
+                        "start (jump pos-2-5 pos-2-4 pos-2-3)",
+                        "end (jump pos-2-5 pos-2-4 pos-2-3)",
+                        "start (jump pos-4-1 pos-4-2 pos-4-3)",
+                        "end (jump pos-4-1 pos-4-2 pos-4-3)",
+                        "start (jump pos-2-3 pos-2-2 pos-2-1)",
+                        "end (jump pos-2-3 pos-2-2 pos-2-1)",
+                        "start (jump pos-2-1 pos-3-1 pos-4-1)",
+                        "end (jump pos-2-1 pos-3-1 pos-4-1)",
+                        "start (jump pos-4-4 pos-4-3 pos-4-2)",
+                        "end (jump pos-4-4 pos-4-3 pos-4-2)",
+                        "start (jump pos-4-1 pos-4-2 pos-4-3)",
+                        "end (jump pos-4-1 pos-4-2 pos-4-3)",
+                        "start (jump pos-4-3 pos-3-3 pos-2-3)",
+                        "end (jump pos-4-3 pos-3-3 pos-2-3)",
+                        "start (jump pos-1-3 pos-2-3 pos-3-3)",
+                        "end (jump pos-1-3 pos-2-3 pos-3-3)"
+                    ]
+                }
+            },
+            "hadd_unit": {
+                "num_generated_successors": 69,
+                "num_expanded": 20,
+                "num_deadends": 19,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 6.005,
+                    "length": 16,
+                    "actions": [
+                        "start (jump pos-2-5 pos-2-4 pos-2-3)",
+                        "end (jump pos-2-5 pos-2-4 pos-2-3)",
+                        "start (jump pos-4-1 pos-4-2 pos-4-3)",
+                        "end (jump pos-4-1 pos-4-2 pos-4-3)",
+                        "start (jump pos-2-3 pos-2-2 pos-2-1)",
+                        "end (jump pos-2-3 pos-2-2 pos-2-1)",
+                        "start (jump pos-2-1 pos-3-1 pos-4-1)",
+                        "end (jump pos-2-1 pos-3-1 pos-4-1)",
+                        "start (jump pos-4-4 pos-4-3 pos-4-2)",
+                        "end (jump pos-4-4 pos-4-3 pos-4-2)",
+                        "start (jump pos-4-1 pos-4-2 pos-4-3)",
+                        "end (jump pos-4-1 pos-4-2 pos-4-3)",
+                        "start (jump pos-4-3 pos-3-3 pos-2-3)",
+                        "end (jump pos-4-3 pos-3-3 pos-2-3)",
+                        "start (jump pos-1-3 pos-2-3 pos-3-3)",
+                        "end (jump pos-1-3 pos-2-3 pos-3-3)"
+                    ]
+                }
+            },
+            "hff_unit": {
+                "num_generated_successors": 174,
+                "num_expanded": 81,
+                "num_deadends": 53,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 6.005,
+                    "length": 16,
+                    "actions": [
+                        "start (jump pos-2-5 pos-2-4 pos-2-3)",
+                        "end (jump pos-2-5 pos-2-4 pos-2-3)",
+                        "start (jump pos-2-3 pos-2-2 pos-2-1)",
+                        "start (jump pos-4-1 pos-4-2 pos-4-3)",
+                        "end (jump pos-4-1 pos-4-2 pos-4-3)",
+                        "start (jump pos-4-4 pos-4-3 pos-4-2)",
+                        "end (jump pos-4-4 pos-4-3 pos-4-2)",
+                        "end (jump pos-2-3 pos-2-2 pos-2-1)",
+                        "start (jump pos-2-1 pos-3-1 pos-4-1)",
+                        "end (jump pos-2-1 pos-3-1 pos-4-1)",
+                        "start (jump pos-4-1 pos-4-2 pos-4-3)",
+                        "end (jump pos-4-1 pos-4-2 pos-4-3)",
+                        "start (jump pos-4-3 pos-3-3 pos-2-3)",
+                        "end (jump pos-4-3 pos-3-3 pos-2-3)",
+                        "start (jump pos-1-3 pos-2-3 pos-3-3)",
+                        "end (jump pos-1-3 pos-2-3 pos-3-3)"
+                    ]
+                }
+            },
             "skipped": {
-                "hmax_unit": "unsupported heuristic: MaxRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hadd_unit": "unsupported heuristic: AddRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
-                "hff_unit": "unsupported heuristic: FFRPGHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
                 "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         }

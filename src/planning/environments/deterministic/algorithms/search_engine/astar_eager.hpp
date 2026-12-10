@@ -6,6 +6,7 @@
 
 #include "engine.hpp"
 #include "parent_state.hpp"
+#include "tyr/formalism/declarations.hpp"
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/astar_eager.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/astar_eager/event_handler.hpp"
@@ -186,7 +187,8 @@ public:
         return ExpansionResult::EXPAND;
     }
 
-    [[nodiscard]] SuccessorMetadata make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>&) const
+    [[nodiscard]] SuccessorMetadata
+    make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>&, formalism::Builder&) const
     { return SuccessorMetadata { WorkerStateIndex<Kind> { worker, node.state().index() }, node.metric() }; }
 
     void open_successor(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t h_value, SearchNodeStatus status, bool)
@@ -211,6 +213,10 @@ public:
         const auto source_state = source_node.state().unpack();
         const auto successor_state = successor_node.state().unpack();
         const auto g_value = successor_node.metric();
+
+        // Optimal only where no step lowers the metric (no negative step cost).
+        if (g_value < source_node.metric())
+            throw std::invalid_argument("AStarEager::find_solution(...): a transition lowers the task's metric, so A* would not find an optimal plan.");
 
         if (g_value >= successor_search_node.g_value)
         {

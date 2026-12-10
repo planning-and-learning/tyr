@@ -7,8 +7,8 @@ The cases are the test corpus of pypddl-datasets (classical/tests and numeric/te
 own parser counts suite. tyr's test (tests/unit/formalism/planning/formatter.cpp) parses each case, checks these
 counts, prints the task as PDDL, and reads that text back to the same counts and the same text.
 
-Usage:
-    python generate_parser_counts_suite.py
+Usage (from the repository root):
+    python -m tests.support.generators.formalism.planning.generate_parser_counts_suite
 """
 
 import json

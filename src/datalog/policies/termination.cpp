@@ -6,93 +6,42 @@
 #include "tyr/datalog/applicability.hpp"
 #include "tyr/datalog/policies/termination_concepts.hpp"
 
+#include <algorithm>
 #include <boost/mp11.hpp>
-#include <cassert>
-#include <limits>
 #include <stdexcept>
 
 namespace tyr::datalog
 {
 
 static_assert(TerminationPolicyConcept<NoTerminationPolicy>);
-static_assert(TerminationPolicyConcept<TerminationPolicy<SumAggregation>>);
-static_assert(TerminationPolicyConcept<TerminationPolicy<MaxAggregation>>);
+static_assert(TerminationPolicyConcept<TerminationPolicy>);
 
-template<typename AggregationFunction>
-void TerminationPolicy<AggregationFunction>::set_goals(formalism::RuleBodyView<GroundTag> goals_)
+void TerminationPolicy::set_goals(formalism::RuleBodyView<GroundTag> goal, const AddedGoals& added_goals)
 {
     boost::mp11::mp_for_each<MutableTags>(
         [&]<typename F>(F)
         {
-            for (const auto literal : goals_.template literals<F>())
+            for (const auto literal : goal.template literals<F>())
                 if (!literal.polarity())
                     throw std::invalid_argument("TerminationPolicy requires positive fluent and derived goals");
         });
 
-    clear();
-    goals = goals_;
+    m_goal = goal;
+    m_added_goals = added_goals;
 }
 
-template<typename AggregationFunction>
-bool TerminationPolicy<AggregationFunction>::check(const FactSets& fact_sets) const
+bool goals_hold(formalism::RuleBodyView<GroundTag> goal, const AddedGoals& added_goals, const FactSets& fact_sets)
 {
-    if (!goals)
-        return false;
-
-    return is_applicable(*goals, fact_sets);
+    return is_applicable(goal, fact_sets)
+           && std::ranges::all_of(added_goals, [&](const auto fact) { return contains(fact_sets.template get<formalism::FluentTag>(), fact); });
 }
 
-template<typename AggregationFunction>
-bool TerminationPolicy<AggregationFunction>::should_terminate(const FactSets& fact_sets) const
-{ return early_termination && check(fact_sets); }
+bool TerminationPolicy::should_terminate(const FactSets& fact_sets) const { return m_goal && goals_hold(*m_goal, m_added_goals, fact_sets); }
 
-template<typename AggregationFunction>
-template<TaskKind Kind>
-Cost TerminationPolicy<AggregationFunction>::total_cost(const FactSets&, const PredicateAnnotations<Kind>& annotations) const
+void TerminationPolicy::clear() noexcept
 {
-    if (!goals)
-        return AggregationFunction::identity();
-
-    auto total = AggregationFunction::identity();
-    auto reachable = true;
-    boost::mp11::mp_for_each<MutableTags>(
-        [&]<typename F>(F)
-        {
-            for (const auto literal : goals->template literals<F>())
-            {
-                if (!reachable)
-                    return;
-                const auto* annotation = annotations.find(literal.atom().row().index());
-                assert(annotation);
-                if (!annotation || cost(*annotation) == std::numeric_limits<Cost>::max())
-                {
-                    reachable = false;
-                    return;
-                }
-                total = agg(total, cost(*annotation));
-            }
-        });
-
-    return reachable ? total : std::numeric_limits<Cost>::max();
+    m_goal = std::nullopt;
+    m_added_goals.clear();
 }
-
-template<typename AggregationFunction>
-void TerminationPolicy<AggregationFunction>::reset() noexcept
-{
-}
-
-template<typename AggregationFunction>
-void TerminationPolicy<AggregationFunction>::clear() noexcept
-{
-    goals = std::nullopt;
-    reset();
-}
-
-template class TerminationPolicy<SumAggregation>;
-template class TerminationPolicy<MaxAggregation>;
-template Cost TerminationPolicy<SumAggregation>::total_cost(const FactSets&, const PredicateAnnotations<GroundTag>&) const;
-template Cost TerminationPolicy<SumAggregation>::total_cost(const FactSets&, const PredicateAnnotations<LiftedTag>&) const;
-template Cost TerminationPolicy<MaxAggregation>::total_cost(const FactSets&, const PredicateAnnotations<GroundTag>&) const;
-template Cost TerminationPolicy<MaxAggregation>::total_cost(const FactSets&, const PredicateAnnotations<LiftedTag>&) const;
 
 }

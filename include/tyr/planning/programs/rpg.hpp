@@ -52,6 +52,16 @@
 namespace tyr::planning
 {
 
+/// The predicates of a durative action's run in a relaxed plan, each over its binding's objects: `running` holds for a
+/// binding started (its start's snap-action derives it; an open action's is given), `ended` for one ended (its end's
+/// snap-action derives it from `running`; an open action's is a goal, once per copy running: a plan ends what it starts).
+/// The temporal RPG's snap-actions (Coles et al., POPF, ICAPS 2010; COLIN, JAIR 2012).
+struct RunPredicates
+{
+    formalism::PredicateView<formalism::FluentTag> running;
+    formalism::PredicateView<formalism::FluentTag> ended;
+};
+
 template<TaskKind Kind>
 class RPGProgram
 {
@@ -62,11 +72,20 @@ public:
     /// Rules are hash-consed, so actions with identical relaxed rules share one rule.
     using Actions = urd::Store<urd::sequence<Action>>;
     using RuleToActionMapping = urd::Store<urd::map<Rule, Actions>>;
+    /// Each durative action's run: the predicates of its started and of its ended bindings.
+    using RunPredicatesMapping = urd::Store<urd::map<urd::index<formalism::ActionVariant<LiftedTag>>, RunPredicates>>;
 
     /// With split_rules, action rules project away the variables that only some of their preconditions use (lifted tasks only).
     explicit RPGProgram(const Task& task, CostMode cost_mode = CostMode::UNIT, bool split_rules = false);
 
+    /// The rules of an action's start (a durative action's) or of the action (an instantaneous one): its snap-action at
+    /// its start, of cost 1.
     [[nodiscard]] const RuleToActionMapping& rule_to_action_mapping() const noexcept { return m_rule_to_action; }
+
+    /// The rules of a durative action's end: its snap-action at its end, of cost 1.
+    [[nodiscard]] const RuleToActionMapping& rule_to_end_mapping() const noexcept { return m_rule_to_end; }
+
+    [[nodiscard]] const RunPredicatesMapping& run_predicates() const noexcept { return m_run_predicates; }
 
     /// The splitting of the action rules, empty unless they were split.
     [[nodiscard]] const datalog::RuleSplitting& rule_splitting() const noexcept { return m_rule_splitting; }
@@ -81,9 +100,25 @@ public:
 
 private:
     RuleToActionMapping m_rule_to_action;
+    RuleToActionMapping m_rule_to_end;
+    RunPredicatesMapping m_run_predicates;
     datalog::RuleSplitting m_rule_splitting;
     datalog::Program<Kind> m_datalog_program;
 };
+
+/// The row of `predicate` (a RunPredicates') that the binding `action` of a durative action names (its objects),
+/// interned in `repository` through `builder`.
+inline formalism::PredicateRowKey<formalism::FluentTag> binding_row(formalism::PredicateView<formalism::FluentTag> predicate,
+                                                                    formalism::ActionRowView action,
+                                                                    formalism::Builder& builder,
+                                                                    formalism::Repository& repository)
+{
+    auto row = formalism::checkout<ygg::Row<formalism::Predicate<formalism::FluentTag>>>(builder);
+    row->relation = predicate;
+    for (const auto value : action.values())
+        row->values.push_back(value);
+    return repository.insert(*row, builder).first.index();
+}
 
 template<>
 RPGProgram<GroundTag>::RPGProgram(const formalism::PlanningTask<GroundTag>& task, CostMode cost_mode, bool split_rules);

@@ -1597,9 +1597,6 @@ void expect_temporal_search(const tyr::planning::TaskPtr<Kind>& task)
     }
 
     const auto execution_context = ygg::ExecutionContext::create(1);
-    EXPECT_THROW(static_cast<void>(tyr::planning::AddRPGHeuristic<Kind>::create(task, execution_context)), std::invalid_argument);
-    EXPECT_THROW(static_cast<void>(tyr::planning::MaxRPGHeuristic<Kind>::create(task, execution_context)), std::invalid_argument);
-    EXPECT_THROW(static_cast<void>(tyr::planning::FFRPGHeuristic<Kind>::create(task, execution_context)), std::invalid_argument);
     EXPECT_THROW(static_cast<void>(tyr::planning::LMCutHeuristic<Kind>::create(task, execution_context)), std::invalid_argument);
 }
 
@@ -1708,10 +1705,21 @@ TEST(TyrPlanningSearchEngineTest, RejectsDurationsNotFixedWhereRead)
     EXPECT_THROW(static_cast<void>(parse_fixture_tasks("durations", "nonlinear")), std::invalid_argument);
 }
 
-/// The searches keep one path value per state: they reject a metric over total-cost and total-time together, and a
+/// The searches keep one path value per state: they search a metric that never decreases as total-cost or total-time
+/// grows (total-cost plus total-time: the plan's 5 and 2), and reject one that may (total-cost minus total-time) and a
 /// maximized one (TemporalTransitionsAccumulateTotalCostAndTotalTime and ...ExposeAMaximizedMetric check the nodes).
-TEST(TyrPlanningSearchEngineTest, RejectsCombinedAndMaximizedMetrics)
+/// A metric of total-cost and total-time is searched, total-cost the accumulator (:action-costs) or an ordinary function;
+/// a maximized one, and (for A*) one a transition lowers, are not.
+TEST(TyrPlanningSearchEngineTest, SearchesMinimizedMetrics)
 {
+    const auto solve = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task, ygg::float_t cost)
+    {
+        auto context = make_search_context(task);
+        auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
+        const auto result = tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, tyr::planning::astar_eager::Options<Kind> {});
+        ASSERT_TRUE(result.plan);
+        EXPECT_DOUBLE_EQ(result.plan->cost(), cost);
+    };
     const auto reject = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task)
     {
         auto context = make_search_context(task);
@@ -1721,8 +1729,14 @@ TEST(TyrPlanningSearchEngineTest, RejectsCombinedAndMaximizedMetrics)
             std::invalid_argument);
     };
     const auto combined = parse_fixture_tasks("durations", "combined");
-    reject(combined.ground);
-    reject(combined.lifted);
+    solve(combined.ground, 7);
+    solve(combined.lifted, 7);
+    const auto squared_cost = parse_fixture_tasks("durations", "squared_cost");
+    solve(squared_cost.ground, 25);
+    solve(squared_cost.lifted, 25);
+    const auto decreasing = parse_fixture_tasks("durations", "decreasing");
+    reject(decreasing.ground);
+    reject(decreasing.lifted);
     const auto fixture_root = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/tasks/maximize";
     const auto maximize =
         make_task_pair(tyr::planning::Task<LiftedTag>::create(make_test_parser(fixture_root / "domain.pddl").parse_task(fixture_root / "maximize-1.pddl")));

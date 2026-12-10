@@ -166,7 +166,6 @@ private:
     void initialize()
     {
         auto& out = this->out();
-        out.tp().reset();
         // The engine's index is rebuilt from the facts the evaluation starts with.
         out.engine().assignment_sets.reset();
         boost::mp11::mp_for_each<MutableTags>(

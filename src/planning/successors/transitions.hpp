@@ -418,14 +418,52 @@ void enable_timed_effects(Impl& impl,
     start.enabled_objects = std::span<const urd::index<formalism::Object>>(workspace.start_enabled_objects);
 }
 
-/// The row of an action binding a transition's label names: a ground action's own row, a lifted binding as it is.
-template<typename Binding>
-auto label_row(Binding binding)
+/// The row of the ground action `binding` a transition's label names: its own row.
+inline formalism::ActionRowView label_row(formalism::ActionVariantView<GroundTag> binding) { return formalism::row_of(binding); }
+
+/// The row of the lifted action binding `binding` a transition's label names: the binding as it is.
+template<formalism::ActionRowViewConcept Binding>
+Binding label_row(Binding binding)
+{ return binding; }
+
+/// Prepares applying the instantaneous action `record`: nothing (its effects' context the state's, no temporal step).
+/// Whether it applies: always.
+template<TaskKind Kind, typename Impl, ActionBindingOf<Kind> Binding, formalism::InstantaneousActionRecordView V>
+bool prepare_start(Impl& /*impl*/,
+                   Binder<Kind> /*binder*/,
+                   formalism::ActionVariantView<Kind> /*action*/,
+                   Binding /*binding*/,
+                   V /*record*/,
+                   const StateContext<Kind>& /*state_context*/,
+                   StateContext<Kind>& /*context*/,
+                   TemporalStepper::Kind& /*temporal*/)
+{ return true; }
+
+/// Prepares starting the durative action `record` (of `action`, its binding `binding`): whether its duration's bounds
+/// admit one and it can end; then its effects' `context` with ?duration the duration its bounds fix, the `temporal`
+/// step of its start (the state's open actions name it by its key: a borrowed binding interned), its over-all reads, and
+/// its timed effects whose start part holds enabled.
+template<TaskKind Kind, typename Impl, ActionBindingOf<Kind> Binding, formalism::DurativeActionRecordView V>
+bool prepare_start(Impl& impl,
+                   Binder<Kind> binder,
+                   formalism::ActionVariantView<Kind> action,
+                   Binding binding,
+                   V record,
+                   const StateContext<Kind>& state_context,
+                   StateContext<Kind>& context,
+                   TemporalStepper::Kind& temporal)
 {
-    if constexpr (std::same_as<Binding, formalism::ActionVariantView<GroundTag>>)
-        return formalism::row_of(binding);
-    else
-        return binding;
+    using Policy = TransitionPolicy<Kind, Impl>;
+    const auto bounds = duration_bounds(record.start_bounds(), [&](auto bound) { return value_of(bound, state_context, binder); });
+    if (!bounds.has_value() || !Policy::can_end(impl, binder, record, state_context))
+        return false;
+    if (const auto fixed = formalism::Bound::point(bounds->first, bounds->second); fixed.has_value())
+        context = state_context.with_duration(*fixed);
+    auto& start = temporal.template emplace<TemporalStepper::Start>(
+        TemporalStepper::Start { .action = Policy::intern(impl, binding), .min_duration = bounds->first, .max_duration = bounds->second });
+    add_reads(record.over_all(), binder, impl.evaluator.transitions.happening.over_all);
+    enable_timed_effects<Kind>(impl, binder, action, record, state_context, start);
+    return true;
 }
 
 /// Writes into `out` the successor of applying the instantaneous action of `binding`, or of starting its durative one
@@ -450,27 +488,10 @@ void action_transition(Impl& impl, const NodeBuilderView<Kind>& node, const Stat
     // Its label: the binding's row (a ground action's own).
     const auto label = [&](auto& transition) { build_action_transition(transition, repository.builders(), label_row(binding)); };
     auto temporal = TemporalStepper::Kind {};
-    auto applicable = true;
     // Its effects' context: a start's ?duration the duration its bounds fix.
     auto context = state_context;
-    std::visit(
-        [&]<typename V>(V record)
-        {
-            if constexpr (formalism::is_durative_action_record<typename urd::view_kind<V>::type>)
-            {
-                const auto bounds = duration_bounds(record.start_bounds(), [&](auto bound) { return value_of(bound, state_context, binder); });
-                applicable = bounds.has_value() && Policy::can_end(impl, binder, record, state_context);
-                if (!applicable)
-                    return;
-                if (const auto fixed = formalism::Bound::point(bounds->first, bounds->second); fixed.has_value())
-                    context = state_context.with_duration(*fixed);
-                // The state's open actions name it by its key: a borrowed binding interned.
-                auto& start = temporal.template emplace<TemporalStepper::Start>(
-                    TemporalStepper::Start { .action = Policy::intern(impl, binding), .min_duration = bounds->first, .max_duration = bounds->second });
-                add_reads(record.over_all(), binder, workspace.happening.over_all);
-                enable_timed_effects<Kind>(impl, binder, action, record, state_context, start);
-            }
-        },
+    const auto applicable = std::visit(
+        [&](auto record) { return prepare_start<Kind, Impl, Binding>(impl, binder, action, binding, record, state_context, context, temporal); },
         action.variant());
 
     if (!applicable)

@@ -40,6 +40,8 @@
 #include <cassert>
 #include <cstddef>
 #include <memory>
+#include <string>
+#include <string_view>
 #include <utility>
 #include <yggdrasil/formalism/row_view.hpp>
 
@@ -133,6 +135,19 @@ void append_dense(List& list, const Range& records)
         urd::append(list, record);
     }
 }
+}
+
+RunPredicates create_run_predicates(formalism::ActionVariantView<LiftedTag> action,
+                                    formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
+{
+    const auto create = [&](std::string_view prefix)
+    {
+        auto predicate = formalism::checkout<formalism::Predicate<formalism::FluentTag>>(context.builder());
+        predicate->name = urd::flat_string { std::string { prefix } + action.name().str() + std::string("_") + std::to_string(action.index().value) };
+        predicate->arity = action.arity();
+        return context.destination().insert(*predicate, context.builder()).first;
+    };
+    return RunPredicates { create("@running_"), create("@ended_") };
 }
 
 formalism::RepositoryPtr layer_over(std::shared_ptr<const formalism::Repository> parent)

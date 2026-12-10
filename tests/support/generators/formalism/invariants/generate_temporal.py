@@ -8,8 +8,8 @@ soundness is tested instead by the ground task, whose variables are these invari
 states (python/tests/planning/environments/deterministic/successors/test_temporal_successors.py). A domain tyr does not
 parse is left out.
 
-Usage:
-    python generate_temporal.py
+Usage (from the repository root):
+    python -m tests.support.generators.formalism.invariants.generate_temporal
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 
 import pypddl_datasets
-from generate_orders import DATA, as_fixture
+from tests.support.generators.formalism.invariants.generate_orders import DATA, as_fixture
 from pypddl.formalism import ParserOptions
 
 from pytyr.formalism import Parser, synthesize_invariants

@@ -90,8 +90,13 @@ a cost to minimize (``cost()``: the metric, negated under ``maximize``).
 A plan's metric is its value at the plan's schedule: its ``total-time`` the schedule's makespan (a later step may delay
 an earlier one beyond the node's own earliest makespan).
 
-The search algorithms minimize one number per state: they reject a ``maximize`` task, a metric that combines an
-accumulator with more (``ValueError``).
+The search algorithms minimize one number per state: of two paths to a state they keep the one with the smaller value.
+``total-cost`` is an accumulator (a value of the path, not of the state) only where the domain declares
+``:action-costs``, whose metric is a nonnegative linear combination of ``total-cost`` and ``total-time`` and whose
+``total-cost`` never decreases; otherwise it is an ordinary numeric function, which the states tell apart (the nodes'
+``total-cost`` accumulator stays 0). ``total-time`` is always an accumulator, and the metric is assumed monotonic in it.
+The searches reject a ``maximize`` task, and A* a transition that lowers the metric (a negative step cost), with which it
+would not find an optimal plan (``ValueError``).
 
 Environments
 ------------

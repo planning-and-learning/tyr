@@ -4,6 +4,7 @@
 #ifndef TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_CONCEPTS_HPP_
 #define TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_CONCEPTS_HPP_
 
+#include "tyr/formalism/declarations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_space/search_node.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/heuristics/heuristic.hpp"
@@ -62,7 +63,7 @@ concept SearchPolicyConcept =
     && requires {
            typename std::bool_constant<T::supports_priority_layer_synchronization>;
            requires SearchKind<SearchTagT<T>>;
-       } && std::constructible_from<T, Heuristic<Kind>&, const OptionsT<T>&> && requires(T& policy, const T& const_policy, urd::index<Worker> worker, urd::index<State<Kind>> state, ygg::float_t value, const SearchNodeT<T>& const_search_node, const NodeBuilderView<Kind>& node, const typename T::PoppedEntry& entry, const TransitionLabel<Kind>& action, const EventHandlerPtrT<T>& event_handler) {
+       } && std::constructible_from<T, Heuristic<Kind>&, const OptionsT<T>&> && requires(T& policy, const T& const_policy, urd::index<Worker> worker, urd::index<State<Kind>> state, ygg::float_t value, const SearchNodeT<T>& const_search_node, const NodeBuilderView<Kind>& node, const typename T::PoppedEntry& entry, const TransitionLabel<Kind>& action, formalism::Builder& builder, const EventHandlerPtrT<T>& event_handler) {
            { T::terminate_on_goal } -> std::convertible_to<bool>;
            { policy.initialize_start(state, value, value) } -> std::same_as<SearchNodeT<T>&>;
            { const_policy.start_priority() } -> std::same_as<ygg::float_t>;
@@ -71,7 +72,7 @@ concept SearchPolicyConcept =
            { policy.pop() } -> std::same_as<typename T::PoppedEntry>;
            { const_policy.should_discard(entry, value) } -> std::convertible_to<bool>;
            { policy.search_node(state) } -> std::same_as<SearchNodeT<T>&>;
-           { const_policy.make_successor_metadata(worker, node, action) } -> std::same_as<SuccessorMetadataT<T>>;
+           { const_policy.make_successor_metadata(worker, node, action, builder) } -> std::same_as<SuccessorMetadataT<T>>;
            { const_policy.search_nodes() } -> std::same_as<const urd::Store<urd::sequence<SearchNodeT<T>>, urd::stable_refs>&>;
        } && (!T::supports_priority_layer_synchronization || requires(const T& policy, const OptionsT<T>& options) {
            { T::synchronize_priority_layers(options) } -> std::convertible_to<bool>;

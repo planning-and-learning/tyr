@@ -67,8 +67,9 @@ extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeList<Ki
 
     for (size_t i = 1; i < node_trajectory.size(); ++i)
     {
-        const auto& cur_node = urd::built(plan.successors.empty() ? plan.start_node : urd::built(plan.successors.back()).node);
-        const auto cur_view = urd::resolve(cur_node, std::as_const(state_repository));
+        // The node the search expanded: its stored state (its numbers canonical, prepare_for_insert), not the builder a
+        // step leaves, so each step reproduces the search's metric.
+        const auto cur_view = urd::resolve(node_trajectory[i - 1], std::as_const(state_repository));
         [[maybe_unused]] auto found = false;
         auto& next = plan.successors.emplace_back();
         environment.for_each_successor(cur_view,

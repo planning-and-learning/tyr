@@ -463,7 +463,7 @@ TEST(TyrKCKPDelta, InnerParallelismMatchesSequentialRPG)
     EXPECT_EQ(*parallel_heuristic->relaxed_plan(), *sequential_heuristic->relaxed_plan());
 
     using AnnotationPolicy = tyr::datalog::MinCostAnnotationPolicy<tyr::datalog::SumAggregation>;
-    using Termination = tyr::datalog::TerminationPolicy<tyr::datalog::SumAggregation>;
+    using Termination = tyr::datalog::TerminationPolicy;
     using Workspace = tyr::datalog::ProgramWorkspace<LiftedTag, AnnotationPolicy, Termination>;
 
     auto program = tyr::planning::RPGProgram<LiftedTag>(task->formalism_task());
@@ -472,7 +472,7 @@ TEST(TyrKCKPDelta, InnerParallelismMatchesSequentialRPG)
 
     const auto solve = [&](Workspace& workspace, const ygg::ExecutionContextPtr& execution_context)
     {
-        workspace.tp.set_goals(program.goal());
+        workspace.tp.set_goals(program.goal(), datalog::AddedGoals {});
         workspace.facts.reset();
         tyr::planning::insert_unextended_state(tyr::planning::StateContext { initial_state.task(), initial_state },
                                                *task->repository(),

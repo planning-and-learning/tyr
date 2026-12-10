@@ -124,7 +124,6 @@ private:
     {
         m_out.annotations().clear();
         m_out.annotation_policy().clear_achievers();
-        m_out.tp().reset();
 
         boost::mp11::mp_for_each<MutableTags>(
             [&]<typename F>(F)

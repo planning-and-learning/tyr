@@ -6,6 +6,7 @@
 
 #include "engine.hpp"
 #include "parent_state.hpp"
+#include "tyr/formalism/declarations.hpp"
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/brfs.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/brfs/event_handler.hpp"
@@ -150,7 +151,8 @@ public:
         return ExpansionResult::EXPAND;
     }
 
-    static SuccessorMetadata make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>&)
+    static SuccessorMetadata
+    make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>&, formalism::Builder&)
     { return SuccessorMetadata { WorkerStateIndex<Kind> { worker, node.state().index() }, node.metric() }; }
 
     void open_successor(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t, SearchNodeStatus, bool)

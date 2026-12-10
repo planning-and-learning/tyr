@@ -584,7 +584,9 @@ planning::OwnedNodeBuilderView<Kind>
 packed_initial_node(planning::StateRepository<Kind>& repository, planning::AxiomEvaluator<Kind>& axiom_evaluator, ygg::float_t metric)
 {
     const auto initial = owned_initial_node(repository, axiom_evaluator);
-    return planning::OwnedNodeBuilderView<Kind>(planning::keyed_node<Kind>(initial.state().index(), metric), &repository);
+    // Its total-cost the metric (a task without one), so that its successors' metrics continue it.
+    return planning::OwnedNodeBuilderView<Kind>(planning::keyed_node<Kind>(initial.state().index(), metric, planning::Accumulators { .total_cost = metric }),
+                                                &repository);
 }
 
 /// A node of `state` (any view of it: registered or not) with metric `metric`: the state copied into a builder of its

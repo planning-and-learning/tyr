@@ -24,8 +24,10 @@ namespace tyr::planning
 
 /// What a search ordering nodes by the metric takes (it minimizes one path value per state, a node's metric):
 /// std::invalid_argument, its message prefixed by `name`, for a task that maximizes its metric (a node's and a plan's
-/// cost() is its negation, for searches written for it), or whose metric combines an
-/// accumulator (total-cost, total-time) with more than itself.
+/// cost() is its negation, for searches written for it). Of two paths to a state it keeps the one of the smaller metric,
+/// which stays the better: under :action-costs the metric is a nonnegative linear combination of total-cost and
+/// total-time, otherwise total-cost is an ordinary function (Parser::parse_task) and the metric is assumed monotonic in
+/// total-time.
 template<TaskKind Kind>
 void require_search_metric(const Task<Kind>& task, std::string_view name)
 {
@@ -36,10 +38,6 @@ void require_search_metric(const Task<Kind>& task, std::string_view name)
         throw std::invalid_argument(std::string(name)
                                     + "::find_solution(...): the task maximizes its metric, which no search here does yet (they minimize; a node's "
                                       "cost() is the metric negated).");
-    if (!metric->is_accumulator() && metric->reads_accumulators())
-        throw std::invalid_argument(std::string(name)
-                                    + "::find_solution(...): the task's metric combines total-cost or total-time with more, which a search that keeps "
-                                      "one path value per state does not order nodes by (a node's metric and accumulators give it).");
 }
 
 }

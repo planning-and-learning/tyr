@@ -55,6 +55,56 @@ namespace tyr::planning
 namespace
 {
 
+/// Appends the literals and numeric constraints of the planning condition `condition` to a rule's body `conj_cond`: the
+/// task's records.
+void append_condition(formalism::ConjunctiveConditionView<LiftedTag> condition,
+                      urd::builder<formalism::ConjunctiveCondition<LiftedTag>, formalism::Repository>& conj_cond)
+{
+    for (const auto literal : condition.template literals<formalism::StaticTag>())
+        urd::append(conj_cond.static_literals, literal);
+    for (const auto literal : condition.template literals<formalism::FluentTag>())
+        urd::append(conj_cond.fluent_literals, literal);
+    for (const auto literal : condition.template literals<formalism::DerivedTag>())
+        urd::append(conj_cond.derived_literals, literal);
+    for (const auto numeric_constraint : condition.numeric_constraints())
+        urd::append(conj_cond.numeric_constraints, numeric_constraint);
+}
+
+/// The body of the rule of the instantaneous action `action`: its precondition `start`.
+template<formalism::InstantaneousActionRecordView V>
+formalism::ConjunctiveConditionView<LiftedTag> applicability_body(V /*action*/,
+                                                                  formalism::ConjunctiveConditionView<LiftedTag> start,
+                                                                  formalism::Builder& /*builder*/,
+                                                                  formalism::Repository& /*repository*/)
+{ return start; }
+
+/// The body of the rule of the durative action `action`: its start's condition `start`, the static literals of its
+/// over-all and end conditions (no effect changes them: a start they rule out could never end), and its fluent over-all
+/// literals whose predicate no start effect changes (right after the start they hold only where they hold now).
+template<formalism::DurativeActionRecordView V>
+formalism::ConjunctiveConditionView<LiftedTag>
+applicability_body(V action, formalism::ConjunctiveConditionView<LiftedTag> start, formalism::Builder& builder, formalism::Repository& repository)
+{
+    auto body = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
+    for (const auto variable : start.variables())
+        urd::append(body->variables, variable);
+    append_condition(start, *body);
+    for (const auto later : { action.over_all(), action.end().condition() })
+        for (const auto literal : later.template literals<formalism::StaticTag>())
+            urd::append(body->static_literals, literal);
+    auto touched = urd::Store<urd::set<urd::index<formalism::Predicate<formalism::FluentTag>>>> {};
+    formalism::for_each_effect(action.start(),
+                               [&](formalism::ConditionalEffectView<LiftedTag> effect, formalism::OutcomePath /*path*/)
+                               {
+                                   for (const auto literal : effect.effect().literals())
+                                       touched.insert(literal.atom().predicate().index());
+                               });
+    for (const auto literal : action.over_all().template literals<formalism::FluentTag>())
+        if (!touched.contains(literal.atom().predicate().index()))
+            urd::append(body->fluent_literals, literal);
+    return repository.insert(*body, builder).first;
+}
+
 auto create_action_program(formalism::TaskView<LiftedTag> task,
                            AppPredicateToActionMapping& predicate_to_actions,
                            ConditionalEffectToPredicateMapping& effect_to_predicate,
@@ -65,19 +115,6 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
     auto program = formalism::checkout<formalism::Program<LiftedTag>>(builder);
 
     translate_task_symbols(task, *program);
-
-    // Appends the literals and numeric constraints of a planning condition to a rule's body: the task's records.
-    const auto append_condition = [&](auto condition, auto& conj_cond)
-    {
-        for (const auto literal : condition.template literals<formalism::StaticTag>())
-            urd::append(conj_cond.static_literals, literal);
-        for (const auto literal : condition.template literals<formalism::FluentTag>())
-            urd::append(conj_cond.fluent_literals, literal);
-        for (const auto literal : condition.template literals<formalism::DerivedTag>())
-            urd::append(conj_cond.derived_literals, literal);
-        for (const auto numeric_constraint : condition.numeric_constraints())
-            urd::append(conj_cond.numeric_constraints, numeric_constraint);
-    };
 
     for (const auto action : task.domain().actions())
     {
@@ -95,35 +132,7 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
         for (const auto variable : formalism::variables_of(action))
             urd::append(rule->variables, variable);
         const auto start = formalism::condition_of(action);
-        rule->body = start;
-        std::visit(
-            [&]<typename V>(V concrete)
-            {
-                if constexpr (formalism::is_durative_action_record<typename urd::view_kind<V>::type>)
-                {
-                    auto body = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
-                    for (const auto variable : start.variables())
-                        urd::append(body->variables, variable);
-                    append_condition(start, *body);
-                    for (const auto later : { concrete.over_all(), concrete.end().condition() })
-                        for (const auto literal : later.template literals<formalism::StaticTag>())
-                            urd::append(body->static_literals, literal);
-                    // A fluent over-all literal whose predicate no start effect changes holds right after the start
-                    // (applicable) only where it holds now.
-                    auto touched = urd::Store<urd::set<urd::index<formalism::Predicate<formalism::FluentTag>>>> {};
-                    formalism::for_each_effect(concrete.start(),
-                                               [&](formalism::ConditionalEffectView<LiftedTag> effect, formalism::OutcomePath /*path*/)
-                                               {
-                                                   for (const auto literal : effect.effect().literals())
-                                                       touched.insert(literal.atom().predicate().index());
-                                               });
-                    for (const auto literal : concrete.over_all().template literals<formalism::FluentTag>())
-                        if (!touched.contains(literal.atom().predicate().index()))
-                            urd::append(body->fluent_literals, literal);
-                    rule->body = repository.insert(*body, builder).first;
-                }
-            },
-            action.variant());
+        rule->body = std::visit([&](auto concrete) { return applicability_body(concrete, start, builder, repository); }, action.variant());
         urd::append(rule->derived_heads, create_applicability_atom(action, context).first);
         urd::append(program->rules, repository.insert(*rule, builder).first);
 

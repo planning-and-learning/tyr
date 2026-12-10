@@ -123,20 +123,6 @@ void bind_task_annotations(nb::module_& m)
         .def("find", [](const PredicateAnnotationStore& self, PredicateKey key) { return find_predicate_annotation(self, key); }, "binding"_a);
 }
 
-template<typename Aggregation>
-void bind_termination_policy(nb::module_& m, const char* name)
-{
-    using namespace nb::literals;
-    using Policy = TerminationPolicy<Aggregation>;
-
-    nb::class_<Policy>(m, name)
-        .def(nb::init<>())
-        .def("set_goals", &Policy::set_goals, "goals"_a)
-        .def("goal", &Policy::goal, nb::rv_policy::copy)
-        .def("reset", &Policy::reset)
-        .def("clear", &Policy::clear);
-}
-
 inline void bind_policies(nb::module_& m)
 {
     using namespace nb::literals;
@@ -147,13 +133,17 @@ inline void bind_policies(nb::module_& m)
     nb::class_<SumMinCostAnnotation>(m, "SumMinCostAnnotationPolicy").def(nb::init<>());
     nb::class_<MaxMinCostAnnotation>(m, "MaxMinCostAnnotationPolicy").def(nb::init<>());
 
+    // Python gives a goal only: no evaluation of its adds goals beside it.
     nb::class_<NoTerminationPolicy>(m, "NoTerminationPolicy")
         .def(nb::init<>())
-        .def("set_goals", &NoTerminationPolicy::set_goals, "goals"_a)
-        .def("reset", &NoTerminationPolicy::reset)
+        .def("set_goals", [](NoTerminationPolicy& self, formalism::RuleBodyView<GroundTag> goal) { self.set_goals(goal, AddedGoals {}); }, "goals"_a)
+        .def("goal", &NoTerminationPolicy::goal)
         .def("clear", &NoTerminationPolicy::clear);
-    bind_termination_policy<SumAggregation>(m, "SumTerminationPolicy");
-    bind_termination_policy<MaxAggregation>(m, "MaxTerminationPolicy");
+    nb::class_<TerminationPolicy>(m, "TerminationPolicy")
+        .def(nb::init<>())
+        .def("set_goals", [](TerminationPolicy& self, formalism::RuleBodyView<GroundTag> goal) { self.set_goals(goal, AddedGoals {}); }, "goals"_a)
+        .def("goal", &TerminationPolicy::goal)
+        .def("clear", &TerminationPolicy::clear);
 
     // Its costs are all zero, of any rule: no cost or set_cost to bind.
     nb::class_<RuleCostPolicy>(m, "RuleCostPolicy").def(nb::init<>()).def("clear", &RuleCostPolicy::clear);
@@ -339,16 +329,16 @@ void bind_common_configurations(nb::module_& m)
 {
     bind_configuration<Kind, NoAnnotationPolicy, NoTerminationPolicy, RuleCostPolicy>(m, "Unannotated");
     bind_configuration<Kind, MinCostAnnotationPolicy<SumAggregation>, NoTerminationPolicy, RuleCostPolicy>(m, "Sum");
-    bind_configuration<Kind, MinCostAnnotationPolicy<SumAggregation>, TerminationPolicy<SumAggregation>, RuleCostPolicy>(m, "SumGoal");
+    bind_configuration<Kind, MinCostAnnotationPolicy<SumAggregation>, TerminationPolicy, RuleCostPolicy>(m, "SumGoal");
     bind_configuration<Kind, MinCostAnnotationPolicy<MaxAggregation>, NoTerminationPolicy, RuleCostPolicy>(m, "Max");
-    bind_configuration<Kind, MinCostAnnotationPolicy<MaxAggregation>, TerminationPolicy<MaxAggregation>, RuleCostPolicy>(m, "MaxGoal");
+    bind_configuration<Kind, MinCostAnnotationPolicy<MaxAggregation>, TerminationPolicy, RuleCostPolicy>(m, "MaxGoal");
     bind_configuration<Kind, MinCostAnnotationPolicy<SumAggregation>, NoTerminationPolicy, RuleCostOverridePolicy<Kind>>(m, "SumOverride");
-    bind_configuration<Kind, MinCostAnnotationPolicy<SumAggregation>, TerminationPolicy<SumAggregation>, RuleCostOverridePolicy<Kind>>(m, "SumGoalOverride");
+    bind_configuration<Kind, MinCostAnnotationPolicy<SumAggregation>, TerminationPolicy, RuleCostOverridePolicy<Kind>>(m, "SumGoalOverride");
     bind_configuration<Kind, MinCostAnnotationPolicy<MaxAggregation>, NoTerminationPolicy, RuleCostOverridePolicy<Kind>>(m, "MaxOverride");
-    bind_configuration<Kind, MinCostAnnotationPolicy<MaxAggregation>, TerminationPolicy<MaxAggregation>, RuleCostOverridePolicy<Kind>>(m, "MaxGoalOverride");
-    bind_configuration<Kind, MinCostAnnotationWithAchieversPolicy<Kind, MaxAggregation>, TerminationPolicy<MaxAggregation>, RuleCostPolicy>(m,
+    bind_configuration<Kind, MinCostAnnotationPolicy<MaxAggregation>, TerminationPolicy, RuleCostOverridePolicy<Kind>>(m, "MaxGoalOverride");
+    bind_configuration<Kind, MinCostAnnotationWithAchieversPolicy<Kind, MaxAggregation>, TerminationPolicy, RuleCostPolicy>(m,
                                                                                                                                             "MaxAchieverGoal");
-    bind_configuration<Kind, MinCostAnnotationWithAchieversPolicy<Kind, MaxAggregation>, TerminationPolicy<MaxAggregation>, RuleCostOverridePolicy<Kind>>(
+    bind_configuration<Kind, MinCostAnnotationWithAchieversPolicy<Kind, MaxAggregation>, TerminationPolicy, RuleCostOverridePolicy<Kind>>(
         m,
         "MaxAchieverGoalOverride");
 }

@@ -4,6 +4,7 @@
 #ifndef TYR_DATALOG_DECLARATIONS_HPP_
 #define TYR_DATALOG_DECLARATIONS_HPP_
 
+#include "tyr/datalog/policies/aggregation.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
@@ -70,12 +71,11 @@ class StaticConsistencyGraph;
 template<TaskKind Kind>
 class Program;
 class NoAnnotationPolicy;
-template<typename AggregationFunction>
+template<AggregationFunctionConcept AggregationFunction>
 class MinCostAnnotationPolicy;
-template<TaskKind Kind, typename AggregationFunction>
+template<TaskKind Kind, AggregationFunctionConcept AggregationFunction>
 class MinCostAnnotationWithAchieversPolicy;
 class NoTerminationPolicy;
-template<typename AggregationFunction>
 class TerminationPolicy;
 class RuleCostPolicy;
 template<TaskKind Kind>

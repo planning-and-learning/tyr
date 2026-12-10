@@ -83,7 +83,7 @@ def test_a_timed_when_applies_at_the_end_where_its_start_part_held() -> None:
 
 
 def test_a_metric_reads_total_cost_and_total_time() -> None:
-    """A node accumulates both; its metric is their sum; the searches, keeping one value per state, reject it."""
+    """A node accumulates both; its metric is their sum, linear in them: A* finds the plan of metric 7."""
     environment = _environment(TASKS / "durations/domain_combined.pddl", TASKS / "durations/combined-1.pddl")
     node = environment.state_repository().initial_node(environment.axiom_evaluator())
     metrics: list[tuple[float, float, float]] = []
@@ -94,10 +94,11 @@ def test_a_metric_reads_total_cost_and_total_time() -> None:
         node = successors[0].node()
         metrics.append((node.metric(), node.accumulators().total_cost, node.accumulators().total_time))
     assert metrics == [(0, 0, 0), (7, 5, 2)]
-    with pytest.raises(ValueError, match="combines"):
-        lifted.deterministic.astar_eager.find_solution(
-            environment, lifted.BlindHeuristic(), lifted.deterministic.astar_eager.Options()
-        )
+    result = lifted.deterministic.astar_eager.find_solution(
+        environment, lifted.BlindHeuristic(), lifted.deterministic.astar_eager.Options()
+    )
+    assert result.plan is not None
+    assert result.plan.cost() == pytest.approx(7)
 
 
 def test_a_maximized_metric_is_exposed_and_the_searches_reject_it() -> None:

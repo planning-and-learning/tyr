@@ -10,8 +10,12 @@
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <functional>
+#include <loki/formalism/domain_view.hpp>
+#include <loki/formalism/enums.hpp>
+#include <loki/formalism/requirement_view.hpp>
 #include <loki/semantic/options.hpp>
 #include <loki/semantic/parser.hpp>
 #include <loki/semantic/translator.hpp>
@@ -39,14 +43,28 @@ struct Parser::LokiState
     loki::semantic::Parser parser;
     loki::semantic::TranslatorOptions translator_options;
     loki::semantic::DomainTranslationResult domain_translation_result;
+    /// Whether the domain declares :action-costs (its translation infers requirements anew): total-cost is then the
+    /// accumulator, otherwise an ordinary function.
+    bool action_costs;
 
     LokiState(const std::string& domain_description,
               const loki::semantic::ParserOptions& options,
               const loki::semantic::TranslatorOptions& translator_options_) :
         parser(domain_description, options),
         translator_options(translator_options_),
-        domain_translation_result(loki::semantic::translate(parser.domain(), translator_options))
+        domain_translation_result(loki::semantic::translate(parser.domain(), translator_options)),
+        action_costs(std::ranges::any_of(parser.domain().requirements(),
+                                         [](const auto requirement) { return requirement.kind() == loki::formalism::RequirementKind::ActionCosts; }))
     {
+    }
+
+    /// A translator of the domain's tasks: total-cost an ordinary function where the domain does not declare :action-costs.
+    [[nodiscard]] LokiToTyrTranslator translator() const
+    {
+        auto result = LokiToTyrTranslator();
+        if (!action_costs)
+            result.make_total_cost_fluent();
+        return result;
     }
 };
 
@@ -55,7 +73,7 @@ Parser::Parser(const std::string& domain_description,
                const loki::semantic::ParserOptions& options,
                const loki::semantic::TranslatorOptions& translator_options) :
     m_loki(std::make_unique<LokiState>(domain_description, options, translator_options)),
-    m_domain(LokiToTyrTranslator().translate(m_loki->domain_translation_result.translated_domain(), std::move(domain_filepath)))
+    m_domain(m_loki->translator().translate(m_loki->domain_translation_result.translated_domain(), std::move(domain_filepath)))
 {
 }
 
@@ -116,12 +134,12 @@ Parser::parse_task(const std::string& task_description, std::optional<std::files
     for (const auto effect : task.initial_effects())
         for (const auto alternative : effect.alternatives())
             change_effect(alternative.effect());
-    if (changed.empty() && changed_functions.empty())
-        return LokiToTyrTranslator().translate(task, m_domain, std::move(task_filepath));
 
+    if (changed.empty() && changed_functions.empty())
+        return m_loki->translator().translate(task, m_domain, std::move(task_filepath));
     const auto translator = [&]
     {
-        auto result = LokiToTyrTranslator();
+        auto result = m_loki->translator();
         for (const auto& name : changed)
             result.make_fluent(name);
         for (const auto& name : changed_functions)

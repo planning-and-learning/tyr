@@ -9,8 +9,8 @@ candidates are refined (Fast Downward draws it from a seeded random generator, t
 not compared. Instead every invariant tyr synthesizes must be proven by Fast Downward's balance check; generation stops
 and writes nothing if one is not. The tests then compare tyr's output with the recorded set.
 
-Usage:
-    python fixture_generation.py --translator FAST_DOWNWARD/src/translate [--workers 8]
+Usage (from the repository root):
+    python -m tests.support.generators.formalism.invariants.fixture_generation --translator FAST_DOWNWARD/src/translate [--workers 8]
 
 Writes ipc.json, one case per domain directory of classical/downward-benchmarks (up to MAX_DOMAIN_FILES domain files for
 directories with a domain file per problem), and the classical cases of synthesis.json.
@@ -82,7 +82,7 @@ def as_fixture(parts: Parts) -> dict[str, Any]:
 
 
 # Fast Downward's balance check runs in fd_verify.py, a separate script: it needs the translator on PYTHONPATH.
-FD_VERIFY = HERE / "fd_verify.py"
+FD_VERIFY = "tests.support.generators.formalism.invariants.fd_verify"
 
 
 def tyr_worker(domain: str) -> list[Parts]:
@@ -123,12 +123,12 @@ def _run(argv: list[str], payload: list[Parts] | None = None, translator: Path |
 
 def check_case(translator: Path, root: Path, case: dict[str, Any]) -> dict[str, Any]:
     domain, problem = str(root / case["domain_file"]), str(root / case["task_file"])
-    worker = [sys.executable, __file__]
+    worker = [sys.executable, "-m", "tests.support.generators.formalism.invariants.fixture_generation"]
     try:
         tyr = _run([*worker, "--tyr", domain, problem])
         # Parts with constants have no Fast Downward counterpart and count as unproven.
         expressible = [parts for parts in tyr if all(isinstance(arg, int) for part in parts for arg in part["args"])]
-        verdicts = _run([sys.executable, str(FD_VERIFY), domain, problem], expressible, translator=translator)
+        verdicts = _run([sys.executable, "-m", FD_VERIFY, domain, problem], expressible, translator=translator)
     except subprocess.TimeoutExpired:
         return {**case, "skipped": f"no result within {TIMEOUT_SECONDS} s"}
     except RuntimeError as error:

@@ -9,7 +9,6 @@
 #include "tyr/datalog/policies/annotation.hpp"
 #include "tyr/datalog/policies/cost.hpp"
 #include "tyr/datalog/policies/termination.hpp"
-#include "tyr/planning/handles.hpp"
 
 #include <utility>
 
@@ -18,17 +17,17 @@ namespace tyr::planning
 
 template<TaskKind Kind, typename V>
 struct MaxRPGHeuristic<Kind, V>::Impl :
-    detail::RPGEvaluator<Impl, Kind, datalog::MinCostAnnotationPolicy<datalog::MaxAggregation>, datalog::TerminationPolicy<datalog::MaxAggregation>>
+    detail::RPGEvaluator<Impl, Kind, datalog::MinCostAnnotationPolicy<datalog::MaxAggregation>, datalog::TerminationPolicy>
 {
     using Base =
-        detail::RPGEvaluator<Impl, Kind, datalog::MinCostAnnotationPolicy<datalog::MaxAggregation>, datalog::TerminationPolicy<datalog::MaxAggregation>>;
+        detail::RPGEvaluator<Impl, Kind, datalog::MinCostAnnotationPolicy<datalog::MaxAggregation>, datalog::TerminationPolicy>;
 
     using Base::Base;
 };
 
 template<TaskKind Kind, typename V>
 MaxRPGHeuristic<Kind, V>::MaxRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode, bool split_rules) :
-    m_impl(std::make_unique<Impl>(handled<MaxRPGHeuristic>(std::move(task)), std::move(execution_context), cost_mode, split_rules))
+    m_impl(std::make_unique<Impl>(std::move(task), std::move(execution_context), cost_mode, split_rules))
 {
 }
 

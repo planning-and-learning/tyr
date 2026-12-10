@@ -86,20 +86,24 @@ void for_each_effect(DurativeActionView<T, E> durative_action, F f)
         f(timed.effect(), OutcomePath(path));
 }
 
-/// Calls `f(effect, path)` for each flat conditional effect of what `action` is: an action's (for_each_effect), or a
-/// durative action's start's and then those after its start.
+/// Calls `f(effect, path)` for each flat conditional effect of the instantaneous action `action` (for_each_effect).
+template<InstantaneousActionRecordView V, typename F>
+void for_each_snap_effect(V action, F f)
+{ for_each_effect(action, f); }
+
+/// Calls `f(effect, path)` for each flat conditional effect of the durative action `action`: its start's, then those
+/// after its start.
+template<DurativeActionRecordView V, typename F>
+void for_each_snap_effect(V action, F f)
+{
+    for_each_effect(action.start(), f);
+    for_each_effect(action, f);
+}
+
+/// Calls `f(effect, path)` for each flat conditional effect of what `action` is (for_each_snap_effect).
 template<TaskKind T, typename F>
 void for_each_effect(ActionVariantView<T> action, F f)
-{
-    std::visit(
-        [&]<typename V>(V concrete)
-        {
-            if constexpr (is_durative_action_record<typename urd::view_kind<V>::type>)
-                for_each_effect(concrete.start(), f);
-            for_each_effect(concrete, f);
-        },
-        action.variant());
-}
+{ std::visit([&](auto concrete) { for_each_snap_effect(concrete, f); }, action.variant()); }
 }  // namespace tyr::formalism
 
 #endif

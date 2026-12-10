@@ -7,8 +7,8 @@ For every domain of ipc.json, synthesis.json and temporal.json, records the orde
 below over the synthesized invariants, in the invariant format of those fixtures. Random is left out: it is tested for
 reproducibility.
 
-Usage:
-    python generate_orders.py
+Usage (from the repository root):
+    python -m tests.support.generators.formalism.invariants.generate_orders
 """
 
 from __future__ import annotations

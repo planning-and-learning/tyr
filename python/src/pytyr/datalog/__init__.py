@@ -10,14 +10,13 @@ from pytyr._pytyr.datalog import (
     FluentFactSets as FluentFactSets,
     GroundQueueStatistics as GroundQueueStatistics,
     MaxMinCostAnnotationPolicy as MaxMinCostAnnotationPolicy,
-    MaxTerminationPolicy as MaxTerminationPolicy,
     NoAnnotationPolicy as NoAnnotationPolicy,
     NoTerminationPolicy as NoTerminationPolicy,
     ProgramStatistics as ProgramStatistics,
     RuleCostPolicy as RuleCostPolicy,
     StaticFactSets as StaticFactSets,
     SumMinCostAnnotationPolicy as SumMinCostAnnotationPolicy,
-    SumTerminationPolicy as SumTerminationPolicy,
+    TerminationPolicy as TerminationPolicy,
 )
 from pytyr.datalog import (
     ground as ground,

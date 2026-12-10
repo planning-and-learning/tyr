@@ -34,6 +34,14 @@ inline constexpr bool is_durative_action_record = false;
 template<TaskKind T, EnvironmentTag E>
 inline constexpr bool is_durative_action_record<DurativeAction<T, E>> = true;
 
+/// Whether V views an instantaneous action's record.
+template<typename V>
+concept InstantaneousActionRecordView = is_instantaneous_action_record<typename urd::view_kind<V>::type>;
+
+/// Whether V views a durative action's record.
+template<typename V>
+concept DurativeActionRecordView = is_durative_action_record<typename urd::view_kind<V>::type>;
+
 /// Whether R is a probabilistic effect's record (a choice with probabilities; a oneof has none).
 template<typename R>
 inline constexpr bool is_probabilistic_effect_record = false;
@@ -63,15 +71,15 @@ ActionView<T, E> instantaneous_of(DurativeActionView<T, E> durative_action)
 { return durative_action.start(); }
 
 /// `f` of the instantaneous action of what `action` reads, in whichever form a view reads it (an interned view, a child
-/// view of a builder's member, a builder's view): itself, or a durative action's start.
-template<typename V, typename F>
+/// view of a builder's member, a builder's view): itself.
+template<InstantaneousActionRecordView V, typename F>
 decltype(auto) visit_instantaneous(const V& action, F f)
-{
-    if constexpr (is_durative_action_record<typename urd::view_kind<V>::type>)
-        return visit_instantaneous(action.start(), f);
-    else
-        return f(action);
-}
+{ return f(action); }
+
+/// `f` of the instantaneous action of the durative action `action` reads (in whichever form): its start.
+template<DurativeActionRecordView V, typename F>
+decltype(auto) visit_instantaneous(const V& action, F f)
+{ return visit_instantaneous(action.start(), f); }
 
 /// Calls `f(action)` for each action of `domain` (a DomainView), of every environment.
 template<typename Domain, typename F>
@@ -134,7 +142,7 @@ void for_each_ground_durative_action(Task task, F f)
 template<TaskKind T>
 bool is_durative(ActionVariantView<T> action)
 {
-    return std::visit([]<typename V>(V /*concrete*/) { return is_durative_action_record<typename urd::view_kind<V>::type>; }, action.variant());
+    return std::visit([]<typename V>(V /*concrete*/) { return DurativeActionRecordView<V>; }, action.variant());
 }
 
 /// The precondition of what `action` is (a durative action's at its start).

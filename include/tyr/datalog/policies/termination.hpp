@@ -6,62 +6,61 @@
 
 #include "tyr/datalog/declarations.hpp"
 #include "tyr/datalog/fact_sets.hpp"
-#include "tyr/datalog/policies/aggregation.hpp"
-#include "tyr/datalog/policies/annotation_types.hpp"
+#include "tyr/datalog/policies/termination_concepts.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
 
 #include <optional>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::datalog
 {
 
+/// Whether `goal` and every fact of `added_goals` hold in `fact_sets`.
+[[nodiscard]] bool goals_hold(formalism::RuleBodyView<GroundTag> goal, const AddedGoals& added_goals, const FactSets& fact_sets);
+
+/// Never stops an evaluation: it runs to its fixpoint. It keeps no goals.
 class NoTerminationPolicy
 {
 public:
     NoTerminationPolicy() = default;
 
-    void set_goals(formalism::RuleBodyView<GroundTag>) {}
-
-    [[nodiscard]] bool check(const FactSets&) const noexcept { return false; }
+    void set_goals(formalism::RuleBodyView<GroundTag>, const AddedGoals&) noexcept {}
 
     [[nodiscard]] bool should_terminate(const FactSets&) const noexcept { return false; }
 
-    template<TaskKind Kind>
-    [[nodiscard]] Cost total_cost(const FactSets&, const PredicateAnnotations<Kind>&) const noexcept
-    { return static_cast<Cost>(0); }
+    [[nodiscard]] std::optional<formalism::RuleBodyView<GroundTag>> goal() const noexcept { return std::nullopt; }
 
-    void reset() noexcept {}
+    [[nodiscard]] const AddedGoals& added_goals() const noexcept { return m_added_goals; }
 
     void clear() noexcept {}
+
+private:
+    AddedGoals m_added_goals;  ///< Empty.
 };
 
-template<typename AggregationFunction>
+/// Stops an evaluation once its goals hold: a rule body's, and the facts the evaluation adds beside it.
 class TerminationPolicy
 {
 public:
     TerminationPolicy() = default;
 
-    void set_goals(formalism::RuleBodyView<GroundTag> goals_);
+    /// Its goals until the next set_goals() or clear(): `goal` (positive fluent and derived literals only) and
+    /// `added_goals`.
+    void set_goals(formalism::RuleBodyView<GroundTag> goal, const AddedGoals& added_goals);
 
-    [[nodiscard]] bool check(const FactSets& fact_sets) const;
     [[nodiscard]] bool should_terminate(const FactSets& fact_sets) const;
 
-    void set_early_termination(bool value) noexcept { early_termination = value; }
+    [[nodiscard]] std::optional<formalism::RuleBodyView<GroundTag>> goal() const noexcept { return m_goal; }
 
-    template<TaskKind Kind>
-    [[nodiscard]] Cost total_cost(const FactSets& fact_sets, const PredicateAnnotations<Kind>& annotations) const;
-
-    [[nodiscard]] const auto& goal() const noexcept { return goals; }
-
-    void reset() noexcept;
+    [[nodiscard]] const AddedGoals& added_goals() const noexcept { return m_added_goals; }
 
     void clear() noexcept;
 
 private:
-    std::optional<formalism::RuleBodyView<GroundTag>> goals;
-    AggregationFunction agg;
-    bool early_termination { true };
+    std::optional<formalism::RuleBodyView<GroundTag>> m_goal;
+    AddedGoals m_added_goals;
 };
 
 }

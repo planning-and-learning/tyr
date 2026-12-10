@@ -435,35 +435,38 @@ void for_each_untouched_over_all_fact(formalism::AxiomView<GroundTag> /*el*/, F 
 {
 }
 
-/// Calls `f(fact, positive)` for each fluent over-all fact of a durative action whose variable no start effect assigns:
-/// it holds right after the start (applicable) only where it holds now, so the start is matched on it too.
+/// An instantaneous action has no over-all facts.
+template<formalism::InstantaneousActionRecordView V, typename F>
+void for_each_untouched_over_all_fact(V /*action*/, F& /*f*/)
+{
+}
+
+/// Calls `f(fact, positive)` for each fluent over-all fact of the durative action `action` whose variable no start effect
+/// assigns: it holds right after the start (applicable) only where it holds now, so the start is matched on it too.
+template<formalism::DurativeActionRecordView V, typename F>
+void for_each_untouched_over_all_fact(V action, F& f)
+{
+    auto touched = urd::Store<urd::set<urd::index<formalism::FDRVariable<formalism::FluentTag>>>> {};
+    formalism::for_each_effect(action.start(),
+                               [&](formalism::ConditionalEffectView<GroundTag> effect, formalism::OutcomePath /*path*/)
+                               {
+                                   for (const auto fact : effect.effect().template facts<formalism::PositiveTag>())
+                                       touched.insert(fact.variable().index());
+                                   for (const auto fact : effect.effect().template facts<formalism::NegativeTag>())
+                                       touched.insert(fact.variable().index());
+                               });
+    for (const auto fact : action.over_all().template facts<formalism::PositiveTag>())
+        if (!touched.contains(fact.variable().index()))
+            f(fact, true);
+    for (const auto fact : action.over_all().template facts<formalism::NegativeTag>())
+        if (!touched.contains(fact.variable().index()))
+            f(fact, false);
+}
+
+/// Calls `f(fact, positive)` for each untouched over-all fact of what `el` is (for_each_untouched_over_all_fact).
 template<typename F>
 void for_each_untouched_over_all_fact(formalism::ActionVariantView<GroundTag> el, F f)
-{
-    std::visit(
-        [&]<typename V>(V concrete)
-        {
-            if constexpr (formalism::is_durative_action_record<typename urd::view_kind<V>::type>)
-            {
-                auto touched = urd::Store<urd::set<urd::index<formalism::FDRVariable<formalism::FluentTag>>>> {};
-                formalism::for_each_effect(concrete.start(),
-                                           [&](formalism::ConditionalEffectView<GroundTag> effect, formalism::OutcomePath /*path*/)
-                                           {
-                                               for (const auto fact : effect.effect().template facts<formalism::PositiveTag>())
-                                                   touched.insert(fact.variable().index());
-                                               for (const auto fact : effect.effect().template facts<formalism::NegativeTag>())
-                                                   touched.insert(fact.variable().index());
-                                           });
-                for (const auto fact : concrete.over_all().template facts<formalism::PositiveTag>())
-                    if (!touched.contains(fact.variable().index()))
-                        f(fact, true);
-                for (const auto fact : concrete.over_all().template facts<formalism::NegativeTag>())
-                    if (!touched.contains(fact.variable().index()))
-                        f(fact, false);
-            }
-        },
-        el.variant());
-}
+{ std::visit([&](auto concrete) { for_each_untouched_over_all_fact(concrete, f); }, el.variant()); }
 
 template<typename Tag>
 static std::optional<StackEntry<Tag>> try_create_atom_stack_entry(urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>> atom,

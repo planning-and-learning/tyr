@@ -45,7 +45,7 @@ public:
 /// Keyless: its member templates take the witnesses and annotations of either engine (Kind), and the heads of any
 /// mutable fact kind (F), so one policy type serves both; only MinCostAnnotationWithAchieversPolicy stores rule keys and
 /// so names its engine.
-template<typename AggregationFunction>
+template<AggregationFunctionConcept AggregationFunction>
 class MinCostAnnotationPolicy
 {
 public:
@@ -91,7 +91,7 @@ public:
     }
 };
 
-template<TaskKind Kind, typename AggregationFunction>
+template<TaskKind Kind, AggregationFunctionConcept AggregationFunction>
 class MinCostAnnotationWithAchieversPolicy : public MinCostAnnotationPolicy<AggregationFunction>
 {
     using PredicateWitness = WitnessAnnotation<Kind>;

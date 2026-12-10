@@ -1,0 +1,6 @@
+(define (domain metric) (:requirements :strips :durative-actions :numeric-fluents :action-costs)
+  (:predicates (here) (there))
+  (:functions (weight) (fuel) (total-cost) - number)
+  (:durative-action go :parameters () :duration (= ?duration (weight))
+    :condition (at start (here))
+    :effect (and (at start (not (here))) (at end (there)) (at end (decrease (fuel) 1)) (at end (increase (total-cost) 5)))))

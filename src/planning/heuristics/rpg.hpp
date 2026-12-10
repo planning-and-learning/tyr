@@ -53,6 +53,7 @@
 #include "tyr/planning/tasks/task_utils.hpp"
 
 #include <boost/mp11.hpp>
+#include <cassert>
 #include <concepts>
 #include <cstddef>
 #include <limits>
@@ -92,16 +93,22 @@ struct RPGPolicy;
 inline formalism::ActionRowView to_action_binding(formalism::ActionVariantView<GroundTag> action, const formalism::Repository& repository)
 { return urd::resolve(formalism::row_of(action).index(), repository); }
 
+/// The repository an evaluation interns its ground rows in: a ground program's own, a lifted workspace's.
 template<TaskKind Kind, typename Workspace>
-void materialize_goal(RPGDefinition<Kind>& definition, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag> source_goal)
+formalism::Repository& evaluation_repository(RPGDefinition<Kind>& definition, Workspace& workspace)
 {
-    auto& destination = [&]() -> formalism::Repository&
-    {
-        if constexpr (std::same_as<Kind, GroundTag>)
-            return definition.rpg_program.datalog_program().program_repository();
-        else
-            return *workspace.workspace_repository;
-    }();
+    if constexpr (std::same_as<Kind, GroundTag>)
+        return definition.rpg_program.datalog_program().program_repository();
+    else
+        return *workspace.workspace_repository;
+}
+
+/// The positive fluent facts of `source_goal`, as a rule body interned where the evaluation's rows are.
+template<TaskKind Kind, typename Workspace>
+formalism::RuleBodyView<GroundTag>
+materialize_goal(RPGDefinition<Kind>& definition, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag> source_goal)
+{
+    auto& destination = evaluation_repository(definition, workspace);
     auto grounding_context = formalism::GroundingContext { workspace.datalog_builder, destination };
     auto condition = formalism::checkout<formalism::RuleBody<GroundTag>>(grounding_context.builder());
 
@@ -118,7 +125,7 @@ void materialize_goal(RPGDefinition<Kind>& definition, Workspace& workspace, for
         urd::append(condition->fluent_literals, grounding_context.destination().insert(*literal, grounding_context.builder()).first);
     }
 
-    workspace.tp.set_goals(grounding_context.destination().insert(*condition, grounding_context.builder()).first);
+    return grounding_context.destination().insert(*condition, grounding_context.builder()).first;
 }
 
 template<typename Derived,
@@ -144,19 +151,19 @@ public:
         m_execution_context(std::move(execution_context)),
         m_source_goal(m_definition->task->task().goal()),
         m_workspace(m_definition->rpg_program.datalog_program(), AP {}, TP {}, make_cost_policy(*m_definition))
-    { Policy::set_goal(*m_definition, m_workspace, m_source_goal); }
+    { install_goal(Policy::set_goal(*m_definition, m_workspace, m_source_goal)); }
 
     RPGEvaluator(const RPGEvaluator& source, ygg::ExecutionContextPtr execution_context) :
         m_definition(source.m_definition),
         m_execution_context(std::move(execution_context)),
         m_source_goal(source.m_source_goal),
         m_workspace(m_definition->rpg_program.datalog_program(), AP {}, TP {}, make_cost_policy(*m_definition))
-    { Policy::set_goal(*m_definition, m_workspace, m_source_goal); }
+    { install_goal(Policy::set_goal(*m_definition, m_workspace, m_source_goal)); }
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
     {
         m_source_goal = goal;
-        Policy::set_goal(*m_definition, m_workspace, m_source_goal);
+        install_goal(Policy::set_goal(*m_definition, m_workspace, m_source_goal));
     }
 
     template<typename V>
@@ -171,7 +178,10 @@ public:
     void absorb_statistics(const RPGEvaluator& worker) { Policy::absorb_statistics(m_workspace, worker.m_workspace); }
 
 protected:
-    void begin_state_evaluation() { Policy::begin_state_evaluation(*m_definition, m_workspace, m_source_goal); }
+    void begin_state_evaluation() { install_goal(Policy::begin_state_evaluation(*m_definition, m_workspace, m_source_goal)); }
+
+    /// The goal this evaluation reaches (the source goal's facts, materialized); none before the first.
+    [[nodiscard]] const std::optional<formalism::RuleBodyView<GroundTag>>& goal() const noexcept { return m_goal; }
 
     template<typename V>
     ygg::float_t evaluate_current_state(const V& state)
@@ -181,10 +191,14 @@ protected:
         m_workspace.facts.reset();
         const auto state_context = StateContext<Kind> { *m_definition->task, state };
         insert_unextended_state(state_context, repository, AllStateInputs {}, m_workspace);
+        m_added_goals.clear();
+        insert_relaxed_future(state_context, m_definition->rpg_program.run_predicates(), evaluation_repository(*m_definition, m_workspace), m_workspace, m_added_goals);
+        assert(m_goal);  // set_goal() or begin_state_evaluation() materialized it
+        m_workspace.tp.set_goals(*m_goal, m_added_goals);
         auto ctx = datalog::ProgramExecutionContext(m_workspace);
         datalog::execute_model(ctx, *m_execution_context);
 
-        return m_workspace.tp.check(datalog::FactSets { m_workspace.const_workspace->facts.fact_sets, m_workspace.facts.fact_sets }) ?
+        return datalog::goals_hold(*m_goal, m_added_goals, datalog::FactSets { m_workspace.const_workspace->facts.fact_sets, m_workspace.facts.fact_sets }) ?
                    static_cast<Derived&>(*this).compute_result(state) :
                    std::numeric_limits<ygg::float_t>::infinity();
     }
@@ -204,10 +218,34 @@ protected:
         return annotation ? datalog::cost(*annotation) : static_cast<datalog::Cost>(0);
     }
 
+    /// The goals' costs (the goal's and the added ones, insert_relaxed_future) under AP's aggregation;
+    /// the maximum cost where one is unreached.
     [[nodiscard]] datalog::Cost goal_cost() const
     {
-        return m_workspace.tp.total_cost(datalog::FactSets { m_workspace.const_workspace->facts.fact_sets, m_workspace.facts.fact_sets },
-                                         m_workspace.annotations);
+        using Aggregation = typename AP::Aggregation;
+        const auto aggregate = Aggregation {};
+        auto total = Aggregation::identity();
+        auto reachable = true;
+        const auto add = [&](const auto fact)
+        {
+            const auto* annotation = m_workspace.annotations.find(fact);
+            if (!annotation || datalog::cost(*annotation) == std::numeric_limits<datalog::Cost>::max())
+                reachable = false;
+            else
+                total = aggregate(total, datalog::cost(*annotation));
+        };
+        if (m_goal)
+            boost::mp11::mp_for_each<datalog::MutableTags>(
+                [&]<typename F>(F)
+                {
+                    for (const auto literal : m_goal->template literals<F>())
+                        if (reachable)
+                            add(literal.atom().row().index());
+                });
+        for (const auto fact : m_added_goals)
+            if (reachable)
+                add(fact);
+        return reachable ? total : std::numeric_limits<datalog::Cost>::max();
     }
 
     /// Whether the witness instantiates an action rule.
@@ -216,7 +254,33 @@ protected:
     /// Calls back the binding of every action whose rule the witness instantiates; identical relaxed rules share one rule.
     template<typename Callback>
     void for_each_action_binding(const datalog::WitnessAnnotation<Kind>& witness, Callback callback)
-    { Policy::for_each_action_binding(*m_definition, m_workspace, witness, callback); }
+    { Policy::for_each_action_binding(*m_definition, m_definition->rpg_program.rule_to_action_mapping(), m_workspace, witness, callback); }
+
+    /// Calls back each goal fact the evaluation added (its running actions' ended facts), read where it is interned.
+    template<typename Callback>
+    void for_each_added_goal(Callback callback)
+    {
+        const auto& repository = evaluation_repository(*m_definition, m_workspace);
+        for (const auto fact : m_added_goals)
+            callback(urd::resolve(fact, repository));
+    }
+
+    /// The ended fact of `action_binding` (RunPredicates), interned where the evaluation's rows are; none for an
+    /// instantaneous action.
+    std::optional<formalism::PredicateRowView<formalism::FluentTag>> ended_fact(formalism::ActionRowView action_binding)
+    {
+        const auto& run_predicates = m_definition->rpg_program.run_predicates();
+        const auto run = run_predicates.find(action_binding.relation().index());
+        if (run == run_predicates.end())
+            return std::nullopt;
+        auto& repository = evaluation_repository(*m_definition, m_workspace);
+        return urd::resolve(binding_row(run->second.ended, action_binding, m_workspace.datalog_builder, repository), repository);
+    }
+
+    /// Calls back the binding of every durative action whose end's rule the witness instantiates.
+    template<typename Callback>
+    void for_each_end_binding(const datalog::WitnessAnnotation<Kind>& witness, Callback callback)
+    { Policy::for_each_action_binding(*m_definition, m_definition->rpg_program.rule_to_end_mapping(), m_workspace, witness, callback); }
 
     /// The binding of one action whose rule the witness instantiates, if any.
     std::optional<formalism::ActionRowView> action_binding(const datalog::WitnessAnnotation<Kind>& witness)
@@ -280,6 +344,15 @@ private:
     ygg::ExecutionContextPtr m_execution_context;
     formalism::ConjunctiveConditionView<GroundTag> m_source_goal;
     Workspace m_workspace;
+    std::optional<formalism::RuleBodyView<GroundTag>> m_goal;
+    datalog::AddedGoals m_added_goals;  ///< The open actions' ended facts (insert_relaxed_future).
+
+    /// Makes `goal` (a materialized one, if the policy made one) the evaluation's goal.
+    void install_goal(std::optional<formalism::RuleBodyView<GroundTag>> goal)
+    {
+        if (goal)
+            m_goal = goal;
+    }
 
     static CP make_cost_policy(const Definition& definition)
     {

@@ -1,7 +1,11 @@
 # Copyright (C) 2026 Dominik Drexler
 # SPDX-License-Identifier: AGPL-3.0-only
 
-"""Regenerate rpg_add heuristic fixtures."""
+"""Regenerate rpg_add heuristic fixtures.
+
+Usage (from the repository root):
+    python -m tests.support.generators.planning.heuristics.generate_rpg_add [CASE ...]
+"""
 
 from __future__ import annotations
 

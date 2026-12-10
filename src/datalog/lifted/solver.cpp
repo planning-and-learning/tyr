@@ -114,9 +114,9 @@ private:
     void initialize_goal_cutoff()
     {
         if constexpr (AP::stores_annotations && !AP::records_propositional_achievers
-                      && std::same_as<CP, RuleCostPolicy> && !std::same_as<TP, NoTerminationPolicy>)
+                      && std::same_as<CP, RuleCostPolicy>)
         {
-            const auto& goal = m_ctx->out().tp().goal();
+            const auto goal = m_ctx->out().tp().goal();
             if (!goal || !goal->numeric_constraints().empty() || m_ctx->out().schedulers().size() != 1)
                 return;
             const auto fact_sets = FactSets { m_ctx->in().facts().fact_sets, m_ctx->out().facts().fact_sets };
@@ -137,6 +137,10 @@ private:
                         if (m_goal_positions.template get<F>().emplace(literal.atom().row().index(), m_num_goal_atoms).second)
                             ++m_num_goal_atoms;
                 });
+            // The added goals too: the cutoff stops once all of them are final.
+            for (const auto fact : m_ctx->out().tp().added_goals())
+                if (m_goal_positions.template get<formalism::FluentTag>().emplace(fact, m_num_goal_atoms).second)
+                    ++m_num_goal_atoms;
             m_goal_final.clear();
             m_min_edge_cost = min_edge_cost == std::numeric_limits<Cost>::max() ? static_cast<Cost>(0) : min_edge_cost;
             m_goal_cutoff_enabled = m_num_goal_atoms != 0;
@@ -712,51 +716,60 @@ private:
 
 template void compute_model(ProgramExecutionContext<LiftedTag, NoAnnotationPolicy, NoTerminationPolicy>& ctx);
 template void compute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, NoTerminationPolicy>& ctx);
-template void compute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, TerminationPolicy<SumAggregation>>& ctx);
+template void compute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, TerminationPolicy>& ctx);
 template void compute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, NoTerminationPolicy>& ctx);
-template void compute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, TerminationPolicy<MaxAggregation>>& ctx);
+template void compute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, TerminationPolicy>& ctx);
 template void
-compute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationWithAchieversPolicy<LiftedTag, MaxAggregation>, TerminationPolicy<MaxAggregation>>& ctx);
+compute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationWithAchieversPolicy<LiftedTag, MaxAggregation>, TerminationPolicy>& ctx);
 template void
 compute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, NoTerminationPolicy, RuleCostOverridePolicy<LiftedTag>>& ctx);
 template void compute_model(
-    ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, TerminationPolicy<SumAggregation>, RuleCostOverridePolicy<LiftedTag>>& ctx);
+    ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, TerminationPolicy, RuleCostOverridePolicy<LiftedTag>>& ctx);
 template void
 compute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, NoTerminationPolicy, RuleCostOverridePolicy<LiftedTag>>& ctx);
 template void compute_model(
-    ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, TerminationPolicy<MaxAggregation>, RuleCostOverridePolicy<LiftedTag>>& ctx);
+    ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, TerminationPolicy, RuleCostOverridePolicy<LiftedTag>>& ctx);
 template void compute_model(ProgramExecutionContext<LiftedTag,
                                                     MinCostAnnotationWithAchieversPolicy<LiftedTag, MaxAggregation>,
-                                                    TerminationPolicy<MaxAggregation>,
+                                                    TerminationPolicy,
+                                                    RuleCostOverridePolicy<LiftedTag>>& ctx);
+template void compute_model(ProgramExecutionContext<LiftedTag,
+                                                    MinCostAnnotationWithAchieversPolicy<LiftedTag, MaxAggregation>,
+                                                    NoTerminationPolicy,
                                                     RuleCostOverridePolicy<LiftedTag>>& ctx);
 
 template void execute_model(ProgramExecutionContext<LiftedTag, NoAnnotationPolicy, NoTerminationPolicy>& ctx, ygg::ExecutionContext& execution_context);
 template void execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, NoTerminationPolicy>& ctx,
                             ygg::ExecutionContext& execution_context);
-template void execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, TerminationPolicy<SumAggregation>>& ctx,
+template void execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, TerminationPolicy>& ctx,
                             ygg::ExecutionContext& execution_context);
 template void execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, NoTerminationPolicy>& ctx,
                             ygg::ExecutionContext& execution_context);
-template void execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, TerminationPolicy<MaxAggregation>>& ctx,
+template void execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, TerminationPolicy>& ctx,
                             ygg::ExecutionContext& execution_context);
 template void
-execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationWithAchieversPolicy<LiftedTag, MaxAggregation>, TerminationPolicy<MaxAggregation>>& ctx,
+execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationWithAchieversPolicy<LiftedTag, MaxAggregation>, TerminationPolicy>& ctx,
               ygg::ExecutionContext& execution_context);
 template void
 execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, NoTerminationPolicy, RuleCostOverridePolicy<LiftedTag>>& ctx,
               ygg::ExecutionContext& execution_context);
 template void execute_model(
-    ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, TerminationPolicy<SumAggregation>, RuleCostOverridePolicy<LiftedTag>>& ctx,
+    ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, TerminationPolicy, RuleCostOverridePolicy<LiftedTag>>& ctx,
     ygg::ExecutionContext& execution_context);
 template void
 execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, NoTerminationPolicy, RuleCostOverridePolicy<LiftedTag>>& ctx,
               ygg::ExecutionContext& execution_context);
 template void execute_model(
-    ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, TerminationPolicy<MaxAggregation>, RuleCostOverridePolicy<LiftedTag>>& ctx,
+    ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, TerminationPolicy, RuleCostOverridePolicy<LiftedTag>>& ctx,
     ygg::ExecutionContext& execution_context);
 template void execute_model(ProgramExecutionContext<LiftedTag,
                                                     MinCostAnnotationWithAchieversPolicy<LiftedTag, MaxAggregation>,
-                                                    TerminationPolicy<MaxAggregation>,
+                                                    TerminationPolicy,
+                                                    RuleCostOverridePolicy<LiftedTag>>& ctx,
+                            ygg::ExecutionContext& execution_context);
+template void execute_model(ProgramExecutionContext<LiftedTag,
+                                                    MinCostAnnotationWithAchieversPolicy<LiftedTag, MaxAggregation>,
+                                                    NoTerminationPolicy,
                                                     RuleCostOverridePolicy<LiftedTag>>& ctx,
                             ygg::ExecutionContext& execution_context);
 }

@@ -29,25 +29,35 @@ struct RPGPolicy<GroundTag>
     translate_cut_atom(const RPGDefinition<GroundTag>& definition, Workspace&, formalism::PredicateRowView<formalism::FluentTag> head)
     {
         // The head is a row of the task's: its atom, where the task has one.
-        return find_ground_atom(head, *definition.task->repository());
+        auto atom = urd::data<formalism::Atom<GroundTag, formalism::FluentTag>>(head.index());
+        return definition.task->repository()->find(atom);
     }
 
     template<typename Workspace>
-    static void set_goal(RPGDefinition<GroundTag>& definition, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag> source_goal)
-    { materialize_goal(definition, workspace, source_goal); }
+    static std::optional<formalism::RuleBodyView<GroundTag>>
+    set_goal(RPGDefinition<GroundTag>& definition, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag> source_goal)
+    { return materialize_goal(definition, workspace, source_goal); }
 
     template<typename Workspace>
-    static void begin_state_evaluation(const RPGDefinition<GroundTag>&, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag>)
-    { workspace.clear_costs(); }
+    static std::optional<formalism::RuleBodyView<GroundTag>>
+    begin_state_evaluation(const RPGDefinition<GroundTag>&, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag>)
+    {
+        // The goal set_goal materialized stays.
+        workspace.clear_costs();
+        return std::nullopt;
+    }
 
     static bool is_action_witness(const RPGDefinition<GroundTag>& definition, const datalog::WitnessAnnotation<GroundTag>& witness)
     { return definition.rpg_program.rule_to_action_mapping().contains(witness.rule_key()); }
 
+    /// Calls back the binding of every action `mapping` (one of the program's) maps the witness's rule to.
     template<typename Workspace, typename Callback>
-    static void
-    for_each_action_binding(const RPGDefinition<GroundTag>& definition, Workspace&, const datalog::WitnessAnnotation<GroundTag>& witness, Callback callback)
+    static void for_each_action_binding(const RPGDefinition<GroundTag>& definition,
+                                        const RPGProgram<GroundTag>::RuleToActionMapping& mapping,
+                                        Workspace&,
+                                        const datalog::WitnessAnnotation<GroundTag>& witness,
+                                        Callback callback)
     {
-        const auto& mapping = definition.rpg_program.rule_to_action_mapping();
         if (const auto it = mapping.find(witness.rule_key()); it != mapping.end())
             for (const auto action : it->second)
                 callback(detail::to_action_binding(action, *definition.task->repository()));

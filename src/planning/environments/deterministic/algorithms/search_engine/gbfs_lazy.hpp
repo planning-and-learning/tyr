@@ -6,6 +6,7 @@
 
 #include "engine.hpp"
 #include "parent_state.hpp"
+#include "tyr/formalism/declarations.hpp"
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy/event_handler.hpp"
@@ -159,16 +160,27 @@ public:
     }
 
     [[nodiscard]] SuccessorMetadata
-    make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>& transition) const
+    make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>& transition, formalism::Builder& builder) const
     {
-        // Successors are applicable in the evaluated state, so the preferred ones are its relaxed plan's applicable actions
-        // (an action's: an end or timed initial literals are in no relaxed plan).
+        // Successors are applicable in the evaluated state, so the preferred ones are its relaxed plan's applicable actions:
+        // an action in it, and every end (each open action's ended fact is a goal of the relaxed plan, RunPredicates);
+        // timed initial literals are in none.
         const auto preferred = m_relaxed_plan
                                && visit_transition(transition,
                                                    [&]<typename V>(const V& view)
                                                    {
                                                        if constexpr (std::same_as<typename urd::view_kind<V>::type, ActionTransition>)
-                                                           return urd::visit_view(view.binding(), [&](const auto& row) { return in_relaxed_plan(node, row); });
+                                                           return urd::visit_view(view.binding(),
+                                                                                  [&](const auto& row)
+                                                                                  {
+                                                                                      // Its record in the task's repository, of either form,
+                                                                                      // found inserting nothing (a row nothing interned is in no
+                                                                                      // relaxed plan).
+                                                                                      const auto found = node.context().task()->repository()->find(row, builder);
+                                                                                      return found.has_value() && m_relaxed_plan->contains(*found);
+                                                                                  });
+                                                       else if constexpr (std::same_as<typename urd::view_kind<V>::type, EndTransition>)
+                                                           return true;
                                                        else
                                                            return false;
                                                    });
@@ -264,31 +276,6 @@ private:
     ygg::float_t m_start_h_value { 0 };
     ygg::float_t m_state_h_value { 0 };
     const urd::Store<urd::set<formalism::ActionRowView>>* m_relaxed_plan { nullptr };
-    /// The row of a lifted binding being looked up in the relaxed plan (found, never interned: a row nothing interned is in
-    /// no relaxed plan).
-    mutable urd::data<ygg::Row<formalism::ActionVariant<LiftedTag>>> m_binding_row;
-
-    /// Whether the relaxed plan holds the action binding `row`: an interned row by its key; a row of its own (a lifted
-    /// binding copied) found by its values.
-    template<typename Row>
-    [[nodiscard]] bool in_relaxed_plan(const NodeBuilderView<Kind>& node, const Row& row) const
-    {
-        const auto& repository = *node.context().task()->repository();
-        if constexpr (urd::Indexed<Row>)
-        {
-            return m_relaxed_plan->contains(urd::resolve(row.index(), repository));
-        }
-        else
-        {
-            m_binding_row.relation = action_of(row).index();
-            m_binding_row.values.clear();
-            for (const auto value : row.values())
-                m_binding_row.values.push_back(value);
-            const auto found = repository.find(m_binding_row);
-            return found.has_value() && m_relaxed_plan->contains(*found);
-        }
-    }
-
     urd::Store<urd::sequence<SearchNode>, urd::stable_refs> m_search_nodes;
     std::array<Queue, 2> m_openlists;
     std::array<size_t, 2> m_weights { 1, 1 };

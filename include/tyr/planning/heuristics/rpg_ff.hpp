@@ -12,7 +12,6 @@
 
 #include <cstddef>
 #include <memory>
-#include <string_view>
 #include <urd/kinds.hpp>
 #include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
@@ -25,10 +24,6 @@ template<TaskKind Kind, typename V>
 class FFRPGHeuristic : public Heuristic<Kind, V>
 {
 public:
-    /// Its relaxation reads no durative action, open action or timed initial literal: it takes no temporal task.
-    static constexpr std::string_view algorithm_name = "FFRPGHeuristic";
-    static constexpr bool handles_temporal = false;
-
     /// With split_rules, the action rules project away variables that only some preconditions use (lifted tasks only).
     FFRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
     ~FFRPGHeuristic() override;

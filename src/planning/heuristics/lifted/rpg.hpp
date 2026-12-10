@@ -49,31 +49,35 @@ struct RPGPolicy<LiftedTag>
     }
 
     template<typename Workspace>
-    static void set_goal(RPGDefinition<LiftedTag>&, Workspace&, formalism::ConjunctiveConditionView<GroundTag>) noexcept
+    static std::optional<formalism::RuleBodyView<GroundTag>>
+    set_goal(RPGDefinition<LiftedTag>&, Workspace&, formalism::ConjunctiveConditionView<GroundTag>) noexcept
     {
         // Lifted ground bindings live in the evaluation repository, which reset_evaluation()
         // clears. The goal is therefore materialized in begin_state_evaluation() after the reset.
+        return std::nullopt;
     }
 
     template<typename Workspace>
-    static void begin_state_evaluation(RPGDefinition<LiftedTag>& definition, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag> source_goal)
+    static std::optional<formalism::RuleBodyView<GroundTag>>
+    begin_state_evaluation(RPGDefinition<LiftedTag>& definition, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag> source_goal)
     {
         workspace.reset_evaluation();
         // Lifted ground bindings live in the evaluation repository and must be restored after it is cleared.
-        materialize_goal(definition, workspace, source_goal);
+        return materialize_goal(definition, workspace, source_goal);
     }
 
     static bool is_action_witness(const RPGDefinition<LiftedTag>& definition, const datalog::WitnessAnnotation<LiftedTag>& witness)
     { return definition.rpg_program.rule_to_action_mapping().contains(witness.rule_key().template get<formalism::Rule<LiftedTag>>()); }
 
-    /// Grounds every action of the witness's rule with the binding the witness recovers.
+    /// Grounds every action `mapping` (one of the program's) maps the witness's rule to, with the binding the witness
+    /// recovers.
     template<typename Workspace, typename Callback>
     static void for_each_action_binding(const RPGDefinition<LiftedTag>& definition,
+                                        const RPGProgram<LiftedTag>::RuleToActionMapping& mapping,
                                         Workspace& workspace,
                                         const datalog::WitnessAnnotation<LiftedTag>& witness,
                                         Callback callback)
     {
-        const auto& mapping = definition.rpg_program.rule_to_action_mapping();
         const auto it = mapping.find(witness.rule_key().template get<formalism::Rule<LiftedTag>>());
         if (it == mapping.end())
             return;

@@ -566,7 +566,7 @@ FunctionViewVariant LokiToTyrTranslator::translate_common(loki::formalism::Funct
     };
 
     // The metric's accumulators: an action's cost (total-cost), and the time elapsed (total-time, of a temporal domain).
-    if (element.name() == "total-cost")
+    if (element.name() == "total-cost" && !m_fluent_total_cost)
         return build_function(TotalCostTag {});
     else if (m_temporal && element.name() == "total-time")
         return build_function(TotalTimeTag {});

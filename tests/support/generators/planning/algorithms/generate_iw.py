@@ -7,8 +7,8 @@ Each per-kind object records the search outcome (status, plan, solution_arity) p
 four counters aggregated across width iterations in the search result. The suite-level
 ``max_arity`` is preserved and used for the runs.
 
-Usage:
-    .venv/bin/python -m tests.support.generators.planning.algorithms.generate_iw [CASE ...]
+Usage (from the repository root):
+    python -m tests.support.generators.planning.algorithms.generate_iw [CASE ...]
 """
 
 from __future__ import annotations

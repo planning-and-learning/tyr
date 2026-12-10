@@ -57,17 +57,18 @@ namespace lmcut_details
 /// The relaxation holds no values of fluent functions (a numeric condition that reads one is taken to hold), so the
 /// operators a state reaches are finitely many and every evaluation runs to its fixpoint.
 template<TaskKind Kind>
+// Its evaluations run to the fixpoint (no termination policy): the cuts require every reachable operator arc.
 struct LMCutImplementation :
     detail::RPGEvaluator<LMCutImplementation<Kind>,
                          Kind,
                          datalog::MinCostAnnotationWithAchieversPolicy<Kind, datalog::MaxAggregation>,
-                         datalog::TerminationPolicy<datalog::MaxAggregation>,
+                         datalog::NoTerminationPolicy,
                          datalog::RuleCostOverridePolicy<Kind>>
 {
     using Base = detail::RPGEvaluator<LMCutImplementation<Kind>,
                                       Kind,
                                       datalog::MinCostAnnotationWithAchieversPolicy<Kind, datalog::MaxAggregation>,
-                                      datalog::TerminationPolicy<datalog::MaxAggregation>,
+                                      datalog::NoTerminationPolicy,
                                       datalog::RuleCostOverridePolicy<Kind>>;
     using ActionBinding = formalism::ActionRowView;
     /// A fact of kind F: a fluent atom, or a derived one (the atom of a split rule's projection, were LM-cut's rules split).
@@ -177,15 +178,14 @@ LMCutImplementation<Kind>::LMCutImplementation(std::shared_ptr<detail::RPGDefini
     Base(std::move(definition), std::move(execution_context)),
     m_cut_cost(std::numeric_limits<datalog::Cost>::max())
 {
-    // The cuts require every reachable operator arc.
-    this->workspace().tp.set_early_termination(false);
 }
 
 template<TaskKind Kind>
 LMCutImplementation<Kind>::LMCutImplementation(const LMCutImplementation& source, ygg::ExecutionContextPtr execution_context) :
     Base(source, std::move(execution_context)),
     m_cut_cost(std::numeric_limits<datalog::Cost>::max())
-{ this->workspace().tp.set_early_termination(false); }
+{
+}
 
 template<TaskKind Kind>
 template<typename V>
@@ -291,7 +291,7 @@ template<TaskKind Kind>
 void LMCutImplementation<Kind>::mark_goal_zone()
 {
     const auto goal_cost = this->goal_cost();
-    if (const auto& goal = this->workspace().tp.goal())
+    if (const auto& goal = this->goal())
     {
         auto seeded = false;
         boost::mp11::mp_for_each<datalog::MutableTags>(

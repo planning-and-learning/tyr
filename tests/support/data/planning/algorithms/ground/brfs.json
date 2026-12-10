@@ -1131,6 +1131,68 @@
             }
         },
         {
+            "name": "Ipc2002DriverlogTimeAutomatic",
+            "domain_file": "temporal/tests/ipc2002-driverlog-time-automatic/domain.pddl",
+            "task_file": "temporal/tests/ipc2002-driverlog-time-automatic/test-1.pddl",
+            "default": {
+                "num_generated_successors": 46128,
+                "num_expanded": 29279,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 303.006,
+                    "length": 14,
+                    "actions": [
+                        "start (walk driver1 s2 p1-2)",
+                        "end (walk driver1 s2 p1-2)",
+                        "start (walk driver1 p1-2 s1)",
+                        "end (walk driver1 p1-2 s1)",
+                        "start (walk driver1 s1 p1-0)",
+                        "end (walk driver1 s1 p1-0)",
+                        "start (walk driver1 p1-0 s0)",
+                        "end (walk driver1 p1-0 s0)",
+                        "start (board-truck driver1 truck1 s0)",
+                        "end (board-truck driver1 truck1 s0)",
+                        "start (drive-truck truck1 s0 s1 driver1)",
+                        "end (drive-truck truck1 s0 s1 driver1)",
+                        "start (disembark-truck driver1 truck1 s1)",
+                        "end (disembark-truck driver1 truck1 s1)"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "Ipc2002DriverlogTimeSimpleAutomatic",
+            "domain_file": "temporal/tests/ipc2002-driverlog-time-simple-automatic/domain.pddl",
+            "task_file": "temporal/tests/ipc2002-driverlog-time-simple-automatic/test-1.pddl",
+            "default": {
+                "num_generated_successors": 36219,
+                "num_expanded": 24087,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 92.006,
+                    "length": 14,
+                    "actions": [
+                        "start (walk driver1 s2 p1-2)",
+                        "end (walk driver1 s2 p1-2)",
+                        "start (walk driver1 p1-2 s1)",
+                        "end (walk driver1 p1-2 s1)",
+                        "start (walk driver1 s1 p1-0)",
+                        "end (walk driver1 s1 p1-0)",
+                        "start (walk driver1 p1-0 s0)",
+                        "end (walk driver1 p1-0 s0)",
+                        "start (board-truck driver1 truck1 s0)",
+                        "end (board-truck driver1 truck1 s0)",
+                        "start (drive-truck truck1 s0 s1 driver1)",
+                        "end (drive-truck truck1 s0 s1 driver1)",
+                        "start (disembark-truck driver1 truck1 s1)",
+                        "end (disembark-truck driver1 truck1 s1)"
+                    ]
+                }
+            }
+        },
+        {
             "name": "Ipc2002ZenotravelTimeAutomatic",
             "domain_file": "temporal/tests/ipc2002-zenotravel-time-automatic/domain.pddl",
             "task_file": "temporal/tests/ipc2002-zenotravel-time-automatic/test-1.pddl",
@@ -1324,12 +1386,12 @@
             "domain_file": "temporal/tests/ipc2006-tpp-metric-time/domain.pddl",
             "task_file": "temporal/tests/ipc2006-tpp-metric-time/test-1.pddl",
             "default": {
-                "num_generated_successors": 22,
-                "num_expanded": 19,
+                "num_generated_successors": 36,
+                "num_expanded": 30,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 5805.124,
+                    "cost": 5805.125,
                     "length": 10,
                     "actions": [
                         "start (drive truck1 depot1 market1)",
@@ -1344,6 +1406,22 @@
                         "end (unload truck1 goods1 depot1)"
                     ]
                 }
+            }
+        },
+        {
+            "name": "Ipc2008OpenstacksTemporalSatisficingNumericFluents",
+            "domain_file": "temporal/tests/ipc2008-openstacks-temporal-satisficing-numeric-fluents/domain.pddl",
+            "task_file": "temporal/tests/ipc2008-openstacks-temporal-satisficing-numeric-fluents/test-1.pddl",
+            "skipped": {
+                "default": "status OUT_OF_TIME within 1.0s/1000000 states"
+            }
+        },
+        {
+            "name": "Ipc2008OpenstacksTemporalSatisficingStrips",
+            "domain_file": "temporal/tests/ipc2008-openstacks-temporal-satisficing-strips/domain.pddl",
+            "task_file": "temporal/tests/ipc2008-openstacks-temporal-satisficing-strips/test-1.pddl",
+            "skipped": {
+                "default": "status OUT_OF_TIME within 1.0s/1000000 states"
             }
         },
         {
@@ -1372,6 +1450,14 @@
             }
         },
         {
+            "name": "Ipc2008TransportTemporalSatisficingNumericFluents",
+            "domain_file": "temporal/tests/ipc2008-transport-temporal-satisficing-numeric-fluents/domain.pddl",
+            "task_file": "temporal/tests/ipc2008-transport-temporal-satisficing-numeric-fluents/test-1.pddl",
+            "skipped": {
+                "default": "status OUT_OF_TIME within 1.0s/1000000 states"
+            }
+        },
+        {
             "name": "Ipc2008WoodworkingTemporalSatisficingNumericFluents",
             "domain_file": "temporal/tests/ipc2008-woodworking-temporal-satisficing-numeric-fluents/domain.pddl",
             "task_file": "temporal/tests/ipc2008-woodworking-temporal-satisficing-numeric-fluents/test-1.pddl",
@@ -1392,6 +1478,22 @@
                         "end (do-saw b0 p2 saw0 cherry smooth)"
                     ]
                 }
+            }
+        },
+        {
+            "name": "Ipc2011OpenstacksTemporalSatisficing",
+            "domain_file": "temporal/tests/ipc2011-openstacks-temporal-satisficing/domain.pddl",
+            "task_file": "temporal/tests/ipc2011-openstacks-temporal-satisficing/test-1.pddl",
+            "skipped": {
+                "default": "status OUT_OF_TIME within 1.0s/1000000 states"
+            }
+        },
+        {
+            "name": "Ipc2011ParkingTemporalSatisficing",
+            "domain_file": "temporal/tests/ipc2011-parking-temporal-satisficing/domain.pddl",
+            "task_file": "temporal/tests/ipc2011-parking-temporal-satisficing/test-1.pddl",
+            "skipped": {
+                "default": "status OUT_OF_TIME within 1.0s/1000000 states"
             }
         },
         {

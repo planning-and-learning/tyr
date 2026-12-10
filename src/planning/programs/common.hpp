@@ -8,6 +8,7 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/grounding_context.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/planning/programs/rpg.hpp"
 
 #include <memory>
 #include <optional>
@@ -34,6 +35,11 @@ std::pair<formalism::PredicateView<formalism::DerivedTag>, bool>
 create_applicability_predicate(formalism::AxiomView<LiftedTag> axiom, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context);
 std::pair<formalism::AtomView<LiftedTag, formalism::DerivedTag>, bool>
 create_applicability_atom(formalism::AxiomView<LiftedTag> axiom, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context);
+
+/// The predicates of the durative action `action`'s run (RunPredicates), of its arity, named "@running_" and "@ended_"
+/// after it.
+RunPredicates create_run_predicates(formalism::ActionVariantView<LiftedTag> action,
+                                    formalism::GroundingContext<formalism::Builder, formalism::Repository>& context);
 
 /// A layer over `parent`, which stays frozen from here on: the layer's deleter holds the parent, so each layer keeps
 /// its chain alive (domain, task, program, transform layers, per-worker workspace).

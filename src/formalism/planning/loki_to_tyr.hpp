@@ -157,6 +157,7 @@ private:
     ParameterPositionMapping m_param_map;
     /// Whether the domain has durative actions: then total-time is the time elapsed, its metric's accumulator.
     bool m_temporal = false;
+    bool m_fluent_total_cost = false;
 
     template<std::ranges::input_range Range, typename Output>
     void translate_common(const Range& input, Builder& builder, Repository& context, Output& output)
@@ -402,6 +403,10 @@ public:
 
     /// Treats the function as fluent although no effect changes it (a probabilistic initial effect of a task does).
     void make_fluent_function(const std::string& function) { m_effect_function_skeletons.insert(function); }
+
+    /// Translates total-cost as an ordinary function (fluent where an effect changes it), not as the accumulator: for a
+    /// domain that does not declare :action-costs, whose states then tell its values apart.
+    void make_total_cost_fluent() { m_fluent_total_cost = true; }
 
     PlanningDomain translate(const loki::formalism::DomainView& element, std::optional<std::filesystem::path> path = std::nullopt);
 

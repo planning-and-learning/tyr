@@ -355,6 +355,16 @@ bool build_outcome(const StateRepository<Kind>& /*repository*/, DeterministicOut
     return applied.scheduled;
 }
 
+/// `f(durative_action)` of the durative action an open action's binding names.
+template<typename Result, formalism::DurativeActionRecordView V, typename F>
+Result call_running(V durative_action, F& f)
+{ return f(durative_action); }
+
+/// An open action's binding naming an instantaneous action: std::logic_error.
+template<typename Result, formalism::InstantaneousActionRecordView V, typename F>
+Result call_running(V /*action*/, F& /*f*/)
+{ throw std::logic_error("An open action whose binding names no durative action."); }
+
 /// Calls `f(durative_action)` with the durative action an open action's binding names (its ActionVariant `action`):
 /// std::logic_error where it names an action.
 template<TaskKind Kind, typename F>
@@ -362,15 +372,7 @@ auto with_running_durative_action(formalism::ActionVariantView<Kind> action, F f
 {
     // Of the same type for every durative action (f reads what every environment's has).
     using Result = std::invoke_result_t<F&, formalism::DurativeActionView<Kind, DeterministicTag>>;
-    return std::visit(
-        [&]<typename V>(V concrete) -> Result
-        {
-            if constexpr (formalism::is_durative_action_record<typename urd::view_kind<V>::type>)
-                return f(concrete);
-            else
-                throw std::logic_error("An open action whose binding names no durative action.");
-        },
-        action.variant());
+    return std::visit([&](auto concrete) { return call_running<Result>(concrete, f); }, action.variant());
 }
 
 }

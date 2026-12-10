@@ -506,31 +506,32 @@ bool is_overridden_delete(ConditionalEffectView<LiftedTag> effect, LiteralView<L
     return std::ranges::any_of(literals, [&](const auto other) { return other.polarity() && other.atom().index() == literal.atom().index(); });
 }
 
+/// The result of checking the instantaneous action `action` (whole) against `inv`: none where it keeps it.
+template<InstantaneousActionRecordView V>
+std::optional<ProofResult> check_snap_actions(std::size_t op_index, V action, const urd::builder<Invariant, Repository>& inv)
+{ return check_part(op_index, action, std::nullopt, inv); }
+
+/// The result of checking the durative action `action` against `inv`, as its start and then its end (snap actions), then
+/// its timed adds: none where it keeps it.
+template<DurativeActionRecordView V>
+std::optional<ProofResult> check_snap_actions(std::size_t op_index, V action, const urd::builder<Invariant, Repository>& inv)
+{
+    if (auto result = check_part(op_index, action.start(), std::nullopt, inv))
+        return result;
+    if (auto result = check_part(op_index, action.end(), action, inv))
+        return result;
+    if (auto threat = timed_add_threat(op_index, action, inv))
+        return ProofResult { ProofStatus::UnbalancedAddEffect, threat };
+    return std::nullopt;
+}
+
 ProofResult prove_invariant(const urd::builder<Invariant, Repository>& inv, const urd::Store<urd::sequence<ActionVariantView<LiftedTag>>>& ops)
 {
     // An instantaneous action is checked whole, a durative action as its start and then its end (snap actions): an end
     // applies with its over-all condition holding, and is balanced by its start's deletes too (is_add_effect_unbalanced).
     for (std::size_t op_index = 0; op_index < ops.size(); ++op_index)
     {
-        const auto result = std::visit(
-            [&]<typename V>(V concrete) -> std::optional<ProofResult>
-            {
-                if constexpr (is_durative_action_record<typename urd::view_kind<V>::type>)
-                {
-                    if (auto result = check_part(op_index, concrete.start(), std::nullopt, inv))
-                        return result;
-                    if (auto result = check_part(op_index, concrete.end(), concrete, inv))
-                        return result;
-                    if (auto threat = timed_add_threat(op_index, concrete, inv))
-                        return ProofResult { ProofStatus::UnbalancedAddEffect, threat };
-                    return std::nullopt;
-                }
-                else
-                {
-                    return check_part(op_index, concrete, std::nullopt, inv);
-                }
-            },
-            ops[op_index].variant());
+        const auto result = std::visit([&](auto concrete) { return check_snap_actions(op_index, concrete, inv); }, ops[op_index].variant());
         if (result)
             return *result;
     }

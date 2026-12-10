@@ -11,7 +11,6 @@
 
 #include <cstddef>
 #include <memory>
-#include <string_view>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/execution/declarations.hpp>
 
@@ -22,10 +21,6 @@ template<TaskKind Kind, typename V>
 class MaxRPGHeuristic : public Heuristic<Kind, V>
 {
 public:
-    /// Its relaxation reads no durative action, open action or timed initial literal: it takes no temporal task.
-    static constexpr std::string_view algorithm_name = "MaxRPGHeuristic";
-    static constexpr bool handles_temporal = false;
-
     /// With split_rules, the action rules project away variables that only some preconditions use (lifted tasks only).
     MaxRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
     ~MaxRPGHeuristic() override;

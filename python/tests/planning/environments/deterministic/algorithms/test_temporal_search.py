@@ -65,7 +65,7 @@ def test_searches_solve_a_temporal_task_with_plans_that_replay() -> None:
 
 
 def test_searches_that_do_not_take_a_temporal_task_reject_it() -> None:
-    """IW, SIW and a parallel lazy GBFS reject a temporal task; so do the relaxation heuristics."""
+    """IW, SIW and a parallel lazy GBFS reject a temporal task; so does LM-cut (the RPG heuristics relax it)."""
     environment = _environment()
     brfs_solver = lifted.deterministic.brfs.Solver(environment)
     with pytest.raises(ValueError, match="temporal"):
@@ -74,7 +74,5 @@ def test_searches_that_do_not_take_a_temporal_task_reject_it() -> None:
     options.num_search_workers = 2
     with pytest.raises(ValueError, match="temporal"):
         lifted.deterministic.gbfs_lazy.find_solution(environment, lifted.BlindHeuristic(), options)
-    task = _task()
-    for heuristic in (lifted.AddRPGHeuristic, lifted.MaxRPGHeuristic, lifted.FFRPGHeuristic, lifted.LMCutHeuristic):
-        with pytest.raises(ValueError, match="temporal"):
-            heuristic(task, ExecutionContext(1))
+    with pytest.raises(ValueError, match="temporal"):
+        lifted.LMCutHeuristic(_task(), ExecutionContext(1))

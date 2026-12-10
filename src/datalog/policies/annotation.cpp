@@ -11,11 +11,11 @@
 namespace tyr::datalog
 {
 
-template<TaskKind Kind, typename AggregationFunction>
+template<TaskKind Kind, AggregationFunctionConcept AggregationFunction>
 void MinCostAnnotationWithAchieversPolicy<Kind, AggregationFunction>::clear_achievers() noexcept
 { m_achievers.clear(); }
 
-template<TaskKind Kind, typename AggregationFunction>
+template<TaskKind Kind, AggregationFunctionConcept AggregationFunction>
 template<formalism::FactKind F>
 const typename MinCostAnnotationWithAchieversPolicy<Kind, AggregationFunction>::Achievers*
 MinCostAnnotationWithAchieversPolicy<Kind, AggregationFunction>::find_achievers(formalism::PredicateRowKey<F> head) const noexcept
@@ -24,7 +24,7 @@ MinCostAnnotationWithAchieversPolicy<Kind, AggregationFunction>::find_achievers(
     return entry ? &entry->achievers : nullptr;
 }
 
-template<TaskKind Kind, typename AggregationFunction>
+template<TaskKind Kind, AggregationFunctionConcept AggregationFunction>
 template<formalism::FactKind F>
 void MinCostAnnotationWithAchieversPolicy<Kind, AggregationFunction>::record_achiever(formalism::PredicateRowKey<F> head, PredicateWitness witness)
 {

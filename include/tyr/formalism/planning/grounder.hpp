@@ -373,6 +373,22 @@ ActionView<GroundTag, E> ground_action(ActionView<LiftedTag, E> element,
     return context.destination().insert(*action, context.builder()).first;
 }
 
+/// Grounds the durative action `element` of environment E (the action of `binding`): its start and end, then the rest;
+/// unpruned, its conditions always ground.
+template<EnvironmentTag E, EffectBindingEnumerator ForEachEffectBinding>
+DurativeActionView<GroundTag, E> ground_action(DurativeActionView<LiftedTag, E> element,
+                                               ActionRowView binding,
+                                               GroundingContext<Builder, Repository>& context,
+                                               FDRContext& fdr,
+                                               ForEachEffectBinding& for_each_effect_binding)
+{
+    const auto start = ground_action(element.start(), binding, context, fdr, for_each_effect_binding);
+    const auto end = ground_action(element.end(), binding, context, fdr, for_each_effect_binding);
+    const auto ground_condition = [&](ConjunctiveConditionView<LiftedTag> condition) { return std::optional(ground(condition, context, fdr).first); };
+    const auto ground_effect = [&](ConditionalEffectView<LiftedTag> effect) { return std::optional(ground(effect, context, fdr).first); };
+    return *ground_durative_action(element, start, end, context, for_each_effect_binding, ground_condition, ground_effect);
+}
+
 template<EffectBindingEnumerator ForEachEffectBinding>
 std::pair<ActionVariantView<GroundTag>, bool>
 ground(ActionVariantView<LiftedTag> element, GroundingContext<Builder, Repository>& context, FDRContext& fdr, ForEachEffectBinding for_each_effect_binding)
@@ -380,23 +396,7 @@ ground(ActionVariantView<LiftedTag> element, GroundingContext<Builder, Repositor
     const auto binding = ground(element, context).first;
 
     auto variant = checkout<ActionVariant<GroundTag>>(context.builder());
-    std::visit(
-        [&]<typename V>(V action)
-        {
-            if constexpr (is_durative_action_record<typename urd::view_kind<V>::type>)
-            {
-                // Its start and end, then the rest; unpruned, its conditions always ground.
-                const auto start = ground_action(action.start(), binding, context, fdr, for_each_effect_binding);
-                const auto end = ground_action(action.end(), binding, context, fdr, for_each_effect_binding);
-                const auto ground_condition = [&](ConjunctiveConditionView<LiftedTag> condition)
-                { return std::optional(ground(condition, context, fdr).first); };
-                const auto ground_effect = [&](ConditionalEffectView<LiftedTag> effect) { return std::optional(ground(effect, context, fdr).first); };
-                variant->variant = ground_durative_action(action, start, end, context, for_each_effect_binding, ground_condition, ground_effect)->index();
-            }
-            else
-                variant->variant = ground_action(action, binding, context, fdr, for_each_effect_binding).index();
-        },
-        element.variant());
+    std::visit([&](auto action) { variant->variant = ground_action(action, binding, context, fdr, for_each_effect_binding).index(); }, element.variant());
 
     return context.destination().insert(*variant, context.builder());
 }

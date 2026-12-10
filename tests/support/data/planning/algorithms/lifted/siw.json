@@ -1159,6 +1159,22 @@
             }
         },
         {
+            "name": "Ipc2002DriverlogTimeAutomatic",
+            "domain_file": "temporal/tests/ipc2002-driverlog-time-automatic/domain.pddl",
+            "task_file": "temporal/tests/ipc2002-driverlog-time-automatic/test-1.pddl",
+            "skipped": {
+                "default": "rejected: iw: the task is temporal (a durative action or a timed initial literal), which it does not take."
+            }
+        },
+        {
+            "name": "Ipc2002DriverlogTimeSimpleAutomatic",
+            "domain_file": "temporal/tests/ipc2002-driverlog-time-simple-automatic/domain.pddl",
+            "task_file": "temporal/tests/ipc2002-driverlog-time-simple-automatic/test-1.pddl",
+            "skipped": {
+                "default": "rejected: iw: the task is temporal (a durative action or a timed initial literal), which it does not take."
+            }
+        },
+        {
             "name": "Ipc2002ZenotravelTimeAutomatic",
             "domain_file": "temporal/tests/ipc2002-zenotravel-time-automatic/domain.pddl",
             "task_file": "temporal/tests/ipc2002-zenotravel-time-automatic/test-1.pddl",
@@ -1231,6 +1247,22 @@
             }
         },
         {
+            "name": "Ipc2008OpenstacksTemporalSatisficingNumericFluents",
+            "domain_file": "temporal/tests/ipc2008-openstacks-temporal-satisficing-numeric-fluents/domain.pddl",
+            "task_file": "temporal/tests/ipc2008-openstacks-temporal-satisficing-numeric-fluents/test-1.pddl",
+            "skipped": {
+                "default": "rejected: iw: the task is temporal (a durative action or a timed initial literal), which it does not take."
+            }
+        },
+        {
+            "name": "Ipc2008OpenstacksTemporalSatisficingStrips",
+            "domain_file": "temporal/tests/ipc2008-openstacks-temporal-satisficing-strips/domain.pddl",
+            "task_file": "temporal/tests/ipc2008-openstacks-temporal-satisficing-strips/test-1.pddl",
+            "skipped": {
+                "default": "rejected: iw: the task is temporal (a durative action or a timed initial literal), which it does not take."
+            }
+        },
+        {
             "name": "Ipc2008PegSolitaireTemporalSatisficingStrips",
             "domain_file": "temporal/tests/ipc2008-peg-solitaire-temporal-satisficing-strips/domain.pddl",
             "task_file": "temporal/tests/ipc2008-peg-solitaire-temporal-satisficing-strips/test-1.pddl",
@@ -1239,9 +1271,33 @@
             }
         },
         {
+            "name": "Ipc2008TransportTemporalSatisficingNumericFluents",
+            "domain_file": "temporal/tests/ipc2008-transport-temporal-satisficing-numeric-fluents/domain.pddl",
+            "task_file": "temporal/tests/ipc2008-transport-temporal-satisficing-numeric-fluents/test-1.pddl",
+            "skipped": {
+                "default": "rejected: iw: the task is temporal (a durative action or a timed initial literal), which it does not take."
+            }
+        },
+        {
             "name": "Ipc2008WoodworkingTemporalSatisficingNumericFluents",
             "domain_file": "temporal/tests/ipc2008-woodworking-temporal-satisficing-numeric-fluents/domain.pddl",
             "task_file": "temporal/tests/ipc2008-woodworking-temporal-satisficing-numeric-fluents/test-1.pddl",
+            "skipped": {
+                "default": "rejected: iw: the task is temporal (a durative action or a timed initial literal), which it does not take."
+            }
+        },
+        {
+            "name": "Ipc2011OpenstacksTemporalSatisficing",
+            "domain_file": "temporal/tests/ipc2011-openstacks-temporal-satisficing/domain.pddl",
+            "task_file": "temporal/tests/ipc2011-openstacks-temporal-satisficing/test-1.pddl",
+            "skipped": {
+                "default": "rejected: iw: the task is temporal (a durative action or a timed initial literal), which it does not take."
+            }
+        },
+        {
+            "name": "Ipc2011ParkingTemporalSatisficing",
+            "domain_file": "temporal/tests/ipc2011-parking-temporal-satisficing/domain.pddl",
+            "task_file": "temporal/tests/ipc2011-parking-temporal-satisficing/test-1.pddl",
             "skipped": {
                 "default": "rejected: iw: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }

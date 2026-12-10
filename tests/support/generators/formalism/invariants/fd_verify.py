@@ -6,8 +6,8 @@
 Run by fixture_generation.py in a subprocess with Fast Downward's translator on PYTHONPATH, which the generator's own
 process does not have.
 
-Usage:
-    python fd_verify.py DOMAIN PROBLEM < candidates.json
+Usage (from the repository root):
+    python -m tests.support.generators.formalism.invariants.fd_verify DOMAIN PROBLEM < candidates.json
 """
 
 import contextlib

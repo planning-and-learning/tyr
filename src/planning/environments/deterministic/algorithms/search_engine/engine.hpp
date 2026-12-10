@@ -6,6 +6,7 @@
 
 #include "../repository_statistics.hpp"
 #include "concepts.hpp"
+#include "tyr/formalism/declarations.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
@@ -170,6 +171,8 @@ public:
         GoalStrategyPtr<Kind> goal_strategy;
         Statistics statistics;
         WorkerEventHandlerPtrT<SearchPolicy> event_handler;
+        /// The builders the worker's lookups in the task's repository take (a successor's binding found, never interned).
+        formalism::Builder builder;
     };
 
     using Workers = WorkerPolicy<SearchTag, Kind, SearchPolicy, ExecutionPolicy, WorkerData>;
@@ -486,7 +489,7 @@ private:
         {
             // The label the enumeration built, and the state taken out of the successor's node (it gets a fresh one next).
             const auto transition = TransitionLabel<Kind>(&urd::built(successor.label), &node.context());
-            auto metadata = worker.search.make_successor_metadata(worker.index, node, transition);
+            auto metadata = worker.search.make_successor_metadata(worker.index, node, transition, worker.builder);
             auto& state = std::get<StateBuilderHandle<Kind>>(urd::built(successor.node).state);
             return m_execution.route(*this, worker, node, std::move(state), accumulators_of(successor), transition, std::move(metadata))
                    != AcceptanceResult::TERMINAL;

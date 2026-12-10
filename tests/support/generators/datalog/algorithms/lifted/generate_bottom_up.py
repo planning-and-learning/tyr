@@ -3,8 +3,8 @@
 
 """Regenerate lifted bottom-up binding fixtures for the initial state.
 
-Usage:
-    .venv/bin/python -m tests.support.generators.datalog.algorithms.lifted.generate_bottom_up [CASE ...]
+Usage (from the repository root):
+    python -m tests.support.generators.datalog.algorithms.lifted.generate_bottom_up [CASE ...]
 """
 
 from __future__ import annotations

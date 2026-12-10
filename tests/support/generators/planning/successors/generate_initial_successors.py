@@ -9,8 +9,8 @@ yggdrasil's dictionaries in the generator's order (it is deterministic): each su
 and the tables (the same as tests/unit/planning/successors/initial_successor_tables.hpp registers). A task tyr does
 not parse yet is skipped with the parser's reason; a slow task (SLOW) is left out.
 
-Run from the repository root:
-    python -m tests.support.generators.planning.successors.generate_initial_successors [name...]
+Usage (from the repository root):
+    python -m tests.support.generators.planning.successors.generate_initial_successors [name ...]
 """
 
 from __future__ import annotations
