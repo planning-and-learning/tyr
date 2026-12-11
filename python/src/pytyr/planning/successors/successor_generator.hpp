@@ -45,26 +45,22 @@ void bind_successor_generator(nb::module_& m, const std::string& name)
     cls.def(nb::new_(&T::create), "task"_a, "execution_context"_a)
         .def(
             "applicable",
-            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor, const StateRepository<Kind>& state_repository)
-            { return self.applicable(successor, state_repository); },
+            &T::template applicable<SuccessorBuilder<DeterministicTag, Kind>>,
             "successor"_a,
             "state_repository"_a)
         .def(
             "applicable",
-            [](T& self, SuccessorBuilder<NondeterministicTag, Kind>& successor, const StateRepository<Kind>& state_repository)
-            { return self.applicable(successor, state_repository); },
+            &T::template applicable<SuccessorBuilder<NondeterministicTag, Kind>>,
             "successor"_a,
             "state_repository"_a)
         .def(
             "applicable",
-            [](T& self, SuccessorBuilder<ProbabilisticTag, Kind>& successor, const StateRepository<Kind>& state_repository)
-            { return self.applicable(successor, state_repository); },
+            &T::template applicable<SuccessorBuilder<ProbabilisticTag, Kind>>,
             "successor"_a,
             "state_repository"_a)
         .def(
             "applicable",
-            [](T& self, SuccessorBuilder<GeneralTag, Kind>& successor, const StateRepository<Kind>& state_repository)
-            { return self.applicable(successor, state_repository); },
+            &T::template applicable<SuccessorBuilder<GeneralTag, Kind>>,
             "successor"_a,
             "state_repository"_a,
             "Whether the transition that gave a successor can happen, its states (read through `state_repository`) closed under "

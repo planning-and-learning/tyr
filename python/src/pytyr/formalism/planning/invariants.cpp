@@ -15,10 +15,11 @@
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/vector.h>
 #include <urd/format.hpp>
+#include <urd/python/bindings.hpp>
+#include <urd/python/ranges.hpp>
 #include <urd/python/sequences/sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
-#include <yggdrasil/python/bindings.hpp>
 
 namespace tyr::formalism::invariant
 {
@@ -36,77 +37,20 @@ void bind_substitution_function(nb::module_& m, const std::string& name)
                    .def(nb::init<urd::Store<urd::sequence<ParameterPosition>>>(), "parameters"_a)
                    .def_static("from_range", &V::from_range, "offset"_a, "size"_a)
                    .def("size", &V::size)
-                   .def_prop_ro("parameters",
-                                [](const V& self)
-                                {
-                                    const auto parameters = self.parameters();
-                                    return urd::Store<urd::sequence<ParameterPosition>>(parameters.begin(), parameters.end());
-                                })
+                   .def_prop_ro("parameters", &V::parameters)
                    .def("contains_parameter", &V::contains_parameter, "parameter"_a)
                    .def("is_bound", &V::is_bound, "parameter"_a)
                    .def("is_unbound", &V::is_unbound, "parameter"_a)
                    .def("has_binding", &V::is_bound, "parameter"_a)
-                   .def(
-                       "get",
-                       [](const V& self, ParameterPosition p) -> std::optional<T>
-                       {
-                           const auto* slot = self.try_get(p);
-                           if (slot == nullptr)
-                               throw nb::key_error("parameter not in substitution domain");
-                           return *slot;
-                       },
-                       "parameter"_a)
-                   .def(
-                       "set",
-                       [](V& self, ParameterPosition p, std::optional<T> value)
-                       {
-                           auto* slot = self.try_get(p);
-                           if (slot == nullptr)
-                               throw nb::key_error("parameter not in substitution domain");
-                           *slot = std::move(value);
-                       },
-                       "parameter"_a,
-                       "value"_a)
-                   .def(
-                       "assign",
-                       [](V& self, ParameterPosition p, const T& value)
-                       {
-                           if (!self.contains_parameter(p))
-                               throw nb::key_error("parameter not in substitution domain");
-                           return self.assign(p, value);
-                       },
-                       "parameter"_a,
-                       "value"_a)
-                   .def(
-                       "assign_or_check",
-                       [](V& self, ParameterPosition p, const T& value)
-                       {
-                           if (!self.contains_parameter(p))
-                               throw nb::key_error("parameter not in substitution domain");
-                           return self.assign_or_check(p, value);
-                       },
-                       "parameter"_a,
-                       "value"_a)
-                   .def(
-                       "clear",
-                       [](V& self, ParameterPosition p)
-                       {
-                           auto* slot = self.try_get(p);
-                           if (slot == nullptr)
-                               throw nb::key_error("parameter not in substitution domain");
-                           *slot = std::nullopt;
-                       },
-                       "parameter"_a)
+                   .def("get", nb::overload_cast<ParameterPosition>(&V::operator[], nb::const_), "parameter"_a)
+                   .def("set", [](V& self, ParameterPosition p, std::optional<T> value) { self[p] = std::move(value); }, "parameter"_a, "value"_a)
+                   .def("assign", &V::assign, "parameter"_a, "value"_a)
+                   .def("assign_or_check", &V::assign_or_check, "parameter"_a, "value"_a)
+                   .def("clear", [](V& self, ParameterPosition p) { self[p] = std::nullopt; }, "parameter"_a)
                    .def("reset", &V::reset)
-                   .def("items",
-                        [](const V& self)
-                        {
-                            urd::Store<urd::sequence<std::pair<ParameterPosition, T>>> result;
-                            self.for_each_binding([&](ParameterPosition p, const T& value) { result.emplace_back(p, value); });
-                            return result;
-                        })
-                   .def("__contains__", [](const V& self, ParameterPosition p) { return self.contains_parameter(p); }, "parameter"_a);
-    ygg::add_print(cls);
+                   .def_prop_ro("bindings", &V::bindings, nb::rv_policy::reference_internal)
+                   .def("__contains__", &V::contains_parameter, "parameter"_a);
+    urd::python::add_print(cls);
     urd::python::add_comparison(cls);
     urd::python::add_hash(cls);
 }
@@ -202,12 +146,7 @@ void bind_invariants(nb::module_& m)
         .value("Random", invariant::InvariantOrderCriterion::Random);
     nb::class_<invariant::InvariantOrderOptions>(m, "InvariantOrderOptions")
         .def(nb::init<>())
-        .def(
-            "__init__",
-            [](invariant::InvariantOrderOptions* self, urd::Store<urd::sequence<invariant::InvariantOrderCriterion>> criteria, std::uint64_t random_seed)
-            { new (self) invariant::InvariantOrderOptions { std::move(criteria), random_seed }; },
-            "criteria"_a,
-            "random_seed"_a = 0)
+        .def(nb::init<urd::Store<urd::sequence<invariant::InvariantOrderCriterion>>, std::uint64_t>(), "criteria"_a, "random_seed"_a = 0)
         .def_rw("criteria", &invariant::InvariantOrderOptions::criteria)
         .def_rw("random_seed", &invariant::InvariantOrderOptions::random_seed);
     // Two overloads instead of a default InvariantOrderOptions object, which nanobind would keep for the module's lifetime.

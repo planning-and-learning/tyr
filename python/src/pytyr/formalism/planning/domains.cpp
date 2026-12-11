@@ -13,7 +13,8 @@
 
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/vector.h>
-#include <yggdrasil/python/bindings.hpp>
+#include <string>
+#include <urd/python/bindings.hpp>
 
 namespace nb = nanobind;
 
@@ -30,7 +31,7 @@ void bind_variable_domain_view(nb::module_& m, const char* name)
 
     auto cls = nb::class_<T>(m, name)  //
                    .def_ro("objects", &T::objects);
-    ygg::add_print(cls);
+    urd::python::add_print(cls);
 }
 
 template<typename Element, typename C>
@@ -41,31 +42,31 @@ void bind_simple_scoped_domain_view(nb::module_& m, const char* name)
     auto cls = nb::class_<T>(m, name)  //
                    .def_ro("element", &T::element)
                    .def_ro("variable_domains", &T::payload);
-    ygg::add_print(cls);
+    urd::python::add_print(cls);
 }
 
 template<typename C>
 void bind_conditional_effect_domain_view(nb::module_& m, const char* name)
 {
     using T = tyr::formalism::analysis::ConditionalEffectDomainView<C>;
+    using D = tyr::formalism::analysis::ConditionalEffectDomainViewData<C>;
 
-    auto cls = nb::class_<T>(m, name)
-                   .def_ro("element", &T::element)
-                   .def_prop_ro("condition_domain", [](const T& self) -> const auto& { return self.payload.condition_domain; })
-                   .def_prop_ro("effect_domain", [](const T& self) -> const auto& { return self.payload.effect_domain; });
-    ygg::add_print(cls);
+    auto domains = nb::class_<D>(m, (std::string(name) + "Domains").c_str());
+    urd::python::bind_fields(domains);
+    auto cls = nb::class_<T>(m, name).def_ro("element", &T::element).def_ro("domains", &T::payload);
+    urd::python::add_print(cls);
 }
 
 template<typename C>
 void bind_action_domain_view(nb::module_& m, const char* name)
 {
     using T = tyr::formalism::analysis::ActionDomainView<C>;
+    using D = tyr::formalism::analysis::ActionDomainViewData<C>;
 
-    auto cls = nb::class_<T>(m, name)
-                   .def_ro("element", &T::element)
-                   .def_prop_ro("precondition_domain", [](const T& self) -> const auto& { return self.payload.precondition_domain; })
-                   .def_prop_ro("effect_domains", [](const T& self) -> const auto& { return self.payload.effect_domains; });
-    ygg::add_print(cls);
+    auto domains = nb::class_<D>(m, (std::string(name) + "Domains").c_str());
+    urd::python::bind_fields(domains);
+    auto cls = nb::class_<T>(m, name).def_ro("element", &T::element).def_ro("domains", &T::payload);
+    urd::python::add_print(cls);
 }
 
 void bind_task_variable_domains_view(nb::module_& m, const char* name)
@@ -80,7 +81,7 @@ void bind_task_variable_domains_view(nb::module_& m, const char* name)
                    .def_ro("fluent_function_domains", &T::fluent_function_domains)
                    .def_ro("action_domains", &T::action_domains)
                    .def_ro("axiom_domains", &T::axiom_domains);
-    ygg::add_print(cls);
+    urd::python::add_print(cls);
 }
 
 }  // namespace

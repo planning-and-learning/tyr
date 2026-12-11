@@ -6,6 +6,7 @@
 
 from pytyr._pytyr.formalism import (
     ActionDomain as ActionDomain,
+    ActionDomainDomains as ActionDomainDomains,
     ActionGroundDeterministic as ActionGroundDeterministic,
     ActionGroundDeterministicBuilder as ActionGroundDeterministicBuilder,
     ActionGroundDeterministicBuilderView as ActionGroundDeterministicBuilderView,
@@ -121,6 +122,7 @@ from pytyr._pytyr.formalism import (
     BooleanOperatorKind as BooleanOperatorKind,
     Bound as Bound,
     ConditionalEffectDomain as ConditionalEffectDomain,
+    ConditionalEffectDomainDomains as ConditionalEffectDomainDomains,
     ConditionalEffectGround as ConditionalEffectGround,
     ConditionalEffectGroundBuilder as ConditionalEffectGroundBuilder,
     ConditionalEffectGroundBuilderView as ConditionalEffectGroundBuilderView,

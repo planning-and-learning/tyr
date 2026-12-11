@@ -68,8 +68,7 @@ options_of(const std::optional<formalism::ActionVariantView<LiftedTag>>& action,
     if (arrange)
         options.arrange = [&arrange](std::span<const TransitionLabel<Kind>> labels, urd::Store<urd::sequence<std::size_t>>& order)
         {
-            order =
-                nb::cast<urd::Store<urd::sequence<std::size_t>>>((*arrange)(urd::Store<urd::sequence<TransitionLabel<Kind>>>(labels.begin(), labels.end())));
+            order = nb::cast<urd::Store<urd::sequence<std::size_t>>>((*arrange)(labels));
         };
     return options;
 }
@@ -175,19 +174,10 @@ void bind_general_environment(nb::module_& m)
     bind_environment_successors<GeneralTag, Kind>(m);
 
     nb::class_<Successors>(m, "Successors", "A node's successors, each in the list of its kind.")
-        .def_prop_ro(
-            "deterministic",
-            [](Successors& self) -> auto& { return self.deterministic; },
-            nb::rv_policy::reference_internal)
-        .def_prop_ro(
-            "nondeterministic",
-            [](Successors& self) -> auto& { return self.nondeterministic; },
-            nb::rv_policy::reference_internal)
-        .def_prop_ro(
-            "probabilistic",
-            [](Successors& self) -> auto& { return self.probabilistic; },
-            nb::rv_policy::reference_internal)
-        .def_prop_ro("general", [](Successors& self) -> auto& { return self.general; }, nb::rv_policy::reference_internal);
+        .def_ro("deterministic", &Successors::deterministic)
+        .def_ro("nondeterministic", &Successors::nondeterministic)
+        .def_ro("probabilistic", &Successors::probabilistic)
+        .def_ro("general", &Successors::general);
 
     nb::class_<Env>(m, "Environment")
         .def(nb::init<SuccessorGeneratorPtr<Kind>, StateRepositoryPtr<Kind>, AxiomEvaluatorPtr<Kind>>(),

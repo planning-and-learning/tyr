@@ -5,7 +5,9 @@
 # Import all classes for better IDE support
 
 from pytyr._pytyr.datalog.ground import (
+    ConstFactsWorkspace as ConstFactsWorkspace,
     ConstProgramWorkspace as ConstProgramWorkspace,
+    FactsWorkspace as FactsWorkspace,
     MaxAchieverGoalOverrideProgramExecutionContext as MaxAchieverGoalOverrideProgramExecutionContext,
     MaxAchieverGoalOverrideProgramWorkspace as MaxAchieverGoalOverrideProgramWorkspace,
     MaxAchieverGoalProgramExecutionContext as MaxAchieverGoalProgramExecutionContext,

@@ -64,6 +64,9 @@ public:
     /// The parameters of the domain, in the order they were given.
     [[nodiscard]] std::span<const ParameterPosition> parameters() const noexcept { return m_bindings.keys(); }
 
+    /// Each parameter of the domain with its value, unbound where it has none, in the order the parameters were given.
+    [[nodiscard]] const auto& bindings() const noexcept { return m_bindings; }
+
     [[nodiscard]] bool contains_parameter(ParameterPosition p) const noexcept { return m_bindings.contains(p); }
 
     [[nodiscard]] bool is_bound(ParameterPosition p) const noexcept
@@ -117,16 +120,6 @@ public:
     [[nodiscard]] bool is_identity() const noexcept
     {
         return std::ranges::all_of(m_bindings.values(), [](const auto& slot) { return !slot.has_value(); });
-    }
-
-    template<typename F>
-    void for_each_binding(F f) const
-    {
-        for (const auto [parameter, slot] : m_bindings)
-        {
-            if (slot.has_value())
-                f(parameter, *slot);
-        }
     }
 
     // NOLINTNEXTLINE(bugprone-exception-escape): at() throws only for a key the map lacks, and it is given the map's own keys

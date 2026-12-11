@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <nanobind/stl/shared_ptr.h>
 #include <nanobind/stl/string.h>
+#include <urd/python/bindings.hpp>
 #include <yggdrasil/python/bindings.hpp>
 #include <yggdrasil/python/serialization.hpp>
 
@@ -27,7 +28,7 @@ void bind_ground_task(nb::module_& m)
                     .def("repository", &Task<GroundTag>::repository)
                     .def("task", &Task<GroundTag>::task)
                     .def("fdr_context", &Task<GroundTag>::fdr_context, nb::rv_policy::reference_internal);
-    ygg::add_print(task);
+    urd::python::add_print(task);
     ygg::python::bind_serialization(boost::mp11::mp_list<Task<GroundTag>> {});
 }
 

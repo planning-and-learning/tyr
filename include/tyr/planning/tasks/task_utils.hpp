@@ -51,13 +51,13 @@ void insert_unextended_state(const StateContext<GroundTag>& state,
     {
         const auto atom = urd::resolve(atom_index, repository);
         if (inputs.reads(atom.predicate()))
-            datalog::insert(fact_sets, atom.row().index());
+            datalog::insert(fact_sets, atom.row());
     }
     for (const auto& [fterm_index, value] : state.numeric_storage().fterm_values())
     {
         const auto fterm = urd::resolve(fterm_index, repository);
         if (inputs.reads(fterm.function()))
-            datalog::insert(fact_sets, fterm.row().index(), ygg::ClosedInterval<ygg::float_t>(value, value));
+            datalog::insert(fact_sets, fterm.row(), ygg::ClosedInterval<ygg::float_t>(value, value));
     }
 }
 
@@ -76,14 +76,14 @@ void insert_unextended_state(const StateContext<LiftedTag>& state,
     {
         const auto atom = urd::resolve(atom_index, repository);
         if (inputs.reads(atom.predicate()))
-            datalog::insert(fact_sets, urd::copy(atom.row(), workspace_repository, workspace.datalog_builder));
+            datalog::insert(fact_sets, urd::resolve(urd::copy(atom.row(), workspace_repository, workspace.datalog_builder), workspace_repository));
     }
     for (const auto& [fterm_index, value] : state.numeric_storage().fterm_values())
     {
         const auto fterm = urd::resolve(fterm_index, repository);
         if (inputs.reads(fterm.function()))
             datalog::insert(fact_sets,
-                            urd::copy(fterm.row(), workspace_repository, workspace.datalog_builder),
+                            urd::resolve(urd::copy(fterm.row(), workspace_repository, workspace.datalog_builder), workspace_repository),
                             ygg::ClosedInterval<ygg::float_t>(value, value));
     }
 }
@@ -102,7 +102,7 @@ void insert_extended_state(const StateContext<LiftedTag>& state,
     {
         const auto atom = urd::resolve(atom_index, repository);
         if (inputs.reads(atom.predicate()))
-            datalog::insert(fact_sets, urd::copy(atom.row(), workspace_repository, workspace.datalog_builder));
+            datalog::insert(fact_sets, urd::resolve(urd::copy(atom.row(), workspace_repository, workspace.datalog_builder), workspace_repository));
     }
 }
 
@@ -127,13 +127,13 @@ void insert_relaxed_future(const StateContext<Kind>& state,
     {
         const auto& run = run_predicates.at(open.action.template get<formalism::ActionVariant<LiftedTag>>());
         const auto binding = urd::resolve(open.action, *state.task().repository());
-        datalog::insert(fact_sets, binding_row(run.running, binding, workspace.datalog_builder, repository));
+        datalog::insert(fact_sets, urd::resolve(binding_row(run.running, binding, workspace.datalog_builder, repository), repository));
         added_goals.push_back(binding_row(run.ended, binding, workspace.datalog_builder, repository));
     }
     const auto literals = state.task().task().timed_literals();
     for (auto i = std::size_t { state.timeline().next_timed_literal().value }; i < literals.size(); ++i)
         if (const auto literal = literals[i].literal(); literal.polarity())
-            datalog::insert(fact_sets, urd::copy(literal.atom().row(), repository, workspace.datalog_builder));
+            datalog::insert(fact_sets, urd::resolve(urd::copy(literal.atom().row(), repository, workspace.datalog_builder), repository));
 }
 
 /// Sets the derived atoms of the task's derived predicates (the first `num_task_derived_predicates`) the program

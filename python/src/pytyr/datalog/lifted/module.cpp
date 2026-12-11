@@ -17,11 +17,8 @@ void bind_lifted_module_definitions(nb::module_& m)
 
     bind_task_policies<LiftedTag>(m);
 
-    nb::class_<ConstWorkspace>(m, "ConstProgramWorkspace")
-        .def(
-            "static_fact_sets",
-            [](const ConstWorkspace& self) -> const TaggedFactSets<formalism::StaticTag>& { return self.facts.fact_sets; },
-            nb::rv_policy::reference_internal);
+    bind_task_facts<LiftedTag>(m);
+    nb::class_<ConstWorkspace>(m, "ConstProgramWorkspace").def_ro("facts", &ConstWorkspace::facts);
 
     nb::class_<ProgramT>(m, "Program")
         .def(nb::init<formalism::ProgramView<LiftedTag>, formalism::RepositoryPtr>(), "program"_a, "repository"_a)

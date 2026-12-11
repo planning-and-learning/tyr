@@ -7,6 +7,7 @@
 #include "pytyr/planning/planning.hpp"
 
 #include <nanobind/trampoline.h>
+#include <urd/python/bindings.hpp>
 
 namespace tyr::planning::iw
 {
@@ -44,7 +45,7 @@ void bind_statistics(nb::module_& m, const std::string& name)
                    .def("clear", &T::clear)
                    .def("set_solution_arity", &T::set_solution_arity, "arity"_a)
                    .def("solution_arity", &T::solution_arity);
-    ygg::add_print(cls);
+    urd::python::add_print(cls);
 }
 
 template<TaskKind Kind>
@@ -84,11 +85,11 @@ void bind_solver(nb::module_& m, const std::string& name)
         .def_prop_ro("brfs_solver", &T::brfs_solver)
         .def_prop_rw(
             "max_arity",
-            [](const T& self) { return self.max_arity(); },
+            nb::overload_cast<>(&T::max_arity, nb::const_),
             [](T& self, ygg::uint_t max_arity) { self.max_arity() = max_arity; })
         .def_prop_rw(
             "options",
-            [](T& self) -> Options<Kind>& { return self.options(); },
+            nb::overload_cast<>(&T::options),
             [](T& self, Options<Kind> options) { self.options() = std::move(options); },
             nb::rv_policy::reference_internal)
         .def("solve", &T::solve, nb::call_guard<nb::gil_scoped_release>(), nb::keep_alive<0, 1>());
@@ -100,7 +101,7 @@ void bind_find_solution(nb::module_& m, const std::string& py_name)
     using namespace nb::literals;
     m.def(
         py_name.c_str(),
-        [](brfs::Solver<Kind>& brfs_solver, ygg::uint_t max_arity, const Options<Kind>& options) { return find_solution(brfs_solver, max_arity, options); },
+        &iw::find_solution<Kind>,
         nb::call_guard<nb::gil_scoped_release>(),
         nb::keep_alive<0, 1>(),
         "brfs_solver"_a,

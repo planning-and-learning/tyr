@@ -7,6 +7,7 @@
 #include "pytyr/planning/planning.hpp"
 
 #include <nanobind/trampoline.h>
+#include <urd/python/bindings.hpp>
 
 namespace tyr::planning::siw
 {
@@ -50,7 +51,7 @@ void bind_statistics(nb::module_& m, const std::string& name)
                    .def("maximum_effective_width", &T::maximum_effective_width)
                    .def("average_effective_width", &T::average_effective_width)
                    .def("num_solved_subsearches", &T::num_solved_subsearches);
-    ygg::add_print(cls);
+    urd::python::add_print(cls);
 }
 
 template<TaskKind Kind>
@@ -89,7 +90,7 @@ void bind_solver(nb::module_& m, const std::string& name)
         .def_prop_ro("iw_solver", &T::iw_solver)
         .def_prop_rw(
             "options",
-            [](T& self) -> Options<Kind>& { return self.options(); },
+            nb::overload_cast<>(&T::options),
             [](T& self, Options<Kind> options) { self.options() = std::move(options); },
             nb::rv_policy::reference_internal)
         .def("solve", &T::solve, nb::call_guard<nb::gil_scoped_release>(), nb::keep_alive<0, 1>());
@@ -101,7 +102,7 @@ void bind_find_solution(nb::module_& m, const std::string& py_name)
     using namespace nb::literals;
     m.def(
         py_name.c_str(),
-        [](iw::Solver<Kind>& iw_solver, const Options<Kind>& options) { return find_solution(iw_solver, options); },
+        &siw::find_solution<Kind>,
         nb::call_guard<nb::gil_scoped_release>(),
         nb::keep_alive<0, 1>(),
         "iw_solver"_a,

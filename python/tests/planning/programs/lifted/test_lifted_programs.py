@@ -18,15 +18,15 @@ def test_lifted_datalog_workspaces_own_independent_repositories() -> None:
     first = datalog.lifted.UnannotatedProgramWorkspace(program)
     second = datalog.lifted.UnannotatedProgramWorkspace(program)
 
-    assert first.workspace_repository() is not second.workspace_repository()
+    assert first.workspace_repository is not second.workspace_repository
 
     first.reset_evaluation()
 
     del program, translated_program
     gc.collect()
 
-    assert first.static_fact_sets() is not None
-    assert second.static_fact_sets() is not None
+    assert first.const_workspace.facts.fact_sets is not None
+    assert second.const_workspace.facts.fact_sets is not None
 
 
 def test_fact_sets_give_a_predicates_rows() -> None:
@@ -39,7 +39,7 @@ def test_fact_sets_give_a_predicates_rows() -> None:
     )
     program = planning.lifted.RPGProgram(task.formalism_task()).datalog_program()
     workspace = datalog.lifted.UnannotatedProgramWorkspace(program)
-    facts = workspace.fluent_fact_sets()
+    facts = workspace.facts.fact_sets.fluent
 
     rows = list(facts.rows(facts.predicates()[0]))
     assert all(isinstance(row, formalism.RowPredicateFluent) for row in rows)

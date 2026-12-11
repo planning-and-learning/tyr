@@ -10,6 +10,7 @@ from pytyr._pytyr.datalog import (
     FluentFactSets as FluentFactSets,
     GroundQueueStatistics as GroundQueueStatistics,
     MaxMinCostAnnotationPolicy as MaxMinCostAnnotationPolicy,
+    MutableFactSets as MutableFactSets,
     NoAnnotationPolicy as NoAnnotationPolicy,
     NoTerminationPolicy as NoTerminationPolicy,
     ProgramStatistics as ProgramStatistics,

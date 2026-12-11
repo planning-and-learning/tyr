@@ -17,7 +17,8 @@ void bind_ground_module_definitions(nb::module_& m)
 
     bind_task_policies<GroundTag>(m);
 
-    nb::class_<ConstWorkspace>(m, "ConstProgramWorkspace").def("program", [](const ConstWorkspace& self) { return self.program; });
+    bind_task_facts<GroundTag>(m);
+    nb::class_<ConstWorkspace>(m, "ConstProgramWorkspace").def_ro("program", &ConstWorkspace::program).def_ro("facts", &ConstWorkspace::facts);
 
     nb::class_<ProgramT>(m, "Program")
         .def(nb::init<formalism::ProgramView<GroundTag>, formalism::RepositoryPtr>(), "program"_a, "repository"_a)

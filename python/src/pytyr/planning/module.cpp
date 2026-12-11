@@ -209,7 +209,7 @@ void bind_module_definitions(nb::module_& m)
                               .def("num_destination_lock_acquisitions", &Statistics::num_destination_lock_acquisitions)
                               .def("destination_lock_wait_time", &Statistics::destination_lock_wait_time)
                               .def("destination_lock_hold_time", &Statistics::destination_lock_hold_time);
-    ygg::add_print(statistics_cls);
+    urd::python::add_print(statistics_cls);
 
     auto progress_statistics_cls = nb::class_<ProgressStatistics>(m, "ProgressStatistics")
                                        .def(nb::init<>())
@@ -218,7 +218,7 @@ void bind_module_definitions(nb::module_& m)
                                        .def("empty", &ProgressStatistics::empty)
                                        .def("size", &ProgressStatistics::size)
                                        .def("snapshots", &ProgressStatistics::snapshots, nb::rv_policy::copy);
-    ygg::add_print(progress_statistics_cls);
+    urd::python::add_print(progress_statistics_cls);
 }
 
 }  // namespace tyr::planning

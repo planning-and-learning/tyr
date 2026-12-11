@@ -18,6 +18,7 @@
 #include <urd/python/sequences/sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <urd/python/bindings.hpp>
 #include <yggdrasil/python/bindings.hpp>
 
 namespace tyr::formalism
@@ -86,9 +87,8 @@ void bind_planning_module_definitions(nb::module_& m)
      */
 
     nb::class_<FDRContext>(m, "FDRContext")  //
-        .def(nb::new_([](RepositoryPtr repository) { return std::make_shared<FDRContext>(std::move(repository)); }), "repository"_a)
-        .def(nb::new_([](const urd::Store<urd::sequence<urd::Store<urd::sequence<AtomView<GroundTag, FluentTag>>>>>& ground_mutex_groups,
-                         RepositoryPtr repository) { return std::make_shared<FDRContext>(ground_mutex_groups, std::move(repository)); }),
+        .def(nb::init<RepositoryPtr>(), "repository"_a)
+        .def(nb::init<const urd::Store<urd::sequence<AtomViewList<GroundTag, FluentTag>>>&, RepositoryPtr>(),
              "ground_mutex_groups"_a,
              "repository"_a)
         .def("fact", nb::overload_cast<AtomView<GroundTag, FluentTag>>(&FDRContext::fact), "atom"_a, nb::keep_alive<0, 1>())
@@ -104,18 +104,13 @@ void bind_planning_module_definitions(nb::module_& m)
                        .def("domain", &PlanningDomain::domain)
                        .def("repository", &PlanningDomain::repository)
                        .def("path", &PlanningDomain::path);
-        ygg::add_print(cls);
+        urd::python::add_print(cls);
     }
 
     {
         using V = PlanningTask<LiftedTag>;
         auto cls = nb::class_<V>(m, "LiftedPlanningTask")  //
-                       .def(nb::new_([](TaskView<LiftedTag> task,
-                                        FDRContextPtr fdr_context,
-                                        RepositoryPtr repository,
-                                        PlanningDomain planning_domain,
-                                        std::optional<std::filesystem::path> path)
-                                     { return V(task, std::move(fdr_context), std::move(repository), std::move(planning_domain), std::move(path)); }),
+                       .def(nb::init<TaskView<LiftedTag>, FDRContextPtr, RepositoryPtr, PlanningDomain, std::optional<std::filesystem::path>>(),
                             "task"_a,
                             "fdr_context"_a,
                             "repository"_a,
@@ -127,7 +122,7 @@ void bind_planning_module_definitions(nb::module_& m)
                        .def("domain", &V::domain, nb::rv_policy::reference_internal)
                        .def("path", &V::path)
                        .def("variable_domains", &V::variable_domains_view, nb::rv_policy::reference_internal);
-        ygg::add_print(cls);
+        urd::python::add_print(cls);
     }
 
     {
@@ -138,7 +133,7 @@ void bind_planning_module_definitions(nb::module_& m)
                        .def("fdr_context", &V::fdr_context, nb::rv_policy::reference_internal)
                        .def("domain", &V::domain, nb::rv_policy::reference_internal)
                        .def("path", &V::path);
-        ygg::add_print(cls);
+        urd::python::add_print(cls);
     }
 }
 

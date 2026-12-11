@@ -73,17 +73,12 @@ void bind_heuristic(nb::module_& m, const std::string& name)
         .def("set_goal", &T::set_goal, "goal"_a)
         .def(
             "evaluate",
-            [](T& self, const StateBuilderView<Kind>& state) { return self.evaluate(state); },
+            &T::evaluate,
             "state"_a,
             "A search calls it with views it owns, valid during the call: keep one by copying it (a registered state: state.pack(); a state: "
             "StateBuilder.assign).",
             nb::call_guard<nb::gil_scoped_release>())
-        .def("relaxed_plan",
-             [](const T& self) -> std::optional<urd::Store<urd::set<formalism::ActionRowView>>>
-             {
-                 const auto* plan = self.relaxed_plan();
-                 return plan ? std::optional(*plan) : std::nullopt;
-             });
+        .def("relaxed_plan", &T::relaxed_plan);
 }
 
 template<TaskKind Kind>
@@ -92,7 +87,7 @@ void bind_blind_heuristic(nb::module_& m, const std::string& name)
     using T = BlindHeuristic<Kind>;
 
     nb::class_<T, Heuristic<Kind>>(m, name.c_str())  //
-        .def(nb::new_([]() { return std::make_shared<T>(); }));
+        .def(nb::init<>());
 }
 
 template<TaskKind Kind>
@@ -101,7 +96,7 @@ void bind_goal_count_heuristic(nb::module_& m, const std::string& name)
     using T = GoalCountHeuristic<Kind>;
 
     nb::class_<T, Heuristic<Kind>>(m, name.c_str())  //
-        .def(nb::new_([](std::shared_ptr<const Task<Kind>> task) { return std::make_shared<T>(std::move(task)); }));
+        .def(nb::init<std::shared_ptr<const Task<Kind>>>(), nb::arg("task"));
 }
 
 /// The RPG and LM-cut heuristics share one constructor signature.
@@ -111,8 +106,7 @@ void bind_task_heuristic(nb::module_& m, const std::string& name)
     using namespace nb::literals;
 
     nb::class_<T, Heuristic<Kind>>(m, name.c_str())  //
-        .def(nb::new_([](TaskPtr<Kind> task, std::shared_ptr<ygg::ExecutionContext> execution_context, CostMode cost_mode)
-                      { return std::make_shared<T>(std::move(task), std::move(execution_context), cost_mode); }),
+        .def(nb::init<TaskPtr<Kind>, ygg::ExecutionContextPtr, CostMode>(),
              "task"_a,
              "execution_context"_a,
              "cost_mode"_a = CostMode::UNIT);

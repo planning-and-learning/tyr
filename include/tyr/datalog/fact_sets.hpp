@@ -17,6 +17,7 @@
 #include <concepts>
 #include <iterator>
 #include <ranges>
+#include <stdexcept>
 #include <urd/elements/equal_to.hpp>
 #include <urd/elements/hash.hpp>
 #include <urd/elements/index.hpp>
@@ -146,6 +147,15 @@ template<formalism::FactKind T>
 bool insert(TaggedFactSets<T>& facts, formalism::PredicateRowKey<T> fact)
 { return facts.predicate[fact.template get<formalism::Predicate<T>>().value].insert(fact.template get<ygg::Row<formalism::Predicate<T>>>()).second; }
 
+/// Adds a fact stored in a layer the fact sets' repository sees (its key names the same row there); whether it is new.
+template<formalism::FactKind T>
+bool insert(TaggedFactSets<T>& facts, formalism::PredicateRowView<T> fact)
+{
+    if (!facts.repository->sees(fact.context()))
+        throw std::invalid_argument("tyr::datalog::insert: the fact is stored in a layer the fact sets' repository does not see");
+    return insert(facts, fact.index());
+}
+
 template<formalism::FactKind T>
 [[nodiscard]] bool contains(const TaggedFactSets<T>& facts, formalism::PredicateRowKey<T> fact)
 { return facts.predicate[fact.template get<formalism::Predicate<T>>().value].contains(fact.template get<ygg::Row<formalism::Predicate<T>>>()); }
@@ -164,6 +174,15 @@ bool insert(TaggedFactSets<T>& facts, formalism::FunctionRowKey<T> fact, const y
         return false;
     held = widened;
     return true;
+}
+
+/// insert of a function fact stored as insert's: widens its interval by `interval`; whether the interval changed.
+template<formalism::FactKind T>
+bool insert(TaggedFactSets<T>& facts, formalism::FunctionRowView<T> fact, const ygg::ClosedInterval<ygg::float_t>& interval)
+{
+    if (!facts.repository->sees(fact.context()))
+        throw std::invalid_argument("tyr::datalog::insert: the fact is stored in a layer the fact sets' repository does not see");
+    return insert(facts, fact.index(), interval);
 }
 
 /// The fact's interval; empty where it has none.
@@ -269,6 +288,10 @@ public:
 /// Adds the fact; whether it is new.
 template<formalism::FactKind F>
 bool insert(MutableFactSets& facts, formalism::PredicateRowKey<F> fact)
+{ return insert(facts.template get<F>(), fact); }
+
+template<formalism::FactKind F>
+bool insert(MutableFactSets& facts, formalism::PredicateRowView<F> fact)
 { return insert(facts.template get<F>(), fact); }
 
 template<formalism::FactKind F>

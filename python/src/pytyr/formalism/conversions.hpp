@@ -15,29 +15,19 @@
 #include <tyr/formalism/repository.hpp>
 #include <urd/python/conversion_instantiations.hpp>
 #include <yggdrasil/formalism/builder.hpp>
+#include <yggdrasil/python/bindings.hpp>
 
 namespace tyr::python
 {
 using FormalismKinds = tyr::formalism::Repository::SymbolTypes;
 
-/// Binds repository.insert(data) and repository.insert(builder) -> (view, created), and repository.view(key) -> the
-/// view of the record of T under key. Data is canonicalized in place and interned (no copy); a builder is interned with
-/// its children, built ones first, through scratch records of a builder storage of its own, and given its record's key
-/// (and, where the record was stored already, what does not identify it).
+/// Binds repository.insert(data), repository.insert(builder) and repository.view(key) of T (ygg::bind_insert,
+/// ygg::bind_insert_builder through a formalism Builder).
 template<typename T>
 void bind_insert(nanobind::class_<tyr::formalism::Repository>& repository)
 {
-    using tyr::formalism::Repository;
-    repository.def("insert", [](Repository& self, urd::data<T>& data) { return self.insert(data); }, nanobind::arg("data"));
-    repository.def(
-        "insert",
-        [](Repository& self, urd::builder<T, Repository>& built)
-        {
-            auto storage = tyr::formalism::Builder {};
-            return self.insert(built, storage);
-        },
-        nanobind::arg("builder"));
-    repository.def("view", [](const Repository& self, urd::key_t<T> key) { return self.view_at(key); }, nanobind::arg("key"), nanobind::keep_alive<0, 1>());
+    ygg::bind_insert<T>(repository);
+    ygg::bind_insert_builder<T, tyr::formalism::Builder>(repository);
 }
 }
 

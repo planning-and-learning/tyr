@@ -19,6 +19,7 @@
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/vector.h>
 #include <yggdrasil/execution/onetbb.hpp>
+#include <urd/python/bindings.hpp>
 #include <yggdrasil/python/bindings.hpp>
 #include <yggdrasil/python/serialization.hpp>
 
@@ -46,7 +47,7 @@ void bind_lifted_task(nb::module_& m)
 
     auto task =
         nb::class_<Task<LiftedTag>>(m, "Task")  //
-            .def(nb::new_([](const formalism::PlanningTask<LiftedTag>& source_task) { return std::make_shared<Task<LiftedTag>>(source_task); }),
+            .def(nb::init<formalism::PlanningTask<LiftedTag>>(),
                  "formalism_task"_a,
                  R"doc(
 Create a planning task from a formalism task.
@@ -69,7 +70,7 @@ formalism task's repository afterwards.
             .def("task", &Task<LiftedTag>::task)
             .def("fdr_context", &Task<LiftedTag>::fdr_context, nb::rv_policy::reference_internal)
             .def("instantiate_ground_task", &Task<LiftedTag>::instantiate_ground_task, "execution_context"_a, "options"_a = GroundTaskInstantiationOptions());
-    ygg::add_print(task);
+    urd::python::add_print(task);
     ygg::python::bind_serialization(boost::mp11::mp_list<Task<LiftedTag>> {});
 }
 

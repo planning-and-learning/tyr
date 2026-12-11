@@ -126,7 +126,7 @@ TEST(TyrTests, TyrFormalismUnificationSubstitutionAssignOrCheckAndReset)
     EXPECT_TRUE(sigma.is_unbound(tyr::formalism::ParameterPosition(1)));
 }
 
-TEST(TyrTests, TyrFormalismUnificationSubstitutionForEachBindingAndIdentity)
+TEST(TyrTests, TyrFormalismUnificationSubstitutionBindingsAndIdentity)
 {
     auto sigma = TermSubstitution::from_range(tyr::formalism::ParameterPosition(0), 3);
     EXPECT_TRUE(sigma.is_identity());
@@ -135,14 +135,11 @@ TEST(TyrTests, TyrFormalismUnificationSubstitutionForEachBindingAndIdentity)
     EXPECT_TRUE(sigma.assign(tyr::formalism::ParameterPosition(2), object(2)));
     EXPECT_FALSE(sigma.is_identity());
 
-    auto seen = urd::Store<urd::sequence<std::pair<tyr::formalism::ParameterPosition, tyr::formalism::Term>>> {};
-    sigma.for_each_binding([&](const auto parameter, const auto& value) { seen.emplace_back(parameter, value); });
-
-    ASSERT_EQ(seen.size(), 2);
-    EXPECT_EQ(seen[0].first, tyr::formalism::ParameterPosition(0));
-    expect_term_eq(seen[0].second, object(1));
-    EXPECT_EQ(seen[1].first, tyr::formalism::ParameterPosition(2));
-    expect_term_eq(seen[1].second, object(2));
+    const auto& bindings = sigma.bindings();
+    ASSERT_EQ(bindings.size(), 3);
+    expect_term_eq(*bindings.at(tyr::formalism::ParameterPosition(0)), object(1));
+    EXPECT_FALSE(bindings.at(tyr::formalism::ParameterPosition(1)).has_value());
+    expect_term_eq(*bindings.at(tyr::formalism::ParameterPosition(2)), object(2));
 }
 
 TEST(TyrTests, TyrFormalismUnificationMatchTermBindsSigmaParameters)
