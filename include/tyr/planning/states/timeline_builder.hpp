@@ -92,6 +92,9 @@ struct builder<::tyr::planning::Timeline, C>
         for (const auto& protector : frontier.over_all)
             if (effects.writes(protector.variable) && !after(now, protector.timepoint))
                 return false;
+        for (const auto& end : frontier.invariant_ends)
+            if (effects.writes(end.variable) && !network.constrain(now, end.timepoint, ::tyr::formalism::Bound { 0, false }))
+                return false;
         for (const auto timepoint : frontier.every_readers)
             if (writes_any && !after(now, timepoint))
                 return false;

@@ -4,6 +4,7 @@
 #ifndef TYR_SRC_PLANNING_HEURISTICS_RPG_HPP_
 #define TYR_SRC_PLANNING_HEURISTICS_RPG_HPP_
 
+#include "../program_statistics.hpp"
 #include "tyr/datalog/fact_sets.hpp"
 #include "tyr/datalog/ground/contexts/program.hpp"
 #include "tyr/datalog/lifted/contexts/program.hpp"
@@ -89,26 +90,13 @@ struct RPGDefinition
 template<TaskKind Kind>
 struct RPGPolicy;
 
-/// A ground action's binding, read through `repository` (the task's layer: as a lifted action's binding, grounded there).
-inline formalism::ActionRowView to_action_binding(formalism::ActionVariantView<GroundTag> action, const formalism::Repository& repository)
-{ return urd::resolve(formalism::row_of(action).index(), repository); }
-
-/// The repository an evaluation interns its ground rows in: a ground program's own, a lifted workspace's.
-template<TaskKind Kind, typename Workspace>
-formalism::Repository& evaluation_repository(RPGDefinition<Kind>& definition, Workspace& workspace)
-{
-    if constexpr (std::same_as<Kind, GroundTag>)
-        return definition.rpg_program.datalog_program().program_repository();
-    else
-        return *workspace.workspace_repository;
-}
-
-/// The positive fluent facts of `source_goal`, as a rule body interned where the evaluation's rows are.
+/// The positive fluent facts of `source_goal` (a goal set_goal gave; the task's is the program's), as a rule body
+/// interned where the evaluation's rows are.
 template<TaskKind Kind, typename Workspace>
 formalism::RuleBodyView<GroundTag>
 materialize_goal(RPGDefinition<Kind>& definition, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag> source_goal)
 {
-    auto& destination = evaluation_repository(definition, workspace);
+    auto& destination = RPGPolicy<Kind>::evaluation_repository(definition, workspace);
     auto grounding_context = formalism::GroundingContext { workspace.datalog_builder, destination };
     auto condition = formalism::checkout<formalism::RuleBody<GroundTag>>(grounding_context.builder());
 
@@ -149,21 +137,27 @@ public:
     RPGEvaluator(std::shared_ptr<Definition> definition, ygg::ExecutionContextPtr execution_context) :
         m_definition(std::move(definition)),
         m_execution_context(std::move(execution_context)),
-        m_source_goal(m_definition->task->task().goal()),
-        m_workspace(m_definition->rpg_program.datalog_program(), AP {}, TP {}, make_cost_policy(*m_definition))
-    { install_goal(Policy::set_goal(*m_definition, m_workspace, m_source_goal)); }
+        m_source_goal(),
+        m_workspace(m_definition->rpg_program.datalog_program(), AP {}, TP {}, make_cost_policy(*m_definition)),
+        m_goal(m_definition->rpg_program.datalog_program().program().goal())
+    {
+    }
 
     RPGEvaluator(const RPGEvaluator& source, ygg::ExecutionContextPtr execution_context) :
         m_definition(source.m_definition),
         m_execution_context(std::move(execution_context)),
         m_source_goal(source.m_source_goal),
-        m_workspace(m_definition->rpg_program.datalog_program(), AP {}, TP {}, make_cost_policy(*m_definition))
-    { install_goal(Policy::set_goal(*m_definition, m_workspace, m_source_goal)); }
+        m_workspace(m_definition->rpg_program.datalog_program(), AP {}, TP {}, make_cost_policy(*m_definition)),
+        m_goal(m_definition->rpg_program.datalog_program().program().goal())
+    {
+        if (m_source_goal)
+            install_goal(Policy::set_goal(*m_definition, m_workspace, *m_source_goal));
+    }
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
     {
         m_source_goal = goal;
-        install_goal(Policy::set_goal(*m_definition, m_workspace, m_source_goal));
+        install_goal(Policy::set_goal(*m_definition, m_workspace, goal));
     }
 
     template<typename V>
@@ -173,14 +167,18 @@ public:
         return evaluate_current_state(state);
     }
 
-    void print_summary(size_t verbosity) const { Policy::print_summary(m_workspace, verbosity); }
+    void print_summary(size_t verbosity) const
+    {
+        if (verbosity >= 1)
+            print_statistics(m_workspace, "RPGHeuristic");
+    }
 
-    void absorb_statistics(const RPGEvaluator& worker) { Policy::absorb_statistics(m_workspace, worker.m_workspace); }
+    void absorb_statistics(const RPGEvaluator& worker) { ::tyr::planning::absorb_statistics(m_workspace, worker.m_workspace); }
 
 protected:
     void begin_state_evaluation() { install_goal(Policy::begin_state_evaluation(*m_definition, m_workspace, m_source_goal)); }
 
-    /// The goal this evaluation reaches (the source goal's facts, materialized); none before the first.
+    /// The goal this evaluation reaches: the program's, or the facts of the goal set_goal gave, materialized.
     [[nodiscard]] const std::optional<formalism::RuleBodyView<GroundTag>>& goal() const noexcept { return m_goal; }
 
     template<typename V>
@@ -192,7 +190,7 @@ protected:
         const auto state_context = StateContext<Kind> { *m_definition->task, state };
         insert_unextended_state(state_context, repository, AllStateInputs {}, m_workspace);
         m_added_goals.clear();
-        insert_relaxed_future(state_context, m_definition->rpg_program.run_predicates(), evaluation_repository(*m_definition, m_workspace), m_workspace, m_added_goals);
+        insert_relaxed_future(state_context, m_definition->rpg_program.run_predicates(), Policy::evaluation_repository(*m_definition, m_workspace), m_workspace, m_added_goals);
         assert(m_goal);  // set_goal() or begin_state_evaluation() materialized it
         m_workspace.tp.set_goals(*m_goal, m_added_goals);
         auto ctx = datalog::ProgramExecutionContext(m_workspace);
@@ -260,7 +258,7 @@ protected:
     template<typename Callback>
     void for_each_added_goal(Callback callback)
     {
-        const auto& repository = evaluation_repository(*m_definition, m_workspace);
+        const auto& repository = Policy::evaluation_repository(*m_definition, m_workspace);
         for (const auto fact : m_added_goals)
             callback(urd::resolve(fact, repository));
     }
@@ -273,7 +271,7 @@ protected:
         const auto run = run_predicates.find(action_binding.relation().index());
         if (run == run_predicates.end())
             return std::nullopt;
-        auto& repository = evaluation_repository(*m_definition, m_workspace);
+        auto& repository = Policy::evaluation_repository(*m_definition, m_workspace);
         return urd::resolve(binding_row(run->second.ended, action_binding, m_workspace.datalog_builder, repository), repository);
     }
 
@@ -342,7 +340,7 @@ protected:
 private:
     std::shared_ptr<Definition> m_definition;
     ygg::ExecutionContextPtr m_execution_context;
-    formalism::ConjunctiveConditionView<GroundTag> m_source_goal;
+    std::optional<formalism::ConjunctiveConditionView<GroundTag>> m_source_goal;  ///< set_goal's; none: the program's goal
     Workspace m_workspace;
     std::optional<formalism::RuleBodyView<GroundTag>> m_goal;
     datalog::AddedGoals m_added_goals;  ///< The open actions' ended facts (insert_relaxed_future).

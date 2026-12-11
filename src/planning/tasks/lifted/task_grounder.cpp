@@ -530,13 +530,16 @@ void validate_invariant_order(const formalism::InvariantViewList& invariant_orde
 }
 
 /// The FDR variables' atoms. Synthesis interns into `repository`, the ground task's new layer below the domain's
-/// repository: invariants already interned in the domain's repository are found there, others are added to the layer.
+/// repository: invariants already interned in the domain's repository are found there, others are added to the layer. A
+/// group with an atom of `added` (one a timed initial literal or a probabilistic initial outcome makes true, whatever an
+/// invariant's balance) is no invariant: its atoms are one variable each.
 urd::Store<urd::sequence<formalism::AtomViewList<GroundTag, formalism::FluentTag>>>
 choose_mutex_groups(const formalism::PlanningDomain& planning_domain,
                     formalism::Repository& repository,
                     const formalism::AtomViewList<GroundTag, formalism::FluentTag>& initial_atoms,
                     const formalism::AtomViewList<GroundTag, formalism::FluentTag>& fluent_atoms,
-                    const std::optional<formalism::InvariantViewList>& invariant_order)
+                    const std::optional<formalism::InvariantViewList>& invariant_order,
+                    const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>& added)
 {
     namespace invariant = formalism::invariant;
 
@@ -555,7 +558,13 @@ choose_mutex_groups(const formalism::PlanningDomain& planning_domain,
     auto result = urd::Store<urd::sequence<formalism::AtomViewList<GroundTag, formalism::FluentTag>>> {};
     result.reserve(groups.size());
     for (auto& group : groups)
-        result.push_back(std::move(group.atoms));
+    {
+        if (std::ranges::none_of(group.atoms, [&](const auto atom) { return added.contains(atom); }))
+            result.push_back(std::move(group.atoms));
+        else
+            for (const auto atom : group.atoms)
+                result.push_back(formalism::AtomViewList<GroundTag, formalism::FluentTag> { atom });
+    }
     return result;
 }
 }
@@ -657,17 +666,24 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
 
     auto fdr_context = std::shared_ptr<formalism::FDRContext> { nullptr };
 
-    // A timed initial literal or a probabilistic initial effect makes atoms true whatever an invariant's balance.
-    // ponytail: no groups for such a task; drop only the groups a timed literal adds to (or some initial outcome violates)
-    // if those tasks need them.
-    if (options.disable_invariant_synthesis || !task.timed_literals().empty() || !task.initial_outcomes().empty())
+    if (options.disable_invariant_synthesis)
     {
         fdr_context = std::make_shared<formalism::FDRContext>(fluent_atoms, repository);
     }
     else
     {
-        auto mutex_groups = choose_mutex_groups(planning_domain, *repository, initial_atoms, fluent_atoms, options.invariant_order);
-
+        auto added = urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>> {};
+        const auto add_literal = [&](auto literal)
+        {
+            if (literal.polarity())
+                added.insert(repository->view(urd::copy(literal.atom(), *repository, builder)));
+        };
+        for (const auto timed_literal : task.timed_literals())
+            add_literal(timed_literal.literal());
+        for (const auto outcome : task.initial_outcomes())
+            for (const auto literal : outcome.literals())
+                add_literal(literal);
+        const auto mutex_groups = choose_mutex_groups(planning_domain, *repository, initial_atoms, fluent_atoms, options.invariant_order, added);
         fdr_context = std::make_shared<formalism::FDRContext>(mutex_groups, repository);
     }
 

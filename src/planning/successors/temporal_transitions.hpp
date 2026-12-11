@@ -26,7 +26,7 @@
 #include "tyr/planning/states/temporal_network_view.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/states/timeline_parts.hpp"
-#include "tyr/planning/successors/effect_binder.hpp"
+#include "tyr/formalism/planning/effect_binder.hpp"
 #include "tyr/planning/successors/firing.hpp"
 #include "tyr/planning/successors/schedule_recorder.hpp"
 #include "tyr/planning/successors/successor_buffers.hpp"
@@ -61,23 +61,6 @@ inline void add_fluent_terms(formalism::FunctionExpressionView<GroundTag> expres
                                             if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::FluentTag>>)
                                                 reads.terms.push_back(leaf.index());
                                         });
-}
-
-/// Adds what a ground condition reads to `reads`: its facts' FDR variables, its numeric constraints' fluent function
-/// terms, and every variable where it has a derived literal.
-inline void add_reads(formalism::ConjunctiveConditionView<GroundTag> condition, Reads& reads)
-{
-    for (const auto fact : condition.positive_facts())
-        reads.variables.push_back(fact.variable().index());
-    for (const auto fact : condition.negative_facts())
-        reads.variables.push_back(fact.variable().index());
-    if (!condition.derived_literals().empty())
-        reads.every_variable = true;
-    for (const auto constraint : condition.numeric_constraints())
-    {
-        add_fluent_terms(constraint.left_operand(), reads);
-        add_fluent_terms(constraint.right_operand(), reads);
-    }
 }
 
 /// The bounds `bounds` (a DurationBounds view) give a duration, each `evaluate(expression)`: the tightest lower (0 at
@@ -261,7 +244,10 @@ private:
             parts.open_action(start->action, now, start->min_duration, start->max_duration, start->enabled, start->enabled_objects);
         }
         else if (end != nullptr)
+        {
+            parts.frontier.end_invariants(happening, now);
             parts.close_action(end->open);
+        }
         else if (const auto* timed = std::get_if<TimedLiterals>(&kind))
             parts.next_timed_literal = TimedLiteralPosition(parts.next_timed_literal.value + timed->count);
     }

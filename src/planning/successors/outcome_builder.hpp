@@ -14,7 +14,7 @@
 #include "tyr/formalism/planning/one_of_effect_view.hpp"
 #include "tyr/formalism/planning/outcome_view.hpp"
 #include "tyr/formalism/planning/probabilistic_effect_view.hpp"
-#include "tyr/planning/successors/effect_binder.hpp"
+#include "tyr/formalism/planning/effect_binder.hpp"
 
 #include <algorithm>
 #include <concepts>
@@ -111,7 +111,7 @@ private:
                 element,
                 [&]<typename C>(C choice)
                 {
-                    const auto choice_arity = action_arity + arity_of(choice);
+                    const auto choice_arity = action_arity + binding_arity(choice);
                     const auto objects_of = [&](OutcomeRange range) { return binding_view(range); };
 
                     // The instances: the prefixes of the subtree's firing effect bindings that extend the enclosing binding.
@@ -159,16 +159,6 @@ private:
     }
 
     [[nodiscard]] std::span<const urd::index<formalism::Object>> binding_view(OutcomeRange range) const noexcept { return binding(range); }
-
-    /// The number of a choice's variables (a ground choice has none).
-    template<typename Choice>
-    static std::size_t arity_of(Choice choice)
-    {
-        if constexpr (std::same_as<Kind, LiftedTag>)
-            return choice.arity();
-        else
-            return 0;
-    }
 
     /// The objects of the bindings handed out (the action binding and the choices' instances): only appended during a
     /// build, so that ranges stay valid.

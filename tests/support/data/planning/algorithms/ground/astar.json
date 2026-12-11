@@ -5554,7 +5554,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 303.006,
+                    "cost": 303.004,
                     "length": 14,
                     "actions": [
                         "start (walk driver1 s2 p1-2)",
@@ -5580,7 +5580,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 303.006,
+                    "cost": 303.004,
                     "length": 14,
                     "actions": [
                         "start (walk driver1 s2 p1-2)",
@@ -5606,7 +5606,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 303.006,
+                    "cost": 303.004,
                     "length": 14,
                     "actions": [
                         "start (walk driver1 s2 p1-2)",
@@ -5632,7 +5632,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 302.005,
+                    "cost": 302.004,
                     "length": 16,
                     "actions": [
                         "start (walk driver1 s2 p1-2)",
@@ -5669,7 +5669,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 92.006,
+                    "cost": 92.004,
                     "length": 14,
                     "actions": [
                         "start (walk driver1 s2 p1-2)",
@@ -5695,7 +5695,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 92.006,
+                    "cost": 92.004,
                     "length": 14,
                     "actions": [
                         "start (walk driver1 s2 p1-2)",
@@ -5721,7 +5721,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 92.006,
+                    "cost": 92.004,
                     "length": 14,
                     "actions": [
                         "start (walk driver1 s2 p1-2)",
@@ -5747,7 +5747,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 91.005,
+                    "cost": 91.004,
                     "length": 16,
                     "actions": [
                         "start (walk driver1 s2 p1-2)",
@@ -6029,12 +6029,144 @@
             "name": "Ipc2004AirportTemporalTimeWindowsCompiledStrips",
             "domain_file": "temporal/tests/ipc2004-airport-temporal-time-windows-compiled-strips/domain.pddl",
             "task_file": "temporal/tests/ipc2004-airport-temporal-time-windows-compiled-strips/test-1.pddl",
+            "blind_unit": {
+                "num_generated_successors": 362,
+                "num_expanded": 317,
+                "num_deadends": 0,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 116.005,
+                    "length": 22,
+                    "actions": [
+                        "start (landing_wrapper)",
+                        "start (idle_1)",
+                        "start (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "end (idle_1)",
+                        "end (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "start (land_1)",
+                        "end (land_1)",
+                        "start (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "end (landing_wrapper)",
+                        "end (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "end (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "start (park_seg_pp_0_60_south airplane_cfbeg)",
+                        "end (park_seg_pp_0_60_south airplane_cfbeg)"
+                    ]
+                }
+            },
+            "hmax_unit": {
+                "num_generated_successors": 235,
+                "num_expanded": 136,
+                "num_deadends": 41,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 65,
+                    "length": 22,
+                    "actions": [
+                        "start (landing_wrapper)",
+                        "start (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "start (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "end (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "end (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "start (idle_1)",
+                        "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "end (idle_1)",
+                        "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "start (land_1)",
+                        "start (park_seg_pp_0_60_south airplane_cfbeg)",
+                        "end (land_1)",
+                        "end (landing_wrapper)",
+                        "end (park_seg_pp_0_60_south airplane_cfbeg)"
+                    ]
+                }
+            },
+            "hadd_unit": {
+                "num_generated_successors": 64,
+                "num_expanded": 25,
+                "num_deadends": 18,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 65,
+                    "length": 22,
+                    "actions": [
+                        "start (landing_wrapper)",
+                        "start (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "start (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "start (idle_1)",
+                        "end (idle_1)",
+                        "end (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "end (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "start (land_1)",
+                        "end (land_1)",
+                        "start (park_seg_pp_0_60_south airplane_cfbeg)",
+                        "end (park_seg_pp_0_60_south airplane_cfbeg)",
+                        "end (landing_wrapper)"
+                    ]
+                }
+            },
+            "hff_unit": {
+                "num_generated_successors": 206,
+                "num_expanded": 149,
+                "num_deadends": 34,
+                "num_pruned": 0,
+                "plan": {
+                    "cost": 116.005,
+                    "length": 22,
+                    "actions": [
+                        "start (landing_wrapper)",
+                        "start (idle_1)",
+                        "start (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "end (idle_1)",
+                        "end (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
+                        "start (land_1)",
+                        "end (land_1)",
+                        "start (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "end (landing_wrapper)",
+                        "end (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "end (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
+                        "start (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "end (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
+                        "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
+                        "start (park_seg_pp_0_60_south airplane_cfbeg)",
+                        "end (park_seg_pp_0_60_south airplane_cfbeg)"
+                    ]
+                }
+            },
             "skipped": {
-                "blind_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hadd_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hff_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
@@ -6400,7 +6532,7 @@
             "domain_file": "temporal/tests/ipc2006-storage-time/domain.pddl",
             "task_file": "temporal/tests/ipc2006-storage-time/test-1.pddl",
             "blind_unit": {
-                "num_generated_successors": 18,
+                "num_generated_successors": 17,
                 "num_expanded": 13,
                 "num_deadends": 0,
                 "num_pruned": 0,
@@ -6503,7 +6635,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 5805.125,
+                    "cost": 5805.124,
                     "length": 10,
                     "actions": [
                         "start (drive truck1 depot1 market1)",
@@ -6525,7 +6657,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 5805.125,
+                    "cost": 5805.124,
                     "length": 10,
                     "actions": [
                         "start (drive truck1 depot1 market1)",
@@ -6547,7 +6679,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 5805.125,
+                    "cost": 5805.124,
                     "length": 10,
                     "actions": [
                         "start (drive truck1 depot1 market1)",
@@ -6569,7 +6701,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 5805.125,
+                    "cost": 5805.124,
                     "length": 10,
                     "actions": [
                         "start (drive truck1 depot1 market1)",
@@ -6591,7 +6723,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 5805.125,
+                    "cost": 5805.124,
                     "length": 10,
                     "actions": [
                         "start (drive truck1 depot1 market1)",
@@ -6837,7 +6969,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 52.002,
+                    "cost": 52.001,
                     "length": 12,
                     "actions": [
                         "start (pick-up truck-2 city-loc-4 package-2)",
@@ -6861,7 +6993,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 52.002,
+                    "cost": 52.001,
                     "length": 12,
                     "actions": [
                         "start (pick-up truck-2 city-loc-4 package-2)",
@@ -6885,7 +7017,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 52.002,
+                    "cost": 52.001,
                     "length": 12,
                     "actions": [
                         "start (pick-up truck-2 city-loc-4 package-2)",

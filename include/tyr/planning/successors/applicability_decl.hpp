@@ -100,6 +100,34 @@ private:
     std::optional<ygg::float_t> m_duration;
 };
 
+
+/// The kind of the elements a context evaluates: a state context ground ones (it reads them in its state), an
+/// ApplicabilityContext lifted ones (it grounds them while it reads them).
+template<typename C>
+struct ElementKind
+{
+    static constexpr bool defined = false;
+};
+
+template<TaskKind Kind>
+struct ElementKind<StateContext<Kind>>
+{
+    static constexpr bool defined = true;
+    using type = GroundTag;
+};
+
+template<typename C>
+using element_kind_t = typename ElementKind<C>::type;
+
+/// A context applicability evaluates elements in.
+template<typename C>
+concept EvaluationContext = ElementKind<C>::defined;
+
+/// The state a context reads: a state context is its own.
+template<TaskKind Kind>
+const StateContext<Kind>& state_context_of(const StateContext<Kind>& context) noexcept
+{ return context; }
+
 }
 
 #endif

@@ -3,6 +3,8 @@
 
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 
+#include "../program_statistics.hpp"
+
 #include "tyr/datalog/fact_sets.hpp"
 #include "tyr/datalog/ground/contexts/program.hpp"
 #include "tyr/datalog/ground/workspaces/program.hpp"
@@ -55,9 +57,7 @@
 #include <atomic>
 #include <cassert>
 #include <cista/containers/hash_storage.h>
-#include <fmt/ostream.h>
 #include <gtl/phmap.hpp>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <span>
@@ -87,7 +87,7 @@ struct AxiomEvaluator<Kind>::Impl
         explicit Definition(TaskPtr<Kind> task_) :
             task(std::move(task_)),
             program(task->task().has_axioms() ? std::make_unique<AxiomEvaluatorProgram<Kind>>(task->formalism_task()) : nullptr),
-            num_task_derived_predicates(::tyr::planning::num_task_derived_predicates(task->formalism_task().task()))
+            num_task_derived_predicates(formalism::num_task_derived_predicates(task->formalism_task().task()))
         {
         }
 
@@ -179,14 +179,7 @@ void AxiomEvaluator<Kind>::print_summary(size_t verbosity) const
 {
     if (verbosity < 1 || !m_impl->evaluator.workspace)
         return;
-    // A ground program keeps no statistics.
-    if constexpr (std::same_as<Kind, LiftedTag>)
-    {
-        const auto& workspace = *m_impl->evaluator.workspace;
-        std::cout << "[Axiom evaluator] Summary" << '\n';
-        fmt::print(std::cout, "{}\n", workspace.statistics);
-        datalog::print_rule_statistics(workspace.engine.rules);
-    }
+    print_statistics(*m_impl->evaluator.workspace, "Axiom evaluator");
 }
 
 template<TaskKind Kind>
@@ -194,15 +187,8 @@ void AxiomEvaluator<Kind>::absorb_statistics(const AxiomEvaluator& worker)
 {
     if (!worker.m_impl->evaluator.workspace)
         return;
-    // A ground program keeps no statistics.
-    if constexpr (std::same_as<Kind, LiftedTag>)
-    {
-        assert(m_impl->evaluator.workspace);
-        auto& workspace = *m_impl->evaluator.workspace;
-        const auto& source = *worker.m_impl->evaluator.workspace;
-        workspace.statistics += source.statistics;
-        datalog::absorb_rule_statistics(workspace.engine.rules, source.engine.rules);
-    }
+    assert(m_impl->evaluator.workspace);
+    ::tyr::planning::absorb_statistics(*m_impl->evaluator.workspace, *worker.m_impl->evaluator.workspace);
 }
 
 template class AxiomEvaluator<GroundTag>;

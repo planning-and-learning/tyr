@@ -36,14 +36,11 @@ namespace tyr::planning
 
 /// `binding` as a row of the task's repository `repository`: a ground one as it is (it names a ground action of the
 /// task), a lifted one (borrowed from the successor generator, valid while it lends it) interned through `builder`.
-template<TaskKind Kind>
-formalism::ActionRowView intern(formalism::Repository& repository, std::type_identity_t<ActionBindingView<Kind>> binding, formalism::Builder& builder)
-{
-    if constexpr (std::same_as<Kind, GroundTag>)
-        return binding;
-    else
-        return repository.insert(binding, builder).first;
-}
+inline formalism::ActionRowView intern(formalism::Repository& /*repository*/, formalism::ActionRowView binding, formalism::Builder& /*builder*/)
+{ return binding; }
+
+inline formalism::ActionRowView intern(formalism::Repository& repository, formalism::ActionRowBuilderView binding, formalism::Builder& builder)
+{ return repository.insert(binding, builder).first; }
 
 /// What applicability reads of a node's state: the storages of `state`, the node's state unpacked (node.state().unpack(),
 /// kept by the caller: the context borrows it), and the node's accumulators.
@@ -81,11 +78,15 @@ public:
 private:
     friend class SuccessorGenerator<Kind>;
 
-    ApplicableActions(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node, ActionBindingFilter<Kind> filter) noexcept;
+    using Evaluation = typename SuccessorGenerator<Kind>::Evaluation;
+
+    ApplicableActions(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node, ActionBindingFilter<Kind> filter, Evaluation& evaluation) noexcept;
 
     SuccessorGenerator<Kind>* m_generator;
     NodeBuilderView<Kind> m_node;
     ActionBindingFilter<Kind> m_filter;
+    /// The generator's evaluation it holds (acquired from its pool, idle again when it is gone).
+    Evaluation* m_evaluation;
 };
 
 /// The successor generator of a task of kind Kind: the applicable action bindings of a state, and the successors of
@@ -97,6 +98,8 @@ class SuccessorGenerator
 {
 private:
     struct Impl;
+    /// What applicable_actions computes for a node, held by its ApplicableActions (several may be alive at once).
+    struct Evaluation;
     using Source = NodeBuilderView<Kind>;
     using Builder = StateBuilder<Kind>;
 
@@ -237,6 +240,10 @@ private:
     template<formalism::ActionRowViewConcept Binding>
     const Source& node_of(const ApplicableActions<Kind>& actions, Binding binding) const;
 
+    /// node_of, with `actions`' evaluation the one transitions read.
+    template<formalism::ActionRowViewConcept Binding>
+    const Source& select(const ApplicableActions<Kind>& actions, Binding binding);
+
     /// The deterministic transitions, recording into `recording` (a ScheduleRecorder, or nothing).
     template<typename Recording, formalism::ActionRowViewConcept Binding>
     bool write_successor(const ApplicableActions<Kind>& actions,
@@ -259,8 +266,6 @@ private:
                                        Recording& recording);
 
     std::unique_ptr<Impl> m_impl;
-    /// Whether an ApplicableActions holds this generator's evaluation.
-    bool m_evaluated = false;
 };
 
 }

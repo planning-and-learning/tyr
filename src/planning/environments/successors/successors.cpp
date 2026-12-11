@@ -302,7 +302,7 @@ bool write_action(const NodeBuilderView<Kind>& node,
                   SuccessorBuilder<E, Kind>& out,
                   Recorder&... recorder)
 {
-    const auto actions = generator.applicable_actions(node, ActionBindingFilter<Kind> { .action = action_of(binding), .accept = {}, .stop = {} });
+    const auto actions = generator.applicable_actions(node, ActionBindingFilter<Kind> { .action = formalism::action_of(binding), .accept = {}, .stop = {} });
     return write_action<E>(actions, binding, generator, repository, out, recorder...);
 }
 
@@ -718,7 +718,7 @@ void AxiomEvaluator<Kind>::extend(S& successor, const StateRepository<Kind>& rep
     // A node's metric reads its state closed under the axioms.
     detail::for_each_node(successor,
                           [&](NodeBuilder<Kind>& node)
-                          { node.metric = evaluate_successor_metric(repository, urd::built(node.state), Accumulators { node.total_cost, node.total_time }); });
+                          { node.metric = evaluate_metric(StateContext<Kind> { repository, urd::built(node.state), Accumulators { node.total_cost, node.total_time } }); });
 }
 
 namespace detail

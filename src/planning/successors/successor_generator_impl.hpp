@@ -28,10 +28,14 @@ namespace tyr::planning
 /// binding) says whether check_action_binding goes on to the condition and the effects (none), or what it returns.
 
 template<TaskKind Kind>
-ApplicableActions<Kind>::ApplicableActions(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node, ActionBindingFilter<Kind> filter) noexcept :
+ApplicableActions<Kind>::ApplicableActions(SuccessorGenerator<Kind>& generator,
+                                           const NodeBuilderView<Kind>& node,
+                                           ActionBindingFilter<Kind> filter,
+                                           Evaluation& evaluation) noexcept :
     m_generator(&generator),
     m_node(node),
-    m_filter(std::move(filter))
+    m_filter(std::move(filter)),
+    m_evaluation(&evaluation)
 {
 }
 
@@ -39,7 +43,8 @@ template<TaskKind Kind>
 ApplicableActions<Kind>::ApplicableActions(ApplicableActions&& other) noexcept :
     m_generator(std::exchange(other.m_generator, nullptr)),
     m_node(other.m_node),
-    m_filter(std::move(other.m_filter))
+    m_filter(std::move(other.m_filter)),
+    m_evaluation(other.m_evaluation)
 {
 }
 
@@ -47,7 +52,7 @@ template<TaskKind Kind>
 ApplicableActions<Kind>::~ApplicableActions()
 {
     if (m_generator != nullptr)
-        m_generator->m_evaluated = false;
+        m_generator->m_impl->evaluator.evaluations.release(*m_evaluation);
 }
 
 template<TaskKind Kind>
@@ -75,11 +80,10 @@ SuccessorGeneratorPtr<Kind> SuccessorGenerator<Kind>::make_worker(ygg::Execution
 template<TaskKind Kind>
 ApplicableActions<Kind> SuccessorGenerator<Kind>::applicable_actions(const Source& node, ActionBindingFilter<Kind> filter)
 {
-    if (m_evaluated)
-        throw std::logic_error("SuccessorGenerator: it holds an evaluation of applicable actions already (an ApplicableActions not gone yet).");
-    m_impl->evaluate(node, filter);
-    m_evaluated = true;
-    return ApplicableActions<Kind>(*this, node, std::move(filter));
+    // The handle first: it gives its evaluation back where evaluating throws.
+    auto actions = ApplicableActions<Kind>(*this, node, std::move(filter), m_impl->evaluator.evaluations.acquire(*m_impl->definition));
+    m_impl->evaluate(*actions.m_evaluation, actions.node(), actions.filter());
+    return actions;
 }
 
 template<TaskKind Kind>
@@ -88,16 +92,25 @@ const typename SuccessorGenerator<Kind>::Source& SuccessorGenerator<Kind>::node_
 {
     if (actions.m_generator != this)
         throw std::invalid_argument("SuccessorGenerator: the applicable actions are another generator's.");
-    if (actions.filter().action.has_value() && *actions.filter().action != action_of(binding))
+    if (actions.filter().action.has_value() && *actions.filter().action != formalism::action_of(binding))
         throw std::invalid_argument("SuccessorGenerator: the applicable actions were evaluated for another action schema.");
     return actions.node();
 }
 
 template<TaskKind Kind>
 template<formalism::ActionRowViewConcept Binding>
-ActionBindingStatus SuccessorGenerator<Kind>::check_action_binding(const ApplicableActions<Kind>& actions, Binding binding)
+const typename SuccessorGenerator<Kind>::Source& SuccessorGenerator<Kind>::select(const ApplicableActions<Kind>& actions, Binding binding)
 {
     const auto& node = node_of(actions, binding);
+    m_impl->select(*actions.m_evaluation);
+    return node;
+}
+
+template<TaskKind Kind>
+template<formalism::ActionRowViewConcept Binding>
+ActionBindingStatus SuccessorGenerator<Kind>::check_action_binding(const ApplicableActions<Kind>& actions, Binding binding)
+{
+    const auto& node = select(actions, binding);
     using Policy = TransitionPolicy<Kind, Impl>;
     // The kind's admission first (its objects, and what it binds), then the condition and the effects that fire.
     if (const auto rejected = Policy::admit(*m_impl, binding); rejected.has_value())
@@ -111,7 +124,7 @@ bool SuccessorGenerator<Kind>::for_each_applicable_action_binding(const Applicab
 {
     if (actions.m_generator != this)
         throw std::invalid_argument("SuccessorGenerator: the applicable actions are another generator's.");
-    return m_impl->for_each_applicable_action_binding(actions.node(), actions.filter(), callback);
+    return m_impl->for_each_applicable_action_binding(*actions.m_evaluation, actions.node(), actions.filter(), callback);
 }
 
 template<TaskKind Kind>
@@ -132,7 +145,9 @@ bool SuccessorGenerator<Kind>::applicable(const StateBuilderView<Kind>& state)
     // Nothing to check where the task has no durative actions.
     if (!m_impl->definition->temporal)
         return true;
-    return over_all_conditions_hold<Kind>(*m_impl, state);
+    if (!over_all_conditions_hold<Kind>(*m_impl, state))
+        return false;
+    return open_actions_can_end<Kind>(*m_impl, state);
 }
 
 template<TaskKind Kind>
@@ -143,7 +158,7 @@ bool SuccessorGenerator<Kind>::write_successor(const ApplicableActions<Kind>& ac
                                                SuccessorBuilder<DeterministicTag, Kind>& out,
                                                Recording& recording)
 {
-    const auto& node = node_of(actions, binding);
+    const auto& node = select(actions, binding);
     auto written = DeterministicOutcome<Kind> { &out, false };
     action_transition<Kind>(*m_impl, node, repository, m_impl->transition_binding(binding), recording, written);
     return written.written;
@@ -243,7 +258,7 @@ void SuccessorGenerator<Kind>::generate_successor(const ApplicableActions<Kind>&
                                                   const StateRepository<Kind>& repository,
                                                   SuccessorBuilder<E, Kind>& out)
 {
-    const auto& node = node_of(actions, binding);
+    const auto& node = select(actions, binding);
     auto nothing = NoRecording {};
     action_transition<Kind>(*m_impl, node, repository, m_impl->transition_binding(binding), nothing, out);
 }

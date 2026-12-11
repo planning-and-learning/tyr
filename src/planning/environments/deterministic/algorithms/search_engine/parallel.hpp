@@ -538,7 +538,7 @@ public:
                            const TransitionLabel<Kind>& action,
                            Metadata metadata)
     {
-        const auto metric = engine.evaluate_successor_metric(source.context(), *target, accumulators);
+        const auto metric = evaluate_metric(StateContext<Kind> { source.context(), *target, accumulators });
         const auto g_value = compute_successor_g_value(metadata.source_g_value, metric, engine.m_options->cost_mode);
         if (!std::isfinite(g_value))
             throw std::runtime_error("find_solution(...): successor path cost is not finite.");

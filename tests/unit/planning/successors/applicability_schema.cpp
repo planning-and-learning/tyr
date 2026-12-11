@@ -21,4 +21,8 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesMatchFilteredSuccessors)
     expect_schema_queries_match_filtered_successors<LiftedTag, true>();
 }
 
+TEST(TyrPlanningApplicabilityTest, GroundLiveApplicableActionsAreIndependent) { expect_live_applicable_actions_are_independent<GroundTag>(); }
+
+TEST(TyrPlanningApplicabilityTest, LiftedLiveApplicableActionsAreIndependent) { expect_live_applicable_actions_are_independent<LiftedTag>(); }
+
 }  // namespace tyr::tests

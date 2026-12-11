@@ -14,7 +14,7 @@
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/timeline_parts.hpp"
-#include "tyr/planning/successors/effect_binder.hpp"
+#include "tyr/formalism/planning/effect_binder.hpp"
 #include "tyr/planning/successors/fired_effects.hpp"
 
 #include <boost/compat/function_ref.hpp>
@@ -33,11 +33,11 @@ namespace tyr::planning
 /// that fire, each for the bindings `for_each_firing_binding` gives it, `binder` binding them. False where the numeric
 /// effects that fire conflict (`families`: their effect families, emptied first) or one is undefined.
 template<TaskKind StateKind, TaskKind Kind>
-bool collect(std::span<const BoundEffects<Kind>> effects,
-             std::span<const BoundPick<Kind>> picks,
+bool collect(std::span<const formalism::BoundEffects<Kind>> effects,
+             std::span<const formalism::BoundPick<Kind>> picks,
              const StateContext<StateKind>& state,
-             Binder<Kind> binder,
-             ForEachFiringBinding<Kind> for_each_firing_binding,
+             formalism::Binder<Kind> binder,
+             formalism::ForEachFiringBinding<Kind> for_each_firing_binding,
              FiredEffects& fired,
              formalism::EffectFamilyList& families);
 
@@ -53,7 +53,7 @@ using ForEachEffectBinding = boost::compat::function_ref<void(formalism::Conditi
 /// gives each.
 bool collect(formalism::ActionVariantView<LiftedTag> action,
              const StateContext<LiftedTag>& state,
-             Binder<LiftedTag> binder,
+             formalism::Binder<LiftedTag> binder,
              ForEachEffectBinding for_each_effect_binding,
              FiredEffects& fired,
              formalism::EffectFamilyList& families);

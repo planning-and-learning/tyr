@@ -6,6 +6,7 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/planning/queries.hpp"
 #include "tyr/planning/declarations.hpp"
 
 #include <concepts>
@@ -35,23 +36,6 @@ enum class ActionBindingStatus : std::uint8_t
 /// Ground enumeration borrows compiled bindings; lifted enumeration borrows reusable binding data.
 template<TaskKind Kind>
 using ActionBindingView = std::conditional_t<std::same_as<Kind, GroundTag>, formalism::ActionRowView, formalism::ActionRowBuilderView>;
-
-/// The action schema a lifted binding names: an interned row's relation, or a borrowed binding's (a builder's), which is
-/// the interned schema it was staged with (std::bad_variant_access where it is not interned).
-/// Whether a binding reads its relation as an action view (an interned row, a record's borrowed view).
-template<typename Binding>
-concept ReadsActionView = requires(const Binding& binding) {
-    { binding.relation() } -> std::same_as<formalism::ActionVariantView<LiftedTag>>;
-};
-
-template<typename Binding>
-formalism::ActionVariantView<LiftedTag> action_of(const Binding& binding)
-{
-    if constexpr (ReadsActionView<Binding>)
-        return binding.relation();
-    else
-        return urd::interned_view(binding.relation());
-}
 
 /// Which applicable bindings an enumeration reports: those of `action` (all actions where none is given), each condition
 /// matching candidate first inspected by `accept` where given (before effect compatibility is checked; a rejected one is

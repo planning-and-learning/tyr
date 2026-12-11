@@ -23,6 +23,8 @@ public:
 
     [[nodiscard]] decltype(auto) over_all() const noexcept { return self().template member<&urd::record_of<V>::over_all>(); }
 
+    [[nodiscard]] decltype(auto) invariant_ends() const noexcept { return self().template member<&urd::record_of<V>::invariant_ends>(); }
+
     [[nodiscard]] decltype(auto) numeric_writers() const noexcept { return self().template member<&urd::record_of<V>::numeric_writers>(); }
 
     [[nodiscard]] decltype(auto) numeric_readers() const noexcept { return self().template member<&urd::record_of<V>::numeric_readers>(); }

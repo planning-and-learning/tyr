@@ -161,7 +161,7 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     const auto remote_accumulators = tyr::planning::accumulators_of(remote_state_successor);
     auto remote_state = tyr::tests::take_state(remote_state_successor);
     axiom_evaluator->extend(*remote_state, *repository);
-    const auto remote_metric = tyr::planning::evaluate_successor_metric(*repository, *remote_state, remote_accumulators);
+    const auto remote_metric = tyr::planning::evaluate_metric(tyr::planning::StateContext<Kind> { *repository, *remote_state, remote_accumulators });
     const auto remote_hash = dist_hash.hash(urd::resolve(*remote_state, *repository));
     EXPECT_EQ(repository->template size<::tyr::planning::State<Kind>>(), source_states_before_generation);
 

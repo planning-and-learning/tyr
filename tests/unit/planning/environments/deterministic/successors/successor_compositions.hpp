@@ -206,7 +206,7 @@ void register_state(planning::StateRepository<Kind>& repository, planning::Axiom
 template<TaskKind Kind, typename Binding>
 planning::ApplicableActions<Kind>
 actions_for(planning::SuccessorGenerator<Kind>& generator, const std::type_identity_t<planning::NodeBuilderView<Kind>>& node, Binding binding)
-{ return generator.applicable_actions(node, planning::ActionBindingFilter<Kind> { .action = planning::action_of(binding), .accept = {}, .stop = {} }); }
+{ return generator.applicable_actions(node, planning::ActionBindingFilter<Kind> { .action = formalism::action_of(binding), .accept = {}, .stop = {} }); }
 
 /// Calls `callback` with each applicable binding of `node` `filter` lets through, borrowed (the actions evaluated for the
 /// enumeration).
@@ -556,7 +556,7 @@ try_get_applicable_action_binding(planning::SuccessorGenerator<Kind>& generator,
     {
         // An applicable ground binding names a ground action of the task: its row is interned already.
         auto row = urd::data<ygg::Row<formalism::ActionVariant<LiftedTag>>>();
-        row.relation = planning::action_of(binding).index();
+        row.relation = formalism::action_of(binding).index();
         urd::assign(row.values, binding.values());
         return { status, generator.task()->repository()->find(row) };
     }

@@ -497,8 +497,6 @@ private:
         worker.environment.for_each_successor(node, std::ref(route), options);
     }
 
-    ygg::float_t evaluate_successor_metric(const StateRepository<Kind>& repository, const StateBuilder<Kind>& state, const Accumulators& accumulators)
-    { return planning::evaluate_successor_metric(repository, state, accumulators); }
 
     void solve(WorkerData& worker, const NodeBuilderView<Kind>& node)
     {
@@ -582,16 +580,13 @@ private:
     /// workers' copies. Runs after the worker threads joined.
     void absorb_worker_statistics()
     {
-        if constexpr (std::same_as<Kind, LiftedTag>)
+        auto& root = worker(urd::index<Worker>(0));
+        for (size_t i = 1; i < num_workers(); ++i)
         {
-            auto& root = worker(urd::index<Worker>(0));
-            for (size_t i = 1; i < num_workers(); ++i)
-            {
-                const auto& other = worker(urd::index<Worker>(static_cast<ygg::uint_t>(i)));
-                root.heuristic->absorb_statistics(*other.heuristic);
-                root.successor_generator->absorb_statistics(*other.successor_generator);
-                root.axiom_evaluator->absorb_statistics(*other.axiom_evaluator);
-            }
+            const auto& other = worker(urd::index<Worker>(static_cast<ygg::uint_t>(i)));
+            root.heuristic->absorb_statistics(*other.heuristic);
+            root.successor_generator->absorb_statistics(*other.successor_generator);
+            root.axiom_evaluator->absorb_statistics(*other.axiom_evaluator);
         }
     }
 

@@ -149,7 +149,7 @@ public:
                            const TransitionLabel<Kind>& action,
                            SuccessorMetadataT<SearchPolicy> metadata)
     {
-        const auto metric = engine.evaluate_successor_metric(*worker.state_repository, *target, accumulators);
+        const auto metric = evaluate_metric(StateContext<Kind> { *worker.state_repository, *target, accumulators });
         if (!detail::register_successor_state(*worker.successor_generator, *worker.state_repository, *worker.axiom_evaluator, *target))
             return AcceptanceResult::DISCARDED;
         auto node =

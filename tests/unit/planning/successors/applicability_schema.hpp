@@ -578,7 +578,7 @@ void expect_schema_queries_match_filtered_successors()
                 evaluated,
                 [&](tyr::planning::ActionBindingView<Kind> binding)
                 {
-                    const auto action = tyr::planning::action_of(binding);
+                    const auto action = tyr::formalism::action_of(binding);
                     const auto& values = binding.values();
                     const auto saved = urd::Store<urd::sequence<ygg::Value>>(values.begin(), values.end());
                     const auto count_before_check = count_action_bindings(task);
@@ -599,7 +599,7 @@ void expect_schema_queries_match_filtered_successors()
                     auto unregistered_successor = tyr::tests::successor_into<Kind>(*state_repository, state_repository->state_builder());
                     static_cast<void>(generator->generate_successor(evaluated, other, *state_repository, unregistered_successor));
                     static_cast<void>(tyr::tests::get_packed_successor_node(*generator, evaluated, other, *state_repository, *axiom_evaluator));
-                    EXPECT_EQ(tyr::planning::action_of(binding), action);
+                    EXPECT_EQ(tyr::formalism::action_of(binding), action);
                     EXPECT_TRUE(std::ranges::equal(binding.values(), saved));
                     callback_successors.push_back(tyr::tests::get_labeled_successor_node(*generator, evaluated, binding, next_storage(), *axiom_evaluator));
                     EXPECT_EQ(tyr::tests::interned_binding<Kind>(*generator, binding), retained);
@@ -780,6 +780,54 @@ void expect_schema_queries_match_filtered_successors()
     auto out = tyr::tests::successor_into<Kind>(*state_repository, state_repository->state_builder());
     EXPECT_THROW(source->generate_successor(tyr::tests::actions_for(*source, foreign_node, all_bindings.front()), all_bindings.front(), *state_repository, out),
                  std::invalid_argument);
+}
+
+/// Two ApplicableActions alive at once (all actions, and one schema's): each enumerates what it enumerates alone.
+template<TaskKind Kind>
+void expect_live_applicable_actions_are_independent()
+{
+    auto execution_context = ygg::ExecutionContext::create(1);
+    const auto lifted_task = tyr::planning::Task<LiftedTag>::create(
+        tyr::formalism::Parser(task_fixture(kEffectValidityDomain)).parse_task(task_fixture("effect-validity/schema-successors.pddl")));
+    const auto task = [&]
+    {
+        if constexpr (std::same_as<Kind, GroundTag>)
+            return lifted_task->instantiate_ground_task(*execution_context).task;
+        else
+            return lifted_task;
+    }();
+    ASSERT_TRUE(task);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    const auto initial = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
+    const auto node = tyr::tests::owned_node(
+        *state_repository,
+        tyr::planning::keyed_node<Kind>(tyr::tests::built_state(initial).pack().index(), initial.metric()));
+    const auto actions = task->task().domain().actions();
+    const auto valid = std::ranges::find_if(actions, [](auto action) { return action.name().str() == "valid"; });
+    ASSERT_NE(valid, actions.end());
+    const auto filter_valid = [&] { return tyr::planning::ActionBindingFilter<Kind> { *valid, {}, {} }; };
+    const auto count = [&](const tyr::planning::ApplicableActions<Kind>& applicable)
+    {
+        auto result = size_t { 0 };
+        generator->for_each_applicable_action_binding(applicable,
+                                                      [&](tyr::planning::ActionBindingView<Kind>)
+                                                      {
+                                                          ++result;
+                                                          return true;
+                                                      });
+        return result;
+    };
+    const auto all_alone = count(generator->applicable_actions(node));
+    const auto valid_alone = count(generator->applicable_actions(node, filter_valid()));
+    ASSERT_GT(all_alone, valid_alone);
+    ASSERT_GT(valid_alone, 0);
+
+    const auto all = generator->applicable_actions(node);
+    const auto only_valid = generator->applicable_actions(node, filter_valid());
+    EXPECT_EQ(count(all), all_alone);
+    EXPECT_EQ(count(only_valid), valid_alone);
 }
 
 }  // namespace tyr::tests

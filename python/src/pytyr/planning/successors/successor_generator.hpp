@@ -32,14 +32,6 @@
 namespace tyr::planning
 {
 
-/// check_action_binding of `binding` alone: the applicable actions of its schema evaluated in `node`'s state for it.
-template<TaskKind Kind, formalism::ActionRowViewConcept Binding>
-ActionBindingStatus check_alone(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node, Binding binding)
-{
-    const auto actions = generator.applicable_actions(node, ActionBindingFilter<Kind> { .action = action_of(binding), .accept = {}, .stop = {} });
-    return generator.check_action_binding(actions, binding);
-}
-
 /// The successor generator and a transition's label, alike in every environment. A lifted binding (a row being built) is
 /// borrowed, valid only during the callback that receives it (StateRepository.insert of a successor keeps its label).
 template<TaskKind Kind>
@@ -77,18 +69,7 @@ void bind_successor_generator(nb::module_& m, const std::string& name)
             "state_repository"_a,
             "Whether the transition that gave a successor can happen, its states (read through `state_repository`) closed under "
             "the axioms: in a temporal task whether every open durative action's over-all condition holds; where nature acts "
-            "the failed outcomes are dropped.")
-        .def(
-            "check_action_binding",
-            [](T& self, const NodeForm<Kind>& node, formalism::ActionRowView binding) { return check_alone(self, urd::unpacked(node), binding); },
-            "node"_a,
-            "binding"_a)
-        .def(
-            "check_action_binding",
-            [](T& self, const NodeForm<Kind>& node, formalism::ActionRowBuilderView binding) { return check_alone(self, urd::unpacked(node), binding); },
-            "node"_a,
-            "binding"_a,
-            "Whether `binding` is applicable in the node's state (the applicable actions of its schema evaluated for it).");
+            "the failed outcomes are dropped.");
 }
 
 }  // namespace tyr::planning

@@ -5,6 +5,8 @@
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
+#include "tyr/formalism/planning/fdr_context.hpp"
+#include "tyr/formalism/planning/fdr_variable_view.hpp"
 #include "tyr/formalism/planning/one_of_effect_view.hpp"
 #include "tyr/formalism/planning/outcome_view.hpp"
 #include "tyr/formalism/planning/parser.hpp"
@@ -16,9 +18,13 @@
 #include "tyr/planning/tasks/lifted/task.hpp"
 
 #include <cstddef>
+#include <algorithm>
 #include <filesystem>
 #include <gtest/gtest.h>
 #include <optional>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
+#include <utility>
 #include <string>
 #include <variant>
 #include <yggdrasil/execution/onetbb.hpp>
@@ -118,6 +124,22 @@ TEST(TyrTests, TaskGrounderGroundsNestedChoices)
             EXPECT_EQ(nested_oneofs, 1);
         }
     }
+}
+
+/// A timed initial literal makes (at a q) true whatever the balance of "an agent is at one place": a's group is split into
+/// one variable per atom, b's group stays.
+TEST(TyrTests, TaskGrounderSplitsGroupsTimedLiteralsAddTo)
+{
+    auto parser = tyr::formalism::Parser(task_fixture("timed-mutex/domain.pddl"));
+    const auto lifted = tyr::planning::Task<tyr::LiftedTag>::create(parser.parse_task(task_fixture("timed-mutex/timed-mutex-1.pddl")));
+    const auto execution_context = ygg::ExecutionContext::create(1);
+    const auto ground = lifted->instantiate_ground_task(*execution_context).task;
+    ASSERT_TRUE(ground);
+    auto sizes = urd::Store<urd::sequence<std::size_t>> {};
+    for (const auto variable : std::as_const(*ground->fdr_context()).variables())
+        sizes.push_back(variable.atoms().size());
+    std::ranges::sort(sizes);
+    EXPECT_EQ(sizes, (urd::Store<urd::sequence<std::size_t>> { 1, 1, 2 }));
 }
 }  // namespace
 }  // namespace tyr::tests::planning_task_grounder

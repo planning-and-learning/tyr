@@ -20,8 +20,6 @@
 #include "tyr/planning/tasks/task_utils.hpp"
 
 #include <cassert>
-#include <fmt/ostream.h>
-#include <iostream>
 #include <optional>
 #include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -36,6 +34,11 @@ template<>
 struct RPGPolicy<LiftedTag>
 {
     using Action = formalism::ActionRowView;
+
+    /// The repository an evaluation interns its ground rows in: the workspace's.
+    template<typename Workspace>
+    static formalism::Repository& evaluation_repository(RPGDefinition<LiftedTag>& /*definition*/, Workspace& workspace)
+    { return *workspace.workspace_repository; }
 
     template<typename Workspace>
     static std::optional<formalism::AtomView<GroundTag, formalism::FluentTag>>
@@ -52,18 +55,23 @@ struct RPGPolicy<LiftedTag>
     static std::optional<formalism::RuleBodyView<GroundTag>>
     set_goal(RPGDefinition<LiftedTag>&, Workspace&, formalism::ConjunctiveConditionView<GroundTag>) noexcept
     {
-        // Lifted ground bindings live in the evaluation repository, which reset_evaluation()
-        // clears. The goal is therefore materialized in begin_state_evaluation() after the reset.
+        // The evaluation repository, which reset_evaluation() clears, holds set_goal's goal: begin_state_evaluation()
+        // materializes it after the reset.
         return std::nullopt;
     }
 
     template<typename Workspace>
     static std::optional<formalism::RuleBodyView<GroundTag>>
-    begin_state_evaluation(RPGDefinition<LiftedTag>& definition, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag> source_goal)
+    begin_state_evaluation(RPGDefinition<LiftedTag>& definition,
+                           Workspace& workspace,
+                           std::optional<formalism::ConjunctiveConditionView<GroundTag>> source_goal)
     {
         workspace.reset_evaluation();
-        // Lifted ground bindings live in the evaluation repository and must be restored after it is cleared.
-        return materialize_goal(definition, workspace, source_goal);
+        // The program's goal lives in the program repository, below the cleared one, and stays.
+        // ponytail: set_goal's goal is materialized again per state; into a repository below the evaluation's if it matters.
+        if (!source_goal)
+            return std::nullopt;
+        return materialize_goal(definition, workspace, *source_goal);
     }
 
     static bool is_action_witness(const RPGDefinition<LiftedTag>& definition, const datalog::WitnessAnnotation<LiftedTag>& witness)
@@ -143,24 +151,6 @@ struct RPGPolicy<LiftedTag>
         auto grounder_context = formalism::GroundingContext { workspace.datalog_builder, *workspace.workspace_repository, binding };
         const auto instance = datalog::RuleInstance<LiftedTag>(const_rule_workspace.rule(), grounder_context);
         std::forward<Callback>(callback)(instance);
-    }
-
-    template<typename Workspace>
-    static void print_summary(const Workspace& workspace, size_t verbosity)
-    {
-        if (verbosity < 1)
-            return;
-
-        std::cout << "[RPGHeuristic] Summary" << '\n';
-        fmt::print(std::cout, "{}\n", workspace.statistics);
-        datalog::print_rule_statistics(workspace.engine.rules);
-    }
-
-    template<typename Workspace>
-    static void absorb_statistics(Workspace& workspace, const Workspace& worker)
-    {
-        workspace.statistics += worker.statistics;
-        datalog::absorb_rule_statistics(workspace.engine.rules, worker.engine.rules);
     }
 };
 

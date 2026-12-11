@@ -38,6 +38,7 @@ struct builder<::tyr::planning::Frontier, C>
     urd::Store<urd::sequence<::tyr::planning::VariableEntry>> writers;
     urd::Store<urd::sequence<::tyr::planning::VariableEntry>> readers;
     urd::Store<urd::sequence<::tyr::planning::VariableEntry>> over_all;
+    urd::Store<urd::sequence<::tyr::planning::VariableEntry>> invariant_ends;
     urd::Store<urd::sequence<::tyr::planning::TermEntry>> numeric_writers;
     urd::Store<urd::sequence<::tyr::planning::TermEntry>> numeric_readers;
     urd::Store<urd::sequence<::tyr::planning::Timepoint>> every_readers;
@@ -58,6 +59,7 @@ struct builder<::tyr::planning::Frontier, C>
         const auto& effects = happening.effects;
         erase_if(writers, [&](const ::tyr::planning::VariableEntry& entry) { return effects.writes(entry.variable); });
         erase_if(readers, [&](const ::tyr::planning::VariableEntry& entry) { return effects.writes(entry.variable); });
+        erase_if(invariant_ends, [&](const ::tyr::planning::VariableEntry& entry) { return effects.writes(entry.variable); });
         erase_if(numeric_writers, [&](const ::tyr::planning::TermEntry& entry) { return effects.writes(entry.term); });
         erase_if(numeric_readers, [&](const ::tyr::planning::TermEntry& entry) { return effects.writes(entry.term); });
         for (const auto& facts : { &effects.deletes(), &effects.adds() })
@@ -73,6 +75,14 @@ struct builder<::tyr::planning::Frontier, C>
         for (const auto term : happening.reads.terms)
             if (!effects.writes(term))
                 numeric_readers.push_back(::tyr::planning::TermEntry { term, now });
+    }
+
+    /// Records the over-all reads of an end at `now` (its FDR variables): a later writer of one comes no earlier than it.
+    void end_invariants(const ::tyr::planning::Happening& happening, ::tyr::planning::Timepoint now)
+    {
+        for (const auto variable : happening.over_all.variables)
+            if (!happening.effects.writes(variable))
+                invariant_ends.push_back(::tyr::planning::VariableEntry { variable, now });
     }
 
     /// Protects the over-all reads of a start at `now` until its action ends: its FDR variables (every one, for a derived
@@ -92,7 +102,7 @@ struct builder<::tyr::planning::Frontier, C>
     void sort(std::span<const ::tyr::planning::Window> windows)
     {
         const auto window = [&](::tyr::planning::Timepoint timepoint) { return windows[timepoint.value]; };
-        for (auto* entries : { &writers, &readers, &over_all })
+        for (auto* entries : { &writers, &readers, &over_all, &invariant_ends })
             std::ranges::sort(*entries,
                               [&](const ::tyr::planning::VariableEntry& a, const ::tyr::planning::VariableEntry& b)
                               { return std::tuple(a.variable, window(a.timepoint)) < std::tuple(b.variable, window(b.timepoint)); });
@@ -108,7 +118,7 @@ struct builder<::tyr::planning::Frontier, C>
     /// duplicates: the record's fields are sets).
     void renumber(::tyr::planning::KeptTimepoints& kept)
     {
-        for (auto* entries : { &writers, &readers, &over_all })
+        for (auto* entries : { &writers, &readers, &over_all, &invariant_ends })
             for (auto& entry : *entries)
                 entry.timepoint = ::tyr::planning::keep(kept, entry.timepoint);
         for (auto* entries : { &numeric_writers, &numeric_readers })
@@ -124,6 +134,7 @@ struct builder<::tyr::planning::Frontier, C>
         return urd::Fields<urd::field<"writers", &builder::writers>,
                            urd::field<"readers", &builder::readers>,
                            urd::field<"over_all", &builder::over_all>,
+                           urd::field<"invariant_ends", &builder::invariant_ends>,
                            urd::field<"numeric_writers", &builder::numeric_writers>,
                            urd::field<"numeric_readers", &builder::numeric_readers>,
                            urd::field<"every_readers", &builder::every_readers>,
@@ -135,6 +146,7 @@ struct builder<::tyr::planning::Frontier, C>
         return urd::Functions<urd::function<"release", &builder::release, urd::arg<"start">>,
                               urd::function<"record", &builder::record, urd::arg<"happening">, urd::arg<"now">>,
                               urd::function<"protect", &builder::protect, urd::arg<"happening">, urd::arg<"now">>,
+                              urd::function<"end_invariants", &builder::end_invariants, urd::arg<"happening">, urd::arg<"now">>,
                               urd::function<"sort", &builder::sort, urd::arg<"windows">>,
                               urd::function<"renumber", &builder::renumber, urd::arg<"kept">>> {};
     }

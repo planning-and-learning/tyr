@@ -149,13 +149,17 @@ std::size_t max_num_effect_variables(ActionView<LiftedTag, E> op)
 }
 
 /// What holds when the action applies: its precondition, and where it is the end of `ending` the over-all condition of
-/// `ending` too (it holds until the end applies).
+/// `ending` too (it holds until the end applies) and the static literals of its start.
 template<EnvironmentTag E>
 void append_precondition(Conjunction& conjunction, ActionView<LiftedTag, E> op, std::type_identity_t<std::optional<DurativeActionView<LiftedTag, E>>> ending)
 {
     append_condition(conjunction, op.condition(), nullptr);
     if (ending.has_value())
+    {
         append_condition(conjunction, ending->over_all(), nullptr);
+        // Static facts never change: what the start required of them still holds at the end.
+        append_literals(conjunction.static_literals, ending->start().condition(), nullptr);
+    }
 }
 
 /// What holds when the action applies and the add effect adds something new: the precondition, the add effect's condition

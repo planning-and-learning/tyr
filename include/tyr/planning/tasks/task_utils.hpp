@@ -10,6 +10,7 @@
 #include "tyr/datalog/policies/cost_concepts.hpp"
 #include "tyr/datalog/policies/termination.hpp"
 #include "tyr/datalog/policies/termination_concepts.hpp"
+#include "tyr/formalism/planning/queries.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/planning/timed_literal_view.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -35,11 +36,6 @@
 
 namespace tyr::planning
 {
-
-/// The number of the task's derived predicates: a program's own follow them (dense indices).
-template<TaskKind Kind>
-std::size_t num_task_derived_predicates(formalism::TaskView<Kind> task)
-{ return task.domain().template predicates<formalism::DerivedTag>().size() + task.derived_predicates().size(); }
 
 /// Inserts into caller-prepared fact storage the state's rows the program reads (`inputs`); reset facts first when
 /// replacing a state. The state's rows are the ground program's: it is a layer over the ground task's repository.

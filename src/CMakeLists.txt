@@ -50,6 +50,7 @@ add_library(
     formalism/planning/invariants/synthesis.cpp
     formalism/planning/formatter.cpp
     formalism/planning/grounder.cpp
+    formalism/planning/effect_binder.cpp
     formalism/planning/fdr_context.cpp
     formalism/planning/loki_to_tyr.cpp
     formalism/planning/parser.cpp

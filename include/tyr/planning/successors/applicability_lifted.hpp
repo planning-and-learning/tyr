@@ -67,80 +67,7 @@ namespace tyr::planning
  * evaluate
  */
 
-ygg::float_t evaluate(ygg::float_t element, const ApplicabilityContext& context);
-
-bool evaluate(formalism::BinaryOperatorView<LiftedTag, formalism::BooleanOperatorKind> element, const ApplicabilityContext& context);
-
-ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::StaticTag> element, const ApplicabilityContext& context);
-
-ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::FluentTag> element, const ApplicabilityContext& context);
-
-ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::TotalCostTag> element, const ApplicabilityContext& context);
-
-ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::TotalTimeTag> element, const ApplicabilityContext& context);
-
-ygg::float_t evaluate(formalism::Duration element, const ApplicabilityContext& context);
-
-ygg::float_t evaluate(formalism::FunctionExpressionView<LiftedTag> element, const ApplicabilityContext& context);
-
-template<formalism::FactKind T>
-ygg::float_t evaluate(formalism::NumericEffectView<LiftedTag, T> element, const ApplicabilityContext& context);
-
-/**
- * is_applicable
- */
-
-bool is_applicable(formalism::LiteralView<LiftedTag, formalism::StaticTag> element, const ApplicabilityContext& context);
-
-bool is_applicable(formalism::LiteralView<LiftedTag, formalism::FluentTag> element, const ApplicabilityContext& context);
-
-bool is_applicable(formalism::LiteralView<LiftedTag, formalism::DerivedTag> element, const ApplicabilityContext& context);
-
-template<formalism::FactKind T>
-bool is_applicable(formalism::LiteralListView<LiftedTag, T> elements, const ApplicabilityContext& context);
-
-bool is_applicable(formalism::BooleanOperatorView<LiftedTag> element, const ApplicabilityContext& context);
-
-bool is_applicable(formalism::BooleanOperatorListView<LiftedTag> elements, const ApplicabilityContext& context);
-
-bool is_applicable(formalism::NumericEffectView<LiftedTag, formalism::FluentTag> element,
-                   const ApplicabilityContext& context,
-                   formalism::EffectFamilyList& ref_fluent_effect_families);
-
-bool is_applicable(formalism::NumericEffectOperatorListView<LiftedTag, formalism::FluentTag> elements,
-                   const ApplicabilityContext& context,
-                   formalism::EffectFamilyList& ref_fluent_effect_families);
-
-bool is_applicable(formalism::NumericEffectView<LiftedTag, formalism::TotalCostTag> element, const ApplicabilityContext& context);
-
-// ConjunctiveCondition
-
-bool is_applicable(formalism::ConjunctiveConditionView<LiftedTag> element, const ApplicabilityContext& context);
-
-// ConjunctiveEffect
-
-bool is_applicable(formalism::ConjunctiveEffectView<LiftedTag> element,
-                   const ApplicabilityContext& context,
-                   formalism::EffectFamilyList& ref_fluent_effect_families);
-
-// Axiom
-
-bool is_applicable(formalism::AxiomView<LiftedTag> element, const ApplicabilityContext& context);
-
-/**
- * evaluate
- */
-
 inline ygg::float_t evaluate(ygg::float_t element, const ApplicabilityContext&) { return element; }
-
-inline bool evaluate(formalism::BinaryOperatorView<LiftedTag, formalism::BooleanOperatorKind> element, const ApplicabilityContext& context)
-{
-    // Sequenced: evaluation grounds subterms (mutating the context), and argument evaluation order
-    // is unspecified (gcc and clang disagree). rhs-first preserves the historical gcc order.
-    const auto rhs = evaluate(element.right_operand(), context);
-    const auto lhs = evaluate(element.left_operand(), context);
-    return formalism::apply(element.operation(), lhs, rhs);
-}
 
 inline ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::StaticTag> element, const ApplicabilityContext& context)
 {
@@ -165,45 +92,6 @@ inline ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::T
 
 inline ygg::float_t evaluate(formalism::FunctionTermView<LiftedTag, formalism::TotalTimeTag> /*element*/, const ApplicabilityContext& context)
 { return context.state().accumulators().total_time; }
-
-/// ?duration: the state context's (applicability.hpp).
-inline ygg::float_t evaluate(formalism::Duration element, const ApplicabilityContext& context) { return evaluate(element, context.state()); }
-
-/// An expression's number in a state of a lifted task: its function terms grounded and read (evaluate), its operations
-/// applied (formalism::fold: the right operand first, so that grounding is deterministic).
-struct LiftedEvaluation : formalism::OperatorAlgebra
-{
-    using Value = ygg::float_t;
-
-    const ApplicabilityContext* context;
-
-    [[nodiscard]] Value number(ygg::float_t value) const { return value; }
-
-    template<typename Leaf>
-    [[nodiscard]] Value leaf(const Leaf& part) const
-    { return evaluate(part, *context); }
-};
-
-inline ygg::float_t evaluate(formalism::FunctionExpressionView<LiftedTag> element, const ApplicabilityContext& context)
-{
-    auto algebra = LiftedEvaluation { {}, &context };
-    return formalism::fold<LiftedTag>(element, algebra);
-}
-
-template<formalism::FactKind T>
-ygg::float_t evaluate(formalism::NumericEffectView<LiftedTag, T> element, const ApplicabilityContext& context)
-{
-    // Sequenced for the same reason as the arithmetic binary operator above. An auxiliary effect increases total-cost
-    // (PDDL: total-time is the plan's duration, no effect's).
-    const auto fexpr_value = evaluate(element.fexpr(), context);
-    if constexpr (std::same_as<T, formalism::TotalCostTag>)
-        return formalism::apply(element.operation(), context.state().accumulators().total_cost, fexpr_value);
-    else
-    {
-        const auto fterm_value = evaluate(element.fterm(), context);
-        return formalism::apply(element.operation(), fterm_value, fexpr_value);
-    }
-}
 
 /**
  * is_applicable
@@ -242,62 +130,17 @@ inline bool is_applicable(formalism::LiteralView<LiftedTag, formalism::DerivedTa
     return context.state().atom_storage().test(atom_or_nullopt->index()) == element.polarity();
 }
 
-template<formalism::FactKind T>
-bool is_applicable(formalism::LiteralListView<LiftedTag, T> elements, const ApplicabilityContext& context)
+/// The function term a numeric effect writes, grounded: an assignment grounds it where it is new, any other effect
+/// writes nothing where it is undefined.
+inline std::optional<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>>
+written_term(formalism::NumericEffectView<LiftedTag, formalism::FluentTag> element, const ApplicabilityContext& context)
 {
-    return std::all_of(elements.begin(), elements.end(), [&](auto&& arg) { return is_applicable(arg, context); });
-}
-
-inline bool is_applicable(formalism::BooleanOperatorView<LiftedTag> element, const ApplicabilityContext& context) { return evaluate(element, context); }
-
-inline bool is_applicable(formalism::BooleanOperatorListView<LiftedTag> elements, const ApplicabilityContext& context)
-{
-    return std::all_of(elements.begin(), elements.end(), [&](auto&& arg) { return is_applicable(arg, context); });
-}
-
-inline bool is_applicable(formalism::NumericEffectView<LiftedTag, formalism::FluentTag> element,
-                          const ApplicabilityContext& context,
-                          formalism::EffectFamilyList& ref_fluent_effect_families)
-{
-    auto fterm = formalism::try_ground(element.fterm(), context.grounder());
-    if (!fterm.has_value())
-    {
-        if (element.operation() == formalism::NumericEffectOperatorKind::Assign)
-            fterm = formalism::ground(element.fterm(), context.grounder()).first;
-        else
-            return false;
-    }
-
-    const auto fterm_index = fterm->index();
-    if (ref_fluent_effect_families.size() <= fterm_index.value)
-        ref_fluent_effect_families.resize(fterm_index.value + 1, formalism::EffectFamily::None);
-
-    // Check non-conflicting effects
-    const auto family = formalism::effect_family(element.operation());
-    if (!formalism::is_compatible_effect_family(family, ref_fluent_effect_families[fterm_index.value]))
-        return false;  /// incompatible effects
-
-    ref_fluent_effect_families[fterm_index.value] = family;
-
-    // Check fterm is well-defined in context (a value that depends on a duration is)
-    if (element.operation() != formalism::NumericEffectOperatorKind::Assign && !context.state().has_value(fterm_index))
-        return false;  /// target function is undefined and operator is not assign
-
-    // Check fexpr is well-defined in context
-    return !std::isnan(evaluate(element.fexpr(), context));
-}
-
-inline bool is_applicable(formalism::NumericEffectOperatorListView<LiftedTag, formalism::FluentTag> elements,
-                          const ApplicabilityContext& context,
-                          formalism::EffectFamilyList& ref_fluent_effect_families)
-{
-    return std::all_of(elements.begin(), elements.end(), [&](auto&& arg) { return is_applicable(arg, context, ref_fluent_effect_families); });
-}
-
-inline bool is_applicable(formalism::NumericEffectView<LiftedTag, formalism::TotalCostTag> element, const ApplicabilityContext& context)
-{
-    // Check fexpr is well-defined in context.
-    return !std::isnan(evaluate(element.fexpr(), context));
+    const auto fterm = formalism::try_ground(element.fterm(), context.grounder());
+    if (fterm.has_value())
+        return fterm->index();
+    if (element.operation() == formalism::NumericEffectOperatorKind::Assign)
+        return formalism::ground(element.fterm(), context.grounder()).first.index();
+    return std::nullopt;
 }
 
 // ConjunctiveCondition
@@ -309,19 +152,6 @@ inline bool is_applicable(formalism::ConjunctiveConditionView<LiftedTag> element
            && is_applicable(element.template literals<formalism::DerivedTag>(), context)  //
            && is_applicable(element.numeric_constraints(), context);
 }
-
-// ConjunctiveEffect
-
-inline bool
-is_applicable(formalism::ConjunctiveEffectView<LiftedTag> element, const ApplicabilityContext& context, formalism::EffectFamilyList& ref_fluent_effect_families)
-{
-    return is_applicable(element.numeric_effects(), context, ref_fluent_effect_families)
-           && (!element.total_cost_effect().has_value() || is_applicable(element.total_cost_effect().value(), context));
-}
-
-// Axiom
-
-inline bool is_applicable(formalism::AxiomView<LiftedTag> element, const ApplicabilityContext& context) { return is_applicable(element.body(), context); }
 
 }
 

@@ -107,7 +107,7 @@ fmt::format_context::iterator write_plan(const Plan& value, fmt::format_context&
                     urd::visit_view(transition.binding(),
                                     [&](const auto& row)
                                     {
-                                        if (tyr::formalism::is_durative(tyr::planning::action_of(row)))
+                                        if (tyr::formalism::is_durative(tyr::formalism::action_of(row)))
                                             out = fmt::format_to(out, "start {}\n", std::make_pair(row, tyr::formalism::PlanFormatting()));
                                         else
                                             out = fmt::format_to(out, "{}\n", std::make_pair(row, tyr::formalism::PlanFormatting()));

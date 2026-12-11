@@ -7,6 +7,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/grounding_context.hpp"
+#include "tyr/formalism/planning/effect_binder.hpp"
 #include "tyr/formalism/planning/fdr_context.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
@@ -36,6 +37,25 @@ private:
     formalism::GroundingContext<formalism::Builder, formalism::Repository>* m_grounder;
     const formalism::FDRContext* m_fdr;
 };
+
+template<>
+struct ElementKind<ApplicabilityContext>
+{
+    static constexpr bool defined = true;
+    using type = LiftedTag;
+};
+
+/// The state a context reads: an ApplicabilityContext's state's.
+inline const StateContext<LiftedTag>& state_context_of(const ApplicabilityContext& context) noexcept { return context.state(); }
+
+/// What conditions and effects evaluate in, in the state of `state` with `binder`'s binding: the state context itself
+/// (ground), or an ApplicabilityContext over the grounder (lifted). `state` must outlive it.
+template<TaskKind StateKind>
+const StateContext<StateKind>& context_of(const StateContext<StateKind>& state, formalism::Binder<GroundTag> /*binder*/)
+{ return state; }  // NOLINT(bugprone-return-const-ref-from-parameter): `state` outlives the context, as documented
+
+inline ApplicabilityContext context_of(const StateContext<LiftedTag>& state, formalism::Binder<LiftedTag> binder)
+{ return ApplicabilityContext { state, *binder.grounder, *binder.fdr }; }
 }
 
 #endif

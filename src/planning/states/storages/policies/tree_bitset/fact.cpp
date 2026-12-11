@@ -12,7 +12,6 @@
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
-#include <concepts>
 #include <span>
 #include <urd/bits.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -72,6 +71,57 @@ void unpack_facts(const Set& bitsets,
 template<typename Set>
 void unpack_facts(const Set& bitsets, const StateLayout<LiftedTag>&, typename Set::handle_type packed, StateBits& bits, Blocks&)
 { bitsets.copy(packed, bits); }
+
+/// Stores facts in the bitset set: a ground state's values packed into blocks (the task's layout), a lifted state's bits.
+template<typename Set>
+std::pair<typename Set::handle_type, bool> insert_facts(Set& bitsets, const StateLayout<GroundTag>& layout, std::span<const ygg::uint_t> values, Blocks& blocks)
+{
+    pack_facts(layout, values, blocks);
+    return bitsets.insert_blocks(blocks);
+}
+
+template<typename Set>
+std::pair<typename Set::handle_type, bool> insert_facts(Set& bitsets, const StateLayout<LiftedTag>&, const StateBits& bits, Blocks&)
+{ return bitsets.insert(bits); }
+
+/// The handle insert_facts would give, where it would store nothing.
+template<typename Set>
+typename Set::handle_type find_facts(const Set& bitsets, const StateLayout<GroundTag>& layout, std::span<const ygg::uint_t> values, Blocks& blocks)
+{
+    pack_facts(layout, values, blocks);
+    return bitsets.find_blocks(blocks);
+}
+
+template<typename Set>
+typename Set::handle_type find_facts(const Set& bitsets, const StateLayout<LiftedTag>&, const StateBits& bits, Blocks&)
+{ return bitsets.find(bits); }
+
+/// The facts of a built storage: a ground state's values, a lifted state's bits.
+template<typename C>
+std::span<const ygg::uint_t> built_facts(const urd::builder<FactStorage<GroundTag>, C>& unpacked)
+{ return std::span<const ygg::uint_t>(unpacked.values); }
+
+template<typename C>
+const StateBits& built_facts(const urd::builder<FactStorage<LiftedTag>, C>& unpacked)
+{ return unpacked.indices; }
+
+template<typename C>
+urd::Store<urd::sequence<ygg::uint_t>>& built_facts(urd::builder<FactStorage<GroundTag>, C>& unpacked)
+{ return unpacked.values; }
+
+template<typename C>
+StateBits& built_facts(urd::builder<FactStorage<LiftedTag>, C>& unpacked)
+{ return unpacked.indices; }
+
+/// The facts of a stored record: a ground state's values, a lifted state's bits (read into `scratch`).
+std::span<const ygg::uint_t> stored_facts(const urd::data<FactStorage<GroundTag>>& record, StateBits& /*scratch*/)
+{ return std::span<const ygg::uint_t>(record.values.data(), record.values.size()); }
+
+const StateBits& stored_facts(const urd::data<FactStorage<LiftedTag>>& record, StateBits& scratch)
+{
+    scratch.assign_words(std::span<const urd::word_t>(record.indices.words.data(), record.indices.words.size()));
+    return scratch;
+}
 }
 
 template<TaskKind Kind, bool ThreadSafe>
@@ -82,49 +132,20 @@ StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::StateCompon
 template<TaskKind Kind, bool ThreadSafe>
 auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::insert_built(const Unpacked& unpacked) -> std::pair<Key, bool>
 {
-    if constexpr (std::same_as<Kind, GroundTag>)
-    {
-        pack_facts(m_context->layout, std::span<const ygg::uint_t>(unpacked.values), m_blocks);
-        const auto [handle, inserted] = m_context->bitsets.insert_blocks(m_blocks);
-        return { Key(handle), inserted };
-    }
-    else
-    {
-        const auto [handle, inserted] = m_context->bitsets.insert(unpacked.indices);
-        return { Key(handle), inserted };
-    }
+    const auto [handle, inserted] = insert_facts(m_context->bitsets, m_context->layout, built_facts(unpacked), m_blocks);
+    return { Key(handle), inserted };
 }
 
 template<TaskKind Kind, bool ThreadSafe>
 auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::store(const urd::data<FactStorage<Kind>>& record) -> std::pair<Handle, bool>
-{
-    if constexpr (std::same_as<Kind, GroundTag>)
-    {
-        pack_facts(m_context->layout, std::span<const ygg::uint_t>(record.values.data(), record.values.size()), m_blocks);
-        return m_context->bitsets.insert_blocks(m_blocks);
-    }
-    else
-    {
-        m_bits.assign_words(std::span<const urd::word_t>(record.indices.words.data(), record.indices.words.size()));
-        return m_context->bitsets.insert(m_bits);
-    }
-}
+{ return insert_facts(m_context->bitsets, m_context->layout, stored_facts(record, m_bits), m_blocks); }
 
 template<TaskKind Kind, bool ThreadSafe>
 auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::find(const urd::data<FactStorage<Kind>>& record) const -> Key
 {
-    if constexpr (std::same_as<Kind, GroundTag>)
-    {
-        auto blocks = Blocks();
-        pack_facts(m_context->layout, std::span<const ygg::uint_t>(record.values.data(), record.values.size()), blocks);
-        return Key(m_context->bitsets.find_blocks(blocks));
-    }
-    else
-    {
-        auto bits = StateBits();
-        bits.assign_words(std::span<const urd::word_t>(record.indices.words.data(), record.indices.words.size()));
-        return Key(m_context->bitsets.find(bits));
-    }
+    auto blocks = Blocks();
+    auto bits = StateBits();
+    return Key(find_facts(m_context->bitsets, m_context->layout, stored_facts(record, bits), blocks));
 }
 
 template<TaskKind Kind, bool ThreadSafe>
@@ -148,13 +169,7 @@ auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::insert
 template<TaskKind Kind, bool ThreadSafe>
 auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::find_built(const Unpacked& unpacked) const -> std::optional<Key>
 {
-    if constexpr (std::same_as<Kind, GroundTag>)
-    {
-        pack_facts(m_context->layout, std::span<const ygg::uint_t>(unpacked.values), m_blocks);
-        return found_key<FactStorage<Kind>>(m_context->bitsets.find_blocks(m_blocks));
-    }
-    else
-        return found_key<FactStorage<Kind>>(m_context->bitsets.find(unpacked.indices));
+    return found_key<FactStorage<Kind>>(find_facts(m_context->bitsets, m_context->layout, built_facts(unpacked), m_blocks));
 }
 
 template<TaskKind Kind, bool ThreadSafe>
@@ -168,10 +183,7 @@ auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::find_b
 template<TaskKind Kind, bool ThreadSafe>
 void StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::unpack(const Handle& packed, Unpacked& unpacked) const
 {
-    if constexpr (std::same_as<Kind, GroundTag>)
-        unpack_facts(m_context->bitsets, m_context->layout, packed, unpacked.values, m_blocks);
-    else
-        unpack_facts(m_context->bitsets, m_context->layout, packed, unpacked.indices, m_blocks);
+    unpack_facts(m_context->bitsets, m_context->layout, packed, built_facts(unpacked), m_blocks);
 }
 
 template<TaskKind Kind, bool ThreadSafe>

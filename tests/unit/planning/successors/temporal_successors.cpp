@@ -66,7 +66,7 @@ template<typename Row>
 std::pair<std::string, bool> name_of(const Row& row)
 {
     auto name = std::string();
-    const auto durative = formalism::is_durative(planning::action_of(row));
+    const auto durative = formalism::is_durative(formalism::action_of(row));
     urd::visit_view(row.relation(),
                     [&](const auto& relation)
                     {

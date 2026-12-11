@@ -38,17 +38,7 @@ void bind_programs(nb::module_& m)
         .def(nb::init<const formalism::PlanningTask<Kind>&, CostMode>(), "task"_a, "cost_mode"_a = CostMode::UNIT, nb::keep_alive<1, 2>())
         .def("datalog_program", nb::overload_cast<>(&RelaxedProgram::datalog_program), nb::rv_policy::reference_internal)
         .def("goal", &RelaxedProgram::goal)
-        .def("rule_to_action_mapping",
-             [](const RelaxedProgram& self)
-             {
-                 const auto& repository = self.datalog_program().program_repository();
-                 using Entry = std::pair<formalism::RuleView<Kind>, typename RelaxedProgram::Action>;
-                 auto result = urd::Store<urd::sequence<Entry>> {};
-                 for (const auto& [rule, actions] : self.rule_to_action_mapping())
-                     for (const auto action : actions)
-                         result.emplace_back(urd::resolve(rule, repository), action);
-                 return result;
-             });
+        .def("rule_to_action_mapping", &RelaxedProgram::rule_to_action_mapping, nb::rv_policy::reference_internal);
 }
 
 }  // namespace tyr::planning

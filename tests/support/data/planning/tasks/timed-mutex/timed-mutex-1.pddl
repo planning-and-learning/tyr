@@ -1,0 +1,5 @@
+(define (problem timed-mutex-1)
+  (:domain timed-mutex)
+  (:objects a b - agent p q - place)
+  (:init (at a p) (at b p) (next p q) (next q p) (at 5 (at a q)))
+  (:goal (at b q)))

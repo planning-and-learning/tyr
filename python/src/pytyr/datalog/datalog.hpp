@@ -66,13 +66,9 @@ void bind_tagged_fact_sets(nb::module_& m, const char* name)
     cls.def("predicates", &predicates<T>, "Its predicates.")
         .def(
             "rows",
-            [](const Sets& self, formalism::PredicateView<T> predicate)
-            {
-                const auto found = rows(self, predicate);
-                return nb::make_iterator(nb::type<Sets>(), "RowIterator", found.begin(), found.end());
-            },
+            [](const Sets& self, formalism::PredicateView<T> predicate) { return rows(self, predicate); },
             "predicate"_a,
-            nb::keep_alive<0, 1>())
+            nb::rv_policy::reference_internal)
         .def("contains", [](const Sets& self, formalism::PredicateRowKey<T> fact) { return contains(self, fact); }, "fact"_a);
     if constexpr (has_function_facts<T>)
         cls.def("value", [](const Sets& self, formalism::FunctionRowKey<T> fact) { return value(self, fact); }, "fact"_a);

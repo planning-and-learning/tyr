@@ -76,14 +76,19 @@ namespace
 using Source = NodeBuilderView<GroundTag>;
 using Builder = StateBuilder<GroundTag>;
 using Bindings = urd::Store<urd::sequence<formalism::ActionRowView>>;
+}
 
-void validate_task(const TaskPtr<GroundTag>& task, const Source& node)
+/// The applicable actions of a node's state (Impl::evaluate).
+template<>
+struct SuccessorGenerator<GroundTag>::Evaluation
 {
-    if (node.context().task() != task)
-        throw std::invalid_argument("SuccessorGenerator: state belongs to a different task.");
-}
+    template<typename Definition>
+    explicit Evaluation(const Definition& /*definition*/)
+    {
+    }
 
-}
+    formalism::ActionVariantViewList<GroundTag> applicable_actions;
+};
 
 template<>
 struct SuccessorGenerator<GroundTag>::Impl
@@ -102,8 +107,8 @@ struct SuccessorGenerator<GroundTag>::Impl
         ActionBindingMap action_binding_to_ground_action;
         /// Whether the task is temporal (formalism::is_temporal): its transitions keep a temporal network.
         bool temporal;
-        /// The fluent atoms some effect or timed initial literal adds (can_end).
-        urd::Store<urd::set<urd::index<formalism::Atom<GroundTag, formalism::FluentTag>>>> added_atoms;
+        /// What some effect or timed initial literal adds (can_end).
+        AddedFacts<GroundTag> added;
     };
 
     struct Evaluator
@@ -118,7 +123,7 @@ struct SuccessorGenerator<GroundTag>::Impl
 
         match_tree::MatchTreePtr<formalism::ActionVariant<GroundTag>> action_match_tree;
         ActionMatchTrees schema_match_trees;
-        formalism::ActionVariantViewList<GroundTag> applicable_actions;
+        EvaluationPool<Evaluation> evaluations;
         /// What it generates transitions in (transitions.hpp), shared with the lifted generator.
         TransitionWorkspace<GroundTag> transitions;
         /// The binding its effects are bound in: always empty (TransitionPolicy::binding).
@@ -157,38 +162,30 @@ struct SuccessorGenerator<GroundTag>::Impl
     template<typename Objects>
     std::optional<ActionBindingStatus> admit(formalism::ActionVariantView<LiftedTag> action, Objects objects);
 
-    /// Whether a durative action started now can end: each positive fluent fact of its over-all and end conditions holds
-    /// now or names an atom some effect or timed initial literal adds (the lifted check, per atom). Grounding's reachability
-    /// is from the initial state: a timed initial literal deleting an atom for good comes later.
-    template<typename Part>
-    bool can_end(Part part, Binder<GroundTag> binder, const StateContext<GroundTag>& context) const;
 
     /// The ground action a binding names (an interned row: its ground action; a row being built: the ground action of its
     /// interned row, invalid_argument if there is none).
-    template<formalism::ActionRowViewConcept Binding>
-    formalism::ActionVariantView<GroundTag> ground_action_of(Binding binding)
+    formalism::ActionVariantView<GroundTag> ground_action_of(formalism::ActionRowView binding)
     {
-        if constexpr (std::same_as<Binding, formalism::ActionRowView>)
-        {
-            const auto found = definition->action_binding_to_ground_action.find(binding);
-            if (found == definition->action_binding_to_ground_action.end())
-                throw std::invalid_argument("SuccessorGenerator: the binding is no ground action of the task.");
-            return found->second;
-        }
-        else
-        {
-            // A row being built names a ground action of the task by its values: its interned row's.
-            auto checked = evaluator.transitions.buffers.draw<urd::data<ygg::Row<formalism::ActionVariant<LiftedTag>>>>();
-            auto& lookup = *checked;
-            lookup.relation = action_of(binding).index();
-            lookup.values.clear();
-            for (const auto value : binding.values())
-                lookup.values.push_back(value);
-            const auto row = definition->task->repository()->find(lookup);
-            if (!row)
-                throw std::invalid_argument("SuccessorGenerator: the binding is no ground action of the task.");
-            return ground_action_of(*row);
-        }
+        const auto found = definition->action_binding_to_ground_action.find(binding);
+        if (found == definition->action_binding_to_ground_action.end())
+            throw std::invalid_argument("SuccessorGenerator: the binding is no ground action of the task.");
+        return found->second;
+    }
+
+    formalism::ActionVariantView<GroundTag> ground_action_of(formalism::ActionRowBuilderView binding)
+    {
+        // A row being built names a ground action of the task by its values: its interned row's.
+        auto checked = evaluator.transitions.buffers.draw<urd::data<ygg::Row<formalism::ActionVariant<LiftedTag>>>>();
+        auto& lookup = *checked;
+        lookup.relation = formalism::action_of(binding).index();
+        lookup.values.clear();
+        for (const auto value : binding.values())
+            lookup.values.push_back(value);
+        const auto row = definition->task->repository()->find(lookup);
+        if (!row)
+            throw std::invalid_argument("SuccessorGenerator: the binding is no ground action of the task.");
+        return ground_action_of(*row);
     }
 
     /// The ground action of an interned action binding (TransitionPolicy::action_of).
@@ -197,19 +194,23 @@ struct SuccessorGenerator<GroundTag>::Impl
 
     // The operations SuccessorGenerator forwards to (successor_generator_impl.hpp).
 
-    /// Computes into the evaluator the applicable actions of the node's state: those the filter's action's match tree
+    /// Computes into `evaluation` the applicable actions of the node's state: those the filter's action's match tree
     /// finds, or the match tree of all actions (SuccessorGenerator::applicable_actions; they are read through its handle).
-    void evaluate(const Source& node, const ActionBindingFilter<GroundTag>& filter)
+    void evaluate(Evaluation& evaluation, const Source& node, const ActionBindingFilter<GroundTag>& filter)
     {
         validate_task(definition->task, node);
         auto& tree = filter.action.has_value() ? schema_match_tree(*filter.action) : *evaluator.action_match_tree;
         const auto source_state = node.state().unpack();
-        tree.generate(state_context_of(node, source_state), evaluator.applicable_actions);
+        tree.generate(state_context_of(node, source_state), evaluation.applicable_actions);
     }
+
+    /// Transitions read nothing of an evaluation.
+    void select(Evaluation& /*evaluation*/) {}
 
     /// Calls `callback` with each evaluated applicable action (evaluate) the filter lets through and whose effects that fire
     /// are compatible, as its row.
-    bool for_each_applicable_action_binding(const Source& node,
+    bool for_each_applicable_action_binding(const Evaluation& evaluation,
+                                            const Source& node,
                                             const ActionBindingFilter<GroundTag>& filter,
                                             const std::function<bool(ActionBindingView<GroundTag>)>& callback)
     {
@@ -218,7 +219,7 @@ struct SuccessorGenerator<GroundTag>::Impl
             return false;
         const auto source_state = node.state().unpack();
         const auto state_context = state_context_of(node, source_state);
-        for (const auto action : evaluator.applicable_actions)
+        for (const auto action : evaluation.applicable_actions)
         {
             if (stopped())
                 return false;
@@ -256,19 +257,8 @@ SuccessorGenerator<GroundTag>::Impl::Definition::Definition(TaskPtr<GroundTag> t
         task->repository())),
     action_binding_to_ground_action(),
     temporal(formalism::is_temporal(task->task())),
-    added_atoms()
+    added(added_facts_of(task->task()))
 {
-    for (const auto action : task->task().ground_actions())
-        formalism::for_each_effect(action,
-                                   [&](formalism::ConditionalEffectView<GroundTag> effect, formalism::OutcomePath /*path*/)
-                                   {
-                                       for (const auto fact : effect.effect().template facts<formalism::PositiveTag>())
-                                           if (const auto atom = fact.atom())
-                                               added_atoms.insert(atom->index());
-                                   });
-    for (const auto timed_literal : task->task().timed_literals())
-        if (timed_literal.literal().polarity())
-            added_atoms.insert(timed_literal.literal().atom().index());
     auto schema_actions = urd::Store<urd::map<formalism::ActionVariantView<LiftedTag>, formalism::ActionVariantViewList<GroundTag>>> {};
     for (const auto action : task->task().domain().actions())
         schema_actions.try_emplace(action);
@@ -285,7 +275,7 @@ SuccessorGenerator<GroundTag>::Impl::Definition::Definition(TaskPtr<GroundTag> t
 
 SuccessorGenerator<GroundTag>::Impl::Evaluator::Evaluator(const Definition& definition) :
     action_match_tree(definition.action_match_tree_prototype->make_worker()),
-    applicable_actions(),
+    evaluations(definition),
     transitions()
 {
     for (const auto& [schema, tree] : definition.schema_match_tree_prototypes)
@@ -328,20 +318,6 @@ std::optional<ActionBindingStatus> SuccessorGenerator<GroundTag>::Impl::admit(fo
     return std::nullopt;
 }
 
-template<typename Part>
-bool SuccessorGenerator<GroundTag>::Impl::can_end(Part part, Binder<GroundTag> /*binder*/, const StateContext<GroundTag>& context) const
-{
-    const auto may_hold = [&](formalism::ConjunctiveConditionView<GroundTag> condition)
-    {
-        return std::ranges::all_of(condition.template facts<formalism::PositiveTag>(),
-                                   [&](const auto fact)
-                                   {
-                                       const auto atom = fact.atom();
-                                       return !atom || definition->added_atoms.contains(atom->index()) || is_applicable<formalism::PositiveTag>(fact, context);
-                                   });
-    };
-    return may_hold(part.over_all()) && may_hold(part.end().condition());
-}
 
 namespace
 {
@@ -349,19 +325,19 @@ using GroundStateBuilder = StateBuilder<GroundTag>;
 
 }  // namespace
 
-/// The ground transitions' policy (transitions.hpp): a ground action binds nothing (Binder<GroundTag>, an empty binding), so
+/// The ground transitions' policy (transitions.hpp): a ground action binds nothing (formalism::Binder<GroundTag>, an empty binding), so
 /// an effect has one binding, in which it fires where its condition holds; the task grounder already dropped the durative
 /// actions that can never end.
 template<typename Impl>
 struct TransitionPolicy<GroundTag, Impl>
 {
-    static Binder<GroundTag> binder(Impl& /*impl*/) { return Binder<GroundTag> {}; }
+    static formalism::Binder<GroundTag> binder(Impl& /*impl*/) { return formalism::Binder<GroundTag> {}; }
 
     /// The monitor's: the same (an empty binding needs no keeping apart).
-    static Binder<GroundTag> monitor_binder(Impl& /*impl*/) { return Binder<GroundTag> {}; }
+    static formalism::Binder<GroundTag> monitor_binder(Impl& /*impl*/) { return formalism::Binder<GroundTag> {}; }
 
     /// The binding: always empty.
-    static urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding(Impl& impl, Binder<GroundTag> /*binder*/)
+    static urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding(Impl& impl, formalism::Binder<GroundTag> /*binder*/)
     { return impl.evaluator.binding; }
 
     static formalism::ActionVariantView<GroundTag> action_of(Impl& /*impl*/, formalism::ActionVariantView<GroundTag> action) { return action; }
@@ -369,13 +345,13 @@ struct TransitionPolicy<GroundTag, Impl>
     static formalism::ActionVariantView<GroundTag> action_of(Impl& impl, formalism::ActionRowView row) { return impl.ground_action(row); }
 
     template<typename Row>
-    static void bind(Binder<GroundTag> /*binder*/, Row /*row*/)
+    static void bind(formalism::Binder<GroundTag> /*binder*/, Row /*row*/)
     {
     }
 
     template<typename F>
     static void for_each_static_binding(Impl& /*impl*/,
-                                        Binder<GroundTag> /*binder*/,
+                                        formalism::Binder<GroundTag> /*binder*/,
                                         formalism::ActionVariantView<GroundTag> /*action*/,
                                         formalism::ConditionalEffectView<GroundTag> /*effect*/,
                                         F f)
@@ -383,7 +359,7 @@ struct TransitionPolicy<GroundTag, Impl>
 
     template<typename Apply>
     static void for_each_firing_binding(Impl& /*impl*/,
-                                        Binder<GroundTag> /*binder*/,
+                                        formalism::Binder<GroundTag> /*binder*/,
                                         formalism::ActionVariantView<GroundTag> /*action*/,
                                         formalism::ConditionalEffectView<GroundTag> effect,
                                         const StateContext<GroundTag>& state,
@@ -398,11 +374,7 @@ struct TransitionPolicy<GroundTag, Impl>
     /// A binding's admission (check_action_binding): a ground action of the task.
     template<formalism::ActionRowViewConcept Binding>
     static std::optional<ActionBindingStatus> admit(Impl& impl, Binding binding)
-    { return impl.admit(::tyr::planning::action_of(binding), binding.template resolve<formalism::Object>()); }
-
-    template<typename Part>
-    static bool can_end(Impl& impl, Binder<GroundTag> binder, Part part, const StateContext<GroundTag>& context)
-    { return impl.can_end(part, binder, context); }
+    { return impl.admit(formalism::action_of(binding), binding.template resolve<formalism::Object>()); }
 };
 
 }  // namespace tyr::planning

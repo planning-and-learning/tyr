@@ -24,6 +24,11 @@ struct RPGPolicy<GroundTag>
 {
     using Action = formalism::ActionVariantView<GroundTag>;
 
+    /// The repository an evaluation interns its ground rows in: the program's own.
+    template<typename Workspace>
+    static formalism::Repository& evaluation_repository(RPGDefinition<GroundTag>& definition, Workspace& /*workspace*/)
+    { return definition.rpg_program.datalog_program().program_repository(); }
+
     template<typename Workspace>
     static std::optional<formalism::AtomView<GroundTag, formalism::FluentTag>>
     translate_cut_atom(const RPGDefinition<GroundTag>& definition, Workspace&, formalism::PredicateRowView<formalism::FluentTag> head)
@@ -40,9 +45,9 @@ struct RPGPolicy<GroundTag>
 
     template<typename Workspace>
     static std::optional<formalism::RuleBodyView<GroundTag>>
-    begin_state_evaluation(const RPGDefinition<GroundTag>&, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag>)
+    begin_state_evaluation(const RPGDefinition<GroundTag>&, Workspace& workspace, std::optional<formalism::ConjunctiveConditionView<GroundTag>>)
     {
-        // The goal set_goal materialized stays.
+        // The goal stays: the program's, or the one set_goal materialized.
         workspace.clear_costs();
         return std::nullopt;
     }
@@ -60,7 +65,7 @@ struct RPGPolicy<GroundTag>
     {
         if (const auto it = mapping.find(witness.rule_key()); it != mapping.end())
             for (const auto action : it->second)
-                callback(detail::to_action_binding(action, *definition.task->repository()));
+                callback(urd::resolve(formalism::row_of(action).index(), *definition.task->repository()));  // as a lifted action's binding
     }
 
     template<typename Workspace, typename Callback>
@@ -68,16 +73,6 @@ struct RPGPolicy<GroundTag>
     {
         const auto instance = datalog::RuleInstance<GroundTag>(urd::resolve(witness.rule_key(), workspace.const_workspace->program.context()));
         std::forward<Callback>(callback)(instance);
-    }
-
-    template<typename Workspace>
-    static void print_summary(const Workspace&, size_t) noexcept
-    {
-    }
-
-    template<typename Workspace>
-    static void absorb_statistics(Workspace&, const Workspace&) noexcept
-    {
     }
 };
 

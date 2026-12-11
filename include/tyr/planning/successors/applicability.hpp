@@ -54,6 +54,7 @@
 #include <iterator>
 #include <limits>
 #include <numeric>
+#include <optional>
 #include <ranges>
 #include <stdexcept>
 #include <string_view>
@@ -76,8 +77,8 @@ namespace tyr::planning
  * evaluate
  */
 
-template<TaskKind Kind>
-bool evaluate(formalism::BinaryOperatorView<GroundTag, formalism::BooleanOperatorKind> element, const StateContext<Kind>& context);
+template<EvaluationContext C>
+bool evaluate(formalism::BinaryOperatorView<element_kind_t<C>, formalism::BooleanOperatorKind> element, const C& context);
 
 template<TaskKind Kind>
 ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const StateContext<Kind>& context);
@@ -85,15 +86,15 @@ ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTa
 template<TaskKind Kind>
 ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const StateContext<Kind>& context);
 
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::Duration element, const StateContext<Kind>& context);
+template<EvaluationContext C>
+ygg::float_t evaluate(formalism::Duration element, const C& context);
 
 /// The number of an expression in a state (?duration the context's: StateContext::duration).
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<Kind>& context);
+template<EvaluationContext C>
+ygg::float_t evaluate(formalism::FunctionExpressionView<element_kind_t<C>> element, const C& context);
 
-template<TaskKind Kind, formalism::FactKind T>
-ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, T> element, const StateContext<Kind>& context);
+template<EvaluationContext C, formalism::FactKind T>
+ygg::float_t evaluate(formalism::NumericEffectView<element_kind_t<C>, T> element, const C& context);
 
 /**
  * is_applicable_if_fires
@@ -119,8 +120,8 @@ bool is_applicable(formalism::LiteralView<GroundTag, formalism::StaticTag> eleme
 template<TaskKind Kind>
 bool is_applicable(formalism::LiteralView<GroundTag, formalism::DerivedTag> element, const StateContext<Kind>& context);
 
-template<TaskKind Kind, formalism::FactKind T>
-bool is_applicable(formalism::LiteralListView<GroundTag, T> elements, const StateContext<Kind>& context);
+template<EvaluationContext C, formalism::FactKind T>
+bool is_applicable(formalism::LiteralListView<element_kind_t<C>, T> elements, const C& context);
 
 template<formalism::PolarityKind P, TaskKind Kind>
 bool is_applicable(formalism::FDRFactView<formalism::FluentTag> element, const StateContext<Kind>& context);
@@ -128,46 +129,44 @@ bool is_applicable(formalism::FDRFactView<formalism::FluentTag> element, const S
 template<formalism::PolarityKind P, TaskKind Kind>
 bool is_applicable(formalism::FDRFactListView<formalism::FluentTag> elements, const StateContext<Kind>& context);
 
-template<TaskKind Kind>
-bool is_applicable(formalism::BooleanOperatorView<GroundTag> element, const StateContext<Kind>& context);
+template<EvaluationContext C>
+bool is_applicable(formalism::BooleanOperatorView<element_kind_t<C>> element, const C& context);
 
-template<TaskKind Kind>
-bool is_applicable(formalism::BooleanOperatorListView<GroundTag> elements, const StateContext<Kind>& context);
+template<EvaluationContext C>
+bool is_applicable(formalism::BooleanOperatorListView<element_kind_t<C>> elements, const C& context);
 
-template<TaskKind Kind>
-bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::FluentTag> element,
-                   const StateContext<Kind>& context,
+template<EvaluationContext C>
+bool is_applicable(formalism::NumericEffectView<element_kind_t<C>, formalism::FluentTag> element,
+                   const C& context,
                    formalism::EffectFamilyList& ref_fluent_effect_families);
 
-template<TaskKind Kind>
-bool is_applicable(formalism::NumericEffectOperatorListView<GroundTag, formalism::FluentTag> elements,
-                   const StateContext<Kind>& context,
+template<EvaluationContext C>
+bool is_applicable(formalism::NumericEffectOperatorListView<element_kind_t<C>, formalism::FluentTag> elements,
+                   const C& context,
                    formalism::EffectFamilyList& ref_fluent_effect_families);
 
-template<TaskKind Kind>
-bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::TotalCostTag> element, const StateContext<Kind>& context);
+template<EvaluationContext C>
+bool is_applicable(formalism::NumericEffectView<element_kind_t<C>, formalism::TotalCostTag> element, const C& context);
 
 // GroundConjunctiveCondition
 
 template<TaskKind Kind>
 bool is_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const StateContext<Kind>& context);
 
-// GroundConjunctiveEffect
+// ConjunctiveEffect
 
-template<TaskKind Kind>
-bool is_applicable(formalism::ConjunctiveEffectView<GroundTag> element,
-                   const StateContext<Kind>& context,
-                   formalism::EffectFamilyList& ref_fluent_effect_families);
+template<EvaluationContext C>
+bool is_applicable(formalism::ConjunctiveEffectView<element_kind_t<C>> element, const C& context, formalism::EffectFamilyList& ref_fluent_effect_families);
 
 // GroundAction
 
 template<TaskKind Kind>
 bool is_applicable(formalism::ActionVariantView<GroundTag> element, const StateContext<Kind>& context, formalism::EffectFamilyList& out_fluent_effect_families);
 
-// GroundAxiom
+// Axiom
 
-template<TaskKind Kind>
-bool is_applicable(formalism::AxiomView<GroundTag> element, const StateContext<Kind>& context);
+template<EvaluationContext C>
+bool is_applicable(formalism::AxiomView<element_kind_t<C>> element, const C& context);
 
 /**
  * is_statically_applicable
@@ -229,9 +228,15 @@ bool is_consistent(formalism::AxiomView<GroundTag> element,
  * evaluate
  */
 
-template<TaskKind Kind>
-bool evaluate(formalism::BinaryOperatorView<GroundTag, formalism::BooleanOperatorKind> element, const StateContext<Kind>& context)
-{ return formalism::apply(element.operation(), evaluate(element.left_operand(), context), evaluate(element.right_operand(), context)); }
+template<EvaluationContext C>
+bool evaluate(formalism::BinaryOperatorView<element_kind_t<C>, formalism::BooleanOperatorKind> element, const C& context)
+{
+    // Sequenced: lifted evaluation grounds subterms (mutating the context), and argument evaluation order is
+    // unspecified (gcc and clang disagree). rhs-first preserves the historical gcc order.
+    const auto rhs = evaluate(element.right_operand(), context);
+    const auto lhs = evaluate(element.left_operand(), context);
+    return formalism::apply(element.operation(), lhs, rhs);
+}
 
 template<TaskKind Kind>
 ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const StateContext<Kind>& context)
@@ -241,23 +246,34 @@ template<TaskKind Kind>
 ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const StateContext<Kind>& context)
 { return context.numeric_storage().get(element.index()); }
 
+/// total-cost and total-time: the plan's (the context's accumulators).
+template<TaskKind Kind>
+ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalCostTag> /*element*/, const StateContext<Kind>& context)
+{ return context.accumulators().total_cost; }
+
+template<TaskKind Kind>
+ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag> /*element*/, const StateContext<Kind>& context)
+{ return context.accumulators().total_time; }
+
 /// ?duration: the duration the start of the durative action being applied fixed (std::logic_error elsewhere: the
 /// translator accepts ?duration only there).
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::Duration, const StateContext<Kind>& context)
+template<EvaluationContext C>
+ygg::float_t evaluate(formalism::Duration, const C& context)
 {
-    if (!context.duration().has_value())
+    const auto duration = state_context_of(context).duration();
+    if (!duration.has_value())
         throw std::logic_error("?duration read where no durative action fixed it.");
-    return *context.duration();
+    return *duration;
 }
 
-/// An expression's number in a state: its leaves read from the state (evaluate), its operations applied.
-template<TaskKind Kind>
+/// An expression's number in a state: its leaves read from the state (evaluate: a lifted context grounds them), its
+/// operations applied (formalism::fold: the right operand first, so that grounding is deterministic).
+template<EvaluationContext C>
 struct NumericEvaluation : formalism::OperatorAlgebra
 {
     using Value = ygg::float_t;
 
-    const StateContext<Kind>* context;
+    const C* context;
 
     [[nodiscard]] Value number(ygg::float_t value) const { return value; }
 
@@ -266,21 +282,26 @@ struct NumericEvaluation : formalism::OperatorAlgebra
     { return evaluate(part, *context); }
 };
 
-template<TaskKind Kind>
-ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<Kind>& context)
+template<EvaluationContext C>
+ygg::float_t evaluate(formalism::FunctionExpressionView<element_kind_t<C>> element, const C& context)
 {
-    auto algebra = NumericEvaluation<Kind> { {}, &context };
-    return formalism::fold<GroundTag>(element, algebra);
+    auto algebra = NumericEvaluation<C> { {}, &context };
+    return formalism::fold<element_kind_t<C>>(element, algebra);
 }
 
-template<TaskKind Kind, formalism::FactKind T>
-ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, T> element, const StateContext<Kind>& context)
+template<EvaluationContext C, formalism::FactKind T>
+ygg::float_t evaluate(formalism::NumericEffectView<element_kind_t<C>, T> element, const C& context)
 {
-    // An auxiliary effect increases total-cost (PDDL: total-time is the plan's duration, no effect's).
+    // Sequenced for the same reason as the boolean operator above. An auxiliary effect increases total-cost (PDDL:
+    // total-time is the plan's duration, no effect's).
+    const auto fexpr_value = evaluate(element.fexpr(), context);
     if constexpr (std::same_as<T, formalism::TotalCostTag>)
-        return formalism::apply(element.operation(), context.accumulators().total_cost, evaluate(element.fexpr(), context));
+        return formalism::apply(element.operation(), state_context_of(context).accumulators().total_cost, fexpr_value);
     else
-        return formalism::apply(element.operation(), evaluate(element.fterm(), context), evaluate(element.fexpr(), context));
+    {
+        const auto fterm_value = evaluate(element.fterm(), context);
+        return formalism::apply(element.operation(), fterm_value, fexpr_value);
+    }
 }
 
 /**
@@ -327,8 +348,8 @@ template<TaskKind Kind>
 bool is_applicable(formalism::LiteralView<GroundTag, formalism::DerivedTag> element, const StateContext<Kind>& context)
 { return context.atom_storage().test(element.atom().index()) == element.polarity(); }
 
-template<TaskKind Kind, formalism::FactKind T>
-bool is_applicable(formalism::LiteralListView<GroundTag, T> elements, const StateContext<Kind>& context)
+template<EvaluationContext C, formalism::FactKind T>
+bool is_applicable(formalism::LiteralListView<element_kind_t<C>, T> elements, const C& context)
 {
     return std::all_of(elements.begin(), elements.end(), [&](auto&& arg) { return is_applicable(arg, context); });
 }
@@ -354,22 +375,32 @@ bool is_applicable(formalism::FDRFactListView<formalism::FluentTag> elements, co
     return std::all_of(elements.begin(), elements.end(), [&](auto&& arg) { return is_applicable<P>(arg, context); });
 }
 
-template<TaskKind Kind>
-bool is_applicable(formalism::BooleanOperatorView<GroundTag> element, const StateContext<Kind>& context)
-{ return evaluate(std::move(element), context); }
+template<EvaluationContext C>
+bool is_applicable(formalism::BooleanOperatorView<element_kind_t<C>> element, const C& context)
+{ return evaluate(element, context); }
 
-template<TaskKind Kind>
-bool is_applicable(formalism::BooleanOperatorListView<GroundTag> elements, const StateContext<Kind>& context)
+template<EvaluationContext C>
+bool is_applicable(formalism::BooleanOperatorListView<element_kind_t<C>> elements, const C& context)
 {
     return std::all_of(elements.begin(), elements.end(), [&](auto&& arg) { return is_applicable(arg, context); });
 }
 
+/// The function term a numeric effect writes: a ground effect's own.
 template<TaskKind Kind>
-bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::FluentTag> element,
-                   const StateContext<Kind>& context,
+std::optional<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>>
+written_term(formalism::NumericEffectView<GroundTag, formalism::FluentTag> element, const StateContext<Kind>& /*context*/)
+{ return element.fterm().index(); }
+
+template<EvaluationContext C>
+bool is_applicable(formalism::NumericEffectView<element_kind_t<C>, formalism::FluentTag> element,
+                   const C& context,
                    formalism::EffectFamilyList& ref_fluent_effect_families)
 {
-    const auto fterm_index = element.fterm().index();
+    const auto written = written_term(element, context);
+    if (!written.has_value())
+        return false;  /// the written term is undefined and the operator is not assign
+
+    const auto fterm_index = *written;
     if (ref_fluent_effect_families.size() <= fterm_index.value)
         ref_fluent_effect_families.resize(fterm_index.value + 1, formalism::EffectFamily::None);
 
@@ -381,23 +412,23 @@ bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::FluentTag>
     ref_fluent_effect_families[fterm_index.value] = family;
 
     // Check fterm is well-defined in context (a value that depends on a duration is)
-    if (element.operation() != formalism::NumericEffectOperatorKind::Assign && !context.has_value(fterm_index))
+    if (element.operation() != formalism::NumericEffectOperatorKind::Assign && !state_context_of(context).has_value(fterm_index))
         return false;  /// target function is undefined and operator is not assign
 
     // Check fexpr is well-defined in context
     return !std::isnan(evaluate(element.fexpr(), context));
 }
 
-template<TaskKind Kind>
-bool is_applicable(formalism::NumericEffectOperatorListView<GroundTag, formalism::FluentTag> elements,
-                   const StateContext<Kind>& context,
+template<EvaluationContext C>
+bool is_applicable(formalism::NumericEffectOperatorListView<element_kind_t<C>, formalism::FluentTag> elements,
+                   const C& context,
                    formalism::EffectFamilyList& ref_fluent_effect_families)
 {
     return std::all_of(elements.begin(), elements.end(), [&](auto&& arg) { return is_applicable(arg, context, ref_fluent_effect_families); });
 }
 
-template<TaskKind Kind>
-bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::TotalCostTag> element, const StateContext<Kind>& context)
+template<EvaluationContext C>
+bool is_applicable(formalism::NumericEffectView<element_kind_t<C>, formalism::TotalCostTag> element, const C& context)
 {
     // Check fexpr is well-defined in context.
     return !std::isnan(evaluate(element.fexpr(), context));
@@ -415,12 +446,10 @@ bool is_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const
            && is_applicable(element.numeric_constraints(), context);
 }
 
-// GroundConjunctiveEffect
+// ConjunctiveEffect
 
-template<TaskKind Kind>
-bool is_applicable(formalism::ConjunctiveEffectView<GroundTag> element,
-                   const StateContext<Kind>& context,
-                   formalism::EffectFamilyList& ref_fluent_effect_families)
+template<EvaluationContext C>
+bool is_applicable(formalism::ConjunctiveEffectView<element_kind_t<C>> element, const C& context, formalism::EffectFamilyList& ref_fluent_effect_families)
 {
     return is_applicable(element.numeric_effects(), context, ref_fluent_effect_families)
            && (!element.total_cost_effect().has_value() || is_applicable(element.total_cost_effect().value(), context));
@@ -435,10 +464,10 @@ bool is_applicable(formalism::ActionVariantView<GroundTag> element, const StateC
            && is_applicable_if_fires(formalism::effects_of(element), context, out_fluent_effect_families);
 }
 
-// GroundAxiom
+// Axiom
 
-template<TaskKind Kind>
-bool is_applicable(formalism::AxiomView<GroundTag> element, const StateContext<Kind>& context)
+template<EvaluationContext C>
+bool is_applicable(formalism::AxiomView<element_kind_t<C>> element, const C& context)
 { return is_applicable(element.body(), context); }
 
 /**

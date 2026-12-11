@@ -166,12 +166,6 @@ void bind_module_definitions(nb::module_& m)
         .value("SYNCHRONOUS", astar_eager::ParallelSearchMode::SYNCHRONOUS)
         .value("ASYNCHRONOUS", astar_eager::ParallelSearchMode::ASYNCHRONOUS);
 
-    // What checking an offered binding found (a successor generator's check_action_binding).
-    nb::enum_<ActionBindingStatus>(m, "ActionBindingStatus")
-        .value("APPLICABLE", ActionBindingStatus::APPLICABLE)
-        .value("OUTSIDE_PARAMETER_DOMAIN", ActionBindingStatus::OUTSIDE_PARAMETER_DOMAIN)
-        .value("INAPPLICABLE", ActionBindingStatus::INAPPLICABLE);
-
     // A state's bits as its storages' records hold them (their indices), kind-free: bound once, before the kinds' modules.
     auto state_bit_words = nb::class_<StateBitWords>(m, "StateBitWords");
     urd::python::bind_fields(state_bit_words);

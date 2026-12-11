@@ -4,6 +4,7 @@
 #include "tyr/planning/successors/successor_generator.hpp"
 
 #include "../outcome_builder.hpp"
+#include "../../program_statistics.hpp"
 #include "../outcome_distributions.hpp"
 #include "../temporal_transitions.hpp"
 #include "../transition_workspace.hpp"
@@ -62,14 +63,32 @@ using Source = NodeBuilderView<LiftedTag>;
 using Builder = StateBuilder<LiftedTag>;
 using Bindings = urd::Store<urd::sequence<formalism::ActionRowView>>;
 using BindingData = urd::builder<ygg::Row<formalism::ActionVariant<LiftedTag>>, formalism::Repository>;
+}
 
-void validate_task(const TaskPtr<LiftedTag>& task, const Source& node)
+/// The facts of a node's state the action program derives (Impl::evaluate), and the effect atoms among them.
+template<>
+struct SuccessorGenerator<LiftedTag>::Evaluation
 {
-    if (node.context().task() != task)
-        throw std::invalid_argument("SuccessorGenerator: state belongs to a different task.");
-}
+    template<typename Definition>
+    explicit Evaluation(const Definition& definition) :
+        workspace(definition.action_program.datalog_program()),
+        effect_atom_index(definition.action_program.predicate_to_action_mapping(),
+                          definition.action_program.conditional_effect_to_predicate_mapping(),
+                          workspace.facts.fact_sets.get<formalism::DerivedTag>(),
+                          *workspace.workspace_repository)
+    {
+    }
 
-}
+    Evaluation(const Evaluation&) = delete;
+    Evaluation& operator=(const Evaluation&) = delete;
+    Evaluation(Evaluation&&) = delete;
+    Evaluation& operator=(Evaluation&&) = delete;
+    ~Evaluation() = default;
+
+    datalog::ProgramWorkspace<LiftedTag> workspace;
+    /// The effect atoms of the facts, grouped by action binding (over the workspace's facts).
+    EffectAtomIndex effect_atom_index;
+};
 
 template<>
 struct SuccessorGenerator<LiftedTag>::Impl
@@ -91,8 +110,8 @@ struct SuccessorGenerator<LiftedTag>::Impl
         Program action_program;
         /// Whether the task is temporal (formalism::is_temporal): its transitions keep a temporal network.
         bool temporal;
-        /// The fluent predicates some effect (of an action, an outcome or an end) or timed initial literal adds.
-        urd::Store<urd::set<urd::index<formalism::Predicate<formalism::FluentTag>>>> added_predicates;
+        /// What some effect (of an action, an outcome or an end) or timed initial literal adds (can_end).
+        AddedFacts<LiftedTag> added;
     };
 
     struct Evaluator
@@ -102,17 +121,19 @@ struct SuccessorGenerator<LiftedTag>::Impl
         ygg::ExecutionContextPtr execution_context;
         /// The builder storage its bindings are drawn from (an enumeration's, a checked binding's).
         formalism::Builder builders;
-        /// The binding the stepper's monitor grounds an open action's conditions in.
+        /// The binding a transition binds effects in, and the one the stepper's monitor grounds an open action's
+        /// conditions in.
+        urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> binding;
         urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> monitor_binding;
-        datalog::ProgramWorkspace<LiftedTag> workspace;
-        /// The grounders transitions bind effects in (TransitionPolicy::binder): over the workspace's binding, and over the
+        EvaluationPool<Evaluation> evaluations;
+        /// The evaluation transitions read (its effect atoms, its workspace's static extensions): the last selected
+        /// (SuccessorGenerator::select).
+        Evaluation* current;
+        /// The grounders transitions bind effects in (TransitionPolicy::binder): over the transition's binding, and over the
         /// monitor's.
         formalism::GroundingContext<formalism::Builder, formalism::Repository> grounder;
         formalism::GroundingContext<formalism::Builder, formalism::Repository> monitor_grounder;
         urd::Store<urd::map<formalism::ActionVariantView<LiftedTag>, SchemaEvaluator>> schema_evaluators;
-
-        /// The effect atoms of the facts, grouped by action binding.
-        EffectAtomIndex effect_atom_index;
         /// The objects of an action binding a static extension extends.
         urd::Store<urd::sequence<urd::index<formalism::Object>>> static_objects;
 
@@ -163,7 +184,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
     /// A borrowed row from outside the generator validated: its schema the task's, its arity and objects (invalid_argument).
     void validate_binding(formalism::ActionRowBuilderView binding)
     {
-        const auto action = action_of(binding);
+        const auto action = formalism::action_of(binding);
         if (!binding.context().contains(action.index()))
             throw std::invalid_argument("SuccessorGenerator: action schema does not belong to its source repository.");
         if (!validate_binding_objects(action, binding.template resolve<formalism::Object>()))
@@ -173,21 +194,19 @@ struct SuccessorGenerator<LiftedTag>::Impl
     template<typename Objects>
     std::optional<ActionBindingStatus> admit(formalism::ActionVariantView<LiftedTag> action, Objects objects);
 
-    /// Whether a durative action started now in `binder`'s binding can end, as the ground task decides it statically (it
-    /// keeps no durative action whose over-all or end condition no reachable atom satisfies): each static literal of those
-    /// conditions holds, and each positive fluent one holds now or names a predicate some effect or timed initial literal
-    /// adds.
-    template<typename Part>
-    bool can_end(Part part, Binder<LiftedTag> binder, const StateContext<LiftedTag>& context) const;
 
-    /// Computes into the workspace the facts of the node's state: with the filter's action's schema program, or with the
+    /// Computes into `evaluation` the facts of the node's state: with the filter's action's schema program, or with the
     /// full program for all actions (SuccessorGenerator::applicable_actions; they are read through its handle).
-    void evaluate(const Source& node, const ActionBindingFilter<LiftedTag>& filter);
+    void evaluate(Evaluation& evaluation, const Source& node, const ActionBindingFilter<LiftedTag>& filter);
+
+    /// `evaluation` the one transitions read.
+    void select(Evaluation& evaluation) { evaluator.current = &evaluation; }
 
     /// Calls `callback` with each applicable binding (a builder drawn per enumeration) of the evaluated facts: of the
     /// action, or of all actions.
     template<typename Accept, typename Callback, typename Stop>
-    bool for_each_applicable_action_binding(const Source& node,
+    bool for_each_applicable_action_binding(Evaluation& evaluation,
+                                            const Source& node,
                                             std::optional<formalism::ActionVariantView<LiftedTag>> action,
                                             Accept accept,
                                             Callback callback,
@@ -195,17 +214,18 @@ struct SuccessorGenerator<LiftedTag>::Impl
 
     // The operations SuccessorGenerator forwards to (successor_generator_impl.hpp).
 
-    bool for_each_applicable_action_binding(const Source& node,
+    bool for_each_applicable_action_binding(Evaluation& evaluation,
+                                            const Source& node,
                                             const ActionBindingFilter<LiftedTag>& filter,
                                             const std::function<bool(ActionBindingView<LiftedTag>)>& callback);
 
     /// What a transition of `binding` binds: the binding itself (nothing is grounded); a borrowed row validated first (its
     /// schema the task's, its arity, its objects: invalid_argument otherwise), as ground's names a ground action.
-    template<formalism::ActionRowViewConcept Binding>
-    Binding transition_binding(Binding binding)
+    formalism::ActionRowView transition_binding(formalism::ActionRowView binding) { return binding; }
+
+    formalism::ActionRowBuilderView transition_binding(formalism::ActionRowBuilderView binding)
     {
-        if constexpr (std::same_as<Binding, formalism::ActionRowBuilderView>)
-            validate_binding(binding);
+        validate_binding(binding);
         return binding;
     }
 
@@ -220,31 +240,17 @@ SuccessorGenerator<LiftedTag>::Impl::Definition::Definition(TaskPtr<LiftedTag> t
     task(std::move(task_)),
     action_program(task->formalism_task()),
     temporal(formalism::is_temporal(task->task())),
-    added_predicates()
+    added(added_facts_of(task->task()))
 {
-    for (const auto action : task->task().domain().actions())
-        formalism::for_each_effect(action,
-                                   [&](formalism::ConditionalEffectView<LiftedTag> effect, formalism::OutcomePath /*path*/)
-                                   {
-                                       for (const auto literal : effect.effect().literals())
-                                           if (literal.polarity())
-                                               added_predicates.insert(literal.atom().predicate().index());
-                                   });
-    for (const auto timed_literal : task->task().timed_literals())
-        if (timed_literal.literal().polarity())
-            added_predicates.insert(timed_literal.literal().atom().predicate().index());
 }
 
 SuccessorGenerator<LiftedTag>::Impl::Evaluator::Evaluator(const Definition& definition, ygg::ExecutionContextPtr execution_context_) :
     execution_context(std::move(execution_context_)),
     builders(),
-    workspace(definition.action_program.datalog_program()),
-    grounder(workspace.planning_builder, *definition.task->repository(), workspace.binding),
-    monitor_grounder(workspace.planning_builder, *definition.task->repository(), monitor_binding),
-    effect_atom_index(definition.action_program.predicate_to_action_mapping(),
-                      definition.action_program.conditional_effect_to_predicate_mapping(),
-                      workspace.facts.fact_sets.get<formalism::DerivedTag>(),
-                      *workspace.workspace_repository),
+    evaluations(definition),
+    current(&evaluations.first()),
+    grounder(builders, *definition.task->repository(), binding),
+    monitor_grounder(builders, *definition.task->repository(), monitor_binding),
     transitions()
 {
     assert(execution_context);
@@ -255,27 +261,28 @@ SuccessorGenerator<LiftedTag>::Impl::Evaluator::Evaluator(const Definition& defi
                                                     datalog::create_schedulers(schema.strata, schema.listeners, schema.program.context(), schema.program) });
 }
 
-void SuccessorGenerator<LiftedTag>::Impl::evaluate(const Source& node, const ActionBindingFilter<LiftedTag>& filter)
+void SuccessorGenerator<LiftedTag>::Impl::evaluate(Evaluation& evaluation, const Source& node, const ActionBindingFilter<LiftedTag>& filter)
 {
     validate_task(definition->task, node);
     auto* schema = filter.action ? &schema_evaluator(*filter.action) : nullptr;
     const auto source_state = node.state().unpack();
     const auto state_context = state_context_of(node, source_state);
-    evaluator.workspace.reset_evaluation();
-    evaluator.effect_atom_index.clear();
+    auto& workspace = evaluation.workspace;
+    workspace.reset_evaluation();
+    evaluation.effect_atom_index.clear();
 
     if (schema)
-        insert_extended_state(state_context, *definition->task->repository(), *schema->inputs, evaluator.workspace);
+        insert_extended_state(state_context, *definition->task->repository(), *schema->inputs, workspace);
     else
-        insert_extended_state(state_context, *definition->task->repository(), AllStateInputs {}, evaluator.workspace);
+        insert_extended_state(state_context, *definition->task->repository(), AllStateInputs {}, workspace);
 
-    auto ctx =
-        datalog::ProgramExecutionContext<LiftedTag>::from_reset_workspace(evaluator.workspace, schema ? schema->schedulers : evaluator.workspace.schedulers);
+    auto ctx = datalog::ProgramExecutionContext<LiftedTag>::from_reset_workspace(workspace, schema ? schema->schedulers : workspace.schedulers);
     datalog::execute_model(ctx, *evaluator.execution_context);
 }
 
 template<typename Accept, typename Callback, typename Stop>
-bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(const Source& node,
+bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(Evaluation& evaluation,
+                                                                             const Source& node,
                                                                              std::optional<formalism::ActionVariantView<LiftedTag>> action,
                                                                              Accept accept,
                                                                              Callback callback,
@@ -293,7 +300,7 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(con
     auto& scratch_binding = *drawn_binding;
     auto objects = evaluator.transitions.buffers.draw<urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>>();
 
-    auto grounder_context = formalism::GroundingContext { evaluator.workspace.planning_builder, *definition->task->repository(), *objects };
+    auto grounder_context = formalism::GroundingContext { evaluation.workspace.planning_builder, *definition->task->repository(), *objects };
     const auto& mapping = definition->action_program.predicate_to_action_mapping();
 
     for (const auto rule : program.rules())
@@ -303,7 +310,7 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(con
         if (it == mapping.end())
             continue;  // A conditional effect's rule.
         const auto schema = it->second;
-        for (const auto& binding : datalog::rows(evaluator.workspace.facts.fact_sets.get<formalism::DerivedTag>(), predicate))
+        for (const auto& binding : datalog::rows(evaluation.workspace.facts.fact_sets.get<formalism::DerivedTag>(), predicate))
         {
             if (stop())
                 return false;
@@ -328,8 +335,8 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(con
                 && !collect(
                     schema,
                     state_context,
-                    Binder<LiftedTag> { &grounder_context, definition->task->fdr_context().get() },
-                    [&](auto effect, auto apply) { evaluator.effect_atom_index.for_each_effect_binding(schema, effect, grounder_context.binding(), apply); },
+                    formalism::Binder<LiftedTag> { &grounder_context, definition->task->fdr_context().get() },
+                    [&](auto effect, auto apply) { evaluation.effect_atom_index.for_each_effect_binding(schema, effect, grounder_context.binding(), apply); },
                     evaluator.transitions.happening.effects,
                     evaluator.transitions.families))
                 continue;
@@ -353,31 +360,15 @@ std::optional<ActionBindingStatus> SuccessorGenerator<LiftedTag>::Impl::admit(fo
     return std::nullopt;
 }
 
-// ponytail: a predicate's adders stand in for the ground task's relaxed reachability of each atom; prunes less where that
-// reachability is stronger, and reads no derived literal.
-template<typename Part>
-bool SuccessorGenerator<LiftedTag>::Impl::can_end(Part part, Binder<LiftedTag> binder, const StateContext<LiftedTag>& context) const
-{
-    const auto bound = context_of(context, binder);
-    const auto may_hold = [&](formalism::ConjunctiveConditionView<LiftedTag> condition)
-    {
-        return std::ranges::all_of(condition.template literals<formalism::StaticTag>(), [&](const auto literal) { return is_applicable(literal, bound); })
-               && std::ranges::all_of(condition.template literals<formalism::FluentTag>(),
-                                      [&](const auto literal)
-                                      {
-                                          return !literal.polarity() || definition->added_predicates.contains(literal.atom().predicate().index())
-                                                 || is_applicable(literal, bound);
-                                      });
-    };
-    return may_hold(part.over_all()) && may_hold(part.end().condition());
-}
 
-bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(const Source& node,
+bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(Evaluation& evaluation,
+                                                                             const Source& node,
                                                                              const ActionBindingFilter<LiftedTag>& filter,
                                                                              const std::function<bool(ActionBindingView<LiftedTag>)>& callback)
 {
     const auto& repository = *definition->task->repository();
     return for_each_applicable_action_binding(
+        evaluation,
         node,
         filter.action,
         [&](auto& binding) { return !filter.accept || filter.accept(urd::resolve(binding, repository)); },
@@ -389,22 +380,19 @@ void SuccessorGenerator<LiftedTag>::Impl::print_summary(size_t verbosity) const
 {
     if (verbosity < 1)
         return;
-
-    std::cout << "[Successor generator] Summary" << '\n';
-    fmt::print(std::cout, "{}\n", evaluator.workspace.statistics);
-    datalog::print_rule_statistics(evaluator.workspace.engine.rules);
+    for (const auto& evaluation : evaluator.evaluations.all())
+        print_statistics(evaluation->workspace, "Successor generator");
 }
 
 void SuccessorGenerator<LiftedTag>::Impl::absorb_statistics(const Impl& worker)
 {
-    evaluator.workspace.statistics += worker.evaluator.workspace.statistics;
-    datalog::absorb_rule_statistics(evaluator.workspace.engine.rules, worker.evaluator.workspace.engine.rules);
+    for (const auto& evaluation : worker.evaluator.evaluations.all())
+        ::tyr::planning::absorb_statistics(evaluator.evaluations.first().workspace, evaluation->workspace);
 }
 
 namespace
 {
 using LiftedStateBuilder = StateBuilder<LiftedTag>;
-using ActionRow = ygg::Row<formalism::ActionVariant<LiftedTag>>;
 
 /// Puts the objects of an action binding (interned or borrowed) into `objects`.
 template<formalism::ActionRowViewConcept Binding>
@@ -417,28 +405,28 @@ void set_binding(urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::f
 
 }  // namespace
 
-/// The lifted transitions' policy (transitions.hpp): an action binding is bound in a grounder's binding (Binder<LiftedTag>),
+/// The lifted transitions' policy (transitions.hpp): an action binding is bound in a grounder's binding (formalism::Binder<LiftedTag>),
 /// without grounding the action. A started or applied action's effect fires in the bindings the state's effect atoms
 /// report; an effect's static bindings are its static extensions.
 template<typename Impl>
 struct TransitionPolicy<LiftedTag, Impl>
 {
     /// A transition's: over the workspace's binding.
-    static Binder<LiftedTag> binder(Impl& impl) { return Binder<LiftedTag> { &impl.evaluator.grounder, impl.definition->task->fdr_context().get() }; }
+    static formalism::Binder<LiftedTag> binder(Impl& impl) { return formalism::Binder<LiftedTag> { &impl.evaluator.grounder, impl.definition->task->fdr_context().get() }; }
 
     /// The monitor's: over its own binding (it runs inside a transition, whose binding it must keep).
-    static Binder<LiftedTag> monitor_binder(Impl& impl)
-    { return Binder<LiftedTag> { &impl.evaluator.monitor_grounder, impl.definition->task->fdr_context().get() }; }
+    static formalism::Binder<LiftedTag> monitor_binder(Impl& impl)
+    { return formalism::Binder<LiftedTag> { &impl.evaluator.monitor_grounder, impl.definition->task->fdr_context().get() }; }
 
-    static urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding(Impl& /*impl*/, Binder<LiftedTag> binder)
+    static urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding(Impl& /*impl*/, formalism::Binder<LiftedTag> binder)
     { return binder.grounder->binding(); }
 
     template<formalism::ActionRowViewConcept Binding>
     static formalism::ActionVariantView<LiftedTag> action_of(Impl& /*impl*/, Binding binding)
-    { return ::tyr::planning::action_of(binding); }
+    { return formalism::action_of(binding); }
 
     template<formalism::ActionRowViewConcept Binding>
-    static void bind(Binder<LiftedTag> binder, Binding binding)
+    static void bind(formalism::Binder<LiftedTag> binder, Binding binding)
     { set_binding(binder.grounder->binding(), binding); }
 
     /// Calls `f` with each static extension of the effect in the binder's binding (it holds the action binding before and
@@ -446,7 +434,7 @@ struct TransitionPolicy<LiftedTag, Impl>
     /// condition once.
     template<typename F>
     static void for_each_static_binding(Impl& impl,
-                                        Binder<LiftedTag> binder,
+                                        formalism::Binder<LiftedTag> binder,
                                         formalism::ActionVariantView<LiftedTag> action,
                                         formalism::ConditionalEffectView<LiftedTag> effect,
                                         F f)
@@ -466,7 +454,7 @@ struct TransitionPolicy<LiftedTag, Impl>
         evaluator.static_objects.clear();
         for (const auto object : binding)
             evaluator.static_objects.push_back(object);
-        datalog::for_each_static_extension(evaluator.workspace,
+        datalog::for_each_static_extension(evaluator.current->workspace,
                                            rule,
                                            std::span<const urd::index<formalism::Object>>(evaluator.static_objects),
                                            [&](auto extension)
@@ -481,41 +469,23 @@ struct TransitionPolicy<LiftedTag, Impl>
     /// The bindings the state's effect atoms report.
     template<typename Apply>
     static void for_each_firing_binding(Impl& impl,
-                                        Binder<LiftedTag> binder,
+                                        formalism::Binder<LiftedTag> binder,
                                         formalism::ActionVariantView<LiftedTag> action,
                                         formalism::ConditionalEffectView<LiftedTag> effect,
                                         const StateContext<LiftedTag>& /*state*/,
                                         Apply apply)
-    { impl.evaluator.effect_atom_index.for_each_effect_binding(action, effect, binder.grounder->binding(), apply); }
+    { impl.evaluator.current->effect_atom_index.for_each_effect_binding(action, effect, binder.grounder->binding(), apply); }
 
     /// The key of a binding (a start's: the state's open actions name it by its key), a borrowed one interned.
     template<formalism::ActionRowViewConcept Binding>
     static ActionRowKey intern(Impl& impl, Binding binding)
-    {
-        if constexpr (std::same_as<Binding, formalism::ActionRowView>)
-        {
-            return binding.index();
-        }
-        else
-        {
-            // A data row, from the buffers as the other data rows (the ground generator's lookups).
-            auto row = impl.evaluator.transitions.buffers.template draw<urd::data<ActionRow>>();
-            row->relation = ::tyr::planning::action_of(binding).index();
-            for (const auto value : binding.values())
-                row->values.push_back(value);
-            return impl.definition->task->repository()->insert(*row).first.index();
-        }
-    }
+    { return ::tyr::planning::intern(*impl.definition->task->repository(), binding, impl.evaluator.builders).index(); }
 
     /// A binding's admission (check_action_binding): its objects within its schema's parameter domains. A builder's row
     /// reads its values untyped (ygg::Value): each is an object's index.
     template<formalism::ActionRowViewConcept Binding>
     static std::optional<ActionBindingStatus> admit(Impl& impl, Binding binding)
-    { return impl.admit(::tyr::planning::action_of(binding), binding.template resolve<formalism::Object>()); }
-
-    template<typename Part>
-    static bool can_end(Impl& impl, Binder<LiftedTag> binder, Part part, const StateContext<LiftedTag>& context)
-    { return impl.can_end(part, binder, context); }
+    { return impl.admit(formalism::action_of(binding), binding.template resolve<formalism::Object>()); }
 };
 
 }  // namespace tyr::planning

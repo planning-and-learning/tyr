@@ -24,7 +24,7 @@ OwnedNodeBuilderView<Kind> StateRepository<Kind>::initial_node(AxiomEvaluator<Ki
 {
     auto state = this->initial_state(axiom_evaluator);
     const auto accumulators = initial_accumulators(*task());
-    const auto metric = evaluate_successor_metric(*this, *state, accumulators);
+    const auto metric = evaluate_metric(StateContext<Kind> { *this, *state, accumulators });
     return OwnedNodeBuilderView<Kind>(
         NodeBuilder<Kind> { .state = std::move(state), .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time },
         this);
