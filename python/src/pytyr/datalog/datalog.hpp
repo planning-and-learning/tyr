@@ -166,11 +166,10 @@ void bind_task_policies(nb::module_& m)
     nb::class_<MaxMinCostAnnotationWithAchievers, MaxMinCostAnnotation>(m, "MaxMinCostAnnotationWithAchieversPolicy")
         .def(nb::init<>())
         .def("clear_achievers", &MaxMinCostAnnotationWithAchievers::clear_achievers)
-        .def(
-            "find_achievers",
-            &MaxMinCostAnnotationWithAchievers::template find_achievers<formalism::FluentTag>,
-            "binding"_a,
-            nb::rv_policy::reference_internal);
+        .def("find_achievers",
+             &MaxMinCostAnnotationWithAchievers::template find_achievers<formalism::FluentTag>,
+             "binding"_a,
+             nb::rv_policy::reference_internal);
 
     // The credit of a rule instance (cost) is read during evaluation only, from the worker's rule instance.
     nb::class_<CostPolicy>(m, "RuleCostOverridePolicy")

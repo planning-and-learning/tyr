@@ -67,9 +67,7 @@ options_of(const std::optional<formalism::ActionVariantView<LiftedTag>>& action,
     static_cast<ActionBindingFilter<Kind>&>(options) = filter_of<Kind>(action, accept, stop);
     if (arrange)
         options.arrange = [&arrange](std::span<const TransitionLabel<Kind>> labels, urd::Store<urd::sequence<std::size_t>>& order)
-        {
-            order = nb::cast<urd::Store<urd::sequence<std::size_t>>>((*arrange)(labels));
-        };
+        { order = nb::cast<urd::Store<urd::sequence<std::size_t>>>((*arrange)(labels)); };
     return options;
 }
 

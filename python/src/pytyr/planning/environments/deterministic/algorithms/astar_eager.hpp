@@ -86,14 +86,13 @@ template<TaskKind Kind>
 void bind_find_solution(nb::module_& m, const std::string& py_name)
 {
     using namespace nb::literals;
-    m.def(
-        py_name.c_str(),
-        &astar_eager::find_solution<Kind>,
-        nb::call_guard<nb::gil_scoped_release>(),
-        nb::keep_alive<0, 1>(),
-        "environment"_a,
-        "heuristic"_a,
-        "options"_a);
+    m.def(py_name.c_str(),
+          &astar_eager::find_solution<Kind>,
+          nb::call_guard<nb::gil_scoped_release>(),
+          nb::keep_alive<0, 1>(),
+          "environment"_a,
+          "heuristic"_a,
+          "options"_a);
 }
 
 template<TaskKind Kind>

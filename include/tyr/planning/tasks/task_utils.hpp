@@ -112,10 +112,7 @@ void insert_extended_state(const StateContext<LiftedTag>& state,
 /// effects) and the adds of the timed initial literals ahead of it (at no wait). Each running action's ended fact becomes
 /// a goal of the evaluation (appended to `added_goals`): a plan ends what it starts (RunPredicates). Only a relaxation
 /// reads it: none of it holds in the state.
-template<TaskKind Kind,
-         datalog::AnnotationPolicyConcept AP,
-         datalog::TerminationPolicyConcept TP,
-         datalog::RuleCostPolicyConcept CP>
+template<TaskKind Kind, datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
 void insert_relaxed_future(const StateContext<Kind>& state,
                            const typename RPGProgram<Kind>::RunPredicatesMapping& run_predicates,
                            formalism::Repository& repository,

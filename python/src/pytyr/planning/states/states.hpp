@@ -67,15 +67,14 @@ void bind_state_repository(nb::module_& m, const std::string& name)
 
     nb::class_<T>(m, name.c_str())  //
         .def(nb::new_(&T::create), "task"_a, "concurrent"_a = false)
-        .def("initial_node",
-             &T::initial_node,
-             "axiom_evaluator"_a,
-            "The initial node: the task's initial state, registered, and its metric.")
+        .def("initial_node", &T::initial_node, "axiom_evaluator"_a, "The initial node: the task's initial state, registered, and its metric.")
         // The lookup and interning of a successor of any environment, in place on the successor a callback gets (Environment.
         // for_each_successor): the lookup gives each of its states registered already its index and derived atoms;
         // interning registers its states (closed under the axioms: RuntimeError otherwise) and stores its label.
         .def("find", nb::overload_cast<SuccessorBuilder<DeterministicTag, Kind>&>(&T::template find<SuccessorBuilder<DeterministicTag, Kind>>), "successor"_a)
-        .def("find", nb::overload_cast<SuccessorBuilder<NondeterministicTag, Kind>&>(&T::template find<SuccessorBuilder<NondeterministicTag, Kind>>), "successor"_a)
+        .def("find",
+             nb::overload_cast<SuccessorBuilder<NondeterministicTag, Kind>&>(&T::template find<SuccessorBuilder<NondeterministicTag, Kind>>),
+             "successor"_a)
         .def("find", nb::overload_cast<SuccessorBuilder<ProbabilisticTag, Kind>&>(&T::template find<SuccessorBuilder<ProbabilisticTag, Kind>>), "successor"_a)
         .def("find", nb::overload_cast<SuccessorBuilder<GeneralTag, Kind>&>(&T::template find<SuccessorBuilder<GeneralTag, Kind>>), "successor"_a)
         .def(
@@ -85,31 +84,27 @@ void bind_state_repository(nb::module_& m, const std::string& name)
             "successor"_a,
             nb::keep_alive<0, 1>(),
             "A deterministic successor interned, taken (the one given is left empty), owned (it keeps the repository alive).")
-        .def(
-            "insert",
-            nb::overload_cast<SuccessorBuilder<NondeterministicTag, Kind>&>(&T::template insert<NondeterministicTag>),
-            "successor"_a,
-            nb::keep_alive<0, 1>(),
-            "A successor interned: the successor kept (the one given is left empty).")
-        .def(
-            "insert",
-            nb::overload_cast<SuccessorBuilder<ProbabilisticTag, Kind>&>(&T::template insert<ProbabilisticTag>),
-            "successor"_a,
-            nb::keep_alive<0, 1>(),
-            "A successor interned: the successor kept (the one given is left empty).")
-        .def(
-            "insert",
-            nb::overload_cast<SuccessorBuilder<GeneralTag, Kind>&>(&T::template insert<GeneralTag>),
-            "successor"_a,
-            nb::keep_alive<0, 1>(),
-            "A successor interned: the successor kept (the one given is left empty).")
+        .def("insert",
+             nb::overload_cast<SuccessorBuilder<NondeterministicTag, Kind>&>(&T::template insert<NondeterministicTag>),
+             "successor"_a,
+             nb::keep_alive<0, 1>(),
+             "A successor interned: the successor kept (the one given is left empty).")
+        .def("insert",
+             nb::overload_cast<SuccessorBuilder<ProbabilisticTag, Kind>&>(&T::template insert<ProbabilisticTag>),
+             "successor"_a,
+             nb::keep_alive<0, 1>(),
+             "A successor interned: the successor kept (the one given is left empty).")
+        .def("insert",
+             nb::overload_cast<SuccessorBuilder<GeneralTag, Kind>&>(&T::template insert<GeneralTag>),
+             "successor"_a,
+             nb::keep_alive<0, 1>(),
+             "A successor interned: the successor kept (the one given is left empty).")
         .def("worker_index", &T::worker_index)
         .def("layer", &T::layer)
-        .def(
-            "state_symbol_repository",
-            nb::overload_cast<>(&T::template get<StateSymbolRepository>, nb::const_),
-            nb::rv_policy::reference_internal,
-            "The state symbol repository it nests: where its states' timelines are stored, what they are read through.")
+        .def("state_symbol_repository",
+             nb::overload_cast<>(&T::template get<StateSymbolRepository>, nb::const_),
+             nb::rv_policy::reference_internal,
+             "The state symbol repository it nests: where its states' timelines are stored, what they are read through.")
         .def(
             "initial_state",
             [](T& self, AxiomEvaluator<Kind>& axiom_evaluator) { return self.share(self.initial_state(axiom_evaluator)); },

@@ -83,10 +83,7 @@ void bind_solver(nb::module_& m, const std::string& name)
     nb::class_<T>(m, name.c_str())
         .def(nb::init<brfs::Solver<Kind>, ygg::uint_t, Options<Kind>>(), "brfs_solver"_a, "max_arity"_a = MaxArity, "options"_a = Options<Kind>())
         .def_prop_ro("brfs_solver", &T::brfs_solver)
-        .def_prop_rw(
-            "max_arity",
-            nb::overload_cast<>(&T::max_arity, nb::const_),
-            [](T& self, ygg::uint_t max_arity) { self.max_arity() = max_arity; })
+        .def_prop_rw("max_arity", nb::overload_cast<>(&T::max_arity, nb::const_), [](T& self, ygg::uint_t max_arity) { self.max_arity() = max_arity; })
         .def_prop_rw(
             "options",
             nb::overload_cast<>(&T::options),
@@ -99,14 +96,13 @@ template<TaskKind Kind>
 void bind_find_solution(nb::module_& m, const std::string& py_name)
 {
     using namespace nb::literals;
-    m.def(
-        py_name.c_str(),
-        &iw::find_solution<Kind>,
-        nb::call_guard<nb::gil_scoped_release>(),
-        nb::keep_alive<0, 1>(),
-        "brfs_solver"_a,
-        "max_arity"_a,
-        "options"_a);
+    m.def(py_name.c_str(),
+          &iw::find_solution<Kind>,
+          nb::call_guard<nb::gil_scoped_release>(),
+          nb::keep_alive<0, 1>(),
+          "brfs_solver"_a,
+          "max_arity"_a,
+          "options"_a);
 }
 
 template<TaskKind Kind>

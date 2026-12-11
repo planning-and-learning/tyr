@@ -43,10 +43,17 @@ void bind_substitution_function(nb::module_& m, const std::string& name)
                    .def("is_unbound", &V::is_unbound, "parameter"_a)
                    .def("has_binding", &V::is_bound, "parameter"_a)
                    .def("get", nb::overload_cast<ParameterPosition>(&V::operator[], nb::const_), "parameter"_a)
-                   .def("set", [](V& self, ParameterPosition p, std::optional<T> value) { self[p] = std::move(value); }, "parameter"_a, "value"_a)
+                   .def(
+                       "set",
+                       [](V& self, ParameterPosition p, std::optional<T> value) { self[p] = std::move(value); },
+                       "parameter"_a,
+                       "value"_a)
                    .def("assign", &V::assign, "parameter"_a, "value"_a)
                    .def("assign_or_check", &V::assign_or_check, "parameter"_a, "value"_a)
-                   .def("clear", [](V& self, ParameterPosition p) { self[p] = std::nullopt; }, "parameter"_a)
+                   .def(
+                       "clear",
+                       [](V& self, ParameterPosition p) { self[p] = std::nullopt; },
+                       "parameter"_a)
                    .def("reset", &V::reset)
                    .def_prop_ro("bindings", &V::bindings, nb::rv_policy::reference_internal)
                    .def("__contains__", &V::contains_parameter, "parameter"_a);

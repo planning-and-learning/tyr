@@ -137,9 +137,9 @@ TEST(TyrTests, TyrFormalismUnificationSubstitutionBindingsAndIdentity)
 
     const auto& bindings = sigma.bindings();
     ASSERT_EQ(bindings.size(), 3);
-    expect_term_eq(*bindings.at(tyr::formalism::ParameterPosition(0)), object(1));
+    expect_term_eq(bindings.at(tyr::formalism::ParameterPosition(0)).value(), object(1));
     EXPECT_FALSE(bindings.at(tyr::formalism::ParameterPosition(1)).has_value());
-    expect_term_eq(*bindings.at(tyr::formalism::ParameterPosition(2)), object(2));
+    expect_term_eq(bindings.at(tyr::formalism::ParameterPosition(2)).value(), object(2));
 }
 
 TEST(TyrTests, TyrFormalismUnificationMatchTermBindsSigmaParameters)

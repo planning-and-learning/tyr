@@ -71,13 +71,12 @@ void bind_heuristic(nb::module_& m, const std::string& name)
     nb::class_<T, PyHeuristic<Kind>>(m, name.c_str())  //
         .def(nb::init<>())
         .def("set_goal", &T::set_goal, "goal"_a)
-        .def(
-            "evaluate",
-            &T::evaluate,
-            "state"_a,
-            "A search calls it with views it owns, valid during the call: keep one by copying it (a registered state: state.pack(); a state: "
-            "StateBuilder.assign).",
-            nb::call_guard<nb::gil_scoped_release>())
+        .def("evaluate",
+             &T::evaluate,
+             "state"_a,
+             "A search calls it with views it owns, valid during the call: keep one by copying it (a registered state: state.pack(); a state: "
+             "StateBuilder.assign).",
+             nb::call_guard<nb::gil_scoped_release>())
         .def("relaxed_plan", &T::relaxed_plan);
 }
 
@@ -106,10 +105,7 @@ void bind_task_heuristic(nb::module_& m, const std::string& name)
     using namespace nb::literals;
 
     nb::class_<T, Heuristic<Kind>>(m, name.c_str())  //
-        .def(nb::init<TaskPtr<Kind>, ygg::ExecutionContextPtr, CostMode>(),
-             "task"_a,
-             "execution_context"_a,
-             "cost_mode"_a = CostMode::UNIT);
+        .def(nb::init<TaskPtr<Kind>, ygg::ExecutionContextPtr, CostMode>(), "task"_a, "execution_context"_a, "cost_mode"_a = CostMode::UNIT);
 }
 
 }  // namespace tyr::planning
