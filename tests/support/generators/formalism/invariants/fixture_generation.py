@@ -10,7 +10,8 @@ not compared. Instead every invariant tyr synthesizes must be proven by Fast Dow
 and writes nothing if one is not. The tests then compare tyr's output with the recorded set.
 
 Usage (from the repository root):
-    python -m tests.support.generators.formalism.invariants.fixture_generation --translator FAST_DOWNWARD/src/translate [--workers 8]
+    python -m tests.support.generators.formalism.invariants.fixture_generation \
+        --translator FAST_DOWNWARD/src/translate [--workers 8]
 
 Writes ipc.json, one case per domain directory of classical/downward-benchmarks (up to MAX_DOMAIN_FILES domain files for
 directories with a domain file per problem), and the classical cases of synthesis.json.

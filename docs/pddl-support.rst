@@ -95,8 +95,8 @@ The search algorithms minimize one number per state: of two paths to a state the
 ``:action-costs``, whose metric is a nonnegative linear combination of ``total-cost`` and ``total-time`` and whose
 ``total-cost`` never decreases; otherwise it is an ordinary numeric function, which the states tell apart (the nodes'
 ``total-cost`` accumulator stays 0). ``total-time`` is always an accumulator, and the metric is assumed monotonic in it.
-The searches reject a ``maximize`` task, and A* a transition that lowers the metric (a negative step cost), with which it
-would not find an optimal plan (``ValueError``).
+The searches reject a ``maximize`` task, and A* a transition that lowers the metric (a negative step cost), with which
+it would not find an optimal plan (``ValueError``).
 
 Environments
 ------------

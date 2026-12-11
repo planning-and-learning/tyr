@@ -497,7 +497,6 @@ private:
         worker.environment.for_each_successor(node, std::ref(route), options);
     }
 
-
     void solve(WorkerData& worker, const NodeBuilderView<Kind>& node)
     {
         const auto goal = WorkerStateIndex<Kind> { worker.index, node.state().index() };

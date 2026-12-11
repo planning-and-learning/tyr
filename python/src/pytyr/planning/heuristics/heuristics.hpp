@@ -77,7 +77,13 @@ void bind_heuristic(nb::module_& m, const std::string& name)
              "A search calls it with views it owns, valid during the call: keep one by copying it (a registered state: state.pack(); a state: "
              "StateBuilder.assign).",
              nb::call_guard<nb::gil_scoped_release>())
-        .def("relaxed_plan", &T::relaxed_plan);
+        // An optional, not the pointer: nanobind writes `| None` into the signature only for std::optional.
+        .def("relaxed_plan",
+             [](const T& self) -> std::optional<urd::Store<urd::set<formalism::ActionRowView>>>
+             {
+                 const auto* plan = self.relaxed_plan();
+                 return plan ? std::optional(*plan) : std::nullopt;
+             });
 }
 
 template<TaskKind Kind>

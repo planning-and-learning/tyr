@@ -787,7 +787,7 @@ template<TaskKind Kind>
 void expect_live_applicable_actions_are_independent()
 {
     auto execution_context = ygg::ExecutionContext::create(1);
-    const auto lifted_task = tyr::planning::Task<LiftedTag>::create(
+    auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         tyr::formalism::Parser(task_fixture(kEffectValidityDomain)).parse_task(task_fixture("effect-validity/schema-successors.pddl")));
     const auto task = [&]
     {
@@ -801,9 +801,8 @@ void expect_live_applicable_actions_are_independent()
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     const auto initial = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
-    const auto node = tyr::tests::owned_node(
-        *state_repository,
-        tyr::planning::keyed_node<Kind>(tyr::tests::built_state(initial).pack().index(), initial.metric()));
+    const auto node =
+        tyr::tests::owned_node(*state_repository, tyr::planning::keyed_node<Kind>(tyr::tests::built_state(initial).pack().index(), initial.metric()));
     const auto actions = task->task().domain().actions();
     const auto valid = std::ranges::find_if(actions, [](auto action) { return action.name().str() == "valid"; });
     ASSERT_NE(valid, actions.end());

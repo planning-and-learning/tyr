@@ -510,6 +510,9 @@ bool is_overridden_delete(ConditionalEffectView<LiftedTag> effect, LiteralView<L
     return std::ranges::any_of(literals, [&](const auto other) { return other.polarity() && other.atom().index() == literal.atom().index(); });
 }
 
+namespace
+{
+
 /// The result of checking the instantaneous action `action` (whole) against `inv`: none where it keeps it.
 template<InstantaneousActionRecordView V>
 std::optional<ProofResult> check_snap_actions(std::size_t op_index, V action, const urd::builder<Invariant, Repository>& inv)
@@ -528,6 +531,8 @@ std::optional<ProofResult> check_snap_actions(std::size_t op_index, V action, co
         return ProofResult { ProofStatus::UnbalancedAddEffect, threat };
     return std::nullopt;
 }
+
+}  // namespace
 
 ProofResult prove_invariant(const urd::builder<Invariant, Repository>& inv, const urd::Store<urd::sequence<ActionVariantView<LiftedTag>>>& ops)
 {

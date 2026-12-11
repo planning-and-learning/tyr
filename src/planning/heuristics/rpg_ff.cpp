@@ -29,11 +29,9 @@ namespace tyr::planning
 {
 
 template<TaskKind Kind, typename V>
-struct FFRPGHeuristic<Kind, V>::Impl :
-    detail::RPGEvaluator<Impl, Kind, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>, datalog::TerminationPolicy>
+struct FFRPGHeuristic<Kind, V>::Impl : detail::RPGEvaluator<Impl, Kind, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>, datalog::TerminationPolicy>
 {
-    using Base =
-        detail::RPGEvaluator<Impl, Kind, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>, datalog::TerminationPolicy>;
+    using Base = detail::RPGEvaluator<Impl, Kind, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>, datalog::TerminationPolicy>;
 
     Impl(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode, bool split_rules) :
         Base(std::move(task), std::move(execution_context), cost_mode, split_rules)

@@ -27,12 +27,11 @@ void filter_rule_to_action(const RPGProgram<GroundTag>::RuleToActionMapping& sou
             result_mapping[source_index].insert(result_mapping[source_index].end(), actions.begin(), actions.end());
 }
 
-datalog::Program<GroundTag>
-create_rpg_datalog_program(const formalism::PlanningTask<GroundTag>& planning_task,
-                           CostMode cost_mode,
-                           RPGProgram<GroundTag>::RuleToActionMapping& rule_to_action,
-                           RPGProgram<GroundTag>::RuleToActionMapping& rule_to_end,
-                           RPGProgram<GroundTag>::RunPredicatesMapping& run_predicates)
+datalog::Program<GroundTag> create_rpg_datalog_program(const formalism::PlanningTask<GroundTag>& planning_task,
+                                                       CostMode cost_mode,
+                                                       RPGProgram<GroundTag>::RuleToActionMapping& rule_to_action,
+                                                       RPGProgram<GroundTag>::RuleToActionMapping& rule_to_end,
+                                                       RPGProgram<GroundTag>::RunPredicatesMapping& run_predicates)
 {
     require_unit_cost(cost_mode);
 

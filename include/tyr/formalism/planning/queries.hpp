@@ -11,6 +11,7 @@
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
+#include "tyr/formalism/repository.hpp"
 
 #include <cstddef>
 #include <ranges>
@@ -51,9 +52,7 @@ inline bool reads_no_state(ConjunctiveConditionView<GroundTag> condition)
 }
 
 inline bool reads_no_state(ConjunctiveConditionView<LiftedTag> condition)
-{
-    return condition.template literals<FluentTag>().empty() && condition.template literals<DerivedTag>().empty() && condition.numeric_constraints().empty();
-}
+{ return condition.template literals<FluentTag>().empty() && condition.template literals<DerivedTag>().empty() && condition.numeric_constraints().empty(); }
 
 }  // namespace tyr::formalism
 

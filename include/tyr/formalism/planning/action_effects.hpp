@@ -103,7 +103,9 @@ void for_each_snap_effect(V action, F f)
 /// Calls `f(effect, path)` for each flat conditional effect of what `action` is (for_each_snap_effect).
 template<TaskKind T, typename F>
 void for_each_effect(ActionVariantView<T> action, F f)
-{ std::visit([&](auto concrete) { for_each_snap_effect(concrete, f); }, action.variant()); }
+{
+    std::visit([&](auto concrete) { for_each_snap_effect(concrete, f); }, action.variant());
+}
 }  // namespace tyr::formalism
 
 #endif

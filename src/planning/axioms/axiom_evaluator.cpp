@@ -4,7 +4,6 @@
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 
 #include "../program_statistics.hpp"
-
 #include "tyr/datalog/fact_sets.hpp"
 #include "tyr/datalog/ground/contexts/program.hpp"
 #include "tyr/datalog/ground/workspaces/program.hpp"

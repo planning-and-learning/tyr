@@ -72,7 +72,8 @@ public:
             const auto state = start.state().unpack();
             const auto origin =
                 origin_time(state.timeline().next_timed_literal(), start.context().task()->task().timed_literals().size(), start.accumulators().total_time);
-            m_recorder->begin(TemporalNetworkBuilderView(&urd::record(state.timeline()).network, &start.context().template get<StateSymbolRepository>()), origin);
+            m_recorder->begin(TemporalNetworkBuilderView(&urd::record(state.timeline()).network, &start.context().template get<StateSymbolRepository>()),
+                              origin);
         }
     }
 

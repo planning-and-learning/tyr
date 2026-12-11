@@ -28,7 +28,9 @@ from pytyr.formalism import (
     PredicateDerived,
     PredicateFluent,
     RowPredicateDerived,
+    RowPredicateDerivedData,
     RowPredicateFluent,
+    RowPredicateFluentData,
 )
 from pytyr.planning import lifted as planning
 
@@ -81,12 +83,12 @@ def predicate_rows(
     Predicates come by ascending index.
     """
     result: list[tuple[PredicateFluent | PredicateDerived, list[Row]]] = []
-    fluent_fact_sets = workspace.fluent_fact_sets()
+    fluent_fact_sets = workspace.facts.fact_sets.fluent
     result.extend(
         (predicate, list(fluent_fact_sets.rows(predicate)))
         for predicate in sorted(program.program().fluent_predicates(), key=lambda predicate: int(predicate.index()))
     )
-    derived_fact_sets = workspace.derived_fact_sets()
+    derived_fact_sets = workspace.facts.fact_sets.derived
     result.extend(
         (predicate, list(derived_fact_sets.rows(predicate)))
         for predicate in sorted(program.program().derived_predicates(), key=lambda predicate: int(predicate.index()))
@@ -126,7 +128,7 @@ def atoms_by_predicate(
     effect_predicates: set[str] = (
         set()
         if effect_programs is None
-        else {predicate.name() for _, predicate in effect_programs.conditional_effect_to_predicate_mapping()}
+        else {predicate.name() for predicate in effect_programs.conditional_effect_to_predicate_mapping().values()}
     )
     result: list[PredicateAtoms] = []
     for predicate, rows in predicate_rows(program, workspace):
@@ -149,11 +151,18 @@ def solve_program(
     input_rows: Iterable[Row] = (),
 ) -> Workspace:
     workspace = Workspace(program)
+    # The rows come from another program: copied into this workspace's repository, under this program's predicates.
+    repository = workspace.workspace_repository
+    fluent_predicates = {predicate.name(): predicate for predicate in program.program().fluent_predicates()}
+    derived_predicates = {predicate.name(): predicate for predicate in program.program().derived_predicates()}
     for row in input_rows:
+        name = row.relation().name()
         if isinstance(row, RowPredicateDerived):
-            workspace.insert_derived_binding(row)
+            data = RowPredicateDerivedData(derived_predicates[name].index(), row.values())
+            workspace.facts.fact_sets.derived.insert(repository.insert(data)[0])
         else:
-            workspace.insert_fluent_binding(row)
+            data = RowPredicateFluentData(fluent_predicates[name].index(), row.values())
+            workspace.facts.fact_sets.fluent.insert(repository.insert(data)[0])
 
     execution = datalog.lifted.UnannotatedProgramExecutionContext(workspace)
     datalog.lifted.compute_model(execution, execution_context)

@@ -80,7 +80,10 @@ private:
 
     using Evaluation = typename SuccessorGenerator<Kind>::Evaluation;
 
-    ApplicableActions(SuccessorGenerator<Kind>& generator, const NodeBuilderView<Kind>& node, ActionBindingFilter<Kind> filter, Evaluation& evaluation) noexcept;
+    ApplicableActions(SuccessorGenerator<Kind>& generator,
+                      const NodeBuilderView<Kind>& node,
+                      ActionBindingFilter<Kind> filter,
+                      Evaluation& evaluation) noexcept;
 
     SuccessorGenerator<Kind>* m_generator;
     NodeBuilderView<Kind> m_node;

@@ -190,7 +190,11 @@ protected:
         const auto state_context = StateContext<Kind> { *m_definition->task, state };
         insert_unextended_state(state_context, repository, AllStateInputs {}, m_workspace);
         m_added_goals.clear();
-        insert_relaxed_future(state_context, m_definition->rpg_program.run_predicates(), Policy::evaluation_repository(*m_definition, m_workspace), m_workspace, m_added_goals);
+        insert_relaxed_future(state_context,
+                              m_definition->rpg_program.run_predicates(),
+                              Policy::evaluation_repository(*m_definition, m_workspace),
+                              m_workspace,
+                              m_added_goals);
         assert(m_goal);  // set_goal() or begin_state_evaluation() materialized it
         m_workspace.tp.set_goals(*m_goal, m_added_goals);
         auto ctx = datalog::ProgramExecutionContext(m_workspace);

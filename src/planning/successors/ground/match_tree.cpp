@@ -466,7 +466,9 @@ void for_each_untouched_over_all_fact(V action, F& f)
 /// Calls `f(fact, positive)` for each untouched over-all fact of what `el` is (for_each_untouched_over_all_fact).
 template<typename F>
 void for_each_untouched_over_all_fact(formalism::ActionVariantView<GroundTag> el, F f)
-{ std::visit([&](auto concrete) { for_each_untouched_over_all_fact(concrete, f); }, el.variant()); }
+{
+    std::visit([&](auto concrete) { for_each_untouched_over_all_fact(concrete, f); }, el.variant());
+}
 
 template<typename Tag>
 static std::optional<StackEntry<Tag>> try_create_atom_stack_entry(urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>> atom,

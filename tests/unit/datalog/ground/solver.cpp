@@ -464,8 +464,7 @@ TEST(TyrDatalogGroundQueueTest, GroundTerminationSkipsWorkWhenInitialFactsSatisf
     const auto const_workspace = datalog::ConstProgramWorkspace<GroundTag>(fixture.program());
     auto termination_policy = datalog::TerminationPolicy();
     termination_policy.set_goals(goal, datalog::AddedGoals {});
-    using Workspace =
-        datalog::ProgramWorkspace<GroundTag, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>, datalog::TerminationPolicy>;
+    using Workspace = datalog::ProgramWorkspace<GroundTag, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>, datalog::TerminationPolicy>;
     auto workspace = Workspace(const_workspace, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>(), termination_policy);
     auto ctx = datalog::ProgramExecutionContext(workspace);
 
@@ -490,8 +489,7 @@ TEST(TyrDatalogGroundQueueTest, GroundTerminationStopsAfterGoalDerived)
     const auto const_workspace = datalog::ConstProgramWorkspace<GroundTag>(program);
     auto termination_policy = datalog::TerminationPolicy();
     termination_policy.set_goals(goal, datalog::AddedGoals {});
-    using Workspace =
-        datalog::ProgramWorkspace<GroundTag, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>, datalog::TerminationPolicy>;
+    using Workspace = datalog::ProgramWorkspace<GroundTag, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>, datalog::TerminationPolicy>;
     auto workspace = Workspace(const_workspace, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>(), termination_policy);
     auto ctx = datalog::ProgramExecutionContext(workspace);
 
@@ -527,8 +525,7 @@ TEST(TyrDatalogGroundQueueTest, GroundTerminationCommitsLowestCostBucket)
     const auto const_workspace = datalog::ConstProgramWorkspace<GroundTag>(fixture.program());
     auto termination_policy = datalog::TerminationPolicy();
     termination_policy.set_goals(fixture.condition({ fixture.fluent_literal(goal_atom) }), datalog::AddedGoals {});
-    using Workspace =
-        datalog::ProgramWorkspace<GroundTag, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>, datalog::TerminationPolicy>;
+    using Workspace = datalog::ProgramWorkspace<GroundTag, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>, datalog::TerminationPolicy>;
     auto workspace = Workspace(const_workspace, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>(), termination_policy);
     auto ctx = datalog::ProgramExecutionContext(workspace);
 
@@ -606,12 +603,10 @@ TEST(TyrDatalogGroundQueueTest, AchieverPolicyGroundRecordsDistinctRuleBindings)
 
     const auto program = fixture.program();
     const auto const_workspace = datalog::ConstProgramWorkspace<GroundTag>(program);
-    using Workspace = datalog::ProgramWorkspace<GroundTag,
-                                                datalog::MinCostAnnotationWithAchieversPolicy<GroundTag, datalog::MaxAggregation>,
-                                                datalog::TerminationPolicy>;
-    auto workspace = Workspace(const_workspace,
-                               datalog::MinCostAnnotationWithAchieversPolicy<GroundTag, datalog::MaxAggregation>(),
-                               datalog::TerminationPolicy());
+    using Workspace =
+        datalog::ProgramWorkspace<GroundTag, datalog::MinCostAnnotationWithAchieversPolicy<GroundTag, datalog::MaxAggregation>, datalog::TerminationPolicy>;
+    auto workspace =
+        Workspace(const_workspace, datalog::MinCostAnnotationWithAchieversPolicy<GroundTag, datalog::MaxAggregation>(), datalog::TerminationPolicy());
     auto ctx = datalog::ProgramExecutionContext(workspace);
 
     ctx.initialize(fixture.initial_fluent_atoms);

@@ -135,13 +135,11 @@ def _named_successors(module: ModuleType, task: ground.Task | lifted.Task) -> li
     result: list[tuple[str, tuple[str, ...], float]] = []
     frontier = [repository.initial_node(evaluator)]
     for _ in range(2):
-        reached = []
-        for node in frontier:
-            for successor in environment.successors(node).deterministic:
-                atoms = tuple(sorted(str(atom) for atom in successor.node().state().unpack().fluent_atoms()))
-                result.append((str(successor.label()), atoms, round(successor.node().metric(), 6)))
-                reached.append(successor.node())
-        frontier = reached
+        successors = [successor for node in frontier for successor in environment.successors(node).deterministic]
+        for successor in successors:
+            atoms = tuple(sorted(str(atom) for atom in successor.node().state().unpack().fluent_atoms()))
+            result.append((str(successor.label()), atoms, round(successor.node().metric(), 6)))
+        frontier = [successor.node() for successor in successors]
     return sorted(result)
 
 

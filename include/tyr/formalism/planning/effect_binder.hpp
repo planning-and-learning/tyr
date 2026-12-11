@@ -5,15 +5,15 @@
 #define TYR_FORMALISM_PLANNING_EFFECT_BINDER_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/conjunctive_condition_view.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/grounding_context.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
-#include "tyr/formalism/conjunctive_condition_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/fdr_context.hpp"
-#include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
+#include "tyr/formalism/repository.hpp"
 
 #include <algorithm>
 #include <boost/compat/function_ref.hpp>
@@ -135,8 +135,7 @@ struct BoundPick
 /// Calls the callback once for each binding of an action's conditional effect in which it fires, put into the binder's
 /// binding (which holds the action binding before and after): once for a ground effect whose condition holds.
 template<TaskKind Kind>
-using ForEachFiringBinding =
-    boost::compat::function_ref<void(ActionVariantView<Kind>, ConditionalEffectView<Kind>, boost::compat::function_ref<void()>)>;
+using ForEachFiringBinding = boost::compat::function_ref<void(ActionVariantView<Kind>, ConditionalEffectView<Kind>, boost::compat::function_ref<void()>)>;
 }  // namespace tyr::formalism
 
 #endif

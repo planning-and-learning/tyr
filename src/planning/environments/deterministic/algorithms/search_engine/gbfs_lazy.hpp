@@ -159,8 +159,10 @@ public:
         return ExpansionResult::EXPAND;
     }
 
-    [[nodiscard]] SuccessorMetadata
-    make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>& transition, formalism::Builder& builder) const
+    [[nodiscard]] SuccessorMetadata make_successor_metadata(urd::index<Worker> worker,
+                                                            const NodeBuilderView<Kind>& node,
+                                                            const TransitionLabel<Kind>& transition,
+                                                            formalism::Builder& builder) const
     {
         // Successors are applicable in the evaluated state, so the preferred ones are its relaxed plan's applicable actions:
         // an action in it, and every end (each open action's ended fact is a goal of the relaxed plan, RunPredicates);
@@ -176,7 +178,8 @@ public:
                                                                                       // Its record in the task's repository, of either form,
                                                                                       // found inserting nothing (a row nothing interned is in no
                                                                                       // relaxed plan).
-                                                                                      const auto found = node.context().task()->repository()->find(row, builder);
+                                                                                      const auto found =
+                                                                                          node.context().task()->repository()->find(row, builder);
                                                                                       return found.has_value() && m_relaxed_plan->contains(*found);
                                                                                   });
                                                        else if constexpr (std::same_as<typename urd::view_kind<V>::type, EndTransition>)

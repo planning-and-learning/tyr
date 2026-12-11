@@ -61,10 +61,9 @@ struct RPGPolicy<LiftedTag>
     }
 
     template<typename Workspace>
-    static std::optional<formalism::RuleBodyView<GroundTag>>
-    begin_state_evaluation(RPGDefinition<LiftedTag>& definition,
-                           Workspace& workspace,
-                           std::optional<formalism::ConjunctiveConditionView<GroundTag>> source_goal)
+    static std::optional<formalism::RuleBodyView<GroundTag>> begin_state_evaluation(RPGDefinition<LiftedTag>& definition,
+                                                                                    Workspace& workspace,
+                                                                                    std::optional<formalism::ConjunctiveConditionView<GroundTag>> source_goal)
     {
         workspace.reset_evaluation();
         // The program's goal lives in the program repository, below the cleared one, and stays.

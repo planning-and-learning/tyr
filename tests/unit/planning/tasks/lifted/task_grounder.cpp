@@ -17,15 +17,15 @@
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
-#include <cstddef>
 #include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <gtest/gtest.h>
 #include <optional>
+#include <string>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
-#include <string>
 #include <variant>
 #include <yggdrasil/execution/onetbb.hpp>
 

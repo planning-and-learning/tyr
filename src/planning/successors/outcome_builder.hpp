@@ -10,11 +10,11 @@
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/planning/effect_binder.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/one_of_effect_view.hpp"
 #include "tyr/formalism/planning/outcome_view.hpp"
 #include "tyr/formalism/planning/probabilistic_effect_view.hpp"
-#include "tyr/formalism/planning/effect_binder.hpp"
 
 #include <algorithm>
 #include <concepts>

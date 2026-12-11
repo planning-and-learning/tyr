@@ -97,7 +97,7 @@ inline void append_delete_free(formalism::ConjunctiveConditionView<LiftedTag> co
 
 /// Calls `f(atom)` with each atom an effect adds.
 template<typename F>
-void for_each_head(formalism::ConditionalEffectView<GroundTag> effect, F&& f)
+void for_each_head(formalism::ConditionalEffectView<GroundTag> effect, F f)
 {
     for (const auto fact : effect.effect().template facts<formalism::PositiveTag>())
         if (const auto atom = fact.atom())
@@ -105,7 +105,7 @@ void for_each_head(formalism::ConditionalEffectView<GroundTag> effect, F&& f)
 }
 
 template<typename F>
-void for_each_head(formalism::ConditionalEffectView<LiftedTag> effect, F&& f)
+void for_each_head(formalism::ConditionalEffectView<LiftedTag> effect, F f)
 {
     for (const auto literal : effect.effect().literals())
         if (literal.polarity())
@@ -227,11 +227,11 @@ inline void list_fact_atoms(formalism::TaskView<LiftedTag> /*task*/, urd::builde
 template<TaskKind Kind>
 struct Translation
 {
-    urd::builder<formalism::Program<Kind>, formalism::Repository>& program;
-    GroundingContext& context;
-    const typename RPGProgram<Kind>::RunPredicatesMapping& run_predicates;
-    typename RPGProgram<Kind>::RuleToActionMapping& rule_to_action;
-    typename RPGProgram<Kind>::RuleToActionMapping& rule_to_end;
+    urd::builder<formalism::Program<Kind>, formalism::Repository>* program;
+    GroundingContext* context;
+    const typename RPGProgram<Kind>::RunPredicatesMapping* run_predicates;
+    typename RPGProgram<Kind>::RuleToActionMapping* rule_to_action;
+    typename RPGProgram<Kind>::RuleToActionMapping* rule_to_end;
 };
 
 /// Adds `rule` to the program (where it is new) and maps it to `action` in `mapping` (none: an unmapped rule).
@@ -242,7 +242,7 @@ void add_rule(Translation<Kind>& translation,
               typename RPGProgram<Kind>::RuleToActionMapping* mapping)
 {
     if (rule.second)
-        urd::append(translation.program.rules, rule.first);
+        urd::append(translation.program->rules, rule.first);
     if (mapping != nullptr)
         (*mapping)[rule.first.index()].push_back(action);
 }
@@ -251,10 +251,10 @@ void add_rule(Translation<Kind>& translation,
 /// (delete-free), at `cost`; none for an effect that adds none.
 template<TaskKind Kind, typename AppendParts>
 std::optional<std::pair<formalism::RuleView<Kind>, bool>> create_effect_rule(Translation<Kind>& translation,
-                                                                            formalism::ActionVariantView<Kind> action,
-                                                                            formalism::ConditionalEffectView<Kind> effect,
-                                                                            AppendParts append_parts,
-                                                                            ygg::float_t cost)
+                                                                             formalism::ActionVariantView<Kind> action,
+                                                                             formalism::ConditionalEffectView<Kind> effect,
+                                                                             AppendParts append_parts,
+                                                                             ygg::float_t cost)
 {
     auto adds = false;
     for_each_head(effect, [&](auto /*atom*/) { adds = true; });
@@ -266,11 +266,11 @@ std::optional<std::pair<formalism::RuleView<Kind>, bool>> create_effect_rule(Tra
         [&](auto& body)
         {
             append_parts(body);
-            append_delete_free(effect.condition(), true, body, translation.context);
+            append_delete_free(effect.condition(), true, body, *translation.context);
         },
         [&](auto& heads) { for_each_head(effect, [&](auto atom) { urd::append(heads, atom); }); },
         cost,
-        translation.context);
+        *translation.context);
 }
 
 /// Adds the rules of the effects of `root` (each once: outcomes may share an effect), where what `append_parts` appends
@@ -311,7 +311,7 @@ void add_fact_rule(Translation<Kind>& translation,
                  append_parts,
                  [&](auto& heads) { urd::append(heads, literal.atom()); },
                  1,
-                 translation.context),
+                 *translation.context),
              &mapping);
 }
 
@@ -324,9 +324,9 @@ void translate_snap_actions(Translation<Kind>& translation, formalism::ActionVar
         translation,
         action,
         instantaneous,
-        [&](auto& body) { append_delete_free(formalism::condition_of(action), true, body, translation.context); },
+        [&](auto& body) { append_delete_free(formalism::condition_of(action), true, body, *translation.context); },
         1,
-        &translation.rule_to_action);
+        translation.rule_to_action);
 }
 
 /// The rules of the durative action `action` (`durative`). Its start derives its running fact (`run_predicates`') and
@@ -340,8 +340,8 @@ void translate_snap_actions(Translation<Kind>& translation, formalism::ActionVar
 template<TaskKind Kind, formalism::DurativeActionRecordView V>
 void translate_snap_actions(Translation<Kind>& translation, formalism::ActionVariantView<Kind> action, V durative)
 {
-    auto& context = translation.context;
-    const auto& run = translation.run_predicates.at(schema_of(action).index());
+    auto& context = *translation.context;
+    const auto& run = translation.run_predicates->at(schema_of(action).index());
     auto added = AddedFacts<Kind> {};
     formalism::for_each_effect(durative.start(), [&](formalism::ConditionalEffectView<Kind> effect, formalism::OutcomePath /*path*/) { added.insert(effect); });
     const auto at_start = [&](auto& body)
@@ -361,21 +361,22 @@ void translate_snap_actions(Translation<Kind>& translation, formalism::ActionVar
         append_delete_free(durative.end().condition(), true, body, context);
     };
 
-    add_fact_rule(translation, action, running, at_start, translation.rule_to_action);
-    add_effect_rules(translation, action, durative.start(), at_start, 1, &translation.rule_to_action);
-    add_fact_rule(translation, action, binding_literal(action, run.ended, context), while_running, translation.rule_to_end);
-    add_effect_rules(translation, action, durative.end(), while_running, 1, &translation.rule_to_end);
+    add_fact_rule(translation, action, running, at_start, *translation.rule_to_action);
+    add_effect_rules(translation, action, durative.start(), at_start, 1, translation.rule_to_action);
+    add_fact_rule(translation, action, binding_literal(action, run.ended, context), while_running, *translation.rule_to_end);
+    add_effect_rules(translation, action, durative.end(), while_running, 1, translation.rule_to_end);
     for (const auto timed : durative.timed_effects())
-        if (const auto rule = create_effect_rule(translation,
-                                                 action,
-                                                 timed.effect(),
-                                                 [&](auto& body)
-                                                 {
-                                                     while_running(body);
-                                                     append_delete_free(timed.start_condition(), false, body, context);
-                                                     append_delete_free(timed.over_all_condition(), true, body, context);
-                                                 },
-                                                 0))
+        if (const auto rule = create_effect_rule(
+                translation,
+                action,
+                timed.effect(),
+                [&](auto& body)
+                {
+                    while_running(body);
+                    append_delete_free(timed.start_condition(), false, body, context);
+                    append_delete_free(timed.over_all_condition(), true, body, context);
+                },
+                0))
             add_rule(translation, action, *rule, nullptr);
 }
 
@@ -414,7 +415,7 @@ formalism::ProgramView<Kind> create_rpg_program(formalism::TaskView<Kind> task,
             run_predicates[action.index()] = run;
         }
 
-    auto translation = Translation<Kind> { *program, context, run_predicates, rule_to_action, rule_to_end };
+    auto translation = Translation<Kind> { &*program, &context, &run_predicates, &rule_to_action, &rule_to_end };
     for (const auto action : actions_of(task))
         std::visit([&](auto concrete) { translate_snap_actions(translation, action, concrete); }, action.variant());
 

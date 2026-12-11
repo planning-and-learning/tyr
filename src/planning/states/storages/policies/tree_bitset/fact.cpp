@@ -168,9 +168,7 @@ auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::insert
 
 template<TaskKind Kind, bool ThreadSafe>
 auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::find_built(const Unpacked& unpacked) const -> std::optional<Key>
-{
-    return found_key<FactStorage<Kind>>(find_facts(m_context->bitsets, m_context->layout, built_facts(unpacked), m_blocks));
-}
+{ return found_key<FactStorage<Kind>>(find_facts(m_context->bitsets, m_context->layout, built_facts(unpacked), m_blocks)); }
 
 template<TaskKind Kind, bool ThreadSafe>
 auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::find_built(const Unpacked& /*unpacked*/, const SuccessorHint<Kind>& hint) const
@@ -182,9 +180,7 @@ auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::find_b
 
 template<TaskKind Kind, bool ThreadSafe>
 void StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::unpack(const Handle& packed, Unpacked& unpacked) const
-{
-    unpack_facts(m_context->bitsets, m_context->layout, packed, built_facts(unpacked), m_blocks);
-}
+{ unpack_facts(m_context->bitsets, m_context->layout, packed, built_facts(unpacked), m_blocks); }
 
 template<TaskKind Kind, bool ThreadSafe>
 auto StateComponentRepository<FactStorage<Kind>, TreeBitset, ThreadSafe>::unpack(Key key) const -> Built

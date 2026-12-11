@@ -3,8 +3,8 @@
 
 #include "tyr/planning/successors/successor_generator.hpp"
 
-#include "../outcome_builder.hpp"
 #include "../../program_statistics.hpp"
+#include "../outcome_builder.hpp"
 #include "../outcome_distributions.hpp"
 #include "../temporal_transitions.hpp"
 #include "../transition_workspace.hpp"
@@ -194,7 +194,6 @@ struct SuccessorGenerator<LiftedTag>::Impl
     template<typename Objects>
     std::optional<ActionBindingStatus> admit(formalism::ActionVariantView<LiftedTag> action, Objects objects);
 
-
     /// Computes into `evaluation` the facts of the node's state: with the filter's action's schema program, or with the
     /// full program for all actions (SuccessorGenerator::applicable_actions; they are read through its handle).
     void evaluate(Evaluation& evaluation, const Source& node, const ActionBindingFilter<LiftedTag>& filter);
@@ -360,7 +359,6 @@ std::optional<ActionBindingStatus> SuccessorGenerator<LiftedTag>::Impl::admit(fo
     return std::nullopt;
 }
 
-
 bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(Evaluation& evaluation,
                                                                              const Source& node,
                                                                              const ActionBindingFilter<LiftedTag>& filter,
@@ -412,7 +410,8 @@ template<typename Impl>
 struct TransitionPolicy<LiftedTag, Impl>
 {
     /// A transition's: over the workspace's binding.
-    static formalism::Binder<LiftedTag> binder(Impl& impl) { return formalism::Binder<LiftedTag> { &impl.evaluator.grounder, impl.definition->task->fdr_context().get() }; }
+    static formalism::Binder<LiftedTag> binder(Impl& impl)
+    { return formalism::Binder<LiftedTag> { &impl.evaluator.grounder, impl.definition->task->fdr_context().get() }; }
 
     /// The monitor's: over its own binding (it runs inside a transition, whose binding it must keep).
     static formalism::Binder<LiftedTag> monitor_binder(Impl& impl)

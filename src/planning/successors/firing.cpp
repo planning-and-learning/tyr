@@ -86,7 +86,9 @@ bool collect_effect(formalism::ConditionalEffectView<GroundTag> cond_effect,
     if (!is_applicable(effect, state, families))
         return false;
 
-    for_each_fact(cond_effect, binder, [&](urd::data<formalism::FDRFact<formalism::FluentTag>> fact, bool adds) { adds ? fired.add_add(fact) : fired.add_delete(fact); });
+    for_each_fact(cond_effect,
+                  binder,
+                  [&](urd::data<formalism::FDRFact<formalism::FluentTag>> fact, bool adds) { adds ? fired.add_add(fact) : fired.add_delete(fact); });
 
     for (const auto numeric_effect : effect.numeric_effects())
         fired.add_numeric(FiredNumericEffect { numeric_effect.fterm().index(), numeric_effect.operation(), evaluate(numeric_effect.fexpr(), state) });
@@ -109,7 +111,9 @@ bool collect_effect(formalism::ConditionalEffectView<LiftedTag> cond_effect,
     if (!is_applicable(effect, context, families))
         return false;
 
-    for_each_fact(cond_effect, binder, [&](urd::data<formalism::FDRFact<formalism::FluentTag>> fact, bool adds) { adds ? fired.add_add(fact) : fired.add_delete(fact); });
+    for_each_fact(cond_effect,
+                  binder,
+                  [&](urd::data<formalism::FDRFact<formalism::FluentTag>> fact, bool adds) { adds ? fired.add_add(fact) : fired.add_delete(fact); });
 
     for (const auto numeric_effect : effect.numeric_effects())
     {

@@ -10,11 +10,11 @@
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
+#include "tyr/formalism/planning/effect_binder.hpp"
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/timeline_parts.hpp"
-#include "tyr/formalism/planning/effect_binder.hpp"
 #include "tyr/planning/successors/fired_effects.hpp"
 
 #include <boost/compat/function_ref.hpp>

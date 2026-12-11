@@ -23,17 +23,14 @@ using AddedGoals = urd::Store<urd::sequence<formalism::PredicateRowKey<formalism
 /// When an evaluation stops: set_goals() gives its goals (a rule body and added facts), should_terminate() whether to
 /// stop now, goal() and added_goals() what it was given (none, where it keeps none), clear() forgets them.
 template<typename T>
-concept TerminationPolicyConcept = requires(T& p,
-                                            const T& cp,
-                                            formalism::RuleBodyView<GroundTag> goal,
-                                            const AddedGoals& added_goals,
-                                            const FactSets& fact_sets) {
-    { p.set_goals(goal, added_goals) } -> std::same_as<void>;
-    { cp.should_terminate(fact_sets) } -> std::same_as<bool>;
-    { cp.goal() } -> std::same_as<std::optional<formalism::RuleBodyView<GroundTag>>>;
-    { cp.added_goals() } -> std::same_as<const AddedGoals&>;
-    { p.clear() } -> std::same_as<void>;
-};
+concept TerminationPolicyConcept =
+    requires(T& p, const T& cp, formalism::RuleBodyView<GroundTag> goal, const AddedGoals& added_goals, const FactSets& fact_sets) {
+        { p.set_goals(goal, added_goals) } -> std::same_as<void>;
+        { cp.should_terminate(fact_sets) } -> std::same_as<bool>;
+        { cp.goal() } -> std::same_as<std::optional<formalism::RuleBodyView<GroundTag>>>;
+        { cp.added_goals() } -> std::same_as<const AddedGoals&>;
+        { p.clear() } -> std::same_as<void>;
+    };
 
 }
 

@@ -100,7 +100,6 @@ private:
     std::optional<ygg::float_t> m_duration;
 };
 
-
 /// The kind of the elements a context evaluates: a state context ground ones (it reads them in its state), an
 /// ApplicabilityContext lifted ones (it grounds them while it reads them).
 template<typename C>
@@ -126,7 +125,7 @@ concept EvaluationContext = ElementKind<C>::defined;
 /// The state a context reads: a state context is its own.
 template<TaskKind Kind>
 const StateContext<Kind>& state_context_of(const StateContext<Kind>& context) noexcept
-{ return context; }
+{ return context; }  // NOLINT(bugprone-return-const-ref-from-parameter): the identity on the caller's own context
 
 }
 

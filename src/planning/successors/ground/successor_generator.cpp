@@ -162,7 +162,6 @@ struct SuccessorGenerator<GroundTag>::Impl
     template<typename Objects>
     std::optional<ActionBindingStatus> admit(formalism::ActionVariantView<LiftedTag> action, Objects objects);
 
-
     /// The ground action a binding names (an interned row: its ground action; a row being built: the ground action of its
     /// interned row, invalid_argument if there is none).
     formalism::ActionVariantView<GroundTag> ground_action_of(formalism::ActionRowView binding)
@@ -317,7 +316,6 @@ std::optional<ActionBindingStatus> SuccessorGenerator<GroundTag>::Impl::admit(fo
         return ActionBindingStatus::INAPPLICABLE;
     return std::nullopt;
 }
-
 
 namespace
 {

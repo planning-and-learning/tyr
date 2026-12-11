@@ -12,6 +12,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/durative_action_view.hpp"
+#include "tyr/formalism/planning/effect_binder.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/grounder.hpp"
 #include "tyr/formalism/planning/initial_outcome_view.hpp"
@@ -19,7 +20,6 @@
 #include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/applicability_lifted.hpp"
-#include "tyr/formalism/planning/effect_binder.hpp"
 #include "tyr/planning/successors/firing.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 
@@ -65,7 +65,9 @@ struct TransitionPolicy;
 template<TaskKind Kind>
 void add_reads(formalism::ConjunctiveConditionView<Kind> condition, formalism::Binder<Kind> binder, Reads& reads)
 {
-    for_each_fact(condition, binder, [&](urd::data<formalism::FDRFact<formalism::FluentTag>> fact, bool /*positive*/) { reads.variables.push_back(fact.variable); });
+    for_each_fact(condition,
+                  binder,
+                  [&](urd::data<formalism::FDRFact<formalism::FluentTag>> fact, bool /*positive*/) { reads.variables.push_back(fact.variable); });
     if (!condition.template literals<formalism::DerivedTag>().empty())
         reads.every_variable = true;
     for (const auto constraint : condition.numeric_constraints())
@@ -404,8 +406,11 @@ auto firing_in(Impl& impl, formalism::Binder<Kind> binder, const StateContext<Ki
 /// The distributions of the choices of `owner` (an action, or a durative action's start or end) whose instances fire, as
 /// `firing` gives an effect's bindings.
 template<TaskKind Kind, typename Impl, NatureEnvironment E>
-OutcomeRange
-outcome_set(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionVariantView<Kind> action, formalism::ActionView<Kind, E> owner, formalism::ForEachFiringBinding<Kind> firing)
+OutcomeRange outcome_set(Impl& impl,
+                         formalism::Binder<Kind> binder,
+                         formalism::ActionVariantView<Kind> action,
+                         formalism::ActionView<Kind, E> owner,
+                         formalism::ForEachFiringBinding<Kind> firing)
 {
     auto& workspace = impl.evaluator.transitions;
     workspace.outcome_distributions.clear();
@@ -634,9 +639,9 @@ void action_transition(Impl& impl, const NodeBuilderView<Kind>& node, const Stat
     auto temporal = TemporalStepper::Kind {};
     // Its effects' context: a start's ?duration the duration its bounds fix.
     auto context = state_context;
-    const auto applicable = std::visit(
-        [&](auto record) { return prepare_start<Kind, Impl, Binding>(impl, binder, action, binding, record, state_context, context, temporal); },
-        action.variant());
+    const auto applicable =
+        std::visit([&](auto record) { return prepare_start<Kind, Impl, Binding>(impl, binder, action, binding, record, state_context, context, temporal); },
+                   action.variant());
 
     if (!applicable)
     {

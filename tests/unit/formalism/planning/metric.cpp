@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
+#include "planning/parser.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
@@ -9,8 +10,6 @@
 #include "tyr/formalism/planning/parser.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/repository.hpp"
-
-#include "planning/parser.hpp"
 
 #include <concepts>
 #include <gtest/gtest.h>
@@ -52,7 +51,7 @@ static_assert(tyr::formalism::to_string(tyr::formalism::OptimizationDirection::M
 
 /// Whether total-cost is the accumulator of the fixture domain `domain`'s task: under :action-costs only, otherwise an
 /// ordinary function.
-bool total_cost_accumulator(const std::string& domain)
+static bool total_cost_accumulator(const std::string& domain)
 {
     auto parser = make_test_parser(task_fixture("metric/" + domain));
     const auto task = parser.parse_task(std::string("(define (problem metric-1) (:domain metric) (:init (here) (= (weight) 2) (= (fuel) 3) "

@@ -72,10 +72,8 @@ void append_condition(formalism::ConjunctiveConditionView<LiftedTag> condition,
 
 /// The body of the rule of the instantaneous action `action`: its precondition `start`.
 template<formalism::InstantaneousActionRecordView V>
-formalism::ConjunctiveConditionView<LiftedTag> applicability_body(V /*action*/,
-                                                                  formalism::ConjunctiveConditionView<LiftedTag> start,
-                                                                  formalism::Builder& /*builder*/,
-                                                                  formalism::Repository& /*repository*/)
+formalism::ConjunctiveConditionView<LiftedTag>
+applicability_body(V /*action*/, formalism::ConjunctiveConditionView<LiftedTag> start, formalism::Builder& /*builder*/, formalism::Repository& /*repository*/)
 { return start; }
 
 /// The body of the rule of the durative action `action`: its start's condition `start`, the static literals of its

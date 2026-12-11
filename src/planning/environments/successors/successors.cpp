@@ -716,9 +716,10 @@ void AxiomEvaluator<Kind>::extend(S& successor, const StateRepository<Kind>& rep
                                    extend(state, repository);
                            });
     // A node's metric reads its state closed under the axioms.
-    detail::for_each_node(successor,
-                          [&](NodeBuilder<Kind>& node)
-                          { node.metric = evaluate_metric(StateContext<Kind> { repository, urd::built(node.state), Accumulators { node.total_cost, node.total_time } }); });
+    detail::for_each_node(
+        successor,
+        [&](NodeBuilder<Kind>& node)
+        { node.metric = evaluate_metric(StateContext<Kind> { repository, urd::built(node.state), Accumulators { node.total_cost, node.total_time } }); });
 }
 
 namespace detail

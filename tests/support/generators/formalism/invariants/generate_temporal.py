@@ -17,8 +17,8 @@ from __future__ import annotations
 import json
 
 import pypddl_datasets
-from tests.support.generators.formalism.invariants.generate_orders import DATA, as_fixture
 from pypddl.formalism import ParserOptions
+from tests.support.generators.formalism.invariants.generate_orders import DATA, as_fixture
 
 from pytyr.formalism import Parser, synthesize_invariants
 
@@ -27,7 +27,7 @@ OUTPUT = DATA / "temporal.json"
 
 def main() -> None:
     root = pypddl_datasets.data_root()
-    cases = []
+    cases: list[dict[str, object]] = []
     for directory in sorted((root / "temporal/tests").iterdir()):
         domain_file = directory / "domain.pddl"
         try:
