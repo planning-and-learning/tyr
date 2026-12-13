@@ -42,6 +42,7 @@
 #include <loki/formalism/repository.hpp>
 #include <loki/formalism/views.hpp>
 #include <stdexcept>
+#include <tuple>
 #include <unordered_set>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
@@ -219,7 +220,12 @@ void LokiToTyrTranslator::prepare(loki::formalism::ParameterView parameter) { pr
 
 void LokiToTyrTranslator::prepare(loki::formalism::PredicateView predicate) { prepare(predicate.parameters()); }
 
-void LokiToTyrTranslator::prepare(loki::formalism::RequirementView) {}
+void LokiToTyrTranslator::prepare(loki::formalism::RequirementView requirement)
+{
+    using Kind = loki::formalism::RequirementKind;
+    if (requirement.kind() == Kind::DurativeActions || requirement.kind() == Kind::TimedInitialLiterals)
+        m_temporal = true;
+}
 
 namespace
 {
@@ -501,7 +507,6 @@ void LokiToTyrTranslator::prepare(loki::formalism::MetricView metric) { prepare(
 
 void LokiToTyrTranslator::prepare(loki::formalism::DomainView domain)
 {
-    m_temporal = !domain.durative_actions().empty();
     if (domain.constraints().has_value())
         unsupported_pddl3("trajectory constraints");
     prepare(domain.requirements());
@@ -2057,18 +2062,27 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
 
     /* Timed initial literals section: by time. */
     {
-        auto timed_literals = urd::Store<urd::sequence<std::pair<double, urd::index<Literal<GroundTag, FluentTag>>>>>();
+        // (time, polarity, fact) of each literal; those of one time become one record.
+        auto timed_literals = urd::Store<urd::sequence<std::tuple<ygg::float_t, bool, urd::data<FDRFact<FluentTag>>>>>();
         for (const auto timed_literal : element.timed_initial_literals())
-            std::visit(Overloaded { [&](LiteralView<GroundTag, FluentTag> literal) { timed_literals.emplace_back(timed_literal.time(), literal.index()); },
-                                    [](auto) { throw std::invalid_argument("A timed initial literal of a derived predicate."); } },
-                       translate_grounded(timed_literal.literal(), builder, *task_context));
-        std::ranges::stable_sort(timed_literals, {}, [](const auto& timed_literal) { return timed_literal.first; });
-        for (const auto& [time, literal] : timed_literals)
+            std::visit(Overloaded { [&](const std::pair<FDRFactView<FluentTag>, bool>& fact)
+                                    {
+                                        timed_literals.emplace_back(static_cast<ygg::float_t>(timed_literal.time()),
+                                                                    fact.second,
+                                                                    urd::data<FDRFact<FluentTag>>(fact.first.variable().index(), fact.first.value()));
+                                    },
+                                    [](auto) { throw std::invalid_argument("A timed initial literal of a static or derived predicate."); } },
+                       translate_grounded(timed_literal.literal(), builder, *task_context, *fdr_context));
+        std::ranges::stable_sort(timed_literals, {}, [](const auto& timed_literal) { return std::get<0>(timed_literal); });
+        for (auto begin = timed_literals.begin(); begin != timed_literals.end();)
         {
             auto record = checkout<TimedLiteral>(builder);
-            record->time = time;
-            record->literal = literal;
+            record->time = std::get<0>(*begin);
+            auto end = begin;
+            for (; end != timed_literals.end() && std::get<0>(*end) == record->time; ++end)
+                urd::append(std::get<1>(*end) ? record->add_facts : record->del_facts, std::get<2>(*end));
             urd::append(task->timed_literals, task_context->insert(*record, builder).first);
+            begin = end;
         }
     }
 

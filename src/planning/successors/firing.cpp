@@ -36,6 +36,7 @@
 #include <yggdrasil/formalism/row_view.hpp>
 //
 
+#include "temporal_transitions.hpp"
 #include "tyr/datalog/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/grounder.hpp"
@@ -51,6 +52,7 @@
 
 #include <algorithm>
 #include <array>
+#include <ranges>
 #include <span>
 #include <urd/elements/children.hpp>
 #include <urd/elements/equal_to.hpp>
@@ -173,6 +175,17 @@ void for_each_firing_effect(std::span<const formalism::BoundEffects<Kind>> effec
     }
 }
 
+template<TaskKind Kind>
+void apply_fact_effects(const StateRepository<Kind>& repository, const FiredEffects& fired, StateBuilder<Kind>& state)
+{
+    const auto facts = FactStorageBuilderView<Kind>(&urd::built(state.fact_storage), &repository);
+    for (const auto fact : fired.deletes())
+        if (facts.get(fact.variable) == fact.value)
+            state.set(fact.variable, formalism::FDRValue::none());
+    for (const auto fact : fired.adds())
+        state.set(fact);
+}
+
 /// Writes the exact changes of `successor` relative to `parent` at the variables and function terms `fired` writes into
 /// `delta` (a write need not change anything).
 template<TaskKind Kind>
@@ -261,9 +274,7 @@ Accumulators apply_fired_effects(const StateContext<Kind>& parent, const FiredEf
     auto accumulators = parent.accumulators();
 
     // The successor's unextended part is its parent's with the effects; its derived atoms are its axioms' to compute.
-    urd::build_from(parent.fact_storage(), urd::built(successor.fact_storage));
-    urd::build_from(parent.numeric_storage(), urd::built(successor.numeric_storage));
-    urd::build_from(parent.timeline(), urd::built(successor.timeline));
+    successor.assign_unextended_part(parent);
     successor.clear_extended_part();
 
     // Each numeric effect on the successor's value so far, its operand read in the parent: several additive (or several
@@ -278,16 +289,40 @@ Accumulators apply_fired_effects(const StateContext<Kind>& parent, const FiredEf
         ++accumulators.total_cost;
 
     const auto& repository = parent.fact_storage().context();
-    const auto successor_facts = FactStorageBuilderView<Kind>(&urd::built(successor.fact_storage), &repository);
-    for (const auto fact : fired.deletes())
-        if (successor_facts.get(fact.variable) == fact.value)
-            successor.set(urd::data<formalism::FDRFact<formalism::FluentTag>> { fact.variable, formalism::FDRValue::none() });
-    for (const auto fact : fired.adds())
-        successor.set(fact);
+    apply_fact_effects(repository, fired, successor);
 
     compute_touched_delta(parent, StateContext<Kind> { repository, successor }, fired, successor.delta);
     return accumulators;
 }
+
+template<TaskKind Kind>
+bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag> goal, const StateContext<Kind>& context, AxiomEvaluator<Kind>& axioms)
+{
+    const auto& timeline = context.timeline();
+    if (timed_literals_due(timeline) || !std::ranges::empty(timeline.open()) || !is_dynamically_applicable(goal, context))
+        return false;
+
+    const auto literals = context.task().task().timed_literals();
+    auto next = timeline.next_timed_literal();
+    if (next.value == literals.size())
+        return true;
+
+    const auto& repository = context.fact_storage().context();
+    auto scratch = repository.state_builder();
+    scratch->assign_unextended_part(context);
+    auto fired = FiredEffects {};
+    for (; next.value < literals.size(); ++next.value)
+    {
+        collect_timed_literals(literals[next.value], fired);
+        apply_fact_effects(repository, fired, *scratch);
+        if (!is_dynamically_applicable(goal, context, *scratch, axioms))
+            return false;
+    }
+    return true;
+}
+
+template bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag>, const StateContext<GroundTag>&, AxiomEvaluator<GroundTag>&);
+template bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag>, const StateContext<LiftedTag>&, AxiomEvaluator<LiftedTag>&);
 
 template bool collect(std::span<const formalism::BoundEffects<GroundTag>>,
                       std::span<const formalism::BoundPick<GroundTag>>,

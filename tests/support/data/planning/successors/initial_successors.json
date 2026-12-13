@@ -388809,8 +388809,8 @@
                                     2,
                                     3,
                                     4,
-                                    7,
-                                    8
+                                    14,
+                                    15
                                 ]
                             },
                             {
@@ -388820,13 +388820,13 @@
                                     2,
                                     3,
                                     4,
-                                    12,
-                                    13,
-                                    14,
-                                    15,
-                                    16,
-                                    17,
-                                    18
+                                    5,
+                                    6,
+                                    7,
+                                    8,
+                                    9,
+                                    10,
+                                    11
                                 ]
                             }
                         ]
@@ -389017,7 +389017,7 @@
                             {
                                 "open": [],
                                 "frontier": "R2",
-                                "next_timed_literal": 7,
+                                "next_timed_literal": 1,
                                 "network": "W1",
                                 "enabled": [],
                                 "enabled_objects": []
@@ -389045,11 +389045,11 @@
                             {
                                 "writers": [
                                     {
-                                        "variable": 7,
+                                        "variable": 14,
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 8,
+                                        "variable": 15,
                                         "timepoint": 1
                                     }
                                 ],
@@ -389080,31 +389080,31 @@
                             {
                                 "writers": [
                                     {
-                                        "variable": 12,
+                                        "variable": 5,
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 13,
+                                        "variable": 6,
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 14,
+                                        "variable": 7,
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 15,
+                                        "variable": 8,
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 16,
+                                        "variable": 9,
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 17,
+                                        "variable": 10,
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 18,
+                                        "variable": 11,
                                         "timepoint": 1
                                     }
                                 ],
@@ -389867,7 +389867,7 @@
                             {
                                 "open": [],
                                 "frontier": "R2",
-                                "next_timed_literal": 7,
+                                "next_timed_literal": 1,
                                 "network": "W1",
                                 "enabled": [],
                                 "enabled_objects": []
@@ -391470,8 +391470,8 @@
                                     34,
                                     35,
                                     36,
-                                    38,
-                                    39
+                                    52,
+                                    53
                                 ]
                             },
                             {
@@ -391513,13 +391513,13 @@
                                     34,
                                     35,
                                     36,
+                                    37,
+                                    38,
+                                    39,
+                                    40,
+                                    41,
                                     42,
-                                    43,
-                                    44,
-                                    45,
-                                    46,
-                                    47,
-                                    48
+                                    43
                                 ]
                             }
                         ]
@@ -391570,7 +391570,7 @@
                             {
                                 "open": [],
                                 "frontier": "R1",
-                                "next_timed_literal": 14,
+                                "next_timed_literal": 1,
                                 "network": "W1",
                                 "enabled": [],
                                 "enabled_objects": []
@@ -391591,11 +391591,11 @@
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 38,
+                                        "variable": 52,
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 39,
+                                        "variable": 53,
                                         "timepoint": 1
                                     }
                                 ],
@@ -391627,6 +391627,26 @@
                             },
                             {
                                 "writers": [
+                                    {
+                                        "variable": 37,
+                                        "timepoint": 1
+                                    },
+                                    {
+                                        "variable": 38,
+                                        "timepoint": 1
+                                    },
+                                    {
+                                        "variable": 39,
+                                        "timepoint": 1
+                                    },
+                                    {
+                                        "variable": 40,
+                                        "timepoint": 1
+                                    },
+                                    {
+                                        "variable": 41,
+                                        "timepoint": 1
+                                    },
                                     {
                                         "variable": 42,
                                         "timepoint": 1
@@ -391661,26 +391681,6 @@
                                     },
                                     {
                                         "variable": 50,
-                                        "timepoint": 1
-                                    },
-                                    {
-                                        "variable": 51,
-                                        "timepoint": 1
-                                    },
-                                    {
-                                        "variable": 52,
-                                        "timepoint": 1
-                                    },
-                                    {
-                                        "variable": 53,
-                                        "timepoint": 1
-                                    },
-                                    {
-                                        "variable": 54,
-                                        "timepoint": 1
-                                    },
-                                    {
-                                        "variable": 55,
                                         "timepoint": 1
                                     }
                                 ],
@@ -392152,7 +392152,7 @@
                             {
                                 "open": [],
                                 "frontier": "R1",
-                                "next_timed_literal": 14,
+                                "next_timed_literal": 1,
                                 "network": "W1",
                                 "enabled": [],
                                 "enabled_objects": []
@@ -393528,7 +393528,7 @@
                             {
                                 "open": [],
                                 "frontier": "R6",
-                                "next_timed_literal": 2,
+                                "next_timed_literal": 1,
                                 "network": "W1",
                                 "enabled": [],
                                 "enabled_objects": []
@@ -394676,7 +394676,7 @@
                             {
                                 "open": [],
                                 "frontier": "R6",
-                                "next_timed_literal": 2,
+                                "next_timed_literal": 1,
                                 "network": "W1",
                                 "enabled": [],
                                 "enabled_objects": []
@@ -401646,7 +401646,7 @@
                                     0,
                                     1,
                                     2,
-                                    14
+                                    3
                                 ]
                             }
                         ]
@@ -401862,7 +401862,7 @@
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 6,
+                                        "variable": 7,
                                         "timepoint": 1
                                     }
                                 ],
@@ -401892,7 +401892,7 @@
                             {
                                 "writers": [
                                     {
-                                        "variable": 14,
+                                        "variable": 3,
                                         "timepoint": 1
                                     }
                                 ],
@@ -404980,7 +404980,7 @@
                                     0,
                                     1,
                                     2,
-                                    14
+                                    3
                                 ]
                             }
                         ]
@@ -405192,7 +405192,7 @@
                                         "timepoint": 1
                                     },
                                     {
-                                        "variable": 6,
+                                        "variable": 7,
                                         "timepoint": 1
                                     }
                                 ],
@@ -405222,7 +405222,7 @@
                             {
                                 "writers": [
                                     {
-                                        "variable": 14,
+                                        "variable": 3,
                                         "timepoint": 1
                                     }
                                 ],
@@ -409940,7 +409940,7 @@
                                     7,
                                     8,
                                     9,
-                                    21
+                                    11
                                 ]
                             }
                         ]
@@ -410786,7 +410786,7 @@
                             {
                                 "writers": [
                                     {
-                                        "variable": 21,
+                                        "variable": 11,
                                         "timepoint": 1
                                     }
                                 ],
@@ -415574,7 +415574,7 @@
                             },
                             {
                                 "indices": [
-                                    11
+                                    1
                                 ]
                             }
                         ]
@@ -416091,7 +416091,7 @@
                             {
                                 "writers": [
                                     {
-                                        "variable": 11,
+                                        "variable": 1,
                                         "timepoint": 1
                                     }
                                 ],

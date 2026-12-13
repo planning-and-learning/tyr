@@ -7,10 +7,12 @@
 #include "../repository_statistics.hpp"
 #include "concepts.hpp"
 #include "tyr/formalism/declarations.hpp"
+#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
+#include "tyr/planning/environments/deterministic/plans/plans.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/heuristics/heuristic.hpp"
@@ -21,7 +23,9 @@
 #include "tyr/planning/states/worker_state_index.hpp"
 #include "tyr/planning/strategies/goal.hpp"
 #include "tyr/planning/strategies/pruning.hpp"
+#include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
+#include "tyr/planning/successors/transition_builder.hpp"
 #include "tyr/planning/successors/transition_view.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -36,6 +40,7 @@
 #include <memory>
 #include <optional>
 #include <random>
+#include <ranges>
 #include <span>
 #include <stdexcept>
 #include <urd/elements/clone.hpp>
@@ -182,17 +187,9 @@ public:
     /// The search over `environment`'s services (an environment that exists fits its task: its constructor checked it).
     static SearchResult<Kind> find_solution(Environment<DeterministicTag, Kind>& environment, Heuristic<Kind>& heuristic, const Options& options)
     {
-        auto& task = *environment.successor_generator()->task();
         const auto search_start = std::chrono::steady_clock::now();
         ExecutionPolicy::validate(options);
-        return SearchEngine(task,
-                            *environment.state_repository(),
-                            *environment.axiom_evaluator(),
-                            *environment.successor_generator(),
-                            heuristic,
-                            options,
-                            search_start)
-            .run();
+        return SearchEngine(environment, heuristic, options, search_start).run(environment);
     }
 
     [[nodiscard]] size_t num_workers() const noexcept { return m_workers.size(); }
@@ -259,33 +256,53 @@ private:
         }
     }
 
-    SearchEngine(Task<Kind>& task,
-                 StateRepository<Kind>& state_repository,
-                 AxiomEvaluator<Kind>& axiom_evaluator,
-                 SuccessorGenerator<Kind>& successor_generator,
+    SearchEngine(const Environment<DeterministicTag, Kind>& environment,
                  Heuristic<Kind>& heuristic,
                  const Options& options,
                  std::chrono::steady_clock::time_point search_start) :
-        m_task(&task),
+        m_task(environment.successor_generator()->task().get()),
         m_options(&options),
         m_event_handler(options.event_handler),
         m_search_start_time_point(search_start),
-        m_start_node(tyr::planning::normalize_start_node(task, state_repository, axiom_evaluator, options.start_node)),
-        m_start_node_repository(&state_repository),
+        m_start_node(tyr::planning::normalize_start_node(environment, options.start_node)),
+        m_start_node_repository(environment.state_repository().get()),
         m_execution(options.random_seed),
-        m_workers(state_repository, axiom_evaluator, successor_generator, heuristic, options, m_event_handler)
+        m_workers(environment, heuristic, options, m_event_handler)
     {
     }
 
-    SearchResult<Kind> run()
+    SearchResult<Kind> run(Environment<DeterministicTag, Kind>& environment)
+    {
+        auto status = SearchStatus::IN_PROGRESS;
+        try
+        {
+            status = search();
+            if (m_result.plan && formalism::is_temporal(m_task->task()))
+            {
+                const auto* repository = &m_result.plan->context();
+                if (repository != environment.state_repository().get())
+                    throw std::logic_error("find_solution(...): the plan is not in the environment's state repository.");
+                auto plan = std::move(*m_result.plan).release();
+                schedule_plan(environment, plan);
+                m_result.plan.emplace(std::move(plan), repository);
+            }
+        }
+        catch (...)
+        {
+            finalize(SearchStatus::FAILED);
+            throw;
+        }
+
+        finalize(status);
+        if (m_result.plan)
+            call_root_event([&](auto& handler) { handler.on_solved(*m_result.plan); });
+        return std::move(m_result);
+    }
+
+    SearchStatus search()
     {
         const auto deadline = m_options->search_budget.max_time ? std::optional(m_search_start_time_point + *m_options->search_budget.max_time) : std::nullopt;
         const auto timed_out = [&] { return deadline && std::chrono::steady_clock::now() >= *deadline; };
-        const auto stop = [&](SearchStatus status)
-        {
-            finalize(status);
-            return std::move(m_result);
-        };
 
         m_result.statistics.set_search_start_time_point(m_search_start_time_point);
         for_each_worker(
@@ -299,7 +316,7 @@ private:
         auto& root_worker = worker(urd::index<Worker>(0));
 
         if (!root_worker.goal_strategy->is_static_goal_satisfied(*m_task))
-            return stop(SearchStatus::UNSOLVABLE);
+            return SearchStatus::UNSOLVABLE;
 
         const auto start_node_state = start_node().state().unpack();
         if (root_worker.goal_strategy->is_dynamic_goal_satisfied(start_node_state, start_node_state))
@@ -308,18 +325,16 @@ private:
             urd::builder_of(plan.start_node, m_start_node_repository->builders()) = built_node<Kind>(start_node());
             m_result.plan.emplace(std::move(plan), m_start_node_repository);
             m_result.goal_node = OwnedNodeBuilderView<Kind>(keyed_node<Kind>(m_result.plan->goal_node()), m_start_node_repository);
-            finalize(SearchStatus::SOLVED);
-            call_root_event([&](auto& handler) { handler.on_solved(*m_result.plan); });
-            return std::move(m_result);
+            return SearchStatus::SOLVED;
         }
 
         // Count solve-local states, including an unsolved start. Existing repository population is ignored, but a pre-interned state counts when first
         // encountered, and an over-limit successor may already be interned. A satisfied start may solve even when this is zero.
         if (m_options->search_budget.max_num_states == 0)
-            return stop(SearchStatus::OUT_OF_STATES);
+            return SearchStatus::OUT_OF_STATES;
 
         if (timed_out())
-            return stop(SearchStatus::OUT_OF_TIME);
+            return SearchStatus::OUT_OF_TIME;
 
         auto& start_worker = worker(start_owner);
         const auto start_state = urd::resolve(*start_state_builder, *start_worker.state_repository);
@@ -327,16 +342,16 @@ private:
         const auto start_g_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(m_start_node.metric);
 
         if (start_worker.pruning_strategy->should_prune_state(start_state))
-            return stop(SearchStatus::EXHAUSTED);
+            return SearchStatus::EXHAUSTED;
 
         if (timed_out())
-            return stop(SearchStatus::OUT_OF_TIME);
+            return SearchStatus::OUT_OF_TIME;
 
         const auto start_h_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(start_worker.heuristic->evaluate(start_state));
         if (std::isnan(start_h_value))
             throw std::runtime_error("find_solution(...): start heuristic value is NaN.");
         if (timed_out())
-            return stop(SearchStatus::OUT_OF_TIME);
+            return SearchStatus::OUT_OF_TIME;
         m_execution.initialize_best_h(start_h_value);
         auto& start_search_node = start_worker.initialize_start(start_state_index, start_g_value, start_h_value);
         start_search_node.accumulators = Accumulators { m_start_node.total_cost, m_start_node.total_time };
@@ -345,22 +360,27 @@ private:
         if (start_search_node.status == SearchNodeStatus::DEAD_END)
         {
             start_worker.statistics.increment_num_deadends();
-            return stop(SearchStatus::UNSOLVABLE);
+            return SearchStatus::UNSOLVABLE;
         }
 
         start_worker.search.open_start(start_state_index, start_search_node);
         m_execution.start(deadline, start_worker.search.start_priority(), *m_options);
-        try
+        m_execution.invoke(*this);
+        snapshot_statistics();
+        if (const auto exception = m_execution.exception())
+            std::rethrow_exception(exception);
+
+        absorb_worker_statistics();
+        const auto status = m_execution.status();
+        if (status == SearchStatus::SOLVED)
         {
-            m_execution.invoke(*this);
-            snapshot_statistics();
-            return finish_search();
+            const auto goal = m_execution.goal();
+            assert(goal);
+            auto [plan, goal_node] = m_workers.reconstruct_solution(*goal, *m_options);
+            m_result.plan = std::move(plan);
+            m_result.goal_node = std::move(goal_node);
         }
-        catch (...)
-        {
-            finalize(SearchStatus::FAILED);
-            throw;
-        }
+        return status;
     }
 
     std::pair<urd::index<Worker>, StateBuilderHandle<Kind>> prepare_start_state()
@@ -478,6 +498,16 @@ private:
     /// never interned), routed within the enumeration; shuffled, the transitions are arranged first.
     void expand_successors(WorkerData& worker, const NodeBuilderView<Kind>& node)
     {
+        // Once all actions are closed, further steps cannot make room for a missed mandatory happening.
+        const auto timeline = node.state().unpack().timeline();
+        if (timed_literals_due(timeline) && std::ranges::empty(timeline.open()))
+        {
+            auto timed = TransitionVariantBuilder<Kind> {};
+            build_timed_literal_transition(timed, node.context().builders());
+            if (!worker.environment.successor(node, TransitionLabel<Kind>(&timed, &node.context())))
+                return;
+        }
+
         auto options = SuccessorOptions<Kind> {};
         options.stop = [this] { return !m_execution.running(); };
         if (m_options->shuffle_successors)
@@ -506,16 +536,12 @@ private:
 
     void finalize(SearchStatus status)
     {
-        if (m_finalized)
-            return;
-
         m_execution.set_terminal(status);
         m_result.status = status;
         snapshot_statistics();
         // The task repository as the solve leaves it: a search interns no action binding; reconstructing its plan interns the
         // plan's.
         snapshot_task_repository_statistics(*m_task->repository(), m_result.statistics);
-        m_finalized = true;
         call_root_event([&](auto& handler) { handler.on_end_search(status, m_result.statistics); });
     }
 
@@ -548,32 +574,6 @@ private:
     template<typename Callback>
     void for_each_worker(Callback&& callback)
     { m_workers.for_each(std::forward<Callback>(callback)); }
-
-    SearchResult<Kind> finish_search()
-    {
-        if (const auto exception = m_execution.exception())
-        {
-            finalize(SearchStatus::FAILED);
-            std::rethrow_exception(exception);
-        }
-
-        absorb_worker_statistics();
-
-        m_result.status = m_execution.status();
-        if (m_result.status == SearchStatus::SOLVED)
-        {
-            const auto goal = m_execution.goal();
-            assert(goal);
-            auto [plan, goal_node] = m_workers.reconstruct_solution(*goal, *m_options);
-            m_result.plan = std::move(plan);
-            m_result.goal_node = std::move(goal_node);
-        }
-
-        finalize(m_result.status);
-        if (m_result.plan)
-            call_root_event([&](auto& handler) { handler.on_solved(*m_result.plan); });
-        return std::move(m_result);
-    }
 
     /// Worker 0 holds the caller's components, whose summaries are printed: add the Datalog statistics of the other
     /// workers' copies. Runs after the worker threads joined.
@@ -613,7 +613,6 @@ private:
     Workers m_workers;
     SearchResult<Kind> m_result;
     bool m_statistics_snapshotted { false };
-    bool m_finalized { false };
 };
 
 }

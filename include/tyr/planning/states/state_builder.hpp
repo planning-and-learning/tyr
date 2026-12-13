@@ -96,6 +96,9 @@ struct builder<::tyr::planning::State<Kind>, C>
 
     void set(urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>> fact) { urd::built(fact_storage).set(fact); }
 
+    void set(urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>> variable, ::tyr::formalism::FDRValue value)
+    { set(urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>(variable, value)); }
+
     void set(urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> fterm, ygg::float_t value)
     { urd::built(numeric_storage).set(fterm, value); }
 
@@ -114,7 +117,9 @@ struct builder<::tyr::planning::State<Kind>, C>
     /// A fact's view (borrowed or computed): its fact set.
     template<urd::ViewOf<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>> V>
     void set(const V& fact)
-    { set(urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>(fact.variable().index(), fact.value())); }
+    { set(fact.variable().index(), fact.value()); }
+
+    void set(::tyr::formalism::FDRVariableView<::tyr::formalism::FluentTag> view, ::tyr::formalism::FDRValue value) { set(view.index(), value); }
 
     void set(::tyr::formalism::FunctionTermView<::tyr::GroundTag, ::tyr::formalism::FluentTag> view, ygg::float_t value) { set(view.index(), value); }
 

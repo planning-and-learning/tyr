@@ -54,7 +54,6 @@ static_assert(requires(const Data& data, const tyr::planning::StateBuilderView<t
     view.template atoms<::tyr::formalism::DerivedTag>();
     view.template fterm_values<tyr::formalism::StaticTag>();
     view.template fterm_values<tyr::formalism::FluentTag>();
-    view.formalism_repository();
     view.context();
     view.fact_storage();
 });

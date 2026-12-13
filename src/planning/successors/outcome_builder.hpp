@@ -6,6 +6,7 @@
 
 #include "outcome_distributions.hpp"
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/planning/action_effects.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
@@ -81,21 +82,6 @@ private:
         return OutcomeRange { begin, static_cast<std::uint32_t>(m_objects.size()) };
     }
 
-    /// Calls `f(effect)` for each flat conditional effect of the outcome and of the outcomes of its nested choices.
-    template<typename Outcome, typename F>
-    static void for_each_outcome_effect(Outcome outcome, F& f)
-    {
-        for (const auto effect : outcome.effects())
-            f(effect);
-        for (const auto choice : outcome.choices())
-            urd::visit_view(choice,
-                            [&](auto nested_choice)
-                            {
-                                for (const auto nested : nested_choice.outcomes())
-                                    for_each_outcome_effect(nested, f);
-                            });
-    }
-
     template<typename Choices, typename ForEachEffectBinding>
     OutcomeRange build_choices(OutcomeDistributions<OutcomePick<Kind>>& distributions,
                                formalism::ActionVariantView<Kind> action,
@@ -127,7 +113,7 @@ private:
                                                 });
                     };
                     for (const auto outcome : choice.outcomes())
-                        for_each_outcome_effect(outcome, collect);
+                        formalism::for_each_effect(outcome, collect);
                     const auto instances = std::span<OutcomeRange>(m_instances).subspan(base);
                     const auto less = [&](OutcomeRange a, OutcomeRange b) { return std::ranges::lexicographical_compare(objects_of(a), objects_of(b)); };
                     const auto same = [&](OutcomeRange a, OutcomeRange b) { return std::ranges::equal(objects_of(a), objects_of(b)); };

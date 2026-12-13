@@ -38,6 +38,8 @@
 #include "tyr/formalism/planning/invariants/synthesis.hpp"
 #include "tyr/formalism/planning/metric_view.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
+#include "tyr/formalism/planning/timed_literal_builder.hpp"
+#include "tyr/formalism/planning/timed_literal_view.hpp"
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
@@ -679,7 +681,8 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
                 added.insert(repository->view(urd::copy(literal.atom(), *repository, builder)));
         };
         for (const auto timed_literal : task.timed_literals())
-            add_literal(timed_literal.literal());
+            for (const auto fact : timed_literal.add_facts())
+                added.insert(repository->view(urd::copy(fact.atom().value(), *repository, builder)));
         for (const auto outcome : task.initial_outcomes())
             for (const auto literal : outcome.literals())
                 add_literal(literal);
@@ -713,11 +716,26 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
         ground_task->metric = urd::copy(task.metric().value(), *repository, builder);
     for (const auto axiom : task.axioms())
         ground_task->axioms.push_back(urd::copy(axiom, *repository, builder));
-    for (const auto timed_literal : task.timed_literals())
-        ground_task->timed_literals.push_back(urd::copy(timed_literal, *repository, builder));
     for (const auto outcome : task.initial_outcomes())
         ground_task->initial_outcomes.push_back(urd::copy(outcome, *repository, builder));
     ground_task->goal_reward = task.goal_reward();
+
+    /// --- Create FDR timed literals: an atom no mutex group holds (one only a timed literal deletes) gets its own variable.
+    for (const auto timed_literal : task.timed_literals())
+    {
+        const auto ground_fact = [&](auto fact)
+        {
+            const auto ground = fdr_context->fact(repository->view(urd::copy(fact.atom().value(), *repository, builder)));
+            return urd::data<formalism::FDRFact<formalism::FluentTag>>(ground.variable().index(), ground.value());
+        };
+        auto record = formalism::checkout<formalism::TimedLiteral>(builder);
+        record->time = timed_literal.time();
+        for (const auto fact : timed_literal.add_facts())
+            urd::append(record->add_facts, ground_fact(fact));
+        for (const auto fact : timed_literal.del_facts())
+            urd::append(record->del_facts, ground_fact(fact));
+        urd::append(ground_task->timed_literals, repository->insert(*record, builder));
+    }
 
     /// --- Create FDR variables
     for (const auto variable : fdr_context->variables())

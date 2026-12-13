@@ -10,6 +10,7 @@
 #include "tyr/formalism/grounder.hpp"
 #include "tyr/formalism/grounding_context.hpp"
 #include "tyr/formalism/interning.hpp"
+#include "tyr/formalism/planning/action_effects.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
 #include "tyr/formalism/planning/axiom_view.hpp"
@@ -117,21 +118,6 @@ ground(AxiomView<LiftedTag> element, GroundingContext<Builder, Repository>& cont
 
 namespace detail
 {
-/// Calls `f(effect)` for each flat conditional effect of the outcome and of the outcomes of its nested choices.
-template<NatureEnvironment E, std::invocable<ConditionalEffectView<LiftedTag>> F>
-void for_each_outcome_effect(OutcomeView<LiftedTag, E> outcome, F& f)
-{
-    for (const auto effect : outcome.effects())
-        f(effect);
-    for (const auto choice : outcome.choices())
-        urd::visit_view(choice,
-                        [&](auto nested_choice)
-                        {
-                            for (const auto nested : nested_choice.outcomes())
-                                for_each_outcome_effect(nested, f);
-                        });
-}
-
 /// Grounds `choices` (an action's, or an outcome's) for the bindings that extend `enclosing` (the action binding followed by
 /// the objects of the enclosing choices' variables), as `ground_choices` says, appending each ground choice to `out`. The
 /// context's binding holds `enclosing` before and after. E: the environment of the action the choices are of.
@@ -218,7 +204,7 @@ void ground_nested_choices(Choices choices,
                                                     [&](auto nested)
                                                     {
                                                         for (const auto nested_outcome : nested.outcomes())
-                                                            for_each_outcome_effect(nested_outcome, register_binding);
+                                                            for_each_effect(nested_outcome, register_binding);
                                                     });
                             }
 

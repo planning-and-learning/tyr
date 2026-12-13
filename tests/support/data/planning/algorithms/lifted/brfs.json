@@ -1261,13 +1261,13 @@
             "domain_file": "temporal/tests/ipc2004-airport-temporal-time-windows-strips/domain.pddl",
             "task_file": "temporal/tests/ipc2004-airport-temporal-time-windows-strips/test-1.pddl",
             "default": {
-                "num_generated_successors": 58,
-                "num_expanded": 52,
+                "num_generated_successors": 78,
+                "num_expanded": 68,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
                     "cost": 64.006,
-                    "length": 16,
+                    "length": 18,
                     "actions": [
                         "start (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
                         "end (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
@@ -1284,7 +1284,9 @@
                         "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
                         "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
                         "start (park_seg_pp_0_60_south airplane_cfbeg)",
-                        "end (park_seg_pp_0_60_south airplane_cfbeg)"
+                        "end (park_seg_pp_0_60_south airplane_cfbeg)",
+                        "timed literal",
+                        "timed literal"
                     ]
                 }
             }
@@ -1294,7 +1296,7 @@
             "domain_file": "temporal/tests/ipc2004-pipesworld-no-tankage-temporal-deadlines-strips/domain.pddl",
             "task_file": "temporal/tests/ipc2004-pipesworld-no-tankage-temporal-deadlines-strips/test-1.pddl",
             "default": {
-                "num_generated_successors": 7500,
+                "num_generated_successors": 7200,
                 "num_expanded": 3886,
                 "num_deadends": 0,
                 "num_pruned": 0,

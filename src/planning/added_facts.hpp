@@ -43,10 +43,10 @@ public:
                 m_atoms.insert(atom->index());
     }
 
-    void insert(formalism::LiteralView<GroundTag, formalism::FluentTag> literal)
+    void insert(formalism::TimedLiteralView timed_literal)
     {
-        if (literal.polarity())
-            m_atoms.insert(literal.atom().index());
+        for (const auto fact : timed_literal.add_facts())
+            m_atoms.insert(fact.atom().value().index());
     }
 
     /// Whether `fact` may be added: a fact naming no atom (a variable's none value) is not ruled out.
@@ -71,10 +71,10 @@ public:
                 m_predicates.insert(literal.atom().predicate().index());
     }
 
-    void insert(formalism::LiteralView<GroundTag, formalism::FluentTag> literal)
+    void insert(formalism::TimedLiteralView timed_literal)
     {
-        if (literal.polarity())
-            m_predicates.insert(literal.atom().predicate().index());
+        for (const auto fact : timed_literal.add_facts())
+            m_predicates.insert(fact.atom().value().predicate().index());
     }
 
     [[nodiscard]] bool may_be_added(formalism::LiteralView<LiftedTag, formalism::FluentTag> literal) const
@@ -92,7 +92,7 @@ AddedFacts<Kind> added_facts_of(formalism::TaskView<Kind> task)
     for (const auto action : actions_of(task))
         formalism::for_each_effect(action, [&](formalism::ConditionalEffectView<Kind> effect, formalism::OutcomePath /*path*/) { added.insert(effect); });
     for (const auto timed_literal : task.timed_literals())
-        added.insert(timed_literal.literal());
+        added.insert(timed_literal);
     return added;
 }
 

@@ -150,7 +150,7 @@ class SearchResult:
 def find_solution(task: Task, environment: Environment, heuristic: Heuristic) -> SearchResult:
     """Run lazy GBFS from the initial state until a state satisfies the task's goal."""
     state_repository = environment.state_repository()
-    goal_strategy = ConjunctiveGoalStrategy(task)
+    goal_strategy = ConjunctiveGoalStrategy(environment.axiom_evaluator())
 
     if not goal_strategy.is_static_goal_satisfied(task):
         return SearchResult(SearchStatus.UNSOLVABLE)

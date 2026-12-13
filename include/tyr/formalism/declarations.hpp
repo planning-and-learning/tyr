@@ -374,7 +374,7 @@ struct choice_of<T, GeneralTag>
 template<TaskKind T, NatureEnvironment E>
 using Choice = typename choice_of<T, E>::type;
 
-/// A timed initial literal (PDDL 2.2): a ground fluent literal at a time.
+/// The timed initial literals (PDDL 2.2) of one time: the fluent facts (FDR) made true and false then.
 struct TimedLiteral
 {
     static constexpr std::string_view name = "TimedLiteral";

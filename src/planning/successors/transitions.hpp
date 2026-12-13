@@ -10,6 +10,7 @@
 #include "temporal_transitions.hpp"
 #include "transition_workspace.hpp"
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/planning/action_effects.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/durative_action_view.hpp"
 #include "tyr/formalism/planning/effect_binder.hpp"
@@ -105,46 +106,16 @@ concept ScheduleRecording = std::same_as<Recording, NoRecording> || std::same_as
  * Reads
  */
 
-/// The reads of `effects` of `action`: their conditions, for each binding of their variables (evaluated, whether they
-/// fire or not).
-template<TaskKind Kind, typename Impl>
-void read_effects(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionVariantView<Kind> action, formalism::ConditionalEffectListView<Kind> effects)
+/// The reads of the effects `owner` (an action, or a durative action's start or end) may apply (formalism::for_each_effect):
+/// their conditions, for each binding of their variables (evaluated, whether they fire or not).
+template<TaskKind Kind, typename Impl, EnvironmentTag E>
+void read_effects(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionVariantView<Kind> action, formalism::ActionView<Kind, E> owner)
 {
     using Policy = TransitionPolicy<Kind, Impl>;
     auto& reads = impl.evaluator.transitions.happening.reads;
-    for (const auto effect : effects)
-        Policy::for_each_static_binding(impl, binder, action, effect, [&] { add_reads(effect.condition(), binder, reads); });
-}
-
-/// The reads of `choices` of `action` (of environment E, named: a choice list does not name it): their outcomes' effects'
-/// conditions (which include the choices'), nested ones too.
-template<TaskKind Kind, NatureEnvironment E, typename Impl>
-void read_choices(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionVariantView<Kind> action, formalism::ChoiceListView<Kind, E> choices)
-{
-    for (const auto element : choices)
-        urd::visit_view(element,
-                        [&](auto choice)
-                        {
-                            for (const auto outcome : choice.outcomes())
-                            {
-                                read_effects<Kind>(impl, binder, action, outcome.effects());
-                                read_choices<Kind, E>(impl, binder, action, outcome.choices());
-                            }
-                        });
-}
-
-/// The reads of the choices of `owner` (an action, or a durative action's start or end).
-template<TaskKind Kind, typename Impl, NatureEnvironment E>
-void read_owner_choices(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionVariantView<Kind> action, formalism::ActionView<Kind, E> owner)
-{ read_choices<Kind, E>(impl, binder, action, owner.choices()); }
-
-/// A deterministic owner has no choices.
-template<TaskKind Kind, typename Impl>
-void read_owner_choices(Impl& /*impl*/,
-                        formalism::Binder<Kind> /*binder*/,
-                        formalism::ActionVariantView<Kind> /*action*/,
-                        formalism::ActionView<Kind, DeterministicTag> /*owner*/)
-{
+    formalism::for_each_effect(owner,
+                               [&](formalism::ConditionalEffectView<Kind> effect)
+                               { Policy::for_each_static_binding(impl, binder, action, effect, [&] { add_reads(effect.condition(), binder, reads); }); });
 }
 
 /// What applying (or starting) `action` reads in the binder's binding: its condition, and its effects' and choices'
@@ -153,8 +124,7 @@ template<TaskKind Kind, typename Impl>
 void read_action(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionVariantView<Kind> action)
 {
     add_reads(formalism::condition_of(action), binder, impl.evaluator.transitions.happening.reads);
-    read_effects<Kind>(impl, binder, action, formalism::effects_of(action));
-    std::visit([&](auto record) { read_owner_choices<Kind>(impl, binder, action, formalism::instantaneous_of(record)); }, action.variant());
+    std::visit([&](auto record) { read_effects<Kind>(impl, binder, action, formalism::instantaneous_of(record)); }, action.variant());
 }
 
 /// Throws std::invalid_argument where `node`'s state belongs to another task than `task`.
@@ -514,7 +484,7 @@ void apply_transition(Impl& impl,
                                              urd::built(state.timeline),
                                              repository.template get<StateSymbolRepository>(),
                                              repository.builders(),
-                                             context.task().task().timed_literals().size(),
+                                             context.task().task().timed_literals(),
                                              workspace.happening,
                                              temporal,
                                              accumulators,
@@ -695,8 +665,7 @@ void read_end(Impl& impl,
     // An over-all condition holds on the open interval up to the end: the end reads its FDR variables over all (ordered
     // no earlier than their writers, and their later writers no earlier than it), not at its point.
     add_reads(part.over_all(), binder, happening.over_all);
-    read_effects<Kind>(impl, binder, action, end.effects());
-    read_owner_choices<Kind>(impl, binder, action, end);
+    read_effects<Kind>(impl, binder, action, end);
     const auto timed_effects = part.timed_effects();
     for (const auto& enabled : enabled_of(parts, open))
     {
@@ -855,8 +824,8 @@ void initial_transition(const NodeBuilderView<Kind>& node, const StateRepository
                                 const auto fact = fdr.fact(literal.atom());
                                 if (polarity)
                                     state.set(fact);
-                                else if (source_state.fact_storage().get(fact.variable().index()) == fact.value())
-                                    state.set(urd::data<formalism::FDRFact<formalism::FluentTag>> { fact.variable().index(), formalism::FDRValue::none() });
+                                else if (source_state.value(fact.variable()) == fact.value())
+                                    state.set(fact.variable(), formalism::FDRValue::none());
                             }
                     for (const auto picked : picks)
                         for (const auto value : picked.fterm_values())

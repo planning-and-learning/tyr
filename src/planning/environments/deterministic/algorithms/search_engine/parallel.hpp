@@ -9,12 +9,10 @@
 #include "concepts.hpp"
 #include "engine.hpp"
 #include "sequential.hpp"
-#include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_space/parallel.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
-#include "tyr/planning/environments/deterministic/plans/plans.hpp"
 #include "tyr/planning/states/worker_state_index.hpp"
 #include "tyr/planning/strategies/goal.hpp"
 #include "tyr/planning/strategies/pruning.hpp"
@@ -547,8 +545,10 @@ public:
         if (!target_prepared.has_value())
             return AcceptanceResult::DISCARDED;
         auto& prepared = *target_prepared;
+        const auto& repository =
+            uses_owner_repositories ? *sender.registration_repositories[static_cast<ygg::uint_t>(prepared.owner.value)] : *sender.state_repository;
         const auto is_goal = sender.goal_strategy->is_dynamic_goal_satisfied(engine.start_node().state().unpack(),
-                                                                             urd::resolve(prepared.node, *sender.state_repository).state().unpack());
+                                                                             urd::resolve(prepared.node, repository).state().unpack());
         sender.statistics.increment_num_generated_candidates(prepared.owner != sender.index);
         auto& receiver = engine.worker(prepared.owner);
         prepared.node.metric = g_value;
@@ -728,14 +728,15 @@ template<TaskKind Kind, SearchPolicyConcept<Kind> SearchPolicy, ExecutionPolicyC
 class WorkerPolicy<ParallelSearch, Kind, SearchPolicy, ExecutionPolicy, WorkerData>
 {
 public:
-    WorkerPolicy(StateRepository<Kind>& state_repository,
-                 AxiomEvaluator<Kind>& axiom_evaluator,
-                 SuccessorGenerator<Kind>& successor_generator,
+    WorkerPolicy(const Environment<DeterministicTag, Kind>& environment,
                  Heuristic<Kind>& heuristic,
                  const OptionsT<SearchPolicy>& options,
                  const EventHandlerPtrT<SearchPolicy>& event_handler) :
-        m_caller_state_repository(&state_repository)
+        m_caller_state_repository(environment.state_repository().get())
     {
+        auto& state_repository = *environment.state_repository();
+        auto& axiom_evaluator = *environment.axiom_evaluator();
+        auto& successor_generator = *environment.successor_generator();
         const auto num_workers = ExecutionPolicy::num_workers(options);
         constexpr auto uses_owner_repositories = ExecutionPolicy::uses_owner_repositories;
         if constexpr (uses_owner_repositories)
@@ -748,13 +749,13 @@ public:
         m_workers.reserve(num_workers);
 
         auto pruning_strategy = options.pruning_strategy ? options.pruning_strategy : PruningStrategy<Kind>::create();
-        auto goal_strategy = options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(state_repository.task());
+        auto goal_strategy = options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(environment.axiom_evaluator());
         const auto num_datalog_threads = axiom_evaluator.execution_context()->num_threads();
-        auto root_state_repository = uses_owner_repositories ? m_owner_state_repositories.front() : borrowed(state_repository);
+        auto root_state_repository = uses_owner_repositories ? m_owner_state_repositories.front() : environment.state_repository();
         m_workers.push_back(std::make_unique<WorkerData>(urd::index<Worker>(0),
                                                          std::move(root_state_repository),
-                                                         borrowed(axiom_evaluator),
-                                                         borrowed(successor_generator),
+                                                         environment.axiom_evaluator(),
+                                                         environment.successor_generator(),
                                                          borrowed(heuristic),
                                                          num_workers,
                                                          options,
@@ -863,22 +864,6 @@ private:
     urd::Store<urd::sequence<std::unique_ptr<WorkerData>>> m_workers;
 };
 
-/// A search's result, its plan (a temporal one) given its schedule (schedule_plan) in `environment`, whose state
-/// repository holds it.
-template<TaskKind Kind>
-SearchResult<Kind> scheduled(Environment<DeterministicTag, Kind>& environment, SearchResult<Kind> result)
-{
-    if (!result.plan.has_value() || !formalism::is_temporal(environment.successor_generator()->task()->task()))
-        return result;
-    const auto* repository = &result.plan->context();
-    if (repository != environment.state_repository().get())
-        throw std::logic_error("find_solution(...): the plan is not in the environment's state repository.");
-    auto plan = std::move(*result.plan).release();
-    schedule_plan(environment, plan);
-    result.plan.emplace(std::move(plan), repository);
-    return result;
-}
-
 /// Runs search policy Policy (A*, GBFS, BrFS) sequentially or, with more than one worker, in parallel; name prefixes
 /// errors. A temporal plan gets its schedule.
 template<template<TaskKind, SearchKind> class Policy, TaskKind Kind>
@@ -895,15 +880,12 @@ SearchResult<Kind> find_solution(Environment<DeterministicTag, Kind>& environmen
     if (options.num_search_workers == 1)
     {
         using Search = Policy<Kind, SequentialSearch>;
-        return scheduled(environment, SearchEngine<Kind, Search, SequentialExecutionPolicy<Kind, Search>>::find_solution(environment, heuristic, options));
+        return SearchEngine<Kind, Search, SequentialExecutionPolicy<Kind, Search>>::find_solution(environment, heuristic, options);
     }
 
     using Search = Policy<Kind, ParallelSearch>;
     const auto run = [&]<typename Routing>
-    {
-        return scheduled(environment,
-                         SearchEngine<Kind, Search, ParallelExecutionPolicy<Kind, Search, Routing>>::find_solution(environment, heuristic, options));
-    };
+    { return SearchEngine<Kind, Search, ParallelExecutionPolicy<Kind, Search, Routing>>::find_solution(environment, heuristic, options); };
 
     const auto& state_repository = *environment.state_repository();
     if (state_repository.is_concurrent())

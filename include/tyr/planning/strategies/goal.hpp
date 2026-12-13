@@ -6,6 +6,7 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
+#include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
@@ -53,21 +54,20 @@ template<TaskKind Kind, typename V = StateBuilderView<Kind>>
 class ConjunctiveGoalStrategy : public GoalStrategy<Kind, V>
 {
 public:
-    explicit ConjunctiveGoalStrategy(TaskPtr<Kind> task) : m_task(std::move(task)), m_goal(m_task->task().goal()) {}
+    explicit ConjunctiveGoalStrategy(AxiomEvaluatorPtr<Kind> axioms) : m_axioms(std::move(axioms)), m_goal(m_axioms->task()->task().goal()) {}
 
-    static std::shared_ptr<ConjunctiveGoalStrategy<Kind, V>> create(TaskPtr<Kind> task)
-    { return std::make_shared<ConjunctiveGoalStrategy<Kind, V>>(std::move(task)); }
+    static std::shared_ptr<ConjunctiveGoalStrategy<Kind, V>> create(AxiomEvaluatorPtr<Kind> axioms)
+    { return std::make_shared<ConjunctiveGoalStrategy<Kind, V>>(std::move(axioms)); }
 
-    [[nodiscard]] GoalStrategyPtr<Kind, V> make_worker(urd::index<Worker>) const override { return create(m_task); }
+    [[nodiscard]] GoalStrategyPtr<Kind, V> make_worker(urd::index<Worker>) const override
+    { return create(m_axioms->make_worker(m_axioms->execution_context())); }
 
     bool is_static_goal_satisfied(const Task<Kind>& task) override { return is_statically_applicable(m_goal, task.static_state()); }
 
-    bool is_dynamic_goal_satisfied(const V& seed_state, const V& state) override { return satisfies(seed_state, state); }
+    bool is_dynamic_goal_satisfied(const V&, const V& state) override { return reaches_goal(m_goal, StateContext { *m_axioms->task(), state }, *m_axioms); }
 
 private:
-    [[nodiscard]] bool satisfies(const V& seed_state, const V& state) { return reaches_goal(m_goal, StateContext { *seed_state.context().task(), state }); }
-
-    TaskPtr<Kind> m_task;
+    AxiomEvaluatorPtr<Kind> m_axioms;
     formalism::ConjunctiveConditionView<GroundTag> m_goal;
 };
 

@@ -7,6 +7,7 @@
 #include "planning/environments/deterministic/successors/successor_compositions.hpp"
 #include "planning/parser.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
+#include "tyr/formalism/planning/timed_literal_view.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/astar_eager.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/astar_eager/event_handler.hpp"
@@ -22,6 +23,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
+#include "tyr/planning/environments/deterministic/plans/plans.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/heuristics/blind.hpp"
 #include "tyr/planning/heuristics/goal_count.hpp"
@@ -30,11 +32,14 @@
 #include "tyr/planning/heuristics/rpg_add.hpp"
 #include "tyr/planning/heuristics/rpg_ff.hpp"
 #include "tyr/planning/heuristics/rpg_max.hpp"
+#include "tyr/planning/nodes/node_builder.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
+#include "tyr/planning/states/timeline_parts.hpp"
 #include "tyr/planning/strategies/goal.hpp"
 #include "tyr/planning/strategies/pruning.hpp"
+#include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -52,11 +57,15 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <ranges>
 #include <semaphore>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <thread>
+#include <urd/elements/child.hpp>
+#include <urd/elements/content.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
@@ -351,14 +360,31 @@ class RecordingAStarLayerEventHandler final : public tyr::planning::astar_eager:
 {
 public:
     urd::Store<urd::sequence<std::pair<ygg::float_t, tyr::planning::Statistics>>> snapshots;
+    std::optional<tyr::planning::SearchStatus> end_status;
+    std::optional<ygg::float_t> solved_metric;
+    urd::Store<urd::sequence<ygg::float_t>> times;
+    urd::Store<urd::sequence<ygg::float_t>> durations;
 
     void on_start_search(const tyr::planning::NodeBuilderView<Kind>&, ygg::float_t) override {}
 
     void on_finish_f_layer(ygg::float_t f_value, const tyr::planning::Statistics& statistics) override { snapshots.emplace_back(f_value, statistics); }
 
-    void on_end_search(tyr::planning::SearchStatus, const tyr::planning::Statistics&) override {}
+    void on_end_search(tyr::planning::SearchStatus status, const tyr::planning::Statistics&) override
+    {
+        EXPECT_FALSE(end_status);
+        end_status = status;
+    }
 
-    void on_solved(const tyr::planning::PlanBuilderView<tyr::DeterministicTag, Kind>&) override {}
+    void on_solved(const tyr::planning::PlanBuilderView<tyr::DeterministicTag, Kind>& plan) override
+    {
+        EXPECT_EQ(end_status, tyr::planning::SearchStatus::SOLVED);
+        EXPECT_FALSE(solved_metric);
+        solved_metric = plan.metric();
+        for (const auto time : plan.times())
+            times.push_back(time);
+        for (const auto duration : plan.durations())
+            durations.push_back(duration);
+    }
 };
 
 template<TaskKind Kind>
@@ -1528,7 +1554,7 @@ void expect_plan_replays(const SearchContext<Kind>& context, const tyr::planning
         EXPECT_EQ(urd::built(urd::built(reached.node).state).index, tyr::tests::built_state(labeled_node.node()).pack().index());
         node = tyr::tests::packed<Kind>(labeled_node.node());
     }
-    auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(repository.task());
+    auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(context.axiom_evaluator);
     EXPECT_TRUE(goal.is_dynamic_goal_satisfied(tyr::tests::built_state(plan.start_node()), tyr::tests::built_state(plan.goal_node())));
 }
 
@@ -1623,6 +1649,42 @@ void expect_solved_with_makespan(const tyr::planning::TaskPtr<Kind>& task, doubl
     expect_plan_replays(context, result.plan.value());
 }
 
+/// Moving takes one time unit. The route closes at 0.5 and reopens at 5. The reverse route opens after the plan ends.
+TEST(TyrPlanningSearchEngineTest, SearchAndReplayRespectTimedLiteralsThroughPlanEnd)
+{
+    auto parser = make_test_parser(task_fixture("timed-mutex/domain.pddl"));
+    const auto tasks = make_task_pair(tyr::planning::Task<LiftedTag>::create(parser.parse_task(task_fixture("timed-mutex/timed-mutex-2.pddl"))));
+    const auto solve = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task)
+    {
+        expect_solved_with_makespan(task, 6);
+        for_each_execution_mode(
+            [&](size_t workers, bool concurrent)
+            {
+                auto context = make_search_context(task, concurrent);
+                auto options = tyr::planning::brfs::Options<Kind> {};
+                options.num_search_workers = workers;
+                options.search_budget.max_num_states = 1000;
+                const auto result = tyr::planning::brfs::find_solution(*context.environment, options);
+                ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
+                ASSERT_TRUE(result.plan);
+                ASSERT_EQ(result.plan->times().size(), 4);
+                EXPECT_NEAR(result.plan->times().back(), 6, 1e-9);
+
+                using Label = tyr::planning::TransitionVariantChildView<Kind>;
+                auto labels = urd::Store<urd::sequence<Label>> {};
+                for (const auto& step : result.plan->successors())
+                    labels.push_back(step.label());
+                const auto start = urd::built_view(result.plan->start_node());
+                const auto transitions = std::span<const Label>(labels);
+                const auto replayed = tyr::planning::replay_transitions(*context.environment, start, transitions);
+                EXPECT_TRUE(std::ranges::equal(replayed.times, result.plan->times()));
+                EXPECT_THROW(static_cast<void>(tyr::planning::replay_transitions(*context.environment, start, transitions.last(2))), std::invalid_argument);
+            });
+    };
+    solve(tasks.ground);
+    solve(tasks.lifted);
+}
+
 /// Strict duration bounds (< and >, and != split into both by loki): each task is solved, its plan replays, and its
 /// makespan lies strictly inside the open bounds (a strict lower bound passed by epsilon).
 TEST(TyrPlanningSearchEngineTest, SolvesTasksWithStrictDurationBounds)
@@ -1646,6 +1708,292 @@ TaskPair parse_fixture_tasks(const std::string& directory, const std::string& na
     const auto fixture_root = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/tasks" / directory;
     return make_task_pair(
         tyr::planning::Task<LiftedTag>::create(make_test_parser(fixture_root / ("domain_" + name + ".pddl")).parse_task(fixture_root / (name + "-1.pddl"))));
+}
+
+TaskPair deadline_tasks(int number)
+{
+    auto parser = make_test_parser(task_fixture("timed-mutex/domain_deadline.pddl"), { .strict = true, .add_action_costs = false });
+    const auto problem = task_fixture("timed-mutex/deadline-" + std::to_string(number) + ".pddl");
+    return make_task_pair(tyr::planning::Task<LiftedTag>::create(parser.parse_task(problem)));
+}
+
+TEST(TyrPlanningSearchEngineTest, TimedLiteralDeadlinesUseTheSameToleranceAsTheSchedule)
+{
+    const auto tasks = deadline_tasks(2);
+    const auto literals = tasks.lifted->task().timed_literals();
+    const auto due = [&](ygg::float_t time) { return tyr::planning::due_timed_literals_end(literals, {}, time).value; };
+    // One record per time: 0, 0.4 (two literals), 0.8, 0.8001, 1e9.
+    EXPECT_EQ(literals.size(), 5);
+    EXPECT_EQ(due(0), 1);
+    EXPECT_EQ(due(0.4), 2);
+    EXPECT_EQ(due(std::nextafter(0.8, 0.0)), 3);
+    EXPECT_EQ(due(0.8), 3);
+    EXPECT_EQ(due(std::nextafter(0.8, 1.0)), 3);
+    EXPECT_EQ(due(1e9 - 0.01), 4);
+    EXPECT_EQ(due(std::nextafter(1e9, 0.0)), 5);
+    expect_solved_with_makespan(tasks.ground, 0.8);
+    expect_solved_with_makespan(tasks.lifted, 0.8);
+}
+
+/// A custom strategy that ignores future timed literals: it accepts a state the task's goal rejects.
+template<TaskKind Kind>
+class CurrentGoalStrategy final : public tyr::planning::GoalStrategy<Kind>
+{
+public:
+    [[nodiscard]] tyr::planning::GoalStrategyPtr<Kind> make_worker(urd::index<tyr::planning::Worker>) const override
+    { return std::make_shared<CurrentGoalStrategy>(); }
+
+    bool is_static_goal_satisfied(const tyr::planning::Task<Kind>& task) override
+    { return tyr::planning::is_statically_applicable(task.task().goal(), task.static_state()); }
+
+    bool is_dynamic_goal_satisfied(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateBuilderView<Kind>& state) override
+    {
+        const auto& task = *state.context().task();
+        return std::ranges::empty(state.timeline().open())
+               && tyr::planning::is_dynamically_applicable(task.task().goal(), tyr::planning::StateContext<Kind>(task, state));
+    }
+};
+
+/// Both jobs meet the current goal at 1. The goal becomes false at 3 and only the second problem restores it at 5.
+TEST(TyrPlanningSearchEngineTest, TimedLiteralGoalsMustRemainTrue)
+{
+    const auto check = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task, bool restored)
+    {
+        auto context = make_search_context(task);
+        const auto initial = context.repository->initial_node(*context.axiom_evaluator);
+        const auto starts = context.environment->successors(initial);
+        const auto start = std::ranges::find_if(starts,
+                                                [](const auto& step)
+                                                {
+                                                    const auto state = built_state(step.node());
+                                                    const auto& open = urd::record(state.timeline()).open;
+                                                    return !open.empty() && open.front().min_duration.value == 1;
+                                                });
+        ASSERT_NE(start, starts.end());
+        const auto ends = context.environment->successors(urd::built_view(start->node()));
+        const auto end = std::ranges::find_if(ends, [](const auto& step) { return std::ranges::empty(built_state(step.node()).timeline().open()); });
+        ASSERT_NE(end, ends.end());
+        ASSERT_EQ(end->node().total_time(), 1);
+        const auto seed = built_state(initial);
+        const auto early = built_state(end->node());
+        auto current = CurrentGoalStrategy<Kind> {};
+        auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(context.axiom_evaluator);
+        EXPECT_TRUE(current.is_dynamic_goal_satisfied(seed, early));
+        EXPECT_FALSE(goal.is_dynamic_goal_satisfied(seed, early));
+
+        using Label = tyr::planning::TransitionVariantChildView<Kind>;
+        const auto replay = [&](std::span<const Label> labels) { return tyr::planning::replay_transitions<Kind>(*context.environment, initial, labels); };
+        const auto job = std::array<Label, 2> { start->label(), end->label() };
+        EXPECT_THROW(static_cast<void>(replay(job)), std::invalid_argument);
+        if (restored)
+        {
+            const auto event = std::ranges::find_if(starts, [](const auto& step) { return step.node().total_time() == 3; });
+            ASSERT_NE(event, starts.end());
+            const auto timed = event->label();
+            const auto ordered = std::array<Label, 5> { job[0], job[1], timed, timed, timed };
+            const auto reordered = std::array<Label, 5> { job[0], timed, timed, timed, job[1] };
+            const auto plan = replay(ordered);
+            const auto other = replay(reordered);
+            EXPECT_TRUE(std::ranges::equal(plan.times, std::array { 0, 1, 3, 5, 9 }));
+            EXPECT_TRUE(std::ranges::equal(other.times, std::array { 0, 3, 5, 9, 1 }));
+            for (const auto* result : { &plan, &other })
+            {
+                EXPECT_EQ(result->schedule_metric, 5);
+                EXPECT_EQ(urd::built(urd::built(result->successors.back()).node).total_time, 9);
+            }
+        }
+
+        for_each_execution_mode(
+            [&](size_t workers, bool concurrent)
+            {
+                SCOPED_TRACE(workers);
+                SCOPED_TRACE(concurrent);
+                auto search = make_search_context(task, concurrent);
+                auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
+                auto options = tyr::planning::astar_eager::Options<Kind> {};
+                options.num_search_workers = workers;
+                options.search_budget.max_num_states = 64;
+                auto events = std::make_shared<RecordingAStarLayerEventHandler<Kind>>();
+                options.event_handler = events;
+                const auto result = tyr::planning::astar_eager::find_solution(*search.environment, *heuristic, options);
+                EXPECT_EQ(events->end_status, result.status);
+                if (!restored)
+                {
+                    EXPECT_EQ(result.status, tyr::planning::SearchStatus::EXHAUSTED);
+                    EXPECT_FALSE(result.plan);
+                    EXPECT_FALSE(events->solved_metric);
+                    return;
+                }
+                ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
+                ASSERT_TRUE(result.plan);
+                EXPECT_EQ(result.plan->metric(), 5);
+                EXPECT_EQ(events->solved_metric, 5);
+                EXPECT_TRUE(std::ranges::is_permutation(result.plan->times(), std::array { 0, 1, 3, 5 }));
+                expect_plan_replays(search, *result.plan);
+            });
+    };
+    for (const auto number : { 1, 4 })
+    {
+        SCOPED_TRACE(number);
+        const auto tasks = deadline_tasks(number);
+        check(tasks.ground, number == 4);
+        check(tasks.lifted, number == 4);
+    }
+}
+
+/// Waiting for the timed addition takes 9. Starting just after the deletion at 3 makes the goal permanent sooner.
+TEST(TyrPlanningSearchEngineTest, AStarFindsTheEarlierPermanentGoal)
+{
+    const auto tasks = deadline_tasks(5);
+    expect_solved_with_makespan(tasks.ground, 4 + tyr::planning::temporal_epsilon);
+    expect_solved_with_makespan(tasks.lifted, 4 + tyr::planning::temporal_epsilon);
+}
+
+/// Only the starts have effects. Projection drops each end, but the deadline at 3 still distinguishes the slow job.
+TEST(TyrPlanningSearchEngineTest, TimedLiteralStateIdentitySurvivesProjection)
+{
+    const auto tasks = deadline_tasks(3);
+    const auto check = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task)
+    {
+        auto context = make_search_context(task);
+        const auto initial = context.repository->initial_node(*context.axiom_evaluator);
+        auto finished = OwnedNodeBuilderViewList<Kind> {};
+        for (const auto& start : context.environment->successors(initial))
+        {
+            if (std::ranges::empty(built_state(start.node()).timeline().open()))
+                continue;
+            for (const auto& end : context.environment->successors(urd::built_view(start.node())))
+            {
+                if (!std::ranges::empty(built_state(end.node()).timeline().open()))
+                    continue;
+                finished.push_back(packed<Kind>(end.node()));
+                using Label = tyr::planning::TransitionVariantChildView<Kind>;
+                const auto labels = std::array<Label, 2> { start.label(), end.label() };
+                const auto replay = [&] { return tyr::planning::replay_transitions<Kind>(*context.environment, initial, std::span<const Label>(labels)); };
+                if (finished.back().total_time() < 3)
+                {
+                    const auto plan = replay();
+                    ASSERT_EQ(plan.times.size(), 2);
+                    EXPECT_EQ(plan.times.back(), finished.back().total_time());
+                }
+                else
+                {
+                    EXPECT_THROW(static_cast<void>(replay()), std::invalid_argument);
+                }
+            }
+        }
+        ASSERT_EQ(finished.size(), 3);
+        std::ranges::sort(finished, {}, [](const auto& node) { return node.total_time(); });
+        ASSERT_EQ(finished[0].total_time(), 1);
+        ASSERT_EQ(finished[1].total_time(), 2);
+        ASSERT_EQ(finished[2].total_time(), 4);
+        const auto early = built_state(finished[0]);
+        const auto late = built_state(finished[2]);
+        EXPECT_TRUE(urd::equal_content(early.fact_storage(), late.fact_storage()));
+        EXPECT_TRUE(urd::equal_content(early.timeline().network(), late.timeline().network()));
+        EXPECT_EQ(early.timeline().next_timed_literal().value, 0);
+        EXPECT_EQ(late.timeline().next_timed_literal().value, 0);
+        EXPECT_EQ(early.timeline().due_timed_literals_end().value, 0);
+        EXPECT_EQ(late.timeline().due_timed_literals_end().value, 1);
+        EXPECT_EQ(early.pack().index(), finished[1].state().index());
+        EXPECT_NE(early.pack().index(), late.pack().index());
+        auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(context.axiom_evaluator);
+        EXPECT_TRUE(goal.is_dynamic_goal_satisfied(built_state(initial), early));
+        EXPECT_FALSE(goal.is_dynamic_goal_satisfied(built_state(initial), late));
+
+        auto resumed = make_search_context(task);
+        auto options = tyr::planning::brfs::Options<Kind> {};
+        options.search_budget.max_num_states = 32;
+        const auto expect_due = [&]
+        {
+            const auto result = tyr::planning::brfs::find_solution(*resumed.environment, options);
+            ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
+            ASSERT_TRUE(result.plan);
+            ASSERT_EQ(result.plan->times().size(), 1);
+            EXPECT_EQ(result.plan->times().front(), 3);
+            EXPECT_EQ(result.plan->metric(), 4);
+            EXPECT_EQ(result.plan->goal_node().total_time(), 4);
+        };
+        options.start_node = packed<Kind>(finished[2]);
+        expect_due();
+        options.start_node.emplace(tyr::planning::keyed_node<Kind>(early.pack().index(), 4, { .total_time = 4 }), context.repository.get());
+        EXPECT_THROW(static_cast<void>(tyr::planning::brfs::find_solution(*resumed.environment, options)), std::invalid_argument);
+        options.start_node = packed<Kind>(finished[1]);
+        const auto result = tyr::planning::brfs::find_solution(*resumed.environment, options);
+        ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
+        ASSERT_TRUE(result.plan);
+        EXPECT_TRUE(result.plan->empty());
+        EXPECT_EQ(result.plan->goal_node().total_time(), 2);
+        EXPECT_EQ(result.plan->metric(), 2);
+    };
+    check(tasks.ground);
+    check(tasks.lifted);
+}
+
+TEST(TyrPlanningSearchEngineTest, TimedLiteralSearchIsIndependentOfSuccessorOrder)
+{
+    const auto tasks = deadline_tasks(3);
+    const auto solve = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task)
+    {
+        for_each_execution_mode(
+            [&](size_t workers, bool concurrent)
+            {
+                SCOPED_TRACE(workers);
+                SCOPED_TRACE(concurrent);
+                auto context = make_search_context(task, concurrent);
+                auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
+                const auto check = [&](const tyr::planning::SearchResult<Kind>& result, bool shortest = true)
+                {
+                    ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
+                    ASSERT_TRUE(result.plan);
+                    ASSERT_TRUE(result.goal_node);
+                    const auto times = result.plan->times();
+                    ASSERT_FALSE(times.empty());
+                    const auto finish = std::ranges::max(times);
+                    if (shortest)
+                    {
+                        EXPECT_EQ(times.size(), 2);
+                        EXPECT_TRUE(finish == 1 || finish == 2);
+                    }
+                    if (finish >= 3)
+                    {
+                        EXPECT_NE(std::ranges::find(times, 3), times.end());
+                    }
+                    EXPECT_EQ(result.goal_node->total_time(), finish);
+                    expect_plan_replays(context, *result.plan);
+                };
+                for (std::uint64_t seed = 0; seed < (workers == 1 ? 12U : 1U); ++seed)
+                {
+                    SCOPED_TRACE(seed);
+                    const auto configure = [&](auto& options)
+                    {
+                        options.num_search_workers = workers;
+                        options.search_budget.max_num_states = 32;
+                        options.shuffle_successors = true;
+                        options.random_seed = seed;
+                    };
+                    auto breadth = tyr::planning::brfs::Options<Kind> {};
+                    configure(breadth);
+                    check(tyr::planning::brfs::find_solution(*context.environment, breadth));
+                    auto astar = tyr::planning::astar_eager::Options<Kind> {};
+                    configure(astar);
+                    const auto best = tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, astar);
+                    check(best);
+                    ASSERT_TRUE(best.plan);
+                    EXPECT_EQ(best.plan->metric(), 1);
+                    astar.cost_mode = CostMode::UNIT;
+                    check(tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, astar));
+                    if (workers == 1)
+                    {
+                        auto greedy = tyr::planning::gbfs_lazy::Options<Kind> {};
+                        configure(greedy);
+                        check(tyr::planning::gbfs_lazy::find_solution(*context.environment, *heuristic, greedy), false);
+                    }
+                }
+            });
+    };
+    solve(tasks.ground);
+    solve(tasks.lifted);
 }
 
 /// A timed when gives its effect at the end where its start part held (the plan prepares first: 1, then 2, separated by
@@ -1718,6 +2066,8 @@ TEST(TyrPlanningSearchEngineTest, SearchesMinimizedMetrics)
         auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
         const auto result = tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, tyr::planning::astar_eager::Options<Kind> {});
         ASSERT_TRUE(result.plan);
+        ASSERT_TRUE(result.goal_node);
+        EXPECT_EQ(result.goal_node->accumulators(), result.plan->goal_node().accumulators());
         EXPECT_DOUBLE_EQ(result.plan->cost(), cost);
     };
     const auto reject = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task)
@@ -1763,6 +2113,74 @@ TEST(TyrPlanningSearchEngineTest, ExploresRoversMetricTime)
     };
     explore(tasks.ground);
     explore(tasks.lifted);
+}
+
+TEST(TyrPlanningSearchEngineTest, PublishesScheduledTemporalPlans)
+{
+    const auto tasks = parse_temporal_tasks();
+    const auto check = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task)
+    {
+        for_each_execution_mode(
+            [&](size_t workers, bool concurrent)
+            {
+                auto context = make_search_context(task, concurrent);
+                auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
+                auto options = tyr::planning::astar_eager::Options<Kind> {};
+                options.num_search_workers = workers;
+                auto events = std::make_shared<RecordingAStarLayerEventHandler<Kind>>();
+                options.event_handler = events;
+                const auto result = tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, options);
+                ASSERT_TRUE(result.plan);
+                ASSERT_FALSE(result.plan->empty());
+                EXPECT_EQ(events->solved_metric, result.plan->metric());
+                EXPECT_EQ(events->times.size(), result.plan->length());
+                EXPECT_TRUE(std::ranges::equal(events->times, result.plan->times()));
+                EXPECT_TRUE(
+                    std::ranges::equal(events->durations, result.plan->durations(), [](auto a, auto b) { return a == b || (std::isnan(a) && std::isnan(b)); }));
+
+                options.start_node = tyr::tests::packed<Kind>(result.plan->goal_node());
+                events = std::make_shared<RecordingAStarLayerEventHandler<Kind>>();
+                options.event_handler = events;
+                const auto initial = tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, options);
+                ASSERT_TRUE(initial.plan);
+                EXPECT_TRUE(initial.plan->empty());
+                EXPECT_EQ(events->solved_metric, initial.plan->metric());
+                EXPECT_TRUE(events->times.empty());
+            });
+    };
+    check(tasks.ground);
+    check(tasks.lifted);
+}
+
+/// Custom strategies can accept the start or an intermediate state before the task's goal holds.
+TEST(TyrPlanningSearchEngineTest, ReportsTemporalValidationFailureWithoutPublishingSolution)
+{
+    const auto tasks = parse_temporal_tasks();
+    const auto check = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task)
+    {
+        for_each_execution_mode(
+            [&](size_t workers, bool concurrent)
+            {
+                const auto reject = [&](tyr::planning::GoalStrategyPtr<Kind> goal)
+                {
+                    auto context = make_search_context(task, concurrent);
+                    auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
+                    auto options = tyr::planning::astar_eager::Options<Kind> {};
+                    options.num_search_workers = workers;
+                    options.goal_strategy = std::move(goal);
+                    auto events = std::make_shared<RecordingAStarLayerEventHandler<Kind>>();
+                    options.event_handler = events;
+                    EXPECT_THROW(static_cast<void>(tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, options)),
+                                 std::invalid_argument);
+                    EXPECT_EQ(events->end_status, tyr::planning::SearchStatus::FAILED);
+                    EXPECT_FALSE(events->solved_metric);
+                };
+                reject(std::make_shared<AlwaysGoalStrategy<Kind>>());
+                reject(std::make_shared<NonRootGoalStrategy<Kind>>());
+            });
+    };
+    check(tasks.ground);
+    check(tasks.lifted);
 }
 
 /// The deterministic environment is not made for a task with oneof effects.

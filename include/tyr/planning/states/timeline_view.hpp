@@ -26,6 +26,8 @@ public:
 
     [[nodiscard]] decltype(auto) next_timed_literal() const noexcept { return self().template member<&urd::record_of<V>::next_timed_literal>(); }
 
+    [[nodiscard]] decltype(auto) due_timed_literals_end() const noexcept { return self().template member<&urd::record_of<V>::due_timed_literals_end>(); }
+
     [[nodiscard]] decltype(auto) network() const noexcept { return self().template member<&urd::record_of<V>::network>(); }
 
     [[nodiscard]] decltype(auto) enabled() const noexcept { return self().template member<&urd::record_of<V>::enabled>(); }

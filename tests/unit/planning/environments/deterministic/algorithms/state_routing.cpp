@@ -128,10 +128,10 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
         auto trailing_zero_facts = repository->state_builder();
         const auto low_variable = urd::index<tyr::formalism::FDRVariable<tyr::formalism::FluentTag>>(0);
         const auto high_variable = urd::index<tyr::formalism::FDRVariable<tyr::formalism::FluentTag>>(1000);
-        canonical_facts->set(urd::data<tyr::formalism::FDRFact<tyr::formalism::FluentTag>>(low_variable, tyr::formalism::FDRValue { 1 }));
-        trailing_zero_facts->set(urd::data<tyr::formalism::FDRFact<tyr::formalism::FluentTag>>(low_variable, tyr::formalism::FDRValue { 1 }));
-        trailing_zero_facts->set(urd::data<tyr::formalism::FDRFact<tyr::formalism::FluentTag>>(high_variable, tyr::formalism::FDRValue { 1 }));
-        trailing_zero_facts->set(urd::data<tyr::formalism::FDRFact<tyr::formalism::FluentTag>>(high_variable, tyr::formalism::FDRValue::none()));
+        canonical_facts->set(low_variable, tyr::formalism::FDRValue { 1 });
+        trailing_zero_facts->set(low_variable, tyr::formalism::FDRValue { 1 });
+        trailing_zero_facts->set(high_variable, tyr::formalism::FDRValue { 1 });
+        trailing_zero_facts->set(high_variable, tyr::formalism::FDRValue::none());
         EXPECT_EQ(urd::resolve(trailing_zero_facts->fact_storage, *repository).get(low_variable), tyr::formalism::FDRValue { 1 });
         EXPECT_EQ(dist_hash.hash(urd::resolve(*canonical_facts, *repository)), dist_hash.hash(urd::resolve(*trailing_zero_facts, *repository)));
 
@@ -139,13 +139,10 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
         for (ygg::uint_t mask = 0; mask < 256; ++mask)
         {
             auto state = repository->state_builder();
-            state->set(urd::data<tyr::formalism::FDRFact<tyr::formalism::FluentTag>>(urd::index<tyr::formalism::FDRVariable<tyr::formalism::FluentTag>>(44),
-                                                                                     tyr::formalism::FDRValue { 1 }));
+            state->set(urd::index<tyr::formalism::FDRVariable<tyr::formalism::FluentTag>>(44), tyr::formalism::FDRValue { 1 });
             for (ygg::uint_t bit = 0; bit < 8; ++bit)
                 if (mask & (ygg::uint_t { 1 } << bit))
-                    state->set(urd::data<tyr::formalism::FDRFact<tyr::formalism::FluentTag>>(
-                        urd::index<tyr::formalism::FDRVariable<tyr::formalism::FluentTag>>(6 + bit),
-                        tyr::formalism::FDRValue { 1 }));
+                    state->set(urd::index<tyr::formalism::FDRVariable<tyr::formalism::FluentTag>>(6 + bit), tyr::formalism::FDRValue { 1 });
             owners.insert(ygg::uint_t((dist_hash.owner(urd::resolve(*state, *repository), 16)).value));
         }
         EXPECT_EQ(owners.size(), 16);

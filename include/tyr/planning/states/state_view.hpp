@@ -81,8 +81,6 @@ public:
 
     [[nodiscard]] auto timeline() const { return urd::built_view(self().template member<&urd::record_of<V>::timeline>()); }
 
-    [[nodiscard]] const auto& formalism_repository() const noexcept { return self().context().task()->repository(); }
-
     [[nodiscard]] bool test(urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>> index) const
     { return self().context().task()->static_state().test(index); }
 
@@ -103,7 +101,7 @@ public:
     [[nodiscard]] bool test(::tyr::formalism::AtomView<::tyr::GroundTag, ::tyr::formalism::FluentTag> view) const
     {
         const auto fact = std::as_const(*self().context().task()->fdr_context()).fact(view);
-        return fact && value(fact->variable().index()) == fact->value();
+        return fact && value(fact->variable()) == fact->value();
     }
 
     [[nodiscard]] ygg::float_t value(::tyr::formalism::FunctionTermView<::tyr::GroundTag, ::tyr::formalism::StaticTag> view) const
@@ -148,7 +146,8 @@ public:
     template<::tyr::formalism::FactKind F>
     [[nodiscard]] auto atoms() const noexcept
     {
-        return atom_indices<F>() | std::views::transform([repository = formalism_repository().get()](auto id) { return urd::resolve(id, *repository); });
+        return atom_indices<F>()
+               | std::views::transform([repository = self().context().task()->repository().get()](auto id) { return urd::resolve(id, *repository); });
     }
 
     template<::tyr::formalism::FactKind F>
@@ -161,14 +160,15 @@ public:
     [[nodiscard]] auto fluent_facts() const noexcept
     {
         return fluent_fact_index_values()
-               | std::views::transform([repository = formalism_repository().get()](auto fact) { return urd::resolve(std::move(fact), *repository); });
+               | std::views::transform([repository = self().context().task()->repository().get()](auto fact)
+                                       { return urd::resolve(std::move(fact), *repository); });
     }
 
     template<::tyr::formalism::FactKind F>
     [[nodiscard]] auto fterm_values() const noexcept
     {
         return fterm_index_values<F>()
-               | std::views::transform([repository = formalism_repository().get()](auto&& pair)
+               | std::views::transform([repository = self().context().task()->repository().get()](auto&& pair)
                                        { return std::make_pair(urd::resolve(pair.first, *repository), pair.second); });
     }
 
@@ -188,7 +188,6 @@ public:
     {
         using Self = const view_mixin&;
         constexpr auto read = urd::Functions<
-            urd::function<"formalism_repository", &view_mixin::formalism_repository>,
             urd::function<"test",
                           static_cast<bool (view_mixin::*)(urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>>) const>(
                               &view_mixin::test),

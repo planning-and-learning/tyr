@@ -61,7 +61,7 @@ void bind_conjunctive_goal_strategy(nb::module_& m, const std::string& name)
     using T = ConjunctiveGoalStrategy<Kind>;
 
     nb::class_<T, GoalStrategy<Kind>>(m, name.c_str())  //
-        .def(nb::init<TaskPtr<Kind>>(), "task"_a);
+        .def(nb::init<AxiomEvaluatorPtr<Kind>>(), "axiom_evaluator"_a);
 }
 
 template<TaskKind Kind>

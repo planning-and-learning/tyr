@@ -10,6 +10,7 @@
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy/event_handler.hpp"
+#include "tyr/planning/successors/applicability.hpp"
 
 #include <algorithm>
 #include <array>
@@ -17,6 +18,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <ranges>
 #include <stdexcept>
 #include <tuple>
 #include <urd/repr/queues/queue.hpp>
@@ -235,11 +237,16 @@ public:
         }
 
         worker.statistics.increment_num_generated_successors();
+        // Give a candidate awaiting only timed literals a chance to finish before cheaper states with the same heuristic.
+        const auto& task = *successor_node.context().task();
+        const auto awaiting_literals = m_options->use_preferred_actions && timed_literals_due(successor_state.timeline())
+                                       && std::ranges::empty(successor_state.timeline().open())
+                                       && is_dynamically_applicable(task.task().goal(), StateContext<Kind>(task, successor_state));
         open_successor(successor_state.pack().index(),
                        g_value,
                        routed_successor.metadata.inherited_h_value,
                        successor_search_node.status,
-                       routed_successor.metadata.preferred);
+                       routed_successor.metadata.preferred || awaiting_literals);
         emit_transition(TransitionOutcome::OPENED);
         return AcceptanceResult::QUEUED;
     }

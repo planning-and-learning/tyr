@@ -82,6 +82,111 @@ def test_a_timed_when_applies_at_the_end_where_its_start_part_held() -> None:
     assert result.plan.cost() == pytest.approx(3, abs=0.01)
 
 
+def test_timed_literals_due_at_a_decimal_deadline() -> None:
+    environment = _environment(TASKS / "timed-mutex/domain_deadline.pddl", TASKS / "timed-mutex/deadline-2.pddl")
+    node = environment.state_repository().initial_node(environment.axiom_evaluator())
+    assert node.state().unpack().timeline().due_timed_literals_end().value == 1
+    # Finish the job before processing the timed transitions. Positions count the literals of one time (0, 0.4, 0.8, ...)
+    # as one: the two at 0.4 happen together.
+    for transition in (lifted.ActionTransitionBuilderView, lifted.EndTransitionBuilderView):
+        node = next(s.node() for s in environment.successors(node) if isinstance(s.label().variant(), transition))
+    assert node.state().unpack().timeline().due_timed_literals_end().value == 3
+    for next_literal in (1, 2, 3):
+        (successor,) = environment.successors(node)
+        node = successor.node()
+        timeline = node.state().unpack().timeline()
+        assert timeline.next_timed_literal().value == next_literal
+        assert timeline.due_timed_literals_end().value == 3
+
+    astar = lifted.deterministic.astar_eager
+    brfs = lifted.deterministic.brfs
+    gbfs = lifted.deterministic.gbfs_lazy
+    for result in (
+        astar.find_solution(environment, lifted.BlindHeuristic(), astar.Options()),
+        brfs.find_solution(environment, brfs.Options()),
+        gbfs.find_solution(environment, lifted.BlindHeuristic(), gbfs.Options()),
+    ):
+        plan = result.plan
+        assert plan is not None
+        assert sorted(plan.times()) == pytest.approx([0, 0, 0.4, 0.8, 0.8])
+        replay = environment.replay_transitions(plan.start_node(), [step.label() for step in plan.successors()])
+        assert replay.times() == pytest.approx(plan.times())
+
+
+@pytest.mark.parametrize(
+    ("requirements", "initial", "goal", "expected"),
+    [
+        (":durative-actions", "(sun)", "(lit)", []),
+        (":timed-initial-literals", "(at 4 (lamp))", "(closed)", planning.SearchStatus.UNSOLVABLE),
+        (":timed-initial-literals", "(sun) (at 3 (not (sun)))", "(lit)", planning.SearchStatus.EXHAUSTED),
+        (":timed-initial-literals", "(sun) (at 3 (not (sun))) (at 3 (lamp))", "(lit)", []),
+        (":timed-initial-literals", "(sun) (at 3 (not (sun))) (at 5 (lamp)) (at 8 (closed))", "(lit)", [3, 5]),
+        (":timed-initial-literals", "(at 4 (lamp)) (at 9 (closed))", "(lit)", [4]),
+        (
+            ":timed-initial-literals :negative-preconditions",
+            "(at 4 (closed)) (at 7 (not (closed)))",
+            "(not (closed))",
+            [4, 7],
+        ),
+    ],
+)
+def test_temporal_requirements_without_durative_actions(
+    requirements: str, initial: str, goal: str, expected: list[int] | planning.SearchStatus
+) -> None:
+    options = ParserOptions()
+    options.strict = True
+    options.add_action_costs = False
+    parser = Parser(
+        """(define (domain lighting)
+          (:requirements :strips :derived-predicates)
+          (:predicates (sun) (lamp) (lit) (closed))
+          (:derived (lit) (sun))
+          (:derived (lit) (lamp)))""",
+        None,
+        options,
+    )
+    problem = f"""(define (problem light) (:domain lighting) (:requirements {requirements})
+      (:init {initial}) (:goal {goal}) (:metric minimize (total-time)))"""
+    task = lifted.Task(parser.parse_task(problem, None, options))
+    execution = ExecutionContext(1)
+    repository = lifted.StateRepository(task)
+    axioms = lifted.AxiomEvaluator(task, execution)
+    environment = lifted.deterministic.Environment(lifted.SuccessorGenerator(task, execution), repository, axioms)
+    start = repository.initial_node(axioms)
+    state = start.state().unpack()
+    strategy = lifted.ConjunctiveGoalStrategy(axioms)
+    satisfied = strategy.is_static_goal_satisfied(task) and strategy.is_dynamic_goal_satisfied(state, state)
+    assert satisfied == (expected == [])
+    assert repository.num_states() == 1
+    assert state.timeline().next_timed_literal().value == 0
+    if expected != []:
+        with pytest.raises(ValueError, match="maintain the goal"):
+            environment.replay_transitions(start, [])
+
+    astar = lifted.deterministic.astar_eager
+    result = astar.find_solution(environment, lifted.BlindHeuristic(), astar.Options())
+    if isinstance(expected, planning.SearchStatus):
+        assert result.status == expected
+        assert result.plan is None
+        return
+    assert result.plan is not None
+    assert result.plan.times() == expected
+    assert result.plan.metric() == max(expected, default=0)
+    labels = [step.label() for step in result.plan.successors()]
+    replay = environment.replay_transitions(start, labels)
+    assert replay.times() == expected
+    assert replay.metric() == result.plan.metric()
+    # Even explicitly replaying all remaining events must leave the earliest permanent goal time unchanged.
+    node = replay.goal_node()
+    while successors := environment.successors(node):
+        (event,) = successors
+        labels.append(event.label())
+        node = event.node()
+    full = environment.replay_transitions(start, labels)
+    assert full.metric() == result.plan.metric()
+    assert full.goal_node().total_time() == node.total_time()
+
+
 def test_a_metric_reads_total_cost_and_total_time() -> None:
     """A node accumulates both; its metric is their sum, linear in them: A* finds the plan of metric 7."""
     environment = _environment(TASKS / "durations/domain_combined.pddl", TASKS / "durations/combined-1.pddl")

@@ -110,7 +110,7 @@ private:
     void prepare(loki::formalism::ObjectView object);
     void prepare(loki::formalism::ParameterView parameter);
     void prepare(loki::formalism::PredicateView predicate);
-    void prepare(loki::formalism::RequirementView element);
+    void prepare(loki::formalism::RequirementView requirement);
     void prepare(loki::formalism::TypeView type);
     void prepare(loki::formalism::VariableView element);
     void prepare(loki::formalism::TermView term);
@@ -155,7 +155,7 @@ private:
     };
 
     ParameterPositionMapping m_param_map;
-    /// Whether the domain has durative actions: then total-time is the time elapsed, its metric's accumulator.
+    /// Durative actions or timed initial literals make total-time the elapsed time in the metric.
     bool m_temporal = false;
     bool m_fluent_total_cost = false;
 

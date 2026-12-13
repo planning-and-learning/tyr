@@ -156,7 +156,7 @@ def main() -> None:
     options = Options()  # Search defaults to one worker; ExecutionContext controls lifted inner parallelism.
     options.event_handler = DefaultEventHandler(0)  # Prints search progress when verbosity is nonzero.
     options.goal_strategy = ConjunctiveGoalStrategy(
-        lifted_task
+        axiom_evaluator
     )  # Terminates the search when reaching a state that satisfies the task's goal.
     options.pruning_strategy = PruningStrategy()  # Never prunes
 

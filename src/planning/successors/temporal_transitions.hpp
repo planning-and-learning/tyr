@@ -91,33 +91,15 @@ duration_bounds(Bounds bounds, Evaluate evaluate, formalism::Bound min = formali
     return result;
 }
 
-/// The next timed initial literals of a task from `next` on (those before it happened): those of the earliest time not
-/// yet reached (the task lists them by time), as [next, end).
-template<typename TimedLiterals>
-std::pair<std::uint32_t, std::uint32_t> next_timed_literals(TimedLiterals timed_literals, TimedLiteralPosition next)
-{
-    auto end = next.value;
-    while (end < timed_literals.size() && timed_literals[end].time() == timed_literals[next.value].time())
-        ++end;
-    return { next.value, end };
-}
-
-/// Collects timed initial literals [begin, end) into `fired` (emptied first): what their happening does, the negative
-/// ones deletes and the positive ones adds, in FDR form (an add after a delete of the same fact wins, as in PDDL).
-template<typename TimedLiterals, typename Fdr>
-void collect_timed_literals(TimedLiterals timed_literals, std::uint32_t begin, std::uint32_t end, Fdr& fdr, FiredEffects& fired)
+/// Collects the timed initial literals of one time into `fired` (emptied first): their deletes and adds (an add after a
+/// delete of the same fact wins, as in PDDL).
+inline void collect_timed_literals(formalism::TimedLiteralView timed_literal, FiredEffects& fired)
 {
     fired.clear();
-    for (auto i = begin; i < end; ++i)
-    {
-        const auto literal = timed_literals[i].literal();
-        const auto fact = fdr.fact(literal.atom());
-        const auto data = urd::data<formalism::FDRFact<formalism::FluentTag>>(fact.variable().index(), fact.value());
-        if (literal.polarity())
-            fired.add_add(data);
-        else
-            fired.add_delete(data);
-    }
+    for (const auto fact : timed_literal.del_facts())
+        fired.add_delete(urd::data<formalism::FDRFact<formalism::FluentTag>>(fact.variable().index(), fact.value()));
+    for (const auto fact : timed_literal.add_facts())
+        fired.add_add(urd::data<formalism::FDRFact<formalism::FluentTag>>(fact.variable().index(), fact.value()));
 }
 
 /// Adds happenings to a state's temporal parts: the new timepoint, ordered after the frontier timepoints it interferes
@@ -166,7 +148,6 @@ public:
     struct TimedLiterals
     {
         ygg::float_t time = 0;
-        std::uint32_t count = 0;
     };
 
     using Kind = std::variant<Apply, Start, End, TimedLiterals>;
@@ -180,11 +161,11 @@ public:
     /// `recording` (a ScheduleRecorder, or NoRecording) records the step's network before it is projected, the action it
     /// ends, and the projection. Its network is read through `symbols`, its new rows drawn from `rows` (a state
     /// repository's builder storage) and, projected, interned into `symbols`.
-    template<TemporalNetworkRowSource<StateSymbolRepository> Rows, typename Monitor, typename Recording>
+    template<TemporalNetworkRowSource<StateSymbolRepository> Rows, typename Literals, typename Monitor, typename Recording>
     [[nodiscard]] bool add(TimelineBuilder& parts,
                            StateSymbolRepository& symbols,
                            Rows& rows,
-                           std::size_t timed_literals,
+                           Literals timed_literals,
                            const Happening& happening,
                            const Kind& kind,
                            Accumulators& accumulators,
@@ -193,7 +174,7 @@ public:
     {
         auto& network = parts.network;
         expand(network, symbols, rows);
-        shift_origin(network, -origin_time(parts.next_timed_literal, timed_literals, accumulators.total_time));
+        shift_origin(network, -origin_time(parts.next_timed_literal, timed_literals.size(), accumulators.total_time));
         const auto now = add_timepoint(network, rows);
         if (!parts.order(happening, now))
             return false;  // after what it interferes with
@@ -206,8 +187,11 @@ public:
         monitor(parts);  // timed effects' over-all parts
         const auto read = TemporalNetworkBuilderView(&network, &symbols);
         accumulators.total_time = std::max(accumulators.total_time, read.makespan());
+        // Projection can drop the latest happening. Keep which deadlines it crossed in the state's identity.
+        parts.due_timed_literals_end =
+            due_timed_literals_end(timed_literals, std::max(parts.next_timed_literal, parts.due_timed_literals_end), accumulators.total_time);
         project(parts, read, recording);
-        shift_origin(parts.network, origin_time(parts.next_timed_literal, timed_literals, accumulators.total_time));
+        shift_origin(parts.network, origin_time(parts.next_timed_literal, timed_literals.size(), accumulators.total_time));
         intern(parts.network, symbols, rows);
         return true;
     }
@@ -248,8 +232,8 @@ private:
             parts.frontier.end_invariants(happening, now);
             parts.close_action(end->open);
         }
-        else if (const auto* timed = std::get_if<TimedLiterals>(&kind))
-            parts.next_timed_literal = TimedLiteralPosition(parts.next_timed_literal.value + timed->count);
+        else if (std::holds_alternative<TimedLiterals>(kind))
+            parts.next_timed_literal = TimedLiteralPosition(parts.next_timed_literal.value + 1);
     }
 
     /// Keeps the origin, the open actions' starts and the frontier's timepoints, numbered in a canonical order: the anchors
@@ -313,9 +297,8 @@ void timed_literal_transition(Workspace& workspace,
         start_successor(out, repository, label);
         return;
     }
-    const auto [begin, end] = next_timed_literals(timed_literals, next);
-    const auto temporal = TemporalStepper::Kind(TemporalStepper::TimedLiterals { .time = timed_literals[begin].time(), .count = end - begin });
-    auto& fdr = *task.fdr_context();
+    const auto timed_literal = timed_literals[next.value];
+    const auto temporal = TemporalStepper::Kind(TemporalStepper::TimedLiterals { .time = timed_literal.time() });
 
     auto& distributions = workspace.outcome_distributions;
     distributions.clear();
@@ -336,13 +319,13 @@ void timed_literal_transition(Workspace& workspace,
                                      // The parent's facts, numeric values and temporal part with the literals applied; their writes the happening's.
                                      auto& happening = workspace.happening;
                                      happening.clear();
-                                     collect_timed_literals(timed_literals, begin, end, fdr, happening.effects);
+                                     collect_timed_literals(timed_literal, happening.effects);
                                      auto accumulators = apply_fired_effects(state_context, happening.effects, state);
                                      const auto scheduled = workspace.stepper.add(
                                          urd::built(state.timeline),
                                          repository.template get<StateSymbolRepository>(),
                                          repository.builders(),
-                                         timed_literals.size(),
+                                         timed_literals,
                                          happening,
                                          temporal,
                                          accumulators,

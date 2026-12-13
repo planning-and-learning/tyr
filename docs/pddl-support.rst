@@ -47,7 +47,8 @@ Requirements
        ``<``, ``>``, ``!=``; a ``!=`` splits the action into one variant with ``<`` and one with ``>``), at the start or
        at the end. A duration constraint with ``?duration`` inside an expression is rejected (``ValueError``).
    * - ``:timed-initial-literals``
-     - Supported: a predicate that only timed initial literals change is fluent.
+     - Supported. A predicate that only timed initial literals change is fluent. A task with timed initial literals
+       can use ``total-time`` even if it has no durative actions.
    * - ``:constraints``, ``:trajectory-formulas``, ``:preferences``
      - Not supported (PDDL 3): a task with constraints, a goal's modal parts, preferences or ``is-violated`` is rejected
        (``ValueError``).
@@ -65,9 +66,8 @@ Durations
 A durative action's duration is not chosen when it starts: it lies within the bounds its duration constraints give
 (evaluated when it starts, and those timed at the end when it ends), ``t_end - t_start`` in the state's temporal network
 once the action ends. tyr reads ``?duration`` only where it is a number: in the effects of an action whose start fixes
-it by an equality. Values therefore never depend on a duration still open, and a state's temporal part (``Timeline``)
-holds only its open actions, its frontier, its temporal network and its enabled timed effects. Of the 92 IPC temporal
-domains, none reads ``?duration`` elsewhere (the four that read it in effects fix it at the start).
+it by an equality. Values therefore never depend on a duration still open. Of the 92 IPC temporal domains, none reads
+``?duration`` elsewhere (the four that read it in effects fix it at the start).
 
 A ``when`` whose condition is at the start or over all and whose effect is at the end is enabled at the start where the
 start part holds (``Timeline.enabled``, part of the state), disabled when the over-all part fails while the action
@@ -79,16 +79,37 @@ over all of the plan's happenings, and the schedule is its earliest times (stric
 ``replay_plan`` and ``replay_transitions`` (``Environment.replay_transitions``: through labeled nodes' labels) give
 every temporal plan its schedule, which validates it (``schedule_plan``).
 
+Search and replay require every timed initial literal due by the plan's finish time, using tyr's floating-point
+tolerance at the boundary. Literals with the same timestamp happen together. The state's ``Timeline`` records the
+unprocessed literals already due as the range ``[next_timed_literal, due_timed_literals_end)`` in the task's time order.
+Paths with different ranges stay distinct even if the temporal network has dropped their latest happening. Elapsed
+time alone does not distinguish states. Search validates the schedule before reporting a solution to event handlers.
+
+Once all actions finish, the goal must remain true after every later group of timed literals: the plan's final state
+follows every timed literal, and a plan's makespan is the earliest time after its actions from which the goal holds
+(Haslum et al., *An Introduction to the Planning Domain Definition Language*, 2019, section 5.3, after Edelkamp and
+Hoffmann, 2004). The default goal strategy checks those groups on a copy of the state, recomputing derived predicates
+when the goal uses them. A custom goal strategy decides its own goal, and validating the plan checks the task's. If a
+later group breaks the goal, search continues. For example, if the last action ends at time 1 and the goal is lost at 3
+and restored at 5, the plan includes the timed transitions at 3 and 5. Replay requires those transitions explicitly. A
+harmless event at 9 can remain pending.
+
+Once all actions are closed, search stops expanding a path if the next required timed transition cannot be scheduled.
+With preferred actions enabled, lazy GBFS prefers candidates that have reached the goal conditions and still need to
+process due timed transitions.
+
 The metric
 ----------
 
-A node accumulates ``total-cost`` (the actions' costs; one per transition without a metric) and ``total-time`` (the
-makespan) (``Node.accumulators()``), and its metric is the task's metric expression over them and the state. Nodes and
+A node accumulates ``total-cost`` (the actions' costs, one per transition without a metric) and ``total-time`` (elapsed
+time) in ``Node.accumulators()``, and its metric is the task's metric expression over them and the state. Nodes and
 plans expose the metric's value (``metric()``), its direction (``direction()``: ``maximize`` as the task gives it) and
 a cost to minimize (``cost()``: the metric, negated under ``maximize``).
 
-A plan's metric is its value at the plan's schedule: its ``total-time`` the schedule's makespan (a later step may delay
-an earlier one beyond the node's own earliest makespan).
+A plan's ``total-time`` is the earliest time at or after all scheduled actions finish from which the goal stays true.
+The makespan of a resumed plan is at least the supplied node's elapsed time. In the example above, an explicitly
+replayed harmless event at 9 still appears in ``Plan.times()`` and advances the final node's clock to 9. The plan's
+metric uses the makespan of 5.
 
 The search algorithms minimize one number per state: of two paths to a state they keep the one with the smaller value.
 ``total-cost`` is an accumulator (a value of the path, not of the state) only where the domain declares
@@ -126,8 +147,7 @@ are transitions (an action applied or started, a durative action ended, the next
 
 The search algorithms take a temporal task in the deterministic environment: ``astar_eager`` and ``brfs`` (sequential
 and parallel) and a sequential ``gbfs_lazy`` expand temporal states (a state's temporal network is part of its
-identity), and under ``(minimize (total-time))`` a plan's cost is its makespan (a node's makespan is its network's
-earliest schedule: a lower bound; the plan's schedule is exact). A
+identity), and under ``(minimize (total-time))`` a plan's cost is its makespan. A
 parallel ``gbfs_lazy``, ``iw`` and ``siw`` reject a temporal task (``ValueError``): IW's novelty reads a state's atoms,
 not its open actions. Of the heuristics, ``blind`` and ``goal count`` take a temporal task; the relaxed planning graph
 heuristics (``add``, ``max``, ``FF``) and ``LM-cut`` reject one, as their relaxation reads no durative action, open

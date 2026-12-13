@@ -39,21 +39,14 @@ inline ygg::float_t compute_successor_g_value(ygg::float_t source_g_value, ygg::
     throw std::runtime_error("compute_successor_g_value(...): unknown action cost mode.");
 }
 
-/// The start node of a search in `state_repository`: the task's initial node, or `start_node` (a node of the task kept by
-/// its state's key, of any repository) moved there (its state registered there).
+/// The start node of a search in `environment`'s state repository: the task's initial node, or `start_node` (a node of
+/// the task kept by its state's key, of any repository) moved there (its state registered there).
 template<TaskKind Kind>
-NodeBuilder<Kind> normalize_start_node(Task<Kind>& task,
-                                       StateRepository<Kind>& state_repository,
-                                       AxiomEvaluator<Kind>& axiom_evaluator,
-                                       const std::optional<OwnedNodeBuilderView<Kind>>& start_node);
+NodeBuilder<Kind> normalize_start_node(const Environment<DeterministicTag, Kind>& environment, const std::optional<OwnedNodeBuilderView<Kind>>& start_node);
 
-extern template NodeBuilder<GroundTag> normalize_start_node(Task<GroundTag>& task,
-                                                            StateRepository<GroundTag>& state_repository,
-                                                            AxiomEvaluator<GroundTag>& axiom_evaluator,
+extern template NodeBuilder<GroundTag> normalize_start_node(const Environment<DeterministicTag, GroundTag>& environment,
                                                             const std::optional<OwnedNodeBuilderView<GroundTag>>& start_node);
-extern template NodeBuilder<LiftedTag> normalize_start_node(Task<LiftedTag>& task,
-                                                            StateRepository<LiftedTag>& state_repository,
-                                                            AxiomEvaluator<LiftedTag>& axiom_evaluator,
+extern template NodeBuilder<LiftedTag> normalize_start_node(const Environment<DeterministicTag, LiftedTag>& environment,
                                                             const std::optional<OwnedNodeBuilderView<LiftedTag>>& start_node);
 
 template<TaskKind Kind>

@@ -5,6 +5,7 @@
 #define TYR_PLANNING_STATES_TIMELINE_PARTS_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/boolean_operator_utils.hpp"
 #include "tyr/formalism/bound.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
@@ -33,6 +34,15 @@ namespace tyr::planning
 /// The separation of interfering happenings (PDDL 2.1's epsilon), and how far inside a strict bound a schedule chooses a
 /// time (earliest_time).
 inline constexpr ygg::float_t temporal_epsilon = static_cast<ygg::float_t>(0.001);
+
+/// The first future literal in time order. Network bounds may have been rounded when interned.
+template<typename TimedLiterals>
+[[nodiscard]] TimedLiteralPosition due_timed_literals_end(TimedLiterals literals, TimedLiteralPosition from, ygg::float_t time)
+{
+    while (from.value < literals.size() && formalism::FloatCmp<ygg::float_t>::le(literals[from.value].time(), time))
+        ++from.value;
+    return from;
+}
 
 /// The time a stored temporal network's origin stands for: the total-time of the node that holds its state once no
 /// timed literal is ahead (`next` past the task's `timed_literals`), so that states equal but for a shift in time are

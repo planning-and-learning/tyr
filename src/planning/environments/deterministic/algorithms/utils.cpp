@@ -3,10 +3,13 @@
 
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 
+#include "tyr/formalism/planning/timed_literal_view.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
+#include "tyr/planning/environments/deterministic/environment.hpp"
 #include "tyr/planning/nodes/metric.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
+#include "tyr/planning/states/timeline_parts.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -18,15 +21,11 @@ namespace tyr::planning
 {
 
 template<TaskKind Kind>
-NodeBuilder<Kind> normalize_start_node(Task<Kind>& task,
-                                       StateRepository<Kind>& state_repository,
-                                       AxiomEvaluator<Kind>& axiom_evaluator,
-                                       const std::optional<OwnedNodeBuilderView<Kind>>& start_node)
+NodeBuilder<Kind> normalize_start_node(const Environment<DeterministicTag, Kind>& environment, const std::optional<OwnedNodeBuilderView<Kind>>& start_node)
 {
-    if (state_repository.task().get() != &task)
-        throw std::invalid_argument("normalize_start_node(...): state repository belongs to a different task.");
-    if (axiom_evaluator.task().get() != &task)
-        throw std::invalid_argument("normalize_start_node(...): axiom evaluator belongs to a different task.");
+    auto& state_repository = *environment.state_repository();
+    auto& axiom_evaluator = *environment.axiom_evaluator();
+    const auto& task = *state_repository.task();
     if (!start_node)
         return state_repository.initial_node(axiom_evaluator).release();
 
@@ -38,6 +37,9 @@ NodeBuilder<Kind> normalize_start_node(Task<Kind>& task,
         throw std::runtime_error("normalize_start_node(...): start node metric value is not finite.");
 
     const auto source_state = source.registered_state(start_node->state().index());
+    const auto due_end = urd::built(source_state->timeline).due_timed_literals_end;
+    if (due_timed_literals_end(task.task().timed_literals(), due_end, start_node->total_time()) != due_end)
+        throw std::invalid_argument("normalize_start_node(...): start node total time passes timed initial literals its state has not seen due.");
     auto node = NodeBuilder<Kind>();
     node.state = state_repository.insert(urd::resolve(*source_state, source));
     node.metric = metric;
@@ -46,12 +48,8 @@ NodeBuilder<Kind> normalize_start_node(Task<Kind>& task,
     return node;
 }
 
-template NodeBuilder<GroundTag> normalize_start_node(Task<GroundTag>& task,
-                                                     StateRepository<GroundTag>& state_repository,
-                                                     AxiomEvaluator<GroundTag>& axiom_evaluator,
+template NodeBuilder<GroundTag> normalize_start_node(const Environment<DeterministicTag, GroundTag>& environment,
                                                      const std::optional<OwnedNodeBuilderView<GroundTag>>& start_node);
-template NodeBuilder<LiftedTag> normalize_start_node(Task<LiftedTag>& task,
-                                                     StateRepository<LiftedTag>& state_repository,
-                                                     AxiomEvaluator<LiftedTag>& axiom_evaluator,
+template NodeBuilder<LiftedTag> normalize_start_node(const Environment<DeterministicTag, LiftedTag>& environment,
                                                      const std::optional<OwnedNodeBuilderView<LiftedTag>>& start_node);
 }

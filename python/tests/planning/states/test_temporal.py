@@ -83,6 +83,7 @@ def test_a_stored_timeline_is_read_through_its_state_repository() -> None:
     assert timeline.open() == []
     assert timeline.network().timepoints() == 1
     assert timeline.next_timed_literal() == planning.TimedLiteralPosition(0)
+    assert timeline.due_timed_literals_end() == planning.TimedLiteralPosition(0)
     # A successor starts a durative action: its timeline holds it open, at a timepoint of its own.
     environment = planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator)
     started = _stored_timeline(environment.successors(initial)[0].node().state())

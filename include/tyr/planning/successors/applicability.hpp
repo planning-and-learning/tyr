@@ -43,6 +43,7 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/static_state.hpp"
+#include "tyr/planning/states/timeline_view.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -197,10 +198,18 @@ bool is_statically_applicable(formalism::AxiomView<GroundTag> element, const Sta
 template<TaskKind Kind>
 bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const StateContext<Kind>& context);
 
-/// Whether `context`'s state reaches the goal `goal`: `goal` holds and no durative action is open (a plan ends every
-/// durative action it starts).
+/// Whether `element` holds in `state`, an unregistered copy of `context`'s state whose fluent facts were changed: its
+/// derived atoms recomputed by `axioms` first when `element` reads any.
 template<TaskKind Kind>
-bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag> goal, const StateContext<Kind>& context);
+bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> element,
+                               const StateContext<Kind>& context,
+                               StateBuilder<Kind>& state,
+                               AxiomEvaluator<Kind>& axioms);
+
+/// Whether `context`'s state reaches `goal`: no action is open, no due timed literal is unprocessed, and `goal` holds
+/// now and after every later group of timed literals (the final state holds all literals: the PDDL book, section 5.3).
+template<TaskKind Kind>
+bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag> goal, const StateContext<Kind>& context, AxiomEvaluator<Kind>& axioms);
 
 /**
  * is_consistent
@@ -512,9 +521,8 @@ bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> el
            && is_applicable(element.numeric_constraints(), context);
 }
 
-template<TaskKind Kind>
-bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag> goal, const StateContext<Kind>& context)
-{ return std::ranges::empty(context.timeline().open()) && is_dynamically_applicable(goal, context); }
+/// Whether timed initial literals already due by the elapsed time are unprocessed.
+inline bool timed_literals_due(const TimelineBuilderView& timeline) noexcept { return timeline.next_timed_literal() < timeline.due_timed_literals_end(); }
 
 /**
  * is_consistent

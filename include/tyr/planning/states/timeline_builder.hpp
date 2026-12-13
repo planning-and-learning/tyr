@@ -44,6 +44,7 @@ struct builder<::tyr::planning::Timeline, C>
     urd::builder<::tyr::planning::TemporalNetwork, C> network;
     urd::Store<urd::sequence<::tyr::planning::EnabledEffect>> enabled;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Object, C>>> enabled_objects;
+    ::tyr::planning::TimedLiteralPosition due_timed_literals_end;
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
@@ -173,7 +174,8 @@ struct builder<::tyr::planning::Timeline, C>
                            urd::field<"next_timed_literal", &builder::next_timed_literal>,
                            urd::field<"network", &builder::network>,
                            urd::field<"enabled", &builder::enabled>,
-                           urd::field<"enabled_objects", &builder::enabled_objects>> {};
+                           urd::field<"enabled_objects", &builder::enabled_objects>,
+                           urd::field<"due_timed_literals_end", &builder::due_timed_literals_end>> {};
     }
 
     static constexpr auto functions() noexcept

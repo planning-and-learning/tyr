@@ -368,7 +368,7 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
     EXPECT_EQ(&state.numeric_storage().values(), &urd::built(owned->numeric_storage).values);
     EXPECT_EQ(&state.context(), &registered.context());
     EXPECT_EQ(&*state.context().task(), &*registered.context().task());
-    EXPECT_EQ(state.formalism_repository(), registered.formalism_repository());
+    EXPECT_EQ(state.context().task()->repository(), registered.context().task()->repository());
     EXPECT_TRUE(
         std::ranges::equal(state.template atom_indices<::tyr::formalism::StaticTag>(), registered.template atom_indices<::tyr::formalism::StaticTag>()));
     EXPECT_TRUE(std::ranges::equal(state.fluent_fact_index_values(), registered.fluent_fact_index_values()));
@@ -978,7 +978,7 @@ TEST(TyrPlanningStateTest, GroundBuilderRetainsNonbinaryFactsAndDerivedAtoms)
     builder.resize_fluent_facts(2);
     EXPECT_EQ(tyr::formalism::FDRValue(urd::built(builder.fact_storage).values[static_cast<ygg::uint_t>(variable.value)]), tyr::formalism::FDRValue::none());
     EXPECT_FALSE(urd::built(builder.atom_storage).indices.contains(static_cast<ygg::uint_t>(derived.value)));
-    builder.set(urd::data<tyr::formalism::FDRFact<formalism::FluentTag>>(variable, tyr::formalism::FDRValue(37)));
+    builder.set(variable, tyr::formalism::FDRValue(37));
     builder.set(derived);
     EXPECT_EQ(tyr::formalism::FDRValue(urd::built(builder.fact_storage).values[static_cast<ygg::uint_t>(variable.value)]), tyr::formalism::FDRValue(37));
     EXPECT_TRUE(urd::built(builder.atom_storage).indices.contains(static_cast<ygg::uint_t>(derived.value)));

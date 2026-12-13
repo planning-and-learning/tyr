@@ -1,0 +1,10 @@
+(define (domain deadline)
+  (:requirements :strips :typing :numeric-fluents :durative-actions :timed-initial-literals)
+  (:types job)
+  (:predicates (idle) (started) (open))
+  (:functions (processing-time ?j - job) - number)
+  (:durative-action run
+    :parameters (?j - job)
+    :duration (= ?duration (processing-time ?j))
+    :condition (at start (idle))
+    :effect (and (at start (not (idle))) (at start (started)))))

@@ -110,7 +110,12 @@ def serialized_initial_successors(module: ModuleType, task: ground.Task | lifted
 
     module.general.Environment(generator, repository, evaluator).for_each_successor(node, keep)
     serialized = [dictionaries.serialize(successor) for successor in successors]
-    return {"successors": serialized, "tables": dictionaries.tables()}
+    tables = dictionaries.tables()
+    # An empty range of due literals needs only its first position in this fixture.
+    for row in tables["timelines"]["rows"]:
+        if row["due_timed_literals_end"] == row["next_timed_literal"]:
+            del row["due_timed_literals_end"]
+    return {"successors": serialized, "tables": tables}
 
 
 def generate_case(suite: str, domain_dir: Path) -> dict[str, object]:

@@ -211,21 +211,19 @@ template<TaskKind Kind, SearchPolicyConcept<Kind> SearchPolicy, ExecutionPolicyC
 class WorkerPolicy<SequentialSearch, Kind, SearchPolicy, ExecutionPolicy, WorkerData>
 {
 public:
-    WorkerPolicy(StateRepository<Kind>& state_repository,
-                 AxiomEvaluator<Kind>& axiom_evaluator,
-                 SuccessorGenerator<Kind>& successor_generator,
+    WorkerPolicy(const Environment<DeterministicTag, Kind>& environment,
                  Heuristic<Kind>& heuristic,
                  const OptionsT<SearchPolicy>& options,
                  const EventHandlerPtrT<SearchPolicy>& event_handler) :
         m_worker(urd::index<Worker>(0),
-                 borrowed(state_repository),
-                 borrowed(axiom_evaluator),
-                 borrowed(successor_generator),
+                 environment.state_repository(),
+                 environment.axiom_evaluator(),
+                 environment.successor_generator(),
                  borrowed(heuristic),
                  1,
                  options,
                  options.pruning_strategy ? options.pruning_strategy : PruningStrategy<Kind>::create(),
-                 options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(state_repository.task()),
+                 options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(environment.axiom_evaluator()),
                  make_worker_event_handler(event_handler, urd::index<Worker>(0)))
     {
     }
@@ -247,7 +245,7 @@ public:
     {
         auto& worker = get(goal.worker);
         const auto& search_node = worker.search_node(goal.state);
-        const auto node = keyed_node<Kind>(goal.state, search_node.g_value);
+        const auto node = keyed_node<Kind>(goal.state, search_node.g_value, search_node.accumulators);
         auto plan = PlanReconstructionPolicy<SequentialSearch>::extract_total_ordered_plan(worker.environment,
                                                                                            search_node,
                                                                                            node,

@@ -1,0 +1,8 @@
+(define (problem deadline-4)
+  (:domain deadline)
+  (:objects short - job)
+  (:init (idle) (open)
+         (at 3 (not (open))) (at 5 (open)) (at 9 (idle))
+         (= (processing-time short) 1))
+  (:goal (and (started) (open)))
+  (:metric minimize (total-time)))

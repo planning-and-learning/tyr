@@ -14,6 +14,7 @@
 #include "tyr/formalism/planning/outcome_view.hpp"
 #include "tyr/formalism/planning/probabilistic_effect_view.hpp"
 
+#include <concepts>
 #include <cstddef>
 #include <span>
 #include <urd/elements/view.hpp>
@@ -38,9 +39,23 @@ struct OutcomeStep
 /// choice (same steps up to a step with the same choice and another outcome).
 using OutcomePath = std::span<const OutcomeStep>;
 
+/// A callback of an effect walk that takes each effect's path, `f(effect, path)`. One that takes only the effect,
+/// `f(effect)`, keeps no path: the walk then allocates nothing.
+template<typename F, typename T>
+concept OutcomePathCallback = TaskKind<T> && std::invocable<F&, ConditionalEffectView<T>, OutcomePath>;
+
 namespace detail
 {
-template<typename Choices, typename F>
+template<TaskKind T, typename F>
+void call(F& f, ConditionalEffectView<T> effect, const urd::Store<urd::sequence<OutcomeStep>>& path)
+{
+    if constexpr (OutcomePathCallback<F, T>)
+        f(effect, OutcomePath(path));
+    else
+        f(effect);
+}
+
+template<TaskKind T, typename Choices, typename F>
 void for_each_choice_effect(Choices choices, urd::Store<urd::sequence<OutcomeStep>>& path, F& f)
 {
     for (std::size_t c = 0; c < choices.size(); ++c)
@@ -51,15 +66,28 @@ void for_each_choice_effect(Choices choices, urd::Store<urd::sequence<OutcomeSte
                             for (std::size_t o = 0; o < outcomes.size(); ++o)
                             {
                                 const auto outcome = outcomes[static_cast<std::ptrdiff_t>(o)];
-                                path.push_back(OutcomeStep { c, o });
+                                if constexpr (OutcomePathCallback<F, T>)
+                                    path.push_back(OutcomeStep { c, o });
                                 for (const auto effect : outcome.effects())
-                                    f(effect, OutcomePath(path));
-                                for_each_choice_effect(outcome.choices(), path, f);
-                                path.pop_back();
+                                    call<T>(f, effect, path);
+                                for_each_choice_effect<T>(outcome.choices(), path, f);
+                                if constexpr (OutcomePathCallback<F, T>)
+                                    path.pop_back();
                             }
                         });
 }
 }  // namespace detail
+
+/// Calls `f(effect, path)` (or `f(effect)`: OutcomePathCallback) for each flat conditional effect of `outcome`: its own effects, then those of every outcome of
+/// its choices, nested ones too (the path from `outcome` on).
+template<TaskKind T, NatureEnvironment E, typename F>
+void for_each_effect(OutcomeView<T, E> outcome, F f)
+{
+    auto path = urd::Store<urd::sequence<OutcomeStep>> {};
+    for (const auto effect : outcome.effects())
+        detail::call<T>(f, effect, path);
+    detail::for_each_choice_effect<T>(outcome.choices(), path, f);
+}
 
 /// Calls `f(effect, path)` for each flat conditional effect the action may apply: its own effects (a durative action's
 /// start's), then those of every outcome of its choices, nested ones too. Each is self-contained (its variables and
@@ -69,9 +97,9 @@ void for_each_effect(ActionView<T, E> action, F f)
 {
     auto path = urd::Store<urd::sequence<OutcomeStep>> {};
     for (const auto effect : action.effects())
-        f(effect, OutcomePath(path));
+        detail::call<T>(f, effect, path);
     if constexpr (NatureEnvironment<E>)
-        detail::for_each_choice_effect(action.choices(), path, f);
+        detail::for_each_choice_effect<T>(action.choices(), path, f);
 }
 
 /// Calls `f(effect, path)` for each flat conditional effect a durative action applies after its start: its end's
@@ -83,7 +111,7 @@ void for_each_effect(DurativeActionView<T, E> durative_action, F f)
     for_each_effect(durative_action.end(), f);
     auto path = urd::Store<urd::sequence<OutcomeStep>> {};
     for (const auto timed : durative_action.timed_effects())
-        f(timed.effect(), OutcomePath(path));
+        detail::call<T>(f, timed.effect(), path);
 }
 
 /// Calls `f(effect, path)` for each flat conditional effect of the instantaneous action `action` (for_each_effect).

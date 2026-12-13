@@ -3,9 +3,42 @@
 
 #include "tyr/planning/successors/applicability.hpp"
 
+#include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/states/state_builder.hpp"
+#include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
+
+#include <ranges>
+
+namespace tyr::planning
+{
+
+template<TaskKind Kind>
+bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> element,
+                               const StateContext<Kind>& context,
+                               StateBuilder<Kind>& state,
+                               AxiomEvaluator<Kind>& axioms)
+{
+    const auto& repository = context.fact_storage().context();
+    if (!std::ranges::empty(element.literals<formalism::DerivedTag>()))
+    {
+        state.clear_extended_part();
+        axioms.extend(state, repository);
+    }
+    return is_dynamically_applicable(element, StateContext<Kind>(repository, state, context.accumulators()));
+}
+
+template bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag>,
+                                        const StateContext<GroundTag>&,
+                                        StateBuilder<GroundTag>&,
+                                        AxiomEvaluator<GroundTag>&);
+template bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag>,
+                                        const StateContext<LiftedTag>&,
+                                        StateBuilder<LiftedTag>&,
+                                        AxiomEvaluator<LiftedTag>&);
+
+}
 
 #ifndef TYR_HEADER_INSTANTIATION
 

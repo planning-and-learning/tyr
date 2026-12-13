@@ -6,6 +6,7 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
+#include "tyr/formalism/planning/fdr_fact_builder.hpp"
 #include "tyr/formalism/planning/timed_literal_data.hpp"
 #include "tyr/formalism/planning/timed_literal_view.hpp"
 
@@ -13,6 +14,8 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/index.hpp>
 #include <urd/elements/pack.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace urd
@@ -24,9 +27,11 @@ struct builder<::tyr::formalism::TimedLiteral, C>
 {
     urd::key<::tyr::formalism::TimedLiteral> index;
     ygg::float_t time {};
-    urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C> literal;
+    urd::Store<urd::sequence<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>>> add_facts;
+    urd::Store<urd::sequence<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>>> del_facts;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"time", &builder::time>, urd::field<"literal", &builder::literal>> {}; }
+    static constexpr auto fields() noexcept
+    { return urd::Fields<urd::field<"time", &builder::time>, urd::field<"add_facts", &builder::add_facts>, urd::field<"del_facts", &builder::del_facts>> {}; }
 };
 
 }  // namespace urd

@@ -194,8 +194,8 @@ void translate_task_symbols(formalism::TaskView<Kind> task, urd::builder<formali
         urd::append(program.fluent_atoms, atom);
     // An atom a timed initial literal adds becomes true at its time, whatever the plan does: reachable as an initial one.
     for (const auto timed_literal : task.timed_literals())
-        if (timed_literal.literal().polarity())
-            urd::append(program.fluent_atoms, timed_literal.literal().atom());
+        for (const auto fact : timed_literal.add_facts())
+            urd::append(program.fluent_atoms, fact.atom().value());
 
     // Likewise an atom an outcome of a probabilistic initial effect adds (PPDDL): true in some initial state.
     for (const auto outcome : task.initial_outcomes())

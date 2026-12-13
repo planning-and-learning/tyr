@@ -1,0 +1,7 @@
+(define (problem timed-mutex-2)
+  (:domain timed-mutex)
+  (:objects a - agent p q - place)
+  (:init (at a p) (next p q)
+         (at 0.5 (not (next p q))) (at 5 (next p q)) (at 10 (next q p)))
+  (:goal (at a q))
+  (:metric minimize (total-time)))

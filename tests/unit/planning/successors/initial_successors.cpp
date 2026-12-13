@@ -78,6 +78,10 @@ urd::Store<urd::sequence<InitialSuccessorsCase>> load_cases()
         {
             test_case.lifted = object.at("lifted");
             test_case.ground = object.at("ground");
+            // The fixture omits the end of an empty range. Compare both positions in the serialized successors.
+            for (auto* expected : { &test_case.lifted, &test_case.ground })
+                for (auto& row : expected->at("tables").at("timelines").at("rows").as_array())
+                    row.as_object().emplace("due_timed_literals_end", row.at("next_timed_literal"));
         }
         result.push_back(std::move(test_case));
     }

@@ -6,6 +6,7 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
+#include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/timed_literal_data.hpp"
 
 #include <urd/elements/view.hpp>
@@ -21,7 +22,9 @@ private:
 public:
     auto time() const noexcept { return self().template member<&urd::record_of<V>::time>(); }
 
-    auto literal() const noexcept { return self().template member<&urd::record_of<V>::literal>(); }
+    auto add_facts() const noexcept { return self().template member<&urd::record_of<V>::add_facts>(); }
+
+    auto del_facts() const noexcept { return self().template member<&urd::record_of<V>::del_facts>(); }
 };
 }  // namespace urd
 

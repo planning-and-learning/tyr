@@ -28,6 +28,7 @@
 #include "tyr/formalism/planning/metric_view.hpp"
 #include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
+#include "tyr/formalism/planning/timed_literal_view.hpp"
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
@@ -45,6 +46,7 @@
 #include "tyr/planning/states/storages/policies/policy.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
 #include "tyr/planning/states/successor_hint.hpp"
+#include "tyr/planning/states/timeline_parts.hpp"
 #include "tyr/planning/successors/schedule_recorder.hpp"
 #include "tyr/planning/successors/transition_builder.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
@@ -408,6 +410,7 @@ namespace
 template<TaskKind Kind>
 void register_closed(StateRepository<Kind>& repository, AxiomEvaluator<Kind>& axiom_evaluator, StateBuilder<Kind>& state)
 {
+    urd::built(state.timeline).due_timed_literals_end = due_timed_literals_end(repository.task()->task().timed_literals(), {}, 0);
     if (!repository.find(state).has_value())
     {
         axiom_evaluator.extend(state, repository);
