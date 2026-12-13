@@ -19,36 +19,26 @@
 namespace urd
 {
 
-/// The frontier of a state's timeline: the timepoints a new happening is ordered after, by what it reads and writes. Each
-/// state variable's (and fluent function term's) last writer and the readers since; the happenings that read every
-/// variable apart. What an open action protects over all its open action holds (open_action_data.hpp). A timeline holds
-/// it in place (timeline_data.hpp); its builder orders and records happenings (frontier_builder.hpp).
+/// The frontier of a state's timeline: the timepoints a new happening is ordered after, by what it reads and writes. Of
+/// each state variable (and fluent function term), the run of its entries (VariableEntry, TermEntry): its last writer,
+/// the readers since, and the ends that read it over all; the happenings that read every variable apart. What an open
+/// action protects over all its open action holds (open_action_data.hpp). A timeline holds it in place
+/// (timeline_data.hpp); its builder orders and records happenings (frontier_builder.hpp).
 template<>
 struct data<::tyr::planning::Frontier>
 {
-    urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> writers;
-    urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> readers;
-    /// The ends that read a variable over all: an over-all condition holds on the open interval up to its end, so a later
-    /// writer of the variable comes no earlier than the end (not epsilon after it).
-    urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> invariant_ends;
-    urd::Store<urd::sequence<::tyr::planning::TermEntry>, urd::flat> numeric_writers;
-    urd::Store<urd::sequence<::tyr::planning::TermEntry>, urd::flat> numeric_readers;
+    urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> variables;
+    urd::Store<urd::sequence<::tyr::planning::TermEntry>, urd::flat> terms;
     /// The happenings that read every variable (a derived condition).
     urd::Store<urd::sequence<::tyr::planning::Timepoint>, urd::flat> every_readers;
 
     data() = default;
 
-    data(urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> writers_,
-         urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> readers_,
-         urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> invariant_ends_,
-         urd::Store<urd::sequence<::tyr::planning::TermEntry>, urd::flat> numeric_writers_,
-         urd::Store<urd::sequence<::tyr::planning::TermEntry>, urd::flat> numeric_readers_,
+    data(urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> variables_,
+         urd::Store<urd::sequence<::tyr::planning::TermEntry>, urd::flat> terms_,
          urd::Store<urd::sequence<::tyr::planning::Timepoint>, urd::flat> every_readers_) :
-        writers(std::move(writers_)),
-        readers(std::move(readers_)),
-        invariant_ends(std::move(invariant_ends_)),
-        numeric_writers(std::move(numeric_writers_)),
-        numeric_readers(std::move(numeric_readers_)),
+        variables(std::move(variables_)),
+        terms(std::move(terms_)),
         every_readers(std::move(every_readers_))
     {
     }
@@ -61,11 +51,8 @@ struct data<::tyr::planning::Frontier>
 
     static constexpr auto fields() noexcept
     {
-        return urd::Fields<urd::field<"writers", &data::writers, urd::sorted, urd::unique>,
-                           urd::field<"readers", &data::readers, urd::sorted, urd::unique>,
-                           urd::field<"invariant_ends", &data::invariant_ends, urd::sorted, urd::unique>,
-                           urd::field<"numeric_writers", &data::numeric_writers, urd::sorted, urd::unique>,
-                           urd::field<"numeric_readers", &data::numeric_readers, urd::sorted, urd::unique>,
+        return urd::Fields<urd::field<"variables", &data::variables, urd::sorted, urd::unique>,
+                           urd::field<"terms", &data::terms, urd::sorted, urd::unique>,
                            urd::field<"every_readers", &data::every_readers, urd::sorted, urd::unique>> {};
     }
 

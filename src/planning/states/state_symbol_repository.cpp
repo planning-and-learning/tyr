@@ -5,7 +5,6 @@
 #include "tyr/planning/states/timeline_builder.hpp"
 
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
@@ -31,18 +30,6 @@ StateSymbolRepository::StateSymbolRepository(std::shared_ptr<formalism::Reposito
 }
 
 StateSymbolRepository::~StateSymbolRepository() = default;
-
-ActionRowKey action_key(const OpenActionChildView& open)
-{
-    return urd::visit_view(open.action(),
-                           []<typename R>(const R& row) -> ActionRowKey
-                           {
-                               if constexpr (urd::Indexed<R>)
-                                   return row.index();
-                               else
-                                   throw std::logic_error("action_key: an open action's binding is interned.");
-                           });
-}
 
 void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<Timeline>& record)
 {

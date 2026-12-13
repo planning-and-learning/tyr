@@ -44,6 +44,10 @@ void bind_transition(nb::module_& m)
     using namespace nb::literals;
     // A state's temporal part (a state's temporal storage's parts): its frontier's entries (the time points a new
     // happening is ordered after, internal numbering).
+    nb::enum_<FrontierRole>(m, "FrontierRole")
+        .value("Writer", FrontierRole::Writer)
+        .value("Reader", FrontierRole::Reader)
+        .value("InvariantEnd", FrontierRole::InvariantEnd);
     auto variable_entry = nb::class_<VariableEntry>(m, "VariableEntry");
     urd::python::bind_fields(variable_entry);
     auto term_entry = nb::class_<TermEntry>(m, "TermEntry");

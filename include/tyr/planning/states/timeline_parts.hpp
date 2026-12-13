@@ -14,6 +14,7 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
+#include <stdexcept>
 #include <string_view>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
@@ -50,11 +51,35 @@ template<typename TimedLiterals>
 [[nodiscard]] inline ygg::float_t origin_time(TimedLiteralPosition next, std::size_t timed_literals, ygg::float_t total_time) noexcept
 { return next.value < timed_literals ? ygg::float_t { 0 } : total_time; }
 
-/// A timepoint of the frontier and the FDR variable it is the frontier of (it wrote it, read it, or protects it over
-/// all).
+/// What a timepoint of the frontier is to a variable (or a term): its last writer, a reader since, or the end of an
+/// action that read it over all (an over-all condition holds up to its end: a later writer comes no earlier than it).
+enum class FrontierRole : std::uint8_t
+{
+    Writer,
+    Reader,
+    InvariantEnd,
+};
+
+constexpr std::string_view to_string(FrontierRole role)
+{
+    switch (role)
+    {
+        case FrontierRole::Writer:
+            return "writer";
+        case FrontierRole::Reader:
+            return "reader";
+        case FrontierRole::InvariantEnd:
+            return "invariant_end";
+    }
+    throw std::invalid_argument("invalid FrontierRole");
+}
+
+/// A timepoint of the frontier of an FDR variable, and what it is to it. A frontier lists them by variable: the run of
+/// a variable is its frontier (its writer, its readers since, its over-all ends).
 struct VariableEntry
 {
     urd::index<formalism::FDRVariable<formalism::FluentTag>> variable;
+    FrontierRole role {};
     Timepoint timepoint;
 
     friend bool operator==(const VariableEntry&, const VariableEntry&) = default;
@@ -63,17 +88,23 @@ struct VariableEntry
     static constexpr std::string_view name = "VariableEntry";
 
     static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"variable", &VariableEntry::variable>, urd::field<"timepoint", &VariableEntry::timepoint>> {}; }
+    {
+        return urd::Fields<urd::field<"variable", &VariableEntry::variable>,
+                           urd::field<"role", &VariableEntry::role>,
+                           urd::field<"timepoint", &VariableEntry::timepoint>> {};
+    }
 
     static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<VariableEntry>(); }
 };
 
-/// A timepoint of the frontier and the fluent function term it is the frontier of (it wrote it, or read it).
+/// A timepoint of the frontier of a fluent function term, and what it is to it (its last writer, or a reader since). A
+/// frontier lists them by term.
 struct TermEntry
 {
     urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> term;
+    FrontierRole role {};
     Timepoint timepoint;
 
     friend bool operator==(const TermEntry&, const TermEntry&) = default;
@@ -81,7 +112,10 @@ struct TermEntry
 
     static constexpr std::string_view name = "TermEntry";
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"term", &TermEntry::term>, urd::field<"timepoint", &TermEntry::timepoint>> {}; }
+    static constexpr auto fields() noexcept
+    {
+        return urd::Fields<urd::field<"term", &TermEntry::term>, urd::field<"role", &TermEntry::role>, urd::field<"timepoint", &TermEntry::timepoint>> {};
+    }
 
     static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
 
@@ -90,9 +124,6 @@ struct TermEntry
 
 /// The key of an action binding (a row of its action).
 using ActionRowKey = urd::key<formalism::ActionVariant<LiftedTag>, ygg::Row<formalism::ActionVariant<LiftedTag>>>;
-
-/// An FDR variable an open action's over-all condition protects.
-using ProtectedVariable = urd::index<formalism::FDRVariable<formalism::FluentTag>>;
 
 /// A timepoint's window in its network: its earliest and its latest time (TemporalNetwork::earliest, latest), by which
 /// a timeline orders what it lists canonically before its timepoints are renumbered.

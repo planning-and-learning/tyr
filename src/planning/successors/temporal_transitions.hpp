@@ -32,6 +32,7 @@
 #include "tyr/planning/successors/successor_buffers.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -59,7 +60,7 @@ inline void add_fluent_terms(formalism::FunctionExpressionView<GroundTag> expres
                                         [&]<typename Leaf>(const Leaf& leaf)
                                         {
                                             if constexpr (std::same_as<Leaf, formalism::FunctionTermView<GroundTag, formalism::FluentTag>>)
-                                                reads.terms.push_back(leaf.index());
+                                                reads.terms.insert(leaf.index());
                                         });
 }
 
@@ -172,8 +173,8 @@ public:
                            Recording& recording)
     {
         auto& network = parts.network;
-        expand(network, symbols, rows);
-        build_open_actions(parts, symbols, rows);
+        expand(network, symbols, rows);  // its rows built first
+        build(parts, symbols, rows);
         shift_origin(network, -origin_time(parts.next_timed_literal, timed_literals.size(), accumulators.total_time));
         const auto now = add_timepoint(network, rows);
         if (!parts.order(happening, now))
@@ -242,12 +243,15 @@ private:
     template<typename Recording>
     void project(TimelineBuilder& parts, const TemporalNetworkBuilderView& network, Recording& recording)
     {
-        const auto is_anchor = [&](Timepoint timepoint)
-        { return timepoint == Timepoint(0) || std::ranges::any_of(parts.open, [&](const OpenActionChild& open) { return urd::built(open).start == timepoint; }); };
+        // A timepoint's window: its latest time only where it is an anchor (the origin, an open action's start).
         auto windows = m_buffers.draw<urd::Store<urd::sequence<Window>>>();
         windows->clear();
         for (std::uint32_t t = 0; t < network.timepoints(); ++t)
-            windows->push_back(Window(network.earliest(Timepoint(t)), is_anchor(Timepoint(t)) ? network.latest(Timepoint(t)) : formalism::unbounded));
+            windows->push_back(Window(network.earliest(Timepoint(t)), formalism::unbounded));
+        const auto anchor = [&](Timepoint timepoint) { (*windows)[timepoint.value].second = network.latest(timepoint); };
+        anchor(Timepoint(0));
+        for (const auto& open : parts.open)
+            anchor(urd::built(open).start);
         parts.sort(*windows);
         // Each timepoint kept and its new number, numbered as they are first kept: the old ones in their new order are its keys.
         auto kept = m_buffers.draw<KeptTimepoints>();
@@ -256,7 +260,9 @@ private:
         const auto old_timepoints = kept->keys();
         auto kept_rows = m_buffers.draw<urd::Store<urd::sequence<urd::child<TemporalNetworkRow, StateSymbolRepository>>>>();
         auto gathered = m_buffers.draw<urd::Store<urd::sequence<formalism::Bound>>>();
-        // Renumbered, the anchors are the first timepoints: the origin, then the open actions' starts.
+        // Renumbered, the anchors are the first timepoints: the origin, then the open actions' starts, in their order.
+        for (std::uint32_t i = 0; i < parts.open.size(); ++i)
+            assert(urd::built(parts.open[i]).start == Timepoint(i + 1));
         planning::project(parts.network, old_timepoints, static_cast<std::uint32_t>(parts.open.size()) + 1, *kept_rows, *gathered);
         recording.project(old_timepoints);
     }

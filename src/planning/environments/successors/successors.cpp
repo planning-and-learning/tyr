@@ -124,7 +124,7 @@ bool for_each_label(SuccessorGenerator<Kind>& generator, const ApplicableActions
     const auto open_actions = state.timeline().open();
     for (std::uint32_t open = 0; open < open_actions.size(); ++open)
     {
-        build_end_transition(*built, repository.builders(), urd::resolve(action_key(open_actions[open]), *generator.task()->repository()), open);
+        build_end_transition(*built, repository.builders(), urd::resolve(urd::held_key(open_actions[open].action()), *generator.task()->repository()), open);
         if (!visit(label))
             return false;
     }

@@ -121,14 +121,7 @@ void clear(urd::builder<TemporalNetwork, C>& network, Source& source)
 /// (so that it no longer names a record of `context`: a network moved to another repository).
 template<typename C, TemporalNetworkRowSource<C> Source>
 void build(urd::builder<TemporalNetwork, C>& network, const C& context, Source& source)
-{
-    for (auto& held : network.rows)
-        if (const auto* key = std::get_if<typename urd::child<TemporalNetworkRow, C>::key_type>(&held))
-        {
-            const auto stored = *key;
-            urd::build_from(context.view(stored), urd::builder_of(held, source));
-        }
-}
+{ urd::build_children(std::span(network.rows), context, source); }
 
 /// Every row built (build) and holding a bound into every timepoint, as its operations need: the bounds a row leaves out
 /// written as they are implied (0 to itself, unbounded into any other timepoint).
@@ -236,14 +229,7 @@ void project(urd::builder<TemporalNetwork, C>& network,
 template<typename C, typename Storage>
     requires requires(C& context, urd::builder<TemporalNetworkRow, C>& row, Storage& storage) { context.insert(row, storage); }
 void intern(urd::builder<TemporalNetwork, C>& network, C& context, Storage& storage)
-{
-    for (auto& held : network.rows)
-        if (std::holds_alternative<urd::built_child<TemporalNetworkRow, C>>(held))
-        {
-            const auto key = context.insert(urd::built(held), storage).first.index();
-            held.template emplace<typename urd::child<TemporalNetworkRow, C>::key_type>(key);
-        }
-}
+{ urd::intern_children(std::span(network.rows), context, storage); }
 
 }
 

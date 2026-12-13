@@ -68,7 +68,7 @@ void add_reads(formalism::ConjunctiveConditionView<Kind> condition, formalism::B
 {
     for_each_fact(condition,
                   binder,
-                  [&](urd::data<formalism::FDRFact<formalism::FluentTag>> fact, bool /*positive*/) { reads.variables.push_back(fact.variable); });
+                  [&](urd::data<formalism::FDRFact<formalism::FluentTag>> fact, bool /*positive*/) { reads.variables.insert(fact.variable); });
     if (!condition.template literals<formalism::DerivedTag>().empty())
         reads.every_variable = true;
     for (const auto constraint : condition.numeric_constraints())
@@ -207,7 +207,7 @@ bool over_all_conditions_hold(Impl& impl, const StateBuilderView<Kind>& state)
     const auto binder = TransitionPolicy<Kind, Impl>::binder(impl);
     const auto context = StateContext<Kind>(*state.context().task(), state);
     for (const auto open : context.timeline().open())
-        if (!with_open<Kind>(impl, binder, *state.context().task()->repository(), action_key(open), [&](auto part) { return holds(binder, part.over_all(), context); }))
+        if (!with_open<Kind>(impl, binder, *state.context().task()->repository(), urd::held_key(open.action()), [&](auto part) { return holds(binder, part.over_all(), context); }))
             return false;
     return true;
 }
@@ -251,11 +251,11 @@ void collect_end_facts(Impl& impl,
     writes.clear();
     positives.clear();
     negatives.clear();
-    const auto action = Policy::action_of(impl, urd::resolve(action_key(open), repository));
+    const auto action = Policy::action_of(impl, urd::resolve(urd::held_key(open.action()), repository));
     with_open<Kind>(impl,
                     binder,
                     repository,
-                    action_key(open),
+                    urd::held_key(open.action()),
                     [&](auto part)
                     {
                         for_each_fact(part.over_all(),
@@ -678,8 +678,7 @@ void read_end(Impl& impl,
     }
     // ponytail: numeric and derived over-all conditions stay point reads at the end (epsilon after their writers and
     // before their later ones); only FDR variables read over all are open at the end.
-    for (const auto term : happening.over_all.terms)
-        reads.terms.push_back(term);
+    reads.terms.insert(happening.over_all.terms.begin(), happening.over_all.terms.end());
     happening.over_all.terms.clear();
     reads.every_variable = reads.every_variable || happening.over_all.every_variable;
     happening.over_all.every_variable = false;
@@ -701,7 +700,7 @@ void end_open_action(Impl& impl,
     using Policy = TransitionPolicy<Kind, Impl>;
     auto& workspace = impl.evaluator.transitions;
     const auto open_action = state.timeline().open()[open];
-    const auto row = urd::resolve(action_key(open_action), *repository.task()->repository());
+    const auto row = urd::resolve(urd::held_key(open_action.action()), *repository.task()->repository());
     const auto label = [&](auto& transition) { build_end_transition(transition, repository.builders(), row, open); };
     const auto end = part.end();
     const auto bounds =
@@ -757,7 +756,7 @@ void end_transition(Impl& impl, const NodeBuilderView<Kind>& node, const StateRe
     with_open<Kind>(impl,
                     binder,
                     *node.context().task()->repository(),
-                    action_key(state_context.timeline().open()[open]),
+                    urd::held_key(state_context.timeline().open()[open].action()),
                     [&](auto part) { end_open_action<Kind>(impl, binder, repository, state_context, open, part, recording, out); });
 }
 

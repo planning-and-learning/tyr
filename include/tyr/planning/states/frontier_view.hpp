@@ -9,7 +9,7 @@
 
 #include <urd/elements/view.hpp>
 
-/// A frontier read: its lists of entries.
+/// A frontier read: its entries, by variable and by term, and its readers of every variable.
 template<typename V>
 struct urd::view_mixin<::tyr::planning::Frontier, V>
 {
@@ -17,15 +17,9 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] decltype(auto) writers() const noexcept { return self().template member<&urd::record_of<V>::writers>(); }
+    [[nodiscard]] decltype(auto) variables() const noexcept { return self().template member<&urd::record_of<V>::variables>(); }
 
-    [[nodiscard]] decltype(auto) readers() const noexcept { return self().template member<&urd::record_of<V>::readers>(); }
-
-    [[nodiscard]] decltype(auto) invariant_ends() const noexcept { return self().template member<&urd::record_of<V>::invariant_ends>(); }
-
-    [[nodiscard]] decltype(auto) numeric_writers() const noexcept { return self().template member<&urd::record_of<V>::numeric_writers>(); }
-
-    [[nodiscard]] decltype(auto) numeric_readers() const noexcept { return self().template member<&urd::record_of<V>::numeric_readers>(); }
+    [[nodiscard]] decltype(auto) terms() const noexcept { return self().template member<&urd::record_of<V>::terms>(); }
 
     [[nodiscard]] decltype(auto) every_readers() const noexcept { return self().template member<&urd::record_of<V>::every_readers>(); }
 };

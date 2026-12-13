@@ -17,6 +17,7 @@ from pytyr._pytyr.planning import (
     FiredEffects as FiredEffects,
     FiredNumericEffect as FiredNumericEffect,
     FrontierBuilder as FrontierBuilder,
+    FrontierRole as FrontierRole,
     FrontierBuilderView as FrontierBuilderView,
     FrontierData as FrontierData,
     FrontierDataView as FrontierDataView,

@@ -57,45 +57,69 @@ struct builder<::tyr::planning::Timeline, C>
     /// over-all condition holds from its start on, an open interval). False if the network becomes inconsistent.
     [[nodiscard]] bool order(const ::tyr::planning::Happening& happening, ::tyr::planning::Timepoint now)
     {
+        using ::tyr::planning::FrontierRole;
         const auto& reads = happening.reads;
         const auto& effects = happening.effects;
-        const auto writes_any = effects.writes_any_variable();
+        const auto not_before = [&](::tyr::planning::Timepoint timepoint) { return network.constrain(now, timepoint, ::tyr::formalism::Bound { 0, false }); };
 
-        for (const auto& writer : frontier.writers)
-            if ((reads.reads(writer.variable) || effects.writes(writer.variable)) && !after(now, writer.timepoint))
+        // What it writes: after the variable's whole frontier (no earlier than an end that read it over all).
+        for (const auto variable : effects.written_variables())
+            for (const auto& entry : frontier.of_variable(variable))
+                if (!(entry.role == FrontierRole::InvariantEnd ? not_before(entry.timepoint) : after(now, entry.timepoint)))
+                    return false;
+        for (const auto term : effects.written_terms())
+            for (const auto& entry : frontier.of_term(term))
+                if (!after(now, entry.timepoint))
+                    return false;
+        // What it reads: after its writer.
+        const auto after_writer = [&](const auto& entries)
+        { return std::ranges::all_of(entries, [&](const auto& entry) { return entry.role != FrontierRole::Writer || after(now, entry.timepoint); }); };
+        if (reads.every_variable)
+        {
+            if (!after_writer(frontier.variables))
                 return false;
-        for (const auto& reader : frontier.readers)
-            if (effects.writes(reader.variable) && !after(now, reader.timepoint))
+        }
+        else
+        {
+            for (const auto variable : reads.variables)
+                if (!after_writer(frontier.of_variable(variable)))
+                    return false;
+        }
+        for (const auto term : reads.terms)
+            if (!after_writer(frontier.of_term(term)))
                 return false;
+        // What it reads over all: no earlier than its writer (an over-all condition holds from its start on, an open
+        // interval).
+        const auto not_before_writer = [&](const auto& entries)
+        { return std::ranges::all_of(entries, [&](const auto& entry) { return entry.role != FrontierRole::Writer || not_before(entry.timepoint); }); };
+        if (happening.over_all.every_variable)
+        {
+            if (!not_before_writer(frontier.variables))
+                return false;
+        }
+        else
+        {
+            for (const auto variable : happening.over_all.variables)
+                if (!not_before_writer(frontier.of_variable(variable)))
+                    return false;
+        }
+        for (const auto term : happening.over_all.terms)
+            if (!not_before_writer(frontier.of_term(term)))
+                return false;
+        // What it writes and an open action protects, or every reader of every variable reads: after its start, after them.
+        const auto writes_any = effects.writes_any_variable();
         for (const auto& held : open)
         {
             const auto& protector = urd::built(held);
             const auto writes_protected = (protector.protects_every && writes_any)
-                                          || std::ranges::any_of(protector.over_all,
-                                                             [&](const auto& variable)
-                                                             { return effects.writes(std::get<::tyr::planning::ProtectedVariable>(variable)); });
+                                          || std::ranges::any_of(protector.over_all, [&](const auto& variable) { return effects.writes(urd::held_key(variable)); });
             if (writes_protected && !after(now, protector.start))
                 return false;
         }
-        for (const auto& end : frontier.invariant_ends)
-            if (effects.writes(end.variable) && !network.constrain(now, end.timepoint, ::tyr::formalism::Bound { 0, false }))
-                return false;
-        for (const auto timepoint : frontier.every_readers)
-            if (writes_any && !after(now, timepoint))
-                return false;
-        for (const auto& writer : frontier.numeric_writers)
-            if ((reads.reads(writer.term) || effects.writes(writer.term)) && !after(now, writer.timepoint))
-                return false;
-        for (const auto& reader : frontier.numeric_readers)
-            if (effects.writes(reader.term) && !after(now, reader.timepoint))
-                return false;
-
-        for (const auto& writer : frontier.writers)
-            if (happening.over_all.reads(writer.variable) && !network.constrain(now, writer.timepoint, ::tyr::formalism::Bound { 0, false }))
-                return false;
-        for (const auto& writer : frontier.numeric_writers)
-            if (happening.over_all.reads(writer.term) && !network.constrain(now, writer.timepoint, ::tyr::formalism::Bound { 0, false }))
-                return false;
+        if (writes_any)
+            for (const auto timepoint : frontier.every_readers)
+                if (!after(now, timepoint))
+                    return false;
         return true;
     }
 
@@ -112,13 +136,11 @@ struct builder<::tyr::planning::Timeline, C>
                           {
                               const auto& a = urd::built(held_a);
                               const auto& b = urd::built(held_b);
-                              const auto action_a = std::get<::tyr::planning::ActionRowKey>(a.action);
-                              const auto action_b = std::get<::tyr::planning::ActionRowKey>(b.action);
-                              return std::tuple(action_a, a.min_duration, a.max_duration, window(a.start))
-                                     < std::tuple(action_b, b.min_duration, b.max_duration, window(b.start));
+                              return std::tuple(urd::held_key(a.action), a.min_duration, a.max_duration, window(a.start))
+                                     < std::tuple(urd::held_key(b.action), b.min_duration, b.max_duration, window(b.start));
                           });
         // An object as its child holds it: its key (a timeline's objects are interned, never built).
-        const auto key = [](const auto& object) { return std::get<urd::index<::tyr::formalism::Object>>(object); };
+        const auto key = [](const auto& object) { return urd::held_key(object); };
         for (auto& opened : open)
             std::ranges::sort(urd::built(opened).enabled,
                               [&](const EnabledEffectChild& held_a, const EnabledEffectChild& held_b)
@@ -168,15 +190,10 @@ private:
 namespace tyr::planning
 {
 
-using OpenActionChild = urd::child<OpenAction, StateSymbolRepository>;
 /// An open action or an enabled timed effect as a timeline read (TimelineBuilderView) gives it: its key's view or its
 /// builder's, whichever its child holds.
 using OpenActionChildView = urd::child_view<OpenAction, StateSymbolRepository, urd::key<OpenAction>>;
 using EnabledEffectChildView = urd::child_view<EnabledEffect, StateSymbolRepository, urd::key<EnabledEffect>>;
-
-/// The key of the action binding of `open`, as a timeline read gives it: a start opens an action by its interned binding
-/// (std::logic_error on a built one).
-ActionRowKey action_key(const OpenActionChildView& open);
 
 /// What the open actions of a timeline read through C, and their enabled timed effects, are drawn from: a builder storage
 /// that checks them out (a state repository's builders()).
@@ -210,66 +227,29 @@ void open_action(urd::builder<Timeline, C>& timeline,
         added.effect = effect.effect;
         added.objects.assign(effect.objects.begin(), effect.objects.end());
     }
-    // Its protected variables a set (sorted, unique), as its record keeps them.
-    opened.over_all.clear();
-    for (const auto variable : over_all.variables)
-        opened.over_all.emplace_back(variable);
-    const auto key = [](const auto& variable) { return std::get<ProtectedVariable>(variable); };
-    std::ranges::sort(opened.over_all, {}, key);
-    const auto duplicates = std::ranges::unique(opened.over_all, {}, key);
-    opened.over_all.erase(duplicates.begin(), duplicates.end());
+    opened.over_all.assign(over_all.variables.begin(), over_all.variables.end());  // a set, as its record keeps them
     opened.protects_every = over_all.every_variable;
 }
 
-/// Every open action of `timeline` built, its enabled timed effects too: a stored one (its key) built from its record,
-/// read through `context`, into a builder drawn from `source`. A timeline builder holds its open actions built: the
-/// stepper and its readers take them as builders (urd::built).
-template<typename C, OpenActionSource<C> Source>
-void build_open_actions(urd::builder<Timeline, C>& timeline, const C& context, Source& source)
-{
-    for (auto& held : timeline.open)
-    {
-        if (const auto* key = std::get_if<typename urd::child<OpenAction, C>::key_type>(&held))
-        {
-            const auto stored = *key;
-            urd::build_from(context.view(stored), urd::builder_of(held, source));
-        }
-        for (auto& effect : urd::built(held).enabled)
-            if (const auto* key = std::get_if<typename urd::child<EnabledEffect, C>::key_type>(&effect))
-            {
-                const auto stored = *key;
-                urd::build_from(context.view(stored), urd::builder_of(effect, source));
-            }
-    }
-}
-
-
 /// Every child of `timeline` built (its open actions and their enabled timed effects, its network's rows): a stored one
-/// built from its record, read through `context`, into a builder drawn from `source` (so that it no longer names a record
-/// of `context`: a timeline moved to another repository).
+/// built from its record, read through `context`, into a builder drawn from `source`. The stepper builds a timeline so
+/// before it steps it, and so does a move of a timeline to another repository.
 template<typename C, typename Source>
     requires OpenActionSource<Source, C> && TemporalNetworkRowSource<Source, C>
 void build(urd::builder<Timeline, C>& timeline, const C& context, Source& source)
 {
+    urd::build_children(std::span(timeline.open), context, source);
+    for (auto& held : timeline.open)
+        urd::build_children(std::span(urd::built(held).enabled), context, source);
     build(timeline.network, context, source);
-    build_open_actions(timeline, context, source);
 }
 
 /// Every built child of `timeline` interned into `context` (its record scratched from `storage`), held as its key: its
-/// open actions (their enabled timed effects first) and its network's rows.
+/// open actions (each its enabled timed effects first) and its network's rows.
 template<typename C, typename Storage>
-    requires requires(C& context, urd::builder<OpenAction, C>& open, urd::builder<TemporalNetworkRow, C>& row, Storage& storage) {
-        context.insert(open, storage);
-        context.insert(row, storage);
-    }
 void intern(urd::builder<Timeline, C>& timeline, C& context, Storage& storage)
 {
-    for (auto& held : timeline.open)
-        if (std::holds_alternative<urd::built_child<OpenAction, C>>(held))
-        {
-            const auto key = context.insert(urd::built(held), storage).first.index();
-            held.template emplace<typename urd::child<OpenAction, C>::key_type>(key);
-        }
+    urd::intern_children(std::span(timeline.open), context, storage);
     intern(timeline.network, context, storage);
 }
 

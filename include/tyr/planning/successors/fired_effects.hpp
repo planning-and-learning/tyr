@@ -16,6 +16,7 @@
 #include <urd/elements/index.hpp>
 #include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/repr/values/sorted_block_set.hpp>
 #include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
 
@@ -38,8 +39,8 @@ struct FiredCostEffect
 
 /// What a happening does, as data: the facts its firing effects delete and add, its numeric effects in the order they
 /// fired (several on one term combine, each on the successor's value so far), and its total-cost effects. What it writes
-/// is its facts' variables and its numeric effects' terms, changed or not (as PDDL 2.1's mutex rule counts them).
-/// Pooled: clear() keeps the buffers.
+/// is its facts' variables and its numeric effects' terms, changed or not (as PDDL 2.1's mutex rule counts them), kept as
+/// sets beside them. Pooled: clear() keeps the buffers.
 class FiredEffects
 {
 public:
@@ -49,13 +50,27 @@ public:
         m_adds.clear();
         m_numerics.clear();
         m_costs.clear();
+        m_written_variables.clear();
+        m_written_terms.clear();
     }
 
-    void add_delete(urd::data<formalism::FDRFact<formalism::FluentTag>> fact) { m_deletes.push_back(fact); }
+    void add_delete(urd::data<formalism::FDRFact<formalism::FluentTag>> fact)
+    {
+        m_deletes.push_back(fact);
+        m_written_variables.insert(fact.variable);
+    }
 
-    void add_add(urd::data<formalism::FDRFact<formalism::FluentTag>> fact) { m_adds.push_back(fact); }
+    void add_add(urd::data<formalism::FDRFact<formalism::FluentTag>> fact)
+    {
+        m_adds.push_back(fact);
+        m_written_variables.insert(fact.variable);
+    }
 
-    void add_numeric(FiredNumericEffect effect) { m_numerics.push_back(effect); }
+    void add_numeric(FiredNumericEffect effect)
+    {
+        m_numerics.push_back(effect);
+        m_written_terms.insert(effect.fterm);
+    }
 
     void add_cost(FiredCostEffect effect) { m_costs.push_back(effect); }
 
@@ -68,27 +83,32 @@ public:
 
     [[nodiscard]] std::span<const FiredCostEffect> costs() const noexcept { return std::span<const FiredCostEffect>(m_costs); }
 
+    /// The FDR variables it writes (deletes or adds a fact of), as a set.
+    [[nodiscard]] const urd::Store<urd::set<urd::index<formalism::FDRVariable<formalism::FluentTag>>>, urd::sorted, urd::retains>& written_variables() const noexcept
+    { return m_written_variables; }
+
+    /// The fluent function terms it writes (a numeric effect on), as a set.
+    [[nodiscard]] const urd::Store<urd::set<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>>, urd::sorted, urd::retains>& written_terms() const noexcept
+    { return m_written_terms; }
+
     /// Whether it writes `variable` (deletes or adds a fact of it).
     [[nodiscard]] bool writes(urd::index<formalism::FDRVariable<formalism::FluentTag>> variable) const noexcept
-    {
-        const auto of = [&](const auto& fact) { return fact.variable == variable; };
-        return std::ranges::any_of(m_deletes, of) || std::ranges::any_of(m_adds, of);
-    }
+    { return m_written_variables.contains(variable); }
 
     /// Whether it writes `term` (a numeric effect on it).
     [[nodiscard]] bool writes(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> term) const noexcept
-    {
-        return std::ranges::any_of(m_numerics, [&](const FiredNumericEffect& effect) { return effect.fterm == term; });
-    }
+    { return m_written_terms.contains(term); }
 
     /// Whether it writes any variable.
-    [[nodiscard]] bool writes_any_variable() const noexcept { return !m_deletes.empty() || !m_adds.empty(); }
+    [[nodiscard]] bool writes_any_variable() const noexcept { return !m_written_variables.empty(); }
 
 private:
     urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>, urd::flat> m_deletes;
     urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>, urd::flat> m_adds;
     urd::Store<urd::sequence<FiredNumericEffect>> m_numerics;
     urd::Store<urd::sequence<FiredCostEffect>> m_costs;
+    urd::Store<urd::set<urd::index<formalism::FDRVariable<formalism::FluentTag>>>, urd::sorted, urd::retains> m_written_variables;
+    urd::Store<urd::set<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>>, urd::sorted, urd::retains> m_written_terms;
 };
 }  // namespace tyr::planning
 
