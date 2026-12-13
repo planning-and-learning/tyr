@@ -127,6 +127,22 @@ struct Frontier
     static constexpr std::string_view name = "Frontier";
 };
 
+/// A durative action started and not ended (open_action_data.hpp). A record of its state symbol repository, shared by
+/// the timelines whose open actions are equal: a timeline holds its key, its builder a pooled child.
+struct OpenAction
+{
+    static constexpr std::string_view name = "OpenAction";
+    using storage = urd::interned;
+};
+
+/// A timed effect an open action's start enabled (enabled_effect_data.hpp). A record of its state symbol repository: an
+/// open action holds its key, its builder a pooled child.
+struct EnabledEffect
+{
+    static constexpr std::string_view name = "EnabledEffect";
+    using storage = urd::interned;
+};
+
 /// What the happenings of a temporal plan require of their times, recorded while it is replayed, as one timeline over all
 /// of them: the origin 0, then each happening after the plan's start in turn (schedule_recorder.hpp).
 class ScheduleRecorder;
@@ -142,6 +158,8 @@ using TemporalNetworkBuilder = urd::builder<TemporalNetwork, StateSymbolReposito
 /// A temporal network being built, read (its earliest schedule) through the state symbols.
 using TemporalNetworkBuilderView = urd::borrowed_view<TemporalNetwork, StateSymbolRepository, TemporalNetworkBuilder>;
 using FrontierBuilder = urd::builder<Frontier, StateSymbolRepository>;
+using OpenActionBuilder = urd::builder<OpenAction, StateSymbolRepository>;
+using EnabledEffectBuilder = urd::builder<EnabledEffect, StateSymbolRepository>;
 /// A state's timeline being built (a state builder holds it), borrowed, read through the state symbol repository.
 using TimelineBuilderView = urd::borrowed_view<Timeline, StateSymbolRepository, TimelineBuilder>;
 
@@ -295,6 +313,8 @@ using StateRepositoryTypes = boost::mp11::mp_list<Successor<NondeterministicTag,
                                                   AtomStorage<Kind>,
                                                   NumericStorage<Kind>,
                                                   Timeline,
+                                                  OpenAction,
+                                                  EnabledEffect,
                                                   TemporalNetworkRow>;
 
 template<TaskKind Kind>

@@ -27,6 +27,15 @@ namespace tyr::planning
 /// FDR facts, as a condition's positive or negative ones.
 using FactList = urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>>;
 
+/// What the end of an open action writes in every state, and its over-all condition's positive and negative facts
+/// (open_actions_can_end).
+struct EndFacts
+{
+    FiredEffects writes;
+    FactList positives;
+    FactList negatives;
+};
+
 /// What a successor generator of kind Kind works in while it generates transitions (transitions.hpp), ground and lifted
 /// alike: one per worker, its buffers reused.
 template<TaskKind Kind>
@@ -44,18 +53,14 @@ struct TransitionWorkspace
     TemporalStepper stepper;
     /// The buffers it draws while it writes successors.
     SuccessorBuffers buffers;
-    /// A start's enabled timed effects and the objects that extend their action binding (none for ground).
-    urd::Store<urd::sequence<EnabledEffect>> start_enabled;
-    urd::Store<urd::sequence<urd::index<formalism::Object>>> start_enabled_objects;
+    /// A start's enabled timed effects, each with the objects that extend its action binding (none for ground).
+    urd::Store<urd::sequence<EnabledEffectBuilder>> start_enabled;
     /// The objects of the action binding a transition applies (none for ground), and what it applies (BoundEffects): its
     /// action's (or its end's) effects, and its timed ones.
     urd::Store<urd::sequence<urd::index<formalism::Object>>> transition_objects;
     urd::Store<urd::sequence<formalism::BoundEffects<Kind>>> transition_parts;
-    /// Per open action of the state open_actions_can_end checks: what its end writes in every state, and its over-all
-    /// condition's positive and negative facts.
-    urd::Store<urd::sequence<FiredEffects>> end_writes;
-    urd::Store<urd::sequence<FactList>> over_all_positives;
-    urd::Store<urd::sequence<FactList>> over_all_negatives;
+    /// Per open action of the state open_actions_can_end checks: its end facts.
+    urd::Store<urd::sequence<EndFacts>> end_facts;
 };
 
 /// The evaluations of applicable actions a generator keeps, one per live ApplicableActions: each made once (over the

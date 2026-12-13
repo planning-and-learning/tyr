@@ -7,6 +7,8 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/frontier_data.hpp"
 #include "tyr/planning/states/frontier_view.hpp"
+#include "tyr/planning/states/open_action_data.hpp"
+#include "tyr/planning/states/open_action_view.hpp"
 #include "tyr/planning/states/temporal_network_data.hpp"
 #include "tyr/planning/states/temporal_network_view.hpp"
 #include "tyr/planning/states/timeline_parts.hpp"
@@ -28,37 +30,31 @@ namespace urd
 /// initial literals still required by the elapsed time, the
 /// temporal network over the frontier (the origin, then the open actions' starts: the anchors; of its bounds only
 /// those into an anchor, the only ones a future happening reads; its origin at its origin_time, so that a state
-/// holds no time a node holds), and the timed effects its open actions enabled with their objects. Canonical once
+/// holds no time a node holds). Its open actions by their keys, each holding the timed effects its start enabled. Canonical once
 /// the stepper ordered it: two states with equal facts and numeric values are the same state iff their timelines
 /// are. A classical state's holds nothing (its network the origin alone).
 template<>
 struct data<::tyr::planning::Timeline>
 {
     urd::key<::tyr::planning::Timeline> index;
-    urd::Store<urd::sequence<::tyr::planning::OpenAction>, urd::flat> open;
+    urd::Store<urd::sequence<urd::key<::tyr::planning::OpenAction>>, urd::flat> open;
     urd::data<::tyr::planning::Frontier> frontier;
     ::tyr::planning::TimedLiteralPosition next_timed_literal;
     urd::data<::tyr::planning::TemporalNetwork> network;
-    urd::Store<urd::sequence<::tyr::planning::EnabledEffect>, urd::flat> enabled;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> enabled_objects;
     ::tyr::planning::TimedLiteralPosition due_timed_literals_end;
 
     data() = default;
 
-    explicit data(urd::Store<urd::sequence<::tyr::planning::OpenAction>, urd::flat> open_,
+    explicit data(urd::Store<urd::sequence<urd::key<::tyr::planning::OpenAction>>, urd::flat> open_,
                   urd::data<::tyr::planning::Frontier> frontier_,
                   ::tyr::planning::TimedLiteralPosition next_timed_literal_,
                   urd::data<::tyr::planning::TemporalNetwork> network_,
-                  urd::Store<urd::sequence<::tyr::planning::EnabledEffect>, urd::flat> enabled_,
-                  urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> enabled_objects_,
                   ::tyr::planning::TimedLiteralPosition due_timed_literals_end_) :
         index(),
         open(std::move(open_)),
         frontier(std::move(frontier_)),
         next_timed_literal(next_timed_literal_),
         network(std::move(network_)),
-        enabled(std::move(enabled_)),
-        enabled_objects(std::move(enabled_objects_)),
         due_timed_literals_end(due_timed_literals_end_)
     {
     }
@@ -75,8 +71,6 @@ struct data<::tyr::planning::Timeline>
                            urd::field<"frontier", &data::frontier>,
                            urd::field<"next_timed_literal", &data::next_timed_literal>,
                            urd::field<"network", &data::network>,
-                           urd::field<"enabled", &data::enabled>,
-                           urd::field<"enabled_objects", &data::enabled_objects>,
                            urd::field<"due_timed_literals_end", &data::due_timed_literals_end>> {};
     }
 

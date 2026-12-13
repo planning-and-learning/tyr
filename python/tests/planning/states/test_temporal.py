@@ -65,7 +65,6 @@ def test_a_timeline_orders_a_happening_and_its_frontier_records_it() -> None:
     frontier = planning.FrontierBuilder()
     frontier.record(happening, now)
     frontier.protect(happening, now)
-    frontier.release(now)
     frontier.renumber({})
 
 

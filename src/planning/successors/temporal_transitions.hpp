@@ -122,8 +122,7 @@ class TemporalStepper
 public:
     /// How the new happening relates to the parts, one per kind of transition: an instantaneous action applied (nothing
     /// beyond its reads and writes); a durative one started (its action binding, its duration bounds, and the timed
-    /// effects its start part enabled: each its effect and the range of `enabled_objects` its objects are, its start the
-    /// new timepoint); an open action ended (its position, and the bounds its duration constraints timed at the end give,
+    /// effects its start part enabled, its start the new timepoint); an open action ended (its position, and the bounds its duration constraints timed at the end give,
     /// evaluated now); the next timed initial literals (their time, and how many happen at it).
     struct Apply
     {
@@ -134,8 +133,7 @@ public:
         ActionRowKey action;
         formalism::Bound min_duration = formalism::Bound { 0, false };
         formalism::Bound max_duration = formalism::unbounded;
-        std::span<const EnabledEffect> enabled {};
-        std::span<const urd::index<formalism::Object>> enabled_objects {};
+        std::span<const EnabledEffectBuilder> enabled {};
     };
 
     struct End
@@ -159,9 +157,10 @@ public:
     /// actions are updated, `monitor(parts)` disables the timed effects whose over-all part fails; then what the state no
     /// longer reads goes.
     /// `recording` (a ScheduleRecorder, or NoRecording) records the step's network before it is projected, the action it
-    /// ends, and the projection. Its network is read through `symbols`, its new rows drawn from `rows` (a state
+    /// ends, and the projection. Its network and open actions are read through `symbols`, built from `rows` (a state
     /// repository's builder storage) and, projected, interned into `symbols`.
-    template<TemporalNetworkRowSource<StateSymbolRepository> Rows, typename Literals, typename Monitor, typename Recording>
+    template<typename Rows, typename Literals, typename Monitor, typename Recording>
+        requires TemporalNetworkRowSource<Rows, StateSymbolRepository> && OpenActionSource<Rows, StateSymbolRepository>
     [[nodiscard]] bool add(TimelineBuilder& parts,
                            StateSymbolRepository& symbols,
                            Rows& rows,
@@ -174,6 +173,7 @@ public:
     {
         auto& network = parts.network;
         expand(network, symbols, rows);
+        build_open_actions(parts, symbols, rows);
         shift_origin(network, -origin_time(parts.next_timed_literal, timed_literals.size(), accumulators.total_time));
         const auto now = add_timepoint(network, rows);
         if (!parts.order(happening, now))
@@ -182,8 +182,8 @@ public:
             return false;  // an end's duration, a timed literal's time
         recording.record(TemporalNetworkBuilderView(&network, &symbols));
         if (const auto* end = std::get_if<End>(&kind))
-            recording.end(parts.open[end->open].start, now);
-        record(parts, happening, kind, now);
+            recording.end(urd::built(parts.open[end->open]).start, now);
+        record(parts, rows, happening, kind, now);
         monitor(parts);  // timed effects' over-all parts
         const auto read = TemporalNetworkBuilderView(&network, &symbols);
         accumulators.total_time = std::max(accumulators.total_time, read.makespan());
@@ -192,7 +192,7 @@ public:
             due_timed_literals_end(timed_literals, std::max(parts.next_timed_literal, parts.due_timed_literals_end), accumulators.total_time);
         project(parts, read, recording);
         shift_origin(parts.network, origin_time(parts.next_timed_literal, timed_literals.size(), accumulators.total_time));
-        intern(parts.network, symbols, rows);
+        intern(parts, symbols, rows);
         return true;
     }
 
@@ -203,7 +203,7 @@ private:
     {
         if (const auto* end = std::get_if<End>(&kind))
         {
-            const auto& open = parts.open[end->open];
+            const auto& open = urd::built(parts.open[end->open]);
             return parts.network.constrain_between(open.start,
                                                    now,
                                                    formalism::Bound::tighter_lower(open.min_duration, end->min_duration),
@@ -214,18 +214,17 @@ private:
         return true;
     }
 
-    /// Records the happening at `now`: the frontier follows it, a start opens its action (protecting its over-all
-    /// variables), an end closes its action (releasing them), timed literals advance the next one.
-    void record(TimelineBuilder& parts, const Happening& happening, const Kind& kind, Timepoint now) const
+    /// Records the happening at `now`: the frontier follows it, a start opens its action (which protects its over-all
+    /// variables), an end closes its action (and so releases them), timed literals advance the next one.
+    template<OpenActionSource<StateSymbolRepository> Source>
+    void record(TimelineBuilder& parts, Source& source, const Happening& happening, const Kind& kind, Timepoint now) const
     {
         const auto* end = std::get_if<End>(&kind);
-        if (end != nullptr)
-            parts.frontier.release(parts.open[end->open].start);
         parts.frontier.record(happening, now);
         if (const auto* start = std::get_if<Start>(&kind))
         {
             parts.frontier.protect(happening, now);
-            parts.open_action(start->action, now, start->min_duration, start->max_duration, start->enabled, start->enabled_objects);
+            open_action(parts, source, start->action, now, start->min_duration, start->max_duration, start->enabled, happening.over_all);
         }
         else if (end != nullptr)
         {
@@ -244,7 +243,7 @@ private:
     void project(TimelineBuilder& parts, const TemporalNetworkBuilderView& network, Recording& recording)
     {
         const auto is_anchor = [&](Timepoint timepoint)
-        { return timepoint == Timepoint(0) || std::ranges::any_of(parts.open, [&](const OpenAction& open) { return open.start == timepoint; }); };
+        { return timepoint == Timepoint(0) || std::ranges::any_of(parts.open, [&](const OpenActionChild& open) { return urd::built(open).start == timepoint; }); };
         auto windows = m_buffers.draw<urd::Store<urd::sequence<Window>>>();
         windows->clear();
         for (std::uint32_t t = 0; t < network.timepoints(); ++t)
@@ -260,13 +259,10 @@ private:
         // Renumbered, the anchors are the first timepoints: the origin, then the open actions' starts.
         planning::project(parts.network, old_timepoints, static_cast<std::uint32_t>(parts.open.size()) + 1, *kept_rows, *gathered);
         recording.project(old_timepoints);
-        auto objects = m_buffers.draw<urd::Store<urd::sequence<urd::index<formalism::Object>>>>();
-        parts.sort_enabled(*objects);
     }
 
     /// The lists a projection works on.
     using ProjectionBuffers = ygg::Buffers<KeptTimepoints,
-                                           urd::Store<urd::sequence<urd::index<formalism::Object>>>,
                                            urd::Store<urd::sequence<urd::child<TemporalNetworkRow, StateSymbolRepository>>>,
                                            urd::Store<urd::sequence<formalism::Bound>>,
                                            urd::Store<urd::sequence<Window>>>;

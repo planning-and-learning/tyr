@@ -29,9 +29,9 @@
 namespace tyr::planning
 {
 
-/// The kinds of record a state symbol repository holds: what a state holds besides its storages (its timeline, and its
-/// timeline's network's rows).
-using StateSymbolTypes = boost::mp11::mp_list<Timeline, TemporalNetworkRow>;
+/// The kinds of record a state symbol repository holds: what a state holds besides its storages (its timeline, its
+/// timeline's open actions and their enabled timed effects, and its timeline's network's rows).
+using StateSymbolTypes = boost::mp11::mp_list<Timeline, OpenAction, EnabledEffect, TemporalNetworkRow>;
 
 /// The timelines of a state repository's states, over its task's formalism repository (nested: a label's action binding
 /// built of its own is interned there with it),
@@ -54,7 +54,7 @@ class StateSymbolRepository :
 public:
     using SymbolTypes = StateSymbolTypes;
     /// Its stores, thread-safe: the workers of its state repository share them.
-    using Symbols = ygg::formalism::SymbolStores<true, Timeline, TemporalNetworkRow>;
+    using Symbols = ygg::formalism::SymbolStores<true, Timeline, OpenAction, EnabledEffect, TemporalNetworkRow>;
     /// The keys it resolves itself: its records'.
     using KeyTypes = boost::mp11::mp_transform<urd::key, StateSymbolTypes>;
 
@@ -95,10 +95,16 @@ private:
     [[nodiscard]] OwnParts<true> own_parts();
 };
 
-/// A timeline made canonical before it is stored or looked up (ygg's prepare_for_insert): each number by the float
-/// tolerance (its open actions' duration bounds), so that timelines equal within it are one record. Its order and
-/// numbering the stepper made canonical already.
+/// A timeline made canonical before it is stored or looked up (ygg's prepare_for_insert): its fields as they promise. Its
+/// order and numbering the stepper made canonical already.
 void prepare_for_insert(const StateSymbolRepository& repository, urd::data<Timeline>& record);
+
+/// An open action made canonical before it is stored or looked up: its fields as they promise (its protected variables a
+/// set), then its duration bounds by the float tolerance, so that open actions equal within it are one record.
+void prepare_for_insert(const StateSymbolRepository& repository, urd::data<OpenAction>& record);
+
+/// An enabled timed effect made canonical before it is stored or looked up: its fields as they promise.
+void prepare_for_insert(const StateSymbolRepository& repository, urd::data<EnabledEffect>& record);
 
 /// A network's row made canonical before it is stored or looked up: each bound by the float tolerance.
 void prepare_for_insert(const StateSymbolRepository& repository, urd::data<TemporalNetworkRow>& record);
@@ -106,6 +112,6 @@ void prepare_for_insert(const StateSymbolRepository& repository, urd::data<Tempo
 }
 
 // Its part's reads, finds and inserts instantiated once, in state_symbol_repository.cpp (brokkr's include rule I7).
-YGG_FORMALISM_PART(extern, tyr::planning::StateSymbolRepository, 0, 2)
+YGG_FORMALISM_PART(extern, tyr::planning::StateSymbolRepository, 0, 4)
 
 #endif

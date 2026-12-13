@@ -25,5 +25,5 @@
 
 #include <urd/out_of_line_instantiations.hpp>
 
-URD_OUT_OF_LINE_EXTERN(tyr::planning::StateRepository<tyr::GroundTag>, 20)
-URD_OUT_OF_LINE_EXTERN(tyr::planning::StateRepository<tyr::LiftedTag>, 20)
+URD_OUT_OF_LINE_EXTERN(tyr::planning::StateRepository<tyr::GroundTag>, 22)
+URD_OUT_OF_LINE_EXTERN(tyr::planning::StateRepository<tyr::LiftedTag>, 22)

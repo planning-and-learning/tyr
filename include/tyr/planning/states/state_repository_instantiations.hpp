@@ -16,11 +16,12 @@
 #include <yggdrasil/formalism/keyed_instantiations.hpp>
 
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-magic-numbers): the position is what the assertion checks
-static_assert(boost::mp11::mp_find<tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>::Types, tyr::planning::TemporalNetworkRow>::value == 21,
-              "tyr/planning/states/state_repository_instantiations.hpp: the temporal network row moved");
-// A state's temporal network row, interned into the symbols the state repository nests, through its builder storage.
-YGG_FORMALISM_INTERNING_ENTRIES_IN(tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 21, 22)
+static_assert(boost::mp11::mp_find<tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>::Types, tyr::planning::OpenAction>::value == 21,
+              "tyr/planning/states/state_repository_instantiations.hpp: the open action moved");
+// A state's open actions, their enabled timed effects and its temporal network's rows, interned into the symbols the
+// state repository nests, through its builder storage.
+YGG_FORMALISM_INTERNING_ENTRIES_IN(tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 21, 24)
 
-YGG_FORMALISM_INTERNING_ENTRIES_IN(tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 21, 22)
+YGG_FORMALISM_INTERNING_ENTRIES_IN(tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 21, 24)
 
 #endif

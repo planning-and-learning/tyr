@@ -91,59 +91,8 @@ struct TermEntry
 /// The key of an action binding (a row of its action).
 using ActionRowKey = urd::key<formalism::ActionVariant<LiftedTag>, ygg::Row<formalism::ActionVariant<LiftedTag>>>;
 
-/// A durative action started and not ended: its binding, the timepoint of its start, and the bounds of its duration
-/// (evaluated at its start; each strict where a duration constraint with < or > gave it).
-struct OpenAction
-{
-    ActionRowKey action;
-    Timepoint start;
-    formalism::Bound min_duration = formalism::Bound { 0, false };
-    formalism::Bound max_duration = formalism::unbounded;
-
-    friend bool operator==(const OpenAction&, const OpenAction&) = default;
-
-    static constexpr std::string_view name = "OpenAction";
-
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"action", &OpenAction::action>,
-                           urd::field<"start", &OpenAction::start>,
-                           urd::field<"min_duration", &OpenAction::min_duration>,
-                           urd::field<"max_duration", &OpenAction::max_duration>> {};
-    }
-
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<OpenAction>(); }
-};
-
-/// A timed conditional effect of an open durative action whose start part held when it started (and whose over-all part
-/// has held since): the action by its start timepoint, the effect by its position in the temporal part's timed effects,
-/// and the objects of the effect's variables, `count` of Timeline's enabled_objects from `first`. Its end applies it
-/// where its end part holds.
-struct EnabledEffect
-{
-    Timepoint start;
-    TimedEffectPosition effect;
-    std::uint32_t first = 0;
-    std::uint32_t count = 0;
-
-    friend bool operator==(const EnabledEffect&, const EnabledEffect&) = default;
-
-    static constexpr std::string_view name = "EnabledEffect";
-
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"start", &EnabledEffect::start>,
-                           urd::field<"effect", &EnabledEffect::effect>,
-                           urd::field<"first", &EnabledEffect::first>,
-                           urd::field<"count", &EnabledEffect::count>> {};
-    }
-
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<EnabledEffect>(); }
-};
+/// An FDR variable an open action's over-all condition protects.
+using ProtectedVariable = urd::index<formalism::FDRVariable<formalism::FluentTag>>;
 
 /// A timepoint's window in its network: its earliest and its latest time (TemporalNetwork::earliest, latest), by which
 /// a timeline orders what it lists canonically before its timepoints are renumbered.

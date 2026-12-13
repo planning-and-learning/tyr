@@ -287,8 +287,8 @@ URD_OUT_OF_LINE(tyr::planning::match_tree::Repository<tyr::formalism::Axiom<tyr:
 
 // The writers of tyr::planning::StateRepository<tyr::GroundTag>'s builders and their views, and the comparisons and hashes of the builders
 // (urd::out_of_line: tyr/planning/declarations.hpp).
-URD_OUT_OF_LINE(tyr::planning::StateRepository<tyr::GroundTag>, 20)
+URD_OUT_OF_LINE(tyr::planning::StateRepository<tyr::GroundTag>, 22)
 
 // The writers of tyr::planning::StateRepository<tyr::LiftedTag>'s builders and their views, and the comparisons and hashes of the builders
 // (urd::out_of_line: tyr/planning/declarations.hpp).
-URD_OUT_OF_LINE(tyr::planning::StateRepository<tyr::LiftedTag>, 20)
+URD_OUT_OF_LINE(tyr::planning::StateRepository<tyr::LiftedTag>, 22)

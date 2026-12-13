@@ -42,18 +42,12 @@ namespace
 void bind_transition(nb::module_& m)
 {
     using namespace nb::literals;
-    // A state's temporal part (a state's temporal storage's parts): its open durative actions (each its action binding's
-    // key: Repository.view gives its row), its frontier (the time points a new happening is ordered after, internal
-    // numbering), how many timed initial literals happened, and its temporal network over the frontier (the origin first).
-    auto open_action = nb::class_<OpenAction>(m, "OpenAction");
-    urd::python::bind_fields(open_action);
+    // A state's temporal part (a state's temporal storage's parts): its frontier's entries (the time points a new
+    // happening is ordered after, internal numbering).
     auto variable_entry = nb::class_<VariableEntry>(m, "VariableEntry");
     urd::python::bind_fields(variable_entry);
     auto term_entry = nb::class_<TermEntry>(m, "TermEntry");
     urd::python::bind_fields(term_entry);
-    // The timed effects an open action enabled at its start.
-    auto enabled = nb::class_<EnabledEffect>(m, "EnabledEffect");
-    urd::python::bind_fields(enabled);
     // A timepoint of a timeline's temporal network (0: the origin), and a happening as a frontier orders and records it:
     // what it reads, what it reads over all, and what it does (FiredEffects: its facts, numeric and cost effects).
     ygg::bind_unsigned_integer<Timepoint>(m, "Timepoint");
@@ -102,12 +96,16 @@ void bind_transition(nb::module_& m)
     nb::class_<StateSymbolRepository>(m, "StateSymbolRepository")
         .def(nb::init<formalism::RepositoryPtr>(), "formalism_repository"_a)
         .def("layer", &StateSymbolRepository::layer);
-    // A state's timeline (a record of its state symbol repository, kind-free: bound once), and the temporal network and
-    // frontier a timeline holds in place: records, builders and the views of a state builder's.
+    // A state's timeline, its open actions (each its action binding's key: Repository.view gives its row, and the timed
+    // effects its start enabled) and its network's rows (records of its state symbol repository, kind-free: bound once),
+    // and the temporal network and frontier a timeline holds in place: records, builders and the views of a state
+    // builder's.
     urd::python::bind_data<TemporalNetwork>(m);
     urd::python::bind_data<Frontier>(m);
     urd::python::bind_builder<TemporalNetwork, StateSymbolRepository>(m);
     urd::python::bind_builder<Frontier, StateSymbolRepository>(m);
+    urd::python::bind_record<EnabledEffect, StateSymbolRepository>(m);
+    urd::python::bind_record<OpenAction, StateSymbolRepository>(m);
     urd::python::bind_record<TemporalNetworkRow, StateSymbolRepository>(m);
     urd::python::bind_record<Timeline, StateSymbolRepository>(m);
     // The network and frontier a stored timeline holds in place, read through its view.
@@ -116,7 +114,9 @@ void bind_transition(nb::module_& m)
     ygg::python::bind_serialization(boost::mp11::mp_list<TimelineBuilderView,
                                                          urd::borrowed_view<TemporalNetwork, StateSymbolRepository, TemporalNetworkBuilder>,
                                                          urd::index_view<TemporalNetworkRow, StateSymbolRepository, urd::index<TemporalNetworkRow>>,
-                                                         urd::borrowed_view<Frontier, StateSymbolRepository, FrontierBuilder>> {});
+                                                         urd::borrowed_view<Frontier, StateSymbolRepository, FrontierBuilder>,
+                                                         urd::index_view<OpenAction, StateSymbolRepository, urd::index<OpenAction>>,
+                                                         urd::index_view<EnabledEffect, StateSymbolRepository, urd::index<EnabledEffect>>> {});
     // What a plan accumulated by a node (total-cost, total-time): what its metric reads.
     auto accumulators = nb::class_<Accumulators>(m, "Accumulators");
     accumulators.def(nb::init<>());

@@ -442,10 +442,10 @@ StateBuilderHandle<Kind> StateRepository<Kind>::insert(const StateBuilderView<Ki
     auto state = state_builder();
     state->assign(source);
     state->index = {};
-    // Its network's rows are keys of the source's symbols: built again and interned here.
-    auto& network = urd::built(state->timeline).network;
-    build(network, source.context().template get<StateSymbolRepository>(), builders());
-    intern(network, this->template get<StateSymbolRepository>(), builders());
+    // Its timeline's children are keys of the source's symbols: built again and interned here.
+    auto& timeline = urd::built(state->timeline);
+    build(timeline, source.context().template get<StateSymbolRepository>(), builders());
+    intern(timeline, this->template get<StateSymbolRepository>(), builders());
     insert(*state);
     return state;
 }
@@ -550,8 +550,8 @@ using LiftedStateRepository = StateRepository<LiftedTag>;
 
 }
 
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 22)
-YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 22)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 24)
+YGG_FORMALISM_BUILDER(, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 24)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 0, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::GroundStateRepository, 2, 1)
@@ -560,7 +560,7 @@ YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 0, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 1, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 2, 1)
 YGG_FORMALISM_PART(, tyr::planning::LiftedStateRepository, 3, 1)
-YGG_FORMALISM_INTERNING_IN(, tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 21, 22)
-YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS_IN(tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 21, 22)
-YGG_FORMALISM_INTERNING_IN(, tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 21, 22)
-YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS_IN(tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 21, 22)
+YGG_FORMALISM_INTERNING_IN(, tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 21, 24)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS_IN(tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::GroundTag>, 21, 24)
+YGG_FORMALISM_INTERNING_IN(, tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 21, 24)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS_IN(tyr::planning::StateSymbolRepository, tyr::planning::StateRepositoryBuilderStorage<tyr::LiftedTag>, 21, 24)

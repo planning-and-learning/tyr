@@ -168,13 +168,13 @@ bool can_end(const AddedFacts<Kind>& added, formalism::Binder<Kind> binder, Part
  * Open actions
  */
 
-/// Calls `f(durative action)` with the durative action of the open action `open` (its binding a row of the task's
+/// Calls `f(durative action)` with the durative action of an open action, `action` (its binding a row of the task's
 /// `repository`), its binding the binder's.
 template<TaskKind Kind, typename Impl, typename F>
-auto with_open(Impl& impl, formalism::Binder<Kind> binder, const formalism::Repository& repository, const OpenAction& open, F&& f)
+auto with_open(Impl& impl, formalism::Binder<Kind> binder, const formalism::Repository& repository, ActionRowKey action, F&& f)
 {
     using Policy = TransitionPolicy<Kind, Impl>;
-    const auto row = urd::resolve(open.action, repository);
+    const auto row = urd::resolve(action, repository);
     Policy::bind(binder, row);
     return with_running_durative_action(Policy::action_of(impl, row), std::forward<F>(f));
 }
@@ -182,12 +182,22 @@ auto with_open(Impl& impl, formalism::Binder<Kind> binder, const formalism::Repo
 /// Puts the binding of the timed effect `enabled` (its open action's `row`, extended by the objects its start recorded)
 /// into the binder's binding.
 template<TaskKind Kind, typename Impl>
-void bind_enabled(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionRowView row, const TimelineBuilder& parts, const EnabledEffect& enabled)
+void bind_enabled(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionRowView row, const EnabledEffectBuilder& enabled)
 {
     using Policy = TransitionPolicy<Kind, Impl>;
     Policy::bind(binder, row);
-    for (const auto& object : objects_of(parts, enabled))
+    for (const auto& object : enabled.objects)
         Policy::binding(impl, binder).push_back(std::get<urd::index<formalism::Object>>(object));
+}
+
+/// The same, of the timed effect `enabled` as a timeline read gives it.
+template<TaskKind Kind, typename Impl>
+void bind_enabled(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionRowView row, const EnabledEffectChildView& enabled)
+{
+    using Policy = TransitionPolicy<Kind, Impl>;
+    Policy::bind(binder, row);
+    for (const auto object : enabled.objects())
+        Policy::binding(impl, binder).push_back(object.index());
 }
 
 /// Whether every open durative action's over-all condition holds in `state` (an outcome's, closed under the axioms).
@@ -196,16 +206,18 @@ bool over_all_conditions_hold(Impl& impl, const StateBuilderView<Kind>& state)
 {
     const auto binder = TransitionPolicy<Kind, Impl>::binder(impl);
     const auto context = StateContext<Kind>(*state.context().task(), state);
-    for (const auto& open : urd::record(context.timeline()).open)
-        if (!with_open<Kind>(impl, binder, *state.context().task()->repository(), open, [&](auto part) { return holds(binder, part.over_all(), context); }))
+    for (const auto open : context.timeline().open())
+        if (!with_open<Kind>(impl, binder, *state.context().task()->repository(), action_key(open), [&](auto part) { return holds(binder, part.over_all(), context); }))
             return false;
     return true;
 }
 
-/// Whether an end writing `writes` falsifies an over-all condition with the facts `positives` and `negatives`: it adds a
-/// fact the condition needs another value of, or one it excludes, or deletes one it needs.
-inline bool contradicts(const FiredEffects& writes, const FactList& positives, const FactList& negatives)
+/// Whether an end writing `writes` falsifies the over-all condition of `protector` (its positive and negative facts): it
+/// adds a fact the condition needs another value of, or one it excludes, or deletes one it needs.
+inline bool contradicts(const FiredEffects& writes, const EndFacts& protector)
 {
+    const auto& positives = protector.positives;
+    const auto& negatives = protector.negatives;
     for (const auto& add : writes.adds())
     {
         for (const auto& fact : positives)
@@ -223,27 +235,27 @@ inline bool contradicts(const FiredEffects& writes, const FactList& positives, c
 }
 
 /// What the end of the open action `open` writes in every state (its effects whose condition reads nothing of it, for each
-/// binding of their variables its static condition allows) into `writes`, its over-all condition's facts into `positives`
-/// and `negatives`.
+/// binding of their variables its static condition allows) and its over-all condition's facts, into `out`.
 template<TaskKind Kind, typename Impl>
 void collect_end_facts(Impl& impl,
                        formalism::Binder<Kind> binder,
                        const formalism::Repository& repository,
                        const StateContext<Kind>& state,
-                       const OpenAction& open,
-                       FiredEffects& writes,
-                       FactList& positives,
-                       FactList& negatives)
+                       const OpenActionChildView& open,
+                       EndFacts& out)
 {
     using Policy = TransitionPolicy<Kind, Impl>;
+    auto& writes = out.writes;
+    auto& positives = out.positives;
+    auto& negatives = out.negatives;
     writes.clear();
     positives.clear();
     negatives.clear();
-    const auto action = Policy::action_of(impl, urd::resolve(open.action, repository));
+    const auto action = Policy::action_of(impl, urd::resolve(action_key(open), repository));
     with_open<Kind>(impl,
                     binder,
                     repository,
-                    open,
+                    action_key(open),
                     [&](auto part)
                     {
                         for_each_fact(part.over_all(),
@@ -276,32 +288,29 @@ bool open_actions_can_end(Impl& impl, const StateBuilderView<Kind>& state)
 {
     const auto binder = TransitionPolicy<Kind, Impl>::binder(impl);
     const auto context = StateContext<Kind>(*state.context().task(), state);
-    const auto& open = urd::record(context.timeline()).open;
+    const auto open = context.timeline().open();
     const auto& repository = *state.context().task()->repository();
     auto& workspace = impl.evaluator.transitions;
-    const auto must_end_after = [&](const OpenAction& ender, const OpenAction& protector)
+    const auto must_end_after = [&](const OpenActionChildView& ender, const OpenActionChildView& protector)
     {
         // The network bounds start_p - start_e from below by -distance(p, e).
-        const auto back = context.timeline().network().distance(protector.start, ender.start);
-        if (back.value == formalism::infinity || ender.max_duration.value == formalism::infinity)
+        const auto back = context.timeline().network().distance(protector.start(), ender.start());
+        const auto max_duration = ender.max_duration();
+        if (back.value == formalism::infinity || max_duration.value == formalism::infinity)
             return true;
-        const auto slack = ygg::FloatTolerance<ygg::float_t>::tolerance(ender.max_duration.value, 0);
-        return -back.value <= ender.max_duration.value - protector.min_duration.value + slack;
+        const auto slack = ygg::FloatTolerance<ygg::float_t>::tolerance(max_duration.value, 0);
+        return -back.value <= max_duration.value - protector.min_duration().value + slack;
     };
-    // Each open action's end writes and over-all facts, collected once for this state.
-    auto& writes = workspace.end_writes;
-    auto& positives = workspace.over_all_positives;
-    auto& negatives = workspace.over_all_negatives;
-    writes.resize(open.size());
-    positives.resize(open.size());
-    negatives.resize(open.size());
+    // Each open action's end facts, collected once for this state.
+    auto& ends = workspace.end_facts;
+    ends.resize(open.size());
     for (std::size_t i = 0; i < open.size(); ++i)
-        collect_end_facts<Kind>(impl, binder, repository, context, open[i], writes[i], positives[i], negatives[i]);
+        collect_end_facts<Kind>(impl, binder, repository, context, open[i], ends[i]);
     for (std::size_t i = 0; i < open.size(); ++i)
         for (std::size_t j = i + 1; j < open.size(); ++j)
         {
-            const auto i_blocked = contradicts(writes[i], positives[j], negatives[j]);
-            const auto j_blocked = contradicts(writes[j], positives[i], negatives[i]);
+            const auto i_blocked = contradicts(ends[i].writes, ends[j]);
+            const auto j_blocked = contradicts(ends[j].writes, ends[i]);
             if (i_blocked && j_blocked)
                 return false;
             if ((i_blocked && !must_end_after(open[i], open[j])) || (j_blocked && !must_end_after(open[j], open[i])))
@@ -319,22 +328,23 @@ void monitor_open_actions(Impl& impl, const StateRepository<Kind>& repository, c
     using Policy = TransitionPolicy<Kind, Impl>;
     const auto binder = Policy::monitor_binder(impl);
     const auto context = StateContext<Kind>(repository, state);
-    for (std::uint32_t position = 0; position < parts.open.size(); ++position)
+    for (auto& held : parts.open)
     {
-        if (enabled_of(parts, position).empty())
+        auto& open = urd::built(held);
+        if (open.enabled.empty())
             continue;
-        const auto row = urd::resolve(parts.open[position].action, *repository.task()->repository());
+        const auto row = urd::resolve(std::get<ActionRowKey>(open.action), *repository.task()->repository());
         with_running_durative_action(Policy::action_of(impl, row),
                                      [&](auto part)
                                      {
                                          const auto timed_effects = part.timed_effects();
-                                         disable_if(parts,
-                                                    position,
-                                                    [&](const EnabledEffect& enabled)
-                                                    {
-                                                        bind_enabled<Kind>(impl, binder, row, parts, enabled);
-                                                        return !holds(binder, timed_effects[enabled.effect.value].over_all_condition(), context);
-                                                    });
+                                         erase_if(open.enabled,
+                                                  [&](const urd::child<EnabledEffect, StateSymbolRepository>& held_enabled)
+                                                  {
+                                                      const auto& enabled = urd::built(held_enabled);
+                                                      bind_enabled<Kind>(impl, binder, row, enabled);
+                                                      return !holds(binder, timed_effects[enabled.effect.value].over_all_condition(), context);
+                                                  });
                                      });
     }
 }
@@ -509,7 +519,6 @@ void enable_timed_effects(Impl& impl,
     auto& workspace = impl.evaluator.transitions;
     auto& happening = workspace.happening;
     workspace.start_enabled.clear();
-    workspace.start_enabled_objects.clear();
     const auto timed_effects = part.timed_effects();
     for (std::size_t i = 0; i < timed_effects.size(); ++i)
         Policy::for_each_static_binding(impl,
@@ -524,17 +533,12 @@ void enable_timed_effects(Impl& impl,
                                             if (!holds(binder, timed.start_condition(), state))
                                                 return;
                                             const auto& extended = Policy::binding(impl, binder);
-                                            const auto first = static_cast<std::uint32_t>(workspace.start_enabled_objects.size());
+                                            auto& enabled = workspace.start_enabled.emplace_back();
+                                            enabled.effect = TimedEffectPosition(static_cast<TimedEffectPosition::value_type>(i));
                                             for (auto k = binding_arity(action); k < extended.size(); ++k)
-                                                workspace.start_enabled_objects.push_back(extended[k]);
-                                            workspace.start_enabled.push_back(
-                                                EnabledEffect { Timepoint(0),
-                                                                TimedEffectPosition(static_cast<TimedEffectPosition::value_type>(i)),
-                                                                first,
-                                                                static_cast<std::uint32_t>(workspace.start_enabled_objects.size()) - first });
+                                                enabled.objects.push_back(extended[k]);
                                         });
-    start.enabled = std::span<const EnabledEffect>(workspace.start_enabled);
-    start.enabled_objects = std::span<const urd::index<formalism::Object>>(workspace.start_enabled_objects);
+    start.enabled = std::span<const EnabledEffectBuilder>(workspace.start_enabled);
 }
 
 /// The row of the ground action `binding` a transition's label names: its own row.
@@ -632,15 +636,14 @@ template<TaskKind Kind, typename Impl, typename F>
 void for_each_enabled_binding(Impl& impl,
                               formalism::Binder<Kind> binder,
                               formalism::ActionRowView row,
-                              const TimelineBuilder& parts,
-                              std::uint32_t open,
+                              const OpenActionChildView& open,
                               std::uint32_t effect,
                               F f)
 {
-    for (const auto& enabled : enabled_of(parts, open))
-        if (enabled.effect.value == effect)
+    for (const auto enabled : open.enabled())
+        if (enabled.effect().value == effect)
         {
-            bind_enabled<Kind>(impl, binder, row, parts, enabled);
+            bind_enabled<Kind>(impl, binder, row, enabled);
             f();
         }
     TransitionPolicy<Kind, Impl>::bind(binder, row);
@@ -655,8 +658,7 @@ void read_end(Impl& impl,
               formalism::ActionVariantView<Kind> action,
               formalism::ActionRowView row,
               formalism::DurativeActionView<Kind, E> part,
-              const TimelineBuilder& parts,
-              std::uint32_t open)
+              const OpenActionChildView& open)
 {
     auto& happening = impl.evaluator.transitions.happening;
     auto& reads = happening.reads;
@@ -667,10 +669,10 @@ void read_end(Impl& impl,
     add_reads(part.over_all(), binder, happening.over_all);
     read_effects<Kind>(impl, binder, action, end);
     const auto timed_effects = part.timed_effects();
-    for (const auto& enabled : enabled_of(parts, open))
+    for (const auto enabled : open.enabled())
     {
-        bind_enabled<Kind>(impl, binder, row, parts, enabled);
-        const auto timed = timed_effects[enabled.effect.value];
+        bind_enabled<Kind>(impl, binder, row, enabled);
+        const auto timed = timed_effects[enabled.effect().value];
         add_reads(timed.effect().condition(), binder, reads);
         add_reads(timed.over_all_condition(), binder, happening.over_all);
     }
@@ -698,13 +700,12 @@ void end_open_action(Impl& impl,
 {
     using Policy = TransitionPolicy<Kind, Impl>;
     auto& workspace = impl.evaluator.transitions;
-    const auto& parts = urd::record(state.timeline());
-    const auto& open_action = parts.open[open];
-    const auto row = urd::resolve(open_action.action, *repository.task()->repository());
+    const auto open_action = state.timeline().open()[open];
+    const auto row = urd::resolve(action_key(open_action), *repository.task()->repository());
     const auto label = [&](auto& transition) { build_end_transition(transition, repository.builders(), row, open); };
     const auto end = part.end();
     const auto bounds =
-        duration_bounds(part.end_bounds(), [&](auto bound) { return value_of(bound, state, binder); }, open_action.min_duration, open_action.max_duration);
+        duration_bounds(part.end_bounds(), [&](auto bound) { return value_of(bound, state, binder); }, open_action.min_duration(), open_action.max_duration());
     if (!bounds || !holds(binder, end.condition(), state))
     {
         start_successor(out, repository, label);
@@ -714,7 +715,7 @@ void end_open_action(Impl& impl,
     const auto objects = keep_objects<Kind>(impl, binder);
     const auto timed_effects = part.timed_effects();
     // Its effects' context: ?duration the duration its start fixed.
-    const auto fixed = formalism::Bound::point(open_action.min_duration, open_action.max_duration);
+    const auto fixed = formalism::Bound::point(open_action.min_duration(), open_action.max_duration());
     const auto effect_context = fixed.has_value() ? state.with_duration(*fixed) : state;
     // An end effect's bindings: its static extensions whose condition holds; a timed effect's: those its start enabled
     // whose end part holds.
@@ -728,13 +729,13 @@ void end_open_action(Impl& impl,
         };
         const auto timed = std::ranges::find(timed_effects, effect, [](auto each) { return each.effect(); });
         if (timed != timed_effects.end())
-            for_each_enabled_binding<Kind>(impl, binder, row, parts, open, static_cast<std::uint32_t>(timed - timed_effects.begin()), fire);
+            for_each_enabled_binding<Kind>(impl, binder, row, open_action, static_cast<std::uint32_t>(timed - timed_effects.begin()), fire);
         else
             Policy::for_each_static_binding(impl, binder, effect_action, effect, fire);
     };
 
     workspace.happening.clear();
-    read_end<Kind>(impl, binder, action, row, part, parts, open);
+    read_end<Kind>(impl, binder, action, row, part, open_action);
     const auto set = outcome_set<Kind>(impl, binder, action, end, firing);
     workspace.transition_parts.clear();
     workspace.transition_parts.push_back(formalism::BoundEffects<Kind> { action, end.effects(), objects });
@@ -756,7 +757,7 @@ void end_transition(Impl& impl, const NodeBuilderView<Kind>& node, const StateRe
     with_open<Kind>(impl,
                     binder,
                     *node.context().task()->repository(),
-                    urd::record(state_context.timeline()).open[open],
+                    action_key(state_context.timeline().open()[open]),
                     [&](auto part) { end_open_action<Kind>(impl, binder, repository, state_context, open, part, recording, out); });
 }
 

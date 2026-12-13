@@ -88,13 +88,13 @@ public:
             auto receiver_target = repository.state_builder();
             std::swap(*receiver_target, *target);
             target = std::move(receiver_target);
-            // Its network's rows are keys of the sender's symbols: where the owner's are others, built again and
+            // Its timeline's children are keys of the sender's symbols: where the owner's are others, built again and
             // interned there.
             if (!repository.shares_storage_with(*sender.state_repository))
             {
-                auto& network = urd::built(target->timeline).network;
-                build(network, sender.state_repository->template get<StateSymbolRepository>(), repository.builders());
-                intern(network, repository.template get<StateSymbolRepository>(), repository.builders());
+                auto& timeline = urd::built(target->timeline);
+                build(timeline, sender.state_repository->template get<StateSymbolRepository>(), repository.builders());
+                intern(timeline, repository.template get<StateSymbolRepository>(), repository.builders());
             }
         }
 

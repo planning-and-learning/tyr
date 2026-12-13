@@ -1766,8 +1766,8 @@ TEST(TyrPlanningSearchEngineTest, TimedLiteralGoalsMustRemainTrue)
                                                 [](const auto& step)
                                                 {
                                                     const auto state = built_state(step.node());
-                                                    const auto& open = urd::record(state.timeline()).open;
-                                                    return !open.empty() && open.front().min_duration.value == 1;
+                                                    const auto open = state.timeline().open();
+                                                    return !open.empty() && open[0].min_duration().value == 1;
                                                 });
         ASSERT_NE(start, starts.end());
         const auto ends = context.environment->successors(urd::built_view(start->node()));

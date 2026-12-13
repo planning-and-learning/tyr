@@ -120,10 +120,11 @@ void insert_relaxed_future(const StateContext<Kind>& state,
                            datalog::AddedGoals& added_goals)
 {
     auto& fact_sets = workspace.facts.fact_sets.template get<formalism::FluentTag>();
-    for (const auto& open : urd::record(state.timeline()).open)
+    for (const auto open : state.timeline().open())
     {
-        const auto& run = run_predicates.at(open.action.template get<formalism::ActionVariant<LiftedTag>>());
-        const auto binding = urd::resolve(open.action, *state.task().repository());
+        const auto action = action_key(open);
+        const auto& run = run_predicates.at(action.template get<formalism::ActionVariant<LiftedTag>>());
+        const auto binding = urd::resolve(action, *state.task().repository());
         datalog::insert(fact_sets, urd::resolve(binding_row(run.running, binding, workspace.datalog_builder, repository), repository));
         added_goals.push_back(binding_row(run.ended, binding, workspace.datalog_builder, repository));
     }

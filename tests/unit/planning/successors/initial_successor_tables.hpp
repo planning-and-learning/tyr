@@ -63,6 +63,10 @@ void register_initial_successor_tables(ygg::serialization::Dictionaries& diction
         "b");
     dictionaries.template register_table<formalism::ActionVariantView<LiftedTag>>("actions", "A", Indices { "name" });
     dictionaries.template register_table<formalism::ObjectView>("objects", "o", Indices { "name" });
+    dictionaries.template register_table<formalism::FDRVariableView<formalism::FluentTag>>("variables", "v", Indices { "atoms" });
+    dictionaries.template register_table<formalism::AtomView<GroundTag, formalism::FluentTag>>("fluent_atoms", "f", Indices { "row" });
+    dictionaries.template register_table<ygg::RowView<formalism::Predicate<formalism::FluentTag>, formalism::Repository>>("fluent_atom_rows", "r");
+    dictionaries.template register_table<formalism::PredicateView<formalism::FluentTag>>("predicates", "p", Indices { "name" });
     dictionaries.template register_table<urd::borrowed_view<planning::Distribution<Kind>, Repository, urd::builder<planning::Distribution<Kind>, Repository>>>(
         "distributions",
         "D");
@@ -88,6 +92,13 @@ void register_initial_successor_tables(ygg::serialization::Dictionaries& diction
     dictionaries.template register_table<planning::NumericStorageBuilderView<Kind>>("numeric_storages", "n");
     dictionaries.template register_table<planning::TimelineBuilderView>("timelines", "T");
     dictionaries.template register_table<urd::borrowed_view<planning::Frontier, planning::StateSymbolRepository, planning::FrontierBuilder>>("frontiers", "R");
+    dictionaries.template register_table<urd::index_view<planning::OpenAction, planning::StateSymbolRepository, urd::index<planning::OpenAction>>>(
+        "open_actions",
+        "Q");
+    dictionaries
+        .template register_table<urd::index_view<planning::EnabledEffect, planning::StateSymbolRepository, urd::index<planning::EnabledEffect>>>(
+            "enabled_effects",
+            "q");
     dictionaries.template register_table<urd::borrowed_view<planning::TemporalNetwork, planning::StateSymbolRepository, planning::TemporalNetworkBuilder>>(
         "networks",
         "W");

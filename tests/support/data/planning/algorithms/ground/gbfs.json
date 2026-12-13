@@ -6031,7 +6031,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 27.25696969697,
+                    "cost": 27.256969696968,
                     "length": 2,
                     "actions": [
                         "start (fly plane1 city0 city1)",
@@ -6045,7 +6045,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 27.25696969697,
+                    "cost": 27.256969696968,
                     "length": 2,
                     "actions": [
                         "start (fly plane1 city0 city1)",
@@ -6059,7 +6059,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 27.25696969697,
+                    "cost": 27.256969696968,
                     "length": 2,
                     "actions": [
                         "start (fly plane1 city0 city1)",
@@ -6073,7 +6073,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 27.25696969697,
+                    "cost": 27.256969696968,
                     "length": 2,
                     "actions": [
                         "start (fly plane1 city0 city1)",
@@ -6087,7 +6087,7 @@
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 27.25696969697,
+                    "cost": 27.256969696968,
                     "length": 2,
                     "actions": [
                         "start (fly plane1 city0 city1)",

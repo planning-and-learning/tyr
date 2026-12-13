@@ -6,13 +6,13 @@
 
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/frontier_view.hpp"
+#include "tyr/planning/states/open_action_view.hpp"
 #include "tyr/planning/states/temporal_network_view.hpp"
 #include "tyr/planning/states/timeline_data.hpp"
 
 #include <urd/elements/view.hpp>
 
-/// A timeline read (a stored one, or a builder's): its parts, an open action's binding read through the formalism
-/// repository, its network and frontier as theirs.
+/// A timeline read (a stored one, or a builder's): its parts, its open actions, network and frontier as theirs.
 template<typename V>
 struct urd::view_mixin<::tyr::planning::Timeline, V>
 {
@@ -29,10 +29,6 @@ public:
     [[nodiscard]] decltype(auto) due_timed_literals_end() const noexcept { return self().template member<&urd::record_of<V>::due_timed_literals_end>(); }
 
     [[nodiscard]] decltype(auto) network() const noexcept { return self().template member<&urd::record_of<V>::network>(); }
-
-    [[nodiscard]] decltype(auto) enabled() const noexcept { return self().template member<&urd::record_of<V>::enabled>(); }
-
-    [[nodiscard]] decltype(auto) enabled_objects() const noexcept { return self().template member<&urd::record_of<V>::enabled_objects>(); }
 };
 
 #endif
