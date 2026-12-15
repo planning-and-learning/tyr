@@ -416,7 +416,7 @@ def test_algorithm_options_are_default_constructible_with_expected_fields() -> N
             "cost_mode": planning.CostMode.GENERAL,
             "num_search_workers": 1,
             "dist_hash_mode": planning.DistHashMode.RANDOM,
-            "parallel_search_mode": planning.ParallelSearchMode.SYNCHRONOUS,
+            "layer_synchronization": planning.LayerSynchronization.BARRIER,
             "collect_destination_lock_statistics": False,
             "random_seed": 0,
             "shuffle_successors": False,

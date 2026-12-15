@@ -51,7 +51,7 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
 
     auto worker_context = ygg::ExecutionContext::create(1);
     auto worker_axiom_evaluator = axiom_evaluator->make_worker(worker_context);
-    auto worker_repository = repository->make_worker();
+    auto worker_repository = repository->make_worker(tyr::planning::StorageSharing::PRIVATE);
     auto worker = generator->make_worker(worker_context);
 
     const auto initial = tyr::tests::owned_initial_node(*repository, *axiom_evaluator);
@@ -74,7 +74,7 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
 
     auto thread_release_context = ygg::ExecutionContext::create(1);
     auto thread_release_evaluator = axiom_evaluator->make_worker(thread_release_context);
-    auto thread_release_repository = repository->make_worker();
+    auto thread_release_repository = repository->make_worker(tyr::planning::StorageSharing::PRIVATE);
     auto thread_release_worker = generator->make_worker(thread_release_context);
     auto thread_released_state = thread_release_repository->share(thread_release_repository->initial_state(*thread_release_evaluator));
     {
@@ -83,7 +83,7 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
 
     auto copy_assignment_context = ygg::ExecutionContext::create(1);
     auto copy_assignment_evaluator = axiom_evaluator->make_worker(copy_assignment_context);
-    auto copy_assignment_repository = repository->make_worker();
+    auto copy_assignment_repository = repository->make_worker(tyr::planning::StorageSharing::PRIVATE);
     auto copy_assignment_worker = generator->make_worker(copy_assignment_context);
     auto copy_assigned_source = copy_assignment_repository->share(copy_assignment_repository->initial_state(*copy_assignment_evaluator));
     const auto registered_source = repository->share(repository->registered_state(expected_source_index));
@@ -92,7 +92,7 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
 
     auto move_assignment_context = ygg::ExecutionContext::create(1);
     auto move_assignment_evaluator = axiom_evaluator->make_worker(move_assignment_context);
-    auto move_assignment_repository = repository->make_worker();
+    auto move_assignment_repository = repository->make_worker(tyr::planning::StorageSharing::PRIVATE);
     auto move_assignment_worker = generator->make_worker(move_assignment_context);
     auto move_assigned_source = move_assignment_repository->share(move_assignment_repository->initial_state(*move_assignment_evaluator));
     move_assigned_source = repository->share(repository->registered_state(expected_source_index));

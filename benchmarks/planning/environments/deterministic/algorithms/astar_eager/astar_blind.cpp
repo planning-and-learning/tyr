@@ -44,7 +44,7 @@ struct Options
     urd::Store<urd::sequence<ygg::uint_t>> cores = urd::Store<urd::sequence<ygg::uint_t>>(default_cores.begin(), default_cores.end());
     double search_timeout = default_search_timeout_seconds;
     ygg::uint_t max_states = default_max_states;
-    tyr::planning::astar_eager::ParallelSearchMode search_mode = tyr::planning::astar_eager::ParallelSearchMode::SYNCHRONOUS;
+    tyr::planning::astar_eager::LayerSynchronization search_mode = tyr::planning::astar_eager::LayerSynchronization::BARRIER;
 };
 
 ygg::uint_t parse_count(std::string_view value)
@@ -103,9 +103,9 @@ Options parse_options(int& argc, char** argv)
         else if (name == "--max-states")
             options.max_states = parse_count(value);
         else if (value == "sync")
-            options.search_mode = tyr::planning::astar_eager::ParallelSearchMode::SYNCHRONOUS;
+            options.search_mode = tyr::planning::astar_eager::LayerSynchronization::BARRIER;
         else if (value == "async")
-            options.search_mode = tyr::planning::astar_eager::ParallelSearchMode::ASYNCHRONOUS;
+            options.search_mode = tyr::planning::astar_eager::LayerSynchronization::NONE;
         else
             throw std::invalid_argument("--search-mode must be sync or async.");
     }
@@ -169,7 +169,7 @@ void run(benchmark::State& state, const BenchmarkCase& benchmark_case, PreparedC
             auto heuristic = tyr::planning::BlindHeuristic<Kind> {};
             auto search_options = tyr::planning::astar_eager::Options<Kind> {};
             search_options.num_search_workers = cores;
-            search_options.parallel_search_mode = options.search_mode;
+            search_options.layer_synchronization = options.search_mode;
             search_options.search_budget.max_num_states = options.max_states;
             search_options.search_budget.max_time = std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(options.search_timeout));
             const auto initial_node = repository->initial_node(*axiom_evaluator);
@@ -232,7 +232,7 @@ int main(int argc, char** argv)
         benchmark::Initialize(&argc, argv);
         if (benchmark::ReportUnrecognizedArguments(argc, argv))
             return 1;
-        const auto mode = options.search_mode == tyr::planning::astar_eager::ParallelSearchMode::SYNCHRONOUS ? "sync" : "async";
+        const auto mode = options.search_mode == tyr::planning::astar_eager::LayerSynchronization::BARRIER ? "sync" : "async";
         for (const auto& benchmark_case : tyr::benchmarks::load_suite(suite))
         {
             const auto prepared = std::make_shared<PreparedCase>();

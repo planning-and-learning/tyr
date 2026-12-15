@@ -58,14 +58,14 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
 
     auto worker_context = ygg::ExecutionContext::create(1);
     auto worker_axiom_evaluator = source_axiom_evaluator->make_worker(worker_context);
-    auto worker_state_repository = source_state_repository->make_worker();
+    auto worker_state_repository = source_state_repository->make_worker(tyr::planning::StorageSharing::PRIVATE);
     auto worker = source->make_worker(worker_context);
     ASSERT_NE(worker_axiom_evaluator, nullptr);
     ASSERT_NE(worker_state_repository, nullptr);
     ASSERT_NE(worker, nullptr);
     auto nested_context = ygg::ExecutionContext::create(1);
     auto nested_axiom_evaluator = worker_axiom_evaluator->make_worker(nested_context);
-    auto nested_state_repository = worker_state_repository->make_worker();
+    auto nested_state_repository = worker_state_repository->make_worker(tyr::planning::StorageSharing::PRIVATE);
     auto nested = worker->make_worker(nested_context);
     ASSERT_NE(nested_axiom_evaluator, nullptr);
     ASSERT_NE(nested_state_repository, nullptr);
@@ -229,13 +229,13 @@ void expect_shared_worker_cohort(const tyr::planning::TaskPtr<Kind>& task)
 {
     auto source_context = ygg::ExecutionContext::create(1);
     auto source_axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, source_context);
-    auto source_repository = tyr::planning::StateRepository<Kind>::create(task, true);
-    auto other_owner_repository = tyr::planning::StateRepository<Kind>::create(task, true);
-    auto other_owner_worker_repository = other_owner_repository->make_worker();
+    auto source_repository = tyr::planning::StateRepository<Kind>::create(task);
+    auto other_owner_repository = tyr::planning::StateRepository<Kind>::create(task);
+    auto other_owner_worker_repository = other_owner_repository->make_worker(tyr::planning::StorageSharing::SHARED);
     auto source = tyr::planning::SuccessorGenerator<Kind>::create(task, source_context);
     auto worker_context = ygg::ExecutionContext::create(1);
     auto worker_axiom_evaluator = source_axiom_evaluator->make_worker(worker_context);
-    auto worker_repository = source_repository->make_worker();
+    auto worker_repository = source_repository->make_worker(tyr::planning::StorageSharing::SHARED);
     auto worker = source->make_worker(worker_context);
     ASSERT_NE(worker_axiom_evaluator, nullptr);
     ASSERT_NE(worker_repository, nullptr);
@@ -249,10 +249,6 @@ void expect_shared_worker_cohort(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_NE(first_repository->worker_index(), second_repository->worker_index());
     EXPECT_EQ(first_repository->layer(), second_repository->layer());
     EXPECT_TRUE(first_repository->shares_storage_with(*second_repository));
-    EXPECT_TRUE(first_repository->is_concurrent());
-    EXPECT_TRUE(second_repository->is_concurrent());
-    EXPECT_TRUE(other_owner_repository->is_concurrent());
-    EXPECT_TRUE(other_owner_worker_repository->is_concurrent());
     EXPECT_FALSE(first_repository->shares_storage_with(*other_owner_repository));
     EXPECT_FALSE(second_repository->shares_storage_with(*other_owner_worker_repository));
     EXPECT_TRUE(other_owner_repository->shares_storage_with(*other_owner_worker_repository));

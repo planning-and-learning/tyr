@@ -568,11 +568,11 @@ void expect_generated_successor_deltas(tyr::planning::SuccessorGenerator<Kind>& 
 template<TaskKind Kind>
 void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPtr<Kind>& task, bool concurrent)
 {
-    SCOPED_TRACE(concurrent ? "concurrent storage" : "sequential storage");
+    SCOPED_TRACE(concurrent ? "workers sharing storage" : "sequential storage");
     const auto context = ygg::ExecutionContext::create(1);
     auto axioms = tyr::planning::AxiomEvaluator<Kind>::create(task, context);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, context);
-    auto repository = tyr::planning::StateRepository<Kind>::create(task, concurrent);
+    auto repository = tyr::planning::StateRepository<Kind>::create(task);
     {
         const void* released_builder = nullptr;
         auto temporary_repository = tyr::planning::StateRepository<Kind>::create(task);
@@ -733,7 +733,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         const auto worker_context = ygg::ExecutionContext::create(1);
         auto worker_axioms = axioms->make_worker(worker_context);
         auto worker_generator = generator->make_worker(worker_context);
-        auto worker_repository = repository->make_worker();
+        auto worker_repository = repository->make_worker(tyr::planning::StorageSharing::SHARED);
         // Both threads generate the successor of the root's node many times at once, each into its own repository: a
         // successor's successor takes its parts from its own repository's builders, never from the node's (the root's
         // builder storage is not thread-safe).
@@ -917,13 +917,12 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
 
 /// Checks the deltas of all successors within the first layers of a breadth-first search from the initial state.
 template<TaskKind Kind>
-void expect_exact_successor_deltas(const tyr::planning::TaskPtr<Kind>& task, bool concurrent)
+void expect_exact_successor_deltas(const tyr::planning::TaskPtr<Kind>& task)
 {
-    SCOPED_TRACE(concurrent ? "concurrent storage" : "sequential storage");
     const auto context = ygg::ExecutionContext::create(1);
     auto axioms = tyr::planning::AxiomEvaluator<Kind>::create(task, context);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, context);
-    auto repository = tyr::planning::StateRepository<Kind>::create(task, concurrent);
+    auto repository = tyr::planning::StateRepository<Kind>::create(task);
 
     auto layer = urd::Store<urd::sequence<tyr::planning::OwnedNodeBuilderView<Kind>>> {};
     layer.push_back(tyr::tests::owned_initial_node(*repository, *axioms));
@@ -939,7 +938,6 @@ void expect_exact_successor_deltas(const tyr::planning::TaskPtr<Kind>& task, boo
         layer = std::move(next);
     }
 }
-
 }
 
 namespace
@@ -1037,10 +1035,7 @@ TEST(TyrPlanningStateTest, GeneratedSuccessorDeltasAreExact)
     const auto lifted_task = make_state_task("state_delta_domain.pddl", "state_delta_problem.pddl");
     const auto ground_task = lifted_task->instantiate_ground_task(*ygg::ExecutionContext::create(1)).task;
     ASSERT_TRUE(ground_task);
-    for (const auto concurrent : { false, true })
-    {
-        expect_exact_successor_deltas(lifted_task, concurrent);
-        expect_exact_successor_deltas(ground_task, concurrent);
-    }
+    expect_exact_successor_deltas(lifted_task);
+    expect_exact_successor_deltas(ground_task);
 }
 }

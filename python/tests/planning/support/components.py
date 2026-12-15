@@ -293,20 +293,20 @@ def make_gripper_tasks() -> tuple[planning.ground.Task, planning.lifted.Task]:
 
 
 def make_components_ground(
-    task: planning.ground.Task, *, concurrent: bool = False
+    task: planning.ground.Task,
 ) -> tuple[planning.ground.StateRepository, planning.ground.AxiomEvaluator, planning.ground.SuccessorGenerator]:
     execution_context = ExecutionContext(1)
     axiom_evaluator = planning.ground.AxiomEvaluator(task, execution_context)
-    state_repository = planning.ground.StateRepository(task, concurrent=concurrent)
+    state_repository = planning.ground.StateRepository(task)
     successor_generator = planning.ground.SuccessorGenerator(task, execution_context)
     return state_repository, axiom_evaluator, successor_generator
 
 
 def make_components_lifted(
-    task: planning.lifted.Task, *, concurrent: bool = False
+    task: planning.lifted.Task,
 ) -> tuple[planning.lifted.StateRepository, planning.lifted.AxiomEvaluator, planning.lifted.SuccessorGenerator]:
     execution_context = ExecutionContext(1)
     axiom_evaluator = planning.lifted.AxiomEvaluator(task, execution_context)
-    state_repository = planning.lifted.StateRepository(task, concurrent=concurrent)
+    state_repository = planning.lifted.StateRepository(task)
     successor_generator = planning.lifted.SuccessorGenerator(task, execution_context)
     return state_repository, axiom_evaluator, successor_generator

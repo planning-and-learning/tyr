@@ -164,11 +164,13 @@ void bind_module_definitions(nb::module_& m)
 
     nb::enum_<CostMode>(m, "CostMode").value("UNIT", CostMode::UNIT).value("GENERAL", CostMode::GENERAL);
 
+    nb::enum_<StateOwnership>(m, "StateOwnership").value("SHARED", StateOwnership::SHARED).value("DISTRIBUTED", StateOwnership::DISTRIBUTED);
+
     nb::enum_<DistHashMode>(m, "DistHashMode").value("RANDOM", DistHashMode::RANDOM).value("LMCUT", DistHashMode::LMCUT);
 
-    nb::enum_<astar_eager::ParallelSearchMode>(m, "ParallelSearchMode")
-        .value("SYNCHRONOUS", astar_eager::ParallelSearchMode::SYNCHRONOUS)
-        .value("ASYNCHRONOUS", astar_eager::ParallelSearchMode::ASYNCHRONOUS);
+    nb::enum_<astar_eager::LayerSynchronization>(m, "LayerSynchronization")
+        .value("BARRIER", astar_eager::LayerSynchronization::BARRIER)
+        .value("NONE", astar_eager::LayerSynchronization::NONE);
 
     // A state's bits as its storages' records hold them (their indices), kind-free: bound once, before the kinds' modules.
     auto state_bit_words = nb::class_<StateBitWords>(m, "StateBitWords");

@@ -66,7 +66,7 @@ void bind_state_repository(nb::module_& m, const std::string& name)
     using T = StateRepository<Kind>;
 
     nb::class_<T>(m, name.c_str())  //
-        .def(nb::new_(&T::create), "task"_a, "concurrent"_a = false)
+        .def(nb::new_(&T::create), "task"_a)
         .def("initial_node", &T::initial_node, "axiom_evaluator"_a, "The initial node: the task's initial state, registered, and its metric.")
         // The lookup and interning of a successor of any environment, in place on the successor a callback gets (Environment.
         // for_each_successor): the lookup gives each of its states registered already its index and derived atoms;
@@ -117,7 +117,6 @@ void bind_state_repository(nb::module_& m, const std::string& name)
             "registered_state",
             [](const T& self, urd::index<State<Kind>> state_index) { return self.share(self.registered_state(state_index)); },
             "state_index"_a)
-        .def("is_concurrent", &T::is_concurrent)
         .def("num_states", [](const T& self) { return self.template size<State<Kind>>(); })
         .def("memory_usage", &T::memory_usage)
         .def(

@@ -236,7 +236,7 @@ A what file contains:
       "--num-datalog-threads", "1",
       "--heuristic-cost-type", "unit",
       "--num-search-workers", "4",
-      "--state-repository-mode", "shared"
+      "--state-ownership", "shared"
     ]
   }],
   "parsers": ["search", "datalog"]

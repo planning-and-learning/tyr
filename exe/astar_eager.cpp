@@ -14,16 +14,16 @@ try
     auto program = argparse::ArgumentParser("AStar eager search.");
     cli::add_common_arguments(program);
     program.add_argument("--max-time").scan<'u', uint64_t>().help("The search time limit in seconds; the search then stops with OUT_OF_TIME.");
-    program.add_argument("--parallel-search-mode")
-        .default_value(std::string("synchronous"))
-        .choices("synchronous", "asynchronous")
-        .help("The coordination mode used by parallel A* search.");
+    program.add_argument("--layer-synchronization")
+        .default_value(std::string("barrier"))
+        .choices("barrier", "none")
+        .help("Whether parallel A* workers wait for each other before expanding the next f-layer.");
 
     return cli::run(
         argc,
         argv,
         program,
-        [&] { std::cout << "[INPUT] Parallel search mode: " << program.get<std::string>("--parallel-search-mode") << '\n'; },
+        [&] { std::cout << "[INPUT] Layer synchronization: " << program.get<std::string>("--layer-synchronization") << '\n'; },
         [&]<TaskKind Kind>(cli::Search<Kind>& search)
         {
             const auto arguments = cli::Arguments(program);
@@ -32,9 +32,9 @@ try
             options.event_handler = planning::astar_eager::DefaultEventHandler<Kind>::create(arguments.verbosity);
             if (const auto max_time = program.present<uint64_t>("--max-time"))
                 options.search_budget.max_time = std::chrono::seconds(*max_time);
-            options.parallel_search_mode = program.get<std::string>("--parallel-search-mode") == "synchronous" ?
-                                               planning::astar_eager::ParallelSearchMode::SYNCHRONOUS :
-                                               planning::astar_eager::ParallelSearchMode::ASYNCHRONOUS;
+            options.layer_synchronization = program.get<std::string>("--layer-synchronization") == "barrier" ?
+                                                planning::astar_eager::LayerSynchronization::BARRIER :
+                                                planning::astar_eager::LayerSynchronization::NONE;
             auto environment = planning::Environment<tyr::DeterministicTag, Kind>(search.successor_generator, search.state_repository, search.axiom_evaluator);
             return planning::astar_eager::find_solution(environment, *search.heuristic, options);
         },

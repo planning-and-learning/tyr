@@ -97,8 +97,7 @@ private:
 
     explicit StateRepository(std::unique_ptr<Impl> impl);
 
-    /// A private repository; with `concurrent`, one whose workers (make_worker) share canonical state storage.
-    explicit StateRepository(const TaskPtr<Kind>& task, bool concurrent);
+    explicit StateRepository(const TaskPtr<Kind>& task);
 
 public:
     /// The kinds of record it stores: its states. Its other kinds (nodes, successors and their parts, plans, transitions)
@@ -138,9 +137,8 @@ public:
 
     // Made and kept by its owner.
 
-    /// A repository of `task`'s states, shared (its states keep it alive); with `concurrent`, one whose workers
-    /// (make_worker) share canonical state storage.
-    [[nodiscard]] static StateRepositoryPtr<Kind> create(const TaskPtr<Kind>& task, bool concurrent = false);
+    /// A repository of `task`'s states, shared (its states keep it alive).
+    [[nodiscard]] static StateRepositoryPtr<Kind> create(const TaskPtr<Kind>& task);
     ~StateRepository();
 
     StateRepository(const StateRepository&) = delete;
@@ -148,13 +146,12 @@ public:
     StateRepository(StateRepository&&) = delete;
     StateRepository& operator=(StateRepository&&) = delete;
 
-    [[nodiscard]] StateRepositoryPtr<Kind> make_worker() const;
+    [[nodiscard]] StateRepositoryPtr<Kind> make_worker(StorageSharing storage_sharing) const;
 
     // The repository itself: its task, its storage, its place among its workers.
 
     const TaskPtr<Kind>& task() const noexcept;
     bool shares_storage_with(const StateRepository& other) const noexcept;
-    [[nodiscard]] bool is_concurrent() const noexcept;
     /// The index of this worker among the repositories sharing its storage.
     [[nodiscard]] ygg::uint_t worker_index() const noexcept;
     /// The repository's number, as urd's views ask of a context: the identity of the storage that owns the states,

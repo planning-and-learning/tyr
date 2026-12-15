@@ -65,7 +65,7 @@ struct AStarModePolicy<Kind, ParallelSearch>
     }
 
     static bool synchronize_priority_layers(const astar_eager::Options<Kind>& options) noexcept
-    { return options.parallel_search_mode == astar_eager::ParallelSearchMode::SYNCHRONOUS; }
+    { return options.layer_synchronization == astar_eager::LayerSynchronization::BARRIER; }
 };
 
 template<TaskKind Kind, SearchKind Search>

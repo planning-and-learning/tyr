@@ -44,8 +44,9 @@ struct Options
     CostMode cost_mode = CostMode::GENERAL;
     bool use_preferred_actions = true;
     ygg::uint_t boost_preferred_queue = default_boost_preferred_queue;
-    /// Values above one enable parallel search. A concurrent state repository shares storage; a private one is hash-distributed.
+    /// Values above one enable parallel search.
     size_t num_search_workers = 1;
+    StateOwnership state_ownership = StateOwnership::DISTRIBUTED;
     DistHashMode dist_hash_mode = DistHashMode::RANDOM;
     bool collect_destination_lock_statistics = false;
     uint64_t random_seed = 0;

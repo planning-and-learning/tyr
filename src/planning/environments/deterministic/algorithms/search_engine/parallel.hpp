@@ -743,7 +743,7 @@ public:
         {
             m_owner_state_repositories.reserve(num_workers);
             for (size_t i = 0; i < num_workers; ++i)
-                m_owner_state_repositories.push_back(StateRepository<Kind>::create(state_repository.task(), true));
+                m_owner_state_repositories.push_back(StateRepository<Kind>::create(state_repository.task()));
         }
 
         m_workers.reserve(num_workers);
@@ -767,7 +767,7 @@ public:
         {
             const auto index = urd::index<Worker>(static_cast<ygg::uint_t>(i));
             auto execution_context = ygg::ExecutionContext::create(num_datalog_threads);
-            auto worker_state_repository = uses_owner_repositories ? m_owner_state_repositories[i] : state_repository.make_worker();
+            auto worker_state_repository = uses_owner_repositories ? m_owner_state_repositories[i] : state_repository.make_worker(StorageSharing::SHARED);
             auto worker_axiom_evaluator = axiom_evaluator.make_worker(execution_context);
             auto worker_successor_generator = successor_generator.make_worker(execution_context);
             auto worker_heuristic = heuristic.make_worker(execution_context);
@@ -807,7 +807,8 @@ public:
                 registration_repositories.reserve(num_workers);
                 for (size_t owner = 0; owner < num_workers; ++owner)
                 {
-                    auto repository = sender == owner ? m_owner_state_repositories[owner] : m_owner_state_repositories[owner]->make_worker();
+                    auto repository =
+                        sender == owner ? m_owner_state_repositories[owner] : m_owner_state_repositories[owner]->make_worker(StorageSharing::SHARED);
                     if (!repository)
                         throw std::invalid_argument("Parallel search state repository does not support worker construction.");
                     registration_repositories.push_back(std::move(repository));
@@ -887,8 +888,7 @@ SearchResult<Kind> find_solution(Environment<DeterministicTag, Kind>& environmen
     const auto run = [&]<typename Routing>
     { return SearchEngine<Kind, Search, ParallelExecutionPolicy<Kind, Search, Routing>>::find_solution(environment, heuristic, options); };
 
-    const auto& state_repository = *environment.state_repository();
-    if (state_repository.is_concurrent())
+    if (options.state_ownership == StateOwnership::SHARED)
         return run.template operator()<SharedStatePolicy<Kind>>();
 
     switch (options.dist_hash_mode)

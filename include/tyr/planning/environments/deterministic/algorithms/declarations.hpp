@@ -9,6 +9,14 @@
 namespace tyr::planning
 {
 
+/// How parallel search workers hold states: all in one shared storage, or each state with the worker its hash selects
+/// (DistHashMode), which other workers send it to.
+enum class StateOwnership : uint8_t
+{
+    SHARED,
+    DISTRIBUTED,
+};
+
 enum class DistHashMode : uint8_t
 {
     RANDOM,

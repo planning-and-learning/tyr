@@ -79,7 +79,7 @@ GroundSearchContext make_worker_context(const GroundSearchContext& source)
 {
     auto execution_context = ygg::ExecutionContext::create(1);
     return GroundSearchContext { source.task,
-                                 source.state_repository->make_worker(),
+                                 source.state_repository->make_worker(tyr::planning::StorageSharing::PRIVATE),
                                  source.axiom_evaluator->make_worker(execution_context),
                                  source.successor_generator->make_worker(execution_context) };
 }

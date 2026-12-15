@@ -190,9 +190,9 @@ def test_search_parser_reads_parallel_statistics(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
         """[INPUT] Num Datalog threads: 1
 [INPUT] Num search workers: 2
-[INPUT] State repository mode: shared
+[INPUT] State ownership: shared
 [INPUT] Distribution hash mode: lmcut
-[INPUT] Parallel search mode: synchronous
+[INPUT] Layer synchronization: barrier
 [GBFS] Start node h_value: 3.5
 [GBFS] Plan cost: 1.25e+1
 [GBFS] Plan length: 3
@@ -238,9 +238,9 @@ state_storage=400 bytes
     assert props["initial_h_value"] == 3.5
     assert props["num_datalog_threads"] == 1
     assert props["num_search_workers"] == 2
-    assert props["state_repository_mode"] == "shared"
+    assert props["state_ownership"] == "shared"
     assert props["dist_hash_mode"] == "lmcut"
-    assert props["parallel_search_mode"] == "synchronous"
+    assert props["layer_synchronization"] == "barrier"
     assert props["idle_time_ns"] == 75_000_000
     assert props["idle_time_s"] == 0.075
     assert props["worker_utilization"] == 0.8125
@@ -581,7 +581,7 @@ def test_arrhenius_slurm_submission(
     assert len(restored[3]) == 2
     for config, mode, name in zip(
         restored[3],
-        ["shared", "hash-distributed"],
+        ["shared", "distributed"],
         ["shared", "hash-random"],
         strict=True,
     ):
@@ -597,7 +597,7 @@ def test_arrhenius_slurm_submission(
             "unit",
             "--num-search-workers",
             str(restored[1]["cpus_per_task"]),
-            "--state-repository-mode",
+            "--state-ownership",
             mode,
             "--dist-hash-mode",
             "random",

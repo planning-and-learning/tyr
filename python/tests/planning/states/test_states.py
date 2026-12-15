@@ -167,17 +167,6 @@ def _check_create_state_lifted(task: planning.lifted.Task) -> None:
     assert state_repository.num_states() == 1
 
 
-def test_state_repository_concurrency_is_bound() -> None:
-    ground_task, lifted_task = make_gripper_tasks()
-
-    for task_module, task in (
-        (planning.ground, ground_task),
-        (planning.lifted, lifted_task),
-    ):
-        assert not task_module.StateRepository(task).is_concurrent()
-        assert task_module.StateRepository(task, concurrent=True).is_concurrent()
-
-
 def test_state_repository_create_state_uses_plural_fluent_facts_argument() -> None:
     docstring = planning.ground.StateRepository.create_state.__doc__ or ""
 

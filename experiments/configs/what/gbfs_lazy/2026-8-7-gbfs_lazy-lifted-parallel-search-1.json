@@ -23,7 +23,7 @@
         "unit",
         "--num-search-workers",
         "1",
-        "--state-repository-mode",
+        "--state-ownership",
         "shared",
         "--dist-hash-mode",
         "random"
@@ -41,8 +41,8 @@
         "unit",
         "--num-search-workers",
         "1",
-        "--state-repository-mode",
-        "hash-distributed",
+        "--state-ownership",
+        "distributed",
         "--dist-hash-mode",
         "random"
       ]

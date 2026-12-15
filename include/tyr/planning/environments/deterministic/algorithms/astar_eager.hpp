@@ -19,10 +19,11 @@
 namespace tyr::planning::astar_eager
 {
 
-enum class ParallelSearchMode : uint8_t
+/// Whether parallel workers wait at a barrier before the search moves on to the next f-layer.
+enum class LayerSynchronization : uint8_t
 {
-    SYNCHRONOUS,
-    ASYNCHRONOUS,
+    BARRIER,
+    NONE,
 };
 
 template<TaskKind Kind>
@@ -35,10 +36,11 @@ struct Options
     GoalStrategyPtr<Kind> goal_strategy = nullptr;
     SearchBudget search_budget;
     CostMode cost_mode = CostMode::GENERAL;
-    /// Values above one enable parallel search. A concurrent state repository shares storage; a private one is hash-distributed.
+    /// Values above one enable parallel search.
     size_t num_search_workers = 1;
+    StateOwnership state_ownership = StateOwnership::DISTRIBUTED;
     DistHashMode dist_hash_mode = DistHashMode::RANDOM;
-    ParallelSearchMode parallel_search_mode = ParallelSearchMode::SYNCHRONOUS;
+    LayerSynchronization layer_synchronization = LayerSynchronization::BARRIER;
     bool collect_destination_lock_statistics = false;
     uint64_t random_seed = 0;
     bool shuffle_successors = false;

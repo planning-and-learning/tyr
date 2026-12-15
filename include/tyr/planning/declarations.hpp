@@ -317,6 +317,14 @@ using StateRepositoryTypes = boost::mp11::mp_list<Successor<NondeterministicTag,
                                                   EnabledEffect,
                                                   TemporalNetworkRow>;
 
+/// Whether a worker of a state repository (make_worker) shares its storage, written to by several threads, or gets
+/// storage of its own.
+enum class StorageSharing : std::uint8_t
+{
+    PRIVATE,
+    SHARED,
+};
+
 template<TaskKind Kind>
 class StateRepository;
 template<TaskKind Kind>

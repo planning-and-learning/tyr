@@ -89,11 +89,12 @@ def _check_parallel_search_ground(task: planning.ground.Task) -> None:
         def on_solved(self, plan: planning.ground.deterministic.PlanBuilderView) -> None:
             self.solved = True
 
-    state_repository, axiom_evaluator, successor_generator = make_components_ground(task, concurrent=True)
+    state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
     event_handler = EventHandler()
     options = planning.ground.deterministic.gbfs_lazy.Options()
     options.event_handler = event_handler
     options.num_search_workers = 2
+    options.state_ownership = planning.StateOwnership.SHARED
     options.collect_destination_lock_statistics = True
 
     result = planning.ground.deterministic.gbfs_lazy.find_solution(
@@ -126,8 +127,8 @@ def _check_parallel_search_ground(task: planning.ground.Task) -> None:
 
     astar_options = planning.ground.deterministic.astar_eager.Options()
     astar_options.num_search_workers = 2
-    for mode in (planning.ParallelSearchMode.SYNCHRONOUS, planning.ParallelSearchMode.ASYNCHRONOUS):
-        astar_options.parallel_search_mode = mode
+    for mode in (planning.LayerSynchronization.BARRIER, planning.LayerSynchronization.NONE):
+        astar_options.layer_synchronization = mode
         astar_result = planning.ground.deterministic.astar_eager.find_solution(
             planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
             planning.ground.BlindHeuristic(),
@@ -162,11 +163,12 @@ def _check_parallel_search_lifted(task: planning.lifted.Task) -> None:
         def on_solved(self, plan: planning.lifted.deterministic.PlanBuilderView) -> None:
             self.solved = True
 
-    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task, concurrent=True)
+    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
     event_handler = EventHandler()
     options = planning.lifted.deterministic.gbfs_lazy.Options()
     options.event_handler = event_handler
     options.num_search_workers = 2
+    options.state_ownership = planning.StateOwnership.SHARED
     options.collect_destination_lock_statistics = True
 
     result = planning.lifted.deterministic.gbfs_lazy.find_solution(
@@ -199,8 +201,8 @@ def _check_parallel_search_lifted(task: planning.lifted.Task) -> None:
 
     astar_options = planning.lifted.deterministic.astar_eager.Options()
     astar_options.num_search_workers = 2
-    for mode in (planning.ParallelSearchMode.SYNCHRONOUS, planning.ParallelSearchMode.ASYNCHRONOUS):
-        astar_options.parallel_search_mode = mode
+    for mode in (planning.LayerSynchronization.BARRIER, planning.LayerSynchronization.NONE):
+        astar_options.layer_synchronization = mode
         astar_result = planning.lifted.deterministic.astar_eager.find_solution(
             planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
             planning.lifted.BlindHeuristic(),
@@ -267,7 +269,7 @@ def _check_null_python_heuristic_workers_lifted(task: planning.lifted.Task) -> N
 
 
 def _check_python_goal_and_pruning_workers_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, successor_generator = make_components_ground(task, concurrent=True)
+    state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
     initial_state = state_repository.initial_state(axiom_evaluator)
     fluent_variables = [fact.variable() for fact in initial_state.fluent_facts()]
     factory_indices: dict[str, list[tuple[type[object], int]]] = {"goal": [], "pruning": []}
@@ -335,6 +337,7 @@ def _check_python_goal_and_pruning_workers_ground(task: planning.ground.Task) ->
 
     options = planning.ground.deterministic.brfs.Options()
     options.num_search_workers = 2
+    options.state_ownership = planning.StateOwnership.SHARED
     options.goal_strategy = PythonGoalStrategy()
     options.pruning_strategy = PythonPruningStrategy()
 
@@ -355,7 +358,7 @@ def _check_python_goal_and_pruning_workers_ground(task: planning.ground.Task) ->
 
 
 def _check_python_goal_and_pruning_workers_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task, concurrent=True)
+    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
     initial_state = state_repository.initial_state(axiom_evaluator)
     fluent_variables = [fact.variable() for fact in initial_state.fluent_facts()]
     factory_indices: dict[str, list[tuple[type[object], int]]] = {"goal": [], "pruning": []}
@@ -423,6 +426,7 @@ def _check_python_goal_and_pruning_workers_lifted(task: planning.lifted.Task) ->
 
     options = planning.lifted.deterministic.brfs.Options()
     options.num_search_workers = 2
+    options.state_ownership = planning.StateOwnership.SHARED
     options.goal_strategy = PythonGoalStrategy()
     options.pruning_strategy = PythonPruningStrategy()
 
@@ -558,14 +562,29 @@ def test_parallel_search_rejects_missing_or_null_python_strategy_workers() -> No
     _check_missing_or_null_python_strategy_workers_lifted(lifted_task)
 
 
-def test_parallel_astar_search_mode_is_bound() -> None:
-    assert planning.ParallelSearchMode.SYNCHRONOUS != planning.ParallelSearchMode.ASYNCHRONOUS
+def test_parallel_astar_layer_synchronization_is_bound() -> None:
+    assert planning.LayerSynchronization.BARRIER != planning.LayerSynchronization.NONE
 
     for task_module in (planning.ground, planning.lifted):
         options = algorithm_bindings(task_module, "astar_eager").Options()
-        assert options.parallel_search_mode == planning.ParallelSearchMode.SYNCHRONOUS
-        options.parallel_search_mode = planning.ParallelSearchMode.ASYNCHRONOUS
-        assert options.parallel_search_mode == planning.ParallelSearchMode.ASYNCHRONOUS
+        assert options.layer_synchronization == planning.LayerSynchronization.BARRIER
+        options.layer_synchronization = planning.LayerSynchronization.NONE
+        assert options.layer_synchronization == planning.LayerSynchronization.NONE
+
+
+def test_state_ownership_is_bound() -> None:
+    assert planning.StateOwnership.SHARED != planning.StateOwnership.DISTRIBUTED
+
+    for task_module in (planning.ground, planning.lifted):
+        for algorithm_module in (
+            algorithm_bindings(task_module, "astar_eager"),
+            algorithm_bindings(task_module, "brfs"),
+            algorithm_bindings(task_module, "gbfs_lazy"),
+        ):
+            options = algorithm_module.Options()
+            assert options.state_ownership == planning.StateOwnership.DISTRIBUTED
+            options.state_ownership = planning.StateOwnership.SHARED
+            assert options.state_ownership == planning.StateOwnership.SHARED
 
 
 def test_dist_hash_mode_is_bound() -> None:

@@ -203,11 +203,10 @@ struct StateRepository<Kind>::Impl
         urd::Store<urd::slots<StateBuilderHandle<Kind>>> shared_states;
     };
 
-    Impl(ygg::uint_t index_, TaskPtr<Kind> task_, bool concurrent_, std::shared_ptr<Storage> storage, std::shared_ptr<std::atomic<ygg::uint_t>> next_index_) :
+    Impl(ygg::uint_t index_, TaskPtr<Kind> task_, std::shared_ptr<Storage> storage, std::shared_ptr<std::atomic<ygg::uint_t>> next_index_) :
         index(index_),
         next_index(std::move(next_index_)),
         task(std::move(task_)),
-        concurrent(concurrent_),
         evaluator(std::move(storage))
     {
     }
@@ -215,15 +214,13 @@ struct StateRepository<Kind>::Impl
     ygg::uint_t index;
     std::shared_ptr<std::atomic<ygg::uint_t>> next_index;
     TaskPtr<Kind> task;
-    /// Whether its workers share its storage (make_worker): else each worker has storage of its own.
-    bool concurrent;
     Evaluator evaluator;
 };
 
 /// The root of a cohort is worker 0; make_worker numbers the others.
 template<TaskKind Kind>
-StateRepository<Kind>::StateRepository(const TaskPtr<Kind>& task, bool concurrent) :
-    StateRepository(std::make_unique<Impl>(0, task, concurrent, std::make_shared<typename Impl::Storage>(*task), std::make_shared<std::atomic<ygg::uint_t>>(1)))
+StateRepository<Kind>::StateRepository(const TaskPtr<Kind>& task) :
+    StateRepository(std::make_unique<Impl>(0, task, std::make_shared<typename Impl::Storage>(*task), std::make_shared<std::atomic<ygg::uint_t>>(1)))
 {
 }
 
@@ -255,19 +252,18 @@ auto StateRepository<Kind>::own_parts() -> OwnParts<true>
 }
 
 template<TaskKind Kind>
-StateRepositoryPtr<Kind> StateRepository<Kind>::create(const TaskPtr<Kind>& task, bool concurrent)
-{ return StateRepositoryPtr<Kind>(new StateRepository<Kind>(task, concurrent)); }
+StateRepositoryPtr<Kind> StateRepository<Kind>::create(const TaskPtr<Kind>& task)
+{ return StateRepositoryPtr<Kind>(new StateRepository<Kind>(task)); }
 
 template<TaskKind Kind>
 StateRepository<Kind>::~StateRepository() = default;
 
 template<TaskKind Kind>
-StateRepositoryPtr<Kind> StateRepository<Kind>::make_worker() const
+StateRepositoryPtr<Kind> StateRepository<Kind>::make_worker(StorageSharing storage_sharing) const
 {
     const auto index = m_impl->next_index->fetch_add(1, std::memory_order_relaxed);
-    auto storage = m_impl->concurrent ? m_impl->evaluator.storage : std::make_shared<typename Impl::Storage>(*m_impl->task);
-    return StateRepositoryPtr<Kind>(
-        new StateRepository<Kind>(std::make_unique<Impl>(index, m_impl->task, m_impl->concurrent, std::move(storage), m_impl->next_index)));
+    auto storage = storage_sharing == StorageSharing::SHARED ? m_impl->evaluator.storage : std::make_shared<typename Impl::Storage>(*m_impl->task);
+    return StateRepositoryPtr<Kind>(new StateRepository<Kind>(std::make_unique<Impl>(index, m_impl->task, std::move(storage), m_impl->next_index)));
 }
 
 template<TaskKind Kind>
@@ -292,10 +288,6 @@ const TaskPtr<Kind>& StateRepository<Kind>::task() const noexcept
 template<TaskKind Kind>
 bool StateRepository<Kind>::shares_storage_with(const StateRepository& other) const noexcept
 { return m_impl->evaluator.storage == other.m_impl->evaluator.storage; }
-
-template<TaskKind Kind>
-bool StateRepository<Kind>::is_concurrent() const noexcept
-{ return m_impl->concurrent; }
 
 template<TaskKind Kind>
 ygg::uint_t StateRepository<Kind>::worker_index() const noexcept
