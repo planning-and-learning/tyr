@@ -12,18 +12,6 @@ Tyr is designed to address several challenges in modern planning systems:
 
 5. **Learning meets planning**: work with whole collections of tasks over a shared domain.
 
-## Technical Overview
-
-- **PDDL frontend**: Tyr uses [Loki](https://github.com/planning-and-learning/loki) to parse, normalize, and translate PDDL input. The parser is implemented with [Boost](https://www.boost.org/) and provides informative error messages for syntactically invalid input. The normalization pipeline largely follows the approach for classical planning described in Section 4 of [*Concise finite-domain representations for PDDL planning tasks*](https://ai.dmi.unibas.ch/papers/helmert-aij2009.pdf).
-
-- **Datalog engine**: Tyr implements a parallel semi-naive Datalog engine for lifted successor generation, axiom evaluation, relaxed planning graph heuristics, and task grounding. Its execution model is synchronous and supports both rule-level and grounding-level parallelism.
-
-- **Ground planning**: For grounded tasks, Tyr uses data structures inspired by [*The Fast Downward Planning System*](https://jair.org/index.php/jair/article/view/10457) to efficiently identify applicable actions in a given state. Grounding often yields substantial performance improvements, although it is not always feasible for large tasks. 
-
-- **State representation**: Tyr statically analyzes domain and problem files and partitions predicates, functions, and related structures into strongly typed categories such as static, fluent, and derived atoms. This design prevents accidental mixing of conceptually different entities. To represent sequences compactly, Tyr uses tree databases of perfectly balanced binary trees, allowing common subsequences to be shared through shared subtrees. In ground mode, Tyr synthesizes finite-domain variables for fluent atoms, largely following the method described in Section 5 of [*Concise finite-domain representations for PDDL planning tasks*](https://ai.dmi.unibas.ch/papers/helmert-aij2009.pdf), enabling more compact storage when grounding is feasible.
-
-- **Memory model**: Tyr keeps every entity it builds (objects, atoms, actions, rules, states) as a record in a store of flat byte buffers that only grow, laid out with [Cista](https://github.com/felixguendling/cista). As in [Cap'n Proto](https://capnproto.org), a record is written through a builder and read in place through a view, with no decoding step. Unlike Cap'n Proto and [Protocol Buffers](https://protobuf.dev), which build self-contained messages, a store keeps each distinct record once and names it by a dense index: a record refers to its children by their indices, so all records form one shared graph, and two records are equal exactly when their indices are. Stores are layered: a layer reads through to its frozen parent without copying it, so multiple tasks share a domain, multiple workers share a task, and a Datalog program refers to its planning task's atoms. Once its buffers have grown, building a record allocates nothing. The [record schema](https://planning-and-learning.github.io/brokkr/schema_rules.html#records) describes the design and the comparison in full.
-  
 # Getting Started
 
 The library consists of a **formalism** and a **planning** component. The formalism component is responsible for representing PDDL entities. The planning component provides functionality for implementing search algorithms, as well as the off-the-shelf searches and heuristics listed above. Below is a minimal overview of the Python and C++ APIs for implementing custom search algorithms.
@@ -172,6 +160,26 @@ for kept in successors:
     replayed = general.successor(initial_node, kept.label())
 ```
 
+### Reading a state
+
+Each component of a state is a list to iterate over; atoms and function terms name their objects through their row.
+
+```py
+state = initial_node.state()
+
+for atom in state.static_atoms():  # also fluent_atoms() and derived_atoms()
+    name, objects = atom.predicate().name(), [obj.name() for obj in atom.row().resolve_objects()]
+
+for term, value in state.fluent_fterm_values():  # also static_fterm_values()
+    name, objects = term.function().name(), [obj.name() for obj in term.row().resolve_objects()]
+
+for open_action in state.timeline().open():  # temporal: the durative actions started and not yet ended
+    action, start = open_action.action(), int(open_action.start())
+    min_duration, max_duration = open_action.min_duration().value, open_action.max_duration().value
+
+cost, time, metric = initial_node.total_cost(), initial_node.total_time(), initial_node.metric()
+```
+
 Detailed examples are available in the `python/examples` directory:
 
 - [`structures.py`](python/examples/formalism/planning/structures.py) – Parse and traverse all planning formalism structures.
@@ -316,6 +324,64 @@ general.for_each_successor(root,
 for (const auto& kept : successors)
     auto replayed = general.successor(root, kept.label);
 ```
+
+### Reading a state
+
+As in Python, each component of a state is a range to iterate over, on the state unpacked.
+
+```cpp
+namespace formalism = tyr::formalism;
+
+const auto state = root.state().unpack();
+
+for (const auto atom : state.atoms<formalism::StaticTag>())  // also FluentTag and DerivedTag
+{
+    const auto name = atom.predicate().name().str();
+    for (const auto object : atom.row().template resolve<formalism::Object>())
+        const auto object_name = object.name().str();
+}
+
+for (const auto& [term, value] : state.fterm_values<formalism::FluentTag>())  // also StaticTag
+{
+    const auto name = term.function().name().str();
+    for (const auto object : term.row().template resolve<formalism::Object>())
+        const auto object_name = object.name().str();
+}
+
+for (const auto open_action : state.timeline().open())  // temporal: the durative actions started and not yet ended
+{
+    const auto action = open_action.action();
+    const auto start = open_action.start();
+    const auto min_duration = open_action.min_duration().value;
+    const auto max_duration = open_action.max_duration().value;
+}
+
+const auto cost = root.total_cost();
+const auto time = root.total_time();
+const auto metric = root.metric();
+```
+
+## Technical Overview
+
+- **PDDL frontend**: Tyr uses [Loki](https://github.com/planning-and-learning/loki) to parse, normalize, and translate PDDL input. The parser is implemented with [Boost](https://www.boost.org/) and provides informative error messages for syntactically invalid input. The normalization pipeline largely follows the approach for classical planning described in Section 4 of [*Concise finite-domain representations for PDDL planning tasks*](https://ai.dmi.unibas.ch/papers/helmert-aij2009.pdf).
+
+- **Memory model**: Tyr keeps every entity it builds (objects, atoms, actions, rules, states) as a record in a store of flat byte buffers that only grow, laid out with [Cista](https://github.com/felixguendling/cista). As in [Cap'n Proto](https://capnproto.org), a record is written through a builder and read in place through a view, with no decoding step. Unlike Cap'n Proto and [Protocol Buffers](https://protobuf.dev), which build self-contained messages, a store keeps each distinct record once and names it by a dense index: a record refers to its children by their indices, so all records form one shared graph, and two records are equal exactly when their indices are. Stores are layered: a layer reads through to its frozen parent without copying it, so multiple tasks share a domain, multiple workers share a task, and a Datalog program refers to its planning task's atoms. Once its buffers have grown, building a record allocates nothing. The [record schema](https://planning-and-learning.github.io/brokkr/schema_rules.html#records) describes the design and the comparison in full.
+
+- **State representation**: Tyr statically analyzes domain and problem files and partitions predicates, functions, and related structures into strongly typed categories such as static, fluent, and derived atoms. This design prevents accidental mixing of conceptually different entities. To represent sequences compactly, Tyr uses tree databases of perfectly balanced binary trees, allowing common subsequences to be shared through shared subtrees. In ground mode, Tyr synthesizes finite-domain variables for fluent atoms, largely following the method described in Section 5 of [*Concise finite-domain representations for PDDL planning tasks*](https://ai.dmi.unibas.ch/papers/helmert-aij2009.pdf), enabling more compact storage when grounding is feasible.
+
+- **Datalog engine**: Tyr implements a semi-naive Datalog engine for lifted successor generation, axiom evaluation, relaxed planning graph heuristics, and task grounding. A rule is grounded by enumerating the k-cliques of a k-partite consistency graph over its parameters' candidate objects (via [vefr](https://github.com/planning-and-learning/vefr)).
+
+- **Ground planning**: For grounded tasks, Tyr uses data structures inspired by [*The Fast Downward Planning System*](https://jair.org/index.php/jair/article/view/10457) to efficiently identify applicable actions in a given state. Grounding often yields substantial performance improvements, although it is not always feasible for large tasks.
+
+- **Numeric planning**: A state holds the values of its fluent function terms next to its atoms; numeric conditions and effects are evaluated on them, and a node accumulates the total cost, the total time and the metric of its path.
+
+- **Temporal planning**: A state of a temporal task carries a timeline: the durative actions started and not yet ended, each with its duration bounds, the timed effects its start enabled and the variables its over-all condition protects, the timed initial literals still pending, and a simple temporal network over the open actions' starts that bounds when the next happening can occur. A successor starts an action, ends one, or advances to the next timed initial literal; it is applicable only if the network stays consistent and no over-all condition is violated, and open actions that can no longer all end are detected as dead ends. Two states are equal when their facts, numeric values and timelines are.
+
+- **Nature models**: Each kind of uncertainty is an environment over the same successor generator: deterministic, nondeterministic (`oneof`, outcomes without probabilities), probabilistic (outcomes with probabilities), and general (an adversary choosing a distribution and chance choosing an outcome, in any nesting). The steps that close a successor's states under the axioms, check it and store it are shared by all of them.
+
+- **Search and heuristics**: Breadth-first search, eager A*, lazy GBFS, IW and SIW run on the deterministic environment, for ground and lifted tasks alike. The relaxed planning graph heuristics (h^max, h^add, h^FF) and LM-cut are computed by the Datalog engine; for temporal tasks the relaxed planning graph is built over snap-actions, following POPF and COLIN (Coles et al., ICAPS 2010; JAIR 2012).
+
+- **Parallelism**: Tyr parallelizes at two levels. Within the Datalog engine, evaluation is synchronous and parallel across rules and across the groundings of a rule. In search, workers share the task through layered stores (see the memory model) and either share one concurrent state repository or each own a private one, a state routed by hashing to the worker that owns it, as in HDA*. Parallel A* synchronizes its workers on f-layers by default, every worker finishing the current f-value before any starts the next, or runs them without that barrier.
 
 ## Dependencies
 
