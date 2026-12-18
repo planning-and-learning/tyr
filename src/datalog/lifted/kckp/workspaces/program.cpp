@@ -61,7 +61,7 @@ void KCKPWorkspace::clear()
             rule->clear();
 }
 
-void print_rule_statistics(std::span<const RuleWorkspaces* const> copies)
+void print_rule_statistics(const urd::Store<urd::sequence<const RuleWorkspaces*>>& copies)
 {
     assert(!copies.empty());
     auto rule_statistics = urd::Store<urd::sequence<RuleStatistics>> {};

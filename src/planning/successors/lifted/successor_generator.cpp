@@ -383,7 +383,7 @@ void SuccessorGenerator<LiftedTag>::Impl::print_summary(size_t verbosity) const
         return;
     auto workspaces = urd::Store<urd::sequence<const datalog::ProgramWorkspace<LiftedTag>*>> {};
     evaluator.evaluations.for_each_slot([&](const Evaluation& evaluation) { workspaces.push_back(&evaluation.workspace); });
-    print_statistics(std::span<const datalog::ProgramWorkspace<LiftedTag>* const>(workspaces.data(), workspaces.size()), "Successor generator");
+    print_statistics(workspaces, "Successor generator");
 }
 
 void SuccessorGenerator<LiftedTag>::Impl::absorb_statistics(const Impl& worker)

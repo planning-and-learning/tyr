@@ -274,7 +274,7 @@ SuccessorGenerator<GroundTag>::Impl::Definition::Definition(TaskPtr<GroundTag> t
 
 SuccessorGenerator<GroundTag>::Impl::Evaluator::Evaluator(const Definition& definition) :
     action_match_tree(definition.action_match_tree_prototype->make_worker()),
-    evaluations(definition),
+    evaluations(),
     transitions()
 {
     for (const auto& [schema, tree] : definition.schema_match_tree_prototypes)

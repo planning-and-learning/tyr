@@ -15,7 +15,6 @@
 
 #include <fmt/ostream.h>
 #include <iostream>
-#include <span>
 #include <string_view>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -31,7 +30,7 @@ void print_statistics(const datalog::ProgramWorkspace<GroundTag, AP, TP, CP>& /*
 
 /// Prints the statistics that `copies`, lifted workspaces of one program, kept, summed, under `title`.
 template<datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
-void print_statistics(std::span<const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>* const> copies, std::string_view title)
+void print_statistics(const urd::Store<urd::sequence<const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>*>>& copies, std::string_view title)
 {
     auto statistics = datalog::ProgramStatistics {};
     auto rules = urd::Store<urd::sequence<const datalog::RuleWorkspaces*>> {};
@@ -42,14 +41,15 @@ void print_statistics(std::span<const datalog::ProgramWorkspace<LiftedTag, AP, T
     }
     std::cout << "[" << title << "] Summary" << '\n';
     fmt::print(std::cout, "{}\n", statistics);
-    datalog::print_rule_statistics(std::span<const datalog::RuleWorkspaces* const>(rules.data(), rules.size()));
+    datalog::print_rule_statistics(rules);
 }
 
 template<datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
 void print_statistics(const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>& workspace, std::string_view title)
 {
-    const auto* const one = &workspace;
-    print_statistics<AP, TP, CP>(std::span(&one, 1), title);
+    auto one = urd::Store<urd::sequence<const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>*>> {};
+    one.push_back(&workspace);
+    print_statistics(one, title);
 }
 
 /// Adds the statistics of a worker's workspace to `workspace`'s: a ground program keeps none.
