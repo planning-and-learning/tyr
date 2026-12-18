@@ -175,7 +175,7 @@ for term, value in state.fluent_fterm_values():  # also static_fterm_values()
 
 for open_action in state.timeline().open():  # temporal: the durative actions started and not yet ended
     action, start = open_action.action(), int(open_action.start())
-    min_duration, max_duration = open_action.min_duration().value, open_action.max_duration().value
+    min_duration, max_duration = open_action.duration().min.value, open_action.duration().max.value
 
 cost, time, metric = initial_node.total_cost(), initial_node.total_time(), initial_node.metric()
 ```
@@ -352,8 +352,8 @@ for (const auto open_action : state.timeline().open())  // temporal: the durativ
 {
     const auto action = open_action.action();
     const auto start = open_action.start();
-    const auto min_duration = open_action.min_duration().value;
-    const auto max_duration = open_action.max_duration().value;
+    const auto min_duration = open_action.duration().min.value;
+    const auto max_duration = open_action.duration().max.value;
 }
 
 const auto cost = root.total_cost();

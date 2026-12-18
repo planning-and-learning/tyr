@@ -125,10 +125,6 @@ struct TermEntry
 /// The key of an action binding (a row of its action).
 using ActionRowKey = urd::key<formalism::ActionVariant<LiftedTag>, ygg::Row<formalism::ActionVariant<LiftedTag>>>;
 
-/// A timepoint's window in its network: its earliest and its latest time (TemporalNetwork::earliest, latest), by which
-/// a timeline orders what it lists canonically before its timepoints are renumbered.
-using Window = std::pair<formalism::Bound, formalism::Bound>;
-
 /// The timepoints a projection keeps, each with its new number, in the order they are first kept.
 using KeptTimepoints = urd::Store<urd::map<Timepoint, Timepoint>, urd::dense, urd::insertion_ordered>;
 

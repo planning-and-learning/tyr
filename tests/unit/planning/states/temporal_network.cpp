@@ -138,10 +138,10 @@ TEST(TyrTests, TemporalNetworkRejectsAnEmptyOpenInterval)
     const auto c = tyr::planning::add_timepoint(open, row_pool());
     const auto d = tyr::planning::add_timepoint(open, row_pool());
     EXPECT_FALSE(open.constrain_between(c, d, strictly(3), at_most(3)));
-    EXPECT_TRUE(formalism::Bound::admits(at_most(3), at_most(3)));
-    EXPECT_FALSE(formalism::Bound::admits(strictly(3), at_most(3)));
-    EXPECT_FALSE(formalism::Bound::admits(at_most(3), strictly(3)));
-    EXPECT_TRUE(formalism::Bound::admits(strictly(3), strictly(4)));
+    EXPECT_FALSE(empty(formalism::Interval { at_most(3), at_most(3) }));
+    EXPECT_TRUE(empty(formalism::Interval { strictly(3), at_most(3) }));
+    EXPECT_TRUE(empty(formalism::Interval { at_most(3), strictly(3) }));
+    EXPECT_FALSE(empty(formalism::Interval { strictly(3), strictly(4) }));
 }
 }  // namespace
 }  // namespace tyr::tests::planning_temporal_network

@@ -106,7 +106,7 @@ struct builder<::tyr::planning::Timeline, C>
     /// Orders its open actions by (action, bounds, start's window), each one's enabled effects by (effect, objects), and
     /// its frontier's lists (Frontier's sort), `windows` each timepoint's: a canonical order before its timepoints are
     /// renumbered.
-    void sort(std::span<const ::tyr::planning::Window> windows)
+    void sort(std::span<const ::tyr::formalism::Interval> windows)
     {
         using OpenActionChild = urd::child<::tyr::planning::OpenAction, C>;
         using EnabledEffectChild = urd::child<::tyr::planning::EnabledEffect, C>;
@@ -116,8 +116,7 @@ struct builder<::tyr::planning::Timeline, C>
                           {
                               const auto& a = urd::built(held_a);
                               const auto& b = urd::built(held_b);
-                              return std::tuple(urd::held_key(a.action), a.min_duration, a.max_duration, window(a.start))
-                                     < std::tuple(urd::held_key(b.action), b.min_duration, b.max_duration, window(b.start));
+                              return std::tuple(urd::held_key(a.action), a.duration, window(a.start)) < std::tuple(urd::held_key(b.action), b.duration, window(b.start));
                           });
         // An object as its child holds it: its key (a timeline's objects are interned, never built).
         const auto key = [](const auto& object) { return urd::held_key(object); };
@@ -180,7 +179,7 @@ using EnabledEffectChildView = urd::child_view<EnabledEffect, StateSymbolReposit
 template<typename Pool, typename C>
 concept OpenActionSource = urd::ChecksOutBuilders<Pool, OpenAction, C> && urd::ChecksOutBuilders<Pool, EnabledEffect, C>;
 
-/// Opens in `timeline` the action `action` a start at `now` starts, within [min_duration, max_duration], with the timed
+/// Opens in `timeline` the action `action` a start at `now` starts, its duration within `duration`, with the timed
 /// effects its start part enabled (`enabled`), protecting the FDR variables its over-all condition reads (`over_all`'s)
 /// until it ends. Its builders drawn from `source`.
 template<typename C, OpenActionSource<C> Source>
@@ -188,8 +187,7 @@ void open_action(urd::builder<Timeline, C>& timeline,
                  Source& source,
                  ActionRowKey action,
                  Timepoint now,
-                 formalism::Bound min_duration,
-                 formalism::Bound max_duration,
+                 formalism::Interval duration,
                  std::span<const urd::builder<EnabledEffect, C>> enabled,
                  const Reads& over_all)
 {
@@ -197,8 +195,7 @@ void open_action(urd::builder<Timeline, C>& timeline,
     opened.index = {};
     opened.action = action;
     opened.start = now;
-    opened.min_duration = min_duration;
-    opened.max_duration = max_duration;
+    opened.duration = duration;
     opened.enabled.clear();
     for (const auto& effect : enabled)
     {

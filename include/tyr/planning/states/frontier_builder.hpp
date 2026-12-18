@@ -88,7 +88,7 @@ struct builder<::tyr::planning::Frontier, C>
 
     /// Orders its entries canonically before their timepoints are renumbered: by variable (or term) and role, then by the
     /// timepoint's window in the network (`windows`, by timepoint).
-    void sort(std::span<const ::tyr::planning::Window> windows)
+    void sort(std::span<const ::tyr::formalism::Interval> windows)
     {
         const auto window = [&](::tyr::planning::Timepoint timepoint) { return windows[timepoint.value]; };
         std::ranges::sort(variables,

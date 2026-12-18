@@ -28,8 +28,7 @@ struct builder<::tyr::planning::OpenAction, C>
     urd::key<::tyr::planning::OpenAction> index;
     urd::child<ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>, C> action;
     ::tyr::planning::Timepoint start;
-    ::tyr::formalism::Bound min_duration = ::tyr::formalism::Bound { 0, false };
-    ::tyr::formalism::Bound max_duration = ::tyr::formalism::unbounded;
+    ::tyr::formalism::Interval duration;
     urd::Store<urd::sequence<urd::child<::tyr::planning::EnabledEffect, C>>> enabled;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>, C>>> over_all;
     bool protects_every = false;
@@ -40,8 +39,7 @@ struct builder<::tyr::planning::OpenAction, C>
     {
         return urd::Fields<urd::field<"action", &builder::action>,
                            urd::field<"start", &builder::start>,
-                           urd::field<"min_duration", &builder::min_duration>,
-                           urd::field<"max_duration", &builder::max_duration>,
+                           urd::field<"duration", &builder::duration>,
                            urd::field<"enabled", &builder::enabled>,
                            urd::field<"over_all", &builder::over_all>,
                            urd::field<"protects_every", &builder::protects_every>> {};

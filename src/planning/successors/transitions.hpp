@@ -297,11 +297,11 @@ bool open_actions_can_end(Impl& impl, const StateBuilderView<Kind>& state)
     {
         // The network bounds start_p - start_e from below by -distance(p, e).
         const auto back = context.timeline().network().distance(protector.start(), ender.start());
-        const auto max_duration = ender.max_duration();
+        const auto max_duration = ender.duration().max;
         if (back.value == formalism::infinity || max_duration.value == formalism::infinity)
             return true;
         const auto slack = ygg::FloatTolerance<ygg::float_t>::tolerance(max_duration.value, 0);
-        return -back.value <= max_duration.value - protector.min_duration().value + slack;
+        return -back.value <= max_duration.value - protector.duration().min.value + slack;
     };
     // Each open action's end facts, collected once for this state.
     auto& ends = workspace.end_facts;
@@ -582,10 +582,10 @@ bool prepare_start(Impl& impl,
     const auto bounds = duration_bounds(record.start_bounds(), [&](auto bound) { return value_of(bound, state_context, binder); });
     if (!bounds.has_value() || !can_end<Kind>(impl.definition->added, impl.evaluator.transitions.start_added, binder, record, state_context))
         return false;
-    if (const auto fixed = formalism::Bound::point(bounds->first, bounds->second); fixed.has_value())
+    if (const auto fixed = point(*bounds); fixed.has_value())
         context = state_context.with_duration(*fixed);
     auto& start = temporal.template emplace<TemporalStepper::Start>(
-        TemporalStepper::Start { .action = Policy::intern(impl, binding), .min_duration = bounds->first, .max_duration = bounds->second });
+        TemporalStepper::Start { .action = Policy::intern(impl, binding), .duration = *bounds });
     add_reads(record.over_all(), binder, impl.evaluator.transitions.happening.over_all);
     enable_timed_effects<Kind>(impl, binder, action, record, state_context, start);
     return true;
@@ -706,7 +706,7 @@ void end_open_action(Impl& impl,
     const auto label = [&](auto& transition) { build_end_transition(transition, repository.builders(), row, open); };
     const auto end = part.end();
     const auto bounds =
-        duration_bounds(part.end_bounds(), [&](auto bound) { return value_of(bound, state, binder); }, open_action.min_duration(), open_action.max_duration());
+        duration_bounds(part.end_bounds(), [&](auto bound) { return value_of(bound, state, binder); }, open_action.duration());
     if (!bounds || !holds(binder, end.condition(), state))
     {
         start_successor(out, repository, label);
@@ -716,7 +716,7 @@ void end_open_action(Impl& impl,
     const auto objects = keep_objects<Kind>(impl, binder);
     const auto timed_effects = part.timed_effects();
     // Its effects' context: ?duration the duration its start fixed.
-    const auto fixed = formalism::Bound::point(open_action.min_duration(), open_action.max_duration());
+    const auto fixed = point(open_action.duration());
     const auto effect_context = fixed.has_value() ? state.with_duration(*fixed) : state;
     // An end effect's bindings: its static extensions whose condition holds; a timed effect's: those its start enabled
     // whose end part holds.
@@ -741,7 +741,7 @@ void end_open_action(Impl& impl,
     workspace.transition_parts.clear();
     workspace.transition_parts.push_back(formalism::BoundEffects<Kind> { action, end.effects(), objects });
     workspace.transition_parts.push_back(formalism::BoundEffects<Kind> { action, timed_effects, objects });
-    const auto temporal = TemporalStepper::Kind(TemporalStepper::End { .open = open, .min_duration = bounds->first, .max_duration = bounds->second });
+    const auto temporal = TemporalStepper::Kind(TemporalStepper::End { .open = open, .duration = *bounds });
     apply_transition<Kind>(impl, binder, repository, effect_context, label, set, firing, temporal, recording, out);
 }
 

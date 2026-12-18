@@ -64,30 +64,29 @@ inline void add_fluent_terms(formalism::FunctionExpressionView<GroundTag> expres
                                         });
 }
 
-/// The bounds `bounds` (a DurationBounds view) give a duration, each `evaluate(expression)`: the tightest lower (0 at
-/// least) and upper, each strict where a strict duration constraint gives it (< or >). None where they and `min`/`max`
-/// (the duration's bounds so far: an open action's; none for a start) admit no duration.
+/// The interval `bounds` (a DurationBounds view) give a duration, each `evaluate(expression)`: the tightest lower (0 at
+/// least) and upper bound, each strict where a strict duration constraint gives it (< or >). None where it and `so_far`
+/// (the duration's interval so far: an open action's; any for a start) admit no duration.
 template<typename Bounds, typename Evaluate>
-std::optional<std::pair<formalism::Bound, formalism::Bound>>
-duration_bounds(Bounds bounds, Evaluate evaluate, formalism::Bound min = formalism::Bound { 0, false }, formalism::Bound max = formalism::unbounded)
+std::optional<formalism::Interval> duration_bounds(Bounds bounds, Evaluate evaluate, formalism::Interval so_far = {})
 {
-    auto result = std::pair { formalism::Bound { 0, false }, formalism::unbounded };
+    auto result = formalism::Interval { formalism::Bound { 0, false }, formalism::unbounded };
     const auto add = [&](auto expressions, bool is_upper, bool strict)
     {
         for (const auto expression : expressions)
         {
             const auto value = formalism::Bound { evaluate(expression), strict };
             if (is_upper)
-                result.second = formalism::Bound::tighter_upper(result.second, value);
+                result.max = formalism::Bound::tighter_upper(result.max, value);
             else
-                result.first = formalism::Bound::tighter_lower(result.first, value);
+                result.min = formalism::Bound::tighter_lower(result.min, value);
         }
     };
     add(bounds.min(), false, false);
     add(bounds.strict_min(), false, true);
     add(bounds.max(), true, false);
     add(bounds.strict_max(), true, true);
-    if (!formalism::Bound::admits(formalism::Bound::tighter_lower(min, result.first), formalism::Bound::tighter_upper(max, result.second)))
+    if (empty(intersect(result, so_far)))
         return std::nullopt;
     return result;
 }
@@ -132,16 +131,14 @@ public:
     struct Start
     {
         ActionRowKey action;
-        formalism::Bound min_duration = formalism::Bound { 0, false };
-        formalism::Bound max_duration = formalism::unbounded;
+        formalism::Interval duration {};
         std::span<const EnabledEffectBuilder> enabled {};
     };
 
     struct End
     {
         std::uint32_t open = 0;
-        formalism::Bound min_duration = formalism::Bound { 0, false };
-        formalism::Bound max_duration = formalism::unbounded;
+        formalism::Interval duration {};
     };
 
     struct TimedLiterals
@@ -205,10 +202,8 @@ private:
         if (const auto* end = std::get_if<End>(&kind))
         {
             const auto& open = urd::built(timeline.open[end->open]);
-            return timeline.network.constrain_between(open.start,
-                                                   now,
-                                                   formalism::Bound::tighter_lower(open.min_duration, end->min_duration),
-                                                   formalism::Bound::tighter_upper(open.max_duration, end->max_duration));
+            const auto duration = intersect(open.duration, end->duration);
+            return timeline.network.constrain_between(open.start, now, duration.min, duration.max);
         }
         if (const auto* timed = std::get_if<TimedLiterals>(&kind))
             return timeline.network.constrain_between(Timepoint(0), now, formalism::Bound { timed->time, false }, formalism::Bound { timed->time, false });
@@ -225,7 +220,7 @@ private:
         if (const auto* start = std::get_if<Start>(&kind))
         {
             timeline.frontier.protect(happening, now);
-            open_action(timeline, source, start->action, now, start->min_duration, start->max_duration, start->enabled, happening.over_all);
+            open_action(timeline, source, start->action, now, start->duration, start->enabled, happening.over_all);
         }
         else if (end != nullptr)
         {
@@ -244,11 +239,11 @@ private:
     void project(TimelineBuilder& timeline, const TemporalNetworkBuilderView& network, Recording& recording)
     {
         // A timepoint's window: its latest time only where it is an anchor (the origin, an open action's start).
-        auto windows = m_buffers.draw<urd::Store<urd::sequence<Window>>>();
+        auto windows = m_buffers.draw<urd::Store<urd::sequence<formalism::Interval>>>();
         windows->clear();
         for (std::uint32_t t = 0; t < network.timepoints(); ++t)
-            windows->push_back(Window(network.earliest(Timepoint(t)), formalism::unbounded));
-        const auto anchor = [&](Timepoint timepoint) { (*windows)[timepoint.value].second = network.latest(timepoint); };
+            windows->push_back(formalism::Interval { network.earliest(Timepoint(t)), formalism::unbounded });
+        const auto anchor = [&](Timepoint timepoint) { (*windows)[timepoint.value].max = network.latest(timepoint); };
         anchor(Timepoint(0));
         for (const auto& open : timeline.open)
             anchor(urd::built(open).start);
@@ -271,7 +266,7 @@ private:
     using ProjectionBuffers = ygg::Buffers<KeptTimepoints,
                                            urd::Store<urd::sequence<urd::child<TemporalNetworkRow, StateSymbolRepository>>>,
                                            urd::Store<urd::sequence<formalism::Bound>>,
-                                           urd::Store<urd::sequence<Window>>>;
+                                           urd::Store<urd::sequence<formalism::Interval>>>;
 
     ProjectionBuffers m_buffers;
 };

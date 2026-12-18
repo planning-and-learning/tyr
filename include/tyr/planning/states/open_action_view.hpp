@@ -23,9 +23,7 @@ public:
 
     [[nodiscard]] decltype(auto) start() const noexcept { return self().template member<&urd::record_of<V>::start>(); }
 
-    [[nodiscard]] decltype(auto) min_duration() const noexcept { return self().template member<&urd::record_of<V>::min_duration>(); }
-
-    [[nodiscard]] decltype(auto) max_duration() const noexcept { return self().template member<&urd::record_of<V>::max_duration>(); }
+    [[nodiscard]] decltype(auto) duration() const noexcept { return self().template member<&urd::record_of<V>::duration>(); }
 
     [[nodiscard]] decltype(auto) enabled() const noexcept { return self().template member<&urd::record_of<V>::enabled>(); }
 

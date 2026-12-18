@@ -18,6 +18,11 @@ void bind_bound(nb::module_& m)
     // Compared and hashed as C++ compares it: by value, then strictness.
     urd::python::add_comparison(bound);
     urd::python::add_hash(bound);
+    // An interval of values: its min and max bound; compared and hashed as C++ does, by min, then max.
+    auto interval = nb::class_<Interval>(m, "Interval");
+    urd::python::bind_fields(interval);
+    urd::python::add_comparison(interval);
+    urd::python::add_hash(interval);
 }
 
 }  // namespace tyr::formalism

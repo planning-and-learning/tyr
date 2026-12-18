@@ -30,8 +30,7 @@ struct data<::tyr::planning::OpenAction>
     urd::key<::tyr::planning::OpenAction> index;
     ::tyr::planning::ActionRowKey action;
     ::tyr::planning::Timepoint start;
-    ::tyr::formalism::Bound min_duration = ::tyr::formalism::Bound { 0, false };
-    ::tyr::formalism::Bound max_duration = ::tyr::formalism::unbounded;
+    ::tyr::formalism::Interval duration;
     urd::Store<urd::sequence<urd::key<::tyr::planning::EnabledEffect>>, urd::flat> enabled;
     urd::Store<urd::sequence<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>>, urd::flat> over_all;
     bool protects_every = false;
@@ -40,16 +39,14 @@ struct data<::tyr::planning::OpenAction>
 
     data(::tyr::planning::ActionRowKey action_,
          ::tyr::planning::Timepoint start_,
-         ::tyr::formalism::Bound min_duration_,
-         ::tyr::formalism::Bound max_duration_,
+         ::tyr::formalism::Interval duration_,
          urd::Store<urd::sequence<urd::key<::tyr::planning::EnabledEffect>>, urd::flat> enabled_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>>, urd::flat> over_all_,
          bool protects_every_) :
         index(),
         action(action_),
         start(start_),
-        min_duration(min_duration_),
-        max_duration(max_duration_),
+        duration(duration_),
         enabled(std::move(enabled_)),
         over_all(std::move(over_all_)),
         protects_every(protects_every_)
@@ -66,8 +63,7 @@ struct data<::tyr::planning::OpenAction>
     {
         return urd::Fields<urd::field<"action", &data::action>,
                            urd::field<"start", &data::start>,
-                           urd::field<"min_duration", &data::min_duration>,
-                           urd::field<"max_duration", &data::max_duration>,
+                           urd::field<"duration", &data::duration>,
                            urd::field<"enabled", &data::enabled>,
                            urd::field<"over_all", &data::over_all, urd::sorted, urd::unique>,
                            urd::field<"protects_every", &data::protects_every>> {};

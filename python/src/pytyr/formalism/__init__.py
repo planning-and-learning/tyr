@@ -301,6 +301,7 @@ from pytyr._pytyr.formalism import (
     InitialOutcomeBuilderView as InitialOutcomeBuilderView,
     InitialOutcomeData as InitialOutcomeData,
     InitialOutcomeIndex as InitialOutcomeIndex,
+    Interval as Interval,
     Invariant as Invariant,
     InvariantBuilder as InvariantBuilder,
     InvariantBuilderView as InvariantBuilderView,

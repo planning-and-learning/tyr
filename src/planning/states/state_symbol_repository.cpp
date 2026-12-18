@@ -40,8 +40,8 @@ void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<T
 void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<OpenAction>& record)
 {
     urd::canonicalize(record);
-    record.min_duration.value = ygg::FloatTolerance<ygg::float_t>::canonicalize(record.min_duration.value);
-    record.max_duration.value = ygg::FloatTolerance<ygg::float_t>::canonicalize(record.max_duration.value);
+    record.duration.min.value = ygg::FloatTolerance<ygg::float_t>::canonicalize(record.duration.min.value);
+    record.duration.max.value = ygg::FloatTolerance<ygg::float_t>::canonicalize(record.duration.max.value);
 }
 
 void prepare_for_insert(const StateSymbolRepository& /*repository*/, urd::data<EnabledEffect>& record) { urd::canonicalize(record); }
