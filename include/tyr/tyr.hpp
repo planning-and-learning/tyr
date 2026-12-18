@@ -254,6 +254,7 @@
 #include "tyr/planning/programs/lifted/ground.hpp"
 #include "tyr/planning/programs/rpg.hpp"
 #include "tyr/planning/programs/state_inputs.hpp"
+#include "tyr/planning/states/atom_delta.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_data.hpp"
 #include "tyr/planning/states/state_delta.hpp"
