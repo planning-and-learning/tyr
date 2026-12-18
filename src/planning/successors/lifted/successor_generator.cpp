@@ -125,7 +125,9 @@ struct SuccessorGenerator<LiftedTag>::Impl
         /// conditions in.
         urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> binding;
         urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> monitor_binding;
-        EvaluationPool<Evaluation> evaluations;
+        urd::Store<urd::slots<Evaluation>> evaluations;
+        /// The evaluation transitions read before any is selected, which the statistics of workers are added to.
+        urd::handle<Evaluation> first;
         /// The evaluation transitions read (its effect atoms, its workspace's static extensions): the last selected
         /// (SuccessorGenerator::select).
         Evaluation* current;
@@ -246,8 +248,9 @@ SuccessorGenerator<LiftedTag>::Impl::Definition::Definition(TaskPtr<LiftedTag> t
 SuccessorGenerator<LiftedTag>::Impl::Evaluator::Evaluator(const Definition& definition, ygg::ExecutionContextPtr execution_context_) :
     execution_context(std::move(execution_context_)),
     builders(),
-    evaluations(definition),
-    current(&evaluations.first()),
+    evaluations(),
+    first(evaluations.make_handle(definition)),
+    current(first.get()),
     grounder(builders, *definition.task->repository(), binding),
     monitor_grounder(builders, *definition.task->repository(), monitor_binding),
     transitions()
@@ -378,14 +381,15 @@ void SuccessorGenerator<LiftedTag>::Impl::print_summary(size_t verbosity) const
 {
     if (verbosity < 1)
         return;
-    for (const auto& evaluation : evaluator.evaluations.all())
-        print_statistics(evaluation->workspace, "Successor generator");
+    auto workspaces = urd::Store<urd::sequence<const datalog::ProgramWorkspace<LiftedTag>*>> {};
+    evaluator.evaluations.for_each_slot([&](const Evaluation& evaluation) { workspaces.push_back(&evaluation.workspace); });
+    print_statistics(std::span<const datalog::ProgramWorkspace<LiftedTag>* const>(workspaces.data(), workspaces.size()), "Successor generator");
 }
 
 void SuccessorGenerator<LiftedTag>::Impl::absorb_statistics(const Impl& worker)
 {
-    for (const auto& evaluation : worker.evaluator.evaluations.all())
-        ::tyr::planning::absorb_statistics(evaluator.evaluations.first().workspace, evaluation->workspace);
+    worker.evaluator.evaluations.for_each_slot([&](const Evaluation& evaluation)
+                                               { ::tyr::planning::absorb_statistics(evaluator.first->workspace, evaluation.workspace); });
 }
 
 namespace

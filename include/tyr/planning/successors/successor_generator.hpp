@@ -24,6 +24,7 @@
 #include <optional>
 #include <span>
 #include <type_traits>
+#include <urd/elements/handle_decl.hpp>
 #include <urd/repr/slots/slots.hpp>
 #include <urd/store.hpp>
 #include <utility>
@@ -83,13 +84,13 @@ private:
     ApplicableActions(SuccessorGenerator<Kind>& generator,
                       const NodeBuilderView<Kind>& node,
                       ActionBindingFilter<Kind> filter,
-                      Evaluation& evaluation) noexcept;
+                      urd::handle<Evaluation> evaluation) noexcept;
 
     SuccessorGenerator<Kind>* m_generator;
     NodeBuilderView<Kind> m_node;
     ActionBindingFilter<Kind> m_filter;
-    /// The generator's evaluation it holds (acquired from its pool, idle again when it is gone).
-    Evaluation* m_evaluation;
+    /// The generator's evaluation it holds (a slot of its evaluations, given back when it is gone).
+    urd::handle<Evaluation> m_evaluation;
 };
 
 /// The successor generator of a task of kind Kind: the applicable action bindings of a state, and the successors of

@@ -63,47 +63,6 @@ struct TransitionWorkspace
     urd::Store<urd::sequence<EndFacts>> end_facts;
 };
 
-/// The evaluations of applicable actions a generator keeps, one per live ApplicableActions: each made once (over the
-/// generator's definition), and idle again once its handle is gone. It starts with one, the evaluation transitions read
-/// before any handle selects one.
-template<typename Evaluation>
-class EvaluationPool
-{
-public:
-    template<typename Definition>
-    explicit EvaluationPool(const Definition& definition)
-    {
-        m_all.push_back(std::make_unique<Evaluation>(definition));
-        m_idle.push_back(m_all.back().get());
-    }
-
-    /// An idle evaluation, made over `definition` where none is idle.
-    template<typename Definition>
-    Evaluation& acquire(const Definition& definition)
-    {
-        if (m_idle.empty())
-        {
-            m_all.push_back(std::make_unique<Evaluation>(definition));
-            return *m_all.back();
-        }
-        auto* evaluation = m_idle.back();
-        m_idle.pop_back();
-        return *evaluation;
-    }
-
-    /// `evaluation` (acquired) idle again.
-    void release(Evaluation& evaluation) { m_idle.push_back(&evaluation); }
-
-    [[nodiscard]] Evaluation& first() noexcept { return *m_all.front(); }
-
-    /// Every evaluation made.
-    [[nodiscard]] const urd::Store<urd::sequence<std::unique_ptr<Evaluation>>>& all() const noexcept { return m_all; }
-
-private:
-    urd::Store<urd::sequence<std::unique_ptr<Evaluation>>> m_all;
-    urd::Store<urd::sequence<Evaluation*>> m_idle;
-};
-
 }  // namespace tyr::planning
 
 #endif

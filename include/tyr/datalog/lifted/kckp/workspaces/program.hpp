@@ -16,6 +16,7 @@
 
 #include <memory>
 #include <optional>
+#include <span>
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -57,8 +58,9 @@ struct KCKPWorkspace
     void clear();
 };
 
-/// Prints the aggregated statistics of the rules and of their workers.
-void print_rule_statistics(const RuleWorkspaces& rules);
+/// Prints the aggregated statistics of the rules and of their workers, each rule's summed over `copies`, the rule
+/// workspaces of copies of the same program.
+void print_rule_statistics(std::span<const RuleWorkspaces* const> copies);
 
 /// Adds the statistics of `from`, the rule workspaces of a copy of the same program (a parallel search worker's),
 /// rule by rule into `into`; the worker statistics of a rule go to its first worker, as only their sum is printed.

@@ -31,29 +31,19 @@ template<TaskKind Kind>
 ApplicableActions<Kind>::ApplicableActions(SuccessorGenerator<Kind>& generator,
                                            const NodeBuilderView<Kind>& node,
                                            ActionBindingFilter<Kind> filter,
-                                           Evaluation& evaluation) noexcept :
+                                           urd::handle<Evaluation> evaluation) noexcept :
     m_generator(&generator),
     m_node(node),
     m_filter(std::move(filter)),
-    m_evaluation(&evaluation)
+    m_evaluation(std::move(evaluation))
 {
 }
 
 template<TaskKind Kind>
-ApplicableActions<Kind>::ApplicableActions(ApplicableActions&& other) noexcept :
-    m_generator(std::exchange(other.m_generator, nullptr)),
-    m_node(other.m_node),
-    m_filter(std::move(other.m_filter)),
-    m_evaluation(other.m_evaluation)
-{
-}
+ApplicableActions<Kind>::ApplicableActions(ApplicableActions&& other) noexcept = default;
 
 template<TaskKind Kind>
-ApplicableActions<Kind>::~ApplicableActions()
-{
-    if (m_generator != nullptr)
-        m_generator->m_impl->evaluator.evaluations.release(*m_evaluation);
-}
+ApplicableActions<Kind>::~ApplicableActions() = default;
 
 template<TaskKind Kind>
 SuccessorGenerator<Kind>::SuccessorGenerator(std::unique_ptr<Impl> impl) noexcept : m_impl(std::move(impl))
@@ -81,7 +71,7 @@ template<TaskKind Kind>
 ApplicableActions<Kind> SuccessorGenerator<Kind>::applicable_actions(const Source& node, ActionBindingFilter<Kind> filter)
 {
     // The handle first: it gives its evaluation back where evaluating throws.
-    auto actions = ApplicableActions<Kind>(*this, node, std::move(filter), m_impl->evaluator.evaluations.acquire(*m_impl->definition));
+    auto actions = ApplicableActions<Kind>(*this, node, std::move(filter), m_impl->evaluator.evaluations.make_handle(*m_impl->definition));
     m_impl->evaluate(*actions.m_evaluation, actions.node(), actions.filter());
     return actions;
 }

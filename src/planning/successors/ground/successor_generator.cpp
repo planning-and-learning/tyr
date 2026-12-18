@@ -123,7 +123,7 @@ struct SuccessorGenerator<GroundTag>::Impl
 
         match_tree::MatchTreePtr<formalism::ActionVariant<GroundTag>> action_match_tree;
         ActionMatchTrees schema_match_trees;
-        EvaluationPool<Evaluation> evaluations;
+        urd::Store<urd::slots<Evaluation>> evaluations;
         /// What it generates transitions in (transitions.hpp), shared with the lifted generator.
         TransitionWorkspace<GroundTag> transitions;
         /// The binding its effects are bound in: always empty (TransitionPolicy::binding).

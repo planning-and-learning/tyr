@@ -61,17 +61,24 @@ void KCKPWorkspace::clear()
             rule->clear();
 }
 
-void print_rule_statistics(const RuleWorkspaces& rules)
+void print_rule_statistics(std::span<const RuleWorkspaces* const> copies)
 {
+    assert(!copies.empty());
     auto rule_statistics = urd::Store<urd::sequence<RuleStatistics>> {};
+    rule_statistics.resize(copies.front()->size());
     auto rule_worker_statistics = urd::Store<urd::sequence<RuleWorkerStatistics>> {};
-    for (const auto& ws_rule : rules)
+    for (const auto* rules : copies)
     {
-        if (!ws_rule)
-            continue;
-        rule_statistics.push_back(ws_rule->common.statistics);
-        for (const auto& worker : ws_rule->worker)
-            rule_worker_statistics.push_back(worker.solve.statistics);
+        assert(rules->size() == rule_statistics.size());
+        for (auto i = ygg::uint_t { 0 }; i < rules->size(); ++i)
+        {
+            const auto& ws_rule = (*rules)[i];
+            if (!ws_rule)
+                continue;
+            rule_statistics[i] += ws_rule->common.statistics;
+            for (const auto& worker : ws_rule->worker)
+                rule_worker_statistics.push_back(worker.solve.statistics);
+        }
     }
     fmt::print(std::cout, "{}\n", compute_aggregated_rule_statistics(rule_statistics));
     fmt::print(std::cout, "{}\n", compute_aggregated_rule_worker_statistics(rule_worker_statistics));
