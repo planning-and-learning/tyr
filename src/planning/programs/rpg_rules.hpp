@@ -342,16 +342,13 @@ void translate_snap_actions(Translation<Kind>& translation, formalism::ActionVar
 {
     auto& context = *translation.context;
     const auto& run = translation.run_predicates->at(schema_of(action).index());
-    auto added = AddedFacts<Kind> {};
-    formalism::for_each_effect(durative.start(), [&](formalism::ConditionalEffectView<Kind> effect, formalism::OutcomePath /*path*/) { added.insert(effect); });
+    auto start_added = AddedFacts<Kind> {};
     const auto at_start = [&](auto& body)
     {
         append_delete_free(formalism::condition_of(action), true, body, context);
         append_delete_free(durative.over_all(), false, body, context);
         append_delete_free(durative.end().condition(), false, body, context);
-        for (const auto fact : positive_facts(durative.over_all()))
-            if (!added.may_be_added(fact))
-                append_fact(fact, body, context);
+        for_each_over_all_fact_held_before<Kind>(durative, start_added, [&](const auto fact) { append_fact(fact, body, context); });
     };
     const auto running = binding_literal(action, run.running, context);
     const auto while_running = [&](auto& body)

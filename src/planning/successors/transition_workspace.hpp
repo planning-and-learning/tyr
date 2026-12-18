@@ -4,6 +4,7 @@
 #ifndef TYR_SRC_PLANNING_SUCCESSORS_TRANSITION_WORKSPACE_HPP_
 #define TYR_SRC_PLANNING_SUCCESSORS_TRANSITION_WORKSPACE_HPP_
 
+#include "../added_facts.hpp"
 #include "outcome_builder.hpp"
 #include "outcome_distributions.hpp"
 #include "temporal_transitions.hpp"
@@ -61,6 +62,8 @@ struct TransitionWorkspace
     urd::Store<urd::sequence<formalism::BoundEffects<Kind>>> transition_parts;
     /// Per open action of the state open_actions_can_end checks: its end facts.
     urd::Store<urd::sequence<EndFacts>> end_facts;
+    /// What a start's effects may add (can_end).
+    AddedFacts<Kind> start_added;
 };
 
 }  // namespace tyr::planning

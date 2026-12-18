@@ -13,6 +13,7 @@
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
 #include "tyr/formalism/planning/conjunctive_effect_view.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/queries.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
@@ -56,6 +57,8 @@ public:
         return !atom || m_atoms.contains(atom->index());
     }
 
+    void clear() { m_atoms.clear(); }
+
 private:
     urd::Store<urd::set<urd::index<formalism::Atom<GroundTag, formalism::FluentTag>>>> m_atoms;
 };
@@ -80,6 +83,8 @@ public:
     [[nodiscard]] bool may_be_added(formalism::LiteralView<LiftedTag, formalism::FluentTag> literal) const
     { return m_predicates.contains(literal.atom().predicate().index()); }
 
+    void clear() { m_predicates.clear(); }
+
 private:
     urd::Store<urd::set<urd::index<formalism::Predicate<formalism::FluentTag>>>> m_predicates;
 };
@@ -94,6 +99,20 @@ AddedFacts<Kind> added_facts_of(formalism::TaskView<Kind> task)
     for (const auto timed_literal : task.timed_literals())
         added.insert(timed_literal);
     return added;
+}
+
+/// Calls `f(fact)` with each positive fact of `durative`'s over-all condition that no start effect may add (`start_added`
+/// is filled with what they may): right after the start, where the over-all condition begins to hold (an open interval),
+/// such a fact holds only where it held before the start.
+template<TaskKind Kind, formalism::DurativeActionRecordView V, typename F>
+void for_each_over_all_fact_held_before(V durative, AddedFacts<Kind>& start_added, F f)
+{
+    start_added.clear();
+    formalism::for_each_effect(durative.start(),
+                               [&](formalism::ConditionalEffectView<Kind> effect, formalism::OutcomePath /*path*/) { start_added.insert(effect); });
+    for (const auto fact : formalism::positive_facts(durative.over_all()))
+        if (!start_added.may_be_added(fact))
+            f(fact);
 }
 
 }  // namespace tyr::planning

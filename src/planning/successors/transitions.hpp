@@ -148,20 +148,22 @@ inline bool holds_now(formalism::LiteralView<LiftedTag, formalism::FluentTag> li
 { return is_applicable(literal, context); }
 
 /// Whether a durative action started now (in the binder's binding) can end, as far as the task tells without a search:
-/// each static literal of its over-all and end conditions holds, and each positive fluent fact of them holds now or may be
-/// added (`added`).
+/// each static literal of its over-all and end conditions holds, each positive over-all fact no start effect may add holds
+/// now (as the RPG's start rule requires), and each positive fact of its end condition holds now or may be added
+/// (`added`). `start_added` is a buffer.
 /// ponytail: in a lifted task a predicate's adders stand in for the ground task's relaxed reachability of each atom, and
 /// grounding's reachability is from the initial state (a timed initial literal deleting an atom for good comes later).
 template<TaskKind Kind, typename Part>
-bool can_end(const AddedFacts<Kind>& added, formalism::Binder<Kind> binder, Part part, const StateContext<Kind>& state)
+bool can_end(const AddedFacts<Kind>& added, AddedFacts<Kind>& start_added, formalism::Binder<Kind> binder, Part part, const StateContext<Kind>& state)
 {
     const auto& context = context_of(state, binder);
-    const auto may_hold = [&](formalism::ConjunctiveConditionView<Kind> condition)
-    {
-        return is_applicable(condition.template literals<formalism::StaticTag>(), context)
-               && std::ranges::all_of(positive_facts(condition), [&](const auto fact) { return added.may_be_added(fact) || holds_now(fact, context); });
-    };
-    return may_hold(part.over_all()) && may_hold(part.end().condition());
+    const auto end = part.end().condition();
+    if (!is_applicable(part.over_all().template literals<formalism::StaticTag>(), context)
+        || !is_applicable(end.template literals<formalism::StaticTag>(), context))
+        return false;
+    auto over_all = true;
+    for_each_over_all_fact_held_before<Kind>(part, start_added, [&](const auto fact) { over_all = over_all && holds_now(fact, context); });
+    return over_all && std::ranges::all_of(positive_facts(end), [&](const auto fact) { return added.may_be_added(fact) || holds_now(fact, context); });
 }
 
 /**
@@ -578,7 +580,7 @@ bool prepare_start(Impl& impl,
 {
     using Policy = TransitionPolicy<Kind, Impl>;
     const auto bounds = duration_bounds(record.start_bounds(), [&](auto bound) { return value_of(bound, state_context, binder); });
-    if (!bounds.has_value() || !can_end<Kind>(impl.definition->added, binder, record, state_context))
+    if (!bounds.has_value() || !can_end<Kind>(impl.definition->added, impl.evaluator.transitions.start_added, binder, record, state_context))
         return false;
     if (const auto fixed = formalism::Bound::point(bounds->first, bounds->second); fixed.has_value())
         context = state_context.with_duration(*fixed);
