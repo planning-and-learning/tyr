@@ -39,7 +39,7 @@ concept FunctionTermValueRangeConcept =
     && std::same_as<std::remove_cvref_t<std::ranges::range_value_t<R>>, std::pair<urd::index<formalism::FunctionTerm<GroundTag, Tag>>, ygg::float_t>>;
 
 template<typename T>
-concept IterableStateConcept = requires(const std::remove_reference_t<T>& cs) {
+concept IterableStateConcept = requires(const std::remove_cvref_t<T>& cs) {
     { cs.template atom_indices<formalism::StaticTag>() } -> AtomRangeConcept<formalism::StaticTag>;
     { cs.fluent_fact_index_values() } -> FactRangeConcept<formalism::FluentTag>;
     { cs.template atom_indices<formalism::FluentTag>() } -> AtomRangeConcept<formalism::FluentTag>;
@@ -66,7 +66,7 @@ concept FunctionTermViewValueRangeConcept =
     std::ranges::input_range<R> && std::same_as<std::remove_cvref_t<std::ranges::range_value_t<R>>, formalism::FunctionTermViewValuePair<GroundTag, Tag>>;
 
 template<typename T>
-concept IterableViewStateConcept = requires(const std::remove_reference_t<T>& cs) {
+concept IterableViewStateConcept = requires(const std::remove_cvref_t<T>& cs) {
     { cs.template atoms<formalism::StaticTag>() } -> AtomViewRangeConcept<formalism::StaticTag>;
     { cs.fluent_facts() } -> FactViewRangeConcept<formalism::FluentTag>;
     { cs.template atoms<formalism::FluentTag>() } -> AtomViewRangeConcept<formalism::FluentTag>;
@@ -82,7 +82,7 @@ concept IterableViewStateConcept = requires(const std::remove_reference_t<T>& cs
 /// they are defined (src/planning/state.cpp).
 template<typename T, typename Kind>
 concept StateBuilderViewConcept = TaskKind<Kind> && urd::Identifiable<std::remove_cvref_t<T>>
-                                  && requires(const std::remove_reference_t<T>& state,
+                                  && requires(const std::remove_cvref_t<T>& state,
                                               urd::index<formalism::FDRVariable<formalism::FluentTag>> variable,
                                               urd::index<formalism::FunctionTerm<GroundTag, formalism::StaticTag>> static_fterm,
                                               urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> fluent_fterm,

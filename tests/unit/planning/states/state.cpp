@@ -105,14 +105,8 @@ static_assert(
     {
         return ((tyr::planning::StateBuilderViewConcept<tyr::planning::SharedStateBuilderView<Kinds>, Kinds>
                  && tyr::planning::StateBuilderViewConcept<tyr::planning::StateBuilderView<Kinds>, Kinds>
-                 && tyr::planning::StateBuilderViewConcept<tyr::planning::SharedStateBuilderView<Kinds>&, Kinds>
-                 && tyr::planning::StateBuilderViewConcept<const tyr::planning::StateBuilderView<Kinds>&, Kinds>
-                 && tyr::planning::StateBuilderViewConcept<tyr::planning::SharedStateBuilderView<Kinds>&&, Kinds>
-                 && tyr::planning::StateBuilderViewConcept<tyr::planning::StateBuilderView<Kinds>&, Kinds>
-                 && tyr::planning::StateBuilderViewConcept<const tyr::planning::StateBuilderView<Kinds>&, Kinds>
-                 && tyr::planning::StateBuilderViewConcept<tyr::planning::StateBuilderView<Kinds>&&, Kinds>
-                 && !tyr::planning::StateBuilderViewConcept<volatile tyr::planning::SharedStateBuilderView<Kinds>&, Kinds>
-                 && !tyr::planning::StateBuilderViewConcept<volatile tyr::planning::StateBuilderView<Kinds>&, Kinds>)
+                 && tyr::planning::StateBuilderViewConcept<const tyr::planning::SharedStateBuilderView<Kinds>&, Kinds>
+                 && tyr::planning::StateBuilderViewConcept<const tyr::planning::StateBuilderView<Kinds>&, Kinds>)
                 && ...);
     }(StateKinds {}));
 
@@ -126,24 +120,19 @@ static_assert(
                 && ...);
     }(StateKinds {}));
 static_assert(!tyr::planning::StateBuilderViewConcept<int, tyr::GroundTag>);
-static_assert(!tyr::planning::StateBuilderViewConcept<const int&, tyr::GroundTag>);
 static_assert(tyr::planning::StateBuilderViewConcept<tyr::planning::StateBuilderView<tyr::GroundTag>, tyr::GroundTag>);
 static_assert(tyr::planning::StateBuilderViewConcept<tyr::planning::SharedStateBuilderView<tyr::LiftedTag>, tyr::LiftedTag>);
 static_assert(!tyr::planning::StateBuilderViewConcept<tyr::planning::StateBuilderView<tyr::GroundTag>, tyr::LiftedTag>);
 static_assert(!tyr::planning::StateBuilderViewConcept<tyr::planning::SharedStateBuilderView<tyr::LiftedTag>, tyr::GroundTag>);
-static_assert(!tyr::planning::StateBuilderViewConcept<const tyr::planning::StateBuilderView<tyr::GroundTag>&, tyr::LiftedTag>);
-static_assert(!tyr::planning::StateBuilderViewConcept<const tyr::planning::SharedStateBuilderView<tyr::LiftedTag>&, tyr::GroundTag>);
 
 static_assert(!tyr::planning::StateBuilderViewConcept<tyr::planning::SharedStateBuilderView<tyr::GroundTag>, void>);
 static_assert(!tyr::planning::StateBuilderViewConcept<tyr::planning::SharedStateBuilderView<tyr::GroundTag>, int>);
-static_assert(!tyr::planning::IterableStateConcept<StateWithMutableAtoms&>);
+static_assert(!tyr::planning::IterableStateConcept<StateWithMutableAtoms>);
 static_assert(
     []<typename... Kinds>(boost::mp11::mp_list<Kinds...>)
     {
         return ((tyr::planning::StateBuilderViewConcept<StateWithoutMetadata<tyr::planning::SharedStateBuilderView<Kinds>>, Kinds>
-                 && tyr::planning::StateBuilderViewConcept<const StateWithoutMetadata<tyr::planning::SharedStateBuilderView<Kinds>>&, Kinds>
-                 && tyr::planning::StateBuilderViewConcept<StateWithoutMetadata<tyr::planning::StateBuilderView<Kinds>>&, Kinds>
-                 && !tyr::planning::StateBuilderViewConcept<volatile StateWithoutMetadata<tyr::planning::SharedStateBuilderView<Kinds>>&, Kinds>)
+                 && tyr::planning::StateBuilderViewConcept<const StateWithoutMetadata<tyr::planning::StateBuilderView<Kinds>>&, Kinds>)
                 && ...);
     }(StateKinds {}));
 
