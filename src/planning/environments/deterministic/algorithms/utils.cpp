@@ -3,6 +3,7 @@
 
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 
+#include "tyr/formalism/boolean_operator_utils.hpp"
 #include "tyr/formalism/planning/timed_literal_view.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
@@ -37,9 +38,10 @@ NodeBuilder<Kind> normalize_start_node(const Environment<DeterministicTag, Kind>
         throw std::runtime_error("normalize_start_node(...): start node metric value is not finite.");
 
     const auto source_state = source.registered_state(start_node->state().index());
-    const auto due_end = urd::built(source_state->timeline).due_timed_literals_end;
-    if (due_timed_literals_end(task.task().timed_literals(), due_end, start_node->total_time()) != due_end)
-        throw std::invalid_argument("normalize_start_node(...): start node total time passes timed initial literals its state has not seen due.");
+    const auto literals = task.task().timed_literals();
+    const auto next = urd::built(source_state->timeline).next_timed_literal.value;
+    if (next < literals.size() && formalism::FloatCmp<ygg::float_t>::gt(start_node->total_time(), literals[next].time()))
+        throw std::invalid_argument("normalize_start_node(...): start node total time passes a timed initial literal its state has not seen.");
     auto node = NodeBuilder<Kind>();
     node.state = state_repository.insert(urd::resolve(*source_state, source));
     node.metric = metric;

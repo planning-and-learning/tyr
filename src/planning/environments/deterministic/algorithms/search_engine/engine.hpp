@@ -498,16 +498,6 @@ private:
     /// never interned), routed within the enumeration; shuffled, the transitions are arranged first.
     void expand_successors(WorkerData& worker, const NodeBuilderView<Kind>& node)
     {
-        // Once all actions are closed, further steps cannot make room for a missed mandatory happening.
-        const auto timeline = node.state().unpack().timeline();
-        if (timed_literals_due(timeline) && std::ranges::empty(timeline.open()))
-        {
-            auto timed = TransitionVariantBuilder<Kind> {};
-            build_timed_literal_transition(timed, node.context().builders());
-            if (!worker.environment.successor(node, TransitionLabel<Kind>(&timed, &node.context())))
-                return;
-        }
-
         auto options = SuccessorOptions<Kind> {};
         options.stop = [this] { return !m_execution.running(); };
         if (m_options->shuffle_successors)

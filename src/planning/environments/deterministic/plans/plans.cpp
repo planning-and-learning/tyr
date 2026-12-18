@@ -101,7 +101,7 @@ public:
         if (!is_statically_applicable(condition, task.static_state()) || !reaches_goal(condition, context, axioms))
             throw std::invalid_argument(
                 std::string(what)
-                + ": the plan does not reach and maintain the goal, leaves a durative action open or omits a timed initial literal due by its end.");
+                + ": the plan does not reach and maintain the goal or leaves a durative action open.");
 
         if (!m_temporal)
             return;
@@ -137,8 +137,6 @@ private:
             if (!visit_transition(step.label(), []<typename V>(const V&) { return std::same_as<typename urd::view_kind<V>::type, TimedLiteralTransition>; }))
                 finish = times[i];
         }
-        if (due_timed_literals_end(literals, next, end) != next)
-            throw std::invalid_argument("schedule: the plan omits timed initial literals due by its end.");
         if (next.value == 0)
             return end;
         if (formalism::FloatCmp<ygg::float_t>::le(end, finish))

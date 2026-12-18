@@ -178,6 +178,10 @@ public:
             return false;  // after what it interferes with
         if (!bound(timeline, kind, now))
             return false;  // an end's duration, a timed literal's time
+        // No later than the next timed literal: what comes after it in time comes after its transition.
+        if (const auto next = timeline.next_timed_literal.value;
+            next < timed_literals.size() && !network.constrain(Timepoint(0), now, formalism::Bound { timed_literals[next].time(), false }))
+            return false;
         recording.record(TemporalNetworkBuilderView(&network, &symbols));
         if (const auto* end = std::get_if<End>(&kind))
             recording.end(urd::built(timeline.open[end->open]).start, now);
@@ -185,9 +189,6 @@ public:
         monitor(timeline);  // timed effects' over-all timeline
         const auto read = TemporalNetworkBuilderView(&network, &symbols);
         accumulators.total_time = std::max(accumulators.total_time, read.makespan());
-        // Projection can drop the latest happening. Keep which deadlines it crossed in the state's identity.
-        timeline.due_timed_literals_end =
-            due_timed_literals_end(timed_literals, std::max(timeline.next_timed_literal, timeline.due_timed_literals_end), accumulators.total_time);
         project(timeline, read, recording);
         shift_origin(timeline.network, origin_time(timeline.next_timed_literal, timed_literals.size(), accumulators.total_time));
         intern(timeline, symbols, rows);

@@ -299,7 +299,7 @@ template<TaskKind Kind>
 bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag> goal, const StateContext<Kind>& context, AxiomEvaluator<Kind>& axioms)
 {
     const auto& timeline = context.timeline();
-    if (timed_literals_due(timeline) || !std::ranges::empty(timeline.open()) || !is_dynamically_applicable(goal, context))
+    if (!std::ranges::empty(timeline.open()) || !is_dynamically_applicable(goal, context))
         return false;
 
     const auto literals = context.task().task().timed_literals();

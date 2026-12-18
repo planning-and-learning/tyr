@@ -402,7 +402,6 @@ namespace
 template<TaskKind Kind>
 void register_closed(StateRepository<Kind>& repository, AxiomEvaluator<Kind>& axiom_evaluator, StateBuilder<Kind>& state)
 {
-    urd::built(state.timeline).due_timed_literals_end = due_timed_literals_end(repository.task()->task().timed_literals(), {}, 0);
     if (!repository.find(state).has_value())
     {
         axiom_evaluator.extend(state, repository);

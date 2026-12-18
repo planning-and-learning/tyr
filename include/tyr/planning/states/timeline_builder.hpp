@@ -44,7 +44,6 @@ struct builder<::tyr::planning::Timeline, C>
     urd::builder<::tyr::planning::Frontier, C> frontier;
     ::tyr::planning::TimedLiteralPosition next_timed_literal;
     urd::builder<::tyr::planning::TemporalNetwork, C> network;
-    ::tyr::planning::TimedLiteralPosition due_timed_literals_end;
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
@@ -146,8 +145,7 @@ struct builder<::tyr::planning::Timeline, C>
         return urd::Fields<urd::field<"open", &builder::open>,
                            urd::field<"frontier", &builder::frontier>,
                            urd::field<"next_timed_literal", &builder::next_timed_literal>,
-                           urd::field<"network", &builder::network>,
-                           urd::field<"due_timed_literals_end", &builder::due_timed_literals_end>> {};
+                           urd::field<"network", &builder::network>> {};
     }
 
     static constexpr auto functions() noexcept

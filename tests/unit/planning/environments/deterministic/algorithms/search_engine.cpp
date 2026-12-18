@@ -1756,16 +1756,9 @@ TEST(TyrPlanningSearchEngineTest, TimedLiteralDeadlinesUseTheSameToleranceAsTheS
 {
     const auto tasks = deadline_tasks(2);
     const auto literals = tasks.lifted->task().timed_literals();
-    const auto due = [&](ygg::float_t time) { return tyr::planning::due_timed_literals_end(literals, {}, time).value; };
-    // One record per time: 0, 0.4 (two literals), 0.8, 0.8001, 1e9.
+    // One record per time: 0, 0.4 (two literals), 0.8, 0.8001, 1e9. The job ends at 0.8, no later than the literal at
+    // 0.8 within the tolerance.
     EXPECT_EQ(literals.size(), 5);
-    EXPECT_EQ(due(0), 1);
-    EXPECT_EQ(due(0.4), 2);
-    EXPECT_EQ(due(std::nextafter(0.8, 0.0)), 3);
-    EXPECT_EQ(due(0.8), 3);
-    EXPECT_EQ(due(std::nextafter(0.8, 1.0)), 3);
-    EXPECT_EQ(due(1e9 - 0.01), 4);
-    EXPECT_EQ(due(std::nextafter(1e9, 0.0)), 5);
     expect_solved_with_makespan(tasks.ground, 0.8);
     expect_solved_with_makespan(tasks.lifted, 0.8);
 }
@@ -1885,8 +1878,9 @@ TEST(TyrPlanningSearchEngineTest, AStarFindsTheEarlierPermanentGoal)
     expect_solved_with_makespan(tasks.lifted, 4 + tyr::planning::temporal_epsilon);
 }
 
-/// Only the starts have effects. Projection drops each end, but the deadline at 3 still distinguishes the slow job.
-TEST(TyrPlanningSearchEngineTest, TimedLiteralStateIdentitySurvivesProjection)
+/// No happening comes later than the next timed literal: the slow job (4) ends only once the literal at 3 has happened;
+/// the jobs that end before 3 end before it, or after it in the plan but earlier in time.
+TEST(TyrPlanningSearchEngineTest, HappeningsComeNoLaterThanTheNextTimedLiteral)
 {
     const auto tasks = deadline_tasks(3);
     const auto check = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task)
@@ -1894,64 +1888,47 @@ TEST(TyrPlanningSearchEngineTest, TimedLiteralStateIdentitySurvivesProjection)
         auto context = make_search_context(task);
         const auto initial = context.repository->initial_node(*context.axiom_evaluator);
         auto finished = OwnedNodeBuilderViewList<Kind> {};
+        auto after_literal = OwnedNodeBuilderViewList<Kind> {};
         for (const auto& start : context.environment->successors(initial))
         {
             if (std::ranges::empty(built_state(start.node()).timeline().open()))
                 continue;
-            for (const auto& end : context.environment->successors(urd::built_view(start.node())))
+            for (const auto& step : context.environment->successors(urd::built_view(start.node())))
             {
-                if (!std::ranges::empty(built_state(end.node()).timeline().open()))
-                    continue;
-                finished.push_back(packed<Kind>(end.node()));
-                using Label = tyr::planning::TransitionVariantChildView<Kind>;
-                const auto labels = std::array<Label, 2> { start.label(), end.label() };
-                const auto replay = [&] { return tyr::planning::replay_transitions<Kind>(*context.environment, initial, std::span<const Label>(labels)); };
-                if (finished.back().total_time() < 3)
+                if (std::ranges::empty(built_state(step.node()).timeline().open()))
                 {
-                    const auto plan = replay();
+                    finished.push_back(packed<Kind>(step.node()));
+                    using Label = tyr::planning::TransitionVariantChildView<Kind>;
+                    const auto labels = std::array<Label, 2> { start.label(), step.label() };
+                    const auto plan = tyr::planning::replay_transitions<Kind>(*context.environment, initial, std::span<const Label>(labels));
                     ASSERT_EQ(plan.times.size(), 2);
                     EXPECT_EQ(plan.times.back(), finished.back().total_time());
+                    continue;
                 }
-                else
-                {
-                    EXPECT_THROW(static_cast<void>(replay()), std::invalid_argument);
-                }
+                // The literal at 3, with the job still open.
+                ASSERT_EQ(built_state(step.node()).timeline().next_timed_literal().value, 1);
+                for (const auto& end : context.environment->successors(urd::built_view(step.node())))
+                    if (std::ranges::empty(built_state(end.node()).timeline().open()))
+                        after_literal.push_back(packed<Kind>(end.node()));
             }
         }
-        ASSERT_EQ(finished.size(), 3);
+        ASSERT_EQ(finished.size(), 2);
         std::ranges::sort(finished, {}, [](const auto& node) { return node.total_time(); });
-        ASSERT_EQ(finished[0].total_time(), 1);
-        ASSERT_EQ(finished[1].total_time(), 2);
-        ASSERT_EQ(finished[2].total_time(), 4);
-        const auto early = built_state(finished[0]);
-        const auto late = built_state(finished[2]);
-        EXPECT_TRUE(urd::equal_content(early.fact_storage(), late.fact_storage()));
-        EXPECT_TRUE(urd::equal_content(early.timeline().network(), late.timeline().network()));
-        EXPECT_EQ(early.timeline().next_timed_literal().value, 0);
-        EXPECT_EQ(late.timeline().next_timed_literal().value, 0);
-        EXPECT_EQ(early.timeline().due_timed_literals_end().value, 0);
-        EXPECT_EQ(late.timeline().due_timed_literals_end().value, 1);
-        EXPECT_EQ(early.pack().index(), finished[1].state().index());
-        EXPECT_NE(early.pack().index(), late.pack().index());
-        auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(context.axiom_evaluator);
-        EXPECT_TRUE(goal.is_dynamic_goal_satisfied(built_state(initial), early));
-        EXPECT_FALSE(goal.is_dynamic_goal_satisfied(built_state(initial), late));
+        EXPECT_EQ(finished[0].total_time(), 1);
+        EXPECT_EQ(finished[1].total_time(), 2);
+        ASSERT_EQ(after_literal.size(), 3);
+        std::ranges::sort(after_literal, {}, [](const auto& node) { return node.total_time(); });
+        EXPECT_EQ(after_literal[0].total_time(), 3);
+        EXPECT_EQ(after_literal[1].total_time(), 3);
+        EXPECT_EQ(after_literal[2].total_time(), 4);
+        for (const auto& node : after_literal)
+            EXPECT_EQ(built_state(node).timeline().next_timed_literal().value, 1);
 
+        // A start node whose time passes the literal it has not seen is rejected; one before it is resumed as it is.
         auto resumed = make_search_context(task);
         auto options = tyr::planning::brfs::Options<Kind> {};
         options.search_budget.max_num_states = 32;
-        const auto expect_due = [&]
-        {
-            const auto result = tyr::planning::brfs::find_solution(*resumed.environment, options);
-            ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
-            ASSERT_TRUE(result.plan);
-            ASSERT_EQ(result.plan->times().size(), 1);
-            EXPECT_EQ(result.plan->times().front(), 3);
-            EXPECT_EQ(result.plan->metric(), 4);
-            EXPECT_EQ(result.plan->goal_node().total_time(), 4);
-        };
-        options.start_node = packed<Kind>(finished[2]);
-        expect_due();
+        const auto early = built_state(finished[0]);
         options.start_node.emplace(tyr::planning::keyed_node<Kind>(early.pack().index(), 4, { .total_time = 4 }), context.repository.get());
         EXPECT_THROW(static_cast<void>(tyr::planning::brfs::find_solution(*resumed.environment, options)), std::invalid_argument);
         options.start_node = packed<Kind>(finished[1]);

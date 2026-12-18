@@ -237,16 +237,11 @@ public:
         }
 
         worker.statistics.increment_num_generated_successors();
-        // Give a candidate awaiting only timed literals a chance to finish before cheaper states with the same heuristic.
-        const auto& task = *successor_node.context().task();
-        const auto awaiting_literals = m_options->use_preferred_actions && timed_literals_due(successor_state.timeline())
-                                       && std::ranges::empty(successor_state.timeline().open())
-                                       && is_dynamically_applicable(task.task().goal(), StateContext<Kind>(task, successor_state));
         open_successor(successor_state.pack().index(),
                        g_value,
                        routed_successor.metadata.inherited_h_value,
                        successor_search_node.status,
-                       routed_successor.metadata.preferred || awaiting_literals);
+                       routed_successor.metadata.preferred);
         emit_transition(TransitionOutcome::OPENED);
         return AcceptanceResult::QUEUED;
     }

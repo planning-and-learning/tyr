@@ -36,15 +36,6 @@ namespace tyr::planning
 /// time (earliest_time).
 inline constexpr ygg::float_t temporal_epsilon = static_cast<ygg::float_t>(0.001);
 
-/// The first future literal in time order. Network bounds may have been rounded when interned.
-template<typename TimedLiterals>
-[[nodiscard]] TimedLiteralPosition due_timed_literals_end(TimedLiterals literals, TimedLiteralPosition from, ygg::float_t time)
-{
-    while (from.value < literals.size() && formalism::FloatCmp<ygg::float_t>::le(literals[from.value].time(), time))
-        ++from.value;
-    return from;
-}
-
 /// The time a stored temporal network's origin stands for: the total-time of the node that holds its state once no
 /// timed literal is ahead (`next` past the task's `timed_literals`), so that states equal but for a shift in time are
 /// one state (the node holds when, as it holds the cost); 0 while one is ahead, as it happens at a fixed time.

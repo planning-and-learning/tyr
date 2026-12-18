@@ -521,9 +521,6 @@ bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> el
            && is_applicable(element.numeric_constraints(), context);
 }
 
-/// Whether timed initial literals already due by the elapsed time are unprocessed.
-inline bool timed_literals_due(const TimelineBuilderView& timeline) noexcept { return timeline.next_timed_literal() < timeline.due_timed_literals_end(); }
-
 /**
  * is_consistent
  */

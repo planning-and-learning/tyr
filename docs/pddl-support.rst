@@ -79,11 +79,11 @@ over all of the plan's happenings, and the schedule is its earliest times (stric
 ``replay_plan`` and ``replay_transitions`` (``Environment.replay_transitions``: through labeled nodes' labels) give
 every temporal plan its schedule, which validates it (``schedule_plan``).
 
-Search and replay require every timed initial literal due by the plan's finish time, using tyr's floating-point
-tolerance at the boundary. Literals with the same timestamp happen together. The state's ``Timeline`` records the
-unprocessed literals already due as the range ``[next_timed_literal, due_timed_literals_end)`` in the task's time order.
-Paths with different ranges stay distinct even if the temporal network has dropped their latest happening. Elapsed
-time alone does not distinguish states. Search validates the schedule before reporting a solution to event handlers.
+No happening comes later than the next timed initial literal (tyr's floating-point tolerance at the boundary): what
+happens after it in time comes after its transition, and a happening may still come earlier in time than a literal
+before it in the plan. Literals with the same timestamp happen together. The state's ``Timeline`` records the next
+literal as ``next_timed_literal``, in the task's time order. Elapsed time alone does not distinguish states. Search
+validates the schedule before reporting a solution to event handlers.
 
 Once all actions finish, the goal must remain true after every later group of timed literals: the plan's final state
 follows every timed literal, and a plan's makespan is the earliest time after its actions from which the goal holds
@@ -93,10 +93,6 @@ when the goal uses them. A custom goal strategy decides its own goal, and valida
 later group breaks the goal, search continues. For example, if the last action ends at time 1 and the goal is lost at 3
 and restored at 5, the plan includes the timed transitions at 3 and 5. Replay requires those transitions explicitly. A
 harmless event at 9 can remain pending.
-
-Once all actions are closed, search stops expanding a path if the next required timed transition cannot be scheduled.
-With preferred actions enabled, lazy GBFS prefers candidates that have reached the goal conditions and still need to
-process due timed transitions.
 
 The metric
 ----------

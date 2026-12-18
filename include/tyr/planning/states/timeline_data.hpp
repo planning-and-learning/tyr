@@ -26,8 +26,7 @@ namespace urd
 {
 
 /// A state's timeline as its state symbol repository stores it: its open durative actions, its frontier (the
-/// timepoints a new happening is ordered after), the range [next_timed_literal, due_timed_literals_end) of timed
-/// initial literals still required by the elapsed time, the
+/// timepoints a new happening is ordered after), the next timed initial literal (no happening comes later than it), the
 /// temporal network over the frontier (the origin, then the open actions' starts: the anchors; of its bounds only
 /// those into an anchor, the only ones a future happening reads; its origin at its origin_time, so that a state
 /// holds no time a node holds). Its open actions by their keys, each holding the timed effects its start enabled. Canonical once
@@ -41,21 +40,18 @@ struct data<::tyr::planning::Timeline>
     urd::data<::tyr::planning::Frontier> frontier;
     ::tyr::planning::TimedLiteralPosition next_timed_literal;
     urd::data<::tyr::planning::TemporalNetwork> network;
-    ::tyr::planning::TimedLiteralPosition due_timed_literals_end;
 
     data() = default;
 
     explicit data(urd::Store<urd::sequence<urd::key<::tyr::planning::OpenAction>>, urd::flat> open_,
                   urd::data<::tyr::planning::Frontier> frontier_,
                   ::tyr::planning::TimedLiteralPosition next_timed_literal_,
-                  urd::data<::tyr::planning::TemporalNetwork> network_,
-                  ::tyr::planning::TimedLiteralPosition due_timed_literals_end_) :
+                  urd::data<::tyr::planning::TemporalNetwork> network_) :
         index(),
         open(std::move(open_)),
         frontier(std::move(frontier_)),
         next_timed_literal(next_timed_literal_),
-        network(std::move(network_)),
-        due_timed_literals_end(due_timed_literals_end_)
+        network(std::move(network_))
     {
     }
 
@@ -70,8 +66,7 @@ struct data<::tyr::planning::Timeline>
         return urd::Fields<urd::field<"open", &data::open>,
                            urd::field<"frontier", &data::frontier>,
                            urd::field<"next_timed_literal", &data::next_timed_literal>,
-                           urd::field<"network", &data::network>,
-                           urd::field<"due_timed_literals_end", &data::due_timed_literals_end>> {};
+                           urd::field<"network", &data::network>> {};
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }

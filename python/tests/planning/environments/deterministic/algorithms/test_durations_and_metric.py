@@ -82,21 +82,24 @@ def test_a_timed_when_applies_at_the_end_where_its_start_part_held() -> None:
     assert result.plan.cost() == pytest.approx(3, abs=0.01)
 
 
-def test_timed_literals_due_at_a_decimal_deadline() -> None:
+def test_no_happening_comes_later_than_the_next_timed_literal() -> None:
     environment = _environment(TASKS / "timed-mutex/domain_deadline.pddl", TASKS / "timed-mutex/deadline-2.pddl")
     node = environment.state_repository().initial_node(environment.axiom_evaluator())
-    assert node.state().unpack().timeline().due_timed_literals_end().value == 1
-    # Finish the job before processing the timed transitions. Positions count the literals of one time (0, 0.4, 0.8, ...)
-    # as one: the two at 0.4 happen together.
-    for transition in (lifted.ActionTransitionBuilderView, lifted.EndTransitionBuilderView):
-        node = next(s.node() for s in environment.successors(node) if isinstance(s.label().variant(), transition))
-    assert node.state().unpack().timeline().due_timed_literals_end().value == 3
-    for next_literal in (1, 2, 3):
-        (successor,) = environment.successors(node)
-        node = successor.node()
-        timeline = node.state().unpack().timeline()
-        assert timeline.next_timed_literal().value == next_literal
-        assert timeline.due_timed_literals_end().value == 3
+
+    def successor(transition: type) -> object:
+        return next(s.node() for s in environment.successors(node) if isinstance(s.label().variant(), transition))
+
+    def ends() -> bool:
+        return any(isinstance(s.label().variant(), lifted.EndTransitionBuilderView) for s in environment.successors(node))
+
+    # The job starts at 0 and ends at 0.8: only once the literals at 0 and 0.4 have happened (positions count the
+    # literals of one time as one: the two at 0.4 happen together), no later than the one at 0.8.
+    node = successor(lifted.ActionTransitionBuilderView)
+    for next_literal in (1, 2):
+        assert not ends()
+        node = successor(lifted.TimedLiteralTransitionBuilderView)
+        assert node.state().unpack().timeline().next_timed_literal().value == next_literal
+    assert ends()
 
     astar = lifted.deterministic.astar_eager
     brfs = lifted.deterministic.brfs
@@ -108,7 +111,7 @@ def test_timed_literals_due_at_a_decimal_deadline() -> None:
     ):
         plan = result.plan
         assert plan is not None
-        assert sorted(plan.times()) == pytest.approx([0, 0, 0.4, 0.8, 0.8])
+        assert sorted(plan.times()) == pytest.approx([0, 0, 0.4, 0.8])
         replay = environment.replay_transitions(plan.start_node(), [step.label() for step in plan.successors()])
         assert replay.times() == pytest.approx(plan.times())
 
