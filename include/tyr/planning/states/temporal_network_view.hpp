@@ -10,6 +10,7 @@
 #include "tyr/planning/states/timeline_parts.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -76,7 +77,8 @@ public:
                 if (i == j || bound.value == ::tyr::formalism::infinity)
                     continue;
                 const auto difference = times[j] - times[i];
-                const auto slack = ygg::FloatTolerance<ygg::float_t>::tolerance(bound.value, 0);
+                // Relative to the largest operand (either time or the bound): rounding grows with it.
+                const auto slack = ygg::FloatTolerance<ygg::float_t>::tolerance(std::max(std::abs(times[i]), std::abs(times[j])), bound.value);
                 const auto meets = bound.strict ? difference < bound.value + slack : difference <= bound.value + slack;
                 if (!meets)
                     return false;
