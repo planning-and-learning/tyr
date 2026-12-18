@@ -32,7 +32,9 @@ struct data<::tyr::formalism::TimedLiteral>
 
     data() = default;
 
-    data(ygg::float_t time_, urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> add_facts_, urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> del_facts_) :
+    data(ygg::float_t time_,
+         urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> add_facts_,
+         urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> del_facts_) :
         index(),
         time(time_),
         add_facts(std::move(add_facts_)),

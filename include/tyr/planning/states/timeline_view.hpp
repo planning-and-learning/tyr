@@ -26,7 +26,6 @@ public:
 
     [[nodiscard]] decltype(auto) next_timed_literal() const noexcept { return self().template member<&urd::record_of<V>::next_timed_literal>(); }
 
-
     [[nodiscard]] decltype(auto) network() const noexcept { return self().template member<&urd::record_of<V>::network>(); }
 };
 

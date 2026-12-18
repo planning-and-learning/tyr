@@ -235,7 +235,8 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
 
     for (const auto timed_literal : task.timed_literals())
         for (const auto fact : timed_literal.add_facts())
-            insert_into_predicate_domain_sets(fact.atom().value(), fluent_predicate_domain_sets);
+            if (const auto atom = fact.atom())
+                insert_into_predicate_domain_sets(*atom, fluent_predicate_domain_sets);
 
     for (const auto outcome : task.initial_outcomes())
     {

@@ -131,7 +131,8 @@ void insert_relaxed_future(const StateContext<Kind>& state,
     const auto literals = state.task().task().timed_literals();
     for (auto i = std::size_t { state.timeline().next_timed_literal().value }; i < literals.size(); ++i)
         for (const auto fact : literals[i].add_facts())
-            datalog::insert(fact_sets, urd::resolve(urd::copy(fact.atom().value().row(), repository, workspace.datalog_builder), repository));
+            if (const auto atom = fact.atom())
+                datalog::insert(fact_sets, urd::resolve(urd::copy(atom->row(), repository, workspace.datalog_builder), repository));
 }
 
 /// Sets the derived atoms of the task's derived predicates (the first `num_task_derived_predicates`) the program

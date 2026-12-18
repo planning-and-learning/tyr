@@ -547,8 +547,8 @@ public:
         auto& prepared = *target_prepared;
         const auto& repository =
             uses_owner_repositories ? *sender.registration_repositories[static_cast<ygg::uint_t>(prepared.owner.value)] : *sender.state_repository;
-        const auto is_goal = sender.goal_strategy->is_dynamic_goal_satisfied(engine.start_node().state().unpack(),
-                                                                             urd::resolve(prepared.node, repository).state().unpack());
+        const auto is_goal =
+            sender.goal_strategy->is_dynamic_goal_satisfied(engine.start_node().state().unpack(), urd::resolve(prepared.node, repository).state().unpack());
         sender.statistics.increment_num_generated_candidates(prepared.owner != sender.index);
         auto& receiver = engine.worker(prepared.owner);
         prepared.node.metric = g_value;

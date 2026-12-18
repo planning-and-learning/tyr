@@ -29,14 +29,10 @@ bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> el
     return is_dynamically_applicable(element, StateContext<Kind>(repository, state, context.accumulators()));
 }
 
-template bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag>,
-                                        const StateContext<GroundTag>&,
-                                        StateBuilder<GroundTag>&,
-                                        AxiomEvaluator<GroundTag>&);
-template bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag>,
-                                        const StateContext<LiftedTag>&,
-                                        StateBuilder<LiftedTag>&,
-                                        AxiomEvaluator<LiftedTag>&);
+template bool
+is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag>, const StateContext<GroundTag>&, StateBuilder<GroundTag>&, AxiomEvaluator<GroundTag>&);
+template bool
+is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag>, const StateContext<LiftedTag>&, StateBuilder<LiftedTag>&, AxiomEvaluator<LiftedTag>&);
 
 }
 

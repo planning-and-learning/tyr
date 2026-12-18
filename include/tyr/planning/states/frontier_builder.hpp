@@ -24,8 +24,8 @@ namespace urd
 {
 
 /// A frontier being built (frontier_data.hpp): it records each happening; its timeline orders a new one after what it
-/// interferes with (Timeline's order). Its entries stay grouped by variable (and by term): of_variable and of_term give
-/// a run.
+/// interferes with (Timeline's order). Its entries stay grouped by variable (and by term): of_variable and of_term
+/// (timeline_parts.hpp) give a run.
 template<typename C>
 struct builder<::tyr::planning::Frontier, C>
 {
@@ -36,20 +36,13 @@ struct builder<::tyr::planning::Frontier, C>
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
-    /// The entries of `variable`: its frontier.
-    [[nodiscard]] std::span<const ::tyr::planning::VariableEntry> of_variable(urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>> variable) const
-    { return std::ranges::equal_range(variables, variable, {}, &::tyr::planning::VariableEntry::variable); }
-
-    /// The entries of `term`: its frontier.
-    [[nodiscard]] std::span<const ::tyr::planning::TermEntry> of_term(urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> term) const
-    { return std::ranges::equal_range(terms, term, {}, &::tyr::planning::TermEntry::term); }
-
     /// Records `happening` at `now`: what it writes has it as its writer alone, and it reads what it reads.
     void record(const ::tyr::planning::Happening& happening, ::tyr::planning::Timepoint now)
     {
         using ::tyr::planning::FrontierRole;
         const auto& effects = happening.effects;
-        const auto rewritten_variables = std::ranges::remove_if(variables, [&](const ::tyr::planning::VariableEntry& entry) { return effects.writes(entry.variable); });
+        const auto rewritten_variables =
+            std::ranges::remove_if(variables, [&](const ::tyr::planning::VariableEntry& entry) { return effects.writes(entry.variable); });
         variables.erase(rewritten_variables.begin(), rewritten_variables.end());
         const auto rewritten_terms = std::ranges::remove_if(terms, [&](const ::tyr::planning::TermEntry& entry) { return effects.writes(entry.term); });
         terms.erase(rewritten_terms.begin(), rewritten_terms.end());
@@ -120,9 +113,8 @@ struct builder<::tyr::planning::Frontier, C>
 
     static constexpr auto fields() noexcept
     {
-        return urd::Fields<urd::field<"variables", &builder::variables>,
-                           urd::field<"terms", &builder::terms>,
-                           urd::field<"every_readers", &builder::every_readers>> {};
+        return urd::
+            Fields<urd::field<"variables", &builder::variables>, urd::field<"terms", &builder::terms>, urd::field<"every_readers", &builder::every_readers>> {};
     }
 
     static constexpr auto functions() noexcept

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include "tyr/planning/states/state_symbol_repository.hpp"
+
 #include "tyr/planning/states/timeline_builder.hpp"
 
 #include <memory>

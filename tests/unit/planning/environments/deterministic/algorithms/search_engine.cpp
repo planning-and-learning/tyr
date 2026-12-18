@@ -140,7 +140,7 @@ struct SearchContext
     tyr::planning::SuccessorGeneratorPtr<Kind> successor_generator;
     std::shared_ptr<tyr::planning::Environment<tyr::DeterministicTag, Kind>> environment;
     /// The state ownership a parallel search over this context uses.
-    tyr::planning::StateOwnership ownership;
+    tyr::planning::StateOwnership ownership {};
 };
 
 template<TaskKind Kind>
@@ -151,12 +151,10 @@ SearchContext<Kind> make_search_context(const tyr::planning::TaskPtr<Kind>& task
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
     auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
     auto environment = std::make_shared<tyr::planning::Environment<tyr::DeterministicTag, Kind>>(successor_generator, repository, axiom_evaluator);
-    return { std::move(execution_context),
-             std::move(repository),
-             std::move(axiom_evaluator),
-             std::move(successor_generator),
-             std::move(environment),
-             shared ? tyr::planning::StateOwnership::SHARED : tyr::planning::StateOwnership::DISTRIBUTED };
+    return {
+        std::move(execution_context),   std::move(repository),  std::move(axiom_evaluator),
+        std::move(successor_generator), std::move(environment), shared ? tyr::planning::StateOwnership::SHARED : tyr::planning::StateOwnership::DISTRIBUTED
+    };
 }
 
 template<TaskKind Kind>

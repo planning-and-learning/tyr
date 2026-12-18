@@ -36,8 +36,7 @@ struct Reads
     [[nodiscard]] bool reads(urd::index<formalism::FDRVariable<formalism::FluentTag>> variable) const noexcept
     { return every_variable || variables.contains(variable); }
 
-    [[nodiscard]] bool reads(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> term) const noexcept
-    { return terms.contains(term); }
+    [[nodiscard]] bool reads(urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> term) const noexcept { return terms.contains(term); }
 };
 
 /// A happening, as the frontier orders and records it: what it reads, what it reads over all (a start's: protected until

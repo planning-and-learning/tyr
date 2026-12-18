@@ -209,7 +209,11 @@ bool over_all_conditions_hold(Impl& impl, const StateBuilderView<Kind>& state)
     const auto binder = TransitionPolicy<Kind, Impl>::binder(impl);
     const auto context = StateContext<Kind>(*state.context().task(), state);
     for (const auto open : context.timeline().open())
-        if (!with_open<Kind>(impl, binder, *state.context().task()->repository(), urd::held_key(open.action()), [&](auto part) { return holds(binder, part.over_all(), context); }))
+        if (!with_open<Kind>(impl,
+                             binder,
+                             *state.context().task()->repository(),
+                             urd::held_key(open.action()),
+                             [&](auto part) { return holds(binder, part.over_all(), context); }))
             return false;
     return true;
 }
@@ -584,8 +588,7 @@ bool prepare_start(Impl& impl,
         return false;
     if (const auto fixed = point(*bounds); fixed.has_value())
         context = state_context.with_duration(*fixed);
-    auto& start = temporal.template emplace<TemporalStepper::Start>(
-        TemporalStepper::Start { .action = Policy::intern(impl, binding), .duration = *bounds });
+    auto& start = temporal.template emplace<TemporalStepper::Start>(TemporalStepper::Start { .action = Policy::intern(impl, binding), .duration = *bounds });
     add_reads(record.over_all(), binder, impl.evaluator.transitions.happening.over_all);
     enable_timed_effects<Kind>(impl, binder, action, record, state_context, start);
     return true;
@@ -705,8 +708,7 @@ void end_open_action(Impl& impl,
     const auto row = urd::resolve(urd::held_key(open_action.action()), *repository.task()->repository());
     const auto label = [&](auto& transition) { build_end_transition(transition, repository.builders(), row, open); };
     const auto end = part.end();
-    const auto bounds =
-        duration_bounds(part.end_bounds(), [&](auto bound) { return value_of(bound, state, binder); }, open_action.duration());
+    const auto bounds = duration_bounds(part.end_bounds(), [&](auto bound) { return value_of(bound, state, binder); }, open_action.duration());
     if (!bounds || !holds(binder, end.condition(), state))
     {
         start_successor(out, repository, label);
@@ -810,30 +812,29 @@ void initial_transition(const NodeBuilderView<Kind>& node, const StateRepository
         [](auto /*picks*/) { return true; },
         [&](auto picks, auto& outcome)
         {
-            return build_outcome(
-                repository,
-                outcome,
-                [&](StateBuilder<Kind>& state)
-                {
-                    state.assign_unextended_part(source_state);
-                    state.clear_extended_part();
-                    for (const auto polarity : { false, true })
-                        for (const auto picked : picks)
-                            for (const auto literal : picked.literals())
-                            {
-                                if (literal.polarity() != polarity)
-                                    continue;
-                                const auto fact = fdr.fact(literal.atom());
-                                if (polarity)
-                                    state.set(fact);
-                                else if (source_state.value(fact.variable()) == fact.value())
-                                    state.set(fact.variable(), formalism::FDRValue::none());
-                            }
-                    for (const auto picked : picks)
-                        for (const auto value : picked.fterm_values())
-                            state.set(value.fterm().index(), value.value());
-                    return Applied { accumulators, true };
-                });
+            return build_outcome(repository,
+                                 outcome,
+                                 [&](StateBuilder<Kind>& state)
+                                 {
+                                     state.assign_unextended_part(source_state);
+                                     state.clear_extended_part();
+                                     for (const auto polarity : { false, true })
+                                         for (const auto picked : picks)
+                                             for (const auto literal : picked.literals())
+                                             {
+                                                 if (literal.polarity() != polarity)
+                                                     continue;
+                                                 const auto fact = fdr.fact(literal.atom());
+                                                 if (polarity)
+                                                     state.set(fact);
+                                                 else if (source_state.value(fact.variable()) == fact.value())
+                                                     state.set(fact.variable(), formalism::FDRValue::none());
+                                             }
+                                     for (const auto picked : picks)
+                                         for (const auto value : picked.fterm_values())
+                                             state.set(value.fterm().index(), value.value());
+                                     return Applied { accumulators, true };
+                                 });
         });
 }
 

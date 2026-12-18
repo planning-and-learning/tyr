@@ -682,7 +682,8 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
         };
         for (const auto timed_literal : task.timed_literals())
             for (const auto fact : timed_literal.add_facts())
-                added.insert(repository->view(urd::copy(fact.atom().value(), *repository, builder)));
+                if (const auto atom = fact.atom())
+                    added.insert(repository->view(urd::copy(*atom, *repository, builder)));
         for (const auto outcome : task.initial_outcomes())
             for (const auto literal : outcome.literals())
                 add_literal(literal);

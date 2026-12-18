@@ -11,9 +11,11 @@
 #include "tyr/formalism/enums.hpp"
 #include "tyr/planning/declarations.hpp"
 
+#include <algorithm>
 #include <compare>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <stdexcept>
 #include <string_view>
 #include <urd/elements/concepts.hpp>
@@ -104,14 +106,20 @@ struct TermEntry
     static constexpr std::string_view name = "TermEntry";
 
     static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"term", &TermEntry::term>, urd::field<"role", &TermEntry::role>, urd::field<"timepoint", &TermEntry::timepoint>> {};
-    }
+    { return urd::Fields<urd::field<"term", &TermEntry::term>, urd::field<"role", &TermEntry::role>, urd::field<"timepoint", &TermEntry::timepoint>> {}; }
 
     static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<TermEntry>(); }
 };
+
+/// The entries of `variable` among a frontier's `entries` (grouped by variable): its frontier.
+inline std::span<const VariableEntry> of_variable(std::span<const VariableEntry> entries, urd::index<formalism::FDRVariable<formalism::FluentTag>> variable)
+{ return std::ranges::equal_range(entries, variable, {}, &VariableEntry::variable); }
+
+/// The entries of `term` among a frontier's `entries` (grouped by term): its frontier.
+inline std::span<const TermEntry> of_term(std::span<const TermEntry> entries, urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> term)
+{ return std::ranges::equal_range(entries, term, {}, &TermEntry::term); }
 
 /// The key of an action binding (a row of its action).
 using ActionRowKey = urd::key<formalism::ActionVariant<LiftedTag>, ygg::Row<formalism::ActionVariant<LiftedTag>>>;

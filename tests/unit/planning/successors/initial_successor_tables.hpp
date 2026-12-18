@@ -95,10 +95,9 @@ void register_initial_successor_tables(ygg::serialization::Dictionaries& diction
     dictionaries.template register_table<urd::index_view<planning::OpenAction, planning::StateSymbolRepository, urd::index<planning::OpenAction>>>(
         "open_actions",
         "Q");
-    dictionaries
-        .template register_table<urd::index_view<planning::EnabledEffect, planning::StateSymbolRepository, urd::index<planning::EnabledEffect>>>(
-            "enabled_effects",
-            "q");
+    dictionaries.template register_table<urd::index_view<planning::EnabledEffect, planning::StateSymbolRepository, urd::index<planning::EnabledEffect>>>(
+        "enabled_effects",
+        "q");
     dictionaries.template register_table<urd::borrowed_view<planning::TemporalNetwork, planning::StateSymbolRepository, planning::TemporalNetworkBuilder>>(
         "networks",
         "W");

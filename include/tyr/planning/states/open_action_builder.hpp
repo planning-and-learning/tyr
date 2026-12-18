@@ -31,7 +31,7 @@ struct builder<::tyr::planning::OpenAction, C>
     ::tyr::formalism::Interval duration;
     urd::Store<urd::sequence<urd::child<::tyr::planning::EnabledEffect, C>>> enabled;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>, C>>> over_all;
-    bool protects_every = false;
+    bool protects_every {};
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 

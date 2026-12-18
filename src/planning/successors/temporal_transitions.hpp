@@ -32,8 +32,8 @@
 #include "tyr/planning/successors/successor_buffers.hpp"
 
 #include <algorithm>
-#include <cassert>
 #include <array>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -126,8 +126,8 @@ class TemporalStepper
 public:
     /// How the new happening relates to the timeline, one per kind of transition: an instantaneous action applied (nothing
     /// beyond its reads and writes); a durative one started (its action binding, its duration bounds, and the timed
-    /// effects its start part enabled, its start the new timepoint); an open action ended (its position, and the bounds its duration constraints timed at the end give,
-    /// evaluated now); the next timed initial literals (their time, and how many happen at it).
+    /// effects its start part enabled, its start the new timepoint); an open action ended (its position, and the bounds its duration constraints timed at the
+    /// end give, evaluated now); the next timed initial literals (their time, and how many happen at it).
     struct Apply
     {
     };

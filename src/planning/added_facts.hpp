@@ -47,7 +47,8 @@ public:
     void insert(formalism::TimedLiteralView timed_literal)
     {
         for (const auto fact : timed_literal.add_facts())
-            m_atoms.insert(fact.atom().value().index());
+            if (const auto atom = fact.atom())
+                m_atoms.insert(atom->index());
     }
 
     /// Whether `fact` may be added: a fact naming no atom (a variable's none value) is not ruled out.
@@ -77,7 +78,8 @@ public:
     void insert(formalism::TimedLiteralView timed_literal)
     {
         for (const auto fact : timed_literal.add_facts())
-            m_predicates.insert(fact.atom().value().predicate().index());
+            if (const auto atom = fact.atom())
+                m_predicates.insert(atom->predicate().index());
     }
 
     [[nodiscard]] bool may_be_added(formalism::LiteralView<LiftedTag, formalism::FluentTag> literal) const

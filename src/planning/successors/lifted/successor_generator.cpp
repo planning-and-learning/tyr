@@ -386,6 +386,7 @@ void SuccessorGenerator<LiftedTag>::Impl::print_summary(size_t verbosity) const
     print_statistics(workspaces, "Successor generator");
 }
 
+// NOLINTNEXTLINE(readability-make-member-function-const): it writes its first workspace's statistics (through a pointer)
 void SuccessorGenerator<LiftedTag>::Impl::absorb_statistics(const Impl& worker)
 {
     worker.evaluator.evaluations.for_each_slot([&](const Evaluation& evaluation)

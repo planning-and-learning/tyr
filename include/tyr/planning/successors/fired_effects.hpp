@@ -84,11 +84,13 @@ public:
     [[nodiscard]] std::span<const FiredCostEffect> costs() const noexcept { return std::span<const FiredCostEffect>(m_costs); }
 
     /// The FDR variables it writes (deletes or adds a fact of), as a set.
-    [[nodiscard]] const urd::Store<urd::set<urd::index<formalism::FDRVariable<formalism::FluentTag>>>, urd::sorted, urd::retains>& written_variables() const noexcept
+    [[nodiscard]] const urd::Store<urd::set<urd::index<formalism::FDRVariable<formalism::FluentTag>>>, urd::sorted, urd::retains>&
+    written_variables() const noexcept
     { return m_written_variables; }
 
     /// The fluent function terms it writes (a numeric effect on), as a set.
-    [[nodiscard]] const urd::Store<urd::set<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>>, urd::sorted, urd::retains>& written_terms() const noexcept
+    [[nodiscard]] const urd::Store<urd::set<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>>, urd::sorted, urd::retains>&
+    written_terms() const noexcept
     { return m_written_terms; }
 
     /// Whether it writes `variable` (deletes or adds a fact of it).

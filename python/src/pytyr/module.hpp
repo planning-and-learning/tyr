@@ -19,6 +19,7 @@
 #include <urd/python/values/flat_set.hpp>
 #include <urd/python/values/indexed.hpp>
 #include <urd/python/values/parallel_hash_set.hpp>
+#include <urd/python/values/sorted_block_set.hpp>
 #include <urd/python/values/sparse_set.hpp>
 #include <urd/python/values/unordered_flat_set.hpp>
 #include <yggdrasil/python/type_casters/closed_interval.hpp>

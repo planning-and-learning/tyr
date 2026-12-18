@@ -99,9 +99,7 @@ public:
         const auto& task = context.task();
         const auto condition = task.task().goal();
         if (!is_statically_applicable(condition, task.static_state()) || !reaches_goal(condition, context, axioms))
-            throw std::invalid_argument(
-                std::string(what)
-                + ": the plan does not reach and maintain the goal or leaves a durative action open.");
+            throw std::invalid_argument(std::string(what) + ": the plan does not reach and maintain the goal or leaves a durative action open.");
 
         if (!m_temporal)
             return;

@@ -5,9 +5,9 @@
 #define TYR_PLANNING_STATES_TIMELINE_BUILDER_HPP_
 
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/states/enabled_effect_builder.hpp"
 #include "tyr/planning/states/frontier_builder.hpp"
 #include "tyr/planning/states/happening.hpp"
-#include "tyr/planning/states/enabled_effect_builder.hpp"
 #include "tyr/planning/states/open_action_builder.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
 #include "tyr/planning/states/timeline_data.hpp"
@@ -63,21 +63,22 @@ struct builder<::tyr::planning::Timeline, C>
 
         // What it writes: after the variable's whole frontier (no earlier than an end that read it over all).
         for (const auto variable : effects.written_variables())
-            for (const auto& entry : frontier.of_variable(variable))
+            for (const auto& entry : ::tyr::planning::of_variable(frontier.variables, variable))
                 if (!(entry.role == FrontierRole::InvariantEnd ? not_before(entry.timepoint) : after(now, entry.timepoint)))
                     return false;
         for (const auto term : effects.written_terms())
-            for (const auto& entry : frontier.of_term(term))
+            for (const auto& entry : ::tyr::planning::of_term(frontier.terms, term))
                 if (!after(now, entry.timepoint))
                     return false;
         // Whether `holds` holds of every frontier entry of what `read` reads.
         const auto every_entry = [&](const ::tyr::planning::Reads& read, const auto& holds)
         {
             const auto all = [&](const auto& entries) { return std::ranges::all_of(entries, holds); };
-            const auto variables = read.every_variable
-                                       ? all(frontier.variables)
-                                       : std::ranges::all_of(read.variables, [&](const auto variable) { return all(frontier.of_variable(variable)); });
-            return variables && std::ranges::all_of(read.terms, [&](const auto term) { return all(frontier.of_term(term)); });
+            const auto variables =
+                read.every_variable ?
+                    all(frontier.variables) :
+                    std::ranges::all_of(read.variables, [&](const auto variable) { return all(::tyr::planning::of_variable(frontier.variables, variable)); });
+            return variables && std::ranges::all_of(read.terms, [&](const auto term) { return all(::tyr::planning::of_term(frontier.terms, term)); });
         };
         // What it reads: after its writer. What it reads over all: no earlier than its writer (an over-all condition holds
         // from its start on, an open interval).
@@ -90,8 +91,9 @@ struct builder<::tyr::planning::Timeline, C>
         for (const auto& held : open)
         {
             const auto& protector = urd::built(held);
-            const auto writes_protected = (protector.protects_every && writes_any)
-                                          || std::ranges::any_of(protector.over_all, [&](const auto& variable) { return effects.writes(urd::held_key(variable)); });
+            const auto writes_protected =
+                (protector.protects_every && writes_any)
+                || std::ranges::any_of(protector.over_all, [&](const auto& variable) { return effects.writes(urd::held_key(variable)); });
             if (writes_protected && !after(now, protector.start))
                 return false;
         }
@@ -115,7 +117,8 @@ struct builder<::tyr::planning::Timeline, C>
                           {
                               const auto& a = urd::built(held_a);
                               const auto& b = urd::built(held_b);
-                              return std::tuple(urd::held_key(a.action), a.duration, window(a.start)) < std::tuple(urd::held_key(b.action), b.duration, window(b.start));
+                              return std::tuple(urd::held_key(a.action), a.duration, window(a.start))
+                                     < std::tuple(urd::held_key(b.action), b.duration, window(b.start));
                           });
         // An object as its child holds it: its key (a timeline's objects are interned, never built).
         const auto key = [](const auto& object) { return urd::held_key(object); };

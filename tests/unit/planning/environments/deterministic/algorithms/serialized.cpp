@@ -186,7 +186,8 @@ struct ScriptedSolver
         if (!environment)
             throw std::invalid_argument("ScriptedSolver::normalize_start_node(): context is required.");
         const auto node = tyr::planning::normalize_start_node(*environment, start_node);
-        return tyr::planning::OwnedNodeBuilderView<GroundTag>(tyr::planning::keyed_node<GroundTag>(urd::resolve(node, state_repository())), &state_repository());
+        return tyr::planning::OwnedNodeBuilderView<GroundTag>(tyr::planning::keyed_node<GroundTag>(urd::resolve(node, state_repository())),
+                                                              &state_repository());
     }
 
     [[nodiscard]] tyr::planning::StateRepository<GroundTag>& state_repository() const

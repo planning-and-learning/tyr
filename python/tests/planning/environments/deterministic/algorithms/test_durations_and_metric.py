@@ -84,13 +84,15 @@ def test_a_timed_when_applies_at_the_end_where_its_start_part_held() -> None:
 
 def test_no_happening_comes_later_than_the_next_timed_literal() -> None:
     environment = _environment(TASKS / "timed-mutex/domain_deadline.pddl", TASKS / "timed-mutex/deadline-2.pddl")
-    node = environment.state_repository().initial_node(environment.axiom_evaluator())
+    node: lifted.NodeBuilderView = environment.state_repository().initial_node(environment.axiom_evaluator())
 
-    def successor(transition: type) -> object:
+    def successor(transition: type) -> lifted.NodeBuilderView:
         return next(s.node() for s in environment.successors(node) if isinstance(s.label().variant(), transition))
 
     def ends() -> bool:
-        return any(isinstance(s.label().variant(), lifted.EndTransitionBuilderView) for s in environment.successors(node))
+        return any(
+            isinstance(s.label().variant(), lifted.EndTransitionBuilderView) for s in environment.successors(node)
+        )
 
     # The job starts at 0 and ends at 0.8: only once the literals at 0 and 0.4 have happened (positions count the
     # literals of one time as one: the two at 0.4 happen together), no later than the one at 0.8.
