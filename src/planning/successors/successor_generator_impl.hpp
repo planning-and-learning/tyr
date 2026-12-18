@@ -181,7 +181,7 @@ bool SuccessorGenerator<Kind>::write_timed_literal_successor(const Source& node,
         m_impl->evaluator.transitions,
         node,
         repository,
-        [&](const Builder& state, TimelineBuilder& parts) { return monitor_open_actions<Kind>(*m_impl, repository, state, parts); },
+        [&](const Builder& state, TimelineBuilder& timeline) { return monitor_open_actions<Kind>(*m_impl, repository, state, timeline); },
         recording,
         written);
     return written.written;
@@ -275,7 +275,7 @@ void SuccessorGenerator<Kind>::generate_timed_literal_successor(const Source& no
         m_impl->evaluator.transitions,
         node,
         repository,
-        [&](const Builder& state, TimelineBuilder& parts) { return monitor_open_actions<Kind>(*m_impl, repository, state, parts); },
+        [&](const Builder& state, TimelineBuilder& timeline) { return monitor_open_actions<Kind>(*m_impl, repository, state, timeline); },
         nothing,
         out);
 }

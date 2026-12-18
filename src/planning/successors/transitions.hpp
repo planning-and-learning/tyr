@@ -319,16 +319,16 @@ bool open_actions_can_end(Impl& impl, const StateBuilderView<Kind>& state)
     return true;
 }
 
-/// Disables the timed effects of the successor `state` (whose temporal part is `parts`) whose over-all part fails in it
+/// Disables the timed effects of the successor `state` (whose timeline is `timeline`) whose over-all part fails in it
 /// (the stepper's monitor), in the monitor's own binding. Whether the open actions' over-all conditions hold is the axiom
 /// step's to say (applicable).
 template<TaskKind Kind, typename Impl>
-void monitor_open_actions(Impl& impl, const StateRepository<Kind>& repository, const StateBuilder<Kind>& state, TimelineBuilder& parts)
+void monitor_open_actions(Impl& impl, const StateRepository<Kind>& repository, const StateBuilder<Kind>& state, TimelineBuilder& timeline)
 {
     using Policy = TransitionPolicy<Kind, Impl>;
     const auto binder = Policy::monitor_binder(impl);
     const auto context = StateContext<Kind>(repository, state);
-    for (auto& held : parts.open)
+    for (auto& held : timeline.open)
     {
         auto& open = urd::built(held);
         if (open.enabled.empty())
@@ -437,7 +437,7 @@ bool binding_applies(Impl& impl, const NodeBuilderView<Kind>& node, Binding bind
 
 /// Writes into `out` the successor of `node` by the happening labeled `label`: each joint outcome of `set` applies the
 /// workspace's transition parts and its picks for the bindings `firing` gives, then (in a temporal task) adds the
-/// happening to the temporal parts (its reads given, its writes the effects fired); failed where the temporal network
+/// happening to the timeline (its reads given, its writes the effects fired); failed where the temporal network
 /// becomes inconsistent.
 template<TaskKind Kind, typename Impl, typename Label, ScheduleRecording Recording, SuccessorOut<Kind> Out>
 void apply_transition(Impl& impl,
@@ -498,7 +498,7 @@ void apply_transition(Impl& impl,
                                              workspace.happening,
                                              temporal,
                                              accumulators,
-                                             [&](TimelineBuilder& parts) { return monitor_open_actions<Kind>(impl, repository, state, parts); },
+                                             [&](TimelineBuilder& timeline) { return monitor_open_actions<Kind>(impl, repository, state, timeline); },
                                              recording);
                                      return Applied { accumulators, scheduled };
                                  });

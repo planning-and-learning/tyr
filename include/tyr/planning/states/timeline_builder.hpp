@@ -71,41 +71,21 @@ struct builder<::tyr::planning::Timeline, C>
             for (const auto& entry : frontier.of_term(term))
                 if (!after(now, entry.timepoint))
                     return false;
-        // What it reads: after its writer.
-        const auto after_writer = [&](const auto& entries)
-        { return std::ranges::all_of(entries, [&](const auto& entry) { return entry.role != FrontierRole::Writer || after(now, entry.timepoint); }); };
-        if (reads.every_variable)
+        // Whether `holds` holds of every frontier entry of what `read` reads.
+        const auto every_entry = [&](const ::tyr::planning::Reads& read, const auto& holds)
         {
-            if (!after_writer(frontier.variables))
-                return false;
-        }
-        else
-        {
-            for (const auto variable : reads.variables)
-                if (!after_writer(frontier.of_variable(variable)))
-                    return false;
-        }
-        for (const auto term : reads.terms)
-            if (!after_writer(frontier.of_term(term)))
-                return false;
-        // What it reads over all: no earlier than its writer (an over-all condition holds from its start on, an open
-        // interval).
-        const auto not_before_writer = [&](const auto& entries)
-        { return std::ranges::all_of(entries, [&](const auto& entry) { return entry.role != FrontierRole::Writer || not_before(entry.timepoint); }); };
-        if (happening.over_all.every_variable)
-        {
-            if (!not_before_writer(frontier.variables))
-                return false;
-        }
-        else
-        {
-            for (const auto variable : happening.over_all.variables)
-                if (!not_before_writer(frontier.of_variable(variable)))
-                    return false;
-        }
-        for (const auto term : happening.over_all.terms)
-            if (!not_before_writer(frontier.of_term(term)))
-                return false;
+            const auto all = [&](const auto& entries) { return std::ranges::all_of(entries, holds); };
+            const auto variables = read.every_variable
+                                       ? all(frontier.variables)
+                                       : std::ranges::all_of(read.variables, [&](const auto variable) { return all(frontier.of_variable(variable)); });
+            return variables && std::ranges::all_of(read.terms, [&](const auto term) { return all(frontier.of_term(term)); });
+        };
+        // What it reads: after its writer. What it reads over all: no earlier than its writer (an over-all condition holds
+        // from its start on, an open interval).
+        if (!every_entry(reads, [&](const auto& entry) { return entry.role != FrontierRole::Writer || after(now, entry.timepoint); }))
+            return false;
+        if (!every_entry(happening.over_all, [&](const auto& entry) { return entry.role != FrontierRole::Writer || not_before(entry.timepoint); }))
+            return false;
         // What it writes and an open action protects, or every reader of every variable reads: after its start, after them.
         const auto writes_any = effects.writes_any_variable();
         for (const auto& held : open)
