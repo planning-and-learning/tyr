@@ -34,6 +34,7 @@
 #include <algorithm>
 #include <cassert>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -65,17 +66,20 @@ inline void add_fluent_terms(formalism::FunctionExpressionView<GroundTag> expres
 }
 
 /// The interval `bounds` (a DurationBounds view) give a duration, each `evaluate(expression)`: the tightest lower (0 at
-/// least) and upper bound, each strict where a strict duration constraint gives it (< or >). None where it and `so_far`
-/// (the duration's interval so far: an open action's; any for a start) admit no duration.
+/// least) and upper bound, each strict where a strict duration constraint gives it (< or >). None where a bound is
+/// undefined (NaN), or where it and `so_far` (the duration's interval so far: an open action's; any for a start) admit no
+/// duration.
 template<typename Bounds, typename Evaluate>
 std::optional<formalism::Interval> duration_bounds(Bounds bounds, Evaluate evaluate, formalism::Interval so_far = {})
 {
     auto result = formalism::Interval { formalism::Bound { 0, false }, formalism::unbounded };
+    auto defined = true;
     const auto add = [&](auto expressions, bool is_upper, bool strict)
     {
         for (const auto expression : expressions)
         {
             const auto value = formalism::Bound { evaluate(expression), strict };
+            defined = defined && !std::isnan(value.value);
             if (is_upper)
                 result.max = formalism::Bound::tighter_upper(result.max, value);
             else
@@ -86,7 +90,7 @@ std::optional<formalism::Interval> duration_bounds(Bounds bounds, Evaluate evalu
     add(bounds.strict_min(), false, true);
     add(bounds.max(), true, false);
     add(bounds.strict_max(), true, true);
-    if (empty(intersect(result, so_far)))
+    if (!defined || empty(intersect(result, so_far)))
         return std::nullopt;
     return result;
 }

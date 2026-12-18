@@ -424,11 +424,11 @@ TEST(TyrTests, TemporalTransitionsFitTimedInitialLiterals)
     EXPECT_NEAR(fits[3], 7, 1e-9);
     EXPECT_NEAR(fits[4], 10, 1e-9);
 
-    // crawl ends at 11 at the earliest: the window cannot close after it.
+    // crawl ends at 11 at the earliest: its end cannot come later than the closing at 10, still pending.
     const auto overruns = run_both(task_fixture(window_domain),
                                    task_fixture(window_problem),
                                    { { TIMED_LITERAL, "" }, { START, "crawl" }, { END, "crawl" }, { TIMED_LITERAL, "" } });
-    EXPECT_EQ(overruns.size(), 4);
+    EXPECT_EQ(overruns.size(), 3);
 }
 
 /// Required concurrency: cooking needs light over all, which only a burning match gives; the plan nests cooking inside the

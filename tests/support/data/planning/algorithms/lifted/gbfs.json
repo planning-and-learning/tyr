@@ -6084,8 +6084,8 @@
             "domain_file": "temporal/tests/ipc2004-airport-temporal-time-windows-strips/domain.pddl",
             "task_file": "temporal/tests/ipc2004-airport-temporal-time-windows-strips/test-1.pddl",
             "blind_unit": {
-                "num_generated_successors": 62,
-                "num_expanded": 55,
+                "num_generated_successors": 111,
+                "num_expanded": 96,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -6107,13 +6107,13 @@
                         "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
                         "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
                         "start (park_seg_pp_0_60_south airplane_cfbeg)",
-                        "end (park_seg_pp_0_60_south airplane_cfbeg)",
                         "timed literal",
-                        "timed literal"
+                        "timed literal",
+                        "end (park_seg_pp_0_60_south airplane_cfbeg)"
                     ]
                 }
             },
-            "blind_general": {
+            "hmax_unit": {
                 "num_generated_successors": 45,
                 "num_expanded": 22,
                 "num_deadends": 0,
@@ -6137,45 +6137,15 @@
                         "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
                         "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
                         "start (park_seg_pp_0_60_south airplane_cfbeg)",
-                        "end (park_seg_pp_0_60_south airplane_cfbeg)",
                         "timed literal",
-                        "timed literal"
-                    ]
-                }
-            },
-            "hmax_unit": {
-                "num_generated_successors": 36,
-                "num_expanded": 18,
-                "num_deadends": 0,
-                "num_pruned": 0,
-                "plan": {
-                    "cost": 64.006,
-                    "length": 18,
-                    "actions": [
-                        "start (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
-                        "end (move_seg_rw_0_400_seg_rww_0_50_south_south_medium airplane_cfbeg)",
-                        "start (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
-                        "end (move_seg_rww_0_50_seg_tww4_0_50_south_north_medium airplane_cfbeg)",
-                        "start (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
-                        "end (move_seg_tww4_0_50_seg_tww3_0_50_north_north_medium airplane_cfbeg)",
-                        "start (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
-                        "end (move_seg_tww3_0_50_seg_tww2_0_50_north_north_medium airplane_cfbeg)",
-                        "start (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
-                        "end (move_seg_tww2_0_50_seg_tww1_0_200_north_north_medium airplane_cfbeg)",
-                        "start (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
-                        "end (move_seg_tww1_0_200_seg_ppdoor_0_40_north_south_medium airplane_cfbeg)",
-                        "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
-                        "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
-                        "start (park_seg_pp_0_60_south airplane_cfbeg)",
-                        "end (park_seg_pp_0_60_south airplane_cfbeg)",
                         "timed literal",
-                        "timed literal"
+                        "end (park_seg_pp_0_60_south airplane_cfbeg)"
                     ]
                 }
             },
             "hadd_unit": {
-                "num_generated_successors": 39,
-                "num_expanded": 21,
+                "num_generated_successors": 49,
+                "num_expanded": 26,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -6197,15 +6167,15 @@
                         "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
                         "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
                         "start (park_seg_pp_0_60_south airplane_cfbeg)",
-                        "end (park_seg_pp_0_60_south airplane_cfbeg)",
                         "timed literal",
-                        "timed literal"
+                        "timed literal",
+                        "end (park_seg_pp_0_60_south airplane_cfbeg)"
                     ]
                 }
             },
             "hff_unit": {
-                "num_generated_successors": 36,
-                "num_expanded": 18,
+                "num_generated_successors": 41,
+                "num_expanded": 20,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -6227,13 +6197,14 @@
                         "start (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
                         "end (move_seg_ppdoor_0_40_seg_pp_0_60_south_south_medium airplane_cfbeg)",
                         "start (park_seg_pp_0_60_south airplane_cfbeg)",
-                        "end (park_seg_pp_0_60_south airplane_cfbeg)",
                         "timed literal",
-                        "timed literal"
+                        "timed literal",
+                        "end (park_seg_pp_0_60_south airplane_cfbeg)"
                     ]
                 }
             },
             "skipped": {
+                "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
@@ -6242,8 +6213,8 @@
             "domain_file": "temporal/tests/ipc2004-pipesworld-no-tankage-temporal-deadlines-strips/domain.pddl",
             "task_file": "temporal/tests/ipc2004-pipesworld-no-tankage-temporal-deadlines-strips/test-1.pddl",
             "blind_unit": {
-                "num_generated_successors": 7200,
-                "num_expanded": 3886,
+                "num_generated_successors": 7667,
+                "num_expanded": 4590,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -6308,8 +6279,8 @@
                 }
             },
             "hadd_unit": {
-                "num_generated_successors": 174,
-                "num_expanded": 53,
+                "num_generated_successors": 126,
+                "num_expanded": 44,
                 "num_deadends": 6,
                 "num_pruned": 0,
                 "plan": {
@@ -6324,11 +6295,11 @@
                         "end (push-unitarypipe s12 b0 a1 a2 b5 oc1b oca1)",
                         "start (pop-unitarypipe s12 b4 a1 a2 b0 lco oc1b)",
                         "start (push-unitarypipe s13 b2 a1 a3 b1 gasoleo lco)",
-                        "end (pop-unitarypipe s12 b4 a1 a2 b0 lco oc1b)",
                         "end (push-unitarypipe s13 b2 a1 a3 b1 gasoleo lco)",
                         "start (push-unitarypipe s13 b3 a1 a3 b2 rat-a gasoleo)",
                         "end (push-unitarypipe s13 b3 a1 a3 b2 rat-a gasoleo)",
-                        "timed literal"
+                        "timed literal",
+                        "end (pop-unitarypipe s12 b4 a1 a2 b0 lco oc1b)"
                     ]
                 }
             },
