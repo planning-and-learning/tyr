@@ -211,6 +211,17 @@ struct EvaluationState
     Cost raw_edge;
 };
 
+/// The edge cost of the instance's rule in its binding: its cost's constant, plus the values of its terms.
+template<TaskKind Kind>
+Cost edge_cost(RuleInstance<Kind>& instance, const FactSets& fact_sets)
+{
+    const auto rule_cost = instance.rule().cost();
+    auto cost = static_cast<Cost>(rule_cost.constant());
+    for (const auto term : rule_cost.terms())
+        cost += static_cast<Cost>(lower(evaluate(instance.resolve(term), fact_sets)));
+    return cost;
+}
+
 template<TaskKind Kind, typename CP>
 Cost rule_credit(const CP& policy, RuleInstance<Kind>& instance)
 {
@@ -227,7 +238,7 @@ evaluate_annotated_rule(RuleInstance<Kind>& instance, const AP&, const RuleEvalu
 {
     using Aggregation = typename AP::Aggregation;
     const auto aggregate = Aggregation {};
-    auto state = EvaluationState { Aggregation::identity(), static_cast<Cost>(instance.rule().cost()) };
+    auto state = EvaluationState { Aggregation::identity(), edge_cost(instance, input.fact_sets()) };
 
     if (!can_continue(state.support_cost, state.raw_edge))
         return std::nullopt;
@@ -499,7 +510,7 @@ RuleUpdateResult fire_propositional_update(const Heads& heads,
     }
     else
     {
-        const auto edge = static_cast<Cost>(input.rule_instance.rule().cost());
+        const auto edge = rule_evaluation_detail::edge_cost(input.rule_instance, input.evaluation.fact_sets());
         auto pruned = false;
         if constexpr (!AP::records_propositional_achievers && std::same_as<CP, RuleCostPolicy>)
             pruned = support + edge >= best_head_cost(heads, input.evaluation, delta_annotations);

@@ -38,6 +38,7 @@ add_gtest(
     "formalism/datalog/conjunctive_condition.cpp"
     "formalism/datalog/program.cpp"
     "formalism/datalog/rule.cpp"
+    "formalism/datalog/rule_cost.cpp"
 )
 
 add_gtest(

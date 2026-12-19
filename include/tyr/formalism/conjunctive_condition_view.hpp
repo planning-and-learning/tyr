@@ -77,12 +77,14 @@ public:
         requires std::same_as<T, ::tyr::LiftedTag>
     { return variables().size(); }
 
-    /// Whether the condition has no literals and no numeric constraints, i.e., holds in every state.
+    /// Whether the condition has no literals, facts and numeric constraints, i.e., holds in every state.
     [[nodiscard]] bool empty() const
-        requires std::same_as<T, ::tyr::LiftedTag>
     {
-        return literals<::tyr::formalism::StaticTag>().empty() && literals<::tyr::formalism::FluentTag>().empty()
-               && literals<::tyr::formalism::DerivedTag>().empty() && numeric_constraints().empty();
+        const auto empty = literals<::tyr::formalism::StaticTag>().empty() && literals<::tyr::formalism::DerivedTag>().empty() && numeric_constraints().empty();
+        if constexpr (std::same_as<T, ::tyr::GroundTag>)
+            return empty && facts<::tyr::formalism::PositiveTag>().empty() && facts<::tyr::formalism::NegativeTag>().empty();
+        else
+            return empty && literals<::tyr::formalism::FluentTag>().empty();
     }
 
     /// Projects represented atoms of the requested polarity, borrowing the repository.
@@ -137,7 +139,7 @@ public:
                                          urd::arg<"polarity">,
                                          urd::arg<"predicate">>> {};
         if constexpr (std::same_as<T, ::tyr::GroundTag>)
-            return atoms;
+            return atoms + urd::Functions<urd::function<"empty", &view_mixin::empty>> {};
         else
             return atoms + urd::Functions<urd::function<"arity", &view_mixin::arity>, urd::function<"empty", &view_mixin::empty>> {};
     }

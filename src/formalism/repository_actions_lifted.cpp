@@ -67,12 +67,12 @@ YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 80, 84)
 YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 80, 84)
 YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 80, 84)
 YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 80, 84)
-static_assert(boost::mp11::mp_find<tyr::formalism::Builder::Types, ygg::Row<tyr::formalism::ActionVariant<tyr::LiftedTag>>>::value == 108,
+static_assert(boost::mp11::mp_find<tyr::formalism::Builder::Types, ygg::Row<tyr::formalism::ActionVariant<tyr::LiftedTag>>>::value == 110,
               "repository_actions_lifted.cpp: the rows moved");
 // NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 108, 110)
-YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 108, 110)
-YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 108, 110)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 110, 112)
+YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 110, 112)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 110, 112)
 // Interning and finding a lifted action binding being built, as a transition's label holds it (an ActionRowBuilderView).
 YGG_FORMALISM_VIEW_INTERNING_OF(, tyr::formalism::Builder, ygg::Row<tyr::formalism::ActionVariant<tyr::LiftedTag>>)
 YGG_FORMALISM_VIEW_FINDING_OF(, tyr::formalism::Builder, ygg::Row<tyr::formalism::ActionVariant<tyr::LiftedTag>>)

@@ -31,6 +31,6 @@ void bind_insert(nanobind::class_<tyr::formalism::Repository>& repository)
 }
 }
 
-URD_PYTHON_CONVERSIONS(extern, tyr::formalism::Repository, tyr::python::FormalismKinds, 101)
+URD_PYTHON_CONVERSIONS(extern, tyr::formalism::Repository, tyr::python::FormalismKinds, 103)
 
 #endif

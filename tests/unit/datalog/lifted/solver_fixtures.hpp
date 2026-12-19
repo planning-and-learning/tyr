@@ -286,7 +286,7 @@ LiftedPredicateProgram make_lifted_predicate_program(bool include_numeric_constr
     rule_data.variables.push_back(variable.index());
     rule_data.body = body.index();
     rule_data.fluent_heads.push_back(goal_atom.index());
-    rule_data.cost = 2;
+    rule_data.cost = insert(urd::data<tyr::formalism::RuleCost<LiftedTag>>(2, {})).index();
     const auto rule = insert(std::move(rule_data));
 
     const auto bind_rule = [&](auto object)

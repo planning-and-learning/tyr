@@ -151,7 +151,8 @@ struct GroundQueueFixture
         auto rule_builder = urd::data<tyr::formalism::Rule<GroundTag>>();
         rule_builder.body = body.index();
         rule_builder.fluent_heads.push_back(head.index());
-        rule_builder.cost = cost;
+        auto cost_data = urd::data<tyr::formalism::RuleCost<GroundTag>>(cost, {});
+        rule_builder.cost = repository.insert(cost_data).first.index();
         const auto [ground_rule, inserted] = repository.insert(rule_builder);
         if (inserted)
             ground_rules.push_back(ground_rule.index());

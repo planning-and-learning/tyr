@@ -81,9 +81,16 @@ public:
 
     /// The main rule of the rule with the given parts in the destination repository, or nullopt if nothing can be projected.
     /// The projection rules are added to the program.
-    std::optional<RuleSplitting::Rule> split(formalism::RuleBodyView<LiftedTag> condition, const RuleHeads& heads, ygg::float_t cost)
+    std::optional<RuleSplitting::Rule> split(formalism::RuleView<LiftedTag> rule, const RuleHeads& heads)
     {
+        const auto condition = rule.body();
         if (!condition.numeric_constraints().empty())
+            return std::nullopt;
+        // ponytail: a cost term over the rule's variables keeps the rule whole; renumber the terms to split it too.
+        auto cost_parameters = Parameters {};
+        for (const auto term : rule.cost().terms())
+            formalism::collect_parameters(term, cost_parameters);
+        if (!cost_parameters.empty())
             return std::nullopt;
 
         // Copies, since emitting rules inserts into the repository that holds the condition.
@@ -126,12 +133,12 @@ public:
         {
             auto projection_heads = RuleHeads {};
             projection_heads.template get<formalism::DerivedTag>().push_back(urd::resolve(atom, m_context->destination()).atom().index());
-            const auto [projection_rule, positions] = emit_rule(variables, projected, projection_heads, static_cast<ygg::float_t>(0));
+            const auto [projection_rule, positions] = emit_rule(variables, projected, projection_heads, zero_cost());
             urd::append(m_program->rules, m_context->destination().view(projection_rule));
             m_splitting->origins.emplace(projection_rule, RuleSplitting::Origin { variables.size(), positions });
             m_splitting->projection_rules.emplace(urd::resolve(atom, m_context->destination()).atom().predicate().index(), projection_rule);
         }
-        const auto [main_rule, positions] = emit_rule(variables, body, heads, cost);
+        const auto [main_rule, positions] = emit_rule(variables, body, heads, rule.cost());
         m_splitting->origins.emplace(main_rule, RuleSplitting::Origin { variables.size(), positions });
         return main_rule;
     }
@@ -361,12 +368,19 @@ private:
         return m_context->destination().insert(*data, m_context->builder()).first.index();
     }
 
+    /// The cost of a projection rule: none.
+    formalism::RuleCostView<LiftedTag> zero_cost()
+    {
+        auto cost = formalism::checkout<formalism::RuleCost<LiftedTag>>(m_context->builder());
+        return m_context->destination().insert(*cost, m_context->builder()).first;
+    }
+
     /// The rule over the variables that its body uses, in action rule order, and the action rule position of each of them.
     std::pair<urd::index<formalism::Rule<LiftedTag>>, urd::Store<urd::sequence<ygg::uint_t>>>
     emit_rule(const urd::Store<urd::sequence<urd::index<formalism::Variable>>, urd::flat>& variables,
               const Body& body,
               const RuleHeads& heads,
-              ygg::float_t cost)
+              formalism::RuleCostView<LiftedTag> cost)
     {
         auto positions = urd::Store<urd::sequence<ygg::uint_t>> {};
         for (const auto parameter : parameters_of(body))
@@ -437,7 +451,7 @@ formalism::ProgramView<LiftedTag> split_rules(formalism::ProgramView<LiftedTag> 
                 for (const auto head : rule.template heads<F>())
                     heads.template get<F>().push_back(head.index());
             });
-        if (const auto main_rule = splitter.split(rule.body(), heads, rule.cost()))
+        if (const auto main_rule = splitter.split(rule, heads))
         {
             urd::append(result->rules, repository.view(*main_rule));
             splitting.rules.emplace(rule.index(), *main_rule);

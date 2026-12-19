@@ -29,6 +29,8 @@ public:
     [[nodiscard]] auto resolve(formalism::AtomView<GroundTag, F> atom) const noexcept
     { return atom.row(); }
 
+    [[nodiscard]] auto resolve(formalism::FunctionTermView<GroundTag, formalism::StaticTag> term) const noexcept { return term; }
+
     [[nodiscard]] auto resolve(formalism::BooleanOperatorView<GroundTag> constraint) const noexcept { return constraint; }
 
     /// A ground rule is its own instance: its index keys witnesses and rule costs.

@@ -33,13 +33,11 @@ datalog::Program<GroundTag> create_rpg_datalog_program(const formalism::Planning
                                                        RPGProgram<GroundTag>::RuleToActionMapping& rule_to_end,
                                                        RPGProgram<GroundTag>::RunPredicatesMapping& run_predicates)
 {
-    require_unit_cost(cost_mode);
-
     const auto task = planning_task.task();
     auto source_repository = layer_over(planning_task.repository());
     auto source_rule_to_action = RPGProgram<GroundTag>::RuleToActionMapping {};
     auto source_rule_to_end = RPGProgram<GroundTag>::RuleToActionMapping {};
-    const auto source_program = rpg_rules::create_rpg_program(task, source_rule_to_action, source_rule_to_end, run_predicates, *source_repository);
+    const auto source_program = rpg_rules::create_rpg_program(task, source_rule_to_action, source_rule_to_end, run_predicates, cost_mode, *source_repository);
     const auto source_static_fact_sets = datalog::TaggedFactSets<formalism::StaticTag>(source_program.predicates<formalism::StaticTag>(),
                                                                                        source_program.functions<formalism::StaticTag>(),
                                                                                        source_program.atoms<formalism::StaticTag>(),

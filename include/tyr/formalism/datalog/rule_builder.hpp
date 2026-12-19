@@ -8,6 +8,7 @@
 #include "tyr/formalism/atom_builder.hpp"
 #include "tyr/formalism/conjunctive_condition_builder.hpp"
 #include "tyr/formalism/datalog/rule_body_builder.hpp"
+#include "tyr/formalism/datalog/rule_cost_builder.hpp"
 #include "tyr/formalism/datalog/rule_data.hpp"
 #include "tyr/formalism/datalog/rule_view.hpp"
 #include "tyr/formalism/declarations.hpp"
@@ -20,7 +21,6 @@
 #include <urd/elements/pack.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
-#include <yggdrasil/core/config.hpp>
 
 namespace urd
 {
@@ -34,7 +34,7 @@ struct builder<::tyr::formalism::Rule<::tyr::LiftedTag>, C>
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> body;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>>> fluent_heads;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>, C>>> derived_heads;
-    ygg::float_t cost {};  ///< The edge cost of deriving a head.
+    urd::child<::tyr::formalism::RuleCost<::tyr::LiftedTag>, C> cost;  ///< The edge cost of deriving a head.
 
     static constexpr auto fields() noexcept
     {
@@ -54,7 +54,7 @@ struct builder<::tyr::formalism::Rule<::tyr::GroundTag>, C>
     urd::child<::tyr::formalism::RuleBody<::tyr::GroundTag>, C> body;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> fluent_heads;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>>> derived_heads;
-    ygg::float_t cost {};  ///< The edge cost of deriving a head.
+    urd::child<::tyr::formalism::RuleCost<::tyr::GroundTag>, C> cost;  ///< The edge cost of deriving a head.
 
     static constexpr auto fields() noexcept
     {

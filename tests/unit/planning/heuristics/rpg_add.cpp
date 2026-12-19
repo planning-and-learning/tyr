@@ -9,7 +9,8 @@ namespace tyr::tests
 {
 TEST(TyrPlanningGroundAddRPGHeuristicTest, SetGoalReconfiguresEvaluator) { expect_builtin_set_goal_reconfigures_evaluator<GroundTag>(); }
 
-TEST(TyrPlanningGroundAddRPGHeuristicTest, GeneralCostModeThrows) { expect_general_cost_mode_throws<GroundTag, tyr::planning::AddRPGHeuristic>(); }
+TEST(TyrPlanningGroundAddRPGHeuristicTest, GeneralCostsReadStaticFunctionTerms)
+{ expect_general_costs_read_static_function_terms<GroundTag, tyr::planning::AddRPGHeuristic>(5); }
 }
 
 namespace tyr::tests
@@ -38,7 +39,8 @@ namespace tyr::tests
 {
 TEST(TyrPlanningLiftedAddRPGHeuristicTest, SetGoalReconfiguresEvaluator) { expect_builtin_set_goal_reconfigures_evaluator<LiftedTag>(); }
 
-TEST(TyrPlanningLiftedAddRPGHeuristicTest, GeneralCostModeThrows) { expect_general_cost_mode_throws<LiftedTag, tyr::planning::AddRPGHeuristic>(); }
+TEST(TyrPlanningLiftedAddRPGHeuristicTest, GeneralCostsReadStaticFunctionTerms)
+{ expect_general_costs_read_static_function_terms<LiftedTag, tyr::planning::AddRPGHeuristic>(5); }
 }
 
 namespace tyr::tests

@@ -5,6 +5,8 @@
 #define TYR_SRC_PLANNING_PROGRAMS_COMMON_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/datalog/declarations.hpp"
+#include "tyr/formalism/datalog/rule_cost_builder.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/grounding_context.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
@@ -12,7 +14,6 @@
 
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/pack.hpp>
 #include <utility>
@@ -58,11 +59,13 @@ create_fact_literal(formalism::FDRFactView<formalism::FluentTag> fact,
                     bool polarity,
                     formalism::GroundingContext<formalism::Builder, formalism::Repository>& context);
 
-/// The RPG heuristics charge each action rule a unit cost.
-inline void require_unit_cost(CostMode cost_mode)
+/// The cost of a rule: `constant`.
+template<TaskKind Kind>
+formalism::RuleCostView<Kind> constant_cost(ygg::float_t constant, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
-    if (cost_mode != CostMode::UNIT)
-        throw std::invalid_argument("GENERAL action costs are unsupported in the RPG heuristics; use CostMode::UNIT.");
+    auto cost = formalism::checkout<formalism::RuleCost<Kind>>(context.builder());
+    cost->constant = constant;
+    return context.destination().insert(*cost, context.builder()).first;
 }
 
 }

@@ -506,6 +506,14 @@ struct RuleBody
     using storage = urd::interned;
 };
 
+/// The edge cost of a rule: a constant, plus the values of static function terms in the rule's binding.
+template<TaskKind T>
+struct RuleCost
+{
+    static constexpr std::string_view name = urd::joined_name<"RuleCost", T::name>;
+    using storage = urd::interned;
+};
+
 /// A rule: its heads, fluent atoms, are derived from one instantiation of its body.
 template<TaskKind T>
 struct Rule
@@ -582,7 +590,8 @@ using ProblemTypes = boost::mp11::mp_list<Metric, Domain, Task<LiftedTag>, Task<
 using ConditionTypes = boost::mp11::mp_list<ConjunctiveCondition<LiftedTag>, ConjunctiveCondition<GroundTag>>;
 /// The Datalog programs made from a task: rules over its records (a lifted rule's body is a shared condition), the
 /// ground rules' bodies and the programs.
-using DatalogTypes = boost::mp11::mp_list<Rule<LiftedTag>, RuleBody<GroundTag>, Rule<GroundTag>, Program<LiftedTag>, Program<GroundTag>>;
+using DatalogTypes = boost::mp11::
+    mp_list<RuleCost<LiftedTag>, RuleCost<GroundTag>, Rule<LiftedTag>, RuleBody<GroundTag>, Rule<GroundTag>, Program<LiftedTag>, Program<GroundTag>>;
 
 using SymbolRepositoryTypes = boost::mp11::mp_append<CoreTypes,
                                                      PredicateTypes,

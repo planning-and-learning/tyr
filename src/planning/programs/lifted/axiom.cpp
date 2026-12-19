@@ -66,6 +66,7 @@ namespace
 auto create_axiom_rule(formalism::AxiomView<LiftedTag> axiom, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
     auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(context.builder());
+    rule->cost = constant_cost<LiftedTag>(0, context);
     auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(context.builder());
 
     const auto body = axiom.body();

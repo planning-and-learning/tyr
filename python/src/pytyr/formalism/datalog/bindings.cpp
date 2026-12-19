@@ -16,6 +16,7 @@ void bind_datalog_formalism(nb::module_& m)
 {
     auto repository = nb::borrow<RepositoryBinding>(nb::type<Repository>());
     bind_rule_body(m, repository);
+    bind_rule_cost(m, repository);
     bind_rule(m, repository);
     bind_program(m, repository);
 }

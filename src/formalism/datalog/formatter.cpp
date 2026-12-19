@@ -11,6 +11,8 @@
 #include "tyr/formalism/datalog/program_view.hpp"
 #include "tyr/formalism/datalog/rule_body_data.hpp"
 #include "tyr/formalism/datalog/rule_body_view.hpp"
+#include "tyr/formalism/datalog/rule_cost_data.hpp"
+#include "tyr/formalism/datalog/rule_cost_view.hpp"
 #include "tyr/formalism/datalog/rule_data.hpp"
 #include "tyr/formalism/datalog/rule_view.hpp"
 #include "tyr/formalism/declarations.hpp"
@@ -280,6 +282,17 @@ fmt::formatter<urd::index_view<tf::RuleBody<GroundTag>, tf::Repository>>::format
 { return write_rule_body(context.out(), value); }
 
 template<tyr::TaskKind T>
+fmt::format_context::iterator
+fmt::formatter<urd::index_view<tf::RuleCost<T>, tf::Repository>>::format(const urd::index_view<tf::RuleCost<T>, tf::Repository>& value,
+                                                                         fmt::format_context& context) const
+{
+    auto out = fmt::format_to(context.out(), "{}", value.constant());
+    for (const auto term : value.terms())
+        out = fmt::format_to(out, " + {}", term);
+    return out;
+}
+
+template<tyr::TaskKind T>
 fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Rule<T>, tf::Repository>>::format(const urd::index_view<tf::Rule<T>, tf::Repository>& value,
                                                                                                    fmt::format_context& context) const
 {
@@ -352,6 +365,8 @@ fmt::formatter<urd::index_view<tf::Program<T>, tf::Repository>>::format(const ur
 }
 
 // Each family's formatter, once for each kind.
+template struct fmt::formatter<urd::index_view<tf::RuleCost<LiftedTag>, tf::Repository>>;
+template struct fmt::formatter<urd::index_view<tf::RuleCost<GroundTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::Rule<LiftedTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::Rule<GroundTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::Program<LiftedTag>, tf::Repository>>;

@@ -13,6 +13,7 @@
 
 #include <concepts>
 #include <fmt/base.h>
+#include <ranges>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/view.hpp>
 #include <yggdrasil/formatting/without_format_spec.hpp>
@@ -47,6 +48,24 @@ public:
     auto facts() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
     { return self().template member<::tyr::formalism::effect_facts_of<urd::record_of<V>, F>>(); }
+
+    /// The atoms it adds (`polarity`) or deletes, borrowing the repository.
+    auto atoms(bool polarity) const
+    {
+        if constexpr (std::same_as<T, ::tyr::GroundTag>)
+        {
+            auto facts = polarity ? self().template facts<::tyr::formalism::PositiveTag>() : self().template facts<::tyr::formalism::NegativeTag>();
+            return std::move(facts) | std::views::filter([](auto fact) { return fact.has_value(); })
+                   | std::views::transform([](auto fact) { return *fact.atom(); });
+        }
+        else
+        {
+            return literals() | std::views::filter([polarity](auto literal) { return literal.polarity() == polarity; })
+                   | std::views::transform([](auto literal) { return literal.atom(); });
+        }
+    }
+
+    static constexpr auto functions() noexcept { return urd::Functions<urd::function<"atoms", &view_mixin::atoms, urd::arg<"polarity">>> {}; }
 };
 }  // namespace urd
 

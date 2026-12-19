@@ -127,6 +127,7 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
         // its over-all and end conditions, which no effect changes: a start they rule out could never end (can_end), so
         // its binding is not listed.
         auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(builder);
+        rule->cost = constant_cost<LiftedTag>(0, context);
         for (const auto variable : formalism::variables_of(action))
             urd::append(rule->variables, variable);
         const auto start = formalism::condition_of(action);
@@ -138,8 +139,7 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
         // once: its atoms are the bindings for which the effect fires.
         const auto visit_effect = [&](formalism::ConditionalEffectView<LiftedTag> cond_eff)
         {
-            // An effect without variables and condition fires with its action.
-            if ((cond_eff.variables().empty() && cond_eff.condition().empty()) || effect_to_predicate.contains(std::pair(action, cond_eff)))
+            if (cond_eff.is_unconditional() || effect_to_predicate.contains(std::pair(action, cond_eff)))
                 return;
             const auto condition = cond_eff.condition();
 
@@ -150,6 +150,8 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
             urd::append(program->derived_predicates, new_effect_predicate);
 
             auto effect_rule = formalism::checkout<formalism::Rule<LiftedTag>>(builder);
+
+            effect_rule->cost = constant_cost<LiftedTag>(0, context);
             auto effect_condition = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
             for (const auto variable : formalism::variables_of(action))
                 urd::append(effect_condition->variables, variable);

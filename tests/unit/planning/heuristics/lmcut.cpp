@@ -41,18 +41,20 @@ void expect_evaluation_allocates_nothing_after_warmup(const HeuristicCase& test_
 }
 }
 
-TEST(TyrPlanningGroundLMCutHeuristicTest, GeneralCostModeThrows)
-{ tyr::tests::expect_general_cost_mode_throws<tyr::GroundTag, tyr::planning::LMCutHeuristic>(); }
+TEST(TyrPlanningGroundLMCutHeuristicTest, GeneralCostsReadStaticFunctionTerms)
+{ tyr::tests::expect_general_costs_read_static_function_terms<tyr::GroundTag, tyr::planning::LMCutHeuristic>(5); }
 
-TEST(TyrPlanningGroundLMCutHeuristicTest, WeightedAlternativeCountsOneUnitAction)
+TEST(TyrPlanningGroundLMCutHeuristicTest, WeightedAlternativeRemainsAdmissible)
 {
     const auto fixture = ygg::common::root_path() / "tests/support/data/planning/heuristics/lmcut_weighted_alternative";
     auto context = tyr::tests::create_heuristic_context<tyr::GroundTag>(fixture / "domain.pddl", fixture / "problem.pddl");
     const auto state_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto state = tyr::tests::built_state(state_node);
     auto unit = tyr::planning::LMCutHeuristic<tyr::GroundTag>::create(context.task, context.execution_context, tyr::CostMode::UNIT);
+    auto general = tyr::planning::LMCutHeuristic<tyr::GroundTag>::create(context.task, context.execution_context, tyr::CostMode::GENERAL);
 
     EXPECT_EQ(unit->evaluate(state), 1);
+    EXPECT_EQ(general->evaluate(state), 50);
 }
 
 namespace tyr::tests
@@ -79,8 +81,8 @@ INSTANTIATE_TEST_SUITE_P(TyrPlanningGroundHeuristicFixture,
 }
 }
 
-TEST(TyrPlanningLiftedLMCutHeuristicTest, GeneralCostModeThrows)
-{ tyr::tests::expect_general_cost_mode_throws<tyr::LiftedTag, tyr::planning::LMCutHeuristic>(); }
+TEST(TyrPlanningLiftedLMCutHeuristicTest, GeneralCostsReadStaticFunctionTerms)
+{ tyr::tests::expect_general_costs_read_static_function_terms<tyr::LiftedTag, tyr::planning::LMCutHeuristic>(5); }
 
 TEST(TyrPlanningLiftedLMCutHeuristicTest, RepeatedEvaluationReusesResetWorkspace)
 {
@@ -93,15 +95,17 @@ TEST(TyrPlanningLiftedLMCutHeuristicTest, RepeatedEvaluationReusesResetWorkspace
     EXPECT_EQ(heuristic->evaluate(state), first);
 }
 
-TEST(TyrPlanningLiftedLMCutHeuristicTest, WeightedAlternativeCountsOneUnitAction)
+TEST(TyrPlanningLiftedLMCutHeuristicTest, WeightedAlternativeRemainsAdmissible)
 {
     const auto fixture = ygg::common::root_path() / "tests/support/data/planning/heuristics/lmcut_weighted_alternative";
     auto context = tyr::tests::create_heuristic_context<tyr::LiftedTag>(fixture / "domain.pddl", fixture / "problem.pddl");
     const auto state_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto state = tyr::tests::built_state(state_node);
     auto unit = tyr::planning::LMCutHeuristic<tyr::LiftedTag>::create(context.task, context.execution_context, tyr::CostMode::UNIT);
+    auto general = tyr::planning::LMCutHeuristic<tyr::LiftedTag>::create(context.task, context.execution_context, tyr::CostMode::GENERAL);
 
     EXPECT_EQ(unit->evaluate(state), 1);
+    EXPECT_EQ(general->evaluate(state), 50);
 }
 
 namespace tyr::tests

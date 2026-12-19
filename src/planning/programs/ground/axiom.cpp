@@ -77,6 +77,8 @@ std::pair<formalism::RuleView<GroundTag>, bool> create_axiom_rule(formalism::Axi
         urd::append(body->numeric_constraints, numeric_constraint);
 
     auto rule = formalism::checkout<formalism::Rule<GroundTag>>(context.builder());
+
+    rule->cost = constant_cost<GroundTag>(0, context);
     rule->body = context.destination().insert(*body, context.builder()).first;
     urd::append(rule->derived_heads, axiom.head());
     return context.destination().insert(*rule, context.builder());

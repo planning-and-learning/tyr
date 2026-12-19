@@ -125,7 +125,7 @@ private:
             auto min_edge_cost = std::numeric_limits<Cost>::max();
             for (const auto& rule : m_ctx->in().engine().rules)
                 if (rule)
-                    min_edge_cost = std::min(min_edge_cost, Cost(rule->rule().cost()));
+                    min_edge_cost = std::min(min_edge_cost, Cost(rule->rule().cost().constant()));
 
             m_goal_positions.clear();
             m_num_goal_atoms = 0;

@@ -21,6 +21,9 @@
 #include "tyr/formalism/datalog/rule_body_data.hpp"
 #include "tyr/formalism/datalog/rule_body_view.hpp"
 #include "tyr/formalism/datalog/rule_builder.hpp"
+#include "tyr/formalism/datalog/rule_cost_builder.hpp"
+#include "tyr/formalism/datalog/rule_cost_data.hpp"
+#include "tyr/formalism/datalog/rule_cost_view.hpp"
 #include "tyr/formalism/datalog/rule_data.hpp"
 #include "tyr/formalism/datalog/rule_view.hpp"
 #include "tyr/formalism/declarations.hpp"
@@ -144,6 +147,6 @@ using ygg::formalism::checkout;
 // Its reads, finds and inserts instantiated once, in src/formalism/repository*.cpp (brokkr's include rule I7): a file
 // that reads records through the repository completes none of its stores. Its builder's members need no declaration
 // here: their definitions (yggdrasil/formalism/builder_impl.hpp) are seen only by the sources that instantiate them.
-YGG_FORMALISM_REPOSITORY(extern, tyr::formalism::Repository, 101, 10)
+YGG_FORMALISM_REPOSITORY(extern, tyr::formalism::Repository, 103, 10)
 
 #endif

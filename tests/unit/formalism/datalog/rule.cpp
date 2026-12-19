@@ -6,6 +6,7 @@
 #include "tyr/formalism/conjunctive_condition_data.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/datalog/rule_body_data.hpp"
+#include "tyr/formalism/datalog/rule_cost_data.hpp"
 #include "tyr/formalism/datalog/rule_data.hpp"
 #include "tyr/formalism/datalog/rule_view.hpp"
 #include "tyr/formalism/declarations.hpp"
@@ -132,7 +133,7 @@ TEST(TyrFormalismDatalogLiftedRule, PrintsAsDatalog)
     rule.variables = variables;
     rule.body = insert(std::move(body)).index();
     rule.fluent_heads.push_back(reached_y.index());
-    rule.cost = 1;
+    rule.cost = insert(urd::data<tf::RuleCost<::tyr::LiftedTag>>(1, {})).index();
 
     EXPECT_EQ(fmt::format("{}", insert(std::move(rule))), "reached(?y) :- edge(?x, ?y), not visited(?y).  % cost 1");
 }

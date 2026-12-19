@@ -41,6 +41,8 @@ public:
 
     auto resolve(formalism::BooleanOperatorView<LiftedTag> constraint) const { return formalism::ground(constraint, *m_grounder).first; }
 
+    auto resolve(formalism::FunctionTermView<LiftedTag, formalism::StaticTag> term) const { return formalism::ground(term, *m_grounder).first; }
+
     /// The instance's (rule, binding) row keys its witnesses; grounded once, on first use.
     RuleKey<LiftedTag> witness_key() const { return cost_key().index(); }
 

@@ -316,4 +316,4 @@ template struct fmt::formatter<tyr::formalism::unification::SubstitutionFunction
 
 // The writers of the repository's builders and their views, and the comparisons and hashes of the builders
 // (urd::out_of_line: tyr/formalism/declarations.hpp).
-URD_OUT_OF_LINE(tf::Repository, 111)
+URD_OUT_OF_LINE(tf::Repository, 113)

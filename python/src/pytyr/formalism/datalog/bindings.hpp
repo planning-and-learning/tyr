@@ -15,10 +15,12 @@ namespace tyr::formalism
 
 using RepositoryBinding = nb::class_<Repository>;
 
-/// Rules, rule bodies and programs; their insert on the repository bound by bind_planning_formalism, which is bound first.
+/// Rules, their bodies and costs, and programs; their insert on the repository bound by bind_planning_formalism, which is bound first.
 void bind_datalog_formalism(nb::module_& m);
 
 void bind_rule_body(nb::module_& m, RepositoryBinding& repository);
+
+void bind_rule_cost(nb::module_& m, RepositoryBinding& repository);
 void bind_rule(nb::module_& m, RepositoryBinding& repository);
 void bind_program(nb::module_& m, RepositoryBinding& repository);
 

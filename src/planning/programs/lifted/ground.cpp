@@ -88,6 +88,7 @@ auto create_applicability_literal(formalism::ActionVariantView<LiftedTag> action
 auto create_applicability_rule(formalism::ActionVariantView<LiftedTag> action, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
     auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(context.builder());
+    rule->cost = constant_cost<LiftedTag>(0, context);
 
     auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(context.builder());
 
@@ -118,6 +119,7 @@ auto create_applicability_literal(formalism::AxiomView<LiftedTag> axiom, formali
 auto create_applicability_rule(formalism::AxiomView<LiftedTag> axiom, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
     auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(context.builder());
+    rule->cost = constant_cost<LiftedTag>(0, context);
 
     auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(context.builder());
 
@@ -142,6 +144,7 @@ auto create_ground_cond_effect_rule(formalism::ActionVariantView<LiftedTag> acti
                                     formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
     auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(context.builder());
+    rule->cost = constant_cost<LiftedTag>(0, context);
 
     auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(context.builder());
 
@@ -183,6 +186,7 @@ auto create_effect_rule(formalism::AxiomView<LiftedTag> axiom,
                         formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
     auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(context.builder());
+    rule->cost = constant_cost<LiftedTag>(0, context);
 
     auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(context.builder());
 
@@ -227,8 +231,7 @@ void translate_action_to_ground_rules(formalism::ActionVariantView<LiftedTag> ac
         if (!seen.insert(cond_eff).second)
             return;
         auto effect_predicate = std::optional<formalism::PredicateView<formalism::DerivedTag>> {};
-        // An effect without variables and condition fires with its action.
-        if (!cond_eff.variables().empty() || !cond_eff.condition().empty())
+        if (!cond_eff.is_unconditional())
         {
             auto predicate = formalism::checkout<formalism::Predicate<formalism::DerivedTag>>(context.builder());
             predicate->name = create_triggered_name(action, cond_eff);

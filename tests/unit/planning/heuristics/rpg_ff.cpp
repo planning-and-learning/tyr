@@ -20,6 +20,9 @@ class GroundHeuristicFixtureTest : public ::testing::TestWithParam<HeuristicCase
 {
 };
 
+TEST(TyrPlanningGroundFFRPGHeuristicTest, GeneralCostsReadStaticFunctionTerms)
+{ expect_general_costs_read_static_function_terms<GroundTag, tyr::planning::FFRPGHeuristic>(2); }
+
 TEST(TyrPlanningGroundHeuristicWorkerTest, SnapshotsConfiguredGoal) { expect_worker_snapshots_configured_goal<GroundTag, tyr::planning::FFRPGHeuristic>(); }
 
 TEST(TyrPlanningGroundHeuristicEvaluationTest, AlternatingStatesReplacePreviousModel)
@@ -48,6 +51,9 @@ namespace
 class LiftedHeuristicFixtureTest : public ::testing::TestWithParam<HeuristicCase>
 {
 };
+
+TEST(TyrPlanningLiftedFFRPGHeuristicTest, GeneralCostsReadStaticFunctionTerms)
+{ expect_general_costs_read_static_function_terms<LiftedTag, tyr::planning::FFRPGHeuristic>(2); }
 
 TEST(TyrPlanningLiftedHeuristicWorkerTest, SnapshotsConfiguredGoal) { expect_worker_snapshots_configured_goal<LiftedTag, tyr::planning::FFRPGHeuristic>(); }
 

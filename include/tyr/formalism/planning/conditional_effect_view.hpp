@@ -12,6 +12,7 @@
 
 #include <concepts>
 #include <fmt/base.h>
+#include <span>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/view.hpp>
@@ -26,9 +27,14 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
+    /// The variables it binds beyond its action's: none for a ground one.
     auto variables() const noexcept
-        requires std::same_as<T, ::tyr::LiftedTag>
-    { return self().template member<&urd::record_of<V>::variables>(); }
+    {
+        if constexpr (std::same_as<T, ::tyr::GroundTag>)
+            return std::span<const ::tyr::formalism::VariableView> {};
+        else
+            return self().template member<&urd::record_of<V>::variables>();
+    }
 
     auto condition() const noexcept { return self().template member<&urd::record_of<V>::condition>(); }
 
@@ -38,12 +44,18 @@ public:
         requires std::same_as<T, ::tyr::LiftedTag>
     { return variables().size(); }
 
+    /// Whether it fires wherever its action applies: it has no variables of its own and no condition.
+    [[nodiscard]] bool is_unconditional() const { return variables().empty() && condition().empty(); }
+
     static constexpr auto functions() noexcept
     {
-        if constexpr (std::same_as<T, ::tyr::GroundTag>)
-            return urd::Functions<> {};
+        // A ground builder's condition is stored or built, and the facts of the two do not unify: only a stored one answers.
+        if constexpr (std::same_as<T, ::tyr::GroundTag> && !urd::Indexed<V>)
+            return urd::Functions<urd::function<"variables", &view_mixin::variables>> {};
+        else if constexpr (std::same_as<T, ::tyr::GroundTag>)
+            return urd::Functions<urd::function<"variables", &view_mixin::variables>, urd::function<"is_unconditional", &view_mixin::is_unconditional>> {};
         else
-            return urd::Functions<urd::function<"arity", &view_mixin::arity>> {};
+            return urd::Functions<urd::function<"arity", &view_mixin::arity>, urd::function<"is_unconditional", &view_mixin::is_unconditional>> {};
     }
 };
 }  // namespace urd

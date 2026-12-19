@@ -25,11 +25,9 @@ auto create_rpg_datalog_program(const formalism::PlanningTask<LiftedTag>& planni
                                 RPGProgram<LiftedTag>::RunPredicatesMapping& run_predicates,
                                 datalog::RuleSplitting& rule_splitting)
 {
-    require_unit_cost(cost_mode);
-
     const auto task = planning_task.task();
     auto repository = layer_over(planning_task.repository());
-    const auto program = rpg_rules::create_rpg_program(task, rule_to_action, rule_to_end, run_predicates, *repository);
+    const auto program = rpg_rules::create_rpg_program(task, rule_to_action, rule_to_end, run_predicates, cost_mode, *repository);
     auto result = LayeredProgram { program, std::move(repository) };
 
     if (split_rules)

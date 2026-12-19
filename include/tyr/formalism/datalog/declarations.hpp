@@ -39,6 +39,8 @@ using RuleBodyView = std::
 template<TaskKind T>
 using ProgramView = urd::index_view<Program<T>, Repository>;
 template<TaskKind T>
+using RuleCostView = urd::index_view<RuleCost<T>, Repository>;
+template<TaskKind T>
 using RuleView = urd::index_view<Rule<T>, Repository>;
 template<TaskKind T>
 using RuleViewList = urd::Store<urd::sequence<RuleView<T>>>;
