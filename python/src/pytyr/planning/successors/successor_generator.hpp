@@ -27,7 +27,6 @@
 #include <urd/python/owner.hpp>
 #include <utility>
 #include <vector>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::planning
 {
@@ -42,7 +41,7 @@ void bind_successor_generator(nb::module_& m, const std::string& name)
 
     auto cls = nb::class_<T>(m, name.c_str());
 
-    cls.def(nb::new_(&T::create), "task"_a, "execution_context"_a)
+    cls.def(nb::new_(&T::create), "task"_a)
         .def("applicable", &T::template applicable<SuccessorBuilder<DeterministicTag, Kind>>, "successor"_a, "state_repository"_a)
         .def("applicable", &T::template applicable<SuccessorBuilder<NondeterministicTag, Kind>>, "successor"_a, "state_repository"_a)
         .def("applicable", &T::template applicable<SuccessorBuilder<ProbabilisticTag, Kind>>, "successor"_a, "state_repository"_a)

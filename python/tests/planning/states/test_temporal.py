@@ -4,7 +4,6 @@
 from pypddl.formalism import ParserOptions
 from pypddl_datasets import fetch_task
 from python.tests.planning.support.components import make_components_ground, make_gripper_tasks
-from pyyggdrasil.execution import ExecutionContext
 
 from pytyr import formalism, planning
 from pytyr.formalism import Parser
@@ -16,9 +15,7 @@ def _temporal_ground_task() -> planning.ground.Task:
     options = ParserOptions()
     parser = Parser(str(ZENOTRAVEL.domain_path), options)
     lifted_task = planning.lifted.Task(parser.parse_task(str(ZENOTRAVEL.task_path), options))
-    return lifted_task.instantiate_ground_task(
-        ExecutionContext(1), planning.lifted.GroundTaskInstantiationOptions()
-    ).task
+    return lifted_task.instantiate_ground_task(planning.lifted.GroundTaskInstantiationOptions()).task
 
 
 def test_timepoint_is_a_number() -> None:

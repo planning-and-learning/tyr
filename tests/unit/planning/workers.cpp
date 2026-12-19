@@ -30,7 +30,6 @@
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <vector>
-#include <yggdrasil/execution/onetbb.hpp>
 
 static_assert(tyr::formalism::Repository::thread_safe);
 
@@ -51,22 +50,19 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
 {
     ASSERT_TRUE(task->task().has_axioms());
 
-    auto source_context = ygg::ExecutionContext::create(1);
-    auto source_axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, source_context);
+    auto source_axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto source_state_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto source = tyr::planning::SuccessorGenerator<Kind>::create(task, source_context);
+    auto source = tyr::planning::SuccessorGenerator<Kind>::create(task);
 
-    auto worker_context = ygg::ExecutionContext::create(1);
-    auto worker_axiom_evaluator = source_axiom_evaluator->make_worker(worker_context);
+    auto worker_axiom_evaluator = source_axiom_evaluator->make_worker();
     auto worker_state_repository = source_state_repository->make_worker(tyr::planning::StorageSharing::PRIVATE);
-    auto worker = source->make_worker(worker_context);
+    auto worker = source->make_worker();
     ASSERT_NE(worker_axiom_evaluator, nullptr);
     ASSERT_NE(worker_state_repository, nullptr);
     ASSERT_NE(worker, nullptr);
-    auto nested_context = ygg::ExecutionContext::create(1);
-    auto nested_axiom_evaluator = worker_axiom_evaluator->make_worker(nested_context);
+    auto nested_axiom_evaluator = worker_axiom_evaluator->make_worker();
     auto nested_state_repository = worker_state_repository->make_worker(tyr::planning::StorageSharing::PRIVATE);
-    auto nested = worker->make_worker(nested_context);
+    auto nested = worker->make_worker();
     ASSERT_NE(nested_axiom_evaluator, nullptr);
     ASSERT_NE(nested_state_repository, nullptr);
     ASSERT_NE(nested, nullptr);
@@ -78,9 +74,6 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
     expect_distinct(source, worker, nested);
     expect_distinct(source_state_repository, worker_state_repository, nested_state_repository);
     expect_distinct(source_axiom_evaluator, worker_axiom_evaluator, nested_axiom_evaluator);
-
-    EXPECT_EQ(worker_axiom_evaluator->execution_context(), worker_context);
-    EXPECT_EQ(nested_axiom_evaluator->execution_context(), nested_context);
 
     EXPECT_EQ(source_state_repository->template size<::tyr::planning::State<Kind>>(), 0);
     EXPECT_EQ(worker_state_repository->template size<::tyr::planning::State<Kind>>(), 0);
@@ -149,12 +142,12 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_EQ(source_state_repository->template size<::tyr::planning::State<Kind>>(), nested_state_repository->template size<::tyr::planning::State<Kind>>());
 
     auto blind = tyr::planning::BlindHeuristic<Kind>::create();
-    auto blind_worker = blind->make_worker(worker_context);
+    auto blind_worker = blind->make_worker();
     EXPECT_NE(blind.get(), blind_worker.get());
     EXPECT_EQ(blind->evaluate(tyr::tests::built_state(source_initial)), blind_worker->evaluate(tyr::tests::built_state(worker_initial)));
 
     auto goal_count = tyr::planning::GoalCountHeuristic<Kind>::create(task);
-    auto goal_count_worker = goal_count->make_worker(worker_context);
+    auto goal_count_worker = goal_count->make_worker();
     EXPECT_NE(goal_count.get(), goal_count_worker.get());
     EXPECT_EQ(goal_count->evaluate(tyr::tests::built_state(source_initial)), goal_count_worker->evaluate(tyr::tests::built_state(worker_initial)));
 
@@ -201,9 +194,8 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
 template<TaskKind Kind>
 void expect_independent_repository_identity(const tyr::planning::TaskPtr<Kind>& task)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto first_axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
-    auto second_axiom_evaluator = first_axiom_evaluator->make_worker(execution_context);
+    auto first_axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
+    auto second_axiom_evaluator = first_axiom_evaluator->make_worker();
     auto first_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto second_repository = tyr::planning::StateRepository<Kind>::create(task);
 
@@ -227,16 +219,14 @@ void expect_independent_repository_identity(const tyr::planning::TaskPtr<Kind>& 
 template<TaskKind Kind>
 void expect_shared_worker_cohort(const tyr::planning::TaskPtr<Kind>& task)
 {
-    auto source_context = ygg::ExecutionContext::create(1);
-    auto source_axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, source_context);
+    auto source_axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto source_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto other_owner_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto other_owner_worker_repository = other_owner_repository->make_worker(tyr::planning::StorageSharing::SHARED);
-    auto source = tyr::planning::SuccessorGenerator<Kind>::create(task, source_context);
-    auto worker_context = ygg::ExecutionContext::create(1);
-    auto worker_axiom_evaluator = source_axiom_evaluator->make_worker(worker_context);
+    auto source = tyr::planning::SuccessorGenerator<Kind>::create(task);
+    auto worker_axiom_evaluator = source_axiom_evaluator->make_worker();
     auto worker_repository = source_repository->make_worker(tyr::planning::StorageSharing::SHARED);
-    auto worker = source->make_worker(worker_context);
+    auto worker = source->make_worker();
     ASSERT_NE(worker_axiom_evaluator, nullptr);
     ASSERT_NE(worker_repository, nullptr);
     ASSERT_NE(other_owner_worker_repository, nullptr);
@@ -319,8 +309,7 @@ TEST(TyrPlanningWorkerTest, GroundAndLiftedWorkersOwnMutableStateAndShareDefinit
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         make_test_parser(root / "classical/tests/philosophers/domain.pddl").parse_task(root / "classical/tests/philosophers/test-1.pddl"));
-    auto grounding_context = ygg::ExecutionContext::create(1);
-    auto ground_task = lifted_task->instantiate_ground_task(*grounding_context).task;
+    auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_NE(ground_task, nullptr);
 
     expect_worker_chain(lifted_task);

@@ -22,7 +22,6 @@ from pathlib import Path
 from queue import PriorityQueue
 
 from pypddl.formalism import ParserOptions
-from pyyggdrasil.execution import ExecutionContext
 
 from pytyr.formalism import Parser
 from pytyr.planning import SearchStatus
@@ -250,14 +249,13 @@ def main() -> None:
     domain_filepath: Path = args.domain_filepath
     task_filepath: Path = args.task_filepath
 
-    execution_context = ExecutionContext(2)
     parser_options = ParserOptions()
     parser = Parser(str(domain_filepath), parser_options)
     lifted_task = Task(parser.parse_task(str(task_filepath), parser_options))
-    heuristic = FFRPGHeuristic(lifted_task, execution_context)
-    axiom_evaluator = AxiomEvaluator(lifted_task, execution_context)
+    heuristic = FFRPGHeuristic(lifted_task)
+    axiom_evaluator = AxiomEvaluator(lifted_task)
     state_repository = StateRepository(lifted_task)
-    successor_generator = SuccessorGenerator(lifted_task, execution_context)
+    successor_generator = SuccessorGenerator(lifted_task)
 
     environment = Environment(successor_generator, state_repository, axiom_evaluator)
     search_result = find_solution(lifted_task, environment, heuristic)

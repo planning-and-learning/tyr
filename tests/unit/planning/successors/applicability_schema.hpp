@@ -47,7 +47,6 @@
 #include <urd/repr/slots/slots.hpp>
 #include <urd/store.hpp>
 #include <utility>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::tests
 {
@@ -76,19 +75,18 @@ void expect_schema_queries_match_filtered_successors()
             count += task->repository()->template size<ygg::Row<tyr::formalism::ActionVariant<tyr::LiftedTag>>>(action.index());
         return count;
     };
-    auto execution_context = ygg::ExecutionContext::create(1);
     const auto task = [&]
     {
         if constexpr (std::same_as<Kind, GroundTag>)
-            return make_lifted_task()->instantiate_ground_task(*execution_context).task;
+            return make_lifted_task()->instantiate_ground_task().task;
         else
             return make_lifted_task();
     }();
     ASSERT_TRUE(task);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto source = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
-    auto worker = source->make_worker(ygg::ExecutionContext::create(1));
+    auto source = tyr::planning::SuccessorGenerator<Kind>::create(task);
+    auto worker = source->make_worker();
     auto registered_initial = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
     auto owned = state_repository->state_builder();
     owned->assign(tyr::tests::built_state(registered_initial));
@@ -619,9 +617,9 @@ void expect_schema_queries_match_filtered_successors()
         for (const bool schema_only : { false, true })
         {
             const auto fresh_task = make_lifted_task();
-            auto fresh_axioms = tyr::planning::AxiomEvaluator<Kind>::create(fresh_task, execution_context);
+            auto fresh_axioms = tyr::planning::AxiomEvaluator<Kind>::create(fresh_task);
             auto fresh_repository = tyr::planning::StateRepository<Kind>::create(fresh_task);
-            auto fresh_generator = tyr::planning::SuccessorGenerator<Kind>::create(fresh_task, execution_context);
+            auto fresh_generator = tyr::planning::SuccessorGenerator<Kind>::create(fresh_task);
             const auto node = tyr::tests::owned_initial_node(*fresh_repository, *fresh_axioms);
             const auto fresh_actions = fresh_task->domain().domain().actions();
             const auto alias = std::ranges::find_if(fresh_actions, [](auto action) { return action.name().str() == "alias"; });
@@ -761,7 +759,7 @@ void expect_schema_queries_match_filtered_successors()
     const auto foreign_same_kind = [&]
     {
         if constexpr (std::same_as<Kind, GroundTag>)
-            return foreign_task->instantiate_ground_task(*execution_context).task;
+            return foreign_task->instantiate_ground_task().task;
         else
             return foreign_task;
     }();
@@ -786,20 +784,19 @@ void expect_schema_queries_match_filtered_successors()
 template<TaskKind Kind>
 void expect_live_applicable_actions_are_independent()
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         tyr::formalism::Parser(task_fixture(kEffectValidityDomain)).parse_task(task_fixture("effect-validity/schema-successors.pddl")));
     const auto task = [&]
     {
         if constexpr (std::same_as<Kind, GroundTag>)
-            return lifted_task->instantiate_ground_task(*execution_context).task;
+            return lifted_task->instantiate_ground_task().task;
         else
             return lifted_task;
     }();
     ASSERT_TRUE(task);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     const auto initial = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
     const auto node =
         tyr::tests::owned_node(*state_repository, tyr::planning::keyed_node<Kind>(tyr::tests::built_state(initial).pack().index(), initial.metric()));

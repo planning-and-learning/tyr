@@ -34,7 +34,6 @@
 #include <urd/config.hpp>
 #include <yggdrasil/core/chrono.hpp>
 #include <yggdrasil/core/memory.hpp>
-#include <yggdrasil/execution/onetbb.hpp>
 
 /// The command line shared by the search executables: arguments, task parsing (lifted, or ground with -G), heuristics,
 /// plan and statistics output. Each executable adds its own arguments and sets its algorithm's options.
@@ -48,7 +47,6 @@ struct Arguments
         domain_filepath(program.get<std::string>("--domain-filepath")),
         problem_filepath(program.get<std::string>("--problem-filepath")),
         plan_filepath(program.get<std::string>("--plan-filepath")),
-        num_datalog_threads(program.get<std::size_t>("--num-datalog-threads")),
         num_search_workers(program.get<std::size_t>("--num-search-workers")),
         state_ownership(program.get<std::string>("--state-ownership")),
         dist_hash_mode(program.get<std::string>("--dist-hash-mode")),
@@ -68,7 +66,6 @@ struct Arguments
     std::string domain_filepath;
     std::string problem_filepath;
     std::string plan_filepath;
-    std::size_t num_datalog_threads;
     std::size_t num_search_workers;
     std::string state_ownership;
     std::string dist_hash_mode;
@@ -89,7 +86,6 @@ template<TaskKind Kind>
 struct Search
 {
     planning::TaskPtr<Kind> task;
-    std::shared_ptr<ygg::ExecutionContext> execution_context;
     planning::AxiomEvaluatorPtr<Kind> axiom_evaluator {};
     planning::StateRepositoryPtr<Kind> state_repository {};
     planning::SuccessorGeneratorPtr<Kind> successor_generator {};
@@ -101,7 +97,6 @@ inline void add_common_arguments(argparse::ArgumentParser& program)
     program.add_argument("-D", "--domain-filepath").required().help("The path to the PDDL domain file.");
     program.add_argument("-P", "--problem-filepath").required().help("The path to the PDDL problem file.");
     program.add_argument("-O", "--plan-filepath").default_value(std::string("plan.out")).help("The path to the output plan file.");
-    program.add_argument("-N", "--num-datalog-threads").default_value(static_cast<size_t>(1)).scan<'u', size_t>().help("The number of Datalog threads.");
     program.add_argument("-M", "--num-search-workers").default_value(static_cast<size_t>(1)).scan<'u', size_t>().help("The number of search workers.");
     program.add_argument("--state-ownership")
         .default_value(std::string("distributed"))
@@ -149,13 +144,13 @@ planning::HeuristicPtr<Kind> make_heuristic(const Arguments& arguments, const Se
     if (type == "goal_count")
         return planning::GoalCountHeuristic<Kind>::create(search.task);
     if (type == "rpg_add")
-        return planning::AddRPGHeuristic<Kind>::create(search.task, search.execution_context, cost_mode, split_rules);
+        return planning::AddRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules);
     if (type == "rpg_max")
-        return planning::MaxRPGHeuristic<Kind>::create(search.task, search.execution_context, cost_mode, split_rules);
+        return planning::MaxRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules);
     if (type == "rpg_ff")
-        return planning::FFRPGHeuristic<Kind>::create(search.task, search.execution_context, cost_mode, split_rules);
+        return planning::FFRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules);
     if (type == "lmcut")
-        return planning::LMCutHeuristic<Kind>::create(search.task, search.execution_context, cost_mode);
+        return planning::LMCutHeuristic<Kind>::create(search.task, cost_mode);
     throw std::invalid_argument("The heuristic is not implemented.");
 }
 
@@ -217,16 +212,12 @@ void print_search_statistics(const planning::SearchResult<Kind>& result)
 
 /// Builds the search objects for task, runs solve(search) -> SearchResult<Kind>, and writes the plan and statistics.
 template<TaskKind Kind, typename Solve>
-int run_search(const Arguments& arguments,
-               planning::TaskPtr<Kind> task,
-               std::shared_ptr<ygg::ExecutionContext> execution_context,
-               Solve& solve,
-               bool print_component_summaries)
+int run_search(const Arguments& arguments, planning::TaskPtr<Kind> task, Solve& solve, bool print_component_summaries)
 {
-    auto search = Search<Kind> { std::move(task), std::move(execution_context) };
-    search.axiom_evaluator = planning::AxiomEvaluator<Kind>::create(search.task, search.execution_context);
+    auto search = Search<Kind> { std::move(task) };
+    search.axiom_evaluator = planning::AxiomEvaluator<Kind>::create(search.task);
     search.state_repository = planning::StateRepository<Kind>::create(search.task);
-    search.successor_generator = planning::SuccessorGenerator<Kind>::create(search.task, search.execution_context);
+    search.successor_generator = planning::SuccessorGenerator<Kind>::create(search.task);
     search.heuristic = make_heuristic(arguments, search);
 
     const planning::SearchResult<Kind> result = solve(search);
@@ -288,7 +279,6 @@ int run(int argc, char** argv, argparse::ArgumentParser& program, PrintInputs pr
                 return 1;
             }
 
-            std::cout << "[INPUT] Num Datalog threads: " << arguments.num_datalog_threads << '\n';
             std::cout << "[INPUT] Num search workers: " << arguments.num_search_workers << '\n';
             std::cout << "[INPUT] State ownership: " << arguments.state_ownership << '\n';
             std::cout << "[INPUT] Distribution hash mode: " << arguments.dist_hash_mode << '\n';
@@ -309,22 +299,20 @@ int run(int argc, char** argv, argparse::ArgumentParser& program, PrintInputs pr
                 fmt::print(std::cout, "{}\n", *lifted_task);
             }
 
-            auto execution_context = ygg::ExecutionContext::create(arguments.num_datalog_threads);
-
             if (!arguments.instantiate_ground_task)
             {
-                exit_code = run_search(arguments, std::move(lifted_task), std::move(execution_context), solve, print_component_summaries);
+                exit_code = run_search(arguments, std::move(lifted_task), solve, print_component_summaries);
             }
             else
             {
                 auto ground_task_instantiation_options = planning::GroundTaskInstantiationOptions();
                 ground_task_instantiation_options.disable_invariant_synthesis = arguments.disable_invariant_synthesis;
-                auto ground_task_instantiation_result = lifted_task->instantiate_ground_task(*execution_context, ground_task_instantiation_options);
+                auto ground_task_instantiation_result = lifted_task->instantiate_ground_task(ground_task_instantiation_options);
 
                 if (ground_task_instantiation_result.status == planning::GroundTaskInstantiationStatus::PROVEN_UNSOLVABLE)
                     std::cout << "[TaskGrounder] Task is unsolvable!" << '\n';
                 else if (ground_task_instantiation_result.status == planning::GroundTaskInstantiationStatus::SUCCESS)
-                    exit_code = run_search(arguments, ground_task_instantiation_result.task, std::move(execution_context), solve, print_component_summaries);
+                    exit_code = run_search(arguments, ground_task_instantiation_result.task, solve, print_component_summaries);
             }
         }
         if (exit_code != 0)

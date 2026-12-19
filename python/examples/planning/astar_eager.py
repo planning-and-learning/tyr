@@ -15,7 +15,6 @@ import argparse
 from pathlib import Path
 
 from pypddl.formalism import ParserOptions
-from pyyggdrasil.execution import ExecutionContext
 from typing_extensions import override
 
 from pytyr.formalism import ConjunctiveConditionGround, Parser
@@ -144,16 +143,15 @@ def main() -> None:
     domain_filepath: Path = args.domain_filepath
     task_filepath: Path = args.task_filepath
 
-    execution_context = ExecutionContext(2)
     parser_options = ParserOptions()
     parser = Parser(str(domain_filepath), parser_options)
     lifted_task = Task(parser.parse_task(str(task_filepath), parser_options))
     heuristic = GoalCountHeuristic(lifted_task)
-    axiom_evaluator = AxiomEvaluator(lifted_task, execution_context)
+    axiom_evaluator = AxiomEvaluator(lifted_task)
     state_repository = StateRepository(lifted_task)
-    successor_generator = SuccessorGenerator(lifted_task, execution_context)
+    successor_generator = SuccessorGenerator(lifted_task)
 
-    options = Options()  # Search defaults to one worker; ExecutionContext controls lifted inner parallelism.
+    options = Options()  # Search defaults to one worker.
     options.event_handler = DefaultEventHandler(0)  # Prints search progress when verbosity is nonzero.
     options.goal_strategy = ConjunctiveGoalStrategy(
         axiom_evaluator

@@ -59,7 +59,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <vector>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::tests
 {
@@ -568,13 +567,12 @@ template<TaskKind Kind>
 void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
 {
     // Plans borrow their repository: the caller keeps it alive.
-    auto execution = ygg::ExecutionContext::create(1);
-    auto axioms = tyr::planning::AxiomEvaluator<Kind>::create(task, execution);
+    auto axioms = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto retained_repository = tyr::planning::StateRepositoryPtr<Kind> {};
     auto plan = std::optional<tyr::planning::OwnedPlanBuilderView<tyr::DeterministicTag, Kind>> {};
     {
         auto repository = tyr::planning::StateRepository<Kind>::create(task);
-        auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution);
+        auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
         retained_repository = repository;
         const auto initial = tyr::tests::owned_initial_node(*repository, *axioms);
         const auto start = tyr::planning::keyed_node<Kind>(initial.state().index(), 11, tyr::planning::Accumulators { 11, 0 });
@@ -621,10 +619,9 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
 template<TaskKind Kind>
 void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
 
     const auto start = tyr::tests::owned_initial_node(*repository, *axiom_evaluator);
     const auto successors = tyr::tests::get_labeled_successor_nodes(*generator, start, {}, *repository, *axiom_evaluator);
@@ -662,21 +659,18 @@ void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
 template<TaskKind Kind>
 void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto caller_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto caller_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto caller_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto plan = std::optional<tyr::planning::OwnedPlanBuilderView<tyr::DeterministicTag, Kind>> {};
     auto first_repository = std::weak_ptr<tyr::planning::StateRepository<Kind>> {};
     auto second_repository = std::weak_ptr<tyr::planning::StateRepository<Kind>> {};
 
     {
-        auto first_context = ygg::ExecutionContext::create(1);
-        auto second_context = ygg::ExecutionContext::create(1);
-        auto first_generator = caller_generator->make_worker(first_context);
-        auto second_generator = caller_generator->make_worker(second_context);
-        auto first_axiom_evaluator = axiom_evaluator->make_worker(first_context);
-        auto second_axiom_evaluator = axiom_evaluator->make_worker(second_context);
+        auto first_generator = caller_generator->make_worker();
+        auto second_generator = caller_generator->make_worker();
+        auto first_axiom_evaluator = axiom_evaluator->make_worker();
+        auto second_axiom_evaluator = axiom_evaluator->make_worker();
         const auto first_repository_owner = caller_repository->make_worker(tyr::planning::StorageSharing::PRIVATE);
         const auto second_repository_owner = caller_repository->make_worker(tyr::planning::StorageSharing::PRIVATE);
         first_repository = first_repository_owner;
@@ -748,10 +742,9 @@ void expect_plan_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
 template<TaskKind Kind>
 void expect_parallel_lazy_gbfs(const tyr::planning::TaskPtr<Kind>& task, tyr::planning::StateOwnership state_ownership)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
 
     auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
@@ -835,10 +828,9 @@ void expect_parallel_lazy_gbfs(const tyr::planning::TaskPtr<Kind>& task, tyr::pl
 template<TaskKind Kind>
 void expect_parallel_brfs(const tyr::planning::TaskPtr<Kind>& task, tyr::planning::StateOwnership state_ownership)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
 
     auto options = tyr::planning::brfs::Options<Kind> {};
     options.num_search_workers = 2;
@@ -889,10 +881,9 @@ void expect_parallel_brfs(const tyr::planning::TaskPtr<Kind>& task, tyr::plannin
 template<TaskKind Kind>
 void expect_brfs_events(const tyr::planning::TaskPtr<Kind>& task, tyr::planning::StateOwnership state_ownership, size_t num_workers)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto event_handler = std::make_shared<CountingBrFSEventHandler<Kind>>();
 
     auto options = tyr::planning::brfs::Options<Kind> {};
@@ -954,10 +945,9 @@ void expect_aggregated_worker_statistics(const tyr::planning::SearchResult<Kind>
 template<TaskKind Kind>
 void expect_parallel_iw(const tyr::planning::TaskPtr<Kind>& task, tyr::planning::StateOwnership state_ownership)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto brfs_solver = tyr::planning::brfs::Solver<Kind> { tyr::tests::deterministic_environment(generator, repository, axiom_evaluator) };
     brfs_solver.options().num_search_workers = 2;
     brfs_solver.options().state_ownership = state_ownership;
@@ -972,10 +962,9 @@ void expect_parallel_iw(const tyr::planning::TaskPtr<Kind>& task, tyr::planning:
 template<TaskKind Kind>
 void expect_parallel_siw_outer_orchestration(const tyr::planning::TaskPtr<Kind>& task)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto brfs_solver = tyr::planning::brfs::Solver<Kind> { tyr::tests::deterministic_environment(generator, repository, axiom_evaluator) };
     brfs_solver.options().num_search_workers = 2;
     brfs_solver.options().state_ownership = tyr::planning::StateOwnership::SHARED;
@@ -999,10 +988,9 @@ void expect_parallel_astar(const tyr::planning::TaskPtr<Kind>& task,
                            tyr::planning::StateOwnership state_ownership,
                            tyr::planning::astar_eager::LayerSynchronization layer_synchronization)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
 
     auto options = tyr::planning::astar_eager::Options<Kind> {};
@@ -1044,10 +1032,9 @@ void expect_parallel_astar(const tyr::planning::TaskPtr<Kind>& task,
 template<TaskKind Kind>
 void expect_lazy_gbfs_worker_events(const tyr::planning::TaskPtr<Kind>& task, tyr::planning::StateOwnership state_ownership, size_t num_search_workers)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
     auto event_handler = std::make_shared<CountingGBFSEventHandler<Kind>>(repository.get());
 
@@ -1144,10 +1131,9 @@ void expect_parallel_astar_keeps_searching_after_first_goal(const tyr::planning:
                                                             tyr::planning::StateOwnership state_ownership,
                                                             tyr::planning::astar_eager::LayerSynchronization mode)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
     const auto seed = state_ownership == tyr::planning::StateOwnership::DISTRIBUTED ? find_weighted_astar_seed(*generator, *repository, *axiom_evaluator) :
                                                                                       std::optional<uint64_t> { 0 };
@@ -1193,10 +1179,9 @@ void expect_parallel_astar_coordinates_f_layers(const tyr::planning::TaskPtr<Kin
                                                 tyr::planning::astar_eager::LayerSynchronization mode,
                                                 bool expect_higher_expansion)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
     const auto seed = state_ownership == tyr::planning::StateOwnership::DISTRIBUTED ? find_weighted_astar_seed(*generator, *repository, *axiom_evaluator) :
                                                                                       std::optional<uint64_t> { 0 };
@@ -1227,10 +1212,9 @@ void expect_parallel_astar_coordinates_f_layers(const tyr::planning::TaskPtr<Kin
 template<TaskKind Kind>
 void expect_layer_synchronized_parallel_astar_stops_all_workers(const tyr::planning::TaskPtr<Kind>& task)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
     const auto seed = find_weighted_astar_seed(*generator, *repository, *axiom_evaluator);
     ASSERT_TRUE(seed);
@@ -1256,10 +1240,9 @@ void expect_layer_synchronized_parallel_astar_stops_all_workers(const tyr::plann
 template<TaskKind Kind>
 void expect_parallel_lazy_gbfs_exhaustion(const tyr::planning::TaskPtr<Kind>& task, tyr::planning::StateOwnership state_ownership)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
     auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
     options.num_search_workers = 2;
@@ -1279,20 +1262,18 @@ void expect_parallel_brfs_exhaustion(const tyr::planning::TaskPtr<Kind>& task, t
     SCOPED_TRACE(kind_name);
     SCOPED_TRACE(state_ownership == tyr::planning::StateOwnership::DISTRIBUTED ? "hash-distributed" : "shared");
 
-    auto sequential_execution_context = ygg::ExecutionContext::create(1);
-    auto sequential_axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, sequential_execution_context);
+    auto sequential_axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto sequential_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto sequential_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, sequential_execution_context);
+    auto sequential_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto sequential_options = tyr::planning::brfs::Options<Kind> {};
     sequential_options.goal_strategy = tyr::planning::ExhaustiveGoalStrategy<Kind>::create();
     const auto sequential_result =
         tyr::planning::brfs::find_solution(*tyr::tests::deterministic_environment(sequential_generator, sequential_repository, sequential_axiom_evaluator),
                                            sequential_options);
 
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     constexpr auto seed = uint64_t { 0 };
     auto guard = std::make_shared<OwnerAccessGuard<Kind>>(state_ownership, seed);
     auto options = tyr::planning::brfs::Options<Kind> {};
@@ -1337,8 +1318,7 @@ TEST(TyrPlanningPlanReconstructionTest, ReplaysKnownActionsWithMetricsAndOwnedPa
 {
     auto lifted = tyr::planning::Task<LiftedTag>::create(
         formalism::Parser(task_fixture("action-replay/domain.pddl")).parse_task(task_fixture("action-replay/action-replay-problem.pddl")));
-    auto execution = ygg::ExecutionContext::create(1);
-    const auto ground = lifted->instantiate_ground_task(*execution).task;
+    const auto ground = lifted->instantiate_ground_task().task;
     ASSERT_TRUE(ground);
     expect_action_sequence_replay(ground);
     expect_action_sequence_replay(lifted);
@@ -1349,8 +1329,7 @@ TEST(TyrPlanningPlanReconstructionTest, ReconstructsGroundAndLiftedWorkerTraject
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         make_test_parser(root / "classical/tests/gripper/domain.pddl").parse_task(root / "classical/tests/gripper/test-1.pddl"));
-    auto grounding_context = ygg::ExecutionContext::create(1);
-    auto ground_task = lifted_task->instantiate_ground_task(*grounding_context).task;
+    auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_NE(ground_task, nullptr);
 
     expect_plan_reconstruction(ground_task);
@@ -1362,8 +1341,7 @@ TEST(TyrPlanningPlanReconstructionTest, ParallelLazyGBFSMaterializesGroundAndLif
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         make_test_parser(root / "classical/tests/gripper/domain.pddl").parse_task(root / "classical/tests/gripper/test-1.pddl"));
-    auto grounding_context = ygg::ExecutionContext::create(1);
-    auto ground_task = lifted_task->instantiate_ground_task(*grounding_context).task;
+    auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_NE(ground_task, nullptr);
 
     for (const auto mode : { tyr::planning::StateOwnership::DISTRIBUTED, tyr::planning::StateOwnership::SHARED })
@@ -1378,8 +1356,7 @@ TEST(TyrPlanningPlanReconstructionTest, ParallelAStarSupportsRepositoryAndFLayer
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         make_test_parser(root / "classical/tests/gripper/domain.pddl").parse_task(root / "classical/tests/gripper/test-1.pddl"));
-    auto grounding_context = ygg::ExecutionContext::create(1);
-    auto ground_task = lifted_task->instantiate_ground_task(*grounding_context).task;
+    auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_NE(ground_task, nullptr);
 
     for (const auto state_ownership : { tyr::planning::StateOwnership::DISTRIBUTED, tyr::planning::StateOwnership::SHARED })
@@ -1398,8 +1375,7 @@ TEST(TyrPlanningPlanReconstructionTest, ParallelBrFSSupportsRepositoryModes)
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         make_test_parser(root / "classical/tests/gripper/domain.pddl").parse_task(root / "classical/tests/gripper/test-1.pddl"));
-    auto grounding_context = ygg::ExecutionContext::create(1);
-    auto ground_task = lifted_task->instantiate_ground_task(*grounding_context).task;
+    auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_NE(ground_task, nullptr);
 
     for (const auto mode : { tyr::planning::StateOwnership::DISTRIBUTED, tyr::planning::StateOwnership::SHARED })
@@ -1414,8 +1390,7 @@ TEST(TyrPlanningPlanReconstructionTest, BrFSEmitsWorkerAndGlobalLayerEvents)
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         make_test_parser(root / "classical/tests/gripper/domain.pddl").parse_task(root / "classical/tests/gripper/test-1.pddl"));
-    auto grounding_context = ygg::ExecutionContext::create(1);
-    auto ground_task = lifted_task->instantiate_ground_task(*grounding_context).task;
+    auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_NE(ground_task, nullptr);
 
     expect_brfs_events(ground_task, tyr::planning::StateOwnership::DISTRIBUTED, 1);
@@ -1428,8 +1403,7 @@ TEST(TyrPlanningPlanReconstructionTest, ParallelBrFSSupportsIW)
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         make_test_parser(root / "classical/tests/gripper/domain.pddl").parse_task(root / "classical/tests/gripper/test-1.pddl"));
-    auto grounding_context = ygg::ExecutionContext::create(1);
-    auto ground_task = lifted_task->instantiate_ground_task(*grounding_context).task;
+    auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_NE(ground_task, nullptr);
 
     for (const auto mode : { tyr::planning::StateOwnership::DISTRIBUTED, tyr::planning::StateOwnership::SHARED })
@@ -1444,8 +1418,7 @@ TEST(TyrPlanningPlanReconstructionTest, SIWSequentiallyOrchestratesParallelIWSub
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         make_test_parser(root / "classical/tests/blocks_4/domain.pddl").parse_task(root / "classical/tests/blocks_4/test-1.pddl"));
-    auto grounding_context = ygg::ExecutionContext::create(1);
-    auto ground_task = lifted_task->instantiate_ground_task(*grounding_context).task;
+    auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_NE(ground_task, nullptr);
 
     expect_parallel_siw_outer_orchestration(ground_task);
@@ -1456,8 +1429,7 @@ TEST(TyrPlanningPlanReconstructionTest, LazyGBFSWorkerEventsMatchResultStatistic
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         make_test_parser(root / "classical/tests/gripper/domain.pddl").parse_task(root / "classical/tests/gripper/test-1.pddl"));
-    auto grounding_context = ygg::ExecutionContext::create(1);
-    auto ground_task = lifted_task->instantiate_ground_task(*grounding_context).task;
+    auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_NE(ground_task, nullptr);
 
     expect_lazy_gbfs_worker_events(ground_task, tyr::planning::StateOwnership::SHARED, 1);
@@ -1471,10 +1443,9 @@ TEST(TyrPlanningPlanReconstructionTest, ParallelSearchDetectsGlobalExhaustion)
     const auto fixture_root = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/algorithms";
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         make_test_parser(benchmark_root / "classical/tests/gripper/domain.pddl").parse_task(fixture_root / "parallel_gripper_unsolvable.pddl"));
-    auto grounding_context = ygg::ExecutionContext::create(1);
     auto grounding_options = tyr::planning::GroundTaskInstantiationOptions {};
     grounding_options.disable_invariant_synthesis = true;
-    auto ground_task = lifted_task->instantiate_ground_task(*grounding_context, grounding_options).task;
+    auto ground_task = lifted_task->instantiate_ground_task(grounding_options).task;
     ASSERT_NE(ground_task, nullptr);
 
     for (const auto mode : { tyr::planning::StateOwnership::DISTRIBUTED, tyr::planning::StateOwnership::SHARED })
@@ -1492,8 +1463,7 @@ TEST(TyrPlanningPlanReconstructionTest, ParallelAStarDoesNotStopAtTheFirstGoal)
     const auto fixture_root = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/algorithms";
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         make_test_parser(benchmark_root / "classical/tests/transport/domain.pddl").parse_task(fixture_root / "parallel_astar_weighted.pddl"));
-    auto grounding_context = ygg::ExecutionContext::create(1);
-    auto ground_task = lifted_task->instantiate_ground_task(*grounding_context).task;
+    auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_NE(ground_task, nullptr);
 
     for (const auto state_ownership : { tyr::planning::StateOwnership::DISTRIBUTED, tyr::planning::StateOwnership::SHARED })
@@ -1512,8 +1482,7 @@ TEST(TyrPlanningPlanReconstructionTest, ParallelAStarSelectsFLayerCoordination)
     const auto fixture_root = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/algorithms";
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         make_test_parser(benchmark_root / "classical/tests/transport/domain.pddl").parse_task(fixture_root / "parallel_astar_weighted.pddl"));
-    auto grounding_context = ygg::ExecutionContext::create(1);
-    auto ground_task = lifted_task->instantiate_ground_task(*grounding_context).task;
+    auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_NE(ground_task, nullptr);
 
     for (const auto state_ownership : { tyr::planning::StateOwnership::DISTRIBUTED, tyr::planning::StateOwnership::SHARED })

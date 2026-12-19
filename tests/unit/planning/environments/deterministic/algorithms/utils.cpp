@@ -19,7 +19,6 @@
 #include <tyr/planning/successors/successor_generator.hpp>
 #include <tyr/planning/tasks/ground/task.hpp>
 #include <tyr/planning/tasks/lifted/task.hpp>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::tests
 {
@@ -29,15 +28,13 @@ namespace
 std::shared_ptr<tyr::planning::Environment<tyr::DeterministicTag, GroundTag>> gripper_environment()
 {
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
-    auto execution_context = ygg::ExecutionContext::create(1);
     auto task =
         tyr::planning::Task<LiftedTag>(make_test_parser(root / "classical/tests/gripper/domain.pddl").parse_task(root / "classical/tests/gripper/test-1.pddl"))
-            .instantiate_ground_task(*execution_context)
+            .instantiate_ground_task()
             .task;
-    return std::make_shared<tyr::planning::Environment<tyr::DeterministicTag, GroundTag>>(
-        tyr::planning::SuccessorGenerator<GroundTag>::create(task, execution_context),
-        tyr::planning::StateRepository<GroundTag>::create(task),
-        tyr::planning::AxiomEvaluator<GroundTag>::create(task, execution_context));
+    return std::make_shared<tyr::planning::Environment<tyr::DeterministicTag, GroundTag>>(tyr::planning::SuccessorGenerator<GroundTag>::create(task),
+                                                                                          tyr::planning::StateRepository<GroundTag>::create(task),
+                                                                                          tyr::planning::AxiomEvaluator<GroundTag>::create(task));
 }
 
 template<typename Callable>

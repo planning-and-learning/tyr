@@ -13,7 +13,6 @@
 #include <memory>
 #include <string_view>
 #include <yggdrasil/core/config.hpp>
-#include <yggdrasil/execution/declarations.hpp>
 
 namespace tyr::planning
 {
@@ -26,7 +25,7 @@ public:
     static constexpr std::string_view algorithm_name = "LMCutHeuristic";
     static constexpr bool handles_temporal = false;
 
-    LMCutHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT);
+    LMCutHeuristic(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT);
     ~LMCutHeuristic() override;
 
     LMCutHeuristic(const LMCutHeuristic&) = delete;
@@ -34,14 +33,14 @@ public:
     LMCutHeuristic(LMCutHeuristic&&) noexcept;
     LMCutHeuristic& operator=(LMCutHeuristic&&) noexcept;
 
-    static LMCutHeuristicPtr<Kind, V> create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT);
+    static LMCutHeuristicPtr<Kind, V> create(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT);
 
     using Heuristic<Kind, V>::evaluate;
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) override;
     ygg::float_t evaluate(const V& state) override;
     formalism::AtomViewList<GroundTag, formalism::FluentTag> compute_cut_frontier_atoms(const V& state);
-    [[nodiscard]] HeuristicPtr<Kind, V> make_worker(ygg::ExecutionContextPtr execution_context) const override;
+    [[nodiscard]] HeuristicPtr<Kind, V> make_worker() const override;
     void print_summary(size_t verbosity) const override;
 
 private:

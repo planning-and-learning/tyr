@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 from pypddl.formalism import ParserOptions
-from pyyggdrasil.execution import ExecutionContext
 
 from pytyr import planning
 from pytyr.formalism import Parser
@@ -22,9 +21,8 @@ def _task() -> lifted.Task:
 
 def _environment() -> lifted.deterministic.Environment:
     task = _task()
-    execution = ExecutionContext(1)
     return lifted.deterministic.Environment(
-        lifted.SuccessorGenerator(task, execution), lifted.StateRepository(task), lifted.AxiomEvaluator(task, execution)
+        lifted.SuccessorGenerator(task), lifted.StateRepository(task), lifted.AxiomEvaluator(task)
     )
 
 
@@ -75,4 +73,4 @@ def test_searches_that_do_not_take_a_temporal_task_reject_it() -> None:
     with pytest.raises(ValueError, match="temporal"):
         lifted.deterministic.gbfs_lazy.find_solution(environment, lifted.BlindHeuristic(), options)
     with pytest.raises(ValueError, match="temporal"):
-        lifted.LMCutHeuristic(_task(), ExecutionContext(1))
+        lifted.LMCutHeuristic(_task())

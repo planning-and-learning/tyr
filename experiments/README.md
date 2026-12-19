@@ -76,7 +76,6 @@ cmake -S . -B build \
   -DTYR_BUILD_PYTYR=OFF \
   -DTYR_HEADER_INSTANTIATION=OFF \
   -DTYR_ENABLE_SEMI_NAIVE=ON \
-  -DTYR_ENABLE_INNER_PARALLELISM=OFF \
   -DTYR_STATE_STORAGE_POLICY=TreeBitset
 
 cmake --build build --target gbfs_lazy -j16
@@ -149,7 +148,6 @@ experiments/data/gbfs_lazy/2026-8-7-gbfs_lazy-lifted-parallel-search-1--arrheniu
 
 | What preset | Purpose | Local how | Arrhenius how |
 |---|---|---|---|
-| `2026-1-8-gbfs_lazy-lifted-parallel-datalog` | lifted 1/2/4/8 inner Datalog threads | `local-build-2500m-1s` | `arrhenius-build-65536m-600s-8cpu` |
 | `2026-8-7-gbfs_lazy-lifted-parallel-search-1` | lifted shared and random hash-distributed search, 1 worker | `local-build-2500m-1s` | `arrhenius-build-65536m-600s-1cpu` |
 | `2026-8-7-gbfs_lazy-lifted-parallel-search-4` | lifted shared and random hash-distributed search, 4 workers | `local-build-2500m-1s` | `arrhenius-build-65536m-600s-4cpu` |
 | `2026-8-7-gbfs_lazy-lifted-parallel-search-8` | lifted shared and random hash-distributed search, 8 workers | `local-build-2500m-1s` | `arrhenius-build-65536m-600s-8cpu` |
@@ -233,7 +231,6 @@ A what file contains:
     "heuristic": "rpg_ff",
     "seed": 0,
     "args": [
-      "--num-datalog-threads", "1",
       "--heuristic-cost-type", "unit",
       "--num-search-workers", "4",
       "--state-ownership", "shared"
@@ -245,12 +242,10 @@ A what file contains:
 
 `heuristic` and `seed` become `-H` and `-R`. Lifted tasks need no task-kind
 flag; Ground tasks add `-G`. All other planner options are forwarded unchanged
-from `args`, so `--num-datalog-threads` and `--num-search-workers` apply only when explicitly
-present.
+from `args`, so `--num-search-workers` applies only when explicitly present.
 `run_planner.sh` runs the planner command and validates the plan; it contains no
 planner-specific options. With the planner `powerlifted`, `heuristic` and `seed`
-become `-e` and `--seed` of `powerlifted.py`, and the task kind must be lifted. Inner Datalog threads and search workers may both
-exceed one; their product is the run's maximum thread capacity. `parsers`
+become `-e` and `--seed` of `powerlifted.py`, and the task kind must be lifted. `parsers`
 accepts `search`, `datalog`, `lmcut`, and `powerlifted`.
 
 A local how file contains the common build/output and run limits plus
@@ -259,7 +254,7 @@ A local how file contains the common build/output and run limits plus
 `scheduler_time_limit`, and `max_tasks`. The Slurm memory allocation is
 `cpus_per_task * memory_per_cpu_mib`; it must cover the planner memory limit
 and should leave launcher overhead. `cpus_per_task` must be at least the largest
-product of `--num-datalog-threads` and `--num-search-workers` in the what file.
+`--num-search-workers` in the what file.
 
 Operational how fields have named CLI overrides:
 

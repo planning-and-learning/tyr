@@ -35,7 +35,6 @@ from typing import Any, Literal, Protocol, TypeAlias, TypedDict, cast
 
 import pypddl_datasets
 from pypddl.formalism import ParserOptions
-from pyyggdrasil.execution import ExecutionContext
 
 from pytyr.formalism import LiftedPlanningTask, Parser
 from pytyr.planning import (
@@ -64,7 +63,7 @@ MAX_NUM_STATES = 1_000_000
 # parsing/grounding time.
 MAX_TIME = 1.0
 WORKER_TIMEOUT_SECONDS = 10
-# Worker subprocesses are independent and single-threaded (ExecutionContext(1)), so running
+# Worker subprocesses are independent and single-threaded (), so running
 # several concurrently only cuts regeneration wall time; recorded values are unaffected.
 PARALLEL_WORKERS = 6
 
@@ -156,7 +155,6 @@ RunConfig: TypeAlias = Callable[[ConfigRun], "ConfigResult | str"]
 @dataclass(frozen=True)
 class Context:
     kind: TaskKind
-    execution_context: ExecutionContext
     # Opaque handles: only ever passed back into pytyr, never inspected here.
     task: Any
     state_repository: Any
@@ -198,23 +196,20 @@ def environment_of(
 
 
 def make_context(kind: TaskKind, domain_file: Path, task_file: Path) -> Context:
-    execution_context = ExecutionContext(1)
     lifted_task = lifted_planning.Task(parse_task(domain_file, task_file))
 
     if kind == "lifted":
-        axiom_evaluator = lifted_planning.AxiomEvaluator(lifted_task, execution_context)
+        axiom_evaluator = lifted_planning.AxiomEvaluator(lifted_task)
         state_repository = lifted_planning.StateRepository(lifted_task)
-        successor_generator = lifted_planning.SuccessorGenerator(lifted_task, execution_context)
-        return Context(kind, execution_context, lifted_task, state_repository, axiom_evaluator, successor_generator)
+        successor_generator = lifted_planning.SuccessorGenerator(lifted_task)
+        return Context(kind, lifted_task, state_repository, axiom_evaluator, successor_generator)
 
-    instantiation = lifted_task.instantiate_ground_task(
-        execution_context, lifted_planning.GroundTaskInstantiationOptions()
-    )
+    instantiation = lifted_task.instantiate_ground_task(lifted_planning.GroundTaskInstantiationOptions())
     task = instantiation.task
-    axiom_evaluator = ground_planning.AxiomEvaluator(task, execution_context)
+    axiom_evaluator = ground_planning.AxiomEvaluator(task)
     state_repository = ground_planning.StateRepository(task)
-    successor_generator = ground_planning.SuccessorGenerator(task, execution_context)
-    return Context(kind, execution_context, task, state_repository, axiom_evaluator, successor_generator)
+    successor_generator = ground_planning.SuccessorGenerator(task)
+    return Context(kind, task, state_repository, axiom_evaluator, successor_generator)
 
 
 def cost_mode_of(suffix: CostSuffix | None) -> CostMode:
@@ -226,12 +221,12 @@ def make_heuristic(context: Context, name: HeuristicName, cost_suffix: CostSuffi
     if name == "blind":
         return planning.BlindHeuristic()
     if name == "hmax":
-        return planning.MaxRPGHeuristic(context.task, context.execution_context, cost_mode_of(cost_suffix))
+        return planning.MaxRPGHeuristic(context.task, cost_mode_of(cost_suffix))
     if name == "hadd":
-        return planning.AddRPGHeuristic(context.task, context.execution_context, cost_mode_of(cost_suffix))
+        return planning.AddRPGHeuristic(context.task, cost_mode_of(cost_suffix))
     if name == "hff":
-        return planning.FFRPGHeuristic(context.task, context.execution_context, cost_mode_of(cost_suffix))
-    return planning.LMCutHeuristic(context.task, context.execution_context, cost_mode_of(cost_suffix))
+        return planning.FFRPGHeuristic(context.task, cost_mode_of(cost_suffix))
+    return planning.LMCutHeuristic(context.task, cost_mode_of(cost_suffix))
 
 
 def counters_of(statistics: Statistics) -> ConfigStatistics:

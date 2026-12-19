@@ -17,8 +17,6 @@
       "heuristic": "rpg_ff",
       "seed": 0,
       "args": [
-        "--num-datalog-threads",
-        "1",
         "--heuristic-cost-type",
         "unit",
         "--num-search-workers",
@@ -36,8 +34,6 @@
       "heuristic": "rpg_ff",
       "seed": 0,
       "args": [
-        "--num-datalog-threads",
-        "1",
         "--heuristic-cost-type",
         "unit",
         "--num-search-workers",

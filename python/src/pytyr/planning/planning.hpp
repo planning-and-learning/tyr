@@ -62,7 +62,6 @@
 #include <urd/python/values/dense_set.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
-#include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/python/bindings.hpp>
 
 namespace tyr::planning

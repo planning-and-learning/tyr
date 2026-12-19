@@ -15,7 +15,6 @@
 #include <urd/kinds.hpp>
 #include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
-#include <yggdrasil/execution/declarations.hpp>
 
 namespace tyr::planning
 {
@@ -25,7 +24,7 @@ class FFRPGHeuristic : public Heuristic<Kind, V>
 {
 public:
     /// With split_rules, the action rules project away variables that only some preconditions use (lifted tasks only).
-    FFRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
+    FFRPGHeuristic(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
     ~FFRPGHeuristic() override;
 
     FFRPGHeuristic(const FFRPGHeuristic&) = delete;
@@ -33,14 +32,13 @@ public:
     FFRPGHeuristic(FFRPGHeuristic&&) noexcept;
     FFRPGHeuristic& operator=(FFRPGHeuristic&&) noexcept;
 
-    static FFRPGHeuristicPtr<Kind, V>
-    create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
+    static FFRPGHeuristicPtr<Kind, V> create(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
 
     using Heuristic<Kind, V>::evaluate;
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) override;
     ygg::float_t evaluate(const V& state) override;
-    [[nodiscard]] HeuristicPtr<Kind, V> make_worker(ygg::ExecutionContextPtr execution_context) const override;
+    [[nodiscard]] HeuristicPtr<Kind, V> make_worker() const override;
     [[nodiscard]] const urd::Store<urd::set<formalism::ActionRowView>>* relaxed_plan() const override;
     void print_summary(size_t verbosity) const override;
     void absorb_statistics(const Heuristic<Kind, V>& worker) override;

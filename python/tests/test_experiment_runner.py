@@ -21,7 +21,7 @@ def configuration(**overrides: object) -> dict[str, object]:
         "task_kind": "lifted",
         "heuristic": "rpg_ff",
         "seed": 0,
-        "args": ["--num-datalog-threads", "1"],
+        "args": ["--num-search-workers", "1"],
     }
     result.update(overrides)
     return result
@@ -188,8 +188,7 @@ def test_default_output_separates_planners() -> None:
 
 def test_search_parser_reads_parallel_statistics(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
-        """[INPUT] Num Datalog threads: 1
-[INPUT] Num search workers: 2
+        """[INPUT] Num search workers: 2
 [INPUT] State ownership: shared
 [INPUT] Distribution hash mode: lmcut
 [INPUT] Layer synchronization: barrier
@@ -236,7 +235,6 @@ state_storage=400 bytes
 
     assert props["cost"] == 12.5
     assert props["initial_h_value"] == 3.5
-    assert props["num_datalog_threads"] == 1
     assert props["num_search_workers"] == 2
     assert props["state_ownership"] == "shared"
     assert props["dist_hash_mode"] == "lmcut"
@@ -591,8 +589,6 @@ def test_arrhenius_slurm_submission(
             "rpg_ff",
             "-R",
             "0",
-            "--num-datalog-threads",
-            "1",
             "--heuristic-cost-type",
             "unit",
             "--num-search-workers",
@@ -620,14 +616,14 @@ def test_arrhenius_slurm_submission(
 @pytest.mark.parametrize(
     ("config", "expected"),
     [
-        (configuration(), ["-H", "rpg_ff", "-R", "0", "--num-datalog-threads", "1"]),
+        (configuration(), ["-H", "rpg_ff", "-R", "0", "--num-search-workers", "1"]),
         (
-            configuration(task_kind="ground", heuristic="blind", seed=7, args=["--num-datalog-threads", "8"]),
-            ["-H", "blind", "-R", "7", "-G", "--num-datalog-threads", "8"],
+            configuration(task_kind="ground", heuristic="blind", seed=7, args=["--num-search-workers", "8"]),
+            ["-H", "blind", "-R", "7", "-G", "--num-search-workers", "8"],
         ),
         (
-            configuration(args=["--num-datalog-threads", "4", "-S", "--heuristic-cost-type", "unit"]),
-            ["-H", "rpg_ff", "-R", "0", "--num-datalog-threads", "4", "-S", "--heuristic-cost-type", "unit"],
+            configuration(args=["--num-search-workers", "4", "-S", "--heuristic-cost-type", "unit"]),
+            ["-H", "rpg_ff", "-R", "0", "--num-search-workers", "4", "-S", "--heuristic-cost-type", "unit"],
         ),
     ],
 )

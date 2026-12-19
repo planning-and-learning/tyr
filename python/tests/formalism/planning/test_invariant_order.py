@@ -6,7 +6,6 @@ from collections.abc import Callable, Sequence
 import pytest
 from pypddl.formalism import ParserOptions
 from pypddl_datasets import fetch_task
-from pyyggdrasil.execution import ExecutionContext
 
 from pytyr.formalism import (
     AtomGroundFluent,
@@ -92,7 +91,7 @@ def _ground(
 ) -> lifted.GroundTaskInstantiationResult:
     options = lifted.GroundTaskInstantiationOptions()
     options.invariant_order = invariant_order
-    result = lifted.Task(formalism_task).instantiate_ground_task(ExecutionContext(1), options)
+    result = lifted.Task(formalism_task).instantiate_ground_task(options)
     assert result.status == lifted.GroundTaskInstantiationStatus.SUCCESS
     # The result owns the ground task; the variables are views into it.
     return result
@@ -145,9 +144,7 @@ def _atom_text(atom: AtomGroundFluent) -> str:
 
 def test_all_mutex_groups_are_the_proven_instances(ferry: Ferry) -> None:
     _, formalism_task, invariants = ferry
-    result = lifted.Task(formalism_task).instantiate_ground_task(
-        ExecutionContext(1), lifted.GroundTaskInstantiationOptions()
-    )
+    result = lifted.Task(formalism_task).instantiate_ground_task(lifted.GroundTaskInstantiationOptions())
     ground = result.task.task()
     all_atoms = list(ground.fluent_atoms())
     initial_atoms = _fact_atoms(ground.fluent_facts())
@@ -198,9 +195,7 @@ def test_variables_trace_back_to_their_invariant(ferry: Ferry) -> None:
 
 def test_all_mutex_groups_need_every_atom_in_index_order(ferry: Ferry) -> None:
     _, formalism_task, invariants = ferry
-    result = lifted.Task(formalism_task).instantiate_ground_task(
-        ExecutionContext(1), lifted.GroundTaskInstantiationOptions()
-    )
+    result = lifted.Task(formalism_task).instantiate_ground_task(lifted.GroundTaskInstantiationOptions())
     all_atoms = list(result.task.task().fluent_atoms())
 
     with pytest.raises(ValueError, match="all_atoms must be the fluent atoms ordered by index"):

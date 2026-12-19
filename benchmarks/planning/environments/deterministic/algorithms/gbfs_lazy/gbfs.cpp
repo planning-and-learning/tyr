@@ -20,7 +20,6 @@
 #include <stdexcept>
 #include <string>
 #include <type_traits>
-#include <yggdrasil/execution/onetbb.hpp>
 
 #if defined(TYR_BENCHMARK_GROUND)
 using Kind = tyr::GroundTag;
@@ -50,25 +49,23 @@ private:
 
 using tyr::benchmarks::BenchmarkCase;
 
-tyr::planning::TaskPtr<Kind> create_task(const BenchmarkCase& benchmark_case, ygg::ExecutionContext& execution_context)
+tyr::planning::TaskPtr<Kind> create_task(const BenchmarkCase& benchmark_case)
 {
     auto lifted = tyr::planning::Task<tyr::LiftedTag>::create(tyr::formalism::Parser(benchmark_case.domain).parse_task(benchmark_case.task));
 #if defined(TYR_BENCHMARK_GROUND)
-    auto ground = lifted->instantiate_ground_task(execution_context).task;
+    auto ground = lifted->instantiate_ground_task().task;
     if (!ground)
         throw std::runtime_error("Grounding failed.");
     return ground;
 #else
-    static_cast<void>(execution_context);
     return lifted;
 #endif
 }
 
-void benchmark_gbfs_lazy(benchmark::State& state, const BenchmarkCase& benchmark_case, std::size_t evaluation_threads)
+void benchmark_gbfs_lazy(benchmark::State& state, const BenchmarkCase& benchmark_case)
 try
 {
-    auto execution_context = ygg::ExecutionContext::create(evaluation_threads);
-    auto task = create_task(benchmark_case, *execution_context);
+    auto task = create_task(benchmark_case);
     auto initial_h_value = static_cast<ygg::float_t>(0);
     auto cost = static_cast<ygg::float_t>(0);
     auto length = static_cast<std::size_t>(0);
@@ -78,10 +75,10 @@ try
 
     for ([[maybe_unused]] auto _ : state)
     {
-        auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+        auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
         auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
-        auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
-        auto heuristic = Heuristic::create(task, execution_context);
+        auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
+        auto heuristic = Heuristic::create(task);
         auto options = tyr::planning::gbfs_lazy::Options<Kind>();
         const auto initial_node = state_repository->initial_node(*axiom_evaluator);
         options.start_node = initial_node;
@@ -116,7 +113,6 @@ try
     state.counters["num_expanded"] = benchmark::Counter(static_cast<double>(num_expanded));
     state.counters["num_generated_successors"] = benchmark::Counter(static_cast<double>(num_generated_successors));
     state.counters["solved"] = benchmark::Counter(solved ? 1.0 : 0.0);
-    state.counters["evaluation_threads"] = static_cast<double>(evaluation_threads);
     state.counters["search_workers"] = 1;
 }
 catch (const std::exception& error)
@@ -134,18 +130,9 @@ try
         return 1;
 
     for (const auto& benchmark_case : tyr::benchmarks::load_suite(suite_path))
-    {
-        for (const auto evaluation_threads : { static_cast<std::size_t>(1), static_cast<std::size_t>(8) })
-        {
-            if (evaluation_threads != 1 && !std::is_same_v<Heuristic, tyr::planning::FFRPGHeuristic<Kind>>)
-                continue;
-            const auto name = benchmark_case.name + "/gbfs_lazy/evaluation_threads:" + std::to_string(evaluation_threads);
-            benchmark::RegisterBenchmark(name,
-                                         [benchmark_case, evaluation_threads](benchmark::State& state)
-                                         { benchmark_gbfs_lazy(state, benchmark_case, evaluation_threads); })
-                ->UseRealTime();
-        }
-    }
+        benchmark::RegisterBenchmark(benchmark_case.name + "/gbfs_lazy",
+                                     [benchmark_case](benchmark::State& state) { benchmark_gbfs_lazy(state, benchmark_case); })
+            ->UseRealTime();
 
     benchmark::RunSpecifiedBenchmarks();
     benchmark::Shutdown();

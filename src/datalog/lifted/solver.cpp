@@ -49,8 +49,6 @@
 #include <assert.h>
 #include <boost/mp11.hpp>
 #include <concepts>
-#include <oneapi/tbb/parallel_for.h>
-#include <oneapi/tbb/parallel_for_each.h>
 #include <optional>
 #include <span>
 #include <urd/elements/flat_containers.hpp>
@@ -180,7 +178,7 @@ private:
     void begin_goal_cutoff_iteration(StratumExecutionContext<AP, TP, CP>& ctx)
     {
         m_goal_cutoff_stopped = false;
-        if (!m_goal_cutoff_enabled || !ctx.in().is_single_threaded())
+        if (!m_goal_cutoff_enabled)
             return;
 
         m_goal_cutoff_bound = delta_cost(ctx) + m_min_edge_cost;
@@ -313,44 +311,6 @@ private:
 #endif
     }
 
-    bool try_generate_parallel([[maybe_unused]] RuleExecutionContext<AP, TP, CP>& rctx)
-    {
-#if defined(TYR_ENABLE_INNER_PARALLELISM) && defined(TYR_ENABLE_SEMI_NAIVE)
-        constexpr size_t kNumStripes = 2;
-        constexpr size_t kParallelThreshold = 1024;
-        auto& kckp_algorithm = rctx.out().kckp();
-        if (kckp_algorithm.iteration() > 1 && rctx.in().cws_rule().rule().body().arity() > 2 && !rctx.stratum_in().is_single_threaded())
-        {
-            const auto& delta_edges = kckp_algorithm.materialize_delta_edges();
-            if (delta_edges.size() >= kParallelThreshold)
-            {
-                assert(rctx.out().workers().size() == kNumStripes);
-                oneapi::tbb::parallel_for(size_t(0),
-                                          kNumStripes,
-                                          [&](size_t stripe)
-                                          {
-                                              auto wrctx = rctx.rule_worker_execution_context(stripe);
-                                              auto& out = wrctx.out();
-                                              auto& kckp_workspace = out.kckp_workspace();
-                                              ++out.statistics().num_executions;
-
-                                              for (auto edge_index = stripe; edge_index < delta_edges.size(); edge_index += kNumStripes)
-                                              {
-                                                  if (!kckp_algorithm.seed_from_anchor(delta_edges[edge_index], kckp_workspace))
-                                                      continue;
-                                                  kckp_algorithm.template complete_from_seed<vefr::kckp::Edge>([&](auto&& clique)
-                                                                                                               { process_clique(wrctx, clique, true); },
-                                                                                                               0,
-                                                                                                               kckp_workspace);
-                                              }
-                                          });
-                return true;
-            }
-        }
-#endif
-        return false;
-    }
-
     bool is_current_binding_dynamically_applicable(RuleWorkerExecutionContext<AP, TP, CP>& wrctx, const ApplicabilityContext& applicability_context)
     {
         auto& in = wrctx.in();
@@ -466,23 +426,18 @@ private:
         if (!enumerate_all)
             generate_hyperedge_cliques(rctx);
 #endif
-        if (enumerate_all || !try_generate_parallel(rctx))
-        {
-            auto wrctx = rctx.rule_worker_execution_context();
-            auto& out = wrctx.out();
-            auto& kckp_workspace = out.kckp_workspace();
-            ++out.statistics().num_executions;
-
-            for_each_relevant_clique(
-                kckp_algorithm,
-                [&](auto&& clique)
-                {
-                    if (!goal_cutoff_stopped())
-                        process_clique(wrctx, clique, require_novel_binding() && !enumerate_all);
-                },
-                kckp_workspace,
-                enumerate_all);
-        }
+        auto wrctx = rctx.rule_worker_execution_context();
+        auto& out = wrctx.out();
+        ++out.statistics().num_executions;
+        for_each_relevant_clique(
+            kckp_algorithm,
+            [&](auto&& clique)
+            {
+                if (!goal_cutoff_stopped())
+                    process_clique(wrctx, clique, require_novel_binding() && !enumerate_all);
+            },
+            out.kckp_workspace(),
+            enumerate_all);
     }
 
     /// Edge anchors generate every clique with a delta vertex or edge. A new atom of hyperedge literal i generates
@@ -641,8 +596,7 @@ private:
 
                 rctx.initialize();  ///< Initialize before generate
 
-                for (auto& worker : rule_out.workers())
-                    worker.solve.applicability_cache.static_nullary = static_nullary;
+                rule_out.worker().solve.applicability_cache.static_nullary = static_nullary;
             }
 
             {
@@ -652,17 +606,8 @@ private:
             }
         };
 
-        // With one requested Datalog thread, run sequentially to pin the execution order to the scheduler's
-        // sorted rule order (TBB task order is unspecified even at concurrency 1).
-        if (ctx.in().is_single_threaded())
-        {
-            for (const auto rule_index : active_rules)
-                process_rule(rule_index);
-        }
-        else
-        {
-            oneapi::tbb::parallel_for_each(active_rules.begin(), active_rules.end(), process_rule);
-        }
+        for (const auto rule_index : active_rules)
+            process_rule(rule_index);
     }
 
     /// Sequential phase: reduce worker annotations and bucket their already-canonical heads by cost.
@@ -679,9 +624,8 @@ private:
             const auto i = ygg::uint_t(rule_index.value);
             const auto& ws_rule = program_out.engine().rules[i];
 
-            for (auto& worker : ws_rule->worker)
             {
-                reduce_predicate_head_updates(worker.iteration.head_updates,
+                reduce_predicate_head_updates(ws_rule->worker.iteration.head_updates,
                                               annotation_policy,
                                               facts,
                                               program_out.delta_annotations(),
@@ -734,35 +678,4 @@ template void compute_model(
     ProgramExecutionContext<LiftedTag, MinCostAnnotationWithAchieversPolicy<LiftedTag, MaxAggregation>, NoTerminationPolicy, RuleCostOverridePolicy<LiftedTag>>&
         ctx);
 
-template void execute_model(ProgramExecutionContext<LiftedTag, NoAnnotationPolicy, NoTerminationPolicy>& ctx, ygg::ExecutionContext& execution_context);
-template void execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, NoTerminationPolicy>& ctx,
-                            ygg::ExecutionContext& execution_context);
-template void execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, TerminationPolicy>& ctx,
-                            ygg::ExecutionContext& execution_context);
-template void execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, NoTerminationPolicy>& ctx,
-                            ygg::ExecutionContext& execution_context);
-template void execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, TerminationPolicy>& ctx,
-                            ygg::ExecutionContext& execution_context);
-template void execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationWithAchieversPolicy<LiftedTag, MaxAggregation>, TerminationPolicy>& ctx,
-                            ygg::ExecutionContext& execution_context);
-template void
-execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, NoTerminationPolicy, RuleCostOverridePolicy<LiftedTag>>& ctx,
-              ygg::ExecutionContext& execution_context);
-template void
-execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<SumAggregation>, TerminationPolicy, RuleCostOverridePolicy<LiftedTag>>& ctx,
-              ygg::ExecutionContext& execution_context);
-template void
-execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, NoTerminationPolicy, RuleCostOverridePolicy<LiftedTag>>& ctx,
-              ygg::ExecutionContext& execution_context);
-template void
-execute_model(ProgramExecutionContext<LiftedTag, MinCostAnnotationPolicy<MaxAggregation>, TerminationPolicy, RuleCostOverridePolicy<LiftedTag>>& ctx,
-              ygg::ExecutionContext& execution_context);
-template void execute_model(
-    ProgramExecutionContext<LiftedTag, MinCostAnnotationWithAchieversPolicy<LiftedTag, MaxAggregation>, TerminationPolicy, RuleCostOverridePolicy<LiftedTag>>&
-        ctx,
-    ygg::ExecutionContext& execution_context);
-template void execute_model(
-    ProgramExecutionContext<LiftedTag, MinCostAnnotationWithAchieversPolicy<LiftedTag, MaxAggregation>, NoTerminationPolicy, RuleCostOverridePolicy<LiftedTag>>&
-        ctx,
-    ygg::ExecutionContext& execution_context);
 }

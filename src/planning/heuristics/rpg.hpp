@@ -68,7 +68,6 @@
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <utility>
-#include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
 
 namespace tyr::planning::detail
@@ -128,24 +127,22 @@ public:
     using Policy = RPGPolicy<Kind>;
     using Workspace = datalog::ProgramWorkspace<Kind, AP, TP, CP>;
 
-    RPGEvaluator(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode = CostMode::UNIT, bool split_rules = true) :
+    RPGEvaluator(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool split_rules = true) :
         // h_max, h_add and FF aggregate over the minimal bindings of a rule, so splitting preserves them (LM-cut builds its own definition).
-        RPGEvaluator(std::make_shared<Definition>(std::move(task), cost_mode, split_rules), std::move(execution_context))
+        RPGEvaluator(std::make_shared<Definition>(std::move(task), cost_mode, split_rules))
     {
     }
 
-    RPGEvaluator(std::shared_ptr<Definition> definition, ygg::ExecutionContextPtr execution_context) :
+    explicit RPGEvaluator(std::shared_ptr<Definition> definition) :
         m_definition(std::move(definition)),
-        m_execution_context(std::move(execution_context)),
         m_source_goal(),
         m_workspace(m_definition->rpg_program.datalog_program(), AP {}, TP {}, make_cost_policy(*m_definition)),
         m_goal(m_definition->rpg_program.datalog_program().program().goal())
     {
     }
 
-    RPGEvaluator(const RPGEvaluator& source, ygg::ExecutionContextPtr execution_context) :
+    RPGEvaluator(const RPGEvaluator& source) :
         m_definition(source.m_definition),
-        m_execution_context(std::move(execution_context)),
         m_source_goal(source.m_source_goal),
         m_workspace(m_definition->rpg_program.datalog_program(), AP {}, TP {}, make_cost_policy(*m_definition)),
         m_goal(m_definition->rpg_program.datalog_program().program().goal())
@@ -153,6 +150,11 @@ public:
         if (m_source_goal)
             install_goal(Policy::set_goal(*m_definition, m_workspace, *m_source_goal));
     }
+
+    RPGEvaluator(RPGEvaluator&&) = delete;
+    RPGEvaluator& operator=(const RPGEvaluator&) = delete;
+    RPGEvaluator& operator=(RPGEvaluator&&) = delete;
+    ~RPGEvaluator() = default;
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
     {
@@ -198,7 +200,7 @@ protected:
         assert(m_goal);  // set_goal() or begin_state_evaluation() materialized it
         m_workspace.tp.set_goals(*m_goal, m_added_goals);
         auto ctx = datalog::ProgramExecutionContext(m_workspace);
-        datalog::execute_model(ctx, *m_execution_context);
+        datalog::compute_model(ctx);
 
         return datalog::goals_hold(*m_goal, m_added_goals, datalog::FactSets { m_workspace.const_workspace->facts.fact_sets, m_workspace.facts.fact_sets }) ?
                    static_cast<Derived&>(*this).compute_result(state) :
@@ -343,7 +345,6 @@ protected:
 
 private:
     std::shared_ptr<Definition> m_definition;
-    ygg::ExecutionContextPtr m_execution_context;
     std::optional<formalism::ConjunctiveConditionView<GroundTag>> m_source_goal;  ///< set_goal's; none: the program's goal
     Workspace m_workspace;
     std::optional<formalism::RuleBodyView<GroundTag>> m_goal;

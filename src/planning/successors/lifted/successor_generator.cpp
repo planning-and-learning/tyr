@@ -53,7 +53,6 @@
 #include <utility>
 #include <vector>
 #include <yggdrasil/core/config.hpp>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::planning
 {
@@ -116,9 +115,8 @@ struct SuccessorGenerator<LiftedTag>::Impl
 
     struct Evaluator
     {
-        Evaluator(const Definition& definition, ygg::ExecutionContextPtr execution_context);
+        explicit Evaluator(const Definition& definition);
 
-        ygg::ExecutionContextPtr execution_context;
         /// The builder storage its bindings are drawn from (an enumeration's, a checked binding's).
         formalism::Builder builders;
         /// The binding a transition binds effects in, and the one the stepper's monitor grounds an open action's
@@ -143,17 +141,9 @@ struct SuccessorGenerator<LiftedTag>::Impl
         TransitionWorkspace<LiftedTag> transitions;
     };
 
-    Impl(TaskPtr<LiftedTag> task, ygg::ExecutionContextPtr execution_context) :
-        definition(std::make_shared<Definition>(std::move(task))),
-        evaluator(*definition, std::move(execution_context))
-    {
-    }
+    Impl(TaskPtr<LiftedTag> task) : definition(std::make_shared<Definition>(std::move(task))), evaluator(*definition) {}
 
-    Impl(std::shared_ptr<const Definition> definition_, ygg::ExecutionContextPtr execution_context) :
-        definition(std::move(definition_)),
-        evaluator(*this->definition, std::move(execution_context))
-    {
-    }
+    Impl(std::shared_ptr<const Definition> definition_) : definition(std::move(definition_)), evaluator(*this->definition) {}
 
     SchemaEvaluator& schema_evaluator(formalism::ActionVariantView<LiftedTag> action)
     {
@@ -245,8 +235,7 @@ SuccessorGenerator<LiftedTag>::Impl::Definition::Definition(TaskPtr<LiftedTag> t
 {
 }
 
-SuccessorGenerator<LiftedTag>::Impl::Evaluator::Evaluator(const Definition& definition, ygg::ExecutionContextPtr execution_context_) :
-    execution_context(std::move(execution_context_)),
+SuccessorGenerator<LiftedTag>::Impl::Evaluator::Evaluator(const Definition& definition) :
     builders(),
     evaluations(),
     first(evaluations.make_handle(definition)),
@@ -255,7 +244,6 @@ SuccessorGenerator<LiftedTag>::Impl::Evaluator::Evaluator(const Definition& defi
     monitor_grounder(builders, *definition.task->repository(), monitor_binding),
     transitions()
 {
-    assert(execution_context);
     for (const auto& [action, schema] : definition.action_program.schema_programs())
         schema_evaluators.emplace(action,
                                   SchemaEvaluator { schema.program,
@@ -279,7 +267,7 @@ void SuccessorGenerator<LiftedTag>::Impl::evaluate(Evaluation& evaluation, const
         insert_extended_state(state_context, *definition->task->repository(), AllStateInputs {}, workspace);
 
     auto ctx = datalog::ProgramExecutionContext<LiftedTag>::from_reset_workspace(workspace, schema ? schema->schedulers : workspace.schedulers);
-    datalog::execute_model(ctx, *evaluator.execution_context);
+    datalog::compute_model(ctx);
 }
 
 template<typename Accept, typename Callback, typename Stop>

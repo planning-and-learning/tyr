@@ -12,7 +12,6 @@ import pytest
 from pypddl.formalism import ParserOptions
 from pypddl_datasets import fetch_task
 from python.tests.planning.support.components import LiftedTransitionLabel
-from pyyggdrasil.execution import ExecutionContext
 
 from pytyr import formalism
 from pytyr.planning import lifted
@@ -23,10 +22,9 @@ def test_the_three_levels_agree() -> None:
     parser_options = ParserOptions()
     parser = formalism.Parser(str(task_files.domain_path), parser_options)
     task = lifted.Task(parser.parse_task(str(task_files.task_path), parser_options))
-    execution_context = ExecutionContext(1)
-    axiom_evaluator = lifted.AxiomEvaluator(task, execution_context)
+    axiom_evaluator = lifted.AxiomEvaluator(task)
     state_repository = lifted.StateRepository(task)
-    successor_generator = lifted.SuccessorGenerator(task, execution_context)
+    successor_generator = lifted.SuccessorGenerator(task)
     initial_node = state_repository.initial_node(axiom_evaluator)
 
     # Every step at once: kept, in the general environment each a classical action's successor deterministic.

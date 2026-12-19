@@ -325,6 +325,5 @@
 #include "tyr/planning/tasks/task_utils.hpp"
 
 // The execution context every solver, generator and evaluator is constructed with.
-#include <yggdrasil/execution/onetbb.hpp>
 
 #endif

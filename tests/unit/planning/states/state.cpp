@@ -53,7 +53,6 @@
 #include <urd/repr/slots/slots.hpp>
 #include <urd/store.hpp>
 #include <utility>
-#include <yggdrasil/execution/onetbb.hpp>
 
 template<typename Kind>
 concept StateIndexContract =
@@ -558,9 +557,8 @@ template<TaskKind Kind>
 void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPtr<Kind>& task, bool concurrent)
 {
     SCOPED_TRACE(concurrent ? "workers sharing storage" : "sequential storage");
-    const auto context = ygg::ExecutionContext::create(1);
-    auto axioms = tyr::planning::AxiomEvaluator<Kind>::create(task, context);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, context);
+    auto axioms = tyr::planning::AxiomEvaluator<Kind>::create(task);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
     {
         const void* released_builder = nullptr;
@@ -719,9 +717,8 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         if (!concurrent)
             return tyr::tests::get_successor_node(*generator, urd::built_view(cheap->node()), *raise, *repository, *axioms);
 
-        const auto worker_context = ygg::ExecutionContext::create(1);
-        auto worker_axioms = axioms->make_worker(worker_context);
-        auto worker_generator = generator->make_worker(worker_context);
+        auto worker_axioms = axioms->make_worker();
+        auto worker_generator = generator->make_worker();
         auto worker_repository = repository->make_worker(tyr::planning::StorageSharing::SHARED);
         // Both threads generate the successor of the root's node many times at once, each into its own repository: a
         // successor's successor takes its parts from its own repository's builders, never from the node's (the root's
@@ -908,9 +905,8 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
 template<TaskKind Kind>
 void expect_exact_successor_deltas(const tyr::planning::TaskPtr<Kind>& task)
 {
-    const auto context = ygg::ExecutionContext::create(1);
-    auto axioms = tyr::planning::AxiomEvaluator<Kind>::create(task, context);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, context);
+    auto axioms = tyr::planning::AxiomEvaluator<Kind>::create(task);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
 
     auto layer = urd::Store<urd::sequence<tyr::planning::OwnedNodeBuilderView<Kind>>> {};
@@ -951,7 +947,7 @@ TEST(TyrPlanningStateTest, BuilderIdentityUsesOnlyFluentFactsAndNumericValues)
 TEST(TyrPlanningStateTest, BuilderPartsRetainIndependentDataAndRegistration)
 {
     const auto lifted_task = make_state_closure_task();
-    const auto ground_task = lifted_task->instantiate_ground_task(*ygg::ExecutionContext::create(1)).task;
+    const auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_TRUE(ground_task);
     expect_state_builder_lifecycle<GroundTag>(ground_task);
     expect_state_builder_lifecycle<LiftedTag>(lifted_task);
@@ -1008,7 +1004,7 @@ TEST(TyrPlanningStateTest, DuplicateStatesRetainClosuresAndIndependentTransition
     expect_packed_state_identity<LiftedTag>();
     expect_packed_state_identity<GroundTag>();
     const auto lifted_task = make_state_closure_task();
-    const auto ground_task = lifted_task->instantiate_ground_task(*ygg::ExecutionContext::create(1)).task;
+    const auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_TRUE(ground_task);
     for (const auto concurrent : { false, true })
     {
@@ -1022,7 +1018,7 @@ TEST(TyrPlanningStateTest, DuplicateStatesRetainClosuresAndIndependentTransition
 TEST(TyrPlanningStateTest, GeneratedSuccessorDeltasAreExact)
 {
     const auto lifted_task = make_state_task("state_delta_domain.pddl", "state_delta_problem.pddl");
-    const auto ground_task = lifted_task->instantiate_ground_task(*ygg::ExecutionContext::create(1)).task;
+    const auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_TRUE(ground_task);
     expect_exact_successor_deltas(lifted_task);
     expect_exact_successor_deltas(ground_task);

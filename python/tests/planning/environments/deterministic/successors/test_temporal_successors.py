@@ -7,7 +7,6 @@ from types import ModuleType
 import pytest
 from pypddl.formalism import ParserOptions
 from pypddl_datasets import fetch_task
-from pyyggdrasil.execution import ExecutionContext
 
 from pytyr.formalism import Parser
 from pytyr.planning import ground, lifted
@@ -39,10 +38,9 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
 
     Also how many deterministic transitions were not applicable.
     """
-    execution = ExecutionContext(1)
     repository = module.StateRepository(task)
-    evaluator = module.AxiomEvaluator(task, execution)
-    generator = module.SuccessorGenerator(task, execution)
+    evaluator = module.AxiomEvaluator(task)
+    generator = module.SuccessorGenerator(task)
     deterministic_environment = module.deterministic.Environment(generator, repository, evaluator)
     nondeterministic_environment = module.nondeterministic.Environment(generator, repository, evaluator)
     deterministic: list[Reached] = []
@@ -92,7 +90,7 @@ def test_temporal_deterministic_successors_are_the_single_outcomes() -> None:
     applicable.
     """
     task = _lifted_task()
-    for module, kind_task in ((lifted, task), (ground, task.instantiate_ground_task(ExecutionContext(1)).task)):
+    for module, kind_task in ((lifted, task), (ground, task.instantiate_ground_task().task)):
         deterministic, nondeterministic, not_applicable = _successors(module, kind_task)
         assert deterministic
         assert deterministic == nondeterministic
@@ -127,10 +125,9 @@ TEMPORAL_TASKS = (
 
 def _named_successors(module: ModuleType, task: ground.Task | lifted.Task) -> list[tuple[str, tuple[str, ...], float]]:
     """The successors of the initial node and of its successors, each by its label, fluent atoms (names) and metric."""
-    execution = ExecutionContext(1)
     repository = module.StateRepository(task)
-    evaluator = module.AxiomEvaluator(task, execution)
-    generator = module.SuccessorGenerator(task, execution)
+    evaluator = module.AxiomEvaluator(task)
+    generator = module.SuccessorGenerator(task)
     environment = module.general.Environment(generator, repository, evaluator)
     result: list[tuple[str, tuple[str, ...], float]] = []
     frontier = [repository.initial_node(evaluator)]
@@ -153,5 +150,5 @@ def test_temporal_successors_alike_ground_and_lifted(name: str) -> None:
     fetched = fetch_task(f"temporal/tests/{name}/test-1.pddl")
     options = ParserOptions()
     task = lifted.Task(Parser(str(fetched.domain_path), options).parse_task(str(fetched.task_path), options))
-    ground_task = task.instantiate_ground_task(ExecutionContext(1)).task
+    ground_task = task.instantiate_ground_task().task
     assert _named_successors(lifted, task) == _named_successors(ground, ground_task)

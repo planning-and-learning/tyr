@@ -44,7 +44,6 @@
 #include <utility>
 #include <vector>
 #include <vefr/kckp/kckp.hpp>
-#include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/formalism/copy.hpp>
 #include <yggdrasil/python/bindings.hpp>
 
@@ -230,11 +229,7 @@ void bind_configuration(nb::module_& m, const char* prefix)
                  "fluent_atoms"_a);
     }
 
-    m.def("compute_model",
-          static_cast<void (*)(Context&, ygg::ExecutionContext&)>(&execute_model),
-          "context"_a,
-          "execution_context"_a,
-          nb::call_guard<nb::gil_scoped_release>());
+    m.def("compute_model", static_cast<void (*)(Context&)>(&compute_model), "context"_a, nb::call_guard<nb::gil_scoped_release>());
 }
 
 template<TaskKind Kind, typename AP, typename TP, typename CP>

@@ -6,7 +6,6 @@ import gc
 import pytest
 from pypddl.formalism import ParserOptions
 from python.tests.planning.support.components import GRIPPER
-from pyyggdrasil.execution import ExecutionContext
 
 from pytyr import planning
 from pytyr.formalism import Parser
@@ -35,7 +34,6 @@ def test_planning_task_view_accessors_keep_temporary_owners_alive() -> None:
     ground_task_view = (
         planning.lifted.Task(formalism_task)
         .instantiate_ground_task(
-            ExecutionContext(1),
             planning.lifted.GroundTaskInstantiationOptions(),
         )
         .task.task()
@@ -74,7 +72,7 @@ def test_lifted_task_instantiates_ground_task_from_parsed_pddl(
     )
 
     lifted_task = planning.lifted.Task(formalism_task)
-    result = lifted_task.instantiate_ground_task(ExecutionContext(1), *options)
+    result = lifted_task.instantiate_ground_task(*options)
 
     assert result.status == planning.lifted.GroundTaskInstantiationStatus.SUCCESS
     assert isinstance(result.task, planning.ground.Task)

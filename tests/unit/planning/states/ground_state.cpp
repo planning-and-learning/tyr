@@ -25,7 +25,6 @@
 #include <gtest/gtest.h>
 #include <stdexcept>
 #include <utility>
-#include <yggdrasil/execution/onetbb.hpp>
 
 using Entity = tyr::planning::State<tyr::GroundTag>;
 using Index = urd::index<Entity>;
@@ -80,17 +79,16 @@ TEST(TyrPlanningGroundStateTest, ClearResetsRegistrationWithoutReallocatingVecto
 
 TEST(TyrPlanningGroundStateTest, BuilderRegistrationRetainsClosureAndReusesOwnedBuffers)
 {
-    const auto execution_context = ygg::ExecutionContext::create(1);
     const auto make_task = [&]
     {
         const auto lifted =
             tyr::planning::Task<tyr::LiftedTag>::create(tyr::formalism::Parser(tyr::tests::task_fixture("borrowed-state/domain.pddl"))
                                                             .parse_task(tyr::tests::task_fixture("borrowed-state/borrowed-state-problem.pddl")));
-        return lifted->instantiate_ground_task(*execution_context).task;
+        return lifted->instantiate_ground_task().task;
     };
     const auto task = make_task();
     ASSERT_TRUE(task);
-    auto axioms = tyr::planning::AxiomEvaluator<tyr::GroundTag>::create(task, execution_context);
+    auto axioms = tyr::planning::AxiomEvaluator<tyr::GroundTag>::create(task);
     auto source_repository = tyr::planning::StateRepository<tyr::GroundTag>::create(task);
     const auto initial = source_repository->share(source_repository->initial_state(*axioms));
     const auto derived = initial.template atom_indices<::tyr::formalism::DerivedTag>();
@@ -131,15 +129,14 @@ TEST(TyrPlanningGroundStateTest, BuilderRegistrationRetainsClosureAndReusesOwned
 
 TEST(TyrPlanningGroundStateTest, FluentAtomMembershipDistinguishesMutexValues)
 {
-    const auto execution_context = ygg::ExecutionContext::create(1);
     const auto lifted =
         tyr::planning::Task<tyr::LiftedTag>::create(tyr::formalism::Parser(tyr::tests::task_fixture("mutex-membership/domain.pddl"))
                                                         .parse_task(tyr::tests::task_fixture("mutex-membership/mutex-membership-problem.pddl")));
-    const auto task = lifted->instantiate_ground_task(*execution_context).task;
+    const auto task = lifted->instantiate_ground_task().task;
     ASSERT_TRUE(task);
-    auto axioms = tyr::planning::AxiomEvaluator<tyr::GroundTag>::create(task, execution_context);
+    auto axioms = tyr::planning::AxiomEvaluator<tyr::GroundTag>::create(task);
     auto repository = tyr::planning::StateRepository<tyr::GroundTag>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<tyr::GroundTag>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<tyr::GroundTag>::create(task);
     const auto initial = repository->share(repository->initial_state(*axioms));
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*generator, tyr::tests::node_of_state<tyr::GroundTag>(initial, 0), {}, *repository, *axioms);

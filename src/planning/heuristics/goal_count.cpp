@@ -60,7 +60,7 @@ ygg::float_t GoalCountHeuristic<Kind, V>::evaluate(const V& state)
 }
 
 template<TaskKind Kind, typename V>
-HeuristicPtr<Kind, V> GoalCountHeuristic<Kind, V>::make_worker([[maybe_unused]] ygg::ExecutionContextPtr execution_context) const
+HeuristicPtr<Kind, V> GoalCountHeuristic<Kind, V>::make_worker() const
 {
     auto worker = create(m_task);
     worker->m_goal = m_goal;

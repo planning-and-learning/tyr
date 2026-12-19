@@ -70,7 +70,6 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <vector>
-#include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
 
 namespace tyr::tests
@@ -106,8 +105,7 @@ struct TaskPair
 
 TaskPair make_task_pair(tyr::planning::TaskPtr<LiftedTag> lifted)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto ground = lifted->instantiate_ground_task(*execution_context).task;
+    auto ground = lifted->instantiate_ground_task().task;
     if (!ground)
         throw std::runtime_error("Failed to instantiate parallel-search edge-case task.");
     return { std::move(lifted), std::move(ground) };
@@ -134,7 +132,6 @@ TaskPair parse_pruned_improvement_tasks() { return parse_transport_tasks("parall
 template<TaskKind Kind>
 struct SearchContext
 {
-    ygg::ExecutionContextPtr execution_context;
     tyr::planning::StateRepositoryPtr<Kind> repository;
     tyr::planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
     tyr::planning::SuccessorGeneratorPtr<Kind> successor_generator;
@@ -144,17 +141,17 @@ struct SearchContext
 };
 
 template<TaskKind Kind>
-SearchContext<Kind> make_search_context(const tyr::planning::TaskPtr<Kind>& task, bool shared = false, size_t num_datalog_threads = 1)
+SearchContext<Kind> make_search_context(const tyr::planning::TaskPtr<Kind>& task, bool shared = false)
 {
-    auto execution_context = ygg::ExecutionContext::create(num_datalog_threads);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto environment = std::make_shared<tyr::planning::Environment<tyr::DeterministicTag, Kind>>(successor_generator, repository, axiom_evaluator);
-    return {
-        std::move(execution_context),   std::move(repository),  std::move(axiom_evaluator),
-        std::move(successor_generator), std::move(environment), shared ? tyr::planning::StateOwnership::SHARED : tyr::planning::StateOwnership::DISTRIBUTED
-    };
+    return { std::move(repository),
+             std::move(axiom_evaluator),
+             std::move(successor_generator),
+             std::move(environment),
+             shared ? tyr::planning::StateOwnership::SHARED : tyr::planning::StateOwnership::DISTRIBUTED };
 }
 
 template<TaskKind Kind>
@@ -173,7 +170,7 @@ public:
         return tyr::planning::is_dynamically_applicable(m_goal, context) ? std::numeric_limits<ygg::float_t>::infinity() : 0;
     }
 
-    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker(ygg::ExecutionContextPtr) const override
+    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker() const override
     {
         auto worker = std::make_shared<GoalAsDeadEndHeuristic>(m_task);
         worker->set_goal(m_goal);
@@ -195,29 +192,7 @@ public:
 
     ygg::float_t evaluate(const tyr::planning::StateBuilderView<Kind>&) override { return 0; }
 
-    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker(ygg::ExecutionContextPtr) const override { return nullptr; }
-};
-
-template<TaskKind Kind>
-class WorkerContextRecordingHeuristic final : public tyr::planning::Heuristic<Kind>
-{
-public:
-    using tyr::planning::Heuristic<Kind>::evaluate;
-
-    explicit WorkerContextRecordingHeuristic(urd::Store<urd::sequence<size_t>>& worker_threads) : m_worker_threads(&worker_threads) {}
-
-    void set_goal(formalism::ConjunctiveConditionView<GroundTag>) override {}
-
-    ygg::float_t evaluate(const tyr::planning::StateBuilderView<Kind>&) override { return 0; }
-
-    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker(ygg::ExecutionContextPtr execution_context) const override
-    {
-        m_worker_threads->push_back(execution_context->num_threads());
-        return std::make_shared<WorkerContextRecordingHeuristic>(*m_worker_threads);
-    }
-
-private:
-    urd::Store<urd::sequence<size_t>>* m_worker_threads;
+    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker() const override { return nullptr; }
 };
 
 template<typename V>
@@ -277,7 +252,7 @@ public:
         return 0;
     }
 
-    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker(ygg::ExecutionContextPtr) const override
+    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker() const override
     { return std::make_shared<GatedLocationHeuristic>(m_task, m_gate, m_target_location, m_wait_location); }
 
 private:
@@ -304,8 +279,7 @@ public:
         return 0;
     }
 
-    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker(ygg::ExecutionContextPtr) const override
-    { return std::make_shared<LocationThrowingHeuristic>(m_task, m_location); }
+    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker() const override { return std::make_shared<LocationThrowingHeuristic>(m_task, m_location); }
 
 private:
     tyr::planning::TaskPtr<Kind> m_task;
@@ -402,7 +376,7 @@ public:
 
     ygg::float_t evaluate(const tyr::planning::StateBuilderView<Kind>&) override { throw std::runtime_error("Unexpected heuristic evaluation."); }
 
-    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker(ygg::ExecutionContextPtr) const override { return std::make_shared<ThrowingHeuristic>(); }
+    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker() const override { return std::make_shared<ThrowingHeuristic>(); }
 };
 
 template<TaskKind Kind>
@@ -423,7 +397,7 @@ public:
         return 0;
     }
 
-    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker(ygg::ExecutionContextPtr) const override
+    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker() const override
     {
         auto worker = std::make_shared<GoalAsThrowingHeuristic>(m_task);
         worker->set_goal(m_goal);
@@ -445,7 +419,7 @@ public:
 
     ygg::float_t evaluate(const tyr::planning::StateBuilderView<Kind>&) override { return std::numeric_limits<ygg::float_t>::infinity(); }
 
-    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker(ygg::ExecutionContextPtr) const override { return std::make_shared<InfiniteHeuristic>(); }
+    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker() const override { return std::make_shared<InfiniteHeuristic>(); }
 };
 
 template<TaskKind Kind>
@@ -1308,21 +1282,6 @@ TEST(TyrPlanningSearchEngineTest, RejectsNullParallelHeuristicWorkers)
     expect_null_heuristic_worker_is_rejected(tasks.lifted);
 }
 
-TEST(TyrPlanningSearchEngineTest, SecondarySearchWorkersInheritPrototypeInnerConcurrency)
-{
-    const auto task = parse_tasks("parallel_search_simple.pddl").lifted;
-    auto context = make_search_context(task, false, 2);
-    auto worker_threads = urd::Store<urd::sequence<size_t>> {};
-    auto heuristic = WorkerContextRecordingHeuristic<LiftedTag>(worker_threads);
-    auto options = tyr::planning::gbfs_lazy::Options<LiftedTag> {};
-    options.num_search_workers = 2;
-
-    const auto result = tyr::planning::gbfs_lazy::find_solution(*context.environment, heuristic, options);
-
-    EXPECT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
-    EXPECT_EQ(worker_threads, (urd::Store<urd::sequence<size_t>> { 2 }));
-}
-
 TEST(TyrPlanningSearchEngineTest, HashDistributedPolicyUsesOwnerRepositoriesWithAConcurrentCaller)
 {
     using Policy = tyr::planning::detail::EagerAStarPolicy<GroundTag, tyr::planning::ParallelSearch>;
@@ -1654,8 +1613,7 @@ void expect_temporal_search(const tyr::planning::TaskPtr<Kind>& task)
         EXPECT_THROW(static_cast<void>(tyr::planning::siw::find_solution(iw_solver, tyr::planning::siw::Options<Kind> {})), std::invalid_argument);
     }
 
-    const auto execution_context = ygg::ExecutionContext::create(1);
-    EXPECT_THROW(static_cast<void>(tyr::planning::LMCutHeuristic<Kind>::create(task, execution_context)), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(tyr::planning::LMCutHeuristic<Kind>::create(task)), std::invalid_argument);
 }
 
 TEST(TyrPlanningSearchEngineTest, SearchesTemporalTasks)

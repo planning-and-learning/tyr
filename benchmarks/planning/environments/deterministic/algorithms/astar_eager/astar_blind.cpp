@@ -27,7 +27,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <vector>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace
 {
@@ -126,7 +125,7 @@ struct PreparedCase
 };
 
 template<tyr::TaskKind T>
-tyr::planning::TaskPtr<T> create_task(const BenchmarkCase& benchmark_case, PreparedCase& prepared, [[maybe_unused]] ygg::ExecutionContext& execution_context)
+tyr::planning::TaskPtr<T> create_task(const BenchmarkCase& benchmark_case, PreparedCase& prepared)
 {
     const auto parse_start = Clock::now();
     auto lifted_task = tyr::planning::Task<tyr::LiftedTag>::create(tyr::formalism::Parser(benchmark_case.domain).parse_task(benchmark_case.task));
@@ -134,7 +133,7 @@ tyr::planning::TaskPtr<T> create_task(const BenchmarkCase& benchmark_case, Prepa
     if constexpr (std::same_as<T, tyr::GroundTag>)
     {
         const auto ground_start = Clock::now();
-        auto result = lifted_task->instantiate_ground_task(execution_context);
+        auto result = lifted_task->instantiate_ground_task();
         prepared.ground_seconds = std::chrono::duration<double>(Clock::now() - ground_start).count();
         if (!result.task)
             throw std::runtime_error("Grounding proved the task unsolvable; no ground search was run.");
@@ -144,19 +143,18 @@ tyr::planning::TaskPtr<T> create_task(const BenchmarkCase& benchmark_case, Prepa
         return lifted_task;
 }
 
-template tyr::planning::TaskPtr<Kind> create_task<Kind>(const BenchmarkCase&, PreparedCase&, ygg::ExecutionContext&);
+template tyr::planning::TaskPtr<Kind> create_task<Kind>(const BenchmarkCase&, PreparedCase&);
 
 void run(benchmark::State& state, const BenchmarkCase& benchmark_case, PreparedCase& prepared, ygg::uint_t cores, const Options& options)
 {
     try
     {
-        auto execution_context = ygg::ExecutionContext::create(1);
         if (!prepared.successor_generator)
         {
-            prepared.task = create_task<Kind>(benchmark_case, prepared, *execution_context);
+            prepared.task = create_task<Kind>(benchmark_case, prepared);
             const auto component_start = Clock::now();
-            prepared.axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(prepared.task, execution_context);
-            prepared.successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(prepared.task, execution_context);
+            prepared.axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(prepared.task);
+            prepared.successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(prepared.task);
             prepared.component_setup_seconds = std::chrono::duration<double>(Clock::now() - component_start).count();
         }
 
@@ -164,8 +162,8 @@ void run(benchmark::State& state, const BenchmarkCase& benchmark_case, PreparedC
         {
             const auto worker_setup_start = Clock::now();
             auto repository = tyr::planning::StateRepository<Kind>::create(prepared.task);
-            auto axiom_evaluator = prepared.axiom_evaluator->make_worker(execution_context);
-            auto successor_generator = prepared.successor_generator->make_worker(execution_context);
+            auto axiom_evaluator = prepared.axiom_evaluator->make_worker();
+            auto successor_generator = prepared.successor_generator->make_worker();
             auto heuristic = tyr::planning::BlindHeuristic<Kind> {};
             auto search_options = tyr::planning::astar_eager::Options<Kind> {};
             search_options.num_search_workers = cores;

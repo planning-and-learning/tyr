@@ -51,21 +51,20 @@ SuccessorGenerator<Kind>::SuccessorGenerator(std::unique_ptr<Impl> impl) noexcep
 }
 
 template<TaskKind Kind>
-SuccessorGenerator<Kind>::SuccessorGenerator(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context) :
-    m_impl(std::make_unique<Impl>(std::move(task), std::move(execution_context)))
+SuccessorGenerator<Kind>::SuccessorGenerator(TaskPtr<Kind> task) : m_impl(std::make_unique<Impl>(std::move(task)))
 {
 }
 
 template<TaskKind Kind>
-SuccessorGeneratorPtr<Kind> SuccessorGenerator<Kind>::create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context)
-{ return SuccessorGeneratorPtr<Kind>(new SuccessorGenerator<Kind>(std::move(task), std::move(execution_context))); }
+SuccessorGeneratorPtr<Kind> SuccessorGenerator<Kind>::create(TaskPtr<Kind> task)
+{ return SuccessorGeneratorPtr<Kind>(new SuccessorGenerator<Kind>(std::move(task))); }
 
 template<TaskKind Kind>
 SuccessorGenerator<Kind>::~SuccessorGenerator() = default;
 
 template<TaskKind Kind>
-SuccessorGeneratorPtr<Kind> SuccessorGenerator<Kind>::make_worker(ygg::ExecutionContextPtr execution_context) const
-{ return SuccessorGeneratorPtr<Kind>(new SuccessorGenerator<Kind>(std::make_unique<Impl>(m_impl->definition, std::move(execution_context)))); }
+SuccessorGeneratorPtr<Kind> SuccessorGenerator<Kind>::make_worker() const
+{ return SuccessorGeneratorPtr<Kind>(new SuccessorGenerator<Kind>(std::make_unique<Impl>(m_impl->definition))); }
 
 template<TaskKind Kind>
 ApplicableActions<Kind> SuccessorGenerator<Kind>::applicable_actions(const Source& node, ActionBindingFilter<Kind> filter)

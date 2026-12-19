@@ -7,7 +7,6 @@ from typing import overload
 
 from pypddl.formalism import ParserOptions
 from pypddl_datasets import fetch_task
-from pyyggdrasil.execution import ExecutionContext
 
 from pytyr import formalism, planning
 from pytyr.formalism import Parser
@@ -285,7 +284,6 @@ def make_gripper_tasks() -> tuple[planning.ground.Task, planning.lifted.Task]:
 
     lifted_task = planning.lifted.Task(formalism_task)
     result = lifted_task.instantiate_ground_task(
-        ExecutionContext(1),
         planning.lifted.GroundTaskInstantiationOptions(),
     )
 
@@ -295,18 +293,16 @@ def make_gripper_tasks() -> tuple[planning.ground.Task, planning.lifted.Task]:
 def make_components_ground(
     task: planning.ground.Task,
 ) -> tuple[planning.ground.StateRepository, planning.ground.AxiomEvaluator, planning.ground.SuccessorGenerator]:
-    execution_context = ExecutionContext(1)
-    axiom_evaluator = planning.ground.AxiomEvaluator(task, execution_context)
+    axiom_evaluator = planning.ground.AxiomEvaluator(task)
     state_repository = planning.ground.StateRepository(task)
-    successor_generator = planning.ground.SuccessorGenerator(task, execution_context)
+    successor_generator = planning.ground.SuccessorGenerator(task)
     return state_repository, axiom_evaluator, successor_generator
 
 
 def make_components_lifted(
     task: planning.lifted.Task,
 ) -> tuple[planning.lifted.StateRepository, planning.lifted.AxiomEvaluator, planning.lifted.SuccessorGenerator]:
-    execution_context = ExecutionContext(1)
-    axiom_evaluator = planning.lifted.AxiomEvaluator(task, execution_context)
+    axiom_evaluator = planning.lifted.AxiomEvaluator(task)
     state_repository = planning.lifted.StateRepository(task)
-    successor_generator = planning.lifted.SuccessorGenerator(task, execution_context)
+    successor_generator = planning.lifted.SuccessorGenerator(task)
     return state_repository, axiom_evaluator, successor_generator

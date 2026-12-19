@@ -40,13 +40,13 @@ planning::HeuristicPtr<Kind> create_search_heuristic(const std::string& name, co
     if (name == "blind")
         return planning::BlindHeuristic<Kind>::create();
     if (name == "hmax")
-        return planning::MaxRPGHeuristic<Kind>::create(context.task, context.execution_context, cost_mode);
+        return planning::MaxRPGHeuristic<Kind>::create(context.task, cost_mode);
     if (name == "hadd")
-        return planning::AddRPGHeuristic<Kind>::create(context.task, context.execution_context, cost_mode);
+        return planning::AddRPGHeuristic<Kind>::create(context.task, cost_mode);
     if (name == "hff")
-        return planning::FFRPGHeuristic<Kind>::create(context.task, context.execution_context, cost_mode);
+        return planning::FFRPGHeuristic<Kind>::create(context.task, cost_mode);
     if (name == "hlmcut")
-        return planning::LMCutHeuristic<Kind>::create(context.task, context.execution_context, cost_mode);
+        return planning::LMCutHeuristic<Kind>::create(context.task, cost_mode);
     throw std::invalid_argument("create_search_heuristic(...): unknown heuristic: " + name);
 }
 

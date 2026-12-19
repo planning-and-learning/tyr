@@ -125,8 +125,12 @@ struct LMCutImplementation :
         }
     };
 
-    LMCutImplementation(std::shared_ptr<detail::RPGDefinition<Kind>> definition, ygg::ExecutionContextPtr execution_context);
-    LMCutImplementation(const LMCutImplementation& source, ygg::ExecutionContextPtr execution_context);
+    LMCutImplementation(std::shared_ptr<detail::RPGDefinition<Kind>> definition);
+    LMCutImplementation(const LMCutImplementation& source);
+    LMCutImplementation(LMCutImplementation&&) = delete;
+    LMCutImplementation& operator=(const LMCutImplementation&) = delete;
+    LMCutImplementation& operator=(LMCutImplementation&&) = delete;
+    ~LMCutImplementation() = default;
     template<typename V>
     ygg::float_t evaluate(const V& state, CutFrontierAtoms* cut_frontier_atoms = nullptr);
     void print_summary(size_t verbosity) const;
@@ -174,16 +178,14 @@ private:
 };
 
 template<TaskKind Kind>
-LMCutImplementation<Kind>::LMCutImplementation(std::shared_ptr<detail::RPGDefinition<Kind>> definition, ygg::ExecutionContextPtr execution_context) :
-    Base(std::move(definition), std::move(execution_context)),
+LMCutImplementation<Kind>::LMCutImplementation(std::shared_ptr<detail::RPGDefinition<Kind>> definition) :
+    Base(std::move(definition)),
     m_cut_cost(std::numeric_limits<datalog::Cost>::max())
 {
 }
 
 template<TaskKind Kind>
-LMCutImplementation<Kind>::LMCutImplementation(const LMCutImplementation& source, ygg::ExecutionContextPtr execution_context) :
-    Base(source, std::move(execution_context)),
-    m_cut_cost(std::numeric_limits<datalog::Cost>::max())
+LMCutImplementation<Kind>::LMCutImplementation(const LMCutImplementation& source) : Base(source), m_cut_cost(std::numeric_limits<datalog::Cost>::max())
 {
 }
 
@@ -502,12 +504,14 @@ struct LMCutHeuristic<Kind, V>::Impl
     using Implementation = lmcut_details::LMCutImplementation<Kind>;
     using CutFrontierAtoms = formalism::AtomViewList<GroundTag, formalism::FluentTag>;
 
-    Impl(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode) :
-        m_implementation(make_implementation(std::move(task), std::move(execution_context), cost_mode))
-    {
-    }
+    Impl(TaskPtr<Kind> task, CostMode cost_mode) : m_implementation(make_implementation(std::move(task), cost_mode)) {}
 
-    Impl(const Impl& source, ygg::ExecutionContextPtr execution_context) : m_implementation(source.m_implementation, std::move(execution_context)) {}
+    Impl(const Impl& source) : m_implementation(source.m_implementation) {}
+
+    Impl(Impl&&) = delete;
+    Impl& operator=(const Impl&) = delete;
+    Impl& operator=(Impl&&) = delete;
+    ~Impl() = default;
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) { m_implementation.set_goal(goal); }
 
@@ -516,15 +520,15 @@ struct LMCutHeuristic<Kind, V>::Impl
     void print_summary(size_t verbosity) const { m_implementation.print_summary(verbosity); }
 
 private:
-    static Implementation make_implementation(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode)
-    { return Implementation(std::make_shared<detail::RPGDefinition<Kind>>(std::move(task), cost_mode), std::move(execution_context)); }
+    static Implementation make_implementation(TaskPtr<Kind> task, CostMode cost_mode)
+    { return Implementation(std::make_shared<detail::RPGDefinition<Kind>>(std::move(task), cost_mode)); }
 
     Implementation m_implementation;
 };
 
 template<TaskKind Kind, typename V>
-LMCutHeuristic<Kind, V>::LMCutHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode) :
-    m_impl(std::make_unique<Impl>(handled<LMCutHeuristic>(std::move(task)), std::move(execution_context), cost_mode))
+LMCutHeuristic<Kind, V>::LMCutHeuristic(TaskPtr<Kind> task, CostMode cost_mode) :
+    m_impl(std::make_unique<Impl>(handled<LMCutHeuristic>(std::move(task)), cost_mode))
 {
 }
 
@@ -543,8 +547,8 @@ template<TaskKind Kind, typename V>
 LMCutHeuristic<Kind, V>& LMCutHeuristic<Kind, V>::operator=(LMCutHeuristic&&) noexcept = default;
 
 template<TaskKind Kind, typename V>
-LMCutHeuristicPtr<Kind, V> LMCutHeuristic<Kind, V>::create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode)
-{ return std::make_shared<LMCutHeuristic<Kind, V>>(std::move(task), std::move(execution_context), cost_mode); }
+LMCutHeuristicPtr<Kind, V> LMCutHeuristic<Kind, V>::create(TaskPtr<Kind> task, CostMode cost_mode)
+{ return std::make_shared<LMCutHeuristic<Kind, V>>(std::move(task), cost_mode); }
 
 template<TaskKind Kind, typename V>
 void LMCutHeuristic<Kind, V>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
@@ -565,8 +569,8 @@ formalism::AtomViewList<GroundTag, formalism::FluentTag> LMCutHeuristic<Kind, V>
 }
 
 template<TaskKind Kind, typename V>
-HeuristicPtr<Kind, V> LMCutHeuristic<Kind, V>::make_worker(ygg::ExecutionContextPtr execution_context) const
-{ return HeuristicPtr<Kind, V>(new LMCutHeuristic(std::make_unique<Impl>(*m_impl, std::move(execution_context)))); }
+HeuristicPtr<Kind, V> LMCutHeuristic<Kind, V>::make_worker() const
+{ return HeuristicPtr<Kind, V>(new LMCutHeuristic(std::make_unique<Impl>(*m_impl))); }
 
 template<TaskKind Kind, typename V>
 void LMCutHeuristic<Kind, V>::print_summary(size_t verbosity) const

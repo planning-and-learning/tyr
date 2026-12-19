@@ -11,7 +11,6 @@ from python.tests.planning.support.components import (
     make_components_lifted,
     make_gripper_tasks,
 )
-from pyyggdrasil.execution import ExecutionContext
 from typing_extensions import override
 
 from pytyr import formalism, planning
@@ -35,7 +34,7 @@ def _check_lazy_gbfs_relaxed_plan_requests_ground(task: planning.ground.Task) ->
             def evaluate(self, state: planning.ground.StateBuilderView) -> float:
                 return 0.0
 
-            def make_worker(self, _execution_context: ExecutionContext) -> Self:
+            def make_worker(self) -> Self:
                 return self
 
             @override
@@ -72,7 +71,7 @@ def _check_lazy_gbfs_relaxed_plan_requests_lifted(task: planning.lifted.Task) ->
             def evaluate(self, state: planning.lifted.StateBuilderView) -> float:
                 return 0.0
 
-            def make_worker(self, _execution_context: ExecutionContext) -> Self:
+            def make_worker(self) -> Self:
                 return self
 
             @override

@@ -7,7 +7,6 @@ from types import ModuleType
 import pytest
 from pypddl.formalism import ParserOptions
 from pypddl_datasets import fetch_task
-from pyyggdrasil.execution import ExecutionContext
 
 from pytyr.formalism import OptimizationDirection, Parser
 from pytyr.planning import ground, lifted
@@ -20,15 +19,14 @@ def _task(module: ModuleType, domain: Path, problem: Path) -> ground.Task | lift
     task = lifted.Task(Parser(str(domain), options).parse_task(str(problem), options))
     if module is lifted:
         return task
-    return task.instantiate_ground_task(ExecutionContext(1), lifted.GroundTaskInstantiationOptions()).task
+    return task.instantiate_ground_task(lifted.GroundTaskInstantiationOptions()).task
 
 
 def _services(module: ModuleType, task: ground.Task | lifted.Task):  # noqa: ANN202
-    execution = ExecutionContext(1)
     return (
-        module.SuccessorGenerator(task, execution),
+        module.SuccessorGenerator(task),
         module.StateRepository(task),
-        module.AxiomEvaluator(task, execution),
+        module.AxiomEvaluator(task),
     )
 
 

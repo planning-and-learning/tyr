@@ -132,18 +132,10 @@ struct SuccessorGenerator<GroundTag>::Impl
 
     /// The ground generator finds applicable actions without Datalog: the execution context is not used.
     // NOLINTNEXTLINE(performance-unnecessary-value-param): the signature both kinds' Impl share; the ground one ignores it
-    Impl(TaskPtr<GroundTag> task, ygg::ExecutionContextPtr /*execution_context*/) :
-        definition(std::make_shared<Definition>(std::move(task))),
-        evaluator(*definition)
-    {
-    }
+    Impl(TaskPtr<GroundTag> task) : definition(std::make_shared<Definition>(std::move(task))), evaluator(*definition) {}
 
     // NOLINTNEXTLINE(performance-unnecessary-value-param): the signature both kinds' Impl share; the ground one ignores it
-    Impl(std::shared_ptr<const Definition> definition_, ygg::ExecutionContextPtr /*execution_context*/) :
-        definition(std::move(definition_)),
-        evaluator(*this->definition)
-    {
-    }
+    Impl(std::shared_ptr<const Definition> definition_) : definition(std::move(definition_)), evaluator(*this->definition) {}
 
     MatchTree& schema_match_tree(formalism::ActionVariantView<LiftedTag> action)
     {

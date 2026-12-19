@@ -37,7 +37,6 @@
 #include <utility>
 #include <variant>
 #include <yggdrasil/core/config.hpp>
-#include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/serialization/dictionaries.hpp>
 #include <yggdrasil/serialization/json.hpp>
 #include <yggdrasil/serialization/json_suite.hpp>
@@ -129,11 +128,11 @@ std::string first_difference(const boost::json::value& actual, const boost::json
 /// The successors of the task's initial node as the generator writes them (for_each_successor), serialized: each a reference into the tables, and the
 /// tables (initial_successor_tables.hpp).
 template<TaskKind Kind>
-boost::json::value serialized_initial_successors(const planning::TaskPtr<Kind>& task, const ygg::ExecutionContextPtr& execution_context)
+boost::json::value serialized_initial_successors(const planning::TaskPtr<Kind>& task)
 {
     auto repository = planning::StateRepository<Kind>::create(task);
-    auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task, execution_context);
-    auto generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task);
+    auto generator = planning::SuccessorGenerator<Kind>::create(task);
     auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, repository, axiom_evaluator);
     const auto initial = repository->initial_node(*axiom_evaluator);
     auto dictionaries = ygg::serialization::Dictionaries {};
@@ -166,13 +165,13 @@ boost::json::value serialized_initial_successors(const planning::TaskPtr<Kind>& 
 /// Expanding the initial node again, once its builders have grown, allocates and frees nothing: its successors are written
 /// into the repository's reused builders and none is kept.
 template<TaskKind Kind>
-void expect_no_allocations_after_warmup(const planning::TaskPtr<Kind>& task, const ygg::ExecutionContextPtr& execution_context)
+void expect_no_allocations_after_warmup(const planning::TaskPtr<Kind>& task)
 {
     if constexpr (!urd::testing::counts_allocations)
         return;
     auto repository = planning::StateRepository<Kind>::create(task);
-    auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task, execution_context);
-    auto generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task);
+    auto generator = planning::SuccessorGenerator<Kind>::create(task);
     auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, repository, axiom_evaluator);
     const auto initial = repository->initial_node(*axiom_evaluator);
     const auto visit = []<typename S>(S& /*successor*/) {};
@@ -209,19 +208,18 @@ TEST_P(InitialSuccessorsTest, SuccessorsMatchFixtureGroundAndLifted)
         }
         return;
     }
-    const auto execution_context = ygg::ExecutionContext::create(1);
     const auto lifted = planning::Task<LiftedTag>::create(make_test_parser(test_case.domain_file).parse_task(test_case.task_file));
-    EXPECT_EQ(first_difference(serialized_initial_successors<LiftedTag>(lifted, execution_context), test_case.lifted), "") << "lifted";
+    EXPECT_EQ(first_difference(serialized_initial_successors<LiftedTag>(lifted), test_case.lifted), "") << "lifted";
     {
         SCOPED_TRACE("lifted");
-        expect_no_allocations_after_warmup<LiftedTag>(lifted, execution_context);
+        expect_no_allocations_after_warmup<LiftedTag>(lifted);
     }
-    const auto ground = lifted->instantiate_ground_task(*execution_context).task;
+    const auto ground = lifted->instantiate_ground_task().task;
     ASSERT_TRUE(ground);
-    EXPECT_EQ(first_difference(serialized_initial_successors<GroundTag>(ground, execution_context), test_case.ground), "") << "ground";
+    EXPECT_EQ(first_difference(serialized_initial_successors<GroundTag>(ground), test_case.ground), "") << "ground";
     {
         SCOPED_TRACE("ground");
-        expect_no_allocations_after_warmup<GroundTag>(ground, execution_context);
+        expect_no_allocations_after_warmup<GroundTag>(ground);
     }
 }
 

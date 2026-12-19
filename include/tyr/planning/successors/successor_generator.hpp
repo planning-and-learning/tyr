@@ -108,12 +108,12 @@ private:
     using Builder = StateBuilder<Kind>;
 
     explicit SuccessorGenerator(std::unique_ptr<Impl> impl) noexcept;
-    explicit SuccessorGenerator(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context);
+    explicit SuccessorGenerator(TaskPtr<Kind> task);
 
 public:
     /// A generator of `task`'s successors, shared (an environment and a search keep it alive). The ground generator
-    /// finds applicable actions without Datalog and does not use the execution context.
-    [[nodiscard]] static SuccessorGeneratorPtr<Kind> create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context);
+    /// finds applicable actions without Datalog.
+    [[nodiscard]] static SuccessorGeneratorPtr<Kind> create(TaskPtr<Kind> task);
     ~SuccessorGenerator();
 
     SuccessorGenerator(const SuccessorGenerator&) = delete;
@@ -217,7 +217,7 @@ public:
     template<NatureEnvironment E>
     void generate_initial_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out);
 
-    [[nodiscard]] SuccessorGeneratorPtr<Kind> make_worker(ygg::ExecutionContextPtr execution_context) const;
+    [[nodiscard]] SuccessorGeneratorPtr<Kind> make_worker() const;
 
     /// Prints its statistics (the lifted generator's Datalog program; the ground one keeps none).
     void print_summary(size_t verbosity) const;

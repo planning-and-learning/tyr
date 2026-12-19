@@ -94,8 +94,8 @@ Task<LiftedTag>::Task(formalism::PlanningTask<LiftedTag> task) :
 
 TaskPtr<LiftedTag> Task<LiftedTag>::create(formalism::PlanningTask<LiftedTag> task) { return std::make_shared<Task<LiftedTag>>(std::move(task)); }
 
-GroundTaskInstantiationResult Task<LiftedTag>::instantiate_ground_task(ygg::ExecutionContext& execution_context, const GroundTaskInstantiationOptions& options)
-{ return tyr::planning::instantiate_ground_task(*this, execution_context, options); }
+GroundTaskInstantiationResult Task<LiftedTag>::instantiate_ground_task(const GroundTaskInstantiationOptions& options)
+{ return tyr::planning::instantiate_ground_task(*this, options); }
 
 Task<GroundTag>::Task(formalism::PlanningTask<GroundTag> task) :
     m_task(std::move(task)),

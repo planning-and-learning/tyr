@@ -27,7 +27,6 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <variant>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::tests::planning_task_grounder
 {
@@ -42,10 +41,9 @@ template<tyr::EnvironmentTag E>
 std::size_t ground_choices(const std::string& family, const std::string& name)
 {
     const auto domain = benchmark(family, name);
-    const auto execution_context = ygg::ExecutionContext::create(1);
     auto parser = tyr::formalism::Parser(domain / "domain.pddl");
     const auto lifted = tyr::planning::Task<tyr::LiftedTag>::create(parser.parse_task(domain / "test-1.pddl"));
-    const auto ground = lifted->instantiate_ground_task(*execution_context).task;
+    const auto ground = lifted->instantiate_ground_task().task;
     EXPECT_TRUE(ground);
     if (!ground)
         return 0;
@@ -93,8 +91,7 @@ TEST(TyrTests, TaskGrounderGroundsNestedChoices)
     EXPECT_EQ(outcomes[0].choices().size(), 1);
     EXPECT_EQ(outcomes[1].choices().size(), 1);
 
-    const auto execution_context = ygg::ExecutionContext::create(1);
-    const auto ground = lifted->instantiate_ground_task(*execution_context).task;
+    const auto ground = lifted->instantiate_ground_task().task;
     ASSERT_TRUE(ground);
     const auto ground_actions = ground->task().ground_actions<tyr::GeneralTag>();
     ASSERT_EQ(ground_actions.size(), 2);
@@ -132,8 +129,7 @@ TEST(TyrTests, TaskGrounderSplitsGroupsTimedLiteralsAddTo)
 {
     auto parser = tyr::formalism::Parser(task_fixture("timed-mutex/domain.pddl"));
     const auto lifted = tyr::planning::Task<tyr::LiftedTag>::create(parser.parse_task(task_fixture("timed-mutex/timed-mutex-1.pddl")));
-    const auto execution_context = ygg::ExecutionContext::create(1);
-    const auto ground = lifted->instantiate_ground_task(*execution_context).task;
+    const auto ground = lifted->instantiate_ground_task().task;
     ASSERT_TRUE(ground);
     auto sizes = urd::Store<urd::sequence<std::size_t>> {};
     for (const auto variable : std::as_const(*ground->fdr_context()).variables())

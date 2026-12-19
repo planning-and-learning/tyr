@@ -19,7 +19,6 @@ from typing import Literal, TypedDict, cast
 
 import pypddl_datasets
 from pypddl.formalism import ParserOptions
-from pyyggdrasil.execution import ExecutionContext
 
 from pytyr import datalog
 from pytyr.formalism import (
@@ -68,7 +67,6 @@ Workspace = datalog.lifted.UnannotatedProgramWorkspace
 
 @dataclass(frozen=True)
 class Context:
-    execution_context: ExecutionContext
     task: planning.Task
 
 
@@ -104,9 +102,8 @@ def parse_task(domain_file: Path, task_file: Path) -> LiftedPlanningTask:
 
 
 def make_context(domain_file: Path, task_file: Path) -> Context:
-    execution_context = ExecutionContext(1)
     task = planning.Task(parse_task(domain_file, task_file))
-    return Context(execution_context, task)
+    return Context(task)
 
 
 def binding_objects(row: Row) -> str:
@@ -146,7 +143,6 @@ def atoms_by_predicate(
 
 
 def solve_program(
-    execution_context: ExecutionContext,
     program: datalog.lifted.Program,
     input_rows: Iterable[Row] = (),
 ) -> Workspace:
@@ -165,7 +161,7 @@ def solve_program(
             workspace.facts.fact_sets.fluent.insert(repository.insert(data)[0])
 
     execution = datalog.lifted.UnannotatedProgramExecutionContext(workspace)
-    datalog.lifted.compute_model(execution, execution_context)
+    datalog.lifted.compute_model(execution)
     return workspace
 
 
@@ -176,23 +172,21 @@ def run_config(context: Context, config: ConfigName) -> list[PredicateAtoms]:
             datalog_program = program.datalog_program()
             if len(datalog_program.program().rules()) == 0:
                 return []
-            return atoms_by_predicate(datalog_program, solve_program(context.execution_context, datalog_program))
+            return atoms_by_predicate(datalog_program, solve_program(datalog_program))
         case "applicable_action":
             axiom_program = planning.AxiomEvaluatorProgram(context.task.formalism_task())
             axiom_datalog_program = axiom_program.datalog_program()
             axiom_rows: list[Row] = []
             if len(axiom_datalog_program.program().rules()) != 0:
-                axiom_workspace = solve_program(context.execution_context, axiom_datalog_program)
+                axiom_workspace = solve_program(axiom_datalog_program)
                 axiom_rows = [row for _, rows in predicate_rows(axiom_datalog_program, axiom_workspace) for row in rows]
             program = planning.ApplicableActionProgram(context.task.formalism_task())
             datalog_program = program.datalog_program()
-            return atoms_by_predicate(
-                datalog_program, solve_program(context.execution_context, datalog_program, axiom_rows), program
-            )
+            return atoms_by_predicate(datalog_program, solve_program(datalog_program, axiom_rows), program)
         case "ground_task":
             program = planning.GroundTaskProgram(context.task.formalism_task())
             datalog_program = program.datalog_program()
-            workspace = solve_program(context.execution_context, datalog_program)
+            workspace = solve_program(datalog_program)
             return atoms_by_predicate(datalog_program, workspace, program)
 
 

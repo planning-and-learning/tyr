@@ -14,8 +14,6 @@ Example usage (run from the repository root):
 from collections.abc import Sequence
 from typing import overload
 
-from pyyggdrasil.execution import ExecutionContext
-
 from pytyr import formalism as tyr
 from pytyr.planning.lifted import GroundTaskInstantiationOptions, Task
 
@@ -253,7 +251,7 @@ def build_gripper() -> tyr.LiftedPlanningTask:
 
 def main() -> None:
     """Build the gripper task, instantiate its ground task and print it."""
-    result = Task(build_gripper()).instantiate_ground_task(ExecutionContext(1), GroundTaskInstantiationOptions())
+    result = Task(build_gripper()).instantiate_ground_task(GroundTaskInstantiationOptions())
     print(result.task.formalism_task().task())
 
 

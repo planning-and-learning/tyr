@@ -34,7 +34,6 @@
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <utility>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::tests
 {
@@ -44,15 +43,13 @@ namespace
 template<TaskKind Kind>
 void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
 
-    auto worker_context = ygg::ExecutionContext::create(1);
-    auto worker_axiom_evaluator = axiom_evaluator->make_worker(worker_context);
+    auto worker_axiom_evaluator = axiom_evaluator->make_worker();
     auto worker_repository = repository->make_worker(tyr::planning::StorageSharing::PRIVATE);
-    auto worker = generator->make_worker(worker_context);
+    auto worker = generator->make_worker();
 
     const auto initial = tyr::tests::owned_initial_node(*repository, *axiom_evaluator);
     const auto worker_initial = tyr::tests::owned_initial_node(*worker_repository, *worker_axiom_evaluator);
@@ -72,28 +69,25 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
         });
     source_reader.join();
 
-    auto thread_release_context = ygg::ExecutionContext::create(1);
-    auto thread_release_evaluator = axiom_evaluator->make_worker(thread_release_context);
+    auto thread_release_evaluator = axiom_evaluator->make_worker();
     auto thread_release_repository = repository->make_worker(tyr::planning::StorageSharing::PRIVATE);
-    auto thread_release_worker = generator->make_worker(thread_release_context);
+    auto thread_release_worker = generator->make_worker();
     auto thread_released_state = thread_release_repository->share(thread_release_repository->initial_state(*thread_release_evaluator));
     {
         auto releaser = std::jthread([state = std::move(thread_released_state)] { EXPECT_FALSE(state.pack().index().is_none()); });
     }
 
-    auto copy_assignment_context = ygg::ExecutionContext::create(1);
-    auto copy_assignment_evaluator = axiom_evaluator->make_worker(copy_assignment_context);
+    auto copy_assignment_evaluator = axiom_evaluator->make_worker();
     auto copy_assignment_repository = repository->make_worker(tyr::planning::StorageSharing::PRIVATE);
-    auto copy_assignment_worker = generator->make_worker(copy_assignment_context);
+    auto copy_assignment_worker = generator->make_worker();
     auto copy_assigned_source = copy_assignment_repository->share(copy_assignment_repository->initial_state(*copy_assignment_evaluator));
     const auto registered_source = repository->share(repository->registered_state(expected_source_index));
     copy_assigned_source = registered_source;
     EXPECT_EQ(&copy_assigned_source.context(), repository.get());
 
-    auto move_assignment_context = ygg::ExecutionContext::create(1);
-    auto move_assignment_evaluator = axiom_evaluator->make_worker(move_assignment_context);
+    auto move_assignment_evaluator = axiom_evaluator->make_worker();
     auto move_assignment_repository = repository->make_worker(tyr::planning::StorageSharing::PRIVATE);
-    auto move_assignment_worker = generator->make_worker(move_assignment_context);
+    auto move_assignment_worker = generator->make_worker();
     auto move_assigned_source = move_assignment_repository->share(move_assignment_repository->initial_state(*move_assignment_evaluator));
     move_assigned_source = repository->share(repository->registered_state(expected_source_index));
     EXPECT_EQ(&move_assigned_source.context(), repository.get());
@@ -195,14 +189,13 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
 template<TaskKind Kind>
 void expect_lmcut_state_routing(const tyr::planning::TaskPtr<Kind>& task)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     const auto initial_node = tyr::tests::owned_initial_node(*repository, *axiom_evaluator);
     const auto initial = urd::built_view(initial_node.state());  // its state builder, borrowed (what DistHash hashes)
 
-    auto heuristic = tyr::planning::LMCutHeuristic<Kind>(task, ygg::ExecutionContext::create(1), CostMode::UNIT);
+    auto heuristic = tyr::planning::LMCutHeuristic<Kind>(task, CostMode::UNIT);
     const auto frontier = heuristic.compute_cut_frontier_atoms(initial);
     EXPECT_EQ(frontier.size(), 2);
     const auto find_frontier_atom = [&](std::string_view name)
@@ -249,8 +242,7 @@ TEST(TyrPlanningStateRoutingTest, RoutesGroundAndLiftedStatesWithoutProducerRegi
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         make_test_parser(root / "classical/tests/philosophers/domain.pddl").parse_task(root / "classical/tests/philosophers/test-1.pddl"));
-    auto grounding_context = ygg::ExecutionContext::create(1);
-    auto ground_task = lifted_task->instantiate_ground_task(*grounding_context).task;
+    auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_NE(ground_task, nullptr);
 
     expect_state_routing(ground_task);
@@ -261,8 +253,7 @@ TEST(TyrPlanningStateRoutingTest, UsesInitialLMCutFrontierAsStableDistributionFe
 {
     const auto root = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/state_routing";
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(make_test_parser(root / "domain.pddl").parse_task(root / "problem.pddl"));
-    auto grounding_context = ygg::ExecutionContext::create(1);
-    auto ground_task = lifted_task->instantiate_ground_task(*grounding_context).task;
+    auto ground_task = lifted_task->instantiate_ground_task().task;
     ASSERT_NE(ground_task, nullptr);
 
     expect_lmcut_state_routing(ground_task);

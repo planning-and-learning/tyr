@@ -142,9 +142,9 @@ struct RuleExecutionContext
 
         [[nodiscard]] const auto& statistics() const noexcept { return m_ws_rule->common.statistics; }
 
-        auto& workers() noexcept { return m_ws_rule->worker; }
+        auto& worker() noexcept { return m_ws_rule->worker; }
 
-        [[nodiscard]] const auto& workers() const noexcept { return m_ws_rule->worker; }
+        [[nodiscard]] const auto& worker() const noexcept { return m_ws_rule->worker; }
 
     private:
         RuleWorkspace<LiftedTag>* m_ws_rule;
@@ -163,13 +163,9 @@ struct RuleExecutionContext
             AssignmentSets { stratum_in().program().engine().assignment_sets, stratum_out().program().engine().assignment_sets });
     }
 
-    void clear_iteration() noexcept
-    {
-        for (auto& worker : out().workers())
-            worker.iteration.clear();
-    }
+    void clear_iteration() noexcept { out().worker().iteration.clear(); }
 
-    auto rule_worker_execution_context(std::size_t worker_index = 0) { return RuleWorkerExecutionContext<AP, TP, CP>(*this, out().workers()[worker_index]); }
+    auto rule_worker_execution_context() { return RuleWorkerExecutionContext<AP, TP, CP>(*this, out().worker()); }
 
     [[nodiscard]] const auto& in() const noexcept { return m_in; }
 

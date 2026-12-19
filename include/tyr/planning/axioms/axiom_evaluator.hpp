@@ -12,7 +12,6 @@
 #include <cstddef>
 #include <memory>
 #include <urd/elements/pack.hpp>
-#include <yggdrasil/execution/declarations.hpp>
 
 namespace tyr::planning
 {
@@ -27,7 +26,7 @@ private:
 
 public:
     /// An evaluator of `task`'s axioms, shared (an environment and a search keep it alive).
-    [[nodiscard]] static AxiomEvaluatorPtr<Kind> create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context);
+    [[nodiscard]] static AxiomEvaluatorPtr<Kind> create(TaskPtr<Kind> task);
     ~AxiomEvaluator();
 
     AxiomEvaluator(const AxiomEvaluator&) = delete;
@@ -42,10 +41,9 @@ public:
     template<GeneratedSuccessor<Kind> S>
     void extend(S& successor, const StateRepository<Kind>& repository);
 
-    [[nodiscard]] AxiomEvaluatorPtr<Kind> make_worker(ygg::ExecutionContextPtr execution_context) const;
+    [[nodiscard]] AxiomEvaluatorPtr<Kind> make_worker() const;
 
     [[nodiscard]] const TaskPtr<Kind>& task() const noexcept;
-    [[nodiscard]] const ygg::ExecutionContextPtr& execution_context() const noexcept;
 
     /// The statistics of the Datalog program the axioms are evaluated by (a lifted one's; a ground one keeps none).
     void print_summary(size_t verbosity) const;

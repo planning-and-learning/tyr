@@ -17,7 +17,6 @@
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
-#include <yggdrasil/execution/declarations.hpp>
 
 namespace tyr::planning
 {
@@ -49,7 +48,7 @@ public:
 
     virtual ygg::float_t evaluate(const V& state) = 0;
 
-    [[nodiscard]] virtual HeuristicPtr<Kind, V> make_worker(ygg::ExecutionContextPtr execution_context) const = 0;
+    [[nodiscard]] virtual HeuristicPtr<Kind, V> make_worker() const = 0;
 
     /// The relaxed plan of the last evaluation, or nullptr if this heuristic does not compute one. An empty plan (e.g. in a goal state or a dead end) is
     /// not nullptr. Searches decide which actions to prefer from it.

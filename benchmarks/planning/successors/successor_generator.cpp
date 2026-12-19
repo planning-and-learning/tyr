@@ -21,7 +21,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <vector>
-#include <yggdrasil/execution/onetbb.hpp>
 
 #if defined(TYR_BENCHMARK_GROUND)
 using Kind = tyr::GroundTag;
@@ -33,16 +32,15 @@ namespace
 {
 using tyr::benchmarks::BenchmarkCase;
 
-tyr::planning::TaskPtr<Kind> create_task(const BenchmarkCase& benchmark_case, ygg::ExecutionContext& execution_context)
+tyr::planning::TaskPtr<Kind> create_task(const BenchmarkCase& benchmark_case)
 {
     auto lifted = tyr::planning::Task<tyr::LiftedTag>::create(tyr::formalism::Parser(benchmark_case.domain).parse_task(benchmark_case.task));
 #if defined(TYR_BENCHMARK_GROUND)
-    auto ground = lifted->instantiate_ground_task(execution_context).task;
+    auto ground = lifted->instantiate_ground_task().task;
     if (!ground)
         throw std::runtime_error("Grounding failed.");
     return ground;
 #else
-    static_cast<void>(execution_context);
     return lifted;
 #endif
 }
@@ -51,11 +49,10 @@ void benchmark_initial_successors(benchmark::State& state, const BenchmarkCase& 
 try
 {
     // The scratch rows bindings are interned through, reused across iterations.
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto task = create_task(benchmark_case, *execution_context);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto task = create_task(benchmark_case);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     const auto initial_node = state_repository->initial_node(*axiom_evaluator);
     auto successors = tyr::planning::SuccessorList<tyr::DeterministicTag, Kind>();
 
@@ -77,11 +74,10 @@ void benchmark_interned_action_bindings(benchmark::State& state, const Benchmark
 try
 {
     // The scratch rows bindings are interned through, reused across iterations.
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto task = create_task(benchmark_case, *execution_context);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto task = create_task(benchmark_case);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     const auto initial_node = state_repository->initial_node(*axiom_evaluator);
     auto bindings = urd::Store<urd::sequence<tyr::formalism::ActionRowView>>();
 

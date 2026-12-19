@@ -59,8 +59,7 @@ public:
     static std::shared_ptr<ConjunctiveGoalStrategy<Kind, V>> create(AxiomEvaluatorPtr<Kind> axioms)
     { return std::make_shared<ConjunctiveGoalStrategy<Kind, V>>(std::move(axioms)); }
 
-    [[nodiscard]] GoalStrategyPtr<Kind, V> make_worker(urd::index<Worker>) const override
-    { return create(m_axioms->make_worker(m_axioms->execution_context())); }
+    [[nodiscard]] GoalStrategyPtr<Kind, V> make_worker(urd::index<Worker>) const override { return create(m_axioms->make_worker()); }
 
     bool is_static_goal_satisfied(const Task<Kind>& task) override { return is_statically_applicable(m_goal, task.static_state()); }
 

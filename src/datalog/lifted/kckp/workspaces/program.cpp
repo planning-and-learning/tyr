@@ -76,8 +76,7 @@ void print_rule_statistics(const urd::Store<urd::sequence<const RuleWorkspaces*>
             if (!ws_rule)
                 continue;
             rule_statistics[i] += ws_rule->common.statistics;
-            for (const auto& worker : ws_rule->worker)
-                rule_worker_statistics.push_back(worker.solve.statistics);
+            rule_worker_statistics.push_back(ws_rule->worker.solve.statistics);
         }
     }
     fmt::print(std::cout, "{}\n", compute_aggregated_rule_statistics(rule_statistics));
@@ -93,10 +92,9 @@ void absorb_rule_statistics(RuleWorkspaces& into, const RuleWorkspaces& from)
         if (!source)
             continue;
         auto& target = into[i];
-        assert(target && !target->worker.empty());
+        assert(target);
         target->common.statistics += source->common.statistics;
-        for (const auto& worker : source->worker)
-            target->worker.front().solve.statistics += worker.solve.statistics;
+        target->worker.solve.statistics += source->worker.solve.statistics;
     }
 }
 

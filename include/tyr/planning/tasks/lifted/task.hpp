@@ -21,7 +21,6 @@
 #include <optional>
 #include <type_traits>
 #include <unordered_map>
-#include <yggdrasil/execution/declarations.hpp>
 #include <yggdrasil/formatting/without_format_spec.hpp>
 
 namespace tyr::planning
@@ -35,8 +34,7 @@ public:
 
     static TaskPtr<LiftedTag> create(formalism::PlanningTask<LiftedTag> task);
 
-    GroundTaskInstantiationResult instantiate_ground_task(ygg::ExecutionContext& execution_context,
-                                                          const GroundTaskInstantiationOptions& options = GroundTaskInstantiationOptions());
+    GroundTaskInstantiationResult instantiate_ground_task(const GroundTaskInstantiationOptions& options = GroundTaskInstantiationOptions());
 
     /**
      * Getters

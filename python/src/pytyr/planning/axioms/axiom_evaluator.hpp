@@ -16,7 +16,6 @@
 #include <tyr/planning/environments/successors/successors.hpp>
 #include <tyr/planning/tasks/task.hpp>
 #include <urd/python/bindings.hpp>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::planning
 {
@@ -28,7 +27,7 @@ void bind_axiom_evaluator(nb::module_& m, const std::string& name)
     using T = AxiomEvaluator<Kind>;
 
     nb::class_<T>(m, name.c_str())
-        .def(nb::new_(&T::create), "task"_a, "execution_context"_a)
+        .def(nb::new_(&T::create), "task"_a)
         .def("extend", &T::template extend<SuccessorBuilder<DeterministicTag, Kind>>, "successor"_a, "state_repository"_a)
         .def("extend", &T::template extend<SuccessorBuilder<NondeterministicTag, Kind>>, "successor"_a, "state_repository"_a)
         .def("extend", &T::template extend<SuccessorBuilder<ProbabilisticTag, Kind>>, "successor"_a, "state_repository"_a)

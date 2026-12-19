@@ -16,7 +16,6 @@
 #include <gtest/gtest.h>
 #include <memory>
 #include <utility>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::tests
 {
@@ -41,10 +40,9 @@ TEST(TyrPlanningTaskTest, TasksOfOneFormalismTaskWriteIntoTheirOwnLayers)
     for (const auto atom : formalism_task.task().atoms<formalism::FluentTag>())
         EXPECT_EQ(std::as_const(*first->fdr_context()).fact(atom), formalism_task.fdr_context()->fact(atom));
 
-    auto context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(first, context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(first);
     auto state_repository = tyr::planning::StateRepository<LiftedTag>::create(first);
-    auto successor_generator = tyr::planning::SuccessorGenerator<LiftedTag>::create(first, context);
+    auto successor_generator = tyr::planning::SuccessorGenerator<LiftedTag>::create(first);
     const auto initial = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
     ASSERT_FALSE(tyr::tests::get_labeled_successor_nodes(*successor_generator, initial, {}, *state_repository, *axiom_evaluator).empty());
 

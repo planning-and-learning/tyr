@@ -24,7 +24,6 @@ from typing import Any
 
 import pypddl_datasets
 from pypddl.formalism import ParserOptions
-from pyyggdrasil.execution import ExecutionContext
 from pyyggdrasil.serialization import Dictionaries
 
 from pytyr import formalism, planning
@@ -97,10 +96,9 @@ def register_tables(module: ModuleType, dictionaries: Dictionaries) -> None:
 
 
 def serialized_initial_successors(module: ModuleType, task: ground.Task | lifted.Task) -> dict[str, Any]:
-    execution = ExecutionContext(1)
     repository = module.StateRepository(task)
-    evaluator = module.AxiomEvaluator(task, execution)
-    generator = module.SuccessorGenerator(task, execution)
+    evaluator = module.AxiomEvaluator(task)
+    generator = module.SuccessorGenerator(task)
     node = repository.initial_node(evaluator)
     dictionaries = Dictionaries()
     register_tables(module, dictionaries)
@@ -136,7 +134,7 @@ def generate_case(suite: str, domain_dir: Path) -> dict[str, object]:
         case["skipped"] = str(error)
         return case
     task = lifted.Task(formalism_task)
-    result = task.instantiate_ground_task(ExecutionContext(1))
+    result = task.instantiate_ground_task()
     if result.status != lifted.GroundTaskInstantiationStatus.SUCCESS:
         message = f"{case['name']}: the ground task is unsolvable, it has no initial successors"
         raise RuntimeError(message)

@@ -44,7 +44,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <vector>
-#include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/serialization/json.hpp>
 #include <yggdrasil/serialization/json_suite.hpp>
 
@@ -66,22 +65,20 @@ GroundSearchContext create_gripper_context()
     const auto domain_file = root / "classical/tests/gripper/domain.pddl";
     const auto task_file = root / "classical/tests/gripper/test-1.pddl";
 
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto task = tyr::planning::Task<LiftedTag>(make_test_parser(domain_file).parse_task(task_file)).instantiate_ground_task(*execution_context).task;
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<GroundTag>::create(task, execution_context);
+    auto task = tyr::planning::Task<LiftedTag>(make_test_parser(domain_file).parse_task(task_file)).instantiate_ground_task().task;
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<GroundTag>::create(task);
     auto state_repository = tyr::planning::StateRepository<GroundTag>::create(task);
-    auto successor_generator = tyr::planning::SuccessorGenerator<GroundTag>::create(task, execution_context);
+    auto successor_generator = tyr::planning::SuccessorGenerator<GroundTag>::create(task);
 
     return GroundSearchContext { std::move(task), std::move(state_repository), std::move(axiom_evaluator), std::move(successor_generator) };
 }
 
 GroundSearchContext make_worker_context(const GroundSearchContext& source)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
     return GroundSearchContext { source.task,
                                  source.state_repository->make_worker(tyr::planning::StorageSharing::PRIVATE),
-                                 source.axiom_evaluator->make_worker(execution_context),
-                                 source.successor_generator->make_worker(execution_context) };
+                                 source.axiom_evaluator->make_worker(),
+                                 source.successor_generator->make_worker() };
 }
 
 class NeverSatisfiedGoalStrategy : public tyr::planning::GoalStrategy<GroundTag>

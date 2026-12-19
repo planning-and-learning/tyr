@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 from pypddl.formalism import ParserOptions
-from pyyggdrasil.execution import ExecutionContext
 
 from pytyr import planning
 from pytyr.formalism import OptimizationDirection, Parser
@@ -23,9 +22,8 @@ def _task(domain: Path, problem: Path) -> lifted.Task:
 
 def _environment(domain: Path, problem: Path) -> lifted.deterministic.Environment:
     task = _task(domain, problem)
-    execution = ExecutionContext(1)
     return lifted.deterministic.Environment(
-        lifted.SuccessorGenerator(task, execution), lifted.StateRepository(task), lifted.AxiomEvaluator(task, execution)
+        lifted.SuccessorGenerator(task), lifted.StateRepository(task), lifted.AxiomEvaluator(task)
     )
 
 
@@ -153,10 +151,9 @@ def test_temporal_requirements_without_durative_actions(
     problem = f"""(define (problem light) (:domain lighting) (:requirements {requirements})
       (:init {initial}) (:goal {goal}) (:metric minimize (total-time)))"""
     task = lifted.Task(parser.parse_task(problem, None, options))
-    execution = ExecutionContext(1)
     repository = lifted.StateRepository(task)
-    axioms = lifted.AxiomEvaluator(task, execution)
-    environment = lifted.deterministic.Environment(lifted.SuccessorGenerator(task, execution), repository, axioms)
+    axioms = lifted.AxiomEvaluator(task)
+    environment = lifted.deterministic.Environment(lifted.SuccessorGenerator(task), repository, axioms)
     start = repository.initial_node(axioms)
     state = start.state().unpack()
     strategy = lifted.ConjunctiveGoalStrategy(axioms)

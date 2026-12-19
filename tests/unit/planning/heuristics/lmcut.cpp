@@ -23,7 +23,7 @@ void expect_evaluation_allocates_nothing_after_warmup(const HeuristicCase& test_
     if (test_case.configs.empty())
         GTEST_SKIP() << "the heuristic does not take this task";
     auto context = create_heuristic_context<Kind>(test_case.domain_file, test_case.task_file);
-    auto heuristic = tyr::planning::LMCutHeuristic<Kind>::create(context.task, context.execution_context);
+    auto heuristic = tyr::planning::LMCutHeuristic<Kind>::create(context.task);
     const auto state_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto state = tyr::tests::built_state(state_node);
     const auto evaluate = [&]
@@ -50,8 +50,8 @@ TEST(TyrPlanningGroundLMCutHeuristicTest, WeightedAlternativeRemainsAdmissible)
     auto context = tyr::tests::create_heuristic_context<tyr::GroundTag>(fixture / "domain.pddl", fixture / "problem.pddl");
     const auto state_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto state = tyr::tests::built_state(state_node);
-    auto unit = tyr::planning::LMCutHeuristic<tyr::GroundTag>::create(context.task, context.execution_context, tyr::CostMode::UNIT);
-    auto general = tyr::planning::LMCutHeuristic<tyr::GroundTag>::create(context.task, context.execution_context, tyr::CostMode::GENERAL);
+    auto unit = tyr::planning::LMCutHeuristic<tyr::GroundTag>::create(context.task, tyr::CostMode::UNIT);
+    auto general = tyr::planning::LMCutHeuristic<tyr::GroundTag>::create(context.task, tyr::CostMode::GENERAL);
 
     EXPECT_EQ(unit->evaluate(state), 1);
     EXPECT_EQ(general->evaluate(state), 50);
@@ -87,7 +87,7 @@ TEST(TyrPlanningLiftedLMCutHeuristicTest, GeneralCostsReadStaticFunctionTerms)
 TEST(TyrPlanningLiftedLMCutHeuristicTest, RepeatedEvaluationReusesResetWorkspace)
 {
     auto context = tyr::tests::create_preferred_action_reset_context<tyr::LiftedTag>();
-    auto heuristic = tyr::planning::LMCutHeuristic<tyr::LiftedTag>::create(context.task, context.execution_context);
+    auto heuristic = tyr::planning::LMCutHeuristic<tyr::LiftedTag>::create(context.task);
     const auto state_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto state = tyr::tests::built_state(state_node);
 
@@ -101,8 +101,8 @@ TEST(TyrPlanningLiftedLMCutHeuristicTest, WeightedAlternativeRemainsAdmissible)
     auto context = tyr::tests::create_heuristic_context<tyr::LiftedTag>(fixture / "domain.pddl", fixture / "problem.pddl");
     const auto state_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto state = tyr::tests::built_state(state_node);
-    auto unit = tyr::planning::LMCutHeuristic<tyr::LiftedTag>::create(context.task, context.execution_context, tyr::CostMode::UNIT);
-    auto general = tyr::planning::LMCutHeuristic<tyr::LiftedTag>::create(context.task, context.execution_context, tyr::CostMode::GENERAL);
+    auto unit = tyr::planning::LMCutHeuristic<tyr::LiftedTag>::create(context.task, tyr::CostMode::UNIT);
+    auto general = tyr::planning::LMCutHeuristic<tyr::LiftedTag>::create(context.task, tyr::CostMode::GENERAL);
 
     EXPECT_EQ(unit->evaluate(state), 1);
     EXPECT_EQ(general->evaluate(state), 50);

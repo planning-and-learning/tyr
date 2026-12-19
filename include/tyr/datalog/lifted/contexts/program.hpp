@@ -107,24 +107,20 @@ struct ProgramExecutionContext<LiftedTag, AP, TP, CP>
         urd::Store<urd::sequence<Scheduler<LiftedTag>>>* m_schedulers;
     };
 
-    explicit ProgramExecutionContext(ProgramWorkspace<LiftedTag, AP, TP, CP>& ws, size_t num_threads = 1) :
-        ProgramExecutionContext(ws, ws.schedulers, num_threads)
-    {
-    }
+    explicit ProgramExecutionContext(ProgramWorkspace<LiftedTag, AP, TP, CP>& ws) : ProgramExecutionContext(ws, ws.schedulers) {}
 
     /// Schedulers must use the workspace's repository and a subset of its rules.
-    ProgramExecutionContext(ProgramWorkspace<LiftedTag, AP, TP, CP>& ws, urd::Store<urd::sequence<Scheduler<LiftedTag>>>& schedulers, size_t num_threads = 1) :
-        ProgramExecutionContext(In(*ws.const_workspace), Out(ws, schedulers), num_threads)
+    ProgramExecutionContext(ProgramWorkspace<LiftedTag, AP, TP, CP>& ws, urd::Store<urd::sequence<Scheduler<LiftedTag>>>& schedulers) :
+        ProgramExecutionContext(In(*ws.const_workspace), Out(ws, schedulers))
     { clear(); }
 
     /// The caller has reset the workspace and inserted this evaluation's input facts.
-    static ProgramExecutionContext from_reset_workspace(ProgramWorkspace<LiftedTag, AP, TP, CP>& ws, size_t num_threads = 1)
-    { return from_reset_workspace(ws, ws.schedulers, num_threads); }
+    static ProgramExecutionContext from_reset_workspace(ProgramWorkspace<LiftedTag, AP, TP, CP>& ws) { return from_reset_workspace(ws, ws.schedulers); }
 
-    static ProgramExecutionContext
-    from_reset_workspace(ProgramWorkspace<LiftedTag, AP, TP, CP>& ws, urd::Store<urd::sequence<Scheduler<LiftedTag>>>& schedulers, size_t num_threads = 1)
+    static ProgramExecutionContext from_reset_workspace(ProgramWorkspace<LiftedTag, AP, TP, CP>& ws,
+                                                        urd::Store<urd::sequence<Scheduler<LiftedTag>>>& schedulers)
     {
-        auto context = ProgramExecutionContext(In(*ws.const_workspace), Out(ws, schedulers), num_threads);
+        auto context = ProgramExecutionContext(In(*ws.const_workspace), Out(ws, schedulers));
         context.initialize();
         return context;
     }
@@ -150,18 +146,9 @@ struct ProgramExecutionContext<LiftedTag, AP, TP, CP>
 
     [[nodiscard]] const auto& out() const noexcept { return m_out; }
 
-    [[nodiscard]] bool is_single_threaded() const noexcept { return m_num_threads == 1; }
-
-    void set_num_threads(size_t num_threads) noexcept
-    {
-        assert(num_threads > 0);
-        m_num_threads = num_threads;
-        // One thread evaluating: it alone writes the workspace layer, without the locks of its concurrent stores.
-        m_out.workspace_repository().set_one_writer(is_single_threaded());
-    }
-
 private:
-    ProgramExecutionContext(In in, Out out, size_t num_threads) : m_in(in), m_out(out), m_num_threads(num_threads) { set_num_threads(num_threads); }
+    // One thread evaluates: it alone writes the workspace layer, without the locks of its concurrent stores.
+    ProgramExecutionContext(In in, Out out) : m_in(in), m_out(out) { m_out.workspace_repository().set_one_writer(true); }
 
     void initialize()
     {
@@ -180,7 +167,6 @@ private:
 
     In m_in;
     Out m_out;
-    size_t m_num_threads;
 };
 
 template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>

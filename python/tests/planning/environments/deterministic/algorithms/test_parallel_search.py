@@ -13,7 +13,6 @@ from python.tests.planning.support.components import (
     make_components_lifted,
     make_gripper_tasks,
 )
-from pyyggdrasil.execution import ExecutionContext
 from typing_extensions import override
 
 from pytyr import formalism, planning
@@ -225,7 +224,7 @@ def _check_null_python_heuristic_workers_ground(task: planning.ground.Task) -> N
         def evaluate(self, state: planning.ground.StateBuilderView) -> float:
             return 0.0
 
-        def make_worker(self, _execution_context: ExecutionContext) -> None:
+        def make_worker(self) -> None:
             return None
 
     state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
@@ -253,7 +252,7 @@ def _check_null_python_heuristic_workers_lifted(task: planning.lifted.Task) -> N
         def evaluate(self, state: planning.lifted.StateBuilderView) -> float:
             return 0.0
 
-        def make_worker(self, _execution_context: ExecutionContext) -> None:
+        def make_worker(self) -> None:
             return None
 
     state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)

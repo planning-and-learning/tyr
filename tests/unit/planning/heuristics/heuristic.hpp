@@ -28,7 +28,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <vector>
-#include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/serialization/json.hpp>
 #include <yggdrasil/serialization/json_suite.hpp>
 
@@ -96,7 +95,6 @@ inline urd::Store<urd::sequence<HeuristicCase>> load_cases(const std::filesystem
 template<TaskKind Kind>
 struct HeuristicContext
 {
-    std::shared_ptr<ygg::ExecutionContext> execution_context;
     tyr::planning::TaskPtr<Kind> task;
     tyr::planning::StateRepositoryPtr<Kind> state_repository;
     tyr::planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
@@ -106,23 +104,17 @@ struct HeuristicContext
 template<TaskKind Kind>
 HeuristicContext<Kind> create_heuristic_context(const tyr::planning::TaskPtr<LiftedTag>& lifted_task)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-
     auto task = tyr::planning::TaskPtr<Kind> {};
     if constexpr (std::is_same_v<Kind, LiftedTag>)
         task = std::move(lifted_task);
     else
-        task = lifted_task->instantiate_ground_task(*execution_context).task;
+        task = lifted_task->instantiate_ground_task().task;
 
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
 
-    return HeuristicContext<Kind> { std::move(execution_context),
-                                    std::move(task),
-                                    std::move(state_repository),
-                                    std::move(axiom_evaluator),
-                                    std::move(successor_generator) };
+    return HeuristicContext<Kind> { std::move(task), std::move(state_repository), std::move(axiom_evaluator), std::move(successor_generator) };
 }
 
 template<TaskKind Kind>
@@ -142,7 +134,7 @@ template<TaskKind Kind>
 void expect_relaxed_plan_reset_after_dead_end()
 {
     auto context = create_preferred_action_reset_context<Kind>();
-    auto heuristic = tyr::planning::FFRPGHeuristic<Kind>::create(context.task, context.execution_context);
+    auto heuristic = tyr::planning::FFRPGHeuristic<Kind>::create(context.task);
     const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
 
     EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 1);
@@ -162,7 +154,7 @@ template<TaskKind Kind>
 void expect_builtin_set_goal_reconfigures_evaluator()
 {
     auto context = create_preferred_action_reset_context<Kind>();
-    auto heuristic = tyr::planning::AddRPGHeuristic<Kind>::create(context.task, context.execution_context);
+    auto heuristic = tyr::planning::AddRPGHeuristic<Kind>::create(context.task);
     const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
 
     EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 1);
@@ -182,7 +174,7 @@ template<TaskKind Kind, template<TaskKind K, typename = tyr::planning::StateBuil
 void expect_worker_snapshots_configured_goal()
 {
     auto context = create_preferred_action_reset_context<Kind>();
-    auto heuristic = Heuristic<Kind>::create(context.task, context.execution_context);
+    auto heuristic = Heuristic<Kind>::create(context.task);
     const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
@@ -192,7 +184,7 @@ void expect_worker_snapshots_configured_goal()
     ASSERT_NE(achieve, successors.end());
 
     heuristic->set_goal(tyr::tests::ground_condition(context.task, tyr::tests::label_binding(achieve->label())));
-    auto worker = heuristic->make_worker(ygg::ExecutionContext::create(2));
+    auto worker = heuristic->make_worker();
 
     ASSERT_NE(worker.get(), heuristic.get());
     EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 0);
@@ -203,13 +195,13 @@ template<TaskKind Kind>
 void expect_worker_has_independent_relaxed_plan()
 {
     auto context = create_preferred_action_reset_context<Kind>();
-    auto heuristic = tyr::planning::FFRPGHeuristic<Kind>::create(context.task, context.execution_context);
+    auto heuristic = tyr::planning::FFRPGHeuristic<Kind>::create(context.task);
     const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
 
     EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 1);
     ASSERT_FALSE(heuristic->relaxed_plan()->empty());
 
-    auto worker = heuristic->make_worker(ygg::ExecutionContext::create(2));
+    auto worker = heuristic->make_worker();
     EXPECT_TRUE(worker->relaxed_plan()->empty());
 
     const auto successors =
@@ -232,7 +224,7 @@ void expect_general_costs_read_static_function_terms(ygg::float_t expected)
     auto context = create_heuristic_context<Kind>(fixture / "domain.pddl", fixture / "problem.pddl");
     const auto state_node = owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto state = built_state(state_node);
-    EXPECT_EQ(Heuristic<Kind>::create(context.task, context.execution_context, CostMode::GENERAL)->evaluate(state), expected);
+    EXPECT_EQ(Heuristic<Kind>::create(context.task, CostMode::GENERAL)->evaluate(state), expected);
 }
 
 inline void expect_optional_eq(ygg::float_t actual, std::optional<ygg::float_t> expected)
@@ -248,7 +240,7 @@ template<TaskKind Kind, template<TaskKind K, typename = tyr::planning::StateBuil
 void expect_alternating_states_replace_previous_model()
 {
     auto context = create_preferred_action_reset_context<Kind>();
-    auto heuristic = Heuristic<Kind>::create(context.task, context.execution_context);
+    auto heuristic = Heuristic<Kind>::create(context.task);
     const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
@@ -283,7 +275,7 @@ void check_heuristic_case(const HeuristicCase& test_case)
             continue;
 
         SCOPED_TRACE(key);
-        auto heuristic = Heuristic<Kind>::create(context.task, context.execution_context, expectation.cost_mode);
+        auto heuristic = Heuristic<Kind>::create(context.task, expectation.cost_mode);
         const auto value = heuristic->evaluate(initial_state);
 
         ASSERT_NE(value, std::numeric_limits<ygg::float_t>::infinity());

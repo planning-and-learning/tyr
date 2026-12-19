@@ -11,7 +11,6 @@
 
 #include <memory>
 #include <yggdrasil/core/config.hpp>
-#include <yggdrasil/execution/declarations.hpp>
 
 namespace tyr::planning
 {
@@ -30,7 +29,7 @@ public:
 
     ygg::float_t evaluate([[maybe_unused]] const V& state) override { return ygg::float_t { 0 }; }
 
-    [[nodiscard]] HeuristicPtr<Kind, V> make_worker([[maybe_unused]] ygg::ExecutionContextPtr execution_context) const override { return create(); }
+    [[nodiscard]] HeuristicPtr<Kind, V> make_worker() const override { return create(); }
 };
 
 }

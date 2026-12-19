@@ -24,8 +24,8 @@ struct MaxRPGHeuristic<Kind, V>::Impl : detail::RPGEvaluator<Impl, Kind, datalog
 };
 
 template<TaskKind Kind, typename V>
-MaxRPGHeuristic<Kind, V>::MaxRPGHeuristic(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode, bool split_rules) :
-    m_impl(std::make_unique<Impl>(std::move(task), std::move(execution_context), cost_mode, split_rules))
+MaxRPGHeuristic<Kind, V>::MaxRPGHeuristic(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules) :
+    m_impl(std::make_unique<Impl>(std::move(task), cost_mode, split_rules))
 {
 }
 
@@ -44,9 +44,8 @@ template<TaskKind Kind, typename V>
 MaxRPGHeuristic<Kind, V>& MaxRPGHeuristic<Kind, V>::operator=(MaxRPGHeuristic&&) noexcept = default;
 
 template<TaskKind Kind, typename V>
-MaxRPGHeuristicPtr<Kind, V>
-MaxRPGHeuristic<Kind, V>::create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context, CostMode cost_mode, bool split_rules)
-{ return std::make_shared<MaxRPGHeuristic<Kind, V>>(std::move(task), std::move(execution_context), cost_mode, split_rules); }
+MaxRPGHeuristicPtr<Kind, V> MaxRPGHeuristic<Kind, V>::create(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules)
+{ return std::make_shared<MaxRPGHeuristic<Kind, V>>(std::move(task), cost_mode, split_rules); }
 
 template<TaskKind Kind, typename V>
 void MaxRPGHeuristic<Kind, V>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
@@ -57,8 +56,8 @@ ygg::float_t MaxRPGHeuristic<Kind, V>::evaluate(const V& state)
 { return m_impl->evaluate(state); }
 
 template<TaskKind Kind, typename V>
-HeuristicPtr<Kind, V> MaxRPGHeuristic<Kind, V>::make_worker(ygg::ExecutionContextPtr execution_context) const
-{ return HeuristicPtr<Kind, V>(new MaxRPGHeuristic(std::make_unique<Impl>(*m_impl, std::move(execution_context)))); }
+HeuristicPtr<Kind, V> MaxRPGHeuristic<Kind, V>::make_worker() const
+{ return HeuristicPtr<Kind, V>(new MaxRPGHeuristic(std::make_unique<Impl>(*m_impl))); }
 
 template<TaskKind Kind, typename V>
 void MaxRPGHeuristic<Kind, V>::print_summary(size_t verbosity) const

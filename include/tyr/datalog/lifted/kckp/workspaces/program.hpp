@@ -62,7 +62,7 @@ struct KCKPWorkspace
 void print_rule_statistics(const urd::Store<urd::sequence<const RuleWorkspaces*>>& copies);
 
 /// Adds the statistics of `from`, the rule workspaces of a copy of the same program (a parallel search worker's),
-/// rule by rule into `into`; the worker statistics of a rule go to its first worker, as only their sum is printed.
+/// rule by rule into `into`.
 void absorb_rule_statistics(RuleWorkspaces& into, const RuleWorkspaces& from);
 
 }

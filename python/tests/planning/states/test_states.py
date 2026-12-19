@@ -4,7 +4,6 @@
 import gc
 
 from python.tests.planning.support.components import make_components_ground, make_components_lifted, make_gripper_tasks
-from pyyggdrasil.execution import ExecutionContext
 
 from pytyr import formalism, planning
 
@@ -206,9 +205,8 @@ def test_state_views_from_independent_repository_factories_use_distinct_storage_
         (planning.ground, ground_task),
         (planning.lifted, lifted_task),
     ):
-        execution_context = ExecutionContext(1)
-        first_axiom_evaluator = task_module.AxiomEvaluator(task, execution_context)
-        second_axiom_evaluator = task_module.AxiomEvaluator(task, execution_context)
+        first_axiom_evaluator = task_module.AxiomEvaluator(task)
+        second_axiom_evaluator = task_module.AxiomEvaluator(task)
 
         first_repository = task_module.StateRepository(task)
         second_repository = task_module.StateRepository(task)

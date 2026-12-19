@@ -26,7 +26,6 @@
 #include <urd/python/values/dense_set.hpp>
 #include <urd/repr/values/dense_set.hpp>
 #include <utility>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::planning
 {
@@ -42,7 +41,7 @@ public:
 
     ygg::float_t evaluate(const StateBuilderView<Kind>& state) override { NB_OVERRIDE_PURE(evaluate, state); }
 
-    HeuristicPtr<Kind> make_worker(ygg::ExecutionContextPtr execution_context) const override { NB_OVERRIDE_PURE(make_worker, execution_context); }
+    HeuristicPtr<Kind> make_worker() const override { NB_OVERRIDE_PURE(make_worker); }
 
     /// A Python override returns None or a set; the set is kept here so the returned pointer stays valid until the next call.
     const urd::Store<urd::set<formalism::ActionRowView>>* relaxed_plan() const override
@@ -111,7 +110,7 @@ void bind_task_heuristic(nb::module_& m, const std::string& name)
     using namespace nb::literals;
 
     nb::class_<T, Heuristic<Kind>>(m, name.c_str())  //
-        .def(nb::init<TaskPtr<Kind>, ygg::ExecutionContextPtr, CostMode>(), "task"_a, "execution_context"_a, "cost_mode"_a = CostMode::UNIT);
+        .def(nb::init<TaskPtr<Kind>, CostMode>(), "task"_a, "cost_mode"_a = CostMode::UNIT);
 }
 
 }  // namespace tyr::planning

@@ -36,7 +36,6 @@
 #include <urd/repr/values/std_set.hpp>
 #include <urd/store.hpp>
 #include <utility>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::tests::planning_temporal_successors
 {
@@ -109,7 +108,6 @@ planning::NodeBuilderView<Kind> view_of(const planning::NodeBuilder<Kind>& node,
 template<TaskKind Kind>
 struct Services
 {
-    ygg::ExecutionContextPtr execution_context;
     planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
     planning::StateRepositoryPtr<Kind> repository;
     planning::SuccessorGeneratorPtr<Kind> generator;
@@ -117,10 +115,9 @@ struct Services
     planning::Environment<tyr::GeneralTag, Kind> general;
 
     explicit Services(const planning::TaskPtr<Kind>& task) :
-        execution_context(ygg::ExecutionContext::create(1)),
-        axiom_evaluator(planning::AxiomEvaluator<Kind>::create(task, execution_context)),
+        axiom_evaluator(planning::AxiomEvaluator<Kind>::create(task)),
         repository(planning::StateRepository<Kind>::create(task)),
-        generator(planning::SuccessorGenerator<Kind>::create(task, execution_context)),
+        generator(planning::SuccessorGenerator<Kind>::create(task)),
         deterministic(generator, repository, axiom_evaluator),
         general(generator, repository, axiom_evaluator)
     {
@@ -226,8 +223,7 @@ std::pair<urd::Store<urd::sequence<urd::Store<urd::sequence<Label>>>>, std::opti
 explore_both(formalism::PlanningTask<LiftedTag> formalism_task, std::size_t max_depth)
 {
     const auto lifted = planning::Task<LiftedTag>::create(std::move(formalism_task));
-    const auto execution_context = ygg::ExecutionContext::create(1);
-    const auto ground = lifted->instantiate_ground_task(*execution_context).task;
+    const auto ground = lifted->instantiate_ground_task().task;
     EXPECT_TRUE(ground);
     const auto result = explore<LiftedTag>(lifted, max_depth);
     if (ground)
@@ -328,8 +324,7 @@ TEST(TyrTests, TemporalTransitionsMeasureTheMakespan)
     auto parser = formalism::Parser(task_fixture(work_domain));
     const auto lifted = planning::Task<LiftedTag>::create(parser.parse_task(problem));
     expect_makespan_metric<LiftedTag>(lifted);
-    const auto execution_context = ygg::ExecutionContext::create(1);
-    const auto ground = lifted->instantiate_ground_task(*execution_context).task;
+    const auto ground = lifted->instantiate_ground_task().task;
     ASSERT_TRUE(ground);
     expect_makespan_metric<GroundTag>(ground);
 }
@@ -362,8 +357,7 @@ run_both(const std::filesystem::path& domain, const std::filesystem::path& probl
     auto parser = formalism::Parser(domain);
     const auto lifted = planning::Task<LiftedTag>::create(parser.parse_task(problem));
     const auto metrics = run<LiftedTag>(lifted, labels);
-    const auto execution_context = ygg::ExecutionContext::create(1);
-    const auto ground = lifted->instantiate_ground_task(*execution_context).task;
+    const auto ground = lifted->instantiate_ground_task().task;
     EXPECT_TRUE(ground);
     if (ground)
     {
@@ -545,8 +539,7 @@ TEST(TyrTests, TemporalTransitionsDeterministicEqualGeneralSingleOutcomes)
     auto parser = formalism::Parser(task_fixture(work_domain));
     const auto lifted = planning::Task<LiftedTag>::create(parser.parse_task(task_fixture(work_problem)));
     expect_deterministic_temporal_successors<LiftedTag>(lifted);
-    const auto execution_context = ygg::ExecutionContext::create(1);
-    const auto ground = lifted->instantiate_ground_task(*execution_context).task;
+    const auto ground = lifted->instantiate_ground_task().task;
     ASSERT_TRUE(ground);
     expect_deterministic_temporal_successors<GroundTag>(ground);
 }

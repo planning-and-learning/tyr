@@ -48,7 +48,6 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <vector>
-#include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/formalism/copy.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
 
@@ -69,10 +68,9 @@ namespace
 template<TaskKind Kind>
 void expect_effect_validity_successors(const tyr::planning::TaskPtr<Kind>& task)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     const auto initial_node = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
     const auto count_action_bindings = [&]
     {
@@ -115,10 +113,9 @@ bool has_marked_object(const tyr::planning::StateBuilderView<Kind>& state, std::
 template<TaskKind Kind>
 void expect_pairwise_conditional_effect_successor(const tyr::planning::TaskPtr<Kind>& task)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     const auto initial_node = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
     const auto bindings = tyr::tests::get_applicable_action_bindings(*successor_generator, initial_node, {});
 
@@ -137,8 +134,7 @@ TEST(TyrPlanningApplicabilityTest, EffectFamiliesUseGroundedTargetsAndNeverShrin
 
     expect_effect_validity_successors(lifted_task);
 
-    auto execution_context = ygg::ExecutionContext::create(1);
-    expect_effect_validity_successors(lifted_task->instantiate_ground_task(*execution_context).task);
+    expect_effect_validity_successors(lifted_task->instantiate_ground_task().task);
 }
 
 TEST(TyrPlanningApplicabilityTest, LiftedSchemaProgramsPreserveGlobalIndices)
@@ -197,11 +193,10 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesRefreshDerivedPredicatesAc
     auto task = tyr::planning::Task<LiftedTag>::create(
         tyr::formalism::Parser(task_fixture("toggle/domain.pddl")).parse_task(task_fixture("toggle/toggle-problem.pddl")));
     ASSERT_TRUE(task->task().has_axioms());
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(task);
     auto state_repository = tyr::planning::StateRepository<LiftedTag>::create(task);
-    auto source = tyr::planning::SuccessorGenerator<LiftedTag>::create(task, execution_context);
-    auto worker = source->make_worker(ygg::ExecutionContext::create(1));
+    auto source = tyr::planning::SuccessorGenerator<LiftedTag>::create(task);
+    auto worker = source->make_worker();
     const auto action_program = tyr::planning::ApplicableActionProgram(task->formalism_task());
     EXPECT_EQ(action_program.datalog_program().program().functions<tyr::formalism::FluentTag>().size(), 4);
     for (const auto& [action, schema] : action_program.schema_programs())
@@ -263,10 +258,9 @@ TEST(TyrPlanningApplicabilityTest, TppUndefinedDriveCostIsFilteredAsAnEffect)
     const auto root = std::filesystem::path(BENCHMARKS_DIR);
     auto task =
         tyr::planning::Task<LiftedTag>::create(make_test_parser(root / "numeric/tests/tpp/domain.pddl").parse_task(root / "numeric/tests/tpp/test-1.pddl"));
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(task, execution_context);
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(task);
     auto state_repository = tyr::planning::StateRepository<LiftedTag>::create(task);
-    auto successor_generator = tyr::planning::SuccessorGenerator<LiftedTag>::create(task, execution_context);
+    auto successor_generator = tyr::planning::SuccessorGenerator<LiftedTag>::create(task);
     const auto bindings =
         tyr::tests::get_applicable_action_bindings(*successor_generator, tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator), {});
 
@@ -309,11 +303,10 @@ TEST(TyrPlanningApplicabilityTest, PairwiseStaticCompatibilityRestrictsQuantifie
 {
     auto lifted_task = tyr::planning::Task<LiftedTag>::create(
         tyr::formalism::Parser(task_fixture(kPairwiseConditionalEffectDomain)).parse_task(task_fixture(kPairwiseConditionalEffectProblem)));
-    auto execution_context = ygg::ExecutionContext::create(1);
     // The static facts allow only b for ?y in the ground action of apply(a), and only b is marked.
     expect_pairwise_conditional_effect_successor(lifted_task);
 
-    const auto ground_result = lifted_task->instantiate_ground_task(*execution_context);
+    const auto ground_result = lifted_task->instantiate_ground_task();
     ASSERT_EQ(ground_result.status, tyr::planning::GroundTaskInstantiationStatus::SUCCESS);
     ASSERT_TRUE(ground_result.task);
     expect_pairwise_conditional_effect_successor(ground_result.task);

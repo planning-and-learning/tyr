@@ -69,8 +69,6 @@
 #include <utility>
 #include <vector>
 #include <yggdrasil/core/config.hpp>
-#include <yggdrasil/execution/declarations.hpp>
-#include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/formatting/formatter.hpp>
 
 /// AxiomEvaluator<Kind>, written once for both kinds.
@@ -96,27 +94,21 @@ struct AxiomEvaluator<Kind>::Impl
         std::size_t num_task_derived_predicates;
     };
 
-    /// A worker's own: its execution context, its workspace over the program, the builder through which derived atoms are
+    /// A worker's own: its workspace over the program, the builder through which derived atoms are
     /// interned into the task's repository, and the scratch of the derived rows read.
     struct Workspace
     {
-        Workspace(const Definition& definition, ygg::ExecutionContextPtr execution_context_) :
-            execution_context(std::move(execution_context_)),
+        explicit Workspace(const Definition& definition) :
             workspace(definition.program ? std::make_unique<datalog::ProgramWorkspace<Kind>>(definition.program->datalog_program()) : nullptr)
         {
         }
 
-        ygg::ExecutionContextPtr execution_context;
         std::unique_ptr<datalog::ProgramWorkspace<Kind>> workspace;
         formalism::Builder builder;
         urd::Store<urd::sequence<formalism::PredicateRowView<formalism::DerivedTag>>> derived_bindings;
     };
 
-    Impl(std::shared_ptr<const Definition> definition_, ygg::ExecutionContextPtr execution_context) :
-        definition(std::move(definition_)),
-        evaluator(*definition, std::move(execution_context))
-    {
-    }
+    Impl(std::shared_ptr<const Definition> definition_) : definition(std::move(definition_)), evaluator(*definition) {}
 
     std::shared_ptr<const Definition> definition;
     Workspace evaluator;
@@ -126,11 +118,8 @@ template<TaskKind Kind>
 AxiomEvaluator<Kind>::~AxiomEvaluator() = default;
 
 template<TaskKind Kind>
-AxiomEvaluatorPtr<Kind> AxiomEvaluator<Kind>::create(TaskPtr<Kind> task, ygg::ExecutionContextPtr execution_context)
-{
-    return AxiomEvaluatorPtr<Kind>(
-        new AxiomEvaluator<Kind>(std::make_unique<Impl>(std::make_shared<const typename Impl::Definition>(std::move(task)), std::move(execution_context))));
-}
+AxiomEvaluatorPtr<Kind> AxiomEvaluator<Kind>::create(TaskPtr<Kind> task)
+{ return AxiomEvaluatorPtr<Kind>(new AxiomEvaluator<Kind>(std::make_unique<Impl>(std::make_shared<const typename Impl::Definition>(std::move(task))))); }
 
 template<TaskKind Kind>
 AxiomEvaluator<Kind>::AxiomEvaluator(std::unique_ptr<Impl> impl) : m_impl(std::move(impl))
@@ -138,16 +127,12 @@ AxiomEvaluator<Kind>::AxiomEvaluator(std::unique_ptr<Impl> impl) : m_impl(std::m
 }
 
 template<TaskKind Kind>
-AxiomEvaluatorPtr<Kind> AxiomEvaluator<Kind>::make_worker(ygg::ExecutionContextPtr execution_context) const
-{ return AxiomEvaluatorPtr<Kind>(new AxiomEvaluator<Kind>(std::make_unique<Impl>(m_impl->definition, std::move(execution_context)))); }
+AxiomEvaluatorPtr<Kind> AxiomEvaluator<Kind>::make_worker() const
+{ return AxiomEvaluatorPtr<Kind>(new AxiomEvaluator<Kind>(std::make_unique<Impl>(m_impl->definition))); }
 
 template<TaskKind Kind>
 const TaskPtr<Kind>& AxiomEvaluator<Kind>::task() const noexcept
 { return m_impl->definition->task; }
-
-template<TaskKind Kind>
-const ygg::ExecutionContextPtr& AxiomEvaluator<Kind>::execution_context() const noexcept
-{ return m_impl->evaluator.execution_context; }
 
 template<TaskKind Kind>
 void AxiomEvaluator<Kind>::extend(StateBuilder<Kind>& state_builder, const StateRepository<Kind>& repository)
@@ -163,7 +148,7 @@ void AxiomEvaluator<Kind>::extend(StateBuilder<Kind>& state_builder, const State
     insert_unextended_state(StateContext<Kind> { repository, state_builder }, task_repository, AllStateInputs {}, workspace);
 
     auto context = datalog::ProgramExecutionContext<Kind>::from_reset_workspace(workspace);
-    datalog::execute_model(context, *evaluator.execution_context);
+    datalog::compute_model(context);
 
     read_derived_atoms_from_fact_set(state_builder,
                                      task_repository,

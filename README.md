@@ -24,18 +24,16 @@ The Python interface for implementing search algorithms is:
 
 ```py
 from pypddl.formalism import ParserOptions
-from pyyggdrasil.execution import ExecutionContext
 import pytyr.formalism as formalism
 import pytyr.planning.lifted as lifted  # pytyr.planning.ground also exists
 
 parser_options = ParserOptions()
 parser = formalism.Parser("domain.pddl", parser_options)
 task = lifted.Task(parser.parse_task("problem.pddl", parser_options))
-execution_context = ExecutionContext(1)
 
-axiom_evaluator = lifted.AxiomEvaluator(task, execution_context)
+axiom_evaluator = lifted.AxiomEvaluator(task)
 state_repository = lifted.StateRepository(task)
-successor_generator = lifted.SuccessorGenerator(task, execution_context)
+successor_generator = lifted.SuccessorGenerator(task)
 
 initial_node = state_repository.initial_node(axiom_evaluator)
 ```
@@ -201,11 +199,10 @@ using namespace tyr::planning;
 
 auto parser = tyr::formalism::Parser("domain.pddl");
 auto task = Task<Kind>::create(parser.parse_task("problem.pddl"));
-auto execution_context = ygg::ExecutionContext::create(1);
 
-auto axiom_evaluator = AxiomEvaluator<Kind>::create(task, execution_context);
+auto axiom_evaluator = AxiomEvaluator<Kind>::create(task);
 auto state_repository = StateRepository<Kind>::create(task);
-auto successor_generator = SuccessorGenerator<Kind>::create(task, execution_context);
+auto successor_generator = SuccessorGenerator<Kind>::create(task);
 
 const auto root = state_repository->initial_node(*axiom_evaluator);
 ```
@@ -432,7 +429,6 @@ CMake options:
 | `TYR_BUILD_BENCHMARKS` | `OFF` | Build Tyr benchmark targets. |
 | `TYR_BUILD_PYTYR` | `OFF` | Build `pytyr` Python bindings. |
 | `TYR_HEADER_INSTANTIATION` | `OFF` | Instantiate templates in in-tree translation units at higher compile-time cost. |
-| `TYR_ENABLE_INNER_PARALLELISM` | `OFF` | Enable inner parallelism for expensive lifted rule evaluation. |
 | `TYR_ENABLE_SEMI_NAIVE` | `ON` | Enable semi-naive lifted Datalog evaluation. |
 | `TYR_USE_LLD` | `ON` | Use LLVM `lld` with Clang when available. |
 | `TYR_ENABLE_LTO` | `ON` | Enable link-time optimization for Release builds. |

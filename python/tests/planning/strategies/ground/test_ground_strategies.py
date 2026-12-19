@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 from python.tests.planning.support.ground import StateBuilderView, ground_task
-from pyyggdrasil.execution import ExecutionContext
 from typing_extensions import override
 
 from pytyr import planning
@@ -30,8 +29,7 @@ def test_pruning_strategy_subclasses_can_call_super_constructor() -> None:
 
 def test_goal_strategy_subclasses_can_call_super_constructor() -> None:
     task = ground_task()
-    execution_context = ExecutionContext(1)
-    axiom_evaluator = planning.ground.AxiomEvaluator(task, execution_context)
+    axiom_evaluator = planning.ground.AxiomEvaluator(task)
     state = planning.ground.StateRepository(task).initial_state(axiom_evaluator)
 
     class PythonGoalStrategy(planning.ground.GoalStrategy):

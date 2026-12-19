@@ -19,7 +19,6 @@
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/vector.h>
 #include <urd/python/bindings.hpp>
-#include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/python/bindings.hpp>
 #include <yggdrasil/python/serialization.hpp>
 
@@ -45,11 +44,10 @@ void bind_lifted_task(nb::module_& m)
         .def_rw("disable_invariant_synthesis", &GroundTaskInstantiationOptions::disable_invariant_synthesis)
         .def_rw("invariant_order", &GroundTaskInstantiationOptions::invariant_order);
 
-    auto task =
-        nb::class_<Task<LiftedTag>>(m, "Task")  //
-            .def(nb::init<formalism::PlanningTask<LiftedTag>>(),
-                 "formalism_task"_a,
-                 R"doc(
+    auto task = nb::class_<Task<LiftedTag>>(m, "Task")  //
+                    .def(nb::init<formalism::PlanningTask<LiftedTag>>(),
+                         "formalism_task"_a,
+                         R"doc(
 Create a planning task from a formalism task.
 
 Parameters
@@ -65,11 +63,11 @@ its own over them (repository, fdr_context), so several planning tasks
 of one formalism task do not see each other's writes. Do not insert into the
 formalism task's repository afterwards.
         )doc")
-            .def("formalism_task", &Task<LiftedTag>::formalism_task, nb::rv_policy::reference_internal)
-            .def("repository", &Task<LiftedTag>::repository)
-            .def("task", &Task<LiftedTag>::task)
-            .def("fdr_context", &Task<LiftedTag>::fdr_context, nb::rv_policy::reference_internal)
-            .def("instantiate_ground_task", &Task<LiftedTag>::instantiate_ground_task, "execution_context"_a, "options"_a = GroundTaskInstantiationOptions());
+                    .def("formalism_task", &Task<LiftedTag>::formalism_task, nb::rv_policy::reference_internal)
+                    .def("repository", &Task<LiftedTag>::repository)
+                    .def("task", &Task<LiftedTag>::task)
+                    .def("fdr_context", &Task<LiftedTag>::fdr_context, nb::rv_policy::reference_internal)
+                    .def("instantiate_ground_task", &Task<LiftedTag>::instantiate_ground_task, "options"_a = GroundTaskInstantiationOptions());
     urd::python::add_print(task);
     ygg::python::bind_serialization(boost::mp11::mp_list<Task<LiftedTag>> {});
 }

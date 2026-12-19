@@ -35,7 +35,6 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <vector>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::tests
 {
@@ -63,8 +62,7 @@ tyr::planning::TaskPtr<Kind> make_task()
         return lifted;
     else
     {
-        auto execution = ygg::ExecutionContext::create(1);
-        return lifted->instantiate_ground_task(*execution).task;
+        return lifted->instantiate_ground_task().task;
     }
 }
 
@@ -73,10 +71,9 @@ template<TaskKind Kind>
 std::pair<tyr::planning::StateRepositoryPtr<Kind>, tyr::planning::OwnedPlanBuilderView<tyr::DeterministicTag, Kind>> make_plan()
 {
     auto task = make_task<Kind>();
-    auto execution = ygg::ExecutionContext::create(1);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task, execution);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task, execution);
+    auto evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
+    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     const auto initial = tyr::tests::owned_initial_node(*repository, *evaluator);
     const auto successors = tyr::tests::get_labeled_successor_nodes(*generator, initial, {}, *repository, *evaluator);
     if (successors.size() != 1)

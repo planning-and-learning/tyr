@@ -37,7 +37,6 @@
 #include <urd/store.hpp>
 #include <yggdrasil/core/closed_interval.hpp>
 #include <yggdrasil/core/config.hpp>
-#include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/formalism/copy.hpp>
 #include <yggdrasil/formalism/declarations.hpp>
 
@@ -123,13 +122,12 @@ class BottomUpFixtureTest : public ::testing::TestWithParam<BottomUpCase>
 TEST_P(BottomUpFixtureTest, InitialStateAtomsMatchFixture)
 {
     const auto& test_case = GetParam();
-    auto execution_context = ygg::ExecutionContext::create(1);
     auto task = tyr::planning::Task<LiftedTag>::create(make_test_parser(test_case.domain_file).parse_task(test_case.task_file));
 
     const auto solve_workspace = [&](auto& workspace)
     {
         auto context = tyr::datalog::ProgramExecutionContext(workspace);
-        tyr::datalog::execute_model(context, *execution_context);
+        tyr::datalog::compute_model(context);
     };
 
     // The fixtures predate the predicates of the conditional effects, which are internal to the action and ground task programs.
@@ -198,7 +196,7 @@ TEST_P(BottomUpFixtureTest, InitialStateAtomsMatchFixture)
                 auto program = tyr::planning::GroundTaskProgram(task->formalism_task());
                 auto workspace = tyr::datalog::ProgramWorkspace<LiftedTag>(program.datalog_program());
                 auto context = tyr::datalog::ProgramExecutionContext(workspace);
-                tyr::datalog::execute_model(context, *execution_context);
+                tyr::datalog::compute_model(context);
                 return without_effect_predicates(collect_atoms_by_predicate(workspace), program.conditional_effect_to_predicate_mapping());
             }
 

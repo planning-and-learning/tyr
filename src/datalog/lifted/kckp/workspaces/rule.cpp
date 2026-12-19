@@ -75,22 +75,12 @@ void RuleWorkspace<LiftedTag>::Worker::clear() noexcept
     solve.clear();
 }
 
-RuleWorkspace<LiftedTag>::RuleWorkspace(const ConstRuleWorkspace<LiftedTag>& cws_) : common(cws_.static_consistency_graph()), worker()
-{
-    worker.emplace_back(cws_, common);
-
-#if defined(TYR_ENABLE_INNER_PARALLELISM) && defined(TYR_ENABLE_SEMI_NAIVE)
-    // Only propositional heads use partitionable delta KCKP; numeric effects require full KCKP enumeration.
-    if (supports_inner_parallelism() && cws_.rule().body().arity() > 2)
-        worker.emplace_back(cws_, common);
-#endif
-}
+RuleWorkspace<LiftedTag>::RuleWorkspace(const ConstRuleWorkspace<LiftedTag>& cws_) : common(cws_.static_consistency_graph()), worker(cws_, common) {}
 
 void RuleWorkspace<LiftedTag>::clear() noexcept
 {
     common.clear();
-    for (auto& w : worker)
-        w.clear();
+    worker.clear();
 }
 
 }

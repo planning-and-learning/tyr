@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 from pypddl.formalism import ParserOptions
 from pypddl_datasets import fetch_task
-from pyyggdrasil.execution import ExecutionContext
 
 from pytyr.formalism import (
     GroundPlanningTask,
@@ -61,7 +60,6 @@ def test_in_memory_paths_are_optional_and_preserved_through_grounding(
     lifted_task = lifted.Task(task)
     assert lifted_task.formalism_task().path() == task_path
     grounded = lifted_task.instantiate_ground_task(
-        ExecutionContext(1),
         lifted.GroundTaskInstantiationOptions(),
     )
     assert grounded.status == lifted.GroundTaskInstantiationStatus.SUCCESS

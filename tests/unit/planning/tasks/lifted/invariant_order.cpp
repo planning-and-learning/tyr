@@ -26,7 +26,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/std_set.hpp>
 #include <urd/store.hpp>
-#include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
 #include <yggdrasil/formatting/cista_formatters.hpp>
 
@@ -114,10 +113,9 @@ struct FerryInvariants
 
 planning::GroundTaskInstantiationResult ground(planning::Task<LiftedTag>& lifted, std::optional<InvariantViewList> invariant_order)
 {
-    auto context = ygg::ExecutionContext::create(1);
     auto options = planning::GroundTaskInstantiationOptions {};
     options.invariant_order = std::move(invariant_order);
-    auto result = lifted.instantiate_ground_task(*context, options);
+    auto result = lifted.instantiate_ground_task(options);
     if (!result.task)
         throw std::logic_error("grounding failed");
     return result;
@@ -164,12 +162,11 @@ TEST(TyrPlanningInvariantOrderTest, DisabledInvariantSynthesisIgnoresTheOrder)
     auto ferry = parse_ferry();
     auto& lifted = ferry.lifted;
     const auto invariants = FerryInvariants(ferry.invariants);
-    auto context = ygg::ExecutionContext::create(1);
     auto options = planning::GroundTaskInstantiationOptions {};
     options.disable_invariant_synthesis = true;
     options.invariant_order = InvariantViewList { invariants.contents };
 
-    const auto result = lifted->instantiate_ground_task(*context, options);
+    const auto result = lifted->instantiate_ground_task(options);
 
     ASSERT_NE(result.task, nullptr);
     for (const auto& text : variable_texts(result))

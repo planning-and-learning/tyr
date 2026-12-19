@@ -8,13 +8,10 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/tasks/lifted/task_grounder_decl.hpp"
 
-#include <yggdrasil/execution/declarations.hpp>
-
 namespace tyr::planning
 {
 
 GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_task,
-                                                      ygg::ExecutionContext& execution_context,
                                                       const GroundTaskInstantiationOptions& options = GroundTaskInstantiationOptions());
 
 }

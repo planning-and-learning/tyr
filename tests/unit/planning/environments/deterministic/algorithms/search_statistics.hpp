@@ -32,7 +32,6 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <vector>
-#include <yggdrasil/execution/onetbb.hpp>
 #include <yggdrasil/serialization/json.hpp>
 #include <yggdrasil/serialization/json_suite.hpp>
 
@@ -196,7 +195,6 @@ inline urd::Store<urd::sequence<SearchCase>> load_search_cases(const std::filesy
 template<TaskKind Kind>
 struct SearchContext
 {
-    std::shared_ptr<ygg::ExecutionContext> execution_context;
     planning::TaskPtr<Kind> task;
     planning::StateRepositoryPtr<Kind> state_repository;
     planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
@@ -207,22 +205,24 @@ struct SearchContext
 template<TaskKind Kind>
 SearchContext<Kind> create_search_context(const std::filesystem::path& domain_file, const std::filesystem::path& task_file)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
     auto lifted_task = planning::Task<LiftedTag>::create(make_test_parser(domain_file).parse_task(task_file));
 
     auto task = planning::TaskPtr<Kind> {};
     if constexpr (std::is_same_v<Kind, LiftedTag>)
         task = std::move(lifted_task);
     else
-        task = lifted_task->instantiate_ground_task(*execution_context).task;
+        task = lifted_task->instantiate_ground_task().task;
 
-    auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task);
     auto state_repository = planning::StateRepository<Kind>::create(task);
-    auto successor_generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto successor_generator = planning::SuccessorGenerator<Kind>::create(task);
 
     auto environment = std::make_shared<planning::Environment<tyr::DeterministicTag, Kind>>(successor_generator, state_repository, axiom_evaluator);
-    return SearchContext<Kind> { std::move(execution_context),   std::move(task),       std::move(state_repository), std::move(axiom_evaluator),
-                                 std::move(successor_generator), std::move(environment) };
+    return SearchContext<Kind> { std::move(task),
+                                 std::move(state_repository),
+                                 std::move(axiom_evaluator),
+                                 std::move(successor_generator),
+                                 std::move(environment) };
 }
 
 template<TaskKind Kind>

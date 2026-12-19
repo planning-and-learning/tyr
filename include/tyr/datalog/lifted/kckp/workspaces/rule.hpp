@@ -141,7 +141,7 @@ struct RuleWorkspace<LiftedTag>
 
     Common common;
 
-    urd::Store<urd::sequence<Worker>, urd::stable_refs> worker;
+    Worker worker;
 };
 
 using LiftedRuleWorkerT = typename RuleWorkspace<LiftedTag>::Worker;
@@ -180,8 +180,6 @@ private:
 /**
  * Implementations
  */
-
-inline bool supports_inner_parallelism() noexcept { return true; }
 
 }
 

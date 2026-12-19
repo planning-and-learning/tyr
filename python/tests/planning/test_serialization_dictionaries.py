@@ -12,7 +12,6 @@ from typing import Literal, cast
 
 import pytest
 from pypddl.formalism import ParserOptions
-from pyyggdrasil.execution import ExecutionContext
 from pyyggdrasil.serialization import Dictionaries
 from pyyggdrasil.serialization.table import JSONValue, Row
 from typing_extensions import TypeIs
@@ -90,14 +89,13 @@ def test_field_enum_selection_validates_the_native_type_before_registration() ->
 def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -> None:
     parser = formalism.Parser(DOMAIN, ParserOptions())
     task = lifted.Task(parser.parse_task(PROBLEM, ParserOptions()))
-    execution = ExecutionContext(1)
     if backend == "ground":
-        instantiated = task.instantiate_ground_task(execution, lifted.GroundTaskInstantiationOptions())
+        instantiated = task.instantiate_ground_task(lifted.GroundTaskInstantiationOptions())
         assert instantiated.status == lifted.GroundTaskInstantiationStatus.SUCCESS
         task = instantiated.task
         repository = ground.StateRepository(task)
-        evaluator = ground.AxiomEvaluator(task, execution)
-        generator = ground.SuccessorGenerator(task, execution)
+        evaluator = ground.AxiomEvaluator(task)
+        generator = ground.SuccessorGenerator(task)
         result = ground.deterministic.brfs.find_solution(
             ground.deterministic.Environment(generator, repository, evaluator), ground.deterministic.brfs.Options()
         )
@@ -105,8 +103,8 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
         node_type = ground.NodeBuilderView
     else:
         repository = lifted.StateRepository(task)
-        evaluator = lifted.AxiomEvaluator(task, execution)
-        generator = lifted.SuccessorGenerator(task, execution)
+        evaluator = lifted.AxiomEvaluator(task)
+        generator = lifted.SuccessorGenerator(task)
         result = lifted.deterministic.brfs.find_solution(
             lifted.deterministic.Environment(generator, repository, evaluator), lifted.deterministic.brfs.Options()
         )

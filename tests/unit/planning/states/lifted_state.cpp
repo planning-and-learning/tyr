@@ -21,7 +21,6 @@
 #include <concepts>
 #include <gtest/gtest.h>
 #include <stdexcept>
-#include <yggdrasil/execution/onetbb.hpp>
 
 using Entity = tyr::planning::State<tyr::LiftedTag>;
 using Index = urd::index<Entity>;
@@ -73,7 +72,6 @@ TEST(TyrPlanningLiftedStateTest, ClearResetsRegistrationWithoutReallocatingVecto
 
 TEST(TyrPlanningLiftedStateTest, BuilderRegistrationRetainsClosureAndReusesOwnedBuffers)
 {
-    const auto execution_context = ygg::ExecutionContext::create(1);
     const auto make_task = [&]
     {
         const auto lifted =
@@ -83,7 +81,7 @@ TEST(TyrPlanningLiftedStateTest, BuilderRegistrationRetainsClosureAndReusesOwned
     };
     const auto task = make_task();
     ASSERT_TRUE(task);
-    auto axioms = tyr::planning::AxiomEvaluator<tyr::LiftedTag>::create(task, execution_context);
+    auto axioms = tyr::planning::AxiomEvaluator<tyr::LiftedTag>::create(task);
     auto source_repository = tyr::planning::StateRepository<tyr::LiftedTag>::create(task);
     const auto initial = source_repository->share(source_repository->initial_state(*axioms));
     const auto derived = initial.template atom_indices<::tyr::formalism::DerivedTag>();

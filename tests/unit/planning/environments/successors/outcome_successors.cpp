@@ -40,7 +40,6 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <variant>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::tests::planning_outcome_successors
 {
@@ -99,10 +98,9 @@ urd::Store<urd::sequence<std::pair<std::size_t, double>>> distributions_of(const
 template<TaskKind Kind>
 urd::Store<urd::sequence<Summary>> initial_successors(const planning::TaskPtr<Kind>& task)
 {
-    auto execution_context = ygg::ExecutionContext::create(1);
-    auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task, execution_context);
+    auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task);
     auto state_repository = planning::StateRepository<Kind>::create(task);
-    auto generator = planning::SuccessorGenerator<Kind>::create(task, execution_context);
+    auto generator = planning::SuccessorGenerator<Kind>::create(task);
     auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, state_repository, axiom_evaluator);
     const auto initial_node = state_repository->initial_node(*axiom_evaluator);
 
@@ -158,8 +156,7 @@ urd::Store<urd::sequence<Summary>> initial_successors(const planning::TaskPtr<Ki
 urd::Store<urd::sequence<Summary>> both_successors(formalism::PlanningTask<LiftedTag> formalism_task)
 {
     const auto lifted = planning::Task<LiftedTag>::create(std::move(formalism_task));
-    const auto execution_context = ygg::ExecutionContext::create(1);
-    const auto ground = lifted->instantiate_ground_task(*execution_context).task;
+    const auto ground = lifted->instantiate_ground_task().task;
     EXPECT_TRUE(ground);
     const auto ground_actions_before = lifted->repository()->template size<formalism::ActionVariant<GroundTag>>();
     const auto result = initial_successors<LiftedTag>(lifted);
@@ -244,12 +241,11 @@ TEST(TyrTests, OutcomeSuccessorsOfNestedChoices)
 template<tyr::EnvironmentTag E>
 bool fits(const planning::TaskPtr<LiftedTag>& task)
 {
-    const auto execution_context = ygg::ExecutionContext::create(1);
     try
     {
-        static_cast<void>(planning::Environment<E, LiftedTag>(planning::SuccessorGenerator<LiftedTag>::create(task, execution_context),
+        static_cast<void>(planning::Environment<E, LiftedTag>(planning::SuccessorGenerator<LiftedTag>::create(task),
                                                               planning::StateRepository<LiftedTag>::create(task),
-                                                              planning::AxiomEvaluator<LiftedTag>::create(task, execution_context)));
+                                                              planning::AxiomEvaluator<LiftedTag>::create(task)));
         return true;
     }
     catch (const std::invalid_argument&)
@@ -306,17 +302,15 @@ TEST(TyrTests, EnvironmentsFollowATasksEffects)
 template<TaskKind Kind>
 struct Components
 {
-    ygg::ExecutionContextPtr execution_context;
     planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
     planning::StateRepositoryPtr<Kind> state_repository;
     planning::SuccessorGeneratorPtr<Kind> generator;
     planning::OwnedNodeBuilderView<Kind> initial_node;
 
     explicit Components(const planning::TaskPtr<Kind>& task) :
-        execution_context(ygg::ExecutionContext::create(1)),
-        axiom_evaluator(planning::AxiomEvaluator<Kind>::create(task, execution_context)),
+        axiom_evaluator(planning::AxiomEvaluator<Kind>::create(task)),
         state_repository(planning::StateRepository<Kind>::create(task)),
-        generator(planning::SuccessorGenerator<Kind>::create(task, execution_context)),
+        generator(planning::SuccessorGenerator<Kind>::create(task)),
         initial_node(state_repository->initial_node(*axiom_evaluator))
     {
     }
@@ -473,8 +467,7 @@ TEST(TyrTests, SuccessorsOfAClassicalTaskAgreeAcrossEnvironments)
 {
     const auto lifted = benchmark_task("classical", "gripper");
     expect_environments_agree<LiftedTag>(lifted);
-    const auto execution_context = ygg::ExecutionContext::create(1);
-    const auto ground = lifted->instantiate_ground_task(*execution_context).task;
+    const auto ground = lifted->instantiate_ground_task().task;
     ASSERT_TRUE(ground);
     expect_environments_agree<GroundTag>(ground);
 }
@@ -510,8 +503,7 @@ TEST(TyrTests, NondeterministicSuccessorsHoldAnAdversarysOutcomes)
     const auto counts = outcome_counts<tyr::NondeterministicTag, LiftedTag>(lifted);
     ASSERT_FALSE(counts.empty());
     EXPECT_GT(counts.back().first, 1);
-    const auto execution_context = ygg::ExecutionContext::create(1);
-    const auto ground = lifted->instantiate_ground_task(*execution_context).task;
+    const auto ground = lifted->instantiate_ground_task().task;
     ASSERT_TRUE(ground);
     EXPECT_EQ((outcome_counts<tyr::NondeterministicTag, GroundTag>(ground)), counts);
 }
@@ -525,8 +517,7 @@ TEST(TyrTests, ProbabilisticSuccessorsHoldChancesOutcomes)
     EXPECT_GT(counts.back().first, 1);
     for (const auto& [size, total] : counts)
         EXPECT_NEAR(total, 1.0, 1e-9);
-    const auto execution_context = ygg::ExecutionContext::create(1);
-    const auto ground = lifted->instantiate_ground_task(*execution_context).task;
+    const auto ground = lifted->instantiate_ground_task().task;
     ASSERT_TRUE(ground);
     EXPECT_EQ((outcome_counts<tyr::ProbabilisticTag, GroundTag>(ground)).size(), counts.size());
 }

@@ -41,7 +41,6 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <vector>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::planning::detail
 {
@@ -750,7 +749,6 @@ public:
 
         auto pruning_strategy = options.pruning_strategy ? options.pruning_strategy : PruningStrategy<Kind>::create();
         auto goal_strategy = options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(environment.axiom_evaluator());
-        const auto num_datalog_threads = axiom_evaluator.execution_context()->num_threads();
         auto root_state_repository = uses_owner_repositories ? m_owner_state_repositories.front() : environment.state_repository();
         m_workers.push_back(std::make_unique<WorkerData>(urd::index<Worker>(0),
                                                          std::move(root_state_repository),
@@ -766,11 +764,10 @@ public:
         for (size_t i = 1; i < num_workers; ++i)
         {
             const auto index = urd::index<Worker>(static_cast<ygg::uint_t>(i));
-            auto execution_context = ygg::ExecutionContext::create(num_datalog_threads);
             auto worker_state_repository = uses_owner_repositories ? m_owner_state_repositories[i] : state_repository.make_worker(StorageSharing::SHARED);
-            auto worker_axiom_evaluator = axiom_evaluator.make_worker(execution_context);
-            auto worker_successor_generator = successor_generator.make_worker(execution_context);
-            auto worker_heuristic = heuristic.make_worker(execution_context);
+            auto worker_axiom_evaluator = axiom_evaluator.make_worker();
+            auto worker_successor_generator = successor_generator.make_worker();
+            auto worker_heuristic = heuristic.make_worker();
             if (!worker_state_repository)
                 throw std::invalid_argument("Parallel search state repository does not support worker construction.");
             if (!worker_axiom_evaluator)

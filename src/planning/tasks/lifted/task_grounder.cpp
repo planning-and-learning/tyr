@@ -572,7 +572,6 @@ choose_mutex_groups(const formalism::PlanningDomain& planning_domain,
 }
 
 GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_task,  //
-                                                      ygg::ExecutionContext& execution_context,
                                                       const GroundTaskInstantiationOptions& options)
 {
     /**
@@ -582,7 +581,7 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     auto ground_program = GroundTaskProgram(lifted_task.formalism_task());
     auto workspace = datalog::ProgramWorkspace<LiftedTag>(ground_program.datalog_program());
     auto ctx = datalog::ProgramExecutionContext(workspace);
-    datalog::execute_model(ctx, execution_context);
+    datalog::compute_model(ctx);
 
     // The reachable fluent atoms, and the derived ones: the task's derived atoms and the program's applicability and
     // effect atoms.

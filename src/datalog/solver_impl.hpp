@@ -17,7 +17,6 @@
 
 #include <concepts>
 #include <limits>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::datalog
 {
@@ -103,19 +102,6 @@ void compute_model(ProgramExecutionContext<Kind, AP, TP, CP>& ctx)
             scheduler.finish_iteration(SchedulerIterationTrigger::FactChanged);
         }
     }
-}
-
-template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
-void execute_model(ProgramExecutionContext<GroundTag, AP, TP, CP>& ctx, ygg::ExecutionContext& execution_context)
-{
-    execution_context.arena().execute([&] { compute_model(ctx); });
-}
-
-template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
-void execute_model(ProgramExecutionContext<LiftedTag, AP, TP, CP>& ctx, ygg::ExecutionContext& execution_context)
-{
-    ctx.set_num_threads(execution_context.num_threads());
-    execution_context.arena().execute([&] { compute_model(ctx); });
 }
 
 }

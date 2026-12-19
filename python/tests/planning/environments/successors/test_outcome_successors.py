@@ -6,7 +6,6 @@ from types import ModuleType
 import pytest
 from pypddl.formalism import ParserOptions
 from pypddl_datasets import fetch_task
-from pyyggdrasil.execution import ExecutionContext
 
 from pytyr.formalism import Parser
 from pytyr.planning import ground, lifted
@@ -66,10 +65,9 @@ def _lifted_task(name: str) -> lifted.Task:
 
 def _summaries(module: ModuleType, task: ground.Task | lifted.Task) -> list[Summary]:
     """The summaries of the successors of the task's initial node; the three steps keep a successor."""
-    execution = ExecutionContext(1)
     repository = module.StateRepository(task)
-    evaluator = module.AxiomEvaluator(task, execution)
-    generator = module.SuccessorGenerator(task, execution)
+    evaluator = module.AxiomEvaluator(task)
+    generator = module.SuccessorGenerator(task)
     result: list[Summary] = []
     environment = module.general.Environment(generator, repository, evaluator)
 
@@ -92,7 +90,7 @@ def test_successors_are_distributions(name: str) -> None:
     """Successors are sets of distributions summing to 1, alike ground and lifted; some have several outcomes."""
     task = _lifted_task(name)
     summaries = _summaries(lifted, task)
-    assert summaries == _summaries(ground, task.instantiate_ground_task(ExecutionContext(1)).task)
+    assert summaries == _summaries(ground, task.instantiate_ground_task().task)
     for _, distributions in summaries:
         for size, total in distributions:
             assert size > 0
@@ -105,10 +103,9 @@ def _environment_outcomes(environment: ModuleType, module: ModuleType, task: gro
 
     The environment is one whose successors hold them.
     """
-    execution = ExecutionContext(1)
     repository = module.StateRepository(task)
-    evaluator = module.AxiomEvaluator(task, execution)
-    generator = module.SuccessorGenerator(task, execution)
+    evaluator = module.AxiomEvaluator(task)
+    generator = module.SuccessorGenerator(task)
     successors = environment.Environment(generator, repository, evaluator).successors(
         repository.initial_node(evaluator)
     )
@@ -119,15 +116,14 @@ def test_environments_follow_a_tasks_effects() -> None:
     """A oneof task has an adversary's outcomes, a probabilistic one chance's; neither is deterministic."""
     oneof = _lifted_task("nondeterministic/tests/ipc2008-faults")
     probabilistic = _lifted_task("probabilistic/tests/ippc2004-bw-nc-pc-nr")
-    execution = ExecutionContext(1)
 
     for task, fitting, other in (
         (oneof, lifted.nondeterministic, lifted.probabilistic),
         (probabilistic, lifted.probabilistic, lifted.nondeterministic),
     ):
-        generator = lifted.SuccessorGenerator(task, execution)
+        generator = lifted.SuccessorGenerator(task)
         repository = lifted.StateRepository(task)
-        evaluator = lifted.AxiomEvaluator(task, execution)
+        evaluator = lifted.AxiomEvaluator(task)
         fitting.Environment(generator, repository, evaluator)
         lifted.general.Environment(generator, repository, evaluator)
         for unfit in (lifted.deterministic, other):
@@ -136,16 +132,14 @@ def test_environments_follow_a_tasks_effects() -> None:
 
     # An adversary's outcomes: several where a oneof fires, alike ground and lifted.
     outcomes = _environment_outcomes(lifted.nondeterministic, lifted, oneof)
-    assert outcomes == _environment_outcomes(
-        ground.nondeterministic, ground, oneof.instantiate_ground_task(ExecutionContext(1)).task
-    )
+    assert outcomes == _environment_outcomes(ground.nondeterministic, ground, oneof.instantiate_ground_task().task)
     assert outcomes
     assert outcomes[-1] > 1
 
     # Chance's outcomes: their probabilities sum to 1.
     repository = lifted.StateRepository(probabilistic)
-    evaluator = lifted.AxiomEvaluator(probabilistic, execution)
-    generator = lifted.SuccessorGenerator(probabilistic, execution)
+    evaluator = lifted.AxiomEvaluator(probabilistic)
+    generator = lifted.SuccessorGenerator(probabilistic)
     successors = lifted.probabilistic.Environment(generator, repository, evaluator).successors(
         repository.initial_node(evaluator)
     )

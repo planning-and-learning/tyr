@@ -12,7 +12,6 @@
 
 #include <algorithm>
 #include <stdexcept>
-#include <yggdrasil/execution/onetbb.hpp>
 
 namespace tyr::planning
 {
@@ -24,7 +23,7 @@ void DistHash<Kind, LMCutDistHashTag>::initialize(const StateBuilderView<Kind>& 
         throw std::logic_error("LMCutDistHash::initialize(...): distribution features are already initialized.");
 
     const auto& task = start_state.context().task();
-    auto heuristic = LMCutHeuristic<Kind>(task, ygg::ExecutionContext::create(1), CostMode::UNIT);
+    auto heuristic = LMCutHeuristic<Kind>(task, CostMode::UNIT);
     auto atoms = heuristic.compute_cut_frontier_atoms(start_state);
 
     for (const auto fact : task->task().goal().template facts<formalism::PositiveTag>())
