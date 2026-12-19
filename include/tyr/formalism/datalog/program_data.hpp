@@ -67,7 +67,7 @@ struct data<::tyr::formalism::Program<T>>
         derived_atoms(std::move(derived_atoms_)),
         static_fterm_values(std::move(static_fterm_values_)),
         fluent_fterm_values(std::move(fluent_fterm_values_)),
-        goal(std::move(goal_)),
+        goal(goal_),
         rules(std::move(rules_))
     {
     }

@@ -77,13 +77,13 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
         fluent_atoms(std::move(fluent_atoms_)),
         static_fterm_values(std::move(static_fterm_values_)),
         fluent_fterm_values(std::move(fluent_fterm_values_)),
-        total_cost_fterm_value(std::move(total_cost_fterm_value_)),
+        total_cost_fterm_value(total_cost_fterm_value_),
         goal(goal_),
-        metric(std::move(metric_)),
+        metric(metric_),
         axioms(std::move(axioms_)),
         timed_literals(std::move(timed_literals_)),
         initial_outcomes(std::move(initial_outcomes_)),
-        goal_reward(std::move(goal_reward_))
+        goal_reward(goal_reward_)
     {
     }
 
@@ -212,13 +212,13 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
         derived_atoms(std::move(derived_atoms_)),
         static_fterm_values(std::move(static_fterm_values_)),
         fluent_fterm_values(std::move(fluent_fterm_values_)),
-        total_cost_fterm_value(std::move(total_cost_fterm_value_)),
+        total_cost_fterm_value(total_cost_fterm_value_),
         goal(goal_),
-        metric(std::move(metric_)),
+        metric(metric_),
         axioms(std::move(axioms_)),
         timed_literals(std::move(timed_literals_)),
         initial_outcomes(std::move(initial_outcomes_)),
-        goal_reward(std::move(goal_reward_)),
+        goal_reward(goal_reward_),
         fluent_variables(std::move(fluent_variables_)),
         fluent_facts(std::move(fluent_facts_)),
         ground_actions(std::move(ground_action_variants_)),

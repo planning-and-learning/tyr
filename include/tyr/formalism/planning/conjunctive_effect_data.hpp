@@ -38,7 +38,7 @@ struct data<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>>
         index(),
         literals(std::move(literals_)),
         numeric_effects(std::move(numeric_effects_)),
-        total_cost_effect(std::move(total_cost_effect_))
+        total_cost_effect(total_cost_effect_)
     {
     }
 
@@ -80,7 +80,7 @@ struct data<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>>
         add_facts(std::move(add_facts_)),
         del_facts(std::move(del_facts_)),
         numeric_effects(std::move(numeric_effects_)),
-        total_cost_effect(std::move(total_cost_effect_))
+        total_cost_effect(total_cost_effect_)
     {
     }
 
