@@ -307,26 +307,36 @@ ground_pruned(formalism::ConjunctiveEffectView<LiftedTag> element,
 {
     auto conj_eff = formalism::checkout<formalism::ConjunctiveEffect<GroundTag>>(context.builder());
 
-    for (const auto literal : element.literals())
-    {
-        // An unreachable atom: deleting it does nothing (the literal goes); adding it cannot happen (the effect goes).
-        const auto new_atom = ground(literal.atom(), context).first;
-        if (!fluent_atoms.contains(new_atom))
+    // Adds first: a delete of a variable the effect assigns is overridden (deletes are applied before adds), so it goes.
+    auto assigned = std::vector<urd::index<formalism::FDRVariable<formalism::FluentTag>>> {};
+    for (const auto polarity : { true, false })
+        for (const auto literal : element.literals())
         {
-            if (literal.polarity())
+            if (literal.polarity() != polarity)
+                continue;
+
+            // An unreachable atom: deleting it does nothing (the literal goes); adding it cannot happen (the effect goes).
+            const auto new_atom = ground(literal.atom(), context).first;
+            if (!fluent_atoms.contains(new_atom))
+            {
+                if (polarity)
+                    return std::nullopt;
+                continue;
+            }
+
+            const auto new_fact = fdr.fact(new_atom);
+            if (!new_fact)
                 return std::nullopt;
-            continue;
+
+            const auto fact = urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value());
+            if (polarity)
+            {
+                urd::append(conj_eff->add_facts, fact);
+                assigned.push_back(fact.variable);
+            }
+            else if (std::ranges::find(assigned, fact.variable) == assigned.end())
+                urd::append(conj_eff->del_facts, fact);
         }
-
-        const auto new_fact = fdr.fact(new_atom);
-        if (!new_fact)
-            return std::nullopt;
-
-        if (literal.polarity())
-            urd::append(conj_eff->add_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value()));
-        else
-            urd::append(conj_eff->del_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value()));
-    }
     for (const auto numeric_effect : element.numeric_effects())
         urd::append(conj_eff->numeric_effects, ground(numeric_effect, context).first);
     if (element.total_cost_effect().has_value())

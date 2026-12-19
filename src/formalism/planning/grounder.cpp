@@ -6,9 +6,11 @@
 #include "tyr/formalism/atom_builder.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <algorithm>
 #include <concepts>
 #include <cstdint>
 #include <variant>
+#include <vector>
 
 namespace tyr::formalism
 {
@@ -55,14 +57,22 @@ ground(ConjunctiveEffectView<LiftedTag> element, GroundingContext<Builder, Repos
 {
     auto conj_eff = checkout<ConjunctiveEffect<GroundTag>>(context.builder());
 
-    for (const auto literal : element.literals())
-    {
-        const auto new_fact = ground(literal.atom(), context, fdr);
-        if (literal.polarity())
-            urd::append(conj_eff->add_facts, new_fact);
-        else
-            urd::append(conj_eff->del_facts, new_fact);
-    }
+    // Adds first: a delete of a variable the effect assigns is overridden (deletes are applied before adds), so it goes.
+    auto assigned = std::vector<urd::index<FDRVariable<FluentTag>>> {};
+    for (const auto polarity : { true, false })
+        for (const auto literal : element.literals())
+        {
+            if (literal.polarity() != polarity)
+                continue;
+            const auto new_fact = ground(literal.atom(), context, fdr);
+            if (polarity)
+            {
+                urd::append(conj_eff->add_facts, new_fact);
+                assigned.push_back(new_fact.variable);
+            }
+            else if (std::ranges::find(assigned, new_fact.variable) == assigned.end())
+                urd::append(conj_eff->del_facts, new_fact);
+        }
     for (const auto numeric_effect : element.numeric_effects())
         urd::append(conj_eff->numeric_effects, ground(numeric_effect, context).first);
     if (element.total_cost_effect().has_value())
