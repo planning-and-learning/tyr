@@ -129,11 +129,14 @@ public:
         if (projections.empty())
             return std::nullopt;
 
+        // A projection rule costs nothing.
+        auto no_cost = formalism::checkout<formalism::RuleCost<LiftedTag>>(m_context->builder());
+        const auto zero_cost = m_context->destination().insert(*no_cost, m_context->builder()).first;
         for (const auto& [projected, atom] : projections)
         {
             auto projection_heads = RuleHeads {};
             projection_heads.template get<formalism::DerivedTag>().push_back(urd::resolve(atom, m_context->destination()).atom().index());
-            const auto [projection_rule, positions] = emit_rule(variables, projected, projection_heads, zero_cost());
+            const auto [projection_rule, positions] = emit_rule(variables, projected, projection_heads, zero_cost);
             urd::append(m_program->rules, m_context->destination().view(projection_rule));
             m_splitting->origins.emplace(projection_rule, RuleSplitting::Origin { variables.size(), positions });
             m_splitting->projection_rules.emplace(urd::resolve(atom, m_context->destination()).atom().predicate().index(), projection_rule);
@@ -366,13 +369,6 @@ private:
         data->atom = m_context->destination().view(renumber(view.atom(), local, parameters));
         data->polarity = view.polarity();
         return m_context->destination().insert(*data, m_context->builder()).first.index();
-    }
-
-    /// The cost of a projection rule: none.
-    formalism::RuleCostView<LiftedTag> zero_cost()
-    {
-        auto cost = formalism::checkout<formalism::RuleCost<LiftedTag>>(m_context->builder());
-        return m_context->destination().insert(*cost, m_context->builder()).first;
     }
 
     /// The rule over the variables that its body uses, in action rule order, and the action rule position of each of them.

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The conversions from Python of the formalism repository's builders (conversions.hpp), of its kinds 76..150
+// The conversions from Python of the formalism repository's builders (conversions.hpp), of its kinds 50..102
 // (conversions_0.cpp the others).
 
 #include "pytyr/formalism/conversions.hpp"
