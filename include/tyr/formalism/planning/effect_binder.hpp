@@ -54,6 +54,21 @@ inline void bind(Binder<LiftedTag> binder, std::span<const urd::index<Object>> o
         binding.push_back(object);
 }
 
+/// The objects of the binder's binding: none for a ground binder (its actions are bound already).
+inline std::span<const urd::index<Object>> objects(Binder<GroundTag> /*binder*/) { return {}; }
+
+inline std::span<const urd::index<Object>> objects(Binder<LiftedTag> binder)
+{
+    const auto& binding = binder.grounder->binding();
+    return { binding.data(), binding.size() };
+}
+
+/// Appends `object` (one a durative action's start recorded for a timed effect) to the binder's binding: a ground
+/// start records none.
+inline void extend(Binder<GroundTag> /*binder*/, urd::index<Object> /*object*/) {}
+
+inline void extend(Binder<LiftedTag> binder, urd::index<Object> object) { binder.grounder->binding().push_back(object); }
+
 /// Whether the binder's binding extends `prefix` (a picked outcome's choice binding).
 inline bool extends(Binder<GroundTag> /*binder*/, std::span<const urd::index<Object>> /*prefix*/) { return true; }
 

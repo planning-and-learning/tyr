@@ -86,8 +86,6 @@ struct SuccessorGenerator<GroundTag>::Evaluation
     explicit Evaluation(const Definition& /*definition*/)
     {
     }
-
-    formalism::ActionVariantViewList<GroundTag> applicable_actions;
 };
 
 template<>
@@ -126,15 +124,10 @@ struct SuccessorGenerator<GroundTag>::Impl
         urd::Store<urd::slots<Evaluation>> evaluations;
         /// What it generates transitions in (transitions.hpp), shared with the lifted generator.
         TransitionWorkspace<GroundTag> transitions;
-        /// The binding its effects are bound in: always empty (TransitionPolicy::binding).
-        urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> binding;
     };
 
-    /// The ground generator finds applicable actions without Datalog: the execution context is not used.
-    // NOLINTNEXTLINE(performance-unnecessary-value-param): the signature both kinds' Impl share; the ground one ignores it
     Impl(TaskPtr<GroundTag> task) : definition(std::make_shared<Definition>(std::move(task))), evaluator(*definition) {}
 
-    // NOLINTNEXTLINE(performance-unnecessary-value-param): the signature both kinds' Impl share; the ground one ignores it
     Impl(std::shared_ptr<const Definition> definition_) : definition(std::move(definition_)), evaluator(*this->definition) {}
 
     MatchTree& schema_match_tree(formalism::ActionVariantView<LiftedTag> action)
@@ -185,46 +178,46 @@ struct SuccessorGenerator<GroundTag>::Impl
 
     // The operations SuccessorGenerator forwards to (successor_generator_impl.hpp).
 
-    /// Computes into `evaluation` the applicable actions of the node's state: those the filter's action's match tree
-    /// finds, or the match tree of all actions (SuccessorGenerator::applicable_actions; they are read through its handle).
-    void evaluate(Evaluation& evaluation, const Source& node, const ActionBindingFilter<GroundTag>& filter)
+    /// Validates the node and the filter's action: an enumeration generates the applicable actions.
+    void evaluate(Evaluation& /*evaluation*/, const Source& node, const ActionBindingFilter<GroundTag>& filter)
     {
         validate_task(definition->task, node);
-        auto& tree = filter.action.has_value() ? schema_match_tree(*filter.action) : *evaluator.action_match_tree;
-        const auto source_state = node.state().unpack();
-        tree.generate(state_context_of(node, source_state), evaluation.applicable_actions);
+        if (filter.action.has_value())
+            schema_match_tree(*filter.action);
     }
 
     /// Transitions read nothing of an evaluation.
     void select(Evaluation& /*evaluation*/) {}
 
-    /// Calls `callback` with each evaluated applicable action (evaluate) the filter lets through and whose effects that fire
-    /// are compatible, as its row.
-    bool for_each_applicable_action_binding(const Evaluation& evaluation,
+    /// Calls `callback` with each applicable action the filter lets through and whose effects that fire are compatible, as
+    /// its row, as the filter's action's match tree, or that of all actions, generates it.
+    bool for_each_applicable_action_binding(const Evaluation& /*evaluation*/,
                                             const Source& node,
                                             const ActionBindingFilter<GroundTag>& filter,
                                             const std::function<bool(ActionBindingView<GroundTag>)>& callback)
     {
-        const auto stopped = [&] { return filter.stop && filter.stop(); };
-        if (stopped())
+        const auto stop = [&] { return filter.stop && filter.stop(); };
+        if (stop())
             return false;
         const auto source_state = node.state().unpack();
         const auto state_context = state_context_of(node, source_state);
-        for (const auto action : evaluation.applicable_actions)
-        {
-            if (stopped())
-                return false;
-            if (filter.accept && !filter.accept(formalism::row_of(action)))
-                continue;
-            assert(is_applicable(formalism::condition_of(action), state_context));
-            // Its numeric effects that fire neither conflict nor are undefined (its condition holds: the match tree gave it).
-            // A durative action's effects read ?duration, which its transition fixes: the transition checks them.
-            if (!definition->temporal && !is_applicable_if_fires(formalism::effects_of(action), state_context, evaluator.transitions.families))
-                continue;
-            if (!callback(formalism::row_of(action)))
-                return false;
-        }
-        return true;
+        auto& tree = filter.action.has_value() ? schema_match_tree(*filter.action) : *evaluator.action_match_tree;
+        return tree.generate(state_context,
+                             [&](formalism::ActionVariantView<GroundTag> action)
+                             {
+                                 if (stop())
+                                     return false;
+                                 if (filter.accept && !filter.accept(formalism::row_of(action)))
+                                     return true;
+                                 assert(is_applicable(formalism::condition_of(action), state_context));
+                                 // Its numeric effects that fire neither conflict nor are undefined (its condition holds: the
+                                 // match tree gave it). A durative action's effects read ?duration, which its transition
+                                 // fixes: the transition checks them.
+                                 if (!definition->temporal
+                                     && !is_applicable_if_fires(formalism::effects_of(action), state_context, evaluator.transitions.families))
+                                     return true;
+                                 return callback(formalism::row_of(action));
+                             });
     }
 
     /// What a transition of `binding` binds: its ground action.
@@ -327,8 +320,6 @@ struct TransitionPolicy<GroundTag, Impl>
     static formalism::Binder<GroundTag> monitor_binder(Impl& /*impl*/) { return formalism::Binder<GroundTag> {}; }
 
     /// The binding: always empty.
-    static urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding(Impl& impl, formalism::Binder<GroundTag> /*binder*/)
-    { return impl.evaluator.binding; }
 
     static formalism::ActionVariantView<GroundTag> action_of(Impl& /*impl*/, formalism::ActionVariantView<GroundTag> action) { return action; }
 

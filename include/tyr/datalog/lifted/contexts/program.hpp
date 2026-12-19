@@ -171,13 +171,6 @@ private:
 
 template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
 ProgramExecutionContext(ProgramWorkspace<LiftedTag, AP, TP, CP>&) -> ProgramExecutionContext<LiftedTag, AP, TP, CP>;
-
-template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
-ProgramExecutionContext(ProgramWorkspace<LiftedTag, AP, TP, CP>&, size_t) -> ProgramExecutionContext<LiftedTag, AP, TP, CP>;
-
-template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
-ProgramExecutionContext(ProgramWorkspace<LiftedTag, AP, TP, CP>&, urd::Store<urd::sequence<Scheduler<LiftedTag>>>&, size_t = 1)
-    -> ProgramExecutionContext<LiftedTag, AP, TP, CP>;
 }
 
 #endif

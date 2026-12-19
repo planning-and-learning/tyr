@@ -45,7 +45,6 @@ namespace tyr::planning
 /// monitor's). What only one kind has is its TransitionPolicy, static functions as RPGPolicy's:
 ///
 ///   binder(impl), monitor_binder(impl)        a transition's binder, and the one the monitor uses (its own binding)
-///   binding(impl, binder)                     the binding the binder holds (empty for ground)
 ///   action_of(impl, binding)                  an action binding's action (an open action's row too)
 ///   bind(binder, row)                         puts an action binding into the binder's binding
 ///   for_each_static_binding(impl, binder, a, e, f)
@@ -184,22 +183,22 @@ auto with_open(Impl& impl, formalism::Binder<Kind> binder, const formalism::Repo
 /// Puts the binding of the timed effect `enabled` (its open action's `row`, extended by the objects its start recorded)
 /// into the binder's binding.
 template<TaskKind Kind, typename Impl>
-void bind_enabled(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionRowView row, const EnabledEffectBuilder& enabled)
+void bind_enabled(formalism::Binder<Kind> binder, formalism::ActionRowView row, const EnabledEffectBuilder& enabled)
 {
     using Policy = TransitionPolicy<Kind, Impl>;
     Policy::bind(binder, row);
     for (const auto& object : enabled.objects)
-        Policy::binding(impl, binder).push_back(std::get<urd::index<formalism::Object>>(object));
+        formalism::extend(binder, std::get<urd::index<formalism::Object>>(object));
 }
 
 /// The same, of the timed effect `enabled` as a timeline read gives it.
 template<TaskKind Kind, typename Impl>
-void bind_enabled(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionRowView row, const EnabledEffectChildView& enabled)
+void bind_enabled(formalism::Binder<Kind> binder, formalism::ActionRowView row, const EnabledEffectChildView& enabled)
 {
     using Policy = TransitionPolicy<Kind, Impl>;
     Policy::bind(binder, row);
     for (const auto object : enabled.objects())
-        Policy::binding(impl, binder).push_back(object.index());
+        formalism::extend(binder, object.index());
 }
 
 /// Whether every open durative action's over-all condition holds in `state` (an outcome's, closed under the axioms).
@@ -348,7 +347,7 @@ void monitor_open_actions(Impl& impl, const StateRepository<Kind>& repository, c
                                                   [&](const urd::child<EnabledEffect, StateSymbolRepository>& held_enabled)
                                                   {
                                                       const auto& enabled = urd::built(held_enabled);
-                                                      bind_enabled<Kind>(impl, binder, row, enabled);
+                                                      bind_enabled<Kind, Impl>(binder, row, enabled);
                                                       return !holds(binder, timed_effects[enabled.effect.value].over_all_condition(), context);
                                                   });
                                      });
@@ -366,7 +365,7 @@ std::span<const urd::index<formalism::Object>> keep_objects(Impl& impl, formalis
 {
     auto& objects = impl.evaluator.transitions.transition_objects;
     objects.clear();
-    for (const auto object : TransitionPolicy<Kind, Impl>::binding(impl, binder))
+    for (const auto object : formalism::objects(binder))
         objects.push_back(object);
     return std::span<const urd::index<formalism::Object>>(objects);
 }
@@ -402,7 +401,7 @@ OutcomeRange outcome_set(Impl& impl,
     workspace.outcome_distributions.clear();
     workspace.outcome_builder.clear();
     auto own = [&](formalism::ConditionalEffectView<Kind> effect, auto apply) { firing(action, effect, apply); };
-    return workspace.outcome_builder.build(workspace.outcome_distributions, action, owner.choices(), TransitionPolicy<Kind, Impl>::binding(impl, binder), own);
+    return workspace.outcome_builder.build(workspace.outcome_distributions, action, owner.choices(), binder, own);
 }
 
 /// A deterministic owner has no choices: one outcome.
@@ -538,7 +537,7 @@ void enable_timed_effects(Impl& impl,
                                             add_reads(timed.over_all_condition(), binder, happening.over_all);
                                             if (!holds(binder, timed.start_condition(), state))
                                                 return;
-                                            const auto& extended = Policy::binding(impl, binder);
+                                            const auto extended = formalism::objects(binder);
                                             auto& enabled = workspace.start_enabled.emplace_back();
                                             enabled.effect = TimedEffectPosition(static_cast<TimedEffectPosition::value_type>(i));
                                             for (auto k = binding_arity(action); k < extended.size(); ++k)
@@ -638,17 +637,12 @@ void action_transition(Impl& impl, const NodeBuilderView<Kind>& node, const Stat
 /// Calls `f` in each binding its start enabled the timed effect at `effect` of the open action at position `open` (its
 /// row `row`) in; the binder's binding the open action's after.
 template<TaskKind Kind, typename Impl, typename F>
-void for_each_enabled_binding(Impl& impl,
-                              formalism::Binder<Kind> binder,
-                              formalism::ActionRowView row,
-                              const OpenActionChildView& open,
-                              std::uint32_t effect,
-                              F f)
+void for_each_enabled_binding(formalism::Binder<Kind> binder, formalism::ActionRowView row, const OpenActionChildView& open, std::uint32_t effect, F f)
 {
     for (const auto enabled : open.enabled())
         if (enabled.effect().value == effect)
         {
-            bind_enabled<Kind>(impl, binder, row, enabled);
+            bind_enabled<Kind, Impl>(binder, row, enabled);
             f();
         }
     TransitionPolicy<Kind, Impl>::bind(binder, row);
@@ -676,7 +670,7 @@ void read_end(Impl& impl,
     const auto timed_effects = part.timed_effects();
     for (const auto enabled : open.enabled())
     {
-        bind_enabled<Kind>(impl, binder, row, enabled);
+        bind_enabled<Kind, Impl>(binder, row, enabled);
         const auto timed = timed_effects[enabled.effect().value];
         add_reads(timed.effect().condition(), binder, reads);
         add_reads(timed.over_all_condition(), binder, happening.over_all);
@@ -732,7 +726,7 @@ void end_open_action(Impl& impl,
         };
         const auto timed = std::ranges::find(timed_effects, effect, [](auto each) { return each.effect(); });
         if (timed != timed_effects.end())
-            for_each_enabled_binding<Kind>(impl, binder, row, open_action, static_cast<std::uint32_t>(timed - timed_effects.begin()), fire);
+            for_each_enabled_binding<Kind, Impl>(binder, row, open_action, static_cast<std::uint32_t>(timed - timed_effects.begin()), fire);
         else
             Policy::for_each_static_binding(impl, binder, effect_action, effect, fire);
     };

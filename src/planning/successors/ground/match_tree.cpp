@@ -696,8 +696,7 @@ static std::optional<StackEntry<Tag>> try_create_stack_entry(BaseEntry<Tag> base
 template<typename Tag>
 MatchTree<Tag>::MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalism::Repository>>> elements_,
                           std::shared_ptr<const formalism::Repository> context_) :
-    m_definition(),
-    m_evaluator()
+    m_definition()
 {
     using namespace match_tree_details;  // its steps, in this function only
     auto definition = std::make_shared<Definition>(std::move(context_));
@@ -845,7 +844,7 @@ template<typename Tag>
 MatchTree<Tag>::~MatchTree() = default;
 
 template<typename Tag>
-MatchTree<Tag>::MatchTree(std::shared_ptr<const Definition> definition) : m_definition(std::move(definition)), m_evaluator()
+MatchTree<Tag>::MatchTree(std::shared_ptr<const Definition> definition) : m_definition(std::move(definition))
 {
 }
 
@@ -859,17 +858,17 @@ MatchTreePtr<Tag> MatchTree<Tag>::make_worker() const
 { return MatchTreePtr<Tag>(new MatchTree<Tag>(m_definition)); }
 
 template<typename Tag>
-void MatchTree<Tag>::generate(const StateContext<GroundTag>& state,
-                              urd::Store<urd::sequence<urd::index_view<Tag, formalism::Repository>>>& out_applicable_elements)
+bool MatchTree<Tag>::generate(const StateContext<GroundTag>& state, boost::compat::function_ref<bool(urd::index_view<Tag, formalism::Repository>)> callback)
 {
-    out_applicable_elements.clear();
-    auto& stack = m_evaluator.stack;
+    auto drawn = m_stacks.template draw<Stack>();
+    auto& stack = *drawn;
     stack.clear();
 
     if (m_definition->root)
         stack.push(urd::resolve(*m_definition->root, m_definition->repository));
 
-    while (!stack.empty())
+    auto stopped = false;
+    while (!stopped && !stack.empty())
     {
         const auto node = stack.top();
         stack.pop();
@@ -926,7 +925,11 @@ void MatchTree<Tag>::generate(const StateContext<GroundTag>& state,
                 else if constexpr (std::is_same_v<Handle, urd::index<ElementGeneratorNode<Tag>>>)
                 {
                     for (const auto element : arg.elements())
-                        out_applicable_elements.push_back(element);
+                        if (!callback(element))
+                        {
+                            stopped = true;
+                            return;
+                        }
                 }
                 else
                 {
@@ -935,6 +938,7 @@ void MatchTree<Tag>::generate(const StateContext<GroundTag>& state,
             },
             node);
     }
+    return !stopped;
 }
 
 template class MatchTree<formalism::ActionVariant<GroundTag>>;

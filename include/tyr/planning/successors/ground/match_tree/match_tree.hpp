@@ -10,6 +10,7 @@
 #include "tyr/planning/successors/ground/match_tree/declarations.hpp"
 #include "tyr/planning/successors/ground/match_tree/repository.hpp"
 
+#include <boost/compat/function_ref.hpp>
 #include <memory>
 #include <optional>
 #include <urd/elements/view.hpp>
@@ -19,6 +20,7 @@
 #include <urd/store.hpp>
 #include <urd/tags.hpp>
 #include <utility>
+#include <yggdrasil/core/buffers.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::planning::match_tree
@@ -38,15 +40,14 @@ private:
         std::optional<Node<Tag>> root;
     };
 
-    struct Evaluator
-    {
-        urd::Store<urd::queue<NodeBuilderView>, urd::lifo> stack;
-    };
+    /// The nodes a generation has still to visit.
+    using Stack = urd::Store<urd::queue<NodeBuilderView>, urd::lifo>;
 
     explicit MatchTree(std::shared_ptr<const Definition> definition);
 
     std::shared_ptr<const Definition> m_definition;
-    Evaluator m_evaluator;
+    /// A stack drawn per generation: one nested in a callback has its own.
+    ygg::Buffers<Stack> m_stacks;
 
 public:
     MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalism::Repository>>> elements, std::shared_ptr<const formalism::Repository> context);
@@ -62,7 +63,8 @@ public:
     MatchTree(MatchTree&& other) = delete;
     MatchTree& operator=(MatchTree&& other) = delete;
 
-    void generate(const StateContext<GroundTag>& state, urd::Store<urd::sequence<urd::index_view<Tag, formalism::Repository>>>& out_applicable_elements);
+    /// Calls `callback` with each element applicable in `state`, which returns false to stop. Whether none stopped.
+    bool generate(const StateContext<GroundTag>& state, boost::compat::function_ref<bool(urd::index_view<Tag, formalism::Repository>)> callback);
 };
 
 }

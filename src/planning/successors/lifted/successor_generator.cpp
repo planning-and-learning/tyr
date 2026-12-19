@@ -135,7 +135,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
         formalism::GroundingContext<formalism::Builder, formalism::Repository> monitor_grounder;
         urd::Store<urd::map<formalism::ActionVariantView<LiftedTag>, SchemaEvaluator>> schema_evaluators;
         /// The objects of an action binding a static extension extends.
-        urd::Store<urd::sequence<urd::index<formalism::Object>>> static_objects;
+        urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> static_objects;
 
         /// What it generates transitions in (transitions.hpp), shared with the ground generator.
         TransitionWorkspace<LiftedTag> transitions;
@@ -410,9 +410,6 @@ struct TransitionPolicy<LiftedTag, Impl>
     static formalism::Binder<LiftedTag> monitor_binder(Impl& impl)
     { return formalism::Binder<LiftedTag> { &impl.evaluator.monitor_grounder, impl.definition->task->fdr_context().get() }; }
 
-    static urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& binding(Impl& /*impl*/, formalism::Binder<LiftedTag> binder)
-    { return binder.grounder->binding(); }
-
     template<formalism::ActionRowViewConcept Binding>
     static formalism::ActionVariantView<LiftedTag> action_of(Impl& /*impl*/, Binding binding)
     { return formalism::action_of(binding); }
@@ -448,7 +445,7 @@ struct TransitionPolicy<LiftedTag, Impl>
             evaluator.static_objects.push_back(object);
         datalog::for_each_static_extension(evaluator.current->workspace,
                                            rule,
-                                           std::span<const urd::index<formalism::Object>>(evaluator.static_objects),
+                                           evaluator.static_objects,
                                            [&](auto extension)
                                            {
                                                binding.resize(action_arity);
