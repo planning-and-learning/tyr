@@ -89,14 +89,15 @@ SearchResult<Kind> make_empty_result(const OwnedNodeBuilderView<Kind>& start_nod
     return result;
 }
 
+/// A view of a plan's builder, however it holds it (borrowed, owned or shared).
+template<typename V, typename E, typename Kind>
+concept PlanBuilderViewConcept = urd::RecordView<V> && std::same_as<urd::record_of<V>, PlanBuilder<E, Kind>>;
+
 /// Appends the steps of `subplan` (its nodes built, as a search makes them) to `successors`, each its label (built)
 /// and its node: the node of `current_node`'s repository it reaches, its metric the cumulative one (kept in
 /// `current_node`).
-template<TaskKind Kind, SolverConcept<Kind> Solver>
-void append_plan(Solver& solver,
-                 const PlanBuilderView<DeterministicTag, Kind>& subplan,
-                 OwnedNodeBuilderView<Kind>& current_node,
-                 SuccessorList<DeterministicTag, Kind>& successors)
+template<TaskKind Kind, SolverConcept<Kind> Solver, PlanBuilderViewConcept<DeterministicTag, Kind> Subplan>
+void append_plan(Solver& solver, const Subplan& subplan, OwnedNodeBuilderView<Kind>& current_node, SuccessorList<DeterministicTag, Kind>& successors)
 {
     auto previous_metric = solver.normalize_start_node(kept(subplan.start_node())).metric();
     auto cumulative_metric = current_node.metric();

@@ -44,8 +44,8 @@ namespace tyr::tests
 {
 /// The state a node holds, as its builder (unpack(): the builder it holds built, or the registered state's where it is
 /// kept by its key): what a test reads of a node (a generator's successor, a repository's node, a plan's).
-template<TaskKind Kind, typename C, typename R>
-planning::SharedStateBuilderView<Kind> built_state(const urd::borrowed_view<planning::Node<Kind>, C, R>& node)
+template<urd::RecordView V>
+auto built_state(const V& node)
 { return node.state().unpack(); }
 
 /// The state of a node a holder holds built (a successor's, a plan's: urd::built_view), likewise.

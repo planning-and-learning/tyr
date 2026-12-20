@@ -499,10 +499,10 @@ void expect_lookup_as_insert(planning::StateRepository<Kind>& repository, const 
 
 /// Each storage of a successor's builder looked up in its pool, without a hint and with its parent's (the parent
 /// registered in the repository's storage): expect_lookup_as_insert.
-template<TaskKind Kind>
+template<TaskKind Kind, urd::RecordView Parent>
 void expect_pool_lookups(planning::StateRepository<Kind>& repository,
                          const planning::StateBuilder<Kind>& state,
-                         const planning::StateBuilderView<Kind>& parent,
+                         const Parent& parent,
                          const planning::StateDelta& delta)
 {
     ASSERT_FALSE(parent.pack().index().is_none());

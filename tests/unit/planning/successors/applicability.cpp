@@ -98,8 +98,8 @@ void expect_effect_validity_successors(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_EQ(action_names, (urd::Store<urd::sequence<std::string>> { "quantified", "valid" }));
 }
 
-template<TaskKind Kind>
-bool has_marked_object(const tyr::planning::StateBuilderView<Kind>& state, std::string_view object_name)
+template<urd::RecordView State>
+bool has_marked_object(const State& state, std::string_view object_name)
 {
     return std::ranges::any_of(state.fluent_facts(),
                                [&](const auto& fact)

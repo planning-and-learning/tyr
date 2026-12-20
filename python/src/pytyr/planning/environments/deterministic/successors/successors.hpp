@@ -122,7 +122,8 @@ void bind_deterministic_environment(nb::module_& m)
             "replay_transitions",
             [](E& self, const NodeForm<Kind>& node, const urd::Store<urd::sequence<TransitionVariantChildView<Kind>>>& transitions)
             {
-                auto plan = replay_transitions(self, urd::unpacked(node), std::span<const TransitionVariantChildView<Kind>>(transitions));
+                auto plan =
+                    replay_transitions(self, NodeBuilderView<Kind>(urd::unpacked(node)), std::span<const TransitionVariantChildView<Kind>>(transitions));
                 return OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), self.state_repository().get());
             },
             "node"_a,
