@@ -32,8 +32,8 @@ struct builder<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>, C>
     std::optional<urd::child<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::TotalCostTag>, C>> total_cost_effect;  // :action-cost
 
     using fields = urd::Fields<urd::field<"literals", &builder::literals>,
-                           urd::field<"numeric_effects", &builder::numeric_effects>,
-                           urd::field<"total_cost_effect", &builder::total_cost_effect>>;
+                               urd::field<"numeric_effects", &builder::numeric_effects>,
+                               urd::field<"total_cost_effect", &builder::total_cost_effect>>;
 };
 
 /// The builder of ConjunctiveEffect: its record's members, each the counterpart of its record's.
@@ -47,9 +47,9 @@ struct builder<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>, C>
     std::optional<urd::child<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>, C>> total_cost_effect;  // :action-cost
 
     using fields = urd::Fields<urd::field<"add_facts", &builder::add_facts>,
-                           urd::field<"del_facts", &builder::del_facts>,
-                           urd::field<"numeric_effects", &builder::numeric_effects>,
-                           urd::field<"total_cost_effect", &builder::total_cost_effect>>;
+                               urd::field<"del_facts", &builder::del_facts>,
+                               urd::field<"numeric_effects", &builder::numeric_effects>,
+                               urd::field<"total_cost_effect", &builder::total_cost_effect>>;
 };
 
 }  // namespace urd

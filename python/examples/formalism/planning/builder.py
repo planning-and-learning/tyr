@@ -49,8 +49,10 @@ def literal(
     *terms: tyr.VariableBuilder,
     positive: bool = True,
 ) -> Literal:
-    """The literal of a predicate over terms, each a variable of the scope (an action's variables). A literal is a
-    value, its atom's index and its polarity: the atom is interned first."""
+    """The literal of a predicate over terms, each a variable of the scope (an action's variables).
+
+    A literal is a value, its atom's index and its polarity: the atom is interned first.
+    """
     parameters = tyr.ParametersBuilder(variables=list(scope))
     indices = [tyr.ParameterPosition(list(scope).index(term)) for term in terms]
     if isinstance(predicate, tyr.PredicateStaticBuilder):
@@ -183,12 +185,23 @@ def build_gripper() -> tyr.LiftedPlanningTask:
     move = action(
         "move",
         move_scope,
-        [literal(domain_repository, move_scope, room, from_), literal(domain_repository, move_scope, room, to), literal(domain_repository, move_scope, at_robby, from_)],
-        [literal(domain_repository, move_scope, at_robby, to), literal(domain_repository, move_scope, at_robby, from_, positive=False)],
+        [
+            literal(domain_repository, move_scope, room, from_),
+            literal(domain_repository, move_scope, room, to),
+            literal(domain_repository, move_scope, at_robby, from_),
+        ],
+        [
+            literal(domain_repository, move_scope, at_robby, to),
+            literal(domain_repository, move_scope, at_robby, from_, positive=False),
+        ],
     )
 
     hand_scope = obj, at_room, hand = variables("?obj", "?room", "?gripper")
-    typing = [literal(domain_repository, hand_scope, ball, obj), literal(domain_repository, hand_scope, room, at_room), literal(domain_repository, hand_scope, gripper, hand)]
+    typing = [
+        literal(domain_repository, hand_scope, ball, obj),
+        literal(domain_repository, hand_scope, room, at_room),
+        literal(domain_repository, hand_scope, gripper, hand),
+    ]
     pick = action(
         "pick",
         hand_scope,
@@ -207,7 +220,11 @@ def build_gripper() -> tyr.LiftedPlanningTask:
     drop = action(
         "drop",
         hand_scope,
-        [*typing, literal(domain_repository, hand_scope, carry, obj, hand), literal(domain_repository, hand_scope, at_robby, at_room)],
+        [
+            *typing,
+            literal(domain_repository, hand_scope, carry, obj, hand),
+            literal(domain_repository, hand_scope, at_robby, at_room),
+        ],
         [
             literal(domain_repository, hand_scope, at, obj, at_room),
             literal(domain_repository, hand_scope, free, hand),

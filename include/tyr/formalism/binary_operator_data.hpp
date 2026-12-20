@@ -38,9 +38,8 @@ struct data<::tyr::formalism::BinaryOperator<T, O>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    using fields = urd::Fields<urd::field<"operation", &data::operation>,
-                           urd::field<"left_operand", &data::left_operand>,
-                           urd::field<"right_operand", &data::right_operand>>;
+    using fields = urd::
+        Fields<urd::field<"operation", &data::operation>, urd::field<"left_operand", &data::left_operand>, urd::field<"right_operand", &data::right_operand>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::BinaryOperator<T, O>> key() const noexcept { return urd::key<::tyr::formalism::BinaryOperator<T, O>>(index); }
 };

@@ -33,9 +33,9 @@ struct builder<::tyr::formalism::RuleBody<::tyr::GroundTag>, C>
     urd::Store<urd::sequence<urd::child<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>, C>>> numeric_constraints;
 
     using fields = urd::Fields<urd::field<"static_literals", &builder::static_literals>,
-                           urd::field<"fluent_literals", &builder::fluent_literals>,
-                           urd::field<"derived_literals", &builder::derived_literals>,
-                           urd::field<"numeric_constraints", &builder::numeric_constraints>>;
+                               urd::field<"fluent_literals", &builder::fluent_literals>,
+                               urd::field<"derived_literals", &builder::derived_literals>,
+                               urd::field<"numeric_constraints", &builder::numeric_constraints>>;
 };
 
 }  // namespace urd

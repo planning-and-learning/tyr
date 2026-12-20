@@ -32,8 +32,8 @@ struct builder<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
     urd::child<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>, C> effect;
 
-    using fields = urd::
-            Fields<urd::field<"variables", &builder::variables>, urd::field<"condition", &builder::condition>, urd::field<"effect", &builder::effect>>;
+    using fields =
+        urd::Fields<urd::field<"variables", &builder::variables>, urd::field<"condition", &builder::condition>, urd::field<"effect", &builder::effect>>;
 };
 
 /// The builder of ConditionalEffect: its record's members, each the counterpart of its record's.

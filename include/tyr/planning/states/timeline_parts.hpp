@@ -80,9 +80,8 @@ struct VariableEntry
 
     static constexpr std::string_view name = "VariableEntry";
 
-    using fields = urd::Fields<urd::field<"variable", &VariableEntry::variable>,
-                           urd::field<"role", &VariableEntry::role>,
-                           urd::field<"timepoint", &VariableEntry::timepoint>>;
+    using fields = urd::
+        Fields<urd::field<"variable", &VariableEntry::variable>, urd::field<"role", &VariableEntry::role>, urd::field<"timepoint", &VariableEntry::timepoint>>;
 
     using identifying_members = typename fields::members;
 

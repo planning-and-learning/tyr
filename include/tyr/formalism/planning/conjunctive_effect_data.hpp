@@ -9,6 +9,7 @@
 #include "tyr/formalism/numeric_effect_data.hpp"
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 
+#include <type_traits>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
@@ -17,7 +18,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <urd/tags.hpp>
-#include <type_traits>
 #include <utility>
 
 namespace urd
@@ -37,8 +37,8 @@ struct data<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>>
          urd::index<urd::List<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> numeric_effects_,
          urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::TotalCostTag>>> total_cost_effect_) :
         index(),
-        literals(std::move(literals_)),
-        numeric_effects(std::move(numeric_effects_)),
+        literals(literals_),
+        numeric_effects(numeric_effects_),
         total_cost_effect(total_cost_effect_)
     {
     }
@@ -50,8 +50,8 @@ struct data<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>>
     }
 
     using fields = urd::Fields<urd::field<"literals", &data::literals>,
-                           urd::field<"numeric_effects", &data::numeric_effects>,
-                           urd::field<"total_cost_effect", &data::total_cost_effect>>;
+                               urd::field<"numeric_effects", &data::numeric_effects>,
+                               urd::field<"total_cost_effect", &data::total_cost_effect>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>> key() const noexcept
     { return urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>>(index); }
@@ -73,8 +73,8 @@ struct data<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>>
          urd::index<urd::List<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> numeric_effects_,
          urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>> total_cost_effect_) :
         index(),
-        add_facts(std::move(add_facts_)),
-        del_facts(std::move(del_facts_)),
+        add_facts(add_facts_),
+        del_facts(del_facts_),
         numeric_effects(numeric_effects_),
         total_cost_effect(total_cost_effect_)
     {
@@ -87,9 +87,9 @@ struct data<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>>
     }
 
     using fields = urd::Fields<urd::field<"add_facts", &data::add_facts>,
-                           urd::field<"del_facts", &data::del_facts>,
-                           urd::field<"numeric_effects", &data::numeric_effects>,
-                           urd::field<"total_cost_effect", &data::total_cost_effect>>;
+                               urd::field<"del_facts", &data::del_facts>,
+                               urd::field<"numeric_effects", &data::numeric_effects>,
+                               urd::field<"total_cost_effect", &data::total_cost_effect>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>> key() const noexcept
     { return urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>>(index); }

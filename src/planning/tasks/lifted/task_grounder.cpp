@@ -241,7 +241,8 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
     }
 
     for (const auto numeric_constraint : element.numeric_constraints())
-        urd::builder_of(fdr_conj_cond->numeric_constraints, context.builder()).elements.push_back(urd::copy(numeric_constraint, context.destination(), context.builder()));
+        urd::builder_of(fdr_conj_cond->numeric_constraints, context.builder())
+            .elements.push_back(urd::copy(numeric_constraint, context.destination(), context.builder()));
 
     return context.destination().insert(*fdr_conj_cond, context.builder()).first;
 }
@@ -281,9 +282,11 @@ ground_pruned(formalism::ConjunctiveConditionView<LiftedTag> element,
             return std::nullopt;
 
         if (literal.polarity())
-            urd::append(urd::builder_of(conj_cond->positive_facts, context.builder()).elements, urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value()));
+            urd::append(urd::builder_of(conj_cond->positive_facts, context.builder()).elements,
+                        urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value()));
         else
-            urd::append(urd::builder_of(conj_cond->negative_facts, context.builder()).elements, urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value()));
+            urd::append(urd::builder_of(conj_cond->negative_facts, context.builder()).elements,
+                        urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value()));
     }
 
     for (const auto literal : element.template literals<formalism::DerivedTag>())
@@ -689,7 +692,7 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
     else
     {
         auto added = urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>> {};
-        const auto add_literal = [&](auto literal)
+        const auto add_literal = [&](const auto& literal)
         {
             if (literal.polarity())
                 added.insert(repository->view(urd::copy(literal.atom(), *repository, builder)));
@@ -738,7 +741,7 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
     /// --- Create FDR timed literals: an atom no mutex group holds (one only a timed literal deletes) gets its own variable.
     for (const auto timed_literal : task.timed_literals())
     {
-        const auto ground_fact = [&](auto fact)
+        const auto ground_fact = [&](const auto& fact)
         {
             const auto ground = fdr_context->fact(repository->view(urd::copy(fact.atom().value(), *repository, builder)));
             return urd::data<formalism::FDRFact<formalism::FluentTag>>(ground.variable().index(), ground.value());

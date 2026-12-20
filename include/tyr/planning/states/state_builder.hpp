@@ -173,9 +173,9 @@ struct builder<::tyr::planning::State<Kind>, C>
     { urd::built(fact_storage).resize(size); }
 
     using fields = urd::Fields<urd::field<"fact_storage", &builder::fact_storage>,
-                           urd::field<"atom_storage", &builder::atom_storage>,
-                           urd::field<"numeric_storage", &builder::numeric_storage>,
-                           urd::field<"timeline", &builder::timeline>>;
+                               urd::field<"atom_storage", &builder::atom_storage>,
+                               urd::field<"numeric_storage", &builder::numeric_storage>,
+                               urd::field<"timeline", &builder::timeline>>;
 
     /// A state is identified by its unextended content: its facts, numeric values and agenda, not its derived
     /// atoms (the axioms' closure of the others). urd::hash_content / urd::equal_content compare states by it whichever

@@ -94,21 +94,21 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"name", &data::name>,
-                           urd::field<"requirements", &data::requirements, urd::sorted, urd::unique>,
-                           urd::field<"domain", &data::domain>,
-                           urd::field<"derived_predicates", &data::derived_predicates, urd::sorted, urd::unique>,
-                           urd::field<"objects", &data::objects, urd::sorted, urd::unique>,
-                           urd::field<"static_atoms", &data::static_atoms, urd::sorted, urd::unique>,
-                           urd::field<"fluent_atoms", &data::fluent_atoms, urd::sorted, urd::unique>,
-                           urd::field<"static_fterm_values", &data::static_fterm_values, urd::sorted, urd::unique>,
-                           urd::field<"fluent_fterm_values", &data::fluent_fterm_values, urd::sorted, urd::unique>,
-                           urd::field<"total_cost_fterm_value", &data::total_cost_fterm_value>,
-                           urd::field<"goal", &data::goal>,
-                           urd::field<"metric", &data::metric>,
-                           urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>,
-                           urd::field<"timed_literals", &data::timed_literals>,
-                           urd::field<"initial_outcomes", &data::initial_outcomes>,
-                           urd::field<"goal_reward", &data::goal_reward>>;
+                               urd::field<"requirements", &data::requirements, urd::sorted, urd::unique>,
+                               urd::field<"domain", &data::domain>,
+                               urd::field<"derived_predicates", &data::derived_predicates, urd::sorted, urd::unique>,
+                               urd::field<"objects", &data::objects, urd::sorted, urd::unique>,
+                               urd::field<"static_atoms", &data::static_atoms, urd::sorted, urd::unique>,
+                               urd::field<"fluent_atoms", &data::fluent_atoms, urd::sorted, urd::unique>,
+                               urd::field<"static_fterm_values", &data::static_fterm_values, urd::sorted, urd::unique>,
+                               urd::field<"fluent_fterm_values", &data::fluent_fterm_values, urd::sorted, urd::unique>,
+                               urd::field<"total_cost_fterm_value", &data::total_cost_fterm_value>,
+                               urd::field<"goal", &data::goal>,
+                               urd::field<"metric", &data::metric>,
+                               urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>,
+                               urd::field<"timed_literals", &data::timed_literals>,
+                               urd::field<"initial_outcomes", &data::initial_outcomes>,
+                               urd::field<"goal_reward", &data::goal_reward>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Task<::tyr::LiftedTag>> key() const noexcept { return urd::key<::tyr::formalism::Task<::tyr::LiftedTag>>(index); }
 };
@@ -202,26 +202,26 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"name", &data::name>,
-                           urd::field<"requirements", &data::requirements, urd::sorted, urd::unique>,
-                           urd::field<"domain", &data::domain>,
-                           urd::field<"derived_predicates", &data::derived_predicates, urd::sorted, urd::unique>,
-                           urd::field<"objects", &data::objects, urd::sorted, urd::unique>,
-                           urd::field<"static_atoms", &data::static_atoms, urd::sorted, urd::unique>,
-                           urd::field<"fluent_atoms", &data::fluent_atoms, urd::sorted, urd::unique>,
-                           urd::field<"derived_atoms", &data::derived_atoms, urd::sorted, urd::unique>,
-                           urd::field<"static_fterm_values", &data::static_fterm_values, urd::sorted, urd::unique>,
-                           urd::field<"fluent_fterm_values", &data::fluent_fterm_values, urd::sorted, urd::unique>,
-                           urd::field<"total_cost_fterm_value", &data::total_cost_fterm_value>,
-                           urd::field<"goal", &data::goal>,
-                           urd::field<"metric", &data::metric>,
-                           urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>,
-                           urd::field<"timed_literals", &data::timed_literals>,
-                           urd::field<"initial_outcomes", &data::initial_outcomes>,
-                           urd::field<"goal_reward", &data::goal_reward>,
-                           urd::field<"fluent_variables", &data::fluent_variables, urd::sorted, urd::unique>,
-                           urd::field<"fluent_facts", &data::fluent_facts, urd::sorted, urd::unique>,
-                           urd::field<"ground_actions", &data::ground_actions>,
-                           urd::field<"ground_axioms", &data::ground_axioms, urd::sorted, urd::unique>>;
+                               urd::field<"requirements", &data::requirements, urd::sorted, urd::unique>,
+                               urd::field<"domain", &data::domain>,
+                               urd::field<"derived_predicates", &data::derived_predicates, urd::sorted, urd::unique>,
+                               urd::field<"objects", &data::objects, urd::sorted, urd::unique>,
+                               urd::field<"static_atoms", &data::static_atoms, urd::sorted, urd::unique>,
+                               urd::field<"fluent_atoms", &data::fluent_atoms, urd::sorted, urd::unique>,
+                               urd::field<"derived_atoms", &data::derived_atoms, urd::sorted, urd::unique>,
+                               urd::field<"static_fterm_values", &data::static_fterm_values, urd::sorted, urd::unique>,
+                               urd::field<"fluent_fterm_values", &data::fluent_fterm_values, urd::sorted, urd::unique>,
+                               urd::field<"total_cost_fterm_value", &data::total_cost_fterm_value>,
+                               urd::field<"goal", &data::goal>,
+                               urd::field<"metric", &data::metric>,
+                               urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>,
+                               urd::field<"timed_literals", &data::timed_literals>,
+                               urd::field<"initial_outcomes", &data::initial_outcomes>,
+                               urd::field<"goal_reward", &data::goal_reward>,
+                               urd::field<"fluent_variables", &data::fluent_variables, urd::sorted, urd::unique>,
+                               urd::field<"fluent_facts", &data::fluent_facts, urd::sorted, urd::unique>,
+                               urd::field<"ground_actions", &data::ground_actions>,
+                               urd::field<"ground_axioms", &data::ground_axioms, urd::sorted, urd::unique>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Task<::tyr::GroundTag>> key() const noexcept { return urd::key<::tyr::formalism::Task<::tyr::GroundTag>>(index); }
 };

@@ -55,9 +55,9 @@ struct data<::tyr::formalism::RuleBody<::tyr::GroundTag>>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"static_literals", &data::static_literals, urd::sorted, urd::unique>,
-                           urd::field<"fluent_literals", &data::fluent_literals, urd::sorted, urd::unique>,
-                           urd::field<"derived_literals", &data::derived_literals, urd::sorted, urd::unique>,
-                           urd::field<"numeric_constraints", &data::numeric_constraints, urd::sorted, urd::unique>>;
+                               urd::field<"fluent_literals", &data::fluent_literals, urd::sorted, urd::unique>,
+                               urd::field<"derived_literals", &data::derived_literals, urd::sorted, urd::unique>,
+                               urd::field<"numeric_constraints", &data::numeric_constraints, urd::sorted, urd::unique>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::RuleBody<::tyr::GroundTag>> key() const noexcept
     { return urd::key<::tyr::formalism::RuleBody<::tyr::GroundTag>>(index); }

@@ -46,17 +46,17 @@ struct builder<::tyr::formalism::Domain, C>
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>>> axioms;
 
     using fields = urd::Fields<urd::field<"name", &builder::name>,
-                           urd::field<"requirements", &builder::requirements>,
-                           urd::field<"static_predicates", &builder::static_predicates>,
-                           urd::field<"fluent_predicates", &builder::fluent_predicates>,
-                           urd::field<"derived_predicates", &builder::derived_predicates>,
-                           urd::field<"static_functions", &builder::static_functions>,
-                           urd::field<"fluent_functions", &builder::fluent_functions>,
-                           urd::field<"total_cost_function", &builder::total_cost_function>,
-                           urd::field<"total_time_function", &builder::total_time_function>,
-                           urd::field<"constants", &builder::constants>,
-                           urd::field<"actions", &builder::actions>,
-                           urd::field<"axioms", &builder::axioms>>;
+                               urd::field<"requirements", &builder::requirements>,
+                               urd::field<"static_predicates", &builder::static_predicates>,
+                               urd::field<"fluent_predicates", &builder::fluent_predicates>,
+                               urd::field<"derived_predicates", &builder::derived_predicates>,
+                               urd::field<"static_functions", &builder::static_functions>,
+                               urd::field<"fluent_functions", &builder::fluent_functions>,
+                               urd::field<"total_cost_function", &builder::total_cost_function>,
+                               urd::field<"total_time_function", &builder::total_time_function>,
+                               urd::field<"constants", &builder::constants>,
+                               urd::field<"actions", &builder::actions>,
+                               urd::field<"axioms", &builder::axioms>>;
 };
 
 }  // namespace urd

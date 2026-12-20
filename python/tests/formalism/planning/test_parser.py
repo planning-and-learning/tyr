@@ -9,6 +9,7 @@ from pypddl.formalism import ParserOptions
 from pypddl_datasets import fetch_task
 
 from pytyr.formalism import (
+    ActionLiftedDeterministic,
     GroundPlanningTask,
     LiftedPlanningTask,
     Parser,
@@ -156,6 +157,7 @@ def test_parsed_domain_exposes_symbol_metadata() -> None:
 def test_nested_action_view_accessors_keep_temporary_parent_views_alive() -> None:
     parser, _ = _parse_gripper_task()
     action = next(iter(parser.domain().domain().actions())).variant()
+    assert isinstance(action, ActionLiftedDeterministic)
     condition = action.condition()
     del action
 
@@ -204,7 +206,11 @@ def test_parsed_task_exposes_domain_action_and_goal_views() -> None:
     assert list(task.fluent_fterm_values()) == []
     assert list(task.axioms()) == []
 
-    actions = {action.variant().name(): action.variant() for action in domain.actions()}
+    actions = {
+        variant.name(): variant
+        for variant in (action.variant() for action in domain.actions())
+        if isinstance(variant, ActionLiftedDeterministic)
+    }
 
     assert sorted(actions) == ["drop", "move", "pick"]
 

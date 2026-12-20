@@ -71,9 +71,7 @@ struct GroundQueueFixture
 
     tyr::formalism::LiteralView<GroundTag, tyr::formalism::FluentTag> fluent_literal(tyr::formalism::AtomView<GroundTag, tyr::formalism::FluentTag> atom,
                                                                                      bool polarity = true)
-    {
-        return { urd::data<tyr::formalism::Literal<GroundTag, tyr::formalism::FluentTag>>(atom.index(), polarity), &repository };
-    }
+    { return { urd::data<tyr::formalism::Literal<GroundTag, tyr::formalism::FluentTag>>(atom.index(), polarity), &repository }; }
 
     tyr::formalism::AtomView<GroundTag, tyr::formalism::StaticTag> static_atom(const std::string& name)
     {
@@ -92,9 +90,7 @@ struct GroundQueueFixture
 
     tyr::formalism::LiteralView<GroundTag, tyr::formalism::StaticTag> static_literal(tyr::formalism::AtomView<GroundTag, tyr::formalism::StaticTag> atom,
                                                                                      bool polarity = true)
-    {
-        return { urd::data<tyr::formalism::Literal<GroundTag, tyr::formalism::StaticTag>>(atom.index(), polarity), &repository };
-    }
+    { return { urd::data<tyr::formalism::Literal<GroundTag, tyr::formalism::StaticTag>>(atom.index(), polarity), &repository }; }
 
     tyr::formalism::FunctionTermView<GroundTag, tyr::formalism::FluentTag> fluent_function_term(const std::string& name)
     {

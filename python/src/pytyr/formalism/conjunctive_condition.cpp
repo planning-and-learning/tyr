@@ -19,8 +19,8 @@
 #include <urd/python/bindings.hpp>
 #include <yggdrasil/python/bindings.hpp>
 
-/// The lists of conditions and effects, and conjunctive conditions: the lifted condition's index and data, bound here; its views and the ground condition, bound
-/// with the repository.
+/// The lists of conditions and effects, and conjunctive conditions: the lifted condition's index and data, bound here; its views and the ground condition,
+/// bound with the repository.
 namespace tyr::formalism
 {
 

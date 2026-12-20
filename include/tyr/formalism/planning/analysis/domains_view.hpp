@@ -31,12 +31,12 @@ struct TaskVariableDomainsView
     static constexpr std::string_view name = "TaskVariableDomainsView";
 
     using fields = urd::Fields<urd::field<"static_predicate_domains", &TaskVariableDomainsView::static_predicate_domains>,
-                           urd::field<"fluent_predicate_domains", &TaskVariableDomainsView::fluent_predicate_domains>,
-                           urd::field<"derived_predicate_domains", &TaskVariableDomainsView::derived_predicate_domains>,
-                           urd::field<"static_function_domains", &TaskVariableDomainsView::static_function_domains>,
-                           urd::field<"fluent_function_domains", &TaskVariableDomainsView::fluent_function_domains>,
-                           urd::field<"action_domains", &TaskVariableDomainsView::action_domains>,
-                           urd::field<"axiom_domains", &TaskVariableDomainsView::axiom_domains>>;
+                               urd::field<"fluent_predicate_domains", &TaskVariableDomainsView::fluent_predicate_domains>,
+                               urd::field<"derived_predicate_domains", &TaskVariableDomainsView::derived_predicate_domains>,
+                               urd::field<"static_function_domains", &TaskVariableDomainsView::static_function_domains>,
+                               urd::field<"fluent_function_domains", &TaskVariableDomainsView::fluent_function_domains>,
+                               urd::field<"action_domains", &TaskVariableDomainsView::action_domains>,
+                               urd::field<"axiom_domains", &TaskVariableDomainsView::axiom_domains>>;
 };
 
 }

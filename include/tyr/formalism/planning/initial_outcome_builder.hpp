@@ -31,9 +31,9 @@ struct builder<::tyr::formalism::InitialOutcome, C>
     urd::Store<urd::sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> fterm_values;
 
     using fields = urd::Fields<urd::field<"choice", &builder::choice>,
-                           urd::field<"probability", &builder::probability>,
-                           urd::field<"literals", &builder::literals>,
-                           urd::field<"fterm_values", &builder::fterm_values>>;
+                               urd::field<"probability", &builder::probability>,
+                               urd::field<"literals", &builder::literals>,
+                               urd::field<"fterm_values", &builder::fterm_values>>;
 };
 
 }  // namespace urd

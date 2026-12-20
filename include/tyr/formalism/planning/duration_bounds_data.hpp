@@ -48,9 +48,9 @@ struct data<::tyr::formalism::DurationBounds<T>>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"min", &data::min>,
-                           urd::field<"strict_min", &data::strict_min>,
-                           urd::field<"max", &data::max>,
-                           urd::field<"strict_max", &data::strict_max>>;
+                               urd::field<"strict_min", &data::strict_min>,
+                               urd::field<"max", &data::max>,
+                               urd::field<"strict_max", &data::strict_max>>;
 };
 
 }

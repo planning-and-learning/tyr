@@ -61,9 +61,9 @@ struct data<::tyr::planning::State<Kind>>
     }
 
     using fields = urd::Fields<urd::field<"fact_storage", &data::fact_storage>,
-                           urd::field<"atom_storage", &data::atom_storage>,
-                           urd::field<"numeric_storage", &data::numeric_storage>,
-                           urd::field<"timeline", &data::timeline>>;
+                               urd::field<"atom_storage", &data::atom_storage>,
+                               urd::field<"numeric_storage", &data::numeric_storage>,
+                               urd::field<"timeline", &data::timeline>>;
 
     using identifying_members = urd::Members<&data::fact_storage, &data::numeric_storage, &data::timeline>;
 

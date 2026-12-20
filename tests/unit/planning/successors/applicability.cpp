@@ -293,10 +293,10 @@ TEST(TyrPlanningApplicabilityTest, StaticApplicabilityUsesCopiedAtomIndices)
     auto atoms = urd::Store<urd::sequence<urd::index<tyr::formalism::Atom<GroundTag, formalism::StaticTag>>>, urd::flat> { present.index() };
     auto fterm_values = urd::Store<urd::sequence<urd::index<tyr::formalism::FunctionTermValue<GroundTag, formalism::StaticTag>>>, urd::flat> {};
     const auto static_state = tyr::planning::StaticState(urd::resolve(atoms, *destination), urd::resolve(fterm_values, *destination));
-    auto literal = urd::data<tyr::formalism::Literal<GroundTag, formalism::StaticTag>>(present.index(), true);
+    const auto literal = urd::data<tyr::formalism::Literal<GroundTag, formalism::StaticTag>>(present.index(), true);
 
-    EXPECT_TRUE(tyr::planning::is_statically_applicable(tyr::formalism::LiteralView<GroundTag, formalism::StaticTag>(std::move(literal), destination.get()),
-                                                        static_state));
+    EXPECT_TRUE(
+        tyr::planning::is_statically_applicable(tyr::formalism::LiteralView<GroundTag, formalism::StaticTag>(literal, destination.get()), static_state));
     EXPECT_TRUE(tyr::planning::is_statically_applicable(absent, static_state));
     EXPECT_TRUE(static_state.test(present));
     EXPECT_FALSE(static_state.test(absent.atom()));

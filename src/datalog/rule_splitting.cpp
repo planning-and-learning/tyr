@@ -326,7 +326,7 @@ private:
 
     template<formalism::FactKind F>
     urd::data<formalism::Literal<LiftedTag, F>> create_literal(urd::index<formalism::Predicate<F>> predicate,
-                                                                const urd::Store<urd::sequence<formalism::ParameterPosition>>& parameters)
+                                                               const urd::Store<urd::sequence<formalism::ParameterPosition>>& parameters)
     {
         auto atom = formalism::checkout<formalism::Atom<LiftedTag, F>>(m_context->builder());
         const auto& destination = m_context->destination();
@@ -358,11 +358,9 @@ private:
 
     template<formalism::FactKind F>
     urd::data<formalism::Literal<LiftedTag, F>> renumber(const urd::data<formalism::Literal<LiftedTag, F>>& literal,
-                                                          const urd::Store<urd::map<formalism::ParameterPosition, formalism::ParameterPosition>>& local,
-                                                          urd::index<formalism::Parameters> parameters)
-    {
-        return urd::data<formalism::Literal<LiftedTag, F>>(renumber(m_context->destination().view(literal.atom), local, parameters), literal.polarity);
-    }
+                                                         const urd::Store<urd::map<formalism::ParameterPosition, formalism::ParameterPosition>>& local,
+                                                         urd::index<formalism::Parameters> parameters)
+    { return urd::data<formalism::Literal<LiftedTag, F>>(renumber(m_context->destination().view(literal.atom), local, parameters), literal.polarity); }
 
     /// The rule over the variables that its body uses, in action rule order, and the action rule position of each of them.
     std::pair<urd::index<formalism::Rule<LiftedTag>>, urd::Store<urd::sequence<ygg::uint_t>>>

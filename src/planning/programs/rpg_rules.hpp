@@ -61,9 +61,7 @@ inline void append_fact(formalism::FDRFactView<formalism::FluentTag> fact,
 inline void append_fact(formalism::LiteralView<LiftedTag, formalism::FluentTag> literal,
                         urd::builder<formalism::ConjunctiveCondition<LiftedTag>, formalism::Repository>& body,
                         GroundingContext& context)
-{
-    urd::append(urd::builder_of(body.fluent_literals, context.builder()).elements, urd::record(literal));
-}
+{ urd::append(urd::builder_of(body.fluent_literals, context.builder()).elements, urd::record(literal)); }
 
 /// Appends to a rule body the literals of `condition` a delete-free condition keeps: its static ones (a ground
 /// task's hold already), and with `fluent` its positive fluent ones. The relaxation holds no values of functions: its

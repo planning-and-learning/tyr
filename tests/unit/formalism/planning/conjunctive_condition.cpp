@@ -162,8 +162,7 @@ void expect_condition_atom_projection()
     }
     else
         data.fluent_literals = literals.template operator()<tyr::formalism::FluentTag>(fluent_atoms);
-    data.numeric_constraints =
-        insert(urd::data<tyr::formalism::List<tyr::formalism::BinaryOperator<Kind, tyr::formalism::BooleanOperatorKind>>> {}).index();
+    data.numeric_constraints = insert(urd::data<tyr::formalism::List<tyr::formalism::BinaryOperator<Kind, tyr::formalism::BooleanOperatorKind>>> {}).index();
     const auto condition = insert(std::move(data));
     const auto check = [&]<tyr::formalism::FactKind F>(const auto& pair)
     {

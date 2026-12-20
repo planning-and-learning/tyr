@@ -44,11 +44,11 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTa
     urd::Store<urd::sequence<urd::child<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>>> effects;
 
     using fields = urd::Fields<urd::field<"name", &builder::name>,
-                           urd::field<"original_name", &builder::original_name>,
-                           urd::field<"original_arity", &builder::original_arity>,
-                           urd::field<"variables", &builder::variables>,
-                           urd::field<"condition", &builder::condition>,
-                           urd::field<"effects", &builder::effects>>;
+                               urd::field<"original_name", &builder::original_name>,
+                               urd::field<"original_arity", &builder::original_arity>,
+                               urd::field<"variables", &builder::variables>,
+                               urd::field<"condition", &builder::condition>,
+                               urd::field<"effects", &builder::effects>>;
 
     using identifying_members = urd::Members<&builder::original_name, &builder::variables, &builder::original_arity, &builder::condition, &builder::effects>;
 };
@@ -67,15 +67,15 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag, E>, C>
     urd::Store<urd::sequence<::tyr::formalism::ChoiceChild<::tyr::LiftedTag, E, C>>> choices;
 
     using fields = urd::Fields<urd::field<"name", &builder::name>,
-                           urd::field<"original_name", &builder::original_name>,
-                           urd::field<"original_arity", &builder::original_arity>,
-                           urd::field<"variables", &builder::variables>,
-                           urd::field<"condition", &builder::condition>,
-                           urd::field<"effects", &builder::effects>,
-                           urd::field<"choices", &builder::choices>>;
+                               urd::field<"original_name", &builder::original_name>,
+                               urd::field<"original_arity", &builder::original_arity>,
+                               urd::field<"variables", &builder::variables>,
+                               urd::field<"condition", &builder::condition>,
+                               urd::field<"effects", &builder::effects>,
+                               urd::field<"choices", &builder::choices>>;
 
-    using identifying_members = urd::
-            Members<&builder::original_name, &builder::variables, &builder::original_arity, &builder::condition, &builder::effects, &builder::choices>;
+    using identifying_members =
+        urd::Members<&builder::original_name, &builder::variables, &builder::original_arity, &builder::condition, &builder::effects, &builder::choices>;
 };
 
 /// The builder of Action: its record's members, each the counterpart of its record's.
@@ -101,9 +101,9 @@ struct builder<::tyr::formalism::Action<::tyr::GroundTag, E>, C>
     urd::Store<urd::sequence<::tyr::formalism::ChoiceChild<::tyr::GroundTag, E, C>>> choices;
 
     using fields = urd::Fields<urd::field<"row", &builder::row>,
-                           urd::field<"condition", &builder::condition>,
-                           urd::field<"effects", &builder::effects>,
-                           urd::field<"choices", &builder::choices>>;
+                               urd::field<"condition", &builder::condition>,
+                               urd::field<"effects", &builder::effects>,
+                               urd::field<"choices", &builder::choices>>;
 };
 }  // namespace urd
 

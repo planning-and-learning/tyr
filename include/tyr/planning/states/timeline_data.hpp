@@ -62,9 +62,9 @@ struct data<::tyr::planning::Timeline>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"open", &data::open>,
-                           urd::field<"frontier", &data::frontier>,
-                           urd::field<"next_timed_literal", &data::next_timed_literal>,
-                           urd::field<"network", &data::network>>;
+                               urd::field<"frontier", &data::frontier>,
+                               urd::field<"next_timed_literal", &data::next_timed_literal>,
+                               urd::field<"network", &data::network>>;
 
     [[nodiscard]] urd::key<::tyr::planning::Timeline> key() const noexcept { return index; }
 };

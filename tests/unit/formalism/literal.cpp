@@ -17,13 +17,13 @@ namespace tyr::tests::formalism_literal
 
 /// A literal is a value (as an FDR fact): no index; its view holds its record.
 template<typename Entity>
-concept LiteralContract = std::totally_ordered<urd::data<Entity>>
-                          && requires(urd::data<Entity>& data, const urd::owning_view<Entity, tyr::formalism::Repository>& view) {
-                                 data.atom;
-                                 data.polarity;
-                                 view.atom();
-                                 view.polarity();
-                             };
+concept LiteralContract =
+    std::totally_ordered<urd::data<Entity>> && requires(urd::data<Entity>& data, const urd::owning_view<Entity, tyr::formalism::Repository>& view) {
+        data.atom;
+        data.polarity;
+        view.atom();
+        view.polarity();
+    };
 
 static_assert(LiteralContract<tyr::formalism::Literal<::tyr::LiftedTag, tyr::formalism::StaticTag>>);
 static_assert(std::same_as<urd::owning_view<tyr::formalism::Literal<::tyr::LiftedTag, tyr::formalism::StaticTag>, tyr::formalism::Repository>,

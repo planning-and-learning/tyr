@@ -44,8 +44,8 @@ struct data<::tyr::formalism::TimedEffect<T>>
     }
 
     using fields = urd::Fields<urd::field<"start_condition", &data::start_condition>,
-                           urd::field<"over_all_condition", &data::over_all_condition>,
-                           urd::field<"effect", &data::effect>>;
+                               urd::field<"over_all_condition", &data::over_all_condition>,
+                               urd::field<"effect", &data::effect>>;
 };
 
 }

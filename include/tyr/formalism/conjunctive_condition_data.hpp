@@ -11,6 +11,7 @@
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 
 #include <boost/mp11/detail/mp_list.hpp>
+#include <type_traits>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
@@ -19,7 +20,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <urd/tags.hpp>
-#include <type_traits>
 #include <utility>
 
 namespace urd
@@ -33,8 +33,7 @@ struct data<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>
     urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::StaticTag>>> static_literals;
     urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> fluent_literals;
     urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>>> derived_literals;
-    urd::index<urd::List<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>>>
-        numeric_constraints;
+    urd::index<urd::List<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>>> numeric_constraints;
 
     data() = default;
 
@@ -42,14 +41,13 @@ struct data<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>
          urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::StaticTag>>> static_literals_,
          urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> fluent_literals_,
          urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>>> derived_literals_,
-         urd::index<urd::List<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>>>
-             numeric_constraints_) :
+         urd::index<urd::List<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>>> numeric_constraints_) :
         index(),
         variables(std::move(variables_)),
-        static_literals(std::move(static_literals_)),
-        fluent_literals(std::move(fluent_literals_)),
-        derived_literals(std::move(derived_literals_)),
-        numeric_constraints(std::move(numeric_constraints_))
+        static_literals(static_literals_),
+        fluent_literals(fluent_literals_),
+        derived_literals(derived_literals_),
+        numeric_constraints(numeric_constraints_)
     {
     }
 
@@ -60,10 +58,10 @@ struct data<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"variables", &data::variables>,
-                           urd::field<"static_literals", &data::static_literals>,
-                           urd::field<"fluent_literals", &data::fluent_literals>,
-                           urd::field<"derived_literals", &data::derived_literals>,
-                           urd::field<"numeric_constraints", &data::numeric_constraints>>;
+                               urd::field<"static_literals", &data::static_literals>,
+                               urd::field<"fluent_literals", &data::fluent_literals>,
+                               urd::field<"derived_literals", &data::derived_literals>,
+                               urd::field<"numeric_constraints", &data::numeric_constraints>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> key() const noexcept
     { return urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>(index); }
@@ -77,8 +75,7 @@ struct data<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>
     urd::index<urd::List<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>> derived_literals;
     urd::index<urd::List<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> positive_facts;
     urd::index<urd::List<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> negative_facts;
-    urd::index<urd::List<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>
-        numeric_constraints;
+    urd::index<urd::List<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>> numeric_constraints;
 
     data() = default;
 
@@ -86,14 +83,13 @@ struct data<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>
          urd::index<urd::List<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>> derived_literals_,
          urd::index<urd::List<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> positive_facts_,
          urd::index<urd::List<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> negative_facts_,
-         urd::index<urd::List<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>
-             numeric_constraints_) :
+         urd::index<urd::List<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>> numeric_constraints_) :
         index(),
-        static_literals(std::move(static_literals_)),
-        derived_literals(std::move(derived_literals_)),
-        positive_facts(std::move(positive_facts_)),
-        negative_facts(std::move(negative_facts_)),
-        numeric_constraints(std::move(numeric_constraints_))
+        static_literals(static_literals_),
+        derived_literals(derived_literals_),
+        positive_facts(positive_facts_),
+        negative_facts(negative_facts_),
+        numeric_constraints(numeric_constraints_)
     {
     }
 
@@ -104,12 +100,13 @@ struct data<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>
     }
 
     using fields = urd::Fields<urd::field<"static_literals", &data::static_literals>,
-                           urd::field<"derived_literals", &data::derived_literals>,
-                           urd::field<"positive_facts", &data::positive_facts>,
-                           urd::field<"negative_facts", &data::negative_facts>,
-                           urd::field<"numeric_constraints", &data::numeric_constraints>>;
+                               urd::field<"derived_literals", &data::derived_literals>,
+                               urd::field<"positive_facts", &data::positive_facts>,
+                               urd::field<"negative_facts", &data::negative_facts>,
+                               urd::field<"numeric_constraints", &data::numeric_constraints>>;
 
-    using identifying_members = urd::Members<&data::positive_facts, &data::negative_facts, &data::static_literals, &data::derived_literals, &data::numeric_constraints>;
+    using identifying_members =
+        urd::Members<&data::positive_facts, &data::negative_facts, &data::static_literals, &data::derived_literals, &data::numeric_constraints>;
 
     [[nodiscard]] urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> key() const noexcept
     { return urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>(index); }

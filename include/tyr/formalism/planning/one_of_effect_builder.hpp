@@ -33,8 +33,8 @@ struct builder<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>, C>
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Outcome<::tyr::LiftedTag, E>, C>>> outcomes;
 
-    using fields = urd::
-            Fields<urd::field<"variables", &builder::variables>, urd::field<"condition", &builder::condition>, urd::field<"outcomes", &builder::outcomes>>;
+    using fields =
+        urd::Fields<urd::field<"variables", &builder::variables>, urd::field<"condition", &builder::condition>, urd::field<"outcomes", &builder::outcomes>>;
 };
 
 /// The builder of OneOfEffect: its record's members, each the counterpart of its record's.

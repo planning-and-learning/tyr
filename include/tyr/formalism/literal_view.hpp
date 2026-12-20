@@ -33,8 +33,7 @@ public:
 template<tyr::TaskKind T, tyr::formalism::FactKind F>
 struct fmt::formatter<tyr::formalism::LiteralView<T, F>> : ygg::without_format_spec
 {
-    fmt::format_context::iterator format(const tyr::formalism::LiteralView<T, F>& value,
-                                         fmt::format_context& context) const;
+    fmt::format_context::iterator format(const tyr::formalism::LiteralView<T, F>& value, fmt::format_context& context) const;
 };
 
 #endif

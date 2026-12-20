@@ -61,11 +61,11 @@ struct data<::tyr::formalism::DurativeAction<T, E>>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"start", &data::start>,
-                           urd::field<"end", &data::end>,
-                           urd::field<"start_bounds", &data::start_bounds>,
-                           urd::field<"end_bounds", &data::end_bounds>,
-                           urd::field<"over_all", &data::over_all>,
-                           urd::field<"timed_effects", &data::timed_effects>>;
+                               urd::field<"end", &data::end>,
+                               urd::field<"start_bounds", &data::start_bounds>,
+                               urd::field<"end_bounds", &data::end_bounds>,
+                               urd::field<"over_all", &data::over_all>,
+                               urd::field<"timed_effects", &data::timed_effects>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::DurativeAction<T, E>> key() const noexcept { return urd::key<::tyr::formalism::DurativeAction<T, E>>(index); }
 };

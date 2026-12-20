@@ -45,8 +45,8 @@ struct data<::tyr::planning::match_tree::VariableSelectorNode<Tag>>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"variable", &data::variable>,
-                           urd::field<"domain_children", &data::domain_children>,
-                           urd::field<"dontcare_child", &data::dontcare_child>>;
+                               urd::field<"domain_children", &data::domain_children>,
+                               urd::field<"dontcare_child", &data::dontcare_child>>;
 
     [[nodiscard]] urd::key<::tyr::planning::match_tree::VariableSelectorNode<Tag>> key() const noexcept
     { return urd::key<::tyr::planning::match_tree::VariableSelectorNode<Tag>>(index); }

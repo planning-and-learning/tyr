@@ -652,7 +652,7 @@ std::pair<formalism::RuleBodyView<LiftedTag>, bool> create_overapproximation_con
     for (const auto variable : condition.variables())
         urd::append(conj_cond->variables, variable);
 
-    const auto literal_belongs_to_k_overapproximation = [k](const auto literal)
+    const auto literal_belongs_to_k_overapproximation = [k](const auto& literal)
     { return literal.polarity() ? kckp_arity(literal) >= k : kckp_arity(literal) == k; };
     const auto numeric_constraint_belongs_to_k_overapproximation = [k](const auto& numeric_constraint) { return kckp_arity(numeric_constraint) >= k; };
 
@@ -686,7 +686,7 @@ std::pair<formalism::RuleBodyView<LiftedTag>, bool> create_overapproximation_con
         urd::append(conj_cond->variables, variable);
 
     // Binary KCKP edges join distinct rule parameters, so a one-parameter literal such as p(x,x) still needs an exact check.
-    const auto requires_exact_literal_check = [k](const auto literal)
+    const auto requires_exact_literal_check = [k](const auto& literal)
     { return kckp_arity(literal) > k || (k == 2 && kckp_arity(literal) == 2 && parameter_arity(literal) == 1); };
     const auto requires_exact_numeric_check = [k](const auto& numeric_constraint)
     { return kckp_arity(numeric_constraint) > k || (k == 2 && kckp_arity(numeric_constraint) == 2); };

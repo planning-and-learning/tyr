@@ -156,17 +156,16 @@ Choices choices_of(const tyr::formalism::Parser& parser)
                                     {
                                         if constexpr (tyr::formalism::has_nature_choices<urd::view_kind_t<A>>)
                                             for (const auto element : action.choices())
-                                                urd::visit_view(
-                                                    element,
-                                                    [&]<typename C>(C choice)
-                                                    {
-                                                        ++result.count;
-                                                        auto sum = 0.0;
-                                                        if constexpr (tyr::formalism::is_probabilistic_effect_record<urd::view_kind_t<C>>)
-                                                            for (const auto probability : choice.probabilities())
-                                                                sum += probability;
-                                                        result.probability_sums.push_back(sum);
-                                                    });
+                                                urd::visit_view(element,
+                                                                [&]<typename C>(C choice)
+                                                                {
+                                                                    ++result.count;
+                                                                    auto sum = 0.0;
+                                                                    if constexpr (tyr::formalism::is_probabilistic_effect_record<urd::view_kind_t<C>>)
+                                                                        for (const auto probability : choice.probabilities())
+                                                                            sum += probability;
+                                                                    result.probability_sums.push_back(sum);
+                                                                });
                                     });
     return result;
 }

@@ -335,8 +335,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     const auto keep_state = [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
     {
         EXPECT_TRUE(planning::visit_transition(planning::TransitionLabel<Kind>(&urd::built(successor.label), c.state_repository.get()),
-                                               []<typename V>(const V&)
-                                               { return std::same_as<urd::view_kind_t<V>, planning::ActionTransition>; }));
+                                               []<typename V>(const V&) { return std::same_as<urd::view_kind_t<V>, planning::ActionTransition>; }));
         c.state_repository->find(successor);
         c.axiom_evaluator->extend(successor, *c.state_repository);
         EXPECT_TRUE(c.generator->applicable(successor, *c.state_repository));

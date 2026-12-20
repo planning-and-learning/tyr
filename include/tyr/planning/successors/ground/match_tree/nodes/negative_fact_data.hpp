@@ -46,9 +46,9 @@ struct data<::tyr::planning::match_tree::NegativeFactSelectorNode<Tag>>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"variable", &data::variable>,
-                           urd::field<"value", &data::value>,
-                           urd::field<"true_child", &data::true_child>,
-                           urd::field<"dontcare_child", &data::dontcare_child>>;
+                               urd::field<"value", &data::value>,
+                               urd::field<"true_child", &data::true_child>,
+                               urd::field<"dontcare_child", &data::dontcare_child>>;
 
     [[nodiscard]] urd::key<::tyr::planning::match_tree::NegativeFactSelectorNode<Tag>> key() const noexcept
     { return urd::key<::tyr::planning::match_tree::NegativeFactSelectorNode<Tag>>(index); }

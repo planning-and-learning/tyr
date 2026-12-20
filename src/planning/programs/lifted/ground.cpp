@@ -77,9 +77,7 @@ void append_from_condition(formalism::ConjunctiveConditionView<LiftedTag> cond,
 
 auto create_applicability_literal(formalism::ActionVariantView<LiftedTag> action,
                                   formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
-{
-    return urd::data<formalism::Literal<LiftedTag, formalism::DerivedTag>>(create_applicability_atom(action, context).first.index(), true);
-}
+{ return urd::data<formalism::Literal<LiftedTag, formalism::DerivedTag>>(create_applicability_atom(action, context).first.index(), true); }
 
 auto create_applicability_rule(formalism::ActionVariantView<LiftedTag> action, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
@@ -103,9 +101,7 @@ auto create_applicability_rule(formalism::ActionVariantView<LiftedTag> action, f
 }
 
 auto create_applicability_literal(formalism::AxiomView<LiftedTag> axiom, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
-{
-    return urd::data<formalism::Literal<LiftedTag, formalism::DerivedTag>>(create_applicability_atom(axiom, context).first.index(), true);
-}
+{ return urd::data<formalism::Literal<LiftedTag, formalism::DerivedTag>>(create_applicability_atom(axiom, context).first.index(), true); }
 
 auto create_applicability_rule(formalism::AxiomView<LiftedTag> axiom, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
@@ -228,7 +224,7 @@ void translate_action_to_ground_rules(formalism::ActionVariantView<LiftedTag> ac
             effect_predicate = context.destination().insert(*predicate, context.builder()).first;
             urd::append(program.derived_predicates, *effect_predicate);
         }
-        if (!effect_predicate && std::ranges::none_of(cond_eff.effect().literals(), [](const auto literal) { return literal.polarity(); }))
+        if (!effect_predicate && std::ranges::none_of(cond_eff.effect().literals(), [](const auto& literal) { return literal.polarity(); }))
             return;
 
         urd::append(program.rules, create_ground_cond_effect_rule(action, cond_eff, effect_predicate, context).first);

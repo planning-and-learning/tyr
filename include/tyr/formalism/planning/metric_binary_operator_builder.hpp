@@ -43,8 +43,8 @@ struct builder<::tyr::formalism::MetricBinaryOperator, C>
         right_operand;
 
     using fields = urd::Fields<urd::field<"operation", &builder::operation>,
-                           urd::field<"left_operand", &builder::left_operand>,
-                           urd::field<"right_operand", &builder::right_operand>>;
+                               urd::field<"left_operand", &builder::left_operand>,
+                               urd::field<"right_operand", &builder::right_operand>>;
 };
 
 }  // namespace urd

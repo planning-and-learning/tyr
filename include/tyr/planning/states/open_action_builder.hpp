@@ -36,11 +36,11 @@ struct builder<::tyr::planning::OpenAction, C>
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
     using fields = urd::Fields<urd::field<"action", &builder::action>,
-                           urd::field<"start", &builder::start>,
-                           urd::field<"duration", &builder::duration>,
-                           urd::field<"enabled", &builder::enabled>,
-                           urd::field<"over_all", &builder::over_all>,
-                           urd::field<"protects_every", &builder::protects_every>>;
+                               urd::field<"start", &builder::start>,
+                               urd::field<"duration", &builder::duration>,
+                               urd::field<"enabled", &builder::enabled>,
+                               urd::field<"over_all", &builder::over_all>,
+                               urd::field<"protects_every", &builder::protects_every>>;
 };
 
 }  // namespace urd

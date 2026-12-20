@@ -59,11 +59,11 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"name", &data::name>,
-                           urd::field<"original_name", &data::original_name>,
-                           urd::field<"original_arity", &data::original_arity>,
-                           urd::field<"variables", &data::variables>,
-                           urd::field<"condition", &data::condition>,
-                           urd::field<"effects", &data::effects, urd::sorted, urd::unique>>;
+                               urd::field<"original_name", &data::original_name>,
+                               urd::field<"original_arity", &data::original_arity>,
+                               urd::field<"variables", &data::variables>,
+                               urd::field<"condition", &data::condition>,
+                               urd::field<"effects", &data::effects, urd::sorted, urd::unique>>;
 
     using identifying_members = urd::Members<&data::original_name, &data::variables, &data::original_arity, &data::condition, &data::effects>;
 
@@ -112,12 +112,12 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, E>>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"name", &data::name>,
-                           urd::field<"original_name", &data::original_name>,
-                           urd::field<"original_arity", &data::original_arity>,
-                           urd::field<"variables", &data::variables>,
-                           urd::field<"condition", &data::condition>,
-                           urd::field<"effects", &data::effects, urd::sorted, urd::unique>,
-                           urd::field<"choices", &data::choices>>;
+                               urd::field<"original_name", &data::original_name>,
+                               urd::field<"original_arity", &data::original_arity>,
+                               urd::field<"variables", &data::variables>,
+                               urd::field<"condition", &data::condition>,
+                               urd::field<"effects", &data::effects, urd::sorted, urd::unique>,
+                               urd::field<"choices", &data::choices>>;
 
     using identifying_members = urd::Members<&data::original_name, &data::variables, &data::original_arity, &data::condition, &data::effects, &data::choices>;
 
@@ -153,9 +153,8 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    using fields = urd::Fields<urd::field<"row", &data::row>,
-                           urd::field<"condition", &data::condition>,
-                           urd::field<"effects", &data::effects, urd::sorted, urd::unique>>;
+    using fields =
+        urd::Fields<urd::field<"row", &data::row>, urd::field<"condition", &data::condition>, urd::field<"effects", &data::effects, urd::sorted, urd::unique>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>> key() const noexcept
     { return urd::key<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>(index); }
@@ -193,9 +192,9 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, E>>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"row", &data::row>,
-                           urd::field<"condition", &data::condition>,
-                           urd::field<"effects", &data::effects, urd::sorted, urd::unique>,
-                           urd::field<"choices", &data::choices>>;
+                               urd::field<"condition", &data::condition>,
+                               urd::field<"effects", &data::effects, urd::sorted, urd::unique>,
+                               urd::field<"choices", &data::choices>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Action<::tyr::GroundTag, E>> key() const noexcept
     { return urd::key<::tyr::formalism::Action<::tyr::GroundTag, E>>(index); }

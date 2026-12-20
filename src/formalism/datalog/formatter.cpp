@@ -261,11 +261,11 @@ Out write_rule_body(Out out, const Body& value)
         out = write(out, element);
         separator = ", ";
     };
-    for (auto literal : value.static_literals())
+    for (const auto& literal : value.static_literals())
         write_element(literal);
-    for (auto literal : value.fluent_literals())
+    for (const auto& literal : value.fluent_literals())
         write_element(literal);
-    for (auto literal : value.derived_literals())
+    for (const auto& literal : value.derived_literals())
         write_element(literal);
     for (auto constraint : value.numeric_constraints())
         write_element(constraint);

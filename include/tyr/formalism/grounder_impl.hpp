@@ -93,9 +93,7 @@ std::pair<AtomView<GroundTag, T>, bool> ground(AtomView<LiftedTag, T> element, G
 
 template<FactKind T>
 urd::data<Literal<GroundTag, T>> ground(LiteralView<LiftedTag, T> element, GroundingContext<Builder, Repository>& context)
-{
-    return urd::data<Literal<GroundTag, T>>(ground(element.atom(), context).first.index(), element.polarity());
-}
+{ return urd::data<Literal<GroundTag, T>>(ground(element.atom(), context).first.index(), element.polarity()); }
 
 template<FactKind T>
 std::pair<NumericEffectView<GroundTag, T>, bool> ground(NumericEffectView<LiftedTag, T> element, GroundingContext<Builder, Repository>& context)

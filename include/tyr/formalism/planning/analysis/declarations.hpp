@@ -61,7 +61,7 @@ struct ConditionalEffectDomainViewData
     static constexpr std::string_view name = "ConditionalEffectDomainViewData";
 
     using fields = urd::Fields<urd::field<"condition_domain", &ConditionalEffectDomainViewData::condition_domain>,
-                           urd::field<"effect_domain", &ConditionalEffectDomainViewData::effect_domain>>;
+                               urd::field<"effect_domain", &ConditionalEffectDomainViewData::effect_domain>>;
 };
 
 template<typename C>
@@ -79,7 +79,7 @@ struct ActionDomainViewData
     static constexpr std::string_view name = "ActionDomainViewData";
 
     using fields = urd::Fields<urd::field<"precondition_domain", &ActionDomainViewData::precondition_domain>,
-                           urd::field<"effect_domains", &ActionDomainViewData::effect_domains>>;
+                               urd::field<"effect_domains", &ActionDomainViewData::effect_domains>>;
 };
 
 template<typename C>

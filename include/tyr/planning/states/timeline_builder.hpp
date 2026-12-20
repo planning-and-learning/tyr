@@ -144,9 +144,9 @@ struct builder<::tyr::planning::Timeline, C>
     }
 
     using fields = urd::Fields<urd::field<"open", &builder::open>,
-                           urd::field<"frontier", &builder::frontier>,
-                           urd::field<"next_timed_literal", &builder::next_timed_literal>,
-                           urd::field<"network", &builder::network>>;
+                               urd::field<"frontier", &builder::frontier>,
+                               urd::field<"next_timed_literal", &builder::next_timed_literal>,
+                               urd::field<"network", &builder::network>>;
 
     static constexpr auto functions() noexcept
     {

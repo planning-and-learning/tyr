@@ -196,7 +196,7 @@ private:
 
     /// A literal over the parameters (in order) whose atoms are the tuples.
     StaticLiteral create_projection_literal(const urd::Store<urd::set<Tuple>>& tuples,
-                                                 const urd::Store<urd::sequence<formalism::ParameterPosition>>& parameters)
+                                            const urd::Store<urd::sequence<formalism::ParameterPosition>>& parameters)
     {
         auto predicate = formalism::checkout<formalism::Predicate<formalism::StaticTag>>(m_context->builder());
         predicate->name = "__tyr_projection_" + std::to_string(m_num_predicates++);
@@ -225,8 +225,7 @@ private:
         return StaticLiteral(m_context->destination().insert(*atom, m_context->builder()).first.index(), true);
     }
 
-    StaticLiteral
-    create_pair_literal(const urd::Store<urd::set<std::uint64_t>>& pairs, formalism::ParameterPosition first, formalism::ParameterPosition second)
+    StaticLiteral create_pair_literal(const urd::Store<urd::set<std::uint64_t>>& pairs, formalism::ParameterPosition first, formalism::ParameterPosition second)
     {
         auto predicate = formalism::checkout<formalism::Predicate<formalism::StaticTag>>(m_context->builder());
         predicate->name = "__tyr_pair_projection_" + std::to_string(m_num_predicates++);

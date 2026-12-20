@@ -50,8 +50,8 @@ struct data<::tyr::planning::Frontier>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"variables", &data::variables, urd::sorted, urd::unique>,
-                           urd::field<"terms", &data::terms, urd::sorted, urd::unique>,
-                           urd::field<"every_readers", &data::every_readers, urd::sorted, urd::unique>>;
+                               urd::field<"terms", &data::terms, urd::sorted, urd::unique>,
+                               urd::field<"every_readers", &data::every_readers, urd::sorted, urd::unique>>;
 };
 
 }  // namespace urd

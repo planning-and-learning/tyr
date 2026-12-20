@@ -60,11 +60,11 @@ struct data<::tyr::planning::OpenAction>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"action", &data::action>,
-                           urd::field<"start", &data::start>,
-                           urd::field<"duration", &data::duration>,
-                           urd::field<"enabled", &data::enabled>,
-                           urd::field<"over_all", &data::over_all, urd::sorted, urd::unique>,
-                           urd::field<"protects_every", &data::protects_every>>;
+                               urd::field<"start", &data::start>,
+                               urd::field<"duration", &data::duration>,
+                               urd::field<"enabled", &data::enabled>,
+                               urd::field<"over_all", &data::over_all, urd::sorted, urd::unique>,
+                               urd::field<"protects_every", &data::protects_every>>;
 
     [[nodiscard]] urd::key<::tyr::planning::OpenAction> key() const noexcept { return index; }
 };

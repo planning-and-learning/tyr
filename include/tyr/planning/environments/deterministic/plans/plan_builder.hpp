@@ -30,10 +30,10 @@ struct builder<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, C>
     ygg::float_t schedule_metric {};
 
     using fields = urd::Fields<urd::field<"start_node", &builder::start_node>,
-                           urd::field<"successors", &builder::successors>,
-                           urd::field<"times", &builder::times>,
-                           urd::field<"durations", &builder::durations>,
-                           urd::field<"schedule_metric", &builder::schedule_metric>>;
+                               urd::field<"successors", &builder::successors>,
+                               urd::field<"times", &builder::times>,
+                               urd::field<"durations", &builder::durations>,
+                               urd::field<"schedule_metric", &builder::schedule_metric>>;
 };
 }
 

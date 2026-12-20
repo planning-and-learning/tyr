@@ -111,8 +111,8 @@ struct builder<::tyr::planning::Frontier, C>
             timepoint = ::tyr::planning::keep(kept, timepoint);
     }
 
-    using fields = urd::
-            Fields<urd::field<"variables", &builder::variables>, urd::field<"terms", &builder::terms>, urd::field<"every_readers", &builder::every_readers>>;
+    using fields =
+        urd::Fields<urd::field<"variables", &builder::variables>, urd::field<"terms", &builder::terms>, urd::field<"every_readers", &builder::every_readers>>;
 
     static constexpr auto functions() noexcept
     {

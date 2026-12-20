@@ -50,8 +50,8 @@ struct data<::tyr::formalism::Invariant>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"num_rigid_variables", &data::num_rigid_variables>,
-                           urd::field<"num_counted_variables", &data::num_counted_variables>,
-                           urd::field<"atoms", &data::atoms, urd::sorted, urd::unique>>;
+                               urd::field<"num_counted_variables", &data::num_counted_variables>,
+                               urd::field<"atoms", &data::atoms, urd::sorted, urd::unique>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Invariant> key() const noexcept { return urd::key<::tyr::formalism::Invariant>(index); }
 };

@@ -667,12 +667,9 @@ LiteralViewVariant LokiToTyrTranslator::translate_lifted(loki::formalism::Litera
 {
     auto atom_view_variant = translate_lifted(element.atom(), builder, context);
 
-    return std::visit(
-        [&]<FactKind Tag>(AtomView<LiftedTag, Tag> atom) -> LiteralViewVariant
-        {
-            return LiteralView<LiftedTag, Tag>(urd::data<Literal<LiftedTag, Tag>>(atom.index(), element.polarity()), &context);
-        },
-        atom_view_variant);
+    return std::visit([&]<FactKind Tag>(AtomView<LiftedTag, Tag> atom) -> LiteralViewVariant
+                      { return LiteralView<LiftedTag, Tag>(urd::data<Literal<LiftedTag, Tag>>(atom.index(), element.polarity()), &context); },
+                      atom_view_variant);
 }
 
 FunctionExpression<LiftedTag>
@@ -813,9 +810,12 @@ urd::index<ConjunctiveCondition<LiftedTag>> LokiToTyrTranslator::translate_lifte
 
     const auto insert_literal = [&](const LiteralViewVariant& literal_view_variant)
     {
-        std::visit(Overloaded { [&](LiteralView<LiftedTag, StaticTag> literal) { urd::append(urd::builder_of(conj_condition->static_literals, builder).elements, urd::record(literal)); },
-                                [&](LiteralView<LiftedTag, FluentTag> literal) { urd::append(urd::builder_of(conj_condition->fluent_literals, builder).elements, urd::record(literal)); },
-                                [&](LiteralView<LiftedTag, DerivedTag> literal) { urd::append(urd::builder_of(conj_condition->derived_literals, builder).elements, urd::record(literal)); } },
+        std::visit(Overloaded { [&](LiteralView<LiftedTag, StaticTag> literal)
+                                { urd::append(urd::builder_of(conj_condition->static_literals, builder).elements, urd::record(literal)); },
+                                [&](LiteralView<LiftedTag, FluentTag> literal)
+                                { urd::append(urd::builder_of(conj_condition->fluent_literals, builder).elements, urd::record(literal)); },
+                                [&](LiteralView<LiftedTag, DerivedTag> literal)
+                                { urd::append(urd::builder_of(conj_condition->derived_literals, builder).elements, urd::record(literal)); } },
                    literal_view_variant);
     };
 
@@ -1508,7 +1508,8 @@ urd::index<Axiom<LiftedTag>> LokiToTyrTranslator::translate_lifted(loki::formali
     {
         axiom->body = translate_lifted(element.condition(), variables, builder, context, std::nullopt);
         std::visit(Overloaded { [&](LiteralView<LiftedTag, DerivedTag> literal) { axiom->head = literal.atom(); },
-                                [](const auto&) { throw std::runtime_error("ToMimirStructures::translate_lifted: Expected Literal<DerivedTag> in axiom head."); } },
+                                [](const auto&)
+                                { throw std::runtime_error("ToMimirStructures::translate_lifted: Expected Literal<DerivedTag> in axiom head."); } },
                    translate_lifted(element.head(), builder, context));
     }
     ///---------- Pop parameters -------------
@@ -1558,12 +1559,9 @@ GroundLiteralViewVariant LokiToTyrTranslator::translate_grounded(loki::formalism
 {
     auto atom_view_variant = translate_grounded(element.atom(), builder, context);
 
-    return std::visit(
-        [&]<FactKind Tag>(AtomView<GroundTag, Tag> atom) -> GroundLiteralViewVariant
-        {
-            return LiteralView<GroundTag, Tag>(urd::data<Literal<GroundTag, Tag>>(atom.index(), element.polarity()), &context);
-        },
-        atom_view_variant);
+    return std::visit([&]<FactKind Tag>(AtomView<GroundTag, Tag> atom) -> GroundLiteralViewVariant
+                      { return LiteralView<GroundTag, Tag>(urd::data<Literal<GroundTag, Tag>>(atom.index(), element.polarity()), &context); },
+                      atom_view_variant);
 }
 
 GroundLiteralOrFactViewVariant
@@ -1741,13 +1739,16 @@ LokiToTyrTranslator::translate_grounded(loki::formalism::ConditionView element, 
 
     const auto insert_literal = [&](const GroundLiteralOrFactViewVariant& literal_or_fact_view_variant)
     {
-        std::visit(Overloaded { [&](LiteralView<GroundTag, StaticTag> literal) { urd::append(urd::builder_of(conj_condition->static_literals, builder).elements, urd::record(literal)); },
+        std::visit(Overloaded { [&](LiteralView<GroundTag, StaticTag> literal)
+                                { urd::append(urd::builder_of(conj_condition->static_literals, builder).elements, urd::record(literal)); },
                                 [&](const std::pair<FDRFactView<FluentTag>, bool>& fact)
                                 {
-                                    urd::append(urd::builder_of(fact.second ? conj_condition->positive_facts : conj_condition->negative_facts, builder).elements,
-                                                urd::data<FDRFact<FluentTag>>(fact.first.variable().index(), fact.first.value()));
+                                    urd::append(
+                                        urd::builder_of(fact.second ? conj_condition->positive_facts : conj_condition->negative_facts, builder).elements,
+                                        urd::data<FDRFact<FluentTag>>(fact.first.variable().index(), fact.first.value()));
                                 },
-                                [&](LiteralView<GroundTag, DerivedTag> literal) { urd::append(urd::builder_of(conj_condition->derived_literals, builder).elements, urd::record(literal)); } },
+                                [&](LiteralView<GroundTag, DerivedTag> literal)
+                                { urd::append(urd::builder_of(conj_condition->derived_literals, builder).elements, urd::record(literal)); } },
                    literal_or_fact_view_variant);
     };
 
@@ -2206,9 +2207,10 @@ LokiToTyrTranslator::translate_initial_outcomes(const loki::formalism::TaskView&
                         }
                         else if constexpr (std::is_same_v<T, lf::EntityView<lf::Effect<lf::LiteralTag>>>)
                         {
-                            std::visit(Overloaded { [&](LiteralView<GroundTag, FluentTag> literal) { urd::append(outcome->literals, urd::record(literal)); },
-                                                    [](auto) { throw std::invalid_argument("A probabilistic initial effect on a derived predicate."); } },
-                                       translate_grounded(part.literal(), builder, context));
+                            std::visit(
+                                Overloaded { [&](const LiteralView<GroundTag, FluentTag>& literal) { urd::append(outcome->literals, urd::record(literal)); },
+                                             [](const auto&) { throw std::invalid_argument("A probabilistic initial effect on a derived predicate."); } },
+                                translate_grounded(part.literal(), builder, context));
                         }
                         else if constexpr (std::is_same_v<T, lf::EntityView<lf::Effect<lf::NumericTag>>>)
                         {

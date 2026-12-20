@@ -31,11 +31,11 @@ struct ProgramVariableDomains
     static constexpr std::string_view name = "ProgramVariableDomains";
 
     using fields = urd::Fields<urd::field<"static_predicate_domains", &ProgramVariableDomains::static_predicate_domains>,
-                           urd::field<"fluent_predicate_domains", &ProgramVariableDomains::fluent_predicate_domains>,
-                           urd::field<"derived_predicate_domains", &ProgramVariableDomains::derived_predicate_domains>,
-                           urd::field<"static_function_domains", &ProgramVariableDomains::static_function_domains>,
-                           urd::field<"fluent_function_domains", &ProgramVariableDomains::fluent_function_domains>,
-                           urd::field<"rule_domains", &ProgramVariableDomains::rule_domains>>;
+                               urd::field<"fluent_predicate_domains", &ProgramVariableDomains::fluent_predicate_domains>,
+                               urd::field<"derived_predicate_domains", &ProgramVariableDomains::derived_predicate_domains>,
+                               urd::field<"static_function_domains", &ProgramVariableDomains::static_function_domains>,
+                               urd::field<"fluent_function_domains", &ProgramVariableDomains::fluent_function_domains>,
+                               urd::field<"rule_domains", &ProgramVariableDomains::rule_domains>>;
 };
 
 /// The domains of the predicates of kind F of a program.

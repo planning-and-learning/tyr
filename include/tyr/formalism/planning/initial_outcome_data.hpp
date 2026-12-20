@@ -53,9 +53,9 @@ struct data<::tyr::formalism::InitialOutcome>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"choice", &data::choice>,
-                           urd::field<"probability", &data::probability>,
-                           urd::field<"literals", &data::literals>,
-                           urd::field<"fterm_values", &data::fterm_values>>;
+                               urd::field<"probability", &data::probability>,
+                               urd::field<"literals", &data::literals>,
+                               urd::field<"fterm_values", &data::fterm_values>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::InitialOutcome> key() const noexcept { return urd::key<::tyr::formalism::InitialOutcome>(index); }
 };

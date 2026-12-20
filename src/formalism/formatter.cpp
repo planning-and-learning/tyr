@@ -91,9 +91,7 @@ fmt::formatter<urd::index_view<tf::Atom<T, F>, tf::Repository>>::format(const ur
 }
 
 template<tyr::TaskKind T, tf::FactKind F>
-fmt::format_context::iterator
-fmt::formatter<tf::LiteralView<T, F>>::format(const tf::LiteralView<T, F>& value,
-                                                                           fmt::format_context& context) const
+fmt::format_context::iterator fmt::formatter<tf::LiteralView<T, F>>::format(const tf::LiteralView<T, F>& value, fmt::format_context& context) const
 {
     if (value.polarity())
         return fmt::format_to(context.out(), "{}", value.atom());
@@ -192,7 +190,7 @@ fmt::formatter<urd::index_view<tf::ConjunctiveCondition<T>, tf::Repository>>::fo
         for (auto fact : value.positive_facts())
             out = fmt::format_to(out, " {}", fact);
         // A fact that must not hold: its atom false, or, where its variable holds none of its atoms, one of them true.
-        for (auto fact : value.negative_facts())
+        for (const auto& fact : value.negative_facts())
         {
             if (const auto atom = fact.atom(); atom.has_value())
                 out = fmt::format_to(out, " (not {})", atom.value());

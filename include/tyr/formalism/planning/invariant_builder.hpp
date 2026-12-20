@@ -32,8 +32,8 @@ struct builder<::tyr::formalism::Invariant, C>
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>>> atoms;
 
     using fields = urd::Fields<urd::field<"num_rigid_variables", &builder::num_rigid_variables>,
-                           urd::field<"num_counted_variables", &builder::num_counted_variables>,
-                           urd::field<"atoms", &builder::atoms>>;
+                               urd::field<"num_counted_variables", &builder::num_counted_variables>,
+                               urd::field<"atoms", &builder::atoms>>;
 };
 
 }  // namespace urd

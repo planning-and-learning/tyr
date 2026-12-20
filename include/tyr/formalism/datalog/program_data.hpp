@@ -79,18 +79,18 @@ struct data<::tyr::formalism::Program<T>>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"static_predicates", &data::static_predicates, urd::sorted, urd::unique>,
-                           urd::field<"fluent_predicates", &data::fluent_predicates, urd::sorted, urd::unique>,
-                           urd::field<"derived_predicates", &data::derived_predicates, urd::sorted, urd::unique>,
-                           urd::field<"static_functions", &data::static_functions, urd::sorted, urd::unique>,
-                           urd::field<"fluent_functions", &data::fluent_functions, urd::sorted, urd::unique>,
-                           urd::field<"objects", &data::objects, urd::sorted, urd::unique>,
-                           urd::field<"static_atoms", &data::static_atoms, urd::sorted, urd::unique>,
-                           urd::field<"fluent_atoms", &data::fluent_atoms, urd::sorted, urd::unique>,
-                           urd::field<"derived_atoms", &data::derived_atoms, urd::sorted, urd::unique>,
-                           urd::field<"static_fterm_values", &data::static_fterm_values, urd::sorted, urd::unique>,
-                           urd::field<"fluent_fterm_values", &data::fluent_fterm_values, urd::sorted, urd::unique>,
-                           urd::field<"goal", &data::goal>,
-                           urd::field<"rules", &data::rules, urd::sorted, urd::unique>>;
+                               urd::field<"fluent_predicates", &data::fluent_predicates, urd::sorted, urd::unique>,
+                               urd::field<"derived_predicates", &data::derived_predicates, urd::sorted, urd::unique>,
+                               urd::field<"static_functions", &data::static_functions, urd::sorted, urd::unique>,
+                               urd::field<"fluent_functions", &data::fluent_functions, urd::sorted, urd::unique>,
+                               urd::field<"objects", &data::objects, urd::sorted, urd::unique>,
+                               urd::field<"static_atoms", &data::static_atoms, urd::sorted, urd::unique>,
+                               urd::field<"fluent_atoms", &data::fluent_atoms, urd::sorted, urd::unique>,
+                               urd::field<"derived_atoms", &data::derived_atoms, urd::sorted, urd::unique>,
+                               urd::field<"static_fterm_values", &data::static_fterm_values, urd::sorted, urd::unique>,
+                               urd::field<"fluent_fterm_values", &data::fluent_fterm_values, urd::sorted, urd::unique>,
+                               urd::field<"goal", &data::goal>,
+                               urd::field<"rules", &data::rules, urd::sorted, urd::unique>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Program<T>> key() const noexcept { return urd::key<::tyr::formalism::Program<T>>(index); }
 };

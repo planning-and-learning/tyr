@@ -28,8 +28,8 @@ struct builder<::tyr::formalism::TimedEffect<T>, C>
     urd::child<::tyr::formalism::ConditionalEffect<T>, C> effect;
 
     using fields = urd::Fields<urd::field<"start_condition", &builder::start_condition>,
-                           urd::field<"over_all_condition", &builder::over_all_condition>,
-                           urd::field<"effect", &builder::effect>>;
+                               urd::field<"over_all_condition", &builder::over_all_condition>,
+                               urd::field<"effect", &builder::effect>>;
 };
 
 }  // namespace urd

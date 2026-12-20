@@ -148,7 +148,7 @@ private:
                 continue;
             const auto& node = i == 0 ? plan.start_node : urd::built(plan.successors[i - 1]).node;
             const auto before = urd::resolve(urd::built(node), repository).state().unpack();
-            const auto restore = [&](auto fact) { scratch->set(fact.variable(), before.value(fact.variable())); };
+            const auto restore = [&](const auto& fact) { scratch->set(fact.variable(), before.value(fact.variable())); };
             while (next > before.timeline().next_timed_literal())
             {
                 const auto timed_literal = literals[--next.value];

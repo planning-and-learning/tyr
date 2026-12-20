@@ -76,17 +76,17 @@ struct data<::tyr::formalism::Domain>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"name", &data::name>,
-                           urd::field<"requirements", &data::requirements, urd::sorted, urd::unique>,
-                           urd::field<"static_predicates", &data::static_predicates, urd::sorted, urd::unique>,
-                           urd::field<"fluent_predicates", &data::fluent_predicates, urd::sorted, urd::unique>,
-                           urd::field<"derived_predicates", &data::derived_predicates, urd::sorted, urd::unique>,
-                           urd::field<"static_functions", &data::static_functions, urd::sorted, urd::unique>,
-                           urd::field<"fluent_functions", &data::fluent_functions, urd::sorted, urd::unique>,
-                           urd::field<"total_cost_function", &data::total_cost_function>,
-                           urd::field<"total_time_function", &data::total_time_function>,
-                           urd::field<"constants", &data::constants, urd::sorted, urd::unique>,
-                           urd::field<"actions", &data::actions>,
-                           urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>>;
+                               urd::field<"requirements", &data::requirements, urd::sorted, urd::unique>,
+                               urd::field<"static_predicates", &data::static_predicates, urd::sorted, urd::unique>,
+                               urd::field<"fluent_predicates", &data::fluent_predicates, urd::sorted, urd::unique>,
+                               urd::field<"derived_predicates", &data::derived_predicates, urd::sorted, urd::unique>,
+                               urd::field<"static_functions", &data::static_functions, urd::sorted, urd::unique>,
+                               urd::field<"fluent_functions", &data::fluent_functions, urd::sorted, urd::unique>,
+                               urd::field<"total_cost_function", &data::total_cost_function>,
+                               urd::field<"total_time_function", &data::total_time_function>,
+                               urd::field<"constants", &data::constants, urd::sorted, urd::unique>,
+                               urd::field<"actions", &data::actions>,
+                               urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Domain> key() const noexcept { return urd::key<::tyr::formalism::Domain>(index); }
 };

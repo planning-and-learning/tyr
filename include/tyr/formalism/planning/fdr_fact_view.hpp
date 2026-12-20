@@ -51,8 +51,7 @@ static_assert(std::is_trivially_copyable_v<urd::data<::tyr::formalism::FDRFact<:
 template<>
 struct fmt::formatter<tyr::formalism::FDRFactView<tyr::formalism::FluentTag>> : ygg::without_format_spec
 {
-    fmt::format_context::iterator format(const tyr::formalism::FDRFactView<tyr::formalism::FluentTag>& value,
-                                         fmt::format_context& context) const;
+    fmt::format_context::iterator format(const tyr::formalism::FDRFactView<tyr::formalism::FluentTag>& value, fmt::format_context& context) const;
 };
 
 #endif

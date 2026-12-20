@@ -56,9 +56,9 @@ struct builder<::tyr::formalism::DurationBounds<T>, C>
         strict_max;
 
     using fields = urd::Fields<urd::field<"min", &builder::min>,
-                           urd::field<"strict_min", &builder::strict_min>,
-                           urd::field<"max", &builder::max>,
-                           urd::field<"strict_max", &builder::strict_max>>;
+                               urd::field<"strict_min", &builder::strict_min>,
+                               urd::field<"max", &builder::max>,
+                               urd::field<"strict_max", &builder::strict_max>>;
 };
 
 }  // namespace urd

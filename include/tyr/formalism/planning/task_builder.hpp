@@ -57,21 +57,21 @@ struct builder<::tyr::formalism::Task<::tyr::LiftedTag>, C>
     std::optional<ygg::float_t> goal_reward;
 
     using fields = urd::Fields<urd::field<"name", &builder::name>,
-                           urd::field<"requirements", &builder::requirements>,
-                           urd::field<"domain", &builder::domain>,
-                           urd::field<"derived_predicates", &builder::derived_predicates>,
-                           urd::field<"objects", &builder::objects>,
-                           urd::field<"static_atoms", &builder::static_atoms>,
-                           urd::field<"fluent_atoms", &builder::fluent_atoms>,
-                           urd::field<"static_fterm_values", &builder::static_fterm_values>,
-                           urd::field<"fluent_fterm_values", &builder::fluent_fterm_values>,
-                           urd::field<"total_cost_fterm_value", &builder::total_cost_fterm_value>,
-                           urd::field<"goal", &builder::goal>,
-                           urd::field<"metric", &builder::metric>,
-                           urd::field<"axioms", &builder::axioms>,
-                           urd::field<"timed_literals", &builder::timed_literals>,
-                           urd::field<"initial_outcomes", &builder::initial_outcomes>,
-                           urd::field<"goal_reward", &builder::goal_reward>>;
+                               urd::field<"requirements", &builder::requirements>,
+                               urd::field<"domain", &builder::domain>,
+                               urd::field<"derived_predicates", &builder::derived_predicates>,
+                               urd::field<"objects", &builder::objects>,
+                               urd::field<"static_atoms", &builder::static_atoms>,
+                               urd::field<"fluent_atoms", &builder::fluent_atoms>,
+                               urd::field<"static_fterm_values", &builder::static_fterm_values>,
+                               urd::field<"fluent_fterm_values", &builder::fluent_fterm_values>,
+                               urd::field<"total_cost_fterm_value", &builder::total_cost_fterm_value>,
+                               urd::field<"goal", &builder::goal>,
+                               urd::field<"metric", &builder::metric>,
+                               urd::field<"axioms", &builder::axioms>,
+                               urd::field<"timed_literals", &builder::timed_literals>,
+                               urd::field<"initial_outcomes", &builder::initial_outcomes>,
+                               urd::field<"goal_reward", &builder::goal_reward>>;
 };
 
 /// The builder of Task: its record's members, each the counterpart of its record's.
@@ -102,26 +102,26 @@ struct builder<::tyr::formalism::Task<::tyr::GroundTag>, C>
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Axiom<::tyr::GroundTag>, C>>> ground_axioms;
 
     using fields = urd::Fields<urd::field<"name", &builder::name>,
-                           urd::field<"requirements", &builder::requirements>,
-                           urd::field<"domain", &builder::domain>,
-                           urd::field<"derived_predicates", &builder::derived_predicates>,
-                           urd::field<"objects", &builder::objects>,
-                           urd::field<"static_atoms", &builder::static_atoms>,
-                           urd::field<"fluent_atoms", &builder::fluent_atoms>,
-                           urd::field<"derived_atoms", &builder::derived_atoms>,
-                           urd::field<"static_fterm_values", &builder::static_fterm_values>,
-                           urd::field<"fluent_fterm_values", &builder::fluent_fterm_values>,
-                           urd::field<"total_cost_fterm_value", &builder::total_cost_fterm_value>,
-                           urd::field<"goal", &builder::goal>,
-                           urd::field<"metric", &builder::metric>,
-                           urd::field<"axioms", &builder::axioms>,
-                           urd::field<"timed_literals", &builder::timed_literals>,
-                           urd::field<"initial_outcomes", &builder::initial_outcomes>,
-                           urd::field<"goal_reward", &builder::goal_reward>,
-                           urd::field<"fluent_variables", &builder::fluent_variables>,
-                           urd::field<"fluent_facts", &builder::fluent_facts>,
-                           urd::field<"ground_actions", &builder::ground_actions>,
-                           urd::field<"ground_axioms", &builder::ground_axioms>>;
+                               urd::field<"requirements", &builder::requirements>,
+                               urd::field<"domain", &builder::domain>,
+                               urd::field<"derived_predicates", &builder::derived_predicates>,
+                               urd::field<"objects", &builder::objects>,
+                               urd::field<"static_atoms", &builder::static_atoms>,
+                               urd::field<"fluent_atoms", &builder::fluent_atoms>,
+                               urd::field<"derived_atoms", &builder::derived_atoms>,
+                               urd::field<"static_fterm_values", &builder::static_fterm_values>,
+                               urd::field<"fluent_fterm_values", &builder::fluent_fterm_values>,
+                               urd::field<"total_cost_fterm_value", &builder::total_cost_fterm_value>,
+                               urd::field<"goal", &builder::goal>,
+                               urd::field<"metric", &builder::metric>,
+                               urd::field<"axioms", &builder::axioms>,
+                               urd::field<"timed_literals", &builder::timed_literals>,
+                               urd::field<"initial_outcomes", &builder::initial_outcomes>,
+                               urd::field<"goal_reward", &builder::goal_reward>,
+                               urd::field<"fluent_variables", &builder::fluent_variables>,
+                               urd::field<"fluent_facts", &builder::fluent_facts>,
+                               urd::field<"ground_actions", &builder::ground_actions>,
+                               urd::field<"ground_axioms", &builder::ground_axioms>>;
 };
 
 }  // namespace urd

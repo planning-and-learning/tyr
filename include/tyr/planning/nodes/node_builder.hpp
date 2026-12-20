@@ -31,9 +31,9 @@ struct builder<::tyr::planning::Node<Kind>, C>
     ygg::float_t total_time;
 
     using fields = urd::Fields<urd::field<"state", &builder::state>,
-                           urd::field<"metric", &builder::metric>,
-                           urd::field<"total_cost", &builder::total_cost>,
-                           urd::field<"total_time", &builder::total_time>>;
+                               urd::field<"metric", &builder::metric>,
+                               urd::field<"total_cost", &builder::total_cost>,
+                               urd::field<"total_time", &builder::total_time>>;
 };
 }
 

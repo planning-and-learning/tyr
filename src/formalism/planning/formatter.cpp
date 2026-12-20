@@ -46,7 +46,7 @@ fmt::formatter<urd::index_view<tf::ConjunctiveEffect<T>, tf::Repository>>::forma
     {
         for (auto fact : value.add_facts())
             out = fmt::format_to(out, " {}", fact);
-        for (auto fact : value.del_facts())
+        for (const auto& fact : value.del_facts())
         {
             if (const auto atom = fact.atom(); atom.has_value())
                 out = fmt::format_to(out, " (not {})", atom.value());
@@ -448,9 +448,8 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Task<T>, tf::Re
     return fmt::format_to(out, "{})", urd::new_line());
 }
 
-fmt::format_context::iterator
-fmt::formatter<tf::FDRFactView<tf::FluentTag>>::format(const tf::FDRFactView<tf::FluentTag>& value,
-                                                                                      fmt::format_context& context) const
+fmt::format_context::iterator fmt::formatter<tf::FDRFactView<tf::FluentTag>>::format(const tf::FDRFactView<tf::FluentTag>& value,
+                                                                                     fmt::format_context& context) const
 {
     if (const auto atom = value.atom(); atom.has_value())
         return fmt::format_to(context.out(), "{}", atom.value());

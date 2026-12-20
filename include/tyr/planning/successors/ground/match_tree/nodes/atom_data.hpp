@@ -46,9 +46,9 @@ struct data<::tyr::planning::match_tree::AtomSelectorNode<Tag>>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"atom", &data::atom>,
-                           urd::field<"true_child", &data::true_child>,
-                           urd::field<"false_child", &data::false_child>,
-                           urd::field<"dontcare_child", &data::dontcare_child>>;
+                               urd::field<"true_child", &data::true_child>,
+                               urd::field<"false_child", &data::false_child>,
+                               urd::field<"dontcare_child", &data::dontcare_child>>;
 
     [[nodiscard]] urd::key<::tyr::planning::match_tree::AtomSelectorNode<Tag>> key() const noexcept
     { return urd::key<::tyr::planning::match_tree::AtomSelectorNode<Tag>>(index); }

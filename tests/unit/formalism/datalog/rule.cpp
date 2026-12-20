@@ -126,7 +126,8 @@ TEST(TyrFormalismDatalogLiftedRule, PrintsAsDatalog)
     variables.push_back(x.index());
     variables.push_back(y.index());
     /// Sets `field` to the list of `elements`.
-    const auto list = [&]<typename K>(urd::index<tf::List<K>>& field, std::initializer_list<typename decltype(urd::data<tf::List<K>>::elements)::value_type> elements)
+    const auto list =
+        [&]<typename K>(urd::index<tf::List<K>>& field, std::initializer_list<typename decltype(urd::data<tf::List<K>>::elements)::value_type> elements)
     {
         auto data = urd::data<tf::List<K>> {};
         for (const auto& element : elements)

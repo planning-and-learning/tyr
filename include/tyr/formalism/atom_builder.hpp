@@ -32,8 +32,8 @@ struct builder<::tyr::formalism::Atom<::tyr::LiftedTag, F>, C>
     urd::child<::tyr::formalism::Predicate<F>, C> predicate;
     urd::Store<urd::sequence<std::variant<urd::child<::tyr::formalism::Object, C>, ::tyr::formalism::ParameterPosition>>> terms;
 
-    using fields = urd::
-            Fields<urd::field<"parameters", &builder::parameters>, urd::field<"predicate", &builder::predicate>, urd::field<"terms", &builder::terms>>;
+    using fields =
+        urd::Fields<urd::field<"parameters", &builder::parameters>, urd::field<"predicate", &builder::predicate>, urd::field<"terms", &builder::terms>>;
 };
 
 /// The builder of Atom: its record's members, each the counterpart of its record's.

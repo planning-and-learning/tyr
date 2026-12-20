@@ -9,12 +9,12 @@ from pypddl_datasets import fetch_task
 
 from pytyr.formalism import (
     AtomGroundFluent,
-    OwnedFDRFactFluentDataView,
     FDRVariableFluent,
     Invariant,
     InvariantOrderCriterion,
     InvariantOrderOptions,
     LiftedPlanningTask,
+    OwnedFDRFactFluentDataView,
     Parser,
     compute_all_mutex_groups,
     compute_invariant_order_greedy,

@@ -60,7 +60,8 @@ public:
         requires std::same_as<T, ::tyr::GroundTag>
     { return self().template member<&urd::record_of<V>::negative_facts>().elements(); }
 
-    auto numeric_constraints() const noexcept(std::same_as<T, ::tyr::GroundTag>) { return self().template member<&urd::record_of<V>::numeric_constraints>().elements(); }
+    auto numeric_constraints() const noexcept(std::same_as<T, ::tyr::GroundTag>)
+    { return self().template member<&urd::record_of<V>::numeric_constraints>().elements(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
