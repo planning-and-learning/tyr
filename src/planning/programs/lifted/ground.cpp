@@ -60,29 +60,25 @@ namespace
  */
 
 void append_from_condition(formalism::ConjunctiveConditionView<LiftedTag> cond,
-                           urd::builder<formalism::ConjunctiveCondition<LiftedTag>, formalism::Repository>& conj_cond)
+                           urd::builder<formalism::ConjunctiveCondition<LiftedTag>, formalism::Repository>& conj_cond,
+                           formalism::Builder& builder)
 {
     // Keep negated static atoms because they are monotonic
     for (const auto literal : cond.template literals<formalism::StaticTag>())
-        urd::append(conj_cond.static_literals, literal);
+        urd::append(urd::builder_of(conj_cond.static_literals, builder).elements, urd::record(literal));
     for (const auto literal : cond.template literals<formalism::FluentTag>())
         if (literal.polarity())
-            urd::append(conj_cond.fluent_literals, literal);
+            urd::append(urd::builder_of(conj_cond.fluent_literals, builder).elements, urd::record(literal));
 
     for (const auto literal : cond.template literals<formalism::DerivedTag>())
         if (literal.polarity())
-            urd::append(conj_cond.derived_literals, literal);
+            urd::append(urd::builder_of(conj_cond.derived_literals, builder).elements, urd::record(literal));
 };
 
 auto create_applicability_literal(formalism::ActionVariantView<LiftedTag> action,
                                   formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
-    auto literal = formalism::checkout<formalism::Literal<LiftedTag, formalism::DerivedTag>>(context.builder());
-
-    literal->polarity = true;
-    literal->atom = create_applicability_atom(action, context).first;
-
-    return context.destination().insert(*literal, context.builder());
+    return urd::data<formalism::Literal<LiftedTag, formalism::DerivedTag>>(create_applicability_atom(action, context).first.index(), true);
 }
 
 auto create_applicability_rule(formalism::ActionVariantView<LiftedTag> action, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
@@ -94,7 +90,7 @@ auto create_applicability_rule(formalism::ActionVariantView<LiftedTag> action, f
 
     for (const auto variable : formalism::variables_of(action))
         urd::append(conj_cond->variables, variable);
-    append_from_condition(formalism::condition_of(action), *conj_cond);
+    append_from_condition(formalism::condition_of(action), *conj_cond, context.builder());
 
     const auto new_conj_cond = context.destination().insert(*conj_cond, context.builder()).first;
 
@@ -108,12 +104,7 @@ auto create_applicability_rule(formalism::ActionVariantView<LiftedTag> action, f
 
 auto create_applicability_literal(formalism::AxiomView<LiftedTag> axiom, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
-    auto literal = formalism::checkout<formalism::Literal<LiftedTag, formalism::DerivedTag>>(context.builder());
-
-    literal->polarity = true;
-    literal->atom = create_applicability_atom(axiom, context).first;
-
-    return context.destination().insert(*literal, context.builder());
+    return urd::data<formalism::Literal<LiftedTag, formalism::DerivedTag>>(create_applicability_atom(axiom, context).first.index(), true);
 }
 
 auto create_applicability_rule(formalism::AxiomView<LiftedTag> axiom, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
@@ -125,7 +116,7 @@ auto create_applicability_rule(formalism::AxiomView<LiftedTag> axiom, formalism:
 
     for (const auto variable : axiom.variables())
         urd::append(conj_cond->variables, variable);
-    append_from_condition(axiom.body(), *conj_cond);
+    append_from_condition(axiom.body(), *conj_cond, context.builder());
 
     const auto new_conj_cond = context.destination().insert(*conj_cond, context.builder()).first;
 
@@ -151,12 +142,12 @@ auto create_ground_cond_effect_rule(formalism::ActionVariantView<LiftedTag> acti
     for (const auto variable : formalism::variables_of(action))
         urd::append(conj_cond->variables, variable);
     for (const auto literal : formalism::condition_of(action).literals<formalism::StaticTag>())
-        urd::append(conj_cond->static_literals, literal);
-    urd::append(conj_cond->derived_literals, create_applicability_literal(action, context).first);
+        urd::append(urd::builder_of(conj_cond->static_literals, context.builder()).elements, urd::record(literal));
+    urd::append(urd::builder_of(conj_cond->derived_literals, context.builder()).elements, create_applicability_literal(action, context));
 
     for (const auto variable : cond_eff.variables())
         urd::append(conj_cond->variables, variable);
-    append_from_condition(cond_eff.condition(), *conj_cond);
+    append_from_condition(cond_eff.condition(), *conj_cond, context.builder());
 
     const auto new_conj_cond = context.destination().insert(*conj_cond, context.builder()).first;
 
@@ -168,10 +159,8 @@ auto create_ground_cond_effect_rule(formalism::ActionVariantView<LiftedTag> acti
             urd::append(rule->fluent_heads, literal.atom());
     if (effect_predicate)
     {
-        auto effect_parameters = formalism::checkout<formalism::Parameters>(context.builder());
-        effect_parameters->variables = rule->variables;
         auto effect_atom = formalism::checkout<formalism::Atom<LiftedTag, formalism::DerivedTag>>(context.builder());
-        effect_atom->parameters = context.destination().insert(*effect_parameters, context.builder()).first;
+        urd::builder_of(effect_atom->parameters, context.builder()).variables = rule->variables;
         effect_atom->predicate = *effect_predicate;
         for (ygg::uint_t i = 0; i < effect_predicate->arity(); ++i)
             urd::assign(effect_atom->terms.emplace_back(), formalism::Term(formalism::ParameterPosition(i)));
@@ -193,8 +182,8 @@ auto create_effect_rule(formalism::AxiomView<LiftedTag> axiom,
     for (const auto variable : axiom.variables())
         urd::append(conj_cond->variables, variable);
     for (const auto literal : axiom.body().literals<formalism::StaticTag>())
-        urd::append(conj_cond->static_literals, literal);
-    urd::append(conj_cond->derived_literals, create_applicability_literal(axiom, context).first);
+        urd::append(urd::builder_of(conj_cond->static_literals, context.builder()).elements, urd::record(literal));
+    urd::append(urd::builder_of(conj_cond->derived_literals, context.builder()).elements, create_applicability_literal(axiom, context));
 
     const auto new_conj_cond = context.destination().insert(*conj_cond, context.builder()).first;
 

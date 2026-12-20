@@ -25,7 +25,7 @@ struct builder<::tyr::planning::ActionTransition, C>
 {
     urd::child<ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>, C> binding;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"binding", &builder::binding>> {}; }
+    using fields = urd::Fields<urd::field<"binding", &builder::binding>>;
 };
 
 /// The builder of an end's transition: its binding and its open action's position.
@@ -35,21 +35,21 @@ struct builder<::tyr::planning::EndTransition, C>
     urd::child<ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>, C> binding;
     std::uint32_t open;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"binding", &builder::binding>, urd::field<"open", &builder::open>> {}; }
+    using fields = urd::Fields<urd::field<"binding", &builder::binding>, urd::field<"open", &builder::open>>;
 };
 
 /// The builder of the timed literals' transition: nothing of its own.
 template<typename C>
 struct builder<::tyr::planning::TimedLiteralTransition, C>
 {
-    static constexpr auto fields() noexcept { return urd::Fields<> {}; }
+    using fields = urd::Fields<>;
 };
 
 /// The builder of the initial transition: nothing of its own.
 template<typename C>
 struct builder<::tyr::planning::InitialTransition, C>
 {
-    static constexpr auto fields() noexcept { return urd::Fields<> {}; }
+    using fields = urd::Fields<>;
 };
 
 /// The builder of a transition (a builder only: stored nowhere): the one of its kinds it is, built.
@@ -62,7 +62,7 @@ struct builder<::tyr::planning::TransitionVariant, C>
                  urd::child<::tyr::planning::InitialTransition, C>>
         variant;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"variant", &builder::variant>> {}; }
+    using fields = urd::Fields<urd::field<"variant", &builder::variant>>;
 };
 
 }

@@ -29,13 +29,10 @@ struct builder<::tyr::planning::match_tree::AtomSelectorNode<Tag>, C>
     std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> false_child;
     std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> dontcare_child;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"atom", &builder::atom>,
+    using fields = urd::Fields<urd::field<"atom", &builder::atom>,
                            urd::field<"true_child", &builder::true_child>,
                            urd::field<"false_child", &builder::false_child>,
-                           urd::field<"dontcare_child", &builder::dontcare_child>> {};
-    }
+                           urd::field<"dontcare_child", &builder::dontcare_child>>;
 };
 
 }  // namespace urd

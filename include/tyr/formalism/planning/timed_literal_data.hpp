@@ -48,10 +48,7 @@ struct data<::tyr::formalism::TimedLiteral>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"time", &data::time>, urd::field<"add_facts", &data::add_facts>, urd::field<"del_facts", &data::del_facts>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"time", &data::time>, urd::field<"add_facts", &data::add_facts>, urd::field<"del_facts", &data::del_facts>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::TimedLiteral> key() const noexcept { return urd::key<::tyr::formalism::TimedLiteral>(index); }
 };

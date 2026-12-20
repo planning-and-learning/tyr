@@ -27,16 +27,13 @@ struct builder<::tyr::formalism::InitialOutcome, C>
     urd::key<::tyr::formalism::InitialOutcome> index;
     ygg::uint_t choice {};
     ygg::float_t probability {};
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> literals;
+    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>> literals;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> fterm_values;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"choice", &builder::choice>,
+    using fields = urd::Fields<urd::field<"choice", &builder::choice>,
                            urd::field<"probability", &builder::probability>,
                            urd::field<"literals", &builder::literals>,
-                           urd::field<"fterm_values", &builder::fterm_values>> {};
-    }
+                           urd::field<"fterm_values", &builder::fterm_values>>;
 };
 
 }  // namespace urd

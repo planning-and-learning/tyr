@@ -50,15 +50,10 @@ struct data<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"variables", &data::variables>,
+    using fields = urd::Fields<urd::field<"variables", &data::variables>,
                            urd::field<"condition", &data::condition>,
                            urd::field<"outcomes", &data::outcomes>,
-                           urd::field<"probabilities", &data::probabilities>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"probabilities", &data::probabilities>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>> key() const noexcept
     { return urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>>(index); }
@@ -91,13 +86,8 @@ struct data<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::
-            Fields<urd::field<"condition", &data::condition>, urd::field<"outcomes", &data::outcomes>, urd::field<"probabilities", &data::probabilities>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::
+            Fields<urd::field<"condition", &data::condition>, urd::field<"outcomes", &data::outcomes>, urd::field<"probabilities", &data::probabilities>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>> key() const noexcept
     { return urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>>(index); }

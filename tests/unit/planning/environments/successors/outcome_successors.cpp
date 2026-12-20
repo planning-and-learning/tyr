@@ -63,7 +63,7 @@ struct Summary
 template<TaskKind Kind, typename View>
 urd::Store<urd::sequence<std::pair<std::size_t, double>>> distributions_of(const View& successor)
 {
-    using T = typename urd::view_kind<View>::type;
+    using T = urd::view_kind_t<View>;
     auto result = urd::Store<urd::sequence<std::pair<std::size_t, double>>> {};
     if constexpr (std::same_as<T, planning::Successor<tyr::DeterministicTag, Kind>>)
     {
@@ -112,7 +112,7 @@ urd::Store<urd::sequence<Summary>> initial_successors(const planning::TaskPtr<Ki
             successor.label(),
             [&]<typename V>(const V& transition)
             {
-                if constexpr (std::same_as<typename urd::view_kind<V>::type, planning::ActionTransition>)
+                if constexpr (std::same_as<urd::view_kind_t<V>, planning::ActionTransition>)
                     urd::visit_view(transition.binding(),
                                     [&](const auto& row)
                                     {
@@ -336,7 +336,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     {
         EXPECT_TRUE(planning::visit_transition(planning::TransitionLabel<Kind>(&urd::built(successor.label), c.state_repository.get()),
                                                []<typename V>(const V&)
-                                               { return std::same_as<typename urd::view_kind<V>::type, planning::ActionTransition>; }));
+                                               { return std::same_as<urd::view_kind_t<V>, planning::ActionTransition>; }));
         c.state_repository->find(successor);
         c.axiom_evaluator->extend(successor, *c.state_repository);
         EXPECT_TRUE(c.generator->applicable(successor, *c.state_repository));

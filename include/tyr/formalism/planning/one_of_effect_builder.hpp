@@ -33,11 +33,8 @@ struct builder<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>, C>
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Outcome<::tyr::LiftedTag, E>, C>>> outcomes;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::
-            Fields<urd::field<"variables", &builder::variables>, urd::field<"condition", &builder::condition>, urd::field<"outcomes", &builder::outcomes>> {};
-    }
+    using fields = urd::
+            Fields<urd::field<"variables", &builder::variables>, urd::field<"condition", &builder::condition>, urd::field<"outcomes", &builder::outcomes>>;
 };
 
 /// The builder of OneOfEffect: its record's members, each the counterpart of its record's.
@@ -48,7 +45,7 @@ struct builder<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>, C>
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> condition;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Outcome<::tyr::GroundTag, E>, C>>> outcomes;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"condition", &builder::condition>, urd::field<"outcomes", &builder::outcomes>> {}; }
+    using fields = urd::Fields<urd::field<"condition", &builder::condition>, urd::field<"outcomes", &builder::outcomes>>;
 };
 }  // namespace urd
 

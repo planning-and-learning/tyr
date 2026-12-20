@@ -60,7 +60,7 @@ struct builder<::tyr::formalism::Outcome<T, E>, C>
     urd::Store<urd::sequence<urd::child<::tyr::formalism::ConditionalEffect<T>, C>>> effects;
     urd::Store<urd::sequence<::tyr::formalism::ChoiceChild<T, E, C>>> choices;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"effects", &builder::effects>, urd::field<"choices", &builder::choices>> {}; }
+    using fields = urd::Fields<urd::field<"effects", &builder::effects>, urd::field<"choices", &builder::choices>>;
 };
 }  // namespace urd
 

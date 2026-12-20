@@ -36,9 +36,7 @@ struct data<::tyr::planning::AtomStorage<Kind>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"indices", &data::indices>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"indices", &data::indices>>;
 
     [[nodiscard]] urd::key<::tyr::planning::AtomStorage<Kind>> key() const noexcept { return index; }
 };

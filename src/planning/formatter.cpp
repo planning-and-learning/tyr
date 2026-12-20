@@ -102,7 +102,7 @@ fmt::format_context::iterator write_plan(const Plan& value, fmt::format_context&
             successor.label(),
             [&]<typename V>(const V& transition)
             {
-                using T = typename urd::view_kind<V>::type;
+                using T = urd::view_kind_t<V>;
                 if constexpr (std::same_as<T, tyr::planning::ActionTransition>)
                     urd::visit_view(transition.binding(),
                                     [&](const auto& row)

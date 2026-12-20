@@ -285,7 +285,9 @@ TEST(TyrPlanningApplicabilityTest, StaticApplicabilityUsesCopiedAtomIndices)
     const auto source_absent = source->task().goal().literals<formalism::StaticTag>()[0];
 
     // Reverse insertion order so source and destination atom indices differ.
-    const auto absent = destination->view(urd::copy(source_absent, *destination, builder));
+    const auto absent = tyr::formalism::LiteralView<GroundTag, formalism::StaticTag>(
+        urd::data<tyr::formalism::Literal<GroundTag, formalism::StaticTag>>(urd::copy(source_absent.atom(), *destination, builder), source_absent.polarity()),
+        destination.get());
     const auto present = destination->view(urd::copy(source_present, *destination, builder));
     ASSERT_NE(present.index(), source_present.index());
     auto atoms = urd::Store<urd::sequence<urd::index<tyr::formalism::Atom<GroundTag, formalism::StaticTag>>>, urd::flat> { present.index() };
@@ -293,7 +295,8 @@ TEST(TyrPlanningApplicabilityTest, StaticApplicabilityUsesCopiedAtomIndices)
     const auto static_state = tyr::planning::StaticState(urd::resolve(atoms, *destination), urd::resolve(fterm_values, *destination));
     auto literal = urd::data<tyr::formalism::Literal<GroundTag, formalism::StaticTag>>(present.index(), true);
 
-    EXPECT_TRUE(tyr::planning::is_statically_applicable(destination->insert(literal).first, static_state));
+    EXPECT_TRUE(tyr::planning::is_statically_applicable(tyr::formalism::LiteralView<GroundTag, formalism::StaticTag>(std::move(literal), destination.get()),
+                                                        static_state));
     EXPECT_TRUE(tyr::planning::is_statically_applicable(absent, static_state));
     EXPECT_TRUE(static_state.test(present));
     EXPECT_FALSE(static_state.test(absent.atom()));

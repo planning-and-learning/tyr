@@ -32,7 +32,7 @@ struct builder<::tyr::formalism::UnaryOperator<T, O>, C>
                  ::tyr::formalism::Duration>
         operand;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"operation", &builder::operation>, urd::field<"operand", &builder::operand>> {}; }
+    using fields = urd::Fields<urd::field<"operation", &builder::operation>, urd::field<"operand", &builder::operand>>;
 };
 
 }  // namespace urd

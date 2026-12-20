@@ -58,16 +58,17 @@ namespace
 /// Appends the literals and numeric constraints of the planning condition `condition` to a rule's body `conj_cond`: the
 /// task's records.
 void append_condition(formalism::ConjunctiveConditionView<LiftedTag> condition,
-                      urd::builder<formalism::ConjunctiveCondition<LiftedTag>, formalism::Repository>& conj_cond)
+                      urd::builder<formalism::ConjunctiveCondition<LiftedTag>, formalism::Repository>& conj_cond,
+                      formalism::Builder& builder)
 {
     for (const auto literal : condition.template literals<formalism::StaticTag>())
-        urd::append(conj_cond.static_literals, literal);
+        urd::append(urd::builder_of(conj_cond.static_literals, builder).elements, urd::record(literal));
     for (const auto literal : condition.template literals<formalism::FluentTag>())
-        urd::append(conj_cond.fluent_literals, literal);
+        urd::append(urd::builder_of(conj_cond.fluent_literals, builder).elements, urd::record(literal));
     for (const auto literal : condition.template literals<formalism::DerivedTag>())
-        urd::append(conj_cond.derived_literals, literal);
+        urd::append(urd::builder_of(conj_cond.derived_literals, builder).elements, urd::record(literal));
     for (const auto numeric_constraint : condition.numeric_constraints())
-        urd::append(conj_cond.numeric_constraints, numeric_constraint);
+        urd::append(urd::builder_of(conj_cond.numeric_constraints, builder).elements, numeric_constraint);
 }
 
 /// The body of the rule of the instantaneous action `action`: its precondition `start`.
@@ -86,10 +87,10 @@ applicability_body(V action, formalism::ConjunctiveConditionView<LiftedTag> star
     auto body = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
     for (const auto variable : start.variables())
         urd::append(body->variables, variable);
-    append_condition(start, *body);
+    append_condition(start, *body, builder);
     for (const auto later : { action.over_all(), action.end().condition() })
         for (const auto literal : later.template literals<formalism::StaticTag>())
-            urd::append(body->static_literals, literal);
+            urd::append(urd::builder_of(body->static_literals, builder).elements, urd::record(literal));
     auto touched = urd::Store<urd::set<urd::index<formalism::Predicate<formalism::FluentTag>>>> {};
     formalism::for_each_effect(action.start(),
                                [&](formalism::ConditionalEffectView<LiftedTag> effect, formalism::OutcomePath /*path*/)
@@ -99,7 +100,7 @@ applicability_body(V action, formalism::ConjunctiveConditionView<LiftedTag> star
                                });
     for (const auto literal : action.over_all().template literals<formalism::FluentTag>())
         if (!touched.contains(literal.atom().predicate().index()))
-            urd::append(body->fluent_literals, literal);
+            urd::append(urd::builder_of(body->fluent_literals, builder).elements, urd::record(literal));
     return repository.insert(*body, builder).first;
 }
 
@@ -152,20 +153,17 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
             auto effect_rule = formalism::checkout<formalism::Rule<LiftedTag>>(builder);
 
             effect_rule->cost = constant_cost<LiftedTag>(0, context);
-            auto effect_condition = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
+            auto& effect_condition = urd::builder_of(effect_rule->body, builder);
             for (const auto variable : formalism::variables_of(action))
-                urd::append(effect_condition->variables, variable);
+                urd::append(effect_condition.variables, variable);
             for (const auto variable : cond_eff.variables())
-                urd::append(effect_condition->variables, variable);
-            effect_rule->variables = effect_condition->variables;
-            append_condition(formalism::condition_of(action), *effect_condition);
-            append_condition(condition, *effect_condition);
-            effect_rule->body = repository.insert(*effect_condition, builder).first;
+                urd::append(effect_condition.variables, variable);
+            effect_rule->variables = effect_condition.variables;
+            append_condition(formalism::condition_of(action), effect_condition, builder);
+            append_condition(condition, effect_condition, builder);
 
-            auto effect_parameters = formalism::checkout<formalism::Parameters>(builder);
-            effect_parameters->variables = effect_condition->variables;
             auto effect_atom = formalism::checkout<formalism::Atom<LiftedTag, formalism::DerivedTag>>(builder);
-            effect_atom->parameters = repository.insert(*effect_parameters, builder).first;
+            urd::builder_of(effect_atom->parameters, builder).variables = effect_condition.variables;
             effect_atom->predicate = new_effect_predicate;
             for (ygg::uint_t i = 0; i < new_effect_predicate.arity(); ++i)
                 urd::assign(effect_atom->terms.emplace_back(), formalism::Term(formalism::ParameterPosition(i)));

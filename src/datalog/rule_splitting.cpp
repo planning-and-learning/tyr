@@ -60,9 +60,9 @@ namespace
 class Splitter
 {
 public:
-    using StaticLiteral = urd::index<formalism::Literal<LiftedTag, formalism::StaticTag>>;
-    using FluentLiteral = urd::index<formalism::Literal<LiftedTag, formalism::FluentTag>>;
-    using DerivedLiteral = urd::index<formalism::Literal<LiftedTag, formalism::DerivedTag>>;
+    using StaticLiteral = urd::data<formalism::Literal<LiftedTag, formalism::StaticTag>>;
+    using FluentLiteral = urd::data<formalism::Literal<LiftedTag, formalism::FluentTag>>;
+    using DerivedLiteral = urd::data<formalism::Literal<LiftedTag, formalism::DerivedTag>>;
     /// The heads of kind F of a rule.
     template<typename F>
     using Heads = urd::Store<urd::sequence<urd::index<formalism::Atom<LiftedTag, F>>>>;
@@ -103,11 +103,11 @@ public:
         m_parameters = m_context->destination().insert(*parameters, m_context->builder()).first.index();
         auto body = Body {};
         for (const auto literal : condition.literals<formalism::StaticTag>())
-            body.static_literals.push_back(literal.index());
+            body.static_literals.push_back(urd::record(literal));
         for (const auto literal : condition.literals<formalism::FluentTag>())
-            body.fluent_literals.push_back(literal.index());
+            body.fluent_literals.push_back(urd::record(literal));
         for (const auto literal : condition.literals<formalism::DerivedTag>())
-            body.derived_literals.push_back(literal.index());
+            body.derived_literals.push_back(urd::record(literal));
 
         auto head_parameters = Parameters {};
         boost::mp11::mp_for_each<MutableTags>(
@@ -173,7 +173,7 @@ private:
     static constexpr size_t max_kept_variables = 2;
 
     template<formalism::FactKind F>
-    [[nodiscard]] Parameters parameters_of(urd::index<formalism::Literal<LiftedTag, F>> literal) const
+    [[nodiscard]] Parameters parameters_of(const urd::data<formalism::Literal<LiftedTag, F>>& literal) const
     { return formalism::collect_parameters(urd::resolve(literal, m_context->destination())); }
 
     [[nodiscard]] Parameters parameters_of(const Body& body) const
@@ -325,7 +325,7 @@ private:
     }
 
     template<formalism::FactKind F>
-    urd::index<formalism::Literal<LiftedTag, F>> create_literal(urd::index<formalism::Predicate<F>> predicate,
+    urd::data<formalism::Literal<LiftedTag, F>> create_literal(urd::index<formalism::Predicate<F>> predicate,
                                                                 const urd::Store<urd::sequence<formalism::ParameterPosition>>& parameters)
     {
         auto atom = formalism::checkout<formalism::Atom<LiftedTag, F>>(m_context->builder());
@@ -334,10 +334,7 @@ private:
         atom->predicate = destination.view(predicate);
         for (const auto parameter : parameters)
             urd::assign(atom->terms.emplace_back(), formalism::Term(parameter));
-        auto literal = formalism::checkout<formalism::Literal<LiftedTag, F>>(m_context->builder());
-        literal->atom = m_context->destination().insert(*atom, m_context->builder()).first;
-        literal->polarity = true;
-        return m_context->destination().insert(*literal, m_context->builder()).first.index();
+        return urd::data<formalism::Literal<LiftedTag, F>>(m_context->destination().insert(*atom, m_context->builder()).first.index(), true);
     }
 
     /// The atom with each parameter renumbered to its position among the emitted rule's variables, its `parameters`.
@@ -360,15 +357,11 @@ private:
     }
 
     template<formalism::FactKind F>
-    urd::index<formalism::Literal<LiftedTag, F>> renumber(urd::index<formalism::Literal<LiftedTag, F>> literal,
+    urd::data<formalism::Literal<LiftedTag, F>> renumber(const urd::data<formalism::Literal<LiftedTag, F>>& literal,
                                                           const urd::Store<urd::map<formalism::ParameterPosition, formalism::ParameterPosition>>& local,
                                                           urd::index<formalism::Parameters> parameters)
     {
-        const auto view = urd::resolve(literal, m_context->destination());
-        auto data = formalism::checkout<formalism::Literal<LiftedTag, F>>(m_context->builder());
-        data->atom = m_context->destination().view(renumber(view.atom(), local, parameters));
-        data->polarity = view.polarity();
-        return m_context->destination().insert(*data, m_context->builder()).first.index();
+        return urd::data<formalism::Literal<LiftedTag, F>>(renumber(m_context->destination().view(literal.atom), local, parameters), literal.polarity);
     }
 
     /// The rule over the variables that its body uses, in action rule order, and the action rule position of each of them.
@@ -393,11 +386,11 @@ private:
         parameters->variables = condition->variables;
         const auto rule_parameters = m_context->destination().insert(*parameters, m_context->builder()).first.index();
         for (const auto literal : body.static_literals)
-            urd::append(condition->static_literals, m_context->destination().view(renumber(literal, local, rule_parameters)));
+            urd::append(urd::builder_of(condition->static_literals, m_context->builder()).elements, renumber(literal, local, rule_parameters));
         for (const auto literal : body.fluent_literals)
-            urd::append(condition->fluent_literals, m_context->destination().view(renumber(literal, local, rule_parameters)));
+            urd::append(urd::builder_of(condition->fluent_literals, m_context->builder()).elements, renumber(literal, local, rule_parameters));
         for (const auto literal : body.derived_literals)
-            urd::append(condition->derived_literals, m_context->destination().view(renumber(literal, local, rule_parameters)));
+            urd::append(urd::builder_of(condition->derived_literals, m_context->builder()).elements, renumber(literal, local, rule_parameters));
         const auto new_condition = m_context->destination().insert(*condition, m_context->builder()).first;
 
         auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(m_context->builder());

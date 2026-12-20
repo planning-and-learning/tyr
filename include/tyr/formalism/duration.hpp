@@ -22,11 +22,11 @@ struct Duration
     static constexpr std::string_view name = "Duration";
 
     /// None: it serializes as an empty object.
-    static constexpr auto fields() noexcept { return urd::Fields<> {}; }
+    using fields = urd::Fields<>;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<> {}; }
+    using identifying_members = urd::Members<>;
 
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<Duration>(); }
+    static constexpr auto cista_members() noexcept { return fields::members {}; }
 };
 
 }

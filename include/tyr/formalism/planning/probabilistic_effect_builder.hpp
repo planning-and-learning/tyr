@@ -34,13 +34,10 @@ struct builder<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>, C>
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Outcome<::tyr::LiftedTag, E>, C>>> outcomes;
     urd::Store<urd::sequence<ygg::float_t>> probabilities;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"variables", &builder::variables>,
+    using fields = urd::Fields<urd::field<"variables", &builder::variables>,
                            urd::field<"condition", &builder::condition>,
                            urd::field<"outcomes", &builder::outcomes>,
-                           urd::field<"probabilities", &builder::probabilities>> {};
-    }
+                           urd::field<"probabilities", &builder::probabilities>>;
 };
 
 /// The builder of ProbabilisticEffect: its record's members, each the counterpart of its record's.
@@ -52,12 +49,9 @@ struct builder<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>, C>
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Outcome<::tyr::GroundTag, E>, C>>> outcomes;
     urd::Store<urd::sequence<ygg::float_t>> probabilities;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"condition", &builder::condition>,
+    using fields = urd::Fields<urd::field<"condition", &builder::condition>,
                            urd::field<"outcomes", &builder::outcomes>,
-                           urd::field<"probabilities", &builder::probabilities>> {};
-    }
+                           urd::field<"probabilities", &builder::probabilities>>;
 };
 }  // namespace urd
 

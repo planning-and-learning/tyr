@@ -52,7 +52,7 @@ formalism::RepositoryPtr layer_over(std::shared_ptr<const formalism::Repository>
 template<TaskKind Kind>
 void translate_task_symbols(formalism::TaskView<Kind> task, urd::builder<formalism::Program<Kind>, formalism::Repository>& program);
 
-/// The literal of an FDR fact's atom with the polarity, interned into the context's repository; none for a fact without
+/// The literal of an FDR fact's atom with the polarity, through the context's repository; none for a fact without
 /// an atom (a variable's none value).
 std::optional<formalism::LiteralView<GroundTag, formalism::FluentTag>>
 create_fact_literal(formalism::FDRFactView<formalism::FluentTag> fact,

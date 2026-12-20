@@ -83,7 +83,7 @@ Label label_of(const Reading& transition)
     return planning::visit_transition(transition,
                                       [&]<typename V>(const V& view) -> Label
                                       {
-                                          using T = typename urd::view_kind<V>::type;
+                                          using T = urd::view_kind_t<V>;
                                           if constexpr (std::same_as<T, planning::ActionTransition>)
                                               return urd::visit_view(view.binding(),
                                                                      [](const auto& row) -> Label

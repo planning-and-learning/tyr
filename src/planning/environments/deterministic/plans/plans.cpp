@@ -132,7 +132,7 @@ private:
             if (next.value == 0 || formalism::FloatCmp<ygg::float_t>::le(times[i], finish))
                 continue;
             const auto step = urd::resolve(urd::built(plan.successors[i]), repository);
-            if (!visit_transition(step.label(), []<typename V>(const V&) { return std::same_as<typename urd::view_kind<V>::type, TimedLiteralTransition>; }))
+            if (!visit_transition(step.label(), []<typename V>(const V&) { return std::same_as<urd::view_kind_t<V>, TimedLiteralTransition>; }))
                 finish = times[i];
         }
         if (next.value == 0)

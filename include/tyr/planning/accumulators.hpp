@@ -27,10 +27,9 @@ struct Accumulators
 
     static constexpr std::string_view name = "Accumulators";
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"total_cost", &Accumulators::total_cost>, urd::field<"total_time", &Accumulators::total_time>> {}; }
+    using fields = urd::Fields<urd::field<"total_cost", &Accumulators::total_cost>, urd::field<"total_time", &Accumulators::total_time>>;
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
+    using identifying_members = typename fields::members;
 };
 
 }

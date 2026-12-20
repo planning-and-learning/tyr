@@ -73,14 +73,11 @@ private:
 
 public:
     /// What emptying a drawn recorder clears (urd::clear_fields).
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"network", &ScheduleRecorder::m_network>,
+    using fields = urd::Fields<urd::field<"network", &ScheduleRecorder::m_network>,
                            urd::field<"global", &ScheduleRecorder::m_global>,
                            urd::field<"happenings", &ScheduleRecorder::m_happenings>,
                            urd::field<"durations", &ScheduleRecorder::m_durations>,
-                           urd::field<"consistent", &ScheduleRecorder::m_consistent>> {};
-    }
+                           urd::field<"consistent", &ScheduleRecorder::m_consistent>>;
 };
 }  // namespace tyr::planning
 

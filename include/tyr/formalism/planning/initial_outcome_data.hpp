@@ -6,6 +6,7 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
+#include "tyr/formalism/literal_data.hpp"
 
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
@@ -28,14 +29,14 @@ struct data<::tyr::formalism::InitialOutcome>
     urd::key<::tyr::formalism::InitialOutcome> index;
     ygg::uint_t choice = 0;
     ygg::float_t probability = 1;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> literals;
+    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> literals;
     urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fterm_values;
 
     data() = default;
 
     data(ygg::uint_t choice_,
          ygg::float_t probability_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> literals_,
+         urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> literals_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fterm_values_) :
         index(),
         choice(choice_),
@@ -51,15 +52,10 @@ struct data<::tyr::formalism::InitialOutcome>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"choice", &data::choice>,
+    using fields = urd::Fields<urd::field<"choice", &data::choice>,
                            urd::field<"probability", &data::probability>,
                            urd::field<"literals", &data::literals>,
-                           urd::field<"fterm_values", &data::fterm_values>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"fterm_values", &data::fterm_values>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::InitialOutcome> key() const noexcept { return urd::key<::tyr::formalism::InitialOutcome>(index); }
 };

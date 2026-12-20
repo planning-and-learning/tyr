@@ -41,9 +41,7 @@ struct data<::tyr::planning::TemporalNetwork>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"rows", &data::rows>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"rows", &data::rows>>;
 };
 
 }  // namespace urd

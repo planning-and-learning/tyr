@@ -133,7 +133,7 @@ private:
                                         distributions.push_operand(distributions.product(picked, nested));
                                     }
                                     // A oneof: any of its outcomes; a probabilistic effect: each by its probability.
-                                    if constexpr (formalism::is_probabilistic_effect_record<typename urd::view_kind<C>::type>)
+                                    if constexpr (formalism::is_probabilistic_effect_record<urd::view_kind_t<C>>)
                                         result = distributions.product(result, distributions.mixture_of_operands(operands, choice.probabilities()));
                                     else
                                         result = distributions.product(result, distributions.union_of_operands(operands));

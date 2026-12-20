@@ -44,9 +44,7 @@ struct data<::tyr::planning::EnabledEffect>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"effect", &data::effect>, urd::field<"objects", &data::objects>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"effect", &data::effect>, urd::field<"objects", &data::objects>>;
 
     [[nodiscard]] urd::key<::tyr::planning::EnabledEffect> key() const noexcept { return index; }
 };

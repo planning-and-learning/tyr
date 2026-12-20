@@ -36,11 +36,11 @@ inline constexpr bool is_durative_action_record<DurativeAction<T, E>> = true;
 
 /// Whether V views an instantaneous action's record.
 template<typename V>
-concept InstantaneousActionRecordView = is_instantaneous_action_record<typename urd::view_kind<V>::type>;
+concept InstantaneousActionRecordView = is_instantaneous_action_record<urd::view_kind_t<V>>;
 
 /// Whether V views a durative action's record.
 template<typename V>
-concept DurativeActionRecordView = is_durative_action_record<typename urd::view_kind<V>::type>;
+concept DurativeActionRecordView = is_durative_action_record<urd::view_kind_t<V>>;
 
 /// Whether R is a probabilistic effect's record (a choice with probabilities; a oneof has none).
 template<typename R>
@@ -81,61 +81,33 @@ template<DurativeActionRecordView V, typename F>
 decltype(auto) visit_instantaneous(const V& action, F f)
 { return visit_instantaneous(action.start(), f); }
 
-/// Calls `f(action)` for each action of `domain` (a DomainView), of every environment.
+/// Calls `f(action)` for each action of `domain` (a DomainView), of every environment, as its concrete action.
 template<typename Domain, typename F>
 void for_each_action(Domain domain, F f)
 {
-    boost::mp11::mp_for_each<EnvironmentTags>(
-        [&]<EnvironmentTag E>(E /*environment*/)
-        {
-            for (const auto action : domain.template actions<E>())
-                f(action);
-        });
+    for (const auto action : domain.actions())
+        std::visit(
+            [&]<typename V>(V concrete)
+            {
+                if constexpr (!DurativeActionRecordView<V>)
+                    f(concrete);
+            },
+            action.variant());
 }
 
-/// Calls `f(durative_action)` for each durative action of `domain` (a DomainView), of every environment.
+/// Calls `f(durative_action)` for each durative action of `domain` (a DomainView), of every environment, as its concrete
+/// durative action.
 template<typename Domain, typename F>
 void for_each_durative_action(Domain domain, F f)
 {
-    boost::mp11::mp_for_each<EnvironmentTags>(
-        [&]<EnvironmentTag E>(E /*environment*/)
-        {
-            for (const auto durative_action : domain.template durative_actions<E>())
-                f(durative_action);
-        });
-}
-
-/// Whether `domain` (a DomainView) has a durative action, of any environment.
-template<typename Domain>
-bool has_durative_actions(Domain domain)
-{
-    auto any = false;
-    for_each_durative_action(domain, [&](auto /*durative_action*/) { any = true; });
-    return any;
-}
-
-/// Calls `f(action)` for each ground action of `task` (a ground TaskView), of every environment.
-template<typename Task, typename F>
-void for_each_ground_action(Task task, F f)
-{
-    boost::mp11::mp_for_each<EnvironmentTags>(
-        [&]<EnvironmentTag E>(E /*environment*/)
-        {
-            for (const auto action : task.template ground_actions<E>())
-                f(action);
-        });
-}
-
-/// Calls `f(durative_action)` for each ground durative action of `task` (a ground TaskView), of every environment.
-template<typename Task, typename F>
-void for_each_ground_durative_action(Task task, F f)
-{
-    boost::mp11::mp_for_each<EnvironmentTags>(
-        [&]<EnvironmentTag E>(E /*environment*/)
-        {
-            for (const auto durative_action : task.template ground_durative_actions<E>())
-                f(durative_action);
-        });
+    for (const auto action : domain.actions())
+        std::visit(
+            [&]<typename V>(V concrete)
+            {
+                if constexpr (DurativeActionRecordView<V>)
+                    f(concrete);
+            },
+            action.variant());
 }
 
 /// Whether a transition by `action` starts a durative action (rather than applying an action).

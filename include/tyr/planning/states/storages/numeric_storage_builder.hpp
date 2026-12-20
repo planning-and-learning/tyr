@@ -49,7 +49,7 @@ struct builder<::tyr::planning::NumericStorage<Kind>, C>
                    std::numeric_limits<ygg::float_t>::quiet_NaN());
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"values", &builder::values>> {}; }
+    using fields = urd::Fields<urd::field<"values", &builder::values>>;
 
     static constexpr auto functions() noexcept
     {

@@ -33,9 +33,7 @@ struct data<::tyr::planning::match_tree::ElementGeneratorNode<Tag>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"elements", &data::elements>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"elements", &data::elements>>;
 
     [[nodiscard]] urd::key<::tyr::planning::match_tree::ElementGeneratorNode<Tag>> key() const noexcept
     { return urd::key<::tyr::planning::match_tree::ElementGeneratorNode<Tag>>(index); }

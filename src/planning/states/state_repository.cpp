@@ -517,19 +517,9 @@ StateRepository<GroundTag>::create_state(AxiomEvaluator<GroundTag>&,
                                          const urd::Store<urd::sequence<formalism::FDRFactView<formalism::FluentTag>>>&,
                                          const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>&);
 
-template StateBuilderHandle<GroundTag>
-StateRepository<GroundTag>::create_state(AxiomEvaluator<GroundTag>&,
-                                         const urd::Store<urd::sequence<urd::owning_view<formalism::FDRFact<formalism::FluentTag>, formalism::Repository>>>&,
-                                         const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>&);
-
 template StateBuilderHandle<LiftedTag>
 StateRepository<LiftedTag>::create_state(AxiomEvaluator<LiftedTag>&,
                                          const urd::Store<urd::sequence<formalism::FDRFactView<formalism::FluentTag>>>&,
-                                         const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>&);
-
-template StateBuilderHandle<LiftedTag>
-StateRepository<LiftedTag>::create_state(AxiomEvaluator<LiftedTag>&,
-                                         const urd::Store<urd::sequence<urd::owning_view<formalism::FDRFact<formalism::FluentTag>, formalism::Repository>>>&,
                                          const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>&);
 
 template class StateRepository<GroundTag>;

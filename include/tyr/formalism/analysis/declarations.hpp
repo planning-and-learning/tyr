@@ -33,7 +33,7 @@ struct Scoped
 
     static constexpr std::string_view name = "Scoped";
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"element", &Scoped::element>, urd::field<"payload", &Scoped::payload>> {}; }
+    using fields = urd::Fields<urd::field<"element", &Scoped::element>, urd::field<"payload", &Scoped::payload>>;
 };
 
 template<typename Element>
@@ -63,7 +63,7 @@ struct ScopedView
 
     static constexpr std::string_view name = "ScopedView";
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"element", &ScopedView::element>, urd::field<"payload", &ScopedView::payload>> {}; }
+    using fields = urd::Fields<urd::field<"element", &ScopedView::element>, urd::field<"payload", &ScopedView::payload>>;
 };
 
 template<typename C>
@@ -89,7 +89,7 @@ struct VariableDomainView
 
     static constexpr std::string_view name = "VariableDomainView";
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"objects", &VariableDomainView::objects>> {}; }
+    using fields = urd::Fields<urd::field<"objects", &VariableDomainView::objects>>;
 };
 
 template<typename C>

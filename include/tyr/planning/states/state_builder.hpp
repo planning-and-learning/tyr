@@ -172,18 +172,15 @@ struct builder<::tyr::planning::State<Kind>, C>
         requires std::same_as<Kind, ::tyr::GroundTag>
     { urd::built(fact_storage).resize(size); }
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"fact_storage", &builder::fact_storage>,
+    using fields = urd::Fields<urd::field<"fact_storage", &builder::fact_storage>,
                            urd::field<"atom_storage", &builder::atom_storage>,
                            urd::field<"numeric_storage", &builder::numeric_storage>,
-                           urd::field<"timeline", &builder::timeline>> {};
-    }
+                           urd::field<"timeline", &builder::timeline>>;
 
     /// A state is identified by its unextended content: its facts, numeric values and agenda, not its derived
     /// atoms (the axioms' closure of the others). urd::hash_content / urd::equal_content compare states by it whichever
     /// repository they are read through (a parallel search's workers').
-    static constexpr auto identifying_members() noexcept { return urd::Members<&builder::fact_storage, &builder::numeric_storage, &builder::timeline> {}; }
+    using identifying_members = urd::Members<&builder::fact_storage, &builder::numeric_storage, &builder::timeline>;
 
     static constexpr auto functions() noexcept
     {

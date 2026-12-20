@@ -52,16 +52,11 @@ struct data<::tyr::formalism::Rule<::tyr::LiftedTag>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"variables", &data::variables>,
+    using fields = urd::Fields<urd::field<"variables", &data::variables>,
                            urd::field<"body", &data::body>,
                            urd::field<"fluent_heads", &data::fluent_heads, urd::sorted, urd::unique>,
                            urd::field<"derived_heads", &data::derived_heads, urd::sorted, urd::unique>,
-                           urd::field<"cost", &data::cost>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"cost", &data::cost>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Rule<::tyr::LiftedTag>> key() const noexcept { return urd::key<::tyr::formalism::Rule<::tyr::LiftedTag>>(index); }
 };
@@ -95,17 +90,12 @@ struct data<::tyr::formalism::Rule<::tyr::GroundTag>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"body", &data::body>,
+    using fields = urd::Fields<urd::field<"body", &data::body>,
                            urd::field<"fluent_heads", &data::fluent_heads, urd::sorted, urd::unique>,
                            urd::field<"derived_heads", &data::derived_heads, urd::sorted, urd::unique>,
-                           urd::field<"cost", &data::cost>> {};
-    }
+                           urd::field<"cost", &data::cost>>;
 
     /// Identified by its content: identical ground rules are one rule.
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
     [[nodiscard]] urd::key<::tyr::formalism::Rule<::tyr::GroundTag>> key() const noexcept { return urd::key<::tyr::formalism::Rule<::tyr::GroundTag>>(index); }
 };

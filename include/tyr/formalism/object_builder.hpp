@@ -26,7 +26,7 @@ struct builder<::tyr::formalism::Object, C>
     urd::key<::tyr::formalism::Object> index;
     urd::flat_string name;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"name", &builder::name>> {}; }
+    using fields = urd::Fields<urd::field<"name", &builder::name>>;
 };
 
 }  // namespace urd

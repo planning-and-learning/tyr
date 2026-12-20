@@ -105,11 +105,8 @@ materialize_goal(RPGDefinition<Kind>& definition, Workspace& workspace, formalis
         if (!atom)
             continue;
 
-        auto literal = formalism::checkout<formalism::Literal<GroundTag, formalism::FluentTag>>(grounding_context.builder());
         // The goal's atom, the task's: the program is a layer over the task's repository.
-        literal->atom = *atom;
-        literal->polarity = true;
-        urd::append(condition->fluent_literals, grounding_context.destination().insert(*literal, grounding_context.builder()).first);
+        urd::append(condition->fluent_literals, urd::data<formalism::Literal<GroundTag, formalism::FluentTag>>(atom->index(), true));
     }
 
     return grounding_context.destination().insert(*condition, grounding_context.builder()).first;

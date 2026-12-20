@@ -51,35 +51,7 @@ public:
     /// Its actions and durative actions of every environment, as their ActionVariants.
     auto actions() const noexcept { return self().template member<&urd::record_of<V>::actions>(); }
 
-    auto deterministic_actions() const noexcept { return self().template member<&urd::record_of<V>::deterministic_actions>(); }
-
-    auto nondeterministic_actions() const noexcept { return self().template member<&urd::record_of<V>::nondeterministic_actions>(); }
-
-    auto probabilistic_actions() const noexcept { return self().template member<&urd::record_of<V>::probabilistic_actions>(); }
-
-    auto general_actions() const noexcept { return self().template member<&urd::record_of<V>::general_actions>(); }
-
-    auto deterministic_durative_actions() const noexcept { return self().template member<&urd::record_of<V>::deterministic_durative_actions>(); }
-
-    auto nondeterministic_durative_actions() const noexcept { return self().template member<&urd::record_of<V>::nondeterministic_durative_actions>(); }
-
-    auto probabilistic_durative_actions() const noexcept { return self().template member<&urd::record_of<V>::probabilistic_durative_actions>(); }
-
-    auto general_durative_actions() const noexcept { return self().template member<&urd::record_of<V>::general_durative_actions>(); }
-
     auto axioms() const noexcept { return self().template member<&urd::record_of<V>::axioms>(); }
-
-    // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
-    /// Its actions of environment E.
-    template<::tyr::EnvironmentTag E>
-    auto actions() const noexcept
-    { return self().template member<::tyr::formalism::domain_actions_of<urd::record_of<V>, E>>(); }
-
-    // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
-    /// Its durative actions of environment E.
-    template<::tyr::EnvironmentTag E>
-    auto durative_actions() const noexcept
-    { return self().template member<::tyr::formalism::domain_durative_actions_of<urd::record_of<V>, E>>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind T>

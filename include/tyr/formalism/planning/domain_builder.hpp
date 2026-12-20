@@ -43,19 +43,9 @@ struct builder<::tyr::formalism::Domain, C>
     std::optional<urd::child<::tyr::formalism::Function<::tyr::formalism::TotalTimeTag>, C>> total_time_function;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Object, C>>> constants;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, C>>> actions;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>, C>>> deterministic_actions;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::NondeterministicTag>, C>>> nondeterministic_actions;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::ProbabilisticTag>, C>>> probabilistic_actions;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::GeneralTag>, C>>> general_actions;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::DeterministicTag>, C>>> deterministic_durative_actions;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>, C>>> nondeterministic_durative_actions;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>, C>>> probabilistic_durative_actions;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>, C>>> general_durative_actions;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>>> axioms;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"name", &builder::name>,
+    using fields = urd::Fields<urd::field<"name", &builder::name>,
                            urd::field<"requirements", &builder::requirements>,
                            urd::field<"static_predicates", &builder::static_predicates>,
                            urd::field<"fluent_predicates", &builder::fluent_predicates>,
@@ -66,16 +56,7 @@ struct builder<::tyr::formalism::Domain, C>
                            urd::field<"total_time_function", &builder::total_time_function>,
                            urd::field<"constants", &builder::constants>,
                            urd::field<"actions", &builder::actions>,
-                           urd::field<"deterministic_actions", &builder::deterministic_actions>,
-                           urd::field<"nondeterministic_actions", &builder::nondeterministic_actions>,
-                           urd::field<"probabilistic_actions", &builder::probabilistic_actions>,
-                           urd::field<"general_actions", &builder::general_actions>,
-                           urd::field<"deterministic_durative_actions", &builder::deterministic_durative_actions>,
-                           urd::field<"nondeterministic_durative_actions", &builder::nondeterministic_durative_actions>,
-                           urd::field<"probabilistic_durative_actions", &builder::probabilistic_durative_actions>,
-                           urd::field<"general_durative_actions", &builder::general_durative_actions>,
-                           urd::field<"axioms", &builder::axioms>> {};
-    }
+                           urd::field<"axioms", &builder::axioms>>;
 };
 
 }  // namespace urd

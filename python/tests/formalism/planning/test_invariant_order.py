@@ -9,7 +9,7 @@ from pypddl_datasets import fetch_task
 
 from pytyr.formalism import (
     AtomGroundFluent,
-    FDRFactFluentDataView,
+    OwnedFDRFactFluentDataView,
     FDRVariableFluent,
     Invariant,
     InvariantOrderCriterion,
@@ -129,7 +129,7 @@ def test_options_stay_backward_compatible() -> None:
     assert lifted.GroundTaskInstantiationOptions(disable_invariant_synthesis=True).disable_invariant_synthesis is True
 
 
-def _fact_atoms(facts: list[FDRFactFluentDataView]) -> list[AtomGroundFluent]:
+def _fact_atoms(facts: list[OwnedFDRFactFluentDataView]) -> list[AtomGroundFluent]:
     atoms: list[AtomGroundFluent] = []
     for fact in facts:
         atom = fact.atom()

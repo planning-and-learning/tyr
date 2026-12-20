@@ -30,13 +30,10 @@ struct builder<::tyr::planning::Node<Kind>, C>
     ygg::float_t total_cost;
     ygg::float_t total_time;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"state", &builder::state>,
+    using fields = urd::Fields<urd::field<"state", &builder::state>,
                            urd::field<"metric", &builder::metric>,
                            urd::field<"total_cost", &builder::total_cost>,
-                           urd::field<"total_time", &builder::total_time>> {};
-    }
+                           urd::field<"total_time", &builder::total_time>>;
 };
 }
 

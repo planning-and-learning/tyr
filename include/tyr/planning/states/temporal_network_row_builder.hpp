@@ -27,7 +27,7 @@ struct builder<::tyr::planning::TemporalNetworkRow, C>
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"bounds", &builder::bounds>> {}; }
+    using fields = urd::Fields<urd::field<"bounds", &builder::bounds>>;
 };
 
 }  // namespace urd

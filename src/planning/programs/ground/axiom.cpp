@@ -64,22 +64,20 @@ std::pair<formalism::RuleView<GroundTag>, bool> create_axiom_rule(formalism::Axi
                                                                   formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
     const auto condition = axiom.body();
-    auto body = formalism::checkout<formalism::RuleBody<GroundTag>>(context.builder());
-    for (const auto literal : condition.literals<formalism::StaticTag>())
-        urd::append(body->static_literals, literal);
-    for (const auto fact : condition.facts<formalism::PositiveTag>())
-        urd::append(body->fluent_literals, create_condition_literal(fact, true, context));
-    for (const auto fact : condition.facts<formalism::NegativeTag>())
-        urd::append(body->fluent_literals, create_condition_literal(fact, false, context));
-    for (const auto literal : condition.literals<formalism::DerivedTag>())
-        urd::append(body->derived_literals, literal);
-    for (const auto numeric_constraint : condition.numeric_constraints())
-        urd::append(body->numeric_constraints, numeric_constraint);
-
     auto rule = formalism::checkout<formalism::Rule<GroundTag>>(context.builder());
+    auto& body = urd::builder_of(rule->body, context.builder());
+    for (const auto literal : condition.literals<formalism::StaticTag>())
+        urd::append(body.static_literals, urd::record(literal));
+    for (const auto fact : condition.facts<formalism::PositiveTag>())
+        urd::append(body.fluent_literals, urd::record(create_condition_literal(fact, true, context)));
+    for (const auto fact : condition.facts<formalism::NegativeTag>())
+        urd::append(body.fluent_literals, urd::record(create_condition_literal(fact, false, context)));
+    for (const auto literal : condition.literals<formalism::DerivedTag>())
+        urd::append(body.derived_literals, urd::record(literal));
+    for (const auto numeric_constraint : condition.numeric_constraints())
+        urd::append(body.numeric_constraints, numeric_constraint);
 
     rule->cost = constant_cost<GroundTag>(0, context);
-    rule->body = context.destination().insert(*body, context.builder()).first;
     urd::append(rule->derived_heads, axiom.head());
     return context.destination().insert(*rule, context.builder());
 }

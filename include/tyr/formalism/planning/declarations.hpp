@@ -103,7 +103,7 @@ using InitialOutcomeView = urd::index_view<InitialOutcome, Repository>;
 using DomainView = urd::index_view<Domain, Repository>;
 
 template<FactKind T>
-using FDRFactView = urd::borrowed_view<FDRFact<T>, Repository>;
+using FDRFactView = urd::owning_view<FDRFact<T>, Repository>;
 template<FactKind T>
 using FDRFactListView = urd::resolved_range<urd::Store<urd::sequence<urd::data<FDRFact<T>>>, urd::flat>, Repository>;
 template<FactKind T>

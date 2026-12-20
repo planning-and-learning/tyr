@@ -330,7 +330,7 @@ bool write(const Where& where,
     return visit_transition(transition,
                             [&]<typename V>(const V& view) -> bool
                             {
-                                using T = typename urd::view_kind<V>::type;
+                                using T = urd::view_kind_t<V>;
                                 if constexpr (std::same_as<T, ActionTransition>)
                                 {
                                     // Its binding in the form the label holds it: an interned row, or one built of its own.
@@ -356,7 +356,7 @@ void require_initial_node(const NodeBuilderView<Kind>& node,
                           StateRepository<Kind>& repository,
                           AxiomEvaluator<Kind>& axiom_evaluator)
 {
-    const auto initial = visit_transition(transition, []<typename V>(const V&) { return std::same_as<typename urd::view_kind<V>::type, InitialTransition>; });
+    const auto initial = visit_transition(transition, []<typename V>(const V&) { return std::same_as<urd::view_kind_t<V>, InitialTransition>; });
     if (!initial)
         return;
     const auto initial_state = repository.initial_state(axiom_evaluator);

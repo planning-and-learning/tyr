@@ -28,12 +28,9 @@ struct builder<::tyr::planning::match_tree::NumericConstraintSelectorNode<Tag>, 
     std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> true_child;
     std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> dontcare_child;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"constraint", &builder::constraint>,
+    using fields = urd::Fields<urd::field<"constraint", &builder::constraint>,
                            urd::field<"true_child", &builder::true_child>,
-                           urd::field<"dontcare_child", &builder::dontcare_child>> {};
-    }
+                           urd::field<"dontcare_child", &builder::dontcare_child>>;
 };
 
 }  // namespace urd

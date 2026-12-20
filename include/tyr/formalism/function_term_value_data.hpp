@@ -33,9 +33,7 @@ struct data<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, F>>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"fterm", &data::fterm>, urd::field<"value", &data::value>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"fterm", &data::fterm>, urd::field<"value", &data::value>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, F>> key() const noexcept
     { return urd::key<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, F>>(index); }

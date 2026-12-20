@@ -50,8 +50,7 @@ namespace
 class Decomposer
 {
 public:
-    using StaticLiteral = formalism::LiteralView<LiftedTag, formalism::StaticTag>;
-    using StaticLiteralIndex = urd::index<formalism::Literal<LiftedTag, formalism::StaticTag>>;
+    using StaticLiteral = urd::data<formalism::Literal<LiftedTag, formalism::StaticTag>>;
 
     Decomposer(urd::builder<formalism::Program<LiftedTag>, formalism::Repository>& program,
                formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
@@ -63,9 +62,9 @@ public:
     }
 
     /// The literals over the pairs of the literal's variables that replace it, or nullopt if it is not their join.
-    const std::optional<urd::Store<urd::sequence<StaticLiteralIndex>>>& decompose(StaticLiteral literal)
+    const std::optional<urd::Store<urd::sequence<StaticLiteral>>>& decompose(formalism::LiteralView<LiftedTag, formalism::StaticTag> literal)
     {
-        auto [it, inserted] = m_decompositions.try_emplace(literal.index());
+        auto [it, inserted] = m_decompositions.try_emplace(urd::record(literal));
         if (inserted)
             it->second = compute(literal);
         return it->second;
@@ -84,7 +83,7 @@ private:
 
     static std::uint64_t pair_key(ygg::uint_t first, ygg::uint_t second) noexcept { return (static_cast<std::uint64_t>(first) << pair_key_shift) | second; }
 
-    std::optional<urd::Store<urd::sequence<StaticLiteralIndex>>> compute(StaticLiteral literal)
+    std::optional<urd::Store<urd::sequence<StaticLiteral>>> compute(formalism::LiteralView<LiftedTag, formalism::StaticTag> literal)
     {
         if (!literal.polarity())
             return std::nullopt;
@@ -135,7 +134,7 @@ private:
         // The literals that replace it number their variables as it does: they have its atom's parameters.
         m_parameters = literal.atom().parameters().index();
         if (arity < 3)
-            return urd::Store<urd::sequence<StaticLiteralIndex>> { create_projection_literal(relation, parameters) };
+            return urd::Store<urd::sequence<StaticLiteral>> { create_projection_literal(relation, parameters) };
 
         // The pairwise projections, and for the first variable its partners in every other.
         auto pairs = urd::Store<urd::sequence<urd::Store<urd::set<std::uint64_t>>>>(arity * arity);
@@ -188,7 +187,7 @@ private:
         if (exceeded())
             return std::nullopt;
 
-        auto result = urd::Store<urd::sequence<StaticLiteralIndex>> {};
+        auto result = urd::Store<urd::sequence<StaticLiteral>> {};
         for (size_t i = 0; i < arity; ++i)
             for (size_t j = i + 1; j < arity; ++j)
                 result.push_back(create_pair_literal(pairs[i * arity + j], parameters[i], parameters[j]));
@@ -196,7 +195,7 @@ private:
     }
 
     /// A literal over the parameters (in order) whose atoms are the tuples.
-    StaticLiteralIndex create_projection_literal(const urd::Store<urd::set<Tuple>>& tuples,
+    StaticLiteral create_projection_literal(const urd::Store<urd::set<Tuple>>& tuples,
                                                  const urd::Store<urd::sequence<formalism::ParameterPosition>>& parameters)
     {
         auto predicate = formalism::checkout<formalism::Predicate<formalism::StaticTag>>(m_context->builder());
@@ -223,13 +222,10 @@ private:
         atom->predicate = m_context->destination().view(new_predicate);
         for (const auto parameter : parameters)
             urd::assign(atom->terms.emplace_back(), formalism::Term(parameter));
-        auto literal = formalism::checkout<formalism::Literal<LiftedTag, formalism::StaticTag>>(m_context->builder());
-        literal->atom = m_context->destination().insert(*atom, m_context->builder()).first;
-        literal->polarity = true;
-        return m_context->destination().insert(*literal, m_context->builder()).first.index();
+        return StaticLiteral(m_context->destination().insert(*atom, m_context->builder()).first.index(), true);
     }
 
-    StaticLiteralIndex
+    StaticLiteral
     create_pair_literal(const urd::Store<urd::set<std::uint64_t>>& pairs, formalism::ParameterPosition first, formalism::ParameterPosition second)
     {
         auto predicate = formalism::checkout<formalism::Predicate<formalism::StaticTag>>(m_context->builder());
@@ -256,10 +252,7 @@ private:
         atom->predicate = m_context->destination().view(new_predicate);
         urd::assign(atom->terms.emplace_back(), formalism::Term(first));
         urd::assign(atom->terms.emplace_back(), formalism::Term(second));
-        auto literal = formalism::checkout<formalism::Literal<LiftedTag, formalism::StaticTag>>(m_context->builder());
-        literal->atom = m_context->destination().insert(*atom, m_context->builder()).first;
-        literal->polarity = true;
-        return m_context->destination().insert(*literal, m_context->builder()).first.index();
+        return StaticLiteral(m_context->destination().insert(*atom, m_context->builder()).first.index(), true);
     }
 
     urd::builder<formalism::Program<LiftedTag>, formalism::Repository>* m_program;
@@ -268,7 +261,7 @@ private:
     size_t m_num_predicates = 0;
     /// The parameters of the literal being decomposed, those of the literals that replace it.
     urd::index<formalism::Parameters> m_parameters;
-    urd::Store<urd::map<StaticLiteralIndex, std::optional<urd::Store<urd::sequence<StaticLiteralIndex>>>>> m_decompositions;
+    urd::Store<urd::map<StaticLiteral, std::optional<urd::Store<urd::sequence<StaticLiteral>>>>> m_decompositions;
 };
 
 }
@@ -297,11 +290,11 @@ decompose_static_literals(formalism::ProgramView<LiftedTag> program, formalism::
             if (const auto& literals = decomposer.decompose(literal))
             {
                 for (const auto& decomposed_literal : *literals)
-                    condition->static_literals.emplace_back() = decomposed_literal;
+                    urd::append(urd::builder_of(condition->static_literals, builder).elements, decomposed_literal);
                 decomposed = true;
             }
             else
-                urd::append(condition->static_literals, literal);
+                urd::append(urd::builder_of(condition->static_literals, builder).elements, urd::record(literal));
         }
         if (!decomposed)
         {
@@ -314,11 +307,11 @@ decompose_static_literals(formalism::ProgramView<LiftedTag> program, formalism::
         for (const auto variable : body.variables())
             urd::append(condition->variables, variable);
         for (const auto literal : body.literals<formalism::FluentTag>())
-            urd::append(condition->fluent_literals, literal);
+            urd::append(urd::builder_of(condition->fluent_literals, builder).elements, urd::record(literal));
         for (const auto literal : body.literals<formalism::DerivedTag>())
-            urd::append(condition->derived_literals, literal);
+            urd::append(urd::builder_of(condition->derived_literals, builder).elements, urd::record(literal));
         for (const auto numeric_constraint : body.numeric_constraints())
-            urd::append(condition->numeric_constraints, numeric_constraint);
+            urd::append(urd::builder_of(condition->numeric_constraints, builder).elements, numeric_constraint);
         const auto new_body = repository.insert(*condition, builder).first;
 
         auto new_rule = formalism::checkout<formalism::Rule<LiftedTag>>(builder);

@@ -92,14 +92,9 @@ std::pair<AtomView<GroundTag, T>, bool> ground(AtomView<LiftedTag, T> element, G
 }
 
 template<FactKind T>
-std::pair<LiteralView<GroundTag, T>, bool> ground(LiteralView<LiftedTag, T> element, GroundingContext<Builder, Repository>& context)
+urd::data<Literal<GroundTag, T>> ground(LiteralView<LiftedTag, T> element, GroundingContext<Builder, Repository>& context)
 {
-    auto ground_literal = checkout<Literal<GroundTag, T>>(context.builder());
-
-    ground_literal->polarity = element.polarity();
-    ground_literal->atom = ground(element.atom(), context).first;
-
-    return context.destination().insert(*ground_literal, context.builder());
+    return urd::data<Literal<GroundTag, T>>(ground(element.atom(), context).first.index(), element.polarity());
 }
 
 template<FactKind T>

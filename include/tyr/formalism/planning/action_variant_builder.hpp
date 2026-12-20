@@ -31,7 +31,7 @@ struct builder<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, C>
     urd::child_variant<boost::mp11::mp_append<::tyr::formalism::ActionTypes<::tyr::LiftedTag>, ::tyr::formalism::DurativeActionTypes<::tyr::LiftedTag>>, C>
         variant;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"variant", &builder::variant>> {}; }
+    using fields = urd::Fields<urd::field<"variant", &builder::variant>>;
 };
 
 /// The builder of ActionVariant: the action it is, a child.
@@ -42,7 +42,7 @@ struct builder<::tyr::formalism::ActionVariant<::tyr::GroundTag>, C>
     urd::child_variant<boost::mp11::mp_append<::tyr::formalism::ActionTypes<::tyr::GroundTag>, ::tyr::formalism::DurativeActionTypes<::tyr::GroundTag>>, C>
         variant;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"variant", &builder::variant>> {}; }
+    using fields = urd::Fields<urd::field<"variant", &builder::variant>>;
 };
 }  // namespace urd
 

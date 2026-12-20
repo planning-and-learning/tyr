@@ -60,17 +60,12 @@ struct data<::tyr::planning::State<Kind>>
         return true;
     }
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"fact_storage", &data::fact_storage>,
+    using fields = urd::Fields<urd::field<"fact_storage", &data::fact_storage>,
                            urd::field<"atom_storage", &data::atom_storage>,
                            urd::field<"numeric_storage", &data::numeric_storage>,
-                           urd::field<"timeline", &data::timeline>> {};
-    }
+                           urd::field<"timeline", &data::timeline>>;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&data::fact_storage, &data::numeric_storage, &data::timeline> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using identifying_members = urd::Members<&data::fact_storage, &data::numeric_storage, &data::timeline>;
 
     [[nodiscard]] urd::key<::tyr::planning::State<Kind>> key() const noexcept { return index; }
 };

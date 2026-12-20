@@ -67,21 +67,20 @@ auto create_axiom_rule(formalism::AxiomView<LiftedTag> axiom, formalism::Groundi
 {
     auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(context.builder());
     rule->cost = constant_cost<LiftedTag>(0, context);
-    auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(context.builder());
+    auto& conj_cond = urd::builder_of(rule->body, context.builder());
 
     const auto body = axiom.body();
     for (const auto variable : axiom.variables())
-        urd::append(conj_cond->variables, variable);
+        urd::append(conj_cond.variables, variable);
     for (const auto literal : body.literals<formalism::StaticTag>())
-        urd::append(conj_cond->static_literals, literal);
+        urd::append(urd::builder_of(conj_cond.static_literals, context.builder()).elements, urd::record(literal));
     for (const auto literal : body.literals<formalism::FluentTag>())
-        urd::append(conj_cond->fluent_literals, literal);
+        urd::append(urd::builder_of(conj_cond.fluent_literals, context.builder()).elements, urd::record(literal));
     for (const auto literal : body.literals<formalism::DerivedTag>())
-        urd::append(conj_cond->derived_literals, literal);
+        urd::append(urd::builder_of(conj_cond.derived_literals, context.builder()).elements, urd::record(literal));
     for (const auto numeric_constraint : body.numeric_constraints())
-        urd::append(conj_cond->numeric_constraints, numeric_constraint);
+        urd::append(urd::builder_of(conj_cond.numeric_constraints, context.builder()).elements, numeric_constraint);
 
-    rule->body = context.destination().insert(*conj_cond, context.builder()).first;
     urd::append(rule->derived_heads, axiom.head());
 
     return context.destination().insert(*rule, context.builder());

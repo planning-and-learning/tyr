@@ -1,11 +1,11 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The conversions from Python of the formalism repository's builders (conversions.hpp), of its kinds 50..102
+// The conversions from Python of the formalism repository's builders (conversions.hpp), of its kinds 50..106
 // (conversions_0.cpp the others).
 
 #include "pytyr/formalism/conversions.hpp"
 
 #include <boost/preprocessor/repetition/repeat_from_to.hpp>
 
-BOOST_PP_REPEAT_FROM_TO(50, 103, URD_PYTHON_CONVERSIONS_AT, (, tyr::formalism::Repository, tyr::python::FormalismKinds))
+BOOST_PP_REPEAT_FROM_TO(50, 107, URD_PYTHON_CONVERSIONS_AT, (, tyr::formalism::Repository, tyr::python::FormalismKinds))

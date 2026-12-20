@@ -20,19 +20,19 @@ static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr:
               "repository_terms.cpp: its first family moved");
 static_assert(
     boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::UnaryOperator<tyr::LiftedTag, tyr::formalism::ArithmeticOperatorKind>>::value
-        == 33,
+        == 27,
     "repository_terms.cpp: the next family moved");
 
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 0, 33)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 0, 33)
-YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 0, 33)
-YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 0, 33)
-static_assert(boost::mp11::mp_find<tyr::formalism::Builder::Types, ygg::Row<tyr::formalism::Predicate<tyr::formalism::StaticTag>>>::value == 103,
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 0, 27)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 0, 27)
+YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 0, 27)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 0, 27)
+static_assert(boost::mp11::mp_find<tyr::formalism::Builder::Types, ygg::Row<tyr::formalism::Predicate<tyr::formalism::StaticTag>>>::value == 107,
               "repository_terms.cpp: the rows moved");
 // NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 103, 110)
-YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 103, 110)
-YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 103, 110)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 107, 114)
+YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 107, 114)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 107, 114)
 // Finding a ground atom, a ground function term or a row by its builder (a state's lookups, say).
 YGG_FORMALISM_FINDING_OF(, tyr::formalism::Builder, tyr::formalism::Atom<tyr::GroundTag, tyr::formalism::StaticTag>)
 YGG_FORMALISM_FINDING_OF(, tyr::formalism::Builder, tyr::formalism::Atom<tyr::GroundTag, tyr::formalism::FluentTag>)

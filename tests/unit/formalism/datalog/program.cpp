@@ -146,17 +146,17 @@ TEST(TyrFormalismDatalogGroundProgram, RemovesStaticallyInapplicableRules)
             return insert(urd::data<tyr::formalism::FunctionTerm<::tyr::GroundTag, T>> { binding_view.index() });
         };
         const auto static_literal = [&](tyr::formalism::AtomView<::tyr::GroundTag, tyr::formalism::StaticTag> atom, bool polarity)
-        { return insert(urd::data<tyr::formalism::Literal<::tyr::GroundTag, tyr::formalism::StaticTag>> { atom.index(), polarity }); };
+        { return urd::data<tyr::formalism::Literal<::tyr::GroundTag, tyr::formalism::StaticTag>> { atom.index(), polarity }; };
         const auto fluent_literal = [&](tyr::formalism::AtomView<::tyr::GroundTag, tyr::formalism::FluentTag> atom, bool polarity)
-        { return insert(urd::data<tyr::formalism::Literal<::tyr::GroundTag, tyr::formalism::FluentTag>> { atom.index(), polarity }); };
-        const auto condition = [&](std::initializer_list<tyr::formalism::LiteralView<::tyr::GroundTag, tyr::formalism::StaticTag>> static_literals,
-                                   std::initializer_list<tyr::formalism::LiteralView<::tyr::GroundTag, tyr::formalism::FluentTag>> fluent_literals = {})
+        { return urd::data<tyr::formalism::Literal<::tyr::GroundTag, tyr::formalism::FluentTag>> { atom.index(), polarity }; };
+        const auto condition = [&](std::initializer_list<urd::data<tyr::formalism::Literal<::tyr::GroundTag, tyr::formalism::StaticTag>>> static_literals,
+                                   std::initializer_list<urd::data<tyr::formalism::Literal<::tyr::GroundTag, tyr::formalism::FluentTag>>> fluent_literals = {})
         {
             auto data = urd::data<tyr::formalism::RuleBody<::tyr::GroundTag>> {};
-            for (const auto value : static_literals)
-                data.static_literals.push_back(value.index());
-            for (const auto value : fluent_literals)
-                data.fluent_literals.push_back(value.index());
+            for (const auto& value : static_literals)
+                data.static_literals.push_back(value);
+            for (const auto& value : fluent_literals)
+                data.fluent_literals.push_back(value);
             return insert(std::move(data));
         };
         const auto predicate_rule =

@@ -26,7 +26,7 @@ struct builder<::tyr::formalism::Function<T>, C>
     urd::flat_string name;
     ygg::uint_t arity {};
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"name", &builder::name>, urd::field<"arity", &builder::arity>> {}; }
+    using fields = urd::Fields<urd::field<"name", &builder::name>, urd::field<"arity", &builder::arity>>;
 };
 
 }  // namespace urd

@@ -75,7 +75,7 @@ formalism::ActionRowView binding_of(const Reading& transition, formalism::Builde
     return visit_transition(transition,
                             [&]<typename V>(const V& alternative) -> formalism::ActionRowView
                             {
-                                if constexpr (std::same_as<typename urd::view_kind<V>::type, ActionTransition>)
+                                if constexpr (std::same_as<urd::view_kind_t<V>, ActionTransition>)
                                 {
                                     return urd::visit_view(alternative.binding(),
                                                            [&]<typename R>(const R& row) -> formalism::ActionRowView

@@ -19,6 +19,7 @@
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers_decl.hpp>
 #include <urd/elements/index.hpp>
+#include <urd/elements/list.hpp>
 #include <urd/elements/out_of_line.hpp>
 #include <urd/store_decl.hpp>
 #include <utility>
@@ -183,7 +184,6 @@ template<TaskKind T, FactKind F>
 struct Literal
 {
     static constexpr std::string_view name = urd::joined_name<"Literal", T::name, F::name>;
-    using storage = urd::interned;
 };
 
 /// A conjunctive condition: its variables (lifted), literals and numeric constraints. Its lifted form is shared by
@@ -298,6 +298,8 @@ namespace tyr::formalism
  * The records of planning and of Datalog: declared with the shared ones, since the one repository holds them all (its
  * type list below). Their data, builders and views live in formalism/planning/ and formalism/datalog/.
  */
+
+using urd::List;
 
 template<TaskKind T>
 struct ConditionalEffect
@@ -566,6 +568,17 @@ using NumericEffectTypes = boost::mp11::mp_list<NumericEffect<T, FluentTag>, Num
 
 using EffectTypes = boost::mp11::mp_append<NumericEffectTypes<LiftedTag>, NumericEffectTypes<GroundTag>>;
 using OperatorEffectTypes = boost::mp11::mp_append<NumericEffectTypes<LiftedTag>, NumericEffectTypes<GroundTag>>;
+template<TaskKind T>
+using LiteralListTypes = boost::mp11::mp_list<List<Literal<T, StaticTag>>, List<Literal<T, FluentTag>>, List<Literal<T, DerivedTag>>>;
+/// The lists of conditions and effects: a ground condition's and effect's fluent part are FDR facts.
+using ListTypes = boost::mp11::mp_append<LiteralListTypes<LiftedTag>,
+                                         boost::mp11::mp_list<List<Literal<GroundTag, StaticTag>>,
+                                                              List<Literal<GroundTag, DerivedTag>>,
+                                                              List<FDRFact<FluentTag>>,
+                                                              List<BinaryOperator<LiftedTag, BooleanOperatorKind>>,
+                                                              List<BinaryOperator<GroundTag, BooleanOperatorKind>>,
+                                                              List<NumericEffect<LiftedTag, FluentTag>>,
+                                                              List<NumericEffect<GroundTag, FluentTag>>>>;
 using ControlTypes = boost::mp11::mp_list<ConditionalEffect<LiftedTag>,
                                           ConditionalEffect<GroundTag>,
                                           ConjunctiveEffect<LiftedTag>,
@@ -597,8 +610,6 @@ using SymbolRepositoryTypes = boost::mp11::mp_append<CoreTypes,
                                                      PredicateTypes,
                                                      AtomTypes<LiftedTag>,
                                                      AtomTypes<GroundTag>,
-                                                     LiteralTypes<LiftedTag>,
-                                                     LiteralTypes<GroundTag>,
                                                      FunctionTypes,
                                                      FunctionTermTypes<LiftedTag>,
                                                      FunctionTermTypes<GroundTag>,
@@ -611,7 +622,8 @@ using SymbolRepositoryTypes = boost::mp11::mp_append<CoreTypes,
                                                      FDRVariableTypes,
                                                      InvariantTypes,
                                                      ConditionTypes,
-                                                     DatalogTypes>;
+                                                     DatalogTypes,
+                                                     ListTypes>;
 
 using RelationRepositoryTypes = boost::mp11::mp_append<PredicateTypes, FunctionTypes, StructureTypes, boost::mp11::mp_list<Rule<LiftedTag>>>;
 using BuilderTypes = boost::mp11::mp_append<SymbolRepositoryTypes, boost::mp11::mp_transform<ygg::Row, RelationRepositoryTypes>>;
@@ -702,9 +714,9 @@ using FunctionTermValueViewList = urd::Store<urd::sequence<FunctionTermValueView
 template<TaskKind T, FactKind F>
 using FunctionTermViewValuePair = std::pair<urd::index_view<FunctionTerm<T, F>, Repository>, ygg::float_t>;
 template<TaskKind T, FactKind F>
-using LiteralView = urd::index_view<Literal<T, F>, Repository>;
+using LiteralView = urd::owning_view<Literal<T, F>, Repository>;
 template<TaskKind T, FactKind F>
-using LiteralListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<Literal<T, F>>>, urd::flat>, Repository>;
+using LiteralListView = urd::resolved_range<urd::Store<urd::sequence<urd::data<Literal<T, F>>>, urd::flat>, Repository>;
 template<TaskKind T, FactKind F>
 using LiteralViewList = urd::Store<urd::sequence<LiteralView<T, F>>>;
 

@@ -36,18 +36,18 @@ ground(ConjunctiveConditionView<LiftedTag> element, GroundingContext<Builder, Re
     auto conj_cond = checkout<ConjunctiveCondition<GroundTag>>(context.builder());
 
     for (const auto literal : element.template literals<StaticTag>())
-        urd::append(conj_cond->static_literals, ground(literal, context).first);
+        urd::append(urd::builder_of(conj_cond->static_literals, context.builder()).elements, ground(literal, context));
     for (const auto literal : element.template literals<FluentTag>())
     {
         if (literal.polarity())
-            urd::append(conj_cond->positive_facts, ground(literal.atom(), context, fdr));
+            urd::append(urd::builder_of(conj_cond->positive_facts, context.builder()).elements, ground(literal.atom(), context, fdr));
         else
-            urd::append(conj_cond->negative_facts, ground(literal.atom(), context, fdr));
+            urd::append(urd::builder_of(conj_cond->negative_facts, context.builder()).elements, ground(literal.atom(), context, fdr));
     }
     for (const auto literal : element.template literals<DerivedTag>())
-        urd::append(conj_cond->derived_literals, ground(literal, context).first);
+        urd::append(urd::builder_of(conj_cond->derived_literals, context.builder()).elements, ground(literal, context));
     for (const auto numeric_constraint : element.numeric_constraints())
-        urd::append(conj_cond->numeric_constraints, ground(numeric_constraint, context).first);
+        urd::append(urd::builder_of(conj_cond->numeric_constraints, context.builder()).elements, ground(numeric_constraint, context).first);
 
     return context.destination().insert(*conj_cond, context.builder());
 }
@@ -67,14 +67,14 @@ ground(ConjunctiveEffectView<LiftedTag> element, GroundingContext<Builder, Repos
             const auto new_fact = ground(literal.atom(), context, fdr);
             if (polarity)
             {
-                urd::append(conj_eff->add_facts, new_fact);
+                urd::append(urd::builder_of(conj_eff->add_facts, context.builder()).elements, new_fact);
                 assigned.push_back(new_fact.variable);
             }
             else if (std::ranges::find(assigned, new_fact.variable) == assigned.end())
-                urd::append(conj_eff->del_facts, new_fact);
+                urd::append(urd::builder_of(conj_eff->del_facts, context.builder()).elements, new_fact);
         }
     for (const auto numeric_effect : element.numeric_effects())
-        urd::append(conj_eff->numeric_effects, ground(numeric_effect, context).first);
+        urd::append(urd::builder_of(conj_eff->numeric_effects, context.builder()).elements, ground(numeric_effect, context).first);
     if (element.total_cost_effect().has_value())
         urd::assign(conj_eff->total_cost_effect, ground(element.total_cost_effect().value(), context).first);
 

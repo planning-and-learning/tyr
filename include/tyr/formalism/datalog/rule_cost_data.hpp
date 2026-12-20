@@ -42,9 +42,7 @@ struct data<::tyr::formalism::RuleCost<T>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"constant", &data::constant>, urd::field<"terms", &data::terms>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"constant", &data::constant>, urd::field<"terms", &data::terms>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::RuleCost<T>> key() const noexcept { return urd::key<::tyr::formalism::RuleCost<T>>(index); }
 };

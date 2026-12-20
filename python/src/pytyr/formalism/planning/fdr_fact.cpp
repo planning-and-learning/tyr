@@ -20,20 +20,10 @@
 namespace tyr::formalism
 {
 
-namespace
-{
-/// A fact's view: borrowed (a stored fact) or owning (a state's, computed on the fly).
-template<typename V>
-void bind_fdr_fact_view(nb::module_& m)
-{ urd::python::bind_view<V>(m); }
-}  // namespace
-
 void bind_fdr_fact(nb::module_& m, RepositoryBinding& /*repository*/)
 {
     urd::python::bind_data<FDRFact<FluentTag>>(m);
-    urd::python::bind_builder<FDRFact<FluentTag>, Repository>(m);
-    bind_fdr_fact_view<FDRFactView<FluentTag>>(m);
-    bind_fdr_fact_view<urd::owning_view<FDRFact<FluentTag>, Repository>>(m);
+    urd::python::bind_view<FDRFactView<FluentTag>>(m);
 }
 
 }  // namespace tyr::formalism

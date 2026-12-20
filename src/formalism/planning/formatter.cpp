@@ -448,20 +448,9 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Task<T>, tf::Re
     return fmt::format_to(out, "{})", urd::new_line());
 }
 
-fmt::format_context::iterator fmt::formatter<tf::FDRFactView<tf::FluentTag>>::format(const tf::FDRFactView<tf::FluentTag>& value,
-                                                                                     fmt::format_context& context) const
-{
-    if (const auto atom = value.atom(); atom.has_value())
-        return fmt::format_to(context.out(), "{}", atom.value());
-    auto out = fmt::format_to(context.out(), "(and");
-    for (auto atom : value.variable().atoms())
-        out = fmt::format_to(out, " (not {})", atom);
-    return fmt::format_to(out, ")");
-}
-
 fmt::format_context::iterator
-fmt::formatter<urd::owning_view<tf::FDRFact<tf::FluentTag>, tf::Repository>>::format(const urd::owning_view<tf::FDRFact<tf::FluentTag>, tf::Repository>& value,
-                                                                                     fmt::format_context& context) const
+fmt::formatter<tf::FDRFactView<tf::FluentTag>>::format(const tf::FDRFactView<tf::FluentTag>& value,
+                                                                                      fmt::format_context& context) const
 {
     if (const auto atom = value.atom(); atom.has_value())
         return fmt::format_to(context.out(), "{}", atom.value());

@@ -93,7 +93,7 @@ struct builder<::tyr::planning::TemporalNetwork, C>
                && (lower.value == -::tyr::formalism::infinity || constrain(j, i, ::tyr::formalism::Bound { -lower.value, lower.strict }));
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"rows", &builder::rows>> {}; }
+    using fields = urd::Fields<urd::field<"rows", &builder::rows>>;
 
     static constexpr auto functions() noexcept
     {

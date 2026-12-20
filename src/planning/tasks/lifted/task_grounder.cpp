@@ -142,12 +142,21 @@ struct RemappedLiteral
     std::optional<formalism::LiteralView<GroundTag, T>> literal;
 };
 
+/// The literal with its atom copied into the context's repository.
+template<formalism::FactKind T>
+formalism::LiteralView<GroundTag, T> copy_literal(formalism::LiteralView<GroundTag, T> literal,
+                                                  formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
+{
+    return { urd::data<formalism::Literal<GroundTag, T>>(urd::copy(literal.atom(), context.destination(), context.builder()), literal.polarity()),
+             &context.destination() };
+}
+
 template<formalism::FactKind T>
 RemappedLiteral<T> remap_literal(formalism::LiteralView<GroundTag, T> literal,
                                  formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
                                  const urd::Store<urd::set<formalism::AtomView<GroundTag, T>>>& atoms)
 {
-    const auto new_literal = context.destination().view(urd::copy(literal, context.destination(), context.builder()));
+    const auto new_literal = copy_literal(literal, context);
     const auto status = classify_literal(new_literal, atoms);
 
     if (status != RemapStatus::mapped)
@@ -179,7 +188,7 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
 
     for (const auto literal : element.literals<formalism::StaticTag>())
     {
-        const auto new_literal = context.destination().view(urd::copy(literal, context.destination(), context.builder()));
+        const auto new_literal = copy_literal(literal, context);
         if (!is_statically_applicable(new_literal, static_state))
             return std::nullopt;
     }
@@ -196,7 +205,7 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
 
         URD_ASSUME(remapped.literal.has_value());  // Mapped literals are present.
 
-        urd::append(fdr_conj_cond->derived_literals, *remapped.literal);
+        urd::append(urd::builder_of(fdr_conj_cond->derived_literals, context.builder()).elements, urd::record(*remapped.literal));
     }
 
     for (const auto fact : element.facts<formalism::PositiveTag>())
@@ -211,7 +220,7 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
 
         URD_ASSUME(remapped_fdr_fact.fact.has_value());  // Mapped facts are present.
 
-        urd::append(fdr_conj_cond->positive_facts,
+        urd::append(urd::builder_of(fdr_conj_cond->positive_facts, context.builder()).elements,
                     urd::data<formalism::FDRFact<formalism::FluentTag>>(remapped_fdr_fact.fact->variable().index(), remapped_fdr_fact.fact->value()));
     }
 
@@ -227,12 +236,12 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
 
         URD_ASSUME(remapped_fdr_fact.fact.has_value());  // Mapped facts are present.
 
-        urd::append(fdr_conj_cond->negative_facts,
+        urd::append(urd::builder_of(fdr_conj_cond->negative_facts, context.builder()).elements,
                     urd::data<formalism::FDRFact<formalism::FluentTag>>(remapped_fdr_fact.fact->variable().index(), remapped_fdr_fact.fact->value()));
     }
 
     for (const auto numeric_constraint : element.numeric_constraints())
-        fdr_conj_cond->numeric_constraints.push_back(urd::copy(numeric_constraint, context.destination(), context.builder()));
+        urd::builder_of(fdr_conj_cond->numeric_constraints, context.builder()).elements.push_back(urd::copy(numeric_constraint, context.destination(), context.builder()));
 
     return context.destination().insert(*fdr_conj_cond, context.builder()).first;
 }
@@ -249,14 +258,14 @@ ground_pruned(formalism::ConjunctiveConditionView<LiftedTag> element,
 
     for (const auto literal : element.template literals<formalism::StaticTag>())
     {
-        const auto new_literal = ground(literal, context).first;
+        const auto new_literal = formalism::LiteralView<GroundTag, formalism::StaticTag>(ground(literal, context), &context.destination());
         if (!is_statically_applicable(new_literal, static_state))
             return std::nullopt;
     }
 
     for (const auto literal : element.template literals<formalism::FluentTag>())
     {
-        const auto new_literal = ground(literal, context).first;
+        const auto new_literal = formalism::LiteralView<GroundTag, formalism::FluentTag>(ground(literal, context), &context.destination());
         const auto remapped = remap_literal(new_literal, fluent_atoms);
 
         if (remapped.status == RemapStatus::contradiction)
@@ -272,14 +281,14 @@ ground_pruned(formalism::ConjunctiveConditionView<LiftedTag> element,
             return std::nullopt;
 
         if (literal.polarity())
-            urd::append(conj_cond->positive_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value()));
+            urd::append(urd::builder_of(conj_cond->positive_facts, context.builder()).elements, urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value()));
         else
-            urd::append(conj_cond->negative_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value()));
+            urd::append(urd::builder_of(conj_cond->negative_facts, context.builder()).elements, urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value()));
     }
 
     for (const auto literal : element.template literals<formalism::DerivedTag>())
     {
-        const auto new_literal = ground(literal, context).first;
+        const auto new_literal = formalism::LiteralView<GroundTag, formalism::DerivedTag>(ground(literal, context), &context.destination());
         const auto remapped = remap_literal(new_literal, derived_atoms);
 
         if (remapped.status == RemapStatus::contradiction)
@@ -290,11 +299,11 @@ ground_pruned(formalism::ConjunctiveConditionView<LiftedTag> element,
 
         URD_ASSUME(remapped.literal.has_value());  // Mapped literals are present.
 
-        urd::append(conj_cond->derived_literals, *remapped.literal);
+        urd::append(urd::builder_of(conj_cond->derived_literals, context.builder()).elements, urd::record(*remapped.literal));
     }
 
     for (const auto numeric_constraint : element.numeric_constraints())
-        urd::append(conj_cond->numeric_constraints, ground(numeric_constraint, context).first);
+        urd::append(urd::builder_of(conj_cond->numeric_constraints, context.builder()).elements, ground(numeric_constraint, context).first);
 
     return context.destination().insert(*conj_cond, context.builder()).first;
 }
@@ -331,19 +340,20 @@ ground_pruned(formalism::ConjunctiveEffectView<LiftedTag> element,
             const auto fact = urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value());
             if (polarity)
             {
-                urd::append(conj_eff->add_facts, fact);
+                urd::append(urd::builder_of(conj_eff->add_facts, context.builder()).elements, fact);
                 assigned.push_back(fact.variable);
             }
             else if (std::ranges::find(assigned, fact.variable) == assigned.end())
-                urd::append(conj_eff->del_facts, fact);
+                urd::append(urd::builder_of(conj_eff->del_facts, context.builder()).elements, fact);
         }
     for (const auto numeric_effect : element.numeric_effects())
-        urd::append(conj_eff->numeric_effects, ground(numeric_effect, context).first);
+        urd::append(urd::builder_of(conj_eff->numeric_effects, context.builder()).elements, ground(numeric_effect, context).first);
     if (element.total_cost_effect().has_value())
         urd::assign(conj_eff->total_cost_effect, ground(element.total_cost_effect().value(), context).first);
 
     // Prune no-op effects
-    if (conj_eff->add_facts.empty() && conj_eff->del_facts.empty() && conj_eff->numeric_effects.empty() && !conj_eff->total_cost_effect)
+    if (urd::builder_of(conj_eff->add_facts, context.builder()).elements.empty() && urd::builder_of(conj_eff->del_facts, context.builder()).elements.empty()
+        && urd::builder_of(conj_eff->numeric_effects, context.builder()).elements.empty() && !conj_eff->total_cost_effect)
         return std::nullopt;  // no-op
 
     return context.destination().insert(*conj_eff, context.builder()).first;
@@ -579,10 +589,15 @@ choose_mutex_groups(const formalism::PlanningDomain& planning_domain,
     }
     return result;
 }
-}
 
-GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_task,  //
-                                                      const GroundTaskInstantiationOptions& options)
+/// Grounds `lifted_task` into `ground_task`, its records into `repository` through `builder`: computes the relaxed
+/// reachable model and grounds the actions and axioms of its bindings. Returns the FDR context of the ground task, or none
+/// if its goal is unreachable. The model lives only here: it is gone before the caller inserts the ground task.
+std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lifted_task,
+                                                           const GroundTaskInstantiationOptions& options,
+                                                           const std::shared_ptr<formalism::Repository>& repository,
+                                                           formalism::Builder& builder,
+                                                           urd::builder<formalism::Task<GroundTag>, formalism::Repository>& ground_task)
 {
     /**
      * Execute datalog program.
@@ -595,14 +610,8 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
 
     // The reachable fluent atoms, and the derived ones: the task's derived atoms and the program's applicability and
     // effect atoms.
-    auto fluent_bindings = urd::Store<urd::sequence<formalism::PredicateRowView<formalism::FluentTag>>> {};
     const auto& fluent_fact_sets = workspace.facts.fact_sets.get<formalism::FluentTag>();
-    for (const auto binding : datalog::rows(fluent_fact_sets))
-        fluent_bindings.push_back(binding);
-    auto derived_bindings = urd::Store<urd::sequence<formalism::PredicateRowView<formalism::DerivedTag>>> {};
     const auto& derived_fact_sets = workspace.facts.fact_sets.get<formalism::DerivedTag>();
-    for (const auto binding : datalog::rows(derived_fact_sets))
-        derived_bindings.push_back(binding);
     /**
      * Create basic structures of task
      */
@@ -611,22 +620,18 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     const auto& planning_domain = planning_task.domain();
 
     auto task = planning_task.task();
-    auto repository = std::make_shared<formalism::Repository>(planning_domain.repository().get());
-    auto builder = formalism::Builder();
-
-    auto ground_task = formalism::checkout<formalism::Task<GroundTag>>(builder);
 
     auto grounding_context = formalism::GroundingContext { builder, *repository };
 
-    ground_task->name = task.name();
-    ground_task->requirements.clear();
+    ground_task.name = task.name();
+    ground_task.requirements.clear();
     for (const auto requirement : task.requirements())
-        ground_task->requirements.push_back(requirement);
-    ground_task->domain = task.domain();
+        ground_task.requirements.push_back(requirement);
+    ground_task.domain = task.domain();
     for (const auto predicate : task.derived_predicates())
-        ground_task->derived_predicates.push_back(urd::copy(predicate, *repository, builder));
+        ground_task.derived_predicates.push_back(urd::copy(predicate, *repository, builder));
     for (const auto object : task.objects())
-        ground_task->objects.push_back(urd::copy(object, *repository, builder));
+        ground_task.objects.push_back(urd::copy(object, *repository, builder));
 
     auto initial_atoms = formalism::AtomViewList<GroundTag, formalism::FluentTag> {};
     for (const auto atom : task.atoms<formalism::FluentTag>())
@@ -639,7 +644,7 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     /// The derived bindings: those of the task's derived predicates and of the program's own (applicability, effects).
     const auto for_each_predicate_binding = [&](auto&& f)
     {
-        for (const auto binding : derived_bindings)
+        for (const auto binding : datalog::rows(derived_fact_sets))
             f(binding);
     };
 
@@ -648,13 +653,13 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     {
         // The program adds no fluent predicates; its derived ones follow the task's (dense indices).
         const auto num_derived_predicates = num_task_derived_predicates(task);
-        for (const auto binding : fluent_bindings)
+        for (const auto binding : datalog::rows(fluent_fact_sets))
         {
             auto atom = formalism::checkout<formalism::Atom<GroundTag, formalism::FluentTag>>(builder);
             atom->row = urd::copy(binding, *repository, builder);
             fluent_atoms.push_back(repository->insert(*atom, builder).first);
         }
-        for (const auto binding : derived_bindings)
+        for (const auto binding : datalog::rows(derived_fact_sets))
         {
             if (binding.relation().index().value < num_derived_predicates)
             {
@@ -704,31 +709,31 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     for (const auto atom : task.atoms<formalism::StaticTag>())
     {
         const auto copied = repository->view(urd::copy(atom, *repository, builder));
-        urd::append(ground_task->static_atoms, copied);
+        urd::append(ground_task.static_atoms, copied);
         static_atoms.push_back(copied.index());
     }
     for (const auto atom : fluent_atoms)
-        ground_task->fluent_atoms.push_back(urd::copy(atom, *repository, builder));
+        ground_task.fluent_atoms.push_back(urd::copy(atom, *repository, builder));
     for (const auto atom : derived_atoms)
-        ground_task->derived_atoms.push_back(urd::copy(atom, *repository, builder));
+        ground_task.derived_atoms.push_back(urd::copy(atom, *repository, builder));
     auto static_fterm_values = urd::Store<urd::sequence<urd::index<formalism::FunctionTermValue<GroundTag, formalism::StaticTag>>>, urd::flat>();
     for (const auto fterm_value : task.fterm_values<formalism::StaticTag>())
     {
         const auto copied = repository->view(urd::copy(fterm_value, *repository, builder));
-        urd::append(ground_task->static_fterm_values, copied);
+        urd::append(ground_task.static_fterm_values, copied);
         static_fterm_values.push_back(copied.index());
     }
     for (const auto fterm_value : task.fterm_values<formalism::FluentTag>())
-        ground_task->fluent_fterm_values.push_back(urd::copy(fterm_value, *repository, builder));
+        ground_task.fluent_fterm_values.push_back(urd::copy(fterm_value, *repository, builder));
     if (const auto fterm_value = task.total_cost_fterm_value(); fterm_value.has_value())
-        ground_task->total_cost_fterm_value = urd::copy(*fterm_value, *repository, builder);
+        ground_task.total_cost_fterm_value = urd::copy(*fterm_value, *repository, builder);
     if (task.metric())
-        ground_task->metric = urd::copy(task.metric().value(), *repository, builder);
+        ground_task.metric = urd::copy(task.metric().value(), *repository, builder);
     for (const auto axiom : task.axioms())
-        ground_task->axioms.push_back(urd::copy(axiom, *repository, builder));
+        ground_task.axioms.push_back(urd::copy(axiom, *repository, builder));
     for (const auto outcome : task.initial_outcomes())
-        ground_task->initial_outcomes.push_back(urd::copy(outcome, *repository, builder));
-    ground_task->goal_reward = task.goal_reward();
+        ground_task.initial_outcomes.push_back(urd::copy(outcome, *repository, builder));
+    ground_task.goal_reward = task.goal_reward();
 
     /// --- Create FDR timed literals: an atom no mutex group holds (one only a timed literal deletes) gets its own variable.
     for (const auto timed_literal : task.timed_literals())
@@ -744,17 +749,17 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
             urd::append(record->add_facts, ground_fact(fact));
         for (const auto fact : timed_literal.del_facts())
             urd::append(record->del_facts, ground_fact(fact));
-        urd::append(ground_task->timed_literals, repository->insert(*record, builder));
+        urd::append(ground_task.timed_literals, repository->insert(*record, builder));
     }
 
     /// --- Create FDR variables
     for (const auto variable : fdr_context->variables())
-        urd::append(ground_task->fluent_variables, variable);
+        urd::append(ground_task.fluent_variables, variable);
 
     /// --- Create FDR fluent facts
     for (const auto atom : task.atoms<formalism::FluentTag>())
         if (const auto fact = std::as_const(*fdr_context).fact(repository->view(urd::copy(atom, *repository, builder))))
-            urd::append(ground_task->fluent_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(fact->variable().index(), fact->value()));
+            urd::append(ground_task.fluent_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(fact->variable().index(), fact->value()));
 
     const auto static_state = StaticState(urd::resolve(static_atoms, *repository), urd::resolve(static_fterm_values, *repository));
 
@@ -762,9 +767,9 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     const auto goal_or_nullopt =
         create_ground_fdr_conjunctive_condition(task.goal(), fluent_atoms_set, derived_atoms_set, static_state, *fdr_context, grounding_context);
     if (goal_or_nullopt.has_value())
-        ground_task->goal = *goal_or_nullopt;
+        ground_task.goal = *goal_or_nullopt;
     else
-        return GroundTaskInstantiationResult { nullptr, GroundTaskInstantiationStatus::PROVEN_UNSOLVABLE };
+        return nullptr;
 
     /// --- Create FDR actions and axioms
 
@@ -776,28 +781,6 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
                                              ground_program.conditional_effect_to_predicate_mapping(),
                                              workspace.facts.fact_sets.get<formalism::DerivedTag>(),
                                              *workspace.workspace_repository);
-
-    // A ground action into the list of its kind and environment.
-    const auto add_ground_action = [&]<typename R>(urd::index_view<R, formalism::Repository> record)
-    {
-        const auto index = record.index();
-        if constexpr (std::same_as<R, formalism::Action<GroundTag, DeterministicTag>>)
-            ground_task->deterministic_ground_actions.push_back(index);
-        else if constexpr (std::same_as<R, formalism::Action<GroundTag, NondeterministicTag>>)
-            ground_task->nondeterministic_ground_actions.push_back(index);
-        else if constexpr (std::same_as<R, formalism::Action<GroundTag, ProbabilisticTag>>)
-            ground_task->probabilistic_ground_actions.push_back(index);
-        else if constexpr (std::same_as<R, formalism::Action<GroundTag, GeneralTag>>)
-            ground_task->general_ground_actions.push_back(index);
-        else if constexpr (std::same_as<R, formalism::DurativeAction<GroundTag, DeterministicTag>>)
-            ground_task->deterministic_ground_durative_actions.push_back(index);
-        else if constexpr (std::same_as<R, formalism::DurativeAction<GroundTag, NondeterministicTag>>)
-            ground_task->nondeterministic_ground_durative_actions.push_back(index);
-        else if constexpr (std::same_as<R, formalism::DurativeAction<GroundTag, ProbabilisticTag>>)
-            ground_task->probabilistic_ground_durative_actions.push_back(index);
-        else
-            ground_task->general_ground_durative_actions.push_back(index);
-    };
 
     for_each_predicate_binding(
         [&](const auto binding)
@@ -832,8 +815,7 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
 
                 if (is_consistent(ground_action, fluent_assign, derived_assign))
                 {
-                    ground_task->ground_actions.push_back(ground_action.index());
-                    std::visit(add_ground_action, ground_action.variant());
+                    ground_task.ground_actions.push_back(ground_action.index());
                 }
             }
         });
@@ -867,11 +849,27 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
 
                     if (is_consistent(ground_axiom, fluent_assign, derived_assign))
                     {
-                        urd::append(ground_task->ground_axioms, ground_axiom);
+                        urd::append(ground_task.ground_axioms, ground_axiom);
                     }
                 }
             }
         });
+
+    return fdr_context;
+}
+}
+
+GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_task,  //
+                                                      const GroundTaskInstantiationOptions& options)
+{
+    const auto& planning_task = lifted_task.formalism_task();
+    auto repository = std::make_shared<formalism::Repository>(planning_task.domain().repository().get());
+    auto builder = formalism::Builder();
+    auto ground_task = formalism::checkout<formalism::Task<GroundTag>>(builder);
+
+    auto fdr_context = ground_task_records(lifted_task, options, repository, builder, *ground_task);
+    if (!fdr_context)
+        return GroundTaskInstantiationResult { nullptr, GroundTaskInstantiationStatus::PROVEN_UNSOLVABLE };
 
     return GroundTaskInstantiationResult { std::make_shared<Task<GroundTag>>(formalism::PlanningTask<GroundTag>(repository->insert(*ground_task, builder).first,
                                                                                                                 std::move(fdr_context),

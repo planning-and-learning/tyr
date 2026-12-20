@@ -59,11 +59,12 @@ struct WitnessAnnotation : urd::compared_by_identity<WitnessAnnotation<Kind>>
 
     [[nodiscard]] auto cost() const noexcept { return m_cost; }
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&WitnessAnnotation::m_rule_key, &WitnessAnnotation::m_cost> {}; }
-
 private:
     RuleKey<Kind> m_rule_key;
     Cost m_cost;
+
+public:
+    using identifying_members = urd::Members<&WitnessAnnotation::m_rule_key, &WitnessAnnotation::m_cost>;
 };
 
 template<TaskKind Kind, formalism::FactKind F>
@@ -83,7 +84,7 @@ struct PredicateAchieverKey : urd::compared_by_identity<PredicateAchieverKey<Kin
 
     PredicateAchieverKey(RuleKey<Kind> rule_key_, formalism::PredicateRowKey<F> head_) : rule_key(rule_key_), head(head_) {}
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&PredicateAchieverKey::rule_key, &PredicateAchieverKey::head> {}; }
+    using identifying_members = urd::Members<&PredicateAchieverKey::rule_key, &PredicateAchieverKey::head>;
 };
 
 /// The achievers by cost, least first; erased buckets keep their vectors for the next costs (retains).
@@ -186,10 +187,11 @@ public:
 
     [[nodiscard]] auto cost() const noexcept { return m_cost; }
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&BaseAnnotation::m_cost> {}; }
-
 private:
     Cost m_cost;
+
+public:
+    using identifying_members = urd::Members<&BaseAnnotation::m_cost>;
 };
 
 template<TaskKind Kind>

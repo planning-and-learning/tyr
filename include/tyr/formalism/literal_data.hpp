@@ -18,13 +18,12 @@ namespace urd
 template<::tyr::TaskKind T, ::tyr::formalism::FactKind F>
 struct data<::tyr::formalism::Literal<T, F>>
 {
-    urd::key<::tyr::formalism::Literal<T, F>> index;
     urd::index<::tyr::formalism::Atom<T, F>> atom;
     bool polarity = false;
 
     data() = default;
 
-    data(urd::index<::tyr::formalism::Atom<T, F>> atom_, bool polarity_) : index(), atom(atom_), polarity(polarity_) {}
+    data(urd::index<::tyr::formalism::Atom<T, F>> atom_, bool polarity_) : atom(atom_), polarity(polarity_) {}
 
     static constexpr bool copyable() noexcept
     {
@@ -32,11 +31,7 @@ struct data<::tyr::formalism::Literal<T, F>>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"atom", &data::atom>, urd::field<"polarity", &data::polarity>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
-
-    [[nodiscard]] urd::key<::tyr::formalism::Literal<T, F>> key() const noexcept { return urd::key<::tyr::formalism::Literal<T, F>>(index); }
+    using fields = urd::Fields<urd::field<"atom", &data::atom>, urd::field<"polarity", &data::polarity>>;
 };
 
 }

@@ -658,19 +658,19 @@ std::pair<formalism::RuleBodyView<LiftedTag>, bool> create_overapproximation_con
 
     for (const auto literal : condition.literals<formalism::StaticTag>())
         if (literal_belongs_to_k_overapproximation(literal))
-            urd::append(conj_cond->static_literals, literal);
+            urd::append(urd::builder_of(conj_cond->static_literals, builder).elements, urd::record(literal));
 
     for (const auto literal : condition.literals<formalism::FluentTag>())
         if (literal_belongs_to_k_overapproximation(literal))
-            urd::append(conj_cond->fluent_literals, literal);
+            urd::append(urd::builder_of(conj_cond->fluent_literals, builder).elements, urd::record(literal));
 
     for (const auto literal : condition.literals<formalism::DerivedTag>())
         if (literal_belongs_to_k_overapproximation(literal))
-            urd::append(conj_cond->derived_literals, literal);
+            urd::append(urd::builder_of(conj_cond->derived_literals, builder).elements, urd::record(literal));
 
     for (const auto numeric_constraint : condition.numeric_constraints())
         if (numeric_constraint_belongs_to_k_overapproximation(numeric_constraint))
-            urd::append(conj_cond->numeric_constraints, numeric_constraint);
+            urd::append(urd::builder_of(conj_cond->numeric_constraints, builder).elements, numeric_constraint);
 
     return context.insert(*conj_cond, builder);
 }
@@ -693,19 +693,19 @@ std::pair<formalism::RuleBodyView<LiftedTag>, bool> create_overapproximation_con
 
     for (const auto literal : condition.literals<formalism::StaticTag>())
         if (requires_exact_literal_check(literal))
-            urd::append(conj_cond->static_literals, literal);
+            urd::append(urd::builder_of(conj_cond->static_literals, builder).elements, urd::record(literal));
 
     for (const auto literal : condition.literals<formalism::FluentTag>())
         if (requires_exact_literal_check(literal))
-            urd::append(conj_cond->fluent_literals, literal);
+            urd::append(urd::builder_of(conj_cond->fluent_literals, builder).elements, urd::record(literal));
 
     for (const auto literal : condition.literals<formalism::DerivedTag>())
         if (requires_exact_literal_check(literal))
-            urd::append(conj_cond->derived_literals, literal);
+            urd::append(urd::builder_of(conj_cond->derived_literals, builder).elements, urd::record(literal));
 
     for (const auto numeric_constraint : condition.numeric_constraints())
         if (requires_exact_numeric_check(numeric_constraint))
-            urd::append(conj_cond->numeric_constraints, numeric_constraint);
+            urd::append(urd::builder_of(conj_cond->numeric_constraints, builder).elements, numeric_constraint);
 
     return context.insert(*conj_cond, builder);
 }
@@ -720,11 +720,11 @@ create_hyperedge_conjunctive_condition(formalism::RuleBodyView<LiftedTag> confli
 
     for (const auto literal : conflicting_condition.literals<formalism::FluentTag>())
         if (literal.polarity())
-            urd::append(conj_cond->fluent_literals, literal);
+            urd::append(urd::builder_of(conj_cond->fluent_literals, builder).elements, urd::record(literal));
 
     for (const auto literal : conflicting_condition.literals<formalism::DerivedTag>())
         if (literal.polarity())
-            urd::append(conj_cond->derived_literals, literal);
+            urd::append(urd::builder_of(conj_cond->derived_literals, builder).elements, urd::record(literal));
 
     return context.insert(*conj_cond, builder);
 }
@@ -741,15 +741,15 @@ create_ground_nullary_conjunctive_condition(formalism::RuleBodyView<LiftedTag> c
 
     for (const auto literal : condition.literals<formalism::StaticTag>())
         if (is_nullary(literal))
-            urd::append(conj_cond->static_literals, ground(literal, grounder_context).first);
+            urd::append(conj_cond->static_literals, ground(literal, grounder_context));
 
     for (const auto literal : condition.literals<formalism::FluentTag>())
         if (is_nullary(literal))
-            urd::append(conj_cond->fluent_literals, ground(literal, grounder_context).first);
+            urd::append(conj_cond->fluent_literals, ground(literal, grounder_context));
 
     for (const auto literal : condition.literals<formalism::DerivedTag>())
         if (is_nullary(literal))
-            urd::append(conj_cond->derived_literals, ground(literal, grounder_context).first);
+            urd::append(conj_cond->derived_literals, ground(literal, grounder_context));
 
     for (const auto numeric_constraint : condition.numeric_constraints())
         if (is_nullary(numeric_constraint))

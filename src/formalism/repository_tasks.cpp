@@ -16,13 +16,13 @@
 #include <yggdrasil/formalism/repository_instantiations.hpp>
 
 // NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers): the numbers are what these assertions check
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ProblemTypes>>::value == 88,
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::ProblemTypes>>::value == 82,
               "repository_tasks.cpp: its first family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::DatalogTypes>>::value == 96,
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, boost::mp11::mp_front<tyr::formalism::DatalogTypes>>::value == 90,
               "repository_tasks.cpp: the next family moved");
 // NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 88, 96)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 88, 96)
-YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 88, 96)
-YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 88, 96)
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 82, 90)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 82, 90)
+YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 82, 90)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 82, 90)

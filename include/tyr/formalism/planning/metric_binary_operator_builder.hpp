@@ -42,12 +42,9 @@ struct builder<::tyr::formalism::MetricBinaryOperator, C>
                  urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::TotalTimeTag>, C>>
         right_operand;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"operation", &builder::operation>,
+    using fields = urd::Fields<urd::field<"operation", &builder::operation>,
                            urd::field<"left_operand", &builder::left_operand>,
-                           urd::field<"right_operand", &builder::right_operand>> {};
-    }
+                           urd::field<"right_operand", &builder::right_operand>>;
 };
 
 }  // namespace urd

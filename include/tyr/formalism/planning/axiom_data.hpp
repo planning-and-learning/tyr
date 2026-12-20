@@ -47,10 +47,7 @@ struct data<::tyr::formalism::Axiom<::tyr::LiftedTag>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"variables", &data::variables>, urd::field<"body", &data::body>, urd::field<"head", &data::head>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"variables", &data::variables>, urd::field<"body", &data::body>, urd::field<"head", &data::head>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Axiom<::tyr::LiftedTag>> key() const noexcept
     { return urd::key<::tyr::formalism::Axiom<::tyr::LiftedTag>>(index); }
@@ -82,12 +79,9 @@ struct data<::tyr::formalism::Axiom<::tyr::GroundTag>>
         return true;
     }
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"row", &data::row>, urd::field<"body", &data::body>, urd::field<"head", &data::head>> {}; }
+    using fields = urd::Fields<urd::field<"row", &data::row>, urd::field<"body", &data::body>, urd::field<"head", &data::head>>;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&data::row> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using identifying_members = urd::Members<&data::row>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Axiom<::tyr::GroundTag>> key() const noexcept
     { return urd::key<::tyr::formalism::Axiom<::tyr::GroundTag>>(index); }

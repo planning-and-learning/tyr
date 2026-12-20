@@ -34,8 +34,7 @@ struct builder<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> body;
     urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>, C> head;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"variables", &builder::variables>, urd::field<"body", &builder::body>, urd::field<"head", &builder::head>> {}; }
+    using fields = urd::Fields<urd::field<"variables", &builder::variables>, urd::field<"body", &builder::body>, urd::field<"head", &builder::head>>;
 };
 
 /// The builder of Axiom: its record's members, each the counterpart of its record's.
@@ -47,10 +46,9 @@ struct builder<::tyr::formalism::Axiom<::tyr::GroundTag>, C>
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> body;
     urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C> head;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"row", &builder::row>, urd::field<"body", &builder::body>, urd::field<"head", &builder::head>> {}; }
+    using fields = urd::Fields<urd::field<"row", &builder::row>, urd::field<"body", &builder::body>, urd::field<"head", &builder::head>>;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&builder::row> {}; }
+    using identifying_members = urd::Members<&builder::row>;
 };
 
 }  // namespace urd

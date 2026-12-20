@@ -41,7 +41,7 @@ struct builder<::tyr::planning::FactStorage<::tyr::GroundTag>, C>
 
     void resize(size_t size) { values.resize(size, 0); }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"values", &builder::values>> {}; }
+    using fields = urd::Fields<urd::field<"values", &builder::values>>;
 
     static constexpr auto functions() noexcept
     { return urd::Functions<urd::function<"set", &builder::set, urd::arg<"fact">>, urd::function<"resize", &builder::resize, urd::arg<"size">>> {}; }

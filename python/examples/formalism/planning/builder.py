@@ -17,9 +17,9 @@ from typing import overload
 from pytyr import formalism as tyr
 from pytyr.planning.lifted import GroundTaskInstantiationOptions, Task
 
-# A predicate of either kind, and its lifted literals' builder.
+# A predicate of either kind, and its lifted literals (values over interned atoms).
 Predicate = tyr.PredicateStaticBuilder | tyr.PredicateFluentBuilder
-Literal = tyr.LiteralLiftedStaticBuilder | tyr.LiteralLiftedFluentBuilder
+Literal = tyr.LiteralLiftedStaticData | tyr.LiteralLiftedFluentData
 
 
 def static_predicate(name: str, arity: int) -> tyr.PredicateStaticBuilder:
@@ -43,16 +43,21 @@ def variables(*names: str) -> list[tyr.VariableBuilder]:
 
 
 def literal(
-    scope: Sequence[tyr.VariableBuilder], predicate: Predicate, *terms: tyr.VariableBuilder, positive: bool = True
+    repository: tyr.Repository,
+    scope: Sequence[tyr.VariableBuilder],
+    predicate: Predicate,
+    *terms: tyr.VariableBuilder,
+    positive: bool = True,
 ) -> Literal:
-    """The literal of a predicate over terms, each a variable of the scope (an action's variables)."""
+    """The literal of a predicate over terms, each a variable of the scope (an action's variables). A literal is a
+    value, its atom's index and its polarity: the atom is interned first."""
     parameters = tyr.ParametersBuilder(variables=list(scope))
     indices = [tyr.ParameterPosition(list(scope).index(term)) for term in terms]
     if isinstance(predicate, tyr.PredicateStaticBuilder):
         atom = tyr.AtomLiftedStaticBuilder(parameters=parameters, predicate=predicate, terms=indices)
-        return tyr.LiteralLiftedStaticBuilder(atom=atom, polarity=positive)
+        return tyr.LiteralLiftedStaticData(repository.insert(atom)[0].index(), positive)
     atom = tyr.AtomLiftedFluentBuilder(parameters=parameters, predicate=predicate, terms=indices)
-    return tyr.LiteralLiftedFluentBuilder(atom=atom, polarity=positive)
+    return tyr.LiteralLiftedFluentData(repository.insert(atom)[0].index(), positive)
 
 
 def condition(
@@ -61,8 +66,12 @@ def condition(
     """The conjunction of literals over the scope's variables."""
     return tyr.ConjunctiveConditionLiftedBuilder(
         variables=list(scope),
-        static_literals=[each for each in literals if isinstance(each, tyr.LiteralLiftedStaticBuilder)],
-        fluent_literals=[each for each in literals if isinstance(each, tyr.LiteralLiftedFluentBuilder)],
+        static_literals=tyr.ListLiteralLiftedStaticBuilder(
+            elements=[each for each in literals if isinstance(each, tyr.LiteralLiftedStaticData)]
+        ),
+        fluent_literals=tyr.ListLiteralLiftedFluentBuilder(
+            elements=[each for each in literals if isinstance(each, tyr.LiteralLiftedFluentData)]
+        ),
     )
 
 
@@ -78,7 +87,7 @@ def action(
     """
     unconditional = tyr.ConditionalEffectLiftedBuilder(
         condition=condition([], []),
-        effect=tyr.ConjunctiveEffectLiftedBuilder(literals=list(effect)),
+        effect=tyr.ConjunctiveEffectLiftedBuilder(literals=tyr.ListLiteralLiftedFluentBuilder(elements=list(effect))),
     )
     return tyr.ActionLiftedDeterministicBuilder(
         name=name,
@@ -121,13 +130,12 @@ def domain_(
     constants: Sequence[tyr.ObjectBuilder],
     actions: Sequence[tyr.ActionLiftedDeterministicBuilder],
 ) -> tyr.DomainBuilder:
-    """The domain name with its parts: its deterministic actions, and each as an action variant (what bindings name)."""
+    """The domain name with its parts: its deterministic actions, each as an action variant (what bindings name)."""
     return tyr.DomainBuilder(
         name=name,
         static_predicates=list(static_predicates),
         fluent_predicates=list(fluent_predicates),
         constants=list(constants),
-        deterministic_actions=list(actions),
         actions=[tyr.ActionVariantLiftedBuilder(variant=each) for each in actions],
     )
 
@@ -138,7 +146,9 @@ def goal(
     """The conjunction of fluent ground atoms, as FDR facts: the FDR context gives each atom its binary variable."""
     facts = [fdr_context.fact(repository.insert(atom)[0]) for atom in atoms]
     return tyr.ConjunctiveConditionGroundBuilder(
-        positive_facts=[tyr.FDRFactFluentBuilder(variable=fact.variable(), value=fact.value()) for fact in facts]
+        positive_facts=tyr.ListFDRFactFluentBuilder(
+            elements=[tyr.FDRFactFluentData(fact.variable().index(), fact.value()) for fact in facts]
+        ),
     )
 
 
@@ -173,35 +183,35 @@ def build_gripper() -> tyr.LiftedPlanningTask:
     move = action(
         "move",
         move_scope,
-        [literal(move_scope, room, from_), literal(move_scope, room, to), literal(move_scope, at_robby, from_)],
-        [literal(move_scope, at_robby, to), literal(move_scope, at_robby, from_, positive=False)],
+        [literal(domain_repository, move_scope, room, from_), literal(domain_repository, move_scope, room, to), literal(domain_repository, move_scope, at_robby, from_)],
+        [literal(domain_repository, move_scope, at_robby, to), literal(domain_repository, move_scope, at_robby, from_, positive=False)],
     )
 
     hand_scope = obj, at_room, hand = variables("?obj", "?room", "?gripper")
-    typing = [literal(hand_scope, ball, obj), literal(hand_scope, room, at_room), literal(hand_scope, gripper, hand)]
+    typing = [literal(domain_repository, hand_scope, ball, obj), literal(domain_repository, hand_scope, room, at_room), literal(domain_repository, hand_scope, gripper, hand)]
     pick = action(
         "pick",
         hand_scope,
         [
             *typing,
-            literal(hand_scope, at, obj, at_room),
-            literal(hand_scope, at_robby, at_room),
-            literal(hand_scope, free, hand),
+            literal(domain_repository, hand_scope, at, obj, at_room),
+            literal(domain_repository, hand_scope, at_robby, at_room),
+            literal(domain_repository, hand_scope, free, hand),
         ],
         [
-            literal(hand_scope, carry, obj, hand),
-            literal(hand_scope, at, obj, at_room, positive=False),
-            literal(hand_scope, free, hand, positive=False),
+            literal(domain_repository, hand_scope, carry, obj, hand),
+            literal(domain_repository, hand_scope, at, obj, at_room, positive=False),
+            literal(domain_repository, hand_scope, free, hand, positive=False),
         ],
     )
     drop = action(
         "drop",
         hand_scope,
-        [*typing, literal(hand_scope, carry, obj, hand), literal(hand_scope, at_robby, at_room)],
+        [*typing, literal(domain_repository, hand_scope, carry, obj, hand), literal(domain_repository, hand_scope, at_robby, at_room)],
         [
-            literal(hand_scope, at, obj, at_room),
-            literal(hand_scope, free, hand),
-            literal(hand_scope, carry, obj, hand, positive=False),
+            literal(domain_repository, hand_scope, at, obj, at_room),
+            literal(domain_repository, hand_scope, free, hand),
+            literal(domain_repository, hand_scope, carry, obj, hand, positive=False),
         ],
     )
 

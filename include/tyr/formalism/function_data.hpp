@@ -33,9 +33,7 @@ struct data<::tyr::formalism::Function<T>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"name", &data::name>, urd::field<"arity", &data::arity>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"name", &data::name>, urd::field<"arity", &data::arity>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Function<T>> key() const noexcept { return urd::key<::tyr::formalism::Function<T>>(index); }
 };

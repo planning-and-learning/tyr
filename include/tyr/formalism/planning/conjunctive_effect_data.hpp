@@ -17,6 +17,7 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <urd/tags.hpp>
+#include <type_traits>
 #include <utility>
 
 namespace urd
@@ -26,14 +27,14 @@ template<>
 struct data<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>>
 {
     urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>> index;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, urd::flat> literals;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, urd::flat> numeric_effects;
+    urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> literals;
+    urd::index<urd::List<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> numeric_effects;
     urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::TotalCostTag>>> total_cost_effect;  // :action-cost
 
     data() = default;
 
-    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, urd::flat> literals_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, urd::flat> numeric_effects_,
+    data(urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> literals_,
+         urd::index<urd::List<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> numeric_effects_,
          urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::LiftedTag, ::tyr::formalism::TotalCostTag>>> total_cost_effect_) :
         index(),
         literals(std::move(literals_)),
@@ -42,20 +43,15 @@ struct data<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>>
     {
     }
 
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
-
-    static constexpr auto fields() noexcept
+    static constexpr bool copyable() noexcept
     {
-        return urd::Fields<urd::field<"literals", &data::literals, urd::sorted, urd::unique>,
-                           urd::field<"numeric_effects", &data::numeric_effects, urd::sorted, urd::unique>,
-                           urd::field<"total_cost_effect", &data::total_cost_effect>> {};
+        static_assert(std::is_trivially_copyable_v<data>, "a copyable record is trivially copyable");
+        return true;
     }
 
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"literals", &data::literals>,
+                           urd::field<"numeric_effects", &data::numeric_effects>,
+                           urd::field<"total_cost_effect", &data::total_cost_effect>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>> key() const noexcept
     { return urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>>(index); }
@@ -65,40 +61,35 @@ template<>
 struct data<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>>
 {
     urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>> index;
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> add_facts;
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> del_facts;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> numeric_effects;
+    urd::index<urd::List<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> add_facts;
+    urd::index<urd::List<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> del_facts;
+    urd::index<urd::List<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> numeric_effects;
     urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>> total_cost_effect;  // :action-cost
 
     data() = default;
 
-    data(urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> add_facts_,
-         urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> del_facts_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> numeric_effects_,
+    data(urd::index<urd::List<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> add_facts_,
+         urd::index<urd::List<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> del_facts_,
+         urd::index<urd::List<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> numeric_effects_,
          urd::flat_optional<urd::index<::tyr::formalism::NumericEffect<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>>> total_cost_effect_) :
         index(),
         add_facts(std::move(add_facts_)),
         del_facts(std::move(del_facts_)),
-        numeric_effects(std::move(numeric_effects_)),
+        numeric_effects(numeric_effects_),
         total_cost_effect(total_cost_effect_)
     {
     }
 
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
-
-    static constexpr auto fields() noexcept
+    static constexpr bool copyable() noexcept
     {
-        return urd::Fields<urd::field<"add_facts", &data::add_facts, urd::sorted, urd::unique>,
-                           urd::field<"del_facts", &data::del_facts, urd::sorted, urd::unique>,
-                           urd::field<"numeric_effects", &data::numeric_effects, urd::sorted, urd::unique>,
-                           urd::field<"total_cost_effect", &data::total_cost_effect>> {};
+        static_assert(std::is_trivially_copyable_v<data>, "a copyable record is trivially copyable");
+        return true;
     }
 
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"add_facts", &data::add_facts>,
+                           urd::field<"del_facts", &data::del_facts>,
+                           urd::field<"numeric_effects", &data::numeric_effects>,
+                           urd::field<"total_cost_effect", &data::total_cost_effect>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>> key() const noexcept
     { return urd::key<::tyr::formalism::ConjunctiveEffect<::tyr::GroundTag>>(index); }

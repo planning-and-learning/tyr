@@ -35,7 +35,7 @@ struct builder<::tyr::formalism::MetricMultiOperator, C>
                                           urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::TotalTimeTag>, C>>>>
         operands;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"operation", &builder::operation>, urd::field<"operands", &builder::operands>> {}; }
+    using fields = urd::Fields<urd::field<"operation", &builder::operation>, urd::field<"operands", &builder::operands>>;
 };
 
 }  // namespace urd

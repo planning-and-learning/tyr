@@ -55,13 +55,10 @@ struct builder<::tyr::formalism::DurationBounds<T>, C>
                                           ::tyr::formalism::Duration>>>
         strict_max;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"min", &builder::min>,
+    using fields = urd::Fields<urd::field<"min", &builder::min>,
                            urd::field<"strict_min", &builder::strict_min>,
                            urd::field<"max", &builder::max>,
-                           urd::field<"strict_max", &builder::strict_max>> {};
-    }
+                           urd::field<"strict_max", &builder::strict_max>>;
 };
 
 }  // namespace urd

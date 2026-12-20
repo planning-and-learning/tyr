@@ -44,9 +44,7 @@ struct builder<::tyr::formalism::Program<T>, C>
     std::optional<urd::child<::tyr::formalism::RuleBody<::tyr::GroundTag>, C>> goal;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Rule<T>, C>>> rules;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"static_predicates", &builder::static_predicates>,
+    using fields = urd::Fields<urd::field<"static_predicates", &builder::static_predicates>,
                            urd::field<"fluent_predicates", &builder::fluent_predicates>,
                            urd::field<"derived_predicates", &builder::derived_predicates>,
                            urd::field<"static_functions", &builder::static_functions>,
@@ -58,8 +56,7 @@ struct builder<::tyr::formalism::Program<T>, C>
                            urd::field<"static_fterm_values", &builder::static_fterm_values>,
                            urd::field<"fluent_fterm_values", &builder::fluent_fterm_values>,
                            urd::field<"goal", &builder::goal>,
-                           urd::field<"rules", &builder::rules>> {};
-    }
+                           urd::field<"rules", &builder::rules>>;
 };
 
 }  // namespace urd

@@ -78,9 +78,7 @@ struct data<::tyr::formalism::Program<T>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"static_predicates", &data::static_predicates, urd::sorted, urd::unique>,
+    using fields = urd::Fields<urd::field<"static_predicates", &data::static_predicates, urd::sorted, urd::unique>,
                            urd::field<"fluent_predicates", &data::fluent_predicates, urd::sorted, urd::unique>,
                            urd::field<"derived_predicates", &data::derived_predicates, urd::sorted, urd::unique>,
                            urd::field<"static_functions", &data::static_functions, urd::sorted, urd::unique>,
@@ -92,10 +90,7 @@ struct data<::tyr::formalism::Program<T>>
                            urd::field<"static_fterm_values", &data::static_fterm_values, urd::sorted, urd::unique>,
                            urd::field<"fluent_fterm_values", &data::fluent_fterm_values, urd::sorted, urd::unique>,
                            urd::field<"goal", &data::goal>,
-                           urd::field<"rules", &data::rules, urd::sorted, urd::unique>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"rules", &data::rules, urd::sorted, urd::unique>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Program<T>> key() const noexcept { return urd::key<::tyr::formalism::Program<T>>(index); }
 };

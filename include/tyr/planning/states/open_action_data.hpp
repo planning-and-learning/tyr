@@ -59,17 +59,12 @@ struct data<::tyr::planning::OpenAction>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"action", &data::action>,
+    using fields = urd::Fields<urd::field<"action", &data::action>,
                            urd::field<"start", &data::start>,
                            urd::field<"duration", &data::duration>,
                            urd::field<"enabled", &data::enabled>,
                            urd::field<"over_all", &data::over_all, urd::sorted, urd::unique>,
-                           urd::field<"protects_every", &data::protects_every>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"protects_every", &data::protects_every>>;
 
     [[nodiscard]] urd::key<::tyr::planning::OpenAction> key() const noexcept { return index; }
 };

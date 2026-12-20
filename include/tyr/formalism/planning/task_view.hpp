@@ -91,55 +91,9 @@ public:
         requires std::same_as<Kind, ::tyr::GroundTag>
     { return self().template member<&urd::record_of<V>::ground_actions>(); }
 
-    auto deterministic_ground_actions() const noexcept
-        requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::deterministic_ground_actions>(); }
-
-    auto nondeterministic_ground_actions() const noexcept
-        requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::nondeterministic_ground_actions>(); }
-
-    auto probabilistic_ground_actions() const noexcept
-        requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::probabilistic_ground_actions>(); }
-
-    auto general_ground_actions() const noexcept
-        requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::general_ground_actions>(); }
-
-    auto deterministic_ground_durative_actions() const noexcept
-        requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::deterministic_ground_durative_actions>(); }
-
-    auto nondeterministic_ground_durative_actions() const noexcept
-        requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::nondeterministic_ground_durative_actions>(); }
-
-    auto probabilistic_ground_durative_actions() const noexcept
-        requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::probabilistic_ground_durative_actions>(); }
-
-    auto general_ground_durative_actions() const noexcept
-        requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::general_ground_durative_actions>(); }
-
     auto ground_axioms() const noexcept
         requires std::same_as<Kind, ::tyr::GroundTag>
     { return self().template member<&urd::record_of<V>::ground_axioms>(); }
-
-    // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
-    /// Its ground actions of environment E.
-    template<::tyr::EnvironmentTag E>
-    auto ground_actions() const noexcept
-        requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<::tyr::formalism::task_ground_actions_of<urd::record_of<V>, E>>(); }
-
-    // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
-    /// Its ground durative actions of environment E.
-    template<::tyr::EnvironmentTag E>
-    auto ground_durative_actions() const noexcept
-        requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<::tyr::formalism::task_ground_durative_actions_of<urd::record_of<V>, E>>(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind T>

@@ -129,13 +129,14 @@ public:
             m_bindings.at(parameter).reset();
     }
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&SubstitutionFunction::parameters, &SubstitutionFunction::slots> {}; }
-
 private:
     [[nodiscard]] std::span<const std::optional<T>> slots() const noexcept { return m_bindings.values(); }
 
     /// Each parameter of the domain with its value, unbound where it has none, in the order the parameters were given.
     urd::Store<urd::map<ParameterPosition, std::optional<T>>, urd::insertion_ordered> m_bindings;
+
+public:
+    using identifying_members = urd::Members<&SubstitutionFunction::parameters, &SubstitutionFunction::slots>;
 };
 
 }

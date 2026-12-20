@@ -29,14 +29,11 @@ struct builder<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, C>
     urd::Store<urd::sequence<ygg::float_t>> durations;
     ygg::float_t schedule_metric {};
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"start_node", &builder::start_node>,
+    using fields = urd::Fields<urd::field<"start_node", &builder::start_node>,
                            urd::field<"successors", &builder::successors>,
                            urd::field<"times", &builder::times>,
                            urd::field<"durations", &builder::durations>,
-                           urd::field<"schedule_metric", &builder::schedule_metric>> {};
-    }
+                           urd::field<"schedule_metric", &builder::schedule_metric>>;
 };
 }
 

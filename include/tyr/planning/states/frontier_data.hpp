@@ -49,14 +49,9 @@ struct data<::tyr::planning::Frontier>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"variables", &data::variables, urd::sorted, urd::unique>,
+    using fields = urd::Fields<urd::field<"variables", &data::variables, urd::sorted, urd::unique>,
                            urd::field<"terms", &data::terms, urd::sorted, urd::unique>,
-                           urd::field<"every_readers", &data::every_readers, urd::sorted, urd::unique>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"every_readers", &data::every_readers, urd::sorted, urd::unique>>;
 };
 
 }  // namespace urd

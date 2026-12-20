@@ -35,8 +35,7 @@ struct builder<::tyr::formalism::NumericEffect<T, F>, C>
                  ::tyr::formalism::Duration>
         fexpr;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"operation", &builder::operation>, urd::field<"fterm", &builder::fterm>, urd::field<"fexpr", &builder::fexpr>> {}; }
+    using fields = urd::Fields<urd::field<"operation", &builder::operation>, urd::field<"fterm", &builder::fterm>, urd::field<"fexpr", &builder::fexpr>>;
 };
 
 }  // namespace urd

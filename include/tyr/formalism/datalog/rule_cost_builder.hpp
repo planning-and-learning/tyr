@@ -30,7 +30,7 @@ struct builder<::tyr::formalism::RuleCost<T>, C>
     ygg::float_t constant {};
     urd::Store<urd::sequence<urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>>> terms;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"constant", &builder::constant>, urd::field<"terms", &builder::terms>> {}; }
+    using fields = urd::Fields<urd::field<"constant", &builder::constant>, urd::field<"terms", &builder::terms>>;
 };
 
 }  // namespace urd

@@ -22,7 +22,7 @@ struct builder<::tyr::planning::Distribution<Kind>, C>
 {
     urd::Store<urd::sequence<urd::child<::tyr::planning::OutcomeNode<::tyr::GeneralTag, Kind>, C>>> outcomes;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"outcomes", &builder::outcomes>> {}; }
+    using fields = urd::Fields<urd::field<"outcomes", &builder::outcomes>>;
 };
 }
 

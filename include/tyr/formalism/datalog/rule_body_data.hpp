@@ -8,6 +8,7 @@
 #include "tyr/formalism/binary_operator_data.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
+#include "tyr/formalism/literal_data.hpp"
 
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/data.hpp>
@@ -26,17 +27,17 @@ template<>
 struct data<::tyr::formalism::RuleBody<::tyr::GroundTag>>
 {
     urd::key<::tyr::formalism::RuleBody<::tyr::GroundTag>> index;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_literals;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_literals;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals;
+    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_literals;
+    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_literals;
+    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals;
     urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>
         numeric_constraints;
 
     data() = default;
 
-    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_literals_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_literals_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals_,
+    data(urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_literals_,
+         urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_literals_,
+         urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>
              numeric_constraints_) :
         index(),
@@ -53,15 +54,10 @@ struct data<::tyr::formalism::RuleBody<::tyr::GroundTag>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"static_literals", &data::static_literals, urd::sorted, urd::unique>,
+    using fields = urd::Fields<urd::field<"static_literals", &data::static_literals, urd::sorted, urd::unique>,
                            urd::field<"fluent_literals", &data::fluent_literals, urd::sorted, urd::unique>,
                            urd::field<"derived_literals", &data::derived_literals, urd::sorted, urd::unique>,
-                           urd::field<"numeric_constraints", &data::numeric_constraints, urd::sorted, urd::unique>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"numeric_constraints", &data::numeric_constraints, urd::sorted, urd::unique>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::RuleBody<::tyr::GroundTag>> key() const noexcept
     { return urd::key<::tyr::formalism::RuleBody<::tyr::GroundTag>>(index); }

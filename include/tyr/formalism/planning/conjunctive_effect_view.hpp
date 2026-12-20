@@ -29,17 +29,17 @@ private:
 public:
     auto literals() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
-    { return self().template member<&urd::record_of<V>::literals>(); }
+    { return self().template member<&urd::record_of<V>::literals>().elements(); }
 
     auto add_facts() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::add_facts>(); }
+    { return self().template member<&urd::record_of<V>::add_facts>().elements(); }
 
     auto del_facts() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::del_facts>(); }
+    { return self().template member<&urd::record_of<V>::del_facts>().elements(); }
 
-    auto numeric_effects() const noexcept { return self().template member<&urd::record_of<V>::numeric_effects>(); }
+    auto numeric_effects() const noexcept { return self().template member<&urd::record_of<V>::numeric_effects>().elements(); }
 
     auto total_cost_effect() const noexcept { return self().template member<&urd::record_of<V>::total_cost_effect>(); }
 
@@ -47,7 +47,7 @@ public:
     template<::tyr::formalism::PolarityKind F>
     auto facts() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<::tyr::formalism::effect_facts_of<urd::record_of<V>, F>>(); }
+    { return self().template member<::tyr::formalism::effect_facts_of<urd::record_of<V>, F>>().elements(); }
 
     /// The atoms it adds (`polarity`) or deletes, borrowing the repository.
     auto atoms(bool polarity) const

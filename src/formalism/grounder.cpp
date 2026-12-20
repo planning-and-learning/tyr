@@ -120,9 +120,9 @@ template std::pair<AtomView<GroundTag, FluentTag>, bool> ground(AtomView<LiftedT
 template std::pair<AtomView<GroundTag, DerivedTag>, bool> ground(AtomView<LiftedTag, DerivedTag> element,
                                                                  GroundingContext<Builder, Repository>& grounder_context);
 
-template std::pair<LiteralView<GroundTag, StaticTag>, bool> ground(LiteralView<LiftedTag, StaticTag> element, GroundingContext<Builder, Repository>& context);
-template std::pair<LiteralView<GroundTag, FluentTag>, bool> ground(LiteralView<LiftedTag, FluentTag> element, GroundingContext<Builder, Repository>& context);
-template std::pair<LiteralView<GroundTag, DerivedTag>, bool> ground(LiteralView<LiftedTag, DerivedTag> element, GroundingContext<Builder, Repository>& context);
+template urd::data<Literal<GroundTag, StaticTag>> ground(LiteralView<LiftedTag, StaticTag> element, GroundingContext<Builder, Repository>& context);
+template urd::data<Literal<GroundTag, FluentTag>> ground(LiteralView<LiftedTag, FluentTag> element, GroundingContext<Builder, Repository>& context);
+template urd::data<Literal<GroundTag, DerivedTag>> ground(LiteralView<LiftedTag, DerivedTag> element, GroundingContext<Builder, Repository>& context);
 
 template std::pair<NumericEffectView<GroundTag, FluentTag>, bool> ground(NumericEffectView<LiftedTag, FluentTag> element,
                                                                          GroundingContext<Builder, Repository>& context);

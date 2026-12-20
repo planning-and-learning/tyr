@@ -18,13 +18,13 @@
 // NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers): the numbers are what these assertions check
 static_assert(
     boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::UnaryOperator<tyr::LiftedTag, tyr::formalism::ArithmeticOperatorKind>>::value
-        == 33,
+        == 27,
     "repository_expressions.cpp: its first family moved");
-static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::ConditionalEffect<tyr::LiftedTag>>::value == 48,
+static_assert(boost::mp11::mp_find<tyr::formalism::Repository::SymbolTypes, tyr::formalism::ConditionalEffect<tyr::LiftedTag>>::value == 42,
               "repository_expressions.cpp: the next family moved");
 // NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 
-YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 33, 48)
-YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 33, 48)
-YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 33, 48)
-YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 33, 48)
+YGG_FORMALISM_PART_KEYS(, tyr::formalism::Repository, 0, 27, 42)
+YGG_FORMALISM_BUILDER_TYPES(, tyr::formalism::Builder, 27, 42)
+YGG_FORMALISM_INTERNING(, tyr::formalism::Builder, 27, 42)
+YGG_FORMALISM_INTERNING_ENTRY_DEFINITIONS(tyr::formalism::Builder, 27, 42)

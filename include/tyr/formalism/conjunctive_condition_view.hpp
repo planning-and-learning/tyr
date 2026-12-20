@@ -44,34 +44,34 @@ public:
         requires std::same_as<T, ::tyr::LiftedTag>
     { return self().template member<&urd::record_of<V>::variables>(); }
 
-    auto static_literals() const noexcept { return self().template member<&urd::record_of<V>::static_literals>(); }
+    auto static_literals() const noexcept { return self().template member<&urd::record_of<V>::static_literals>().elements(); }
 
     auto fluent_literals() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
-    { return self().template member<&urd::record_of<V>::fluent_literals>(); }
+    { return self().template member<&urd::record_of<V>::fluent_literals>().elements(); }
 
-    auto derived_literals() const noexcept { return self().template member<&urd::record_of<V>::derived_literals>(); }
+    auto derived_literals() const noexcept { return self().template member<&urd::record_of<V>::derived_literals>().elements(); }
 
     auto positive_facts() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::positive_facts>(); }
+    { return self().template member<&urd::record_of<V>::positive_facts>().elements(); }
 
     auto negative_facts() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::negative_facts>(); }
+    { return self().template member<&urd::record_of<V>::negative_facts>().elements(); }
 
-    auto numeric_constraints() const noexcept(std::same_as<T, ::tyr::GroundTag>) { return self().template member<&urd::record_of<V>::numeric_constraints>(); }
+    auto numeric_constraints() const noexcept(std::same_as<T, ::tyr::GroundTag>) { return self().template member<&urd::record_of<V>::numeric_constraints>().elements(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
     auto literals() const noexcept
-    { return self().template member<::tyr::formalism::condition_literals_of<urd::record_of<V>, F, T>>(); }
+    { return self().template member<::tyr::formalism::condition_literals_of<urd::record_of<V>, F, T>>().elements(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::PolarityKind F>
     auto facts() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<::tyr::formalism::condition_facts_of<urd::record_of<V>, F>>(); }
+    { return self().template member<::tyr::formalism::condition_facts_of<urd::record_of<V>, F>>().elements(); }
 
     auto arity() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>

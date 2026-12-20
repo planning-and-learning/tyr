@@ -19,13 +19,19 @@
 #include <urd/python/bindings.hpp>
 #include <yggdrasil/python/bindings.hpp>
 
-/// Conjunctive conditions: the lifted condition's index and data, bound here; its views and the ground condition, bound
+/// The lists of conditions and effects, and conjunctive conditions: the lifted condition's index and data, bound here; its views and the ground condition, bound
 /// with the repository.
 namespace tyr::formalism
 {
 
 void bind_conjunctive_condition(nb::module_& m, RepositoryBinding& repository)
 {
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity, ListTypes>>(
+        [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
+        {
+            urd::python::bind_record<K, Repository>(m);
+            python::bind_insert<K>(repository);
+        });
     boost::mp11::mp_for_each<
         boost::mp11::mp_transform<boost::mp11::mp_identity, boost::mp11::mp_list<ConjunctiveCondition<LiftedTag>, ConjunctiveCondition<GroundTag>>>>(
         [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)

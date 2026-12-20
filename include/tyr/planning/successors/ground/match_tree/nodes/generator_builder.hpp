@@ -25,7 +25,7 @@ struct builder<::tyr::planning::match_tree::ElementGeneratorNode<Tag>, C>
     urd::key<::tyr::planning::match_tree::ElementGeneratorNode<Tag>> index;
     urd::Store<urd::sequence<urd::child<Tag, ::tyr::formalism::Repository>>> elements;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"elements", &builder::elements>> {}; }
+    using fields = urd::Fields<urd::field<"elements", &builder::elements>>;
 };
 
 }  // namespace urd

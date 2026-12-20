@@ -261,14 +261,26 @@ LiftedPredicateProgram make_lifted_predicate_program(bool include_numeric_constr
     source_atom_data.predicate = source_predicate.index();
     source_atom_data.terms.emplace_back(tyr::formalism::ParameterPosition(0));
     const auto source_atom = insert(std::move(source_atom_data));
-    const auto source_literal = insert(urd::data<tyr::formalism::Literal<LiftedTag, tyr::formalism::FluentTag>>(source_atom.index(), true));
+    const auto source_literal = urd::data<tyr::formalism::Literal<LiftedTag, tyr::formalism::FluentTag>>(source_atom.index(), true);
     auto goal_atom_data = urd::data<tyr::formalism::Atom<LiftedTag, tyr::formalism::FluentTag>>();
     goal_atom_data.predicate = goal_predicate.index();
     const auto goal_atom = insert(std::move(goal_atom_data));
 
+    /// Sets `field` to the list of `elements`.
+    const auto list = [&]<typename K>(urd::index<tyr::formalism::List<K>>& field,
+                                      std::initializer_list<typename decltype(urd::data<tyr::formalism::List<K>>::elements)::value_type> elements)
+    {
+        auto data = urd::data<tyr::formalism::List<K>>();
+        for (const auto& element : elements)
+            data.elements.push_back(element);
+        field = insert(std::move(data)).index();
+    };
     auto body_data = urd::data<tyr::formalism::ConjunctiveCondition<LiftedTag>>();
     body_data.variables.push_back(variable.index());
-    body_data.fluent_literals.push_back(source_literal.index());
+    list(body_data.static_literals, {});
+    list(body_data.fluent_literals, { source_literal });
+    list(body_data.derived_literals, {});
+    list(body_data.numeric_constraints, {});
     if (include_numeric_constraint)
     {
         auto value_term_data = urd::data<tyr::formalism::FunctionTerm<LiftedTag, tyr::formalism::FluentTag>>();
@@ -279,7 +291,7 @@ LiftedPredicateProgram make_lifted_predicate_program(bool include_numeric_constr
             tyr::formalism::BooleanOperatorKind::Ge,
             tyr::formalism::FunctionExpression<LiftedTag>(value_term.index()),
             tyr::formalism::FunctionExpression<LiftedTag>(static_cast<ygg::float_t>(0))));
-        body_data.numeric_constraints.emplace_back(comparison.index());
+        list(body_data.numeric_constraints, { comparison.index() });
     }
     const auto body = insert(std::move(body_data));
     auto rule_data = urd::data<tyr::formalism::Rule<LiftedTag>>();
@@ -312,9 +324,9 @@ LiftedPredicateProgram make_lifted_predicate_program(bool include_numeric_constr
     goal_binding_data.relation = goal_predicate.index();
     const auto goal = insert(std::move(goal_binding_data));
     const auto ground_goal = insert(urd::data<tyr::formalism::Atom<GroundTag, tyr::formalism::FluentTag>>(goal.index()));
-    const auto goal_literal = insert(urd::data<tyr::formalism::Literal<GroundTag, tyr::formalism::FluentTag>>(ground_goal.index(), true));
+    const auto goal_literal = urd::data<tyr::formalism::Literal<GroundTag, tyr::formalism::FluentTag>>(ground_goal.index(), true);
     auto goals_data = urd::data<tyr::formalism::RuleBody<GroundTag>>();
-    goals_data.fluent_literals.push_back(goal_literal.index());
+    goals_data.fluent_literals.push_back(goal_literal);
     const auto goals = insert(std::move(goals_data));
 
     auto program_data = urd::data<tyr::formalism::Program<LiftedTag>>();

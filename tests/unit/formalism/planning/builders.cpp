@@ -8,7 +8,6 @@
 #include "tyr/formalism/function_builder.hpp"
 #include "tyr/formalism/function_term_builder.hpp"
 #include "tyr/formalism/function_term_value_builder.hpp"
-#include "tyr/formalism/literal_builder.hpp"
 #include "tyr/formalism/multi_operator_builder.hpp"
 #include "tyr/formalism/numeric_effect_builder.hpp"
 #include "tyr/formalism/object_builder.hpp"
@@ -19,7 +18,6 @@
 #include "tyr/formalism/planning/conditional_effect_builder.hpp"
 #include "tyr/formalism/planning/conjunctive_effect_builder.hpp"
 #include "tyr/formalism/planning/domain_builder.hpp"
-#include "tyr/formalism/planning/fdr_fact_builder.hpp"
 #include "tyr/formalism/planning/fdr_variable_builder.hpp"
 #include "tyr/formalism/planning/invariant_builder.hpp"
 #include "tyr/formalism/planning/metric_builder.hpp"
@@ -48,7 +46,6 @@ using tyr::formalism::Repository;
 namespace f = tyr::formalism;
 
 using AtomBuilder = urd::builder<f::Atom<LiftedTag, FluentTag>, Repository>;
-using LiteralBuilder = urd::builder<f::Literal<LiftedTag, FluentTag>, Repository>;
 using ParametersBuilder = urd::builder<f::Parameters, Repository>;
 
 /// The name of a child, interned or built (its child view reads it in either form).
@@ -56,8 +53,8 @@ std::string name_of(const auto& child) { return std::string(child.name()); }
 
 }  // namespace
 
-/// A literal built over a built atom, whose predicate and first term are interned and whose parameters are built, reads
-/// as a literal: each child, whichever its form, through its view.
+/// A built atom, whose predicate and first term are interned and whose parameters are built, reads as an atom: each
+/// child, whichever its form, through its view.
 TEST(TyrFormalismPlanningBuilders, ReadsBuiltAndInternedChildrenAlike)
 {
     auto repository = Repository();
@@ -78,13 +75,8 @@ TEST(TyrFormalismPlanningBuilders, ReadsBuiltAndInternedChildrenAlike)
     atom->predicate = predicate;
     atom->terms.emplace_back(std::in_place_index<0>, urd::child<f::Object, Repository>(object.index()));
     atom->terms.emplace_back(std::in_place_index<1>, f::ParameterPosition(0));
-    auto literal = LiteralBuilder {};
-    literal.atom.emplace<1>(std::move(atom));
-    literal.polarity = true;
 
-    const auto view = urd::resolve(literal, repository);
-    EXPECT_TRUE(view.polarity());
-    const auto atom_view = urd::built_view(view.atom());
+    const auto atom_view = urd::resolve(*atom, repository);
     EXPECT_EQ(name_of(atom_view.predicate()), "at");
     const auto parameters_view = urd::built_view(atom_view.parameters());
     ASSERT_EQ(parameters_view.variables().size(), 1U);

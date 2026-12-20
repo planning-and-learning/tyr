@@ -6,7 +6,6 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/planning/fdr_fact_builder.hpp"
 #include "tyr/formalism/planning/timed_literal_data.hpp"
 #include "tyr/formalism/planning/timed_literal_view.hpp"
 
@@ -27,11 +26,10 @@ struct builder<::tyr::formalism::TimedLiteral, C>
 {
     urd::key<::tyr::formalism::TimedLiteral> index;
     ygg::float_t time {};
-    urd::Store<urd::sequence<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>>> add_facts;
-    urd::Store<urd::sequence<urd::builder<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>, C>>> del_facts;
+    urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>> add_facts;
+    urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>> del_facts;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"time", &builder::time>, urd::field<"add_facts", &builder::add_facts>, urd::field<"del_facts", &builder::del_facts>> {}; }
+    using fields = urd::Fields<urd::field<"time", &builder::time>, urd::field<"add_facts", &builder::add_facts>, urd::field<"del_facts", &builder::del_facts>>;
 };
 
 }  // namespace urd

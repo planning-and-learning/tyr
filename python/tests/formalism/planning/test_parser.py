@@ -116,7 +116,7 @@ def test_nested_task_view_accessors_keep_temporary_parent_views_alive() -> None:
     gc.collect()
 
     assert domain.name() == "gripper-strips"
-    positive_goal_facts = list(goal.positive_facts())
+    positive_goal_facts = list(goal.positive_facts().elements())
     assert len(positive_goal_facts) == 1
     goal_atom = positive_goal_facts[0].atom()
     assert goal_atom is not None
@@ -155,14 +155,14 @@ def test_parsed_domain_exposes_symbol_metadata() -> None:
 
 def test_nested_action_view_accessors_keep_temporary_parent_views_alive() -> None:
     parser, _ = _parse_gripper_task()
-    action = next(iter(parser.domain().domain().deterministic_actions()))
+    action = next(iter(parser.domain().domain().actions())).variant()
     condition = action.condition()
     del action
 
     gc.collect()
 
     assert condition.arity() == 3
-    static_literals = list(condition.static_literals())
+    static_literals = list(condition.static_literals().elements())
     assert len(static_literals) == 6
 
     literal = static_literals[0]
@@ -204,7 +204,7 @@ def test_parsed_task_exposes_domain_action_and_goal_views() -> None:
     assert list(task.fluent_fterm_values()) == []
     assert list(task.axioms()) == []
 
-    actions = {action.name(): action for action in domain.deterministic_actions()}
+    actions = {action.variant().name(): action.variant() for action in domain.actions()}
 
     assert sorted(actions) == ["drop", "move", "pick"]
 
@@ -222,8 +222,8 @@ def test_parsed_task_exposes_domain_action_and_goal_views() -> None:
     ) in expected_action_metadata.items():
         action = actions[action_name]
         condition = action.condition()
-        static_literals = list(condition.static_literals())
-        fluent_literals = list(condition.fluent_literals())
+        static_literals = list(condition.static_literals().elements())
+        fluent_literals = list(condition.fluent_literals().elements())
 
         assert action.original_arity() == original_arity
         assert action.arity() == arity
@@ -236,16 +236,16 @@ def test_parsed_task_exposes_domain_action_and_goal_views() -> None:
         for literal in [*static_literals, *fluent_literals]:
             atom = literal.atom()
             assert atom.predicate().arity() == len(list(atom.terms()))
-        assert list(condition.derived_literals()) == []
-        assert list(condition.numeric_constraints()) == []
+        assert list(condition.derived_literals().elements()) == []
+        assert list(condition.numeric_constraints().elements()) == []
 
     goal = task.goal()
 
-    assert len(list(goal.positive_facts())) == 1
-    assert list(goal.negative_facts()) == []
-    assert list(goal.static_literals()) == []
-    assert list(goal.derived_literals()) == []
-    assert list(goal.numeric_constraints()) == []
+    assert len(list(goal.positive_facts().elements())) == 1
+    assert list(goal.negative_facts().elements()) == []
+    assert list(goal.static_literals().elements()) == []
+    assert list(goal.derived_literals().elements()) == []
+    assert list(goal.numeric_constraints().elements()) == []
 
 
 def test_fdr_context_exposes_variables_and_fact_metadata() -> None:

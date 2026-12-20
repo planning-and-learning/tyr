@@ -35,7 +35,7 @@ struct builder<::tyr::formalism::MultiOperator<T, O>, C>
                                           ::tyr::formalism::Duration>>>
         operands;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"operation", &builder::operation>, urd::field<"operands", &builder::operands>> {}; }
+    using fields = urd::Fields<urd::field<"operation", &builder::operation>, urd::field<"operands", &builder::operands>>;
 };
 
 }  // namespace urd

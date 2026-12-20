@@ -38,9 +38,7 @@ struct data<::tyr::planning::TemporalNetworkRow>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"bounds", &data::bounds>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"bounds", &data::bounds>>;
 
     [[nodiscard]] urd::key<::tyr::planning::TemporalNetworkRow> key() const noexcept { return index; }
 };

@@ -28,7 +28,7 @@ struct builder<::tyr::formalism::FDRVariable<T>, C>
     urd::key<::tyr::formalism::FDRVariable<T>> index;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, T>, C>>> atoms;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"atoms", &builder::atoms>> {}; }
+    using fields = urd::Fields<urd::field<"atoms", &builder::atoms>>;
 };
 
 }  // namespace urd

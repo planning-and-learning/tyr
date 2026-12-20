@@ -6,6 +6,7 @@
 #include "tyr/formalism/planning/action_variant_data.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/action_view.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/formalism/planning/parser.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -63,10 +64,15 @@ TEST(TyrFormalismPlanningAction, PreservesOriginalArityAfterNormalization)
 {
     const auto parser = tyr::formalism::Parser(task_fixture("witness/domain.pddl"));
     const auto domain = parser.domain();
-    const auto actions = domain.domain().actions<tyr::DeterministicTag>();
-    ASSERT_EQ(actions.size(), 1);
-    EXPECT_EQ(actions.front().original_arity(), 1);
-    EXPECT_EQ(actions.front().arity(), 2);
+    auto num_actions = 0;
+    tyr::formalism::for_each_action(domain.domain(),
+                                    [&](auto action)
+                                    {
+                                        ++num_actions;
+                                        EXPECT_EQ(action.original_arity(), 1);
+                                        EXPECT_EQ(action.arity(), 2);
+                                    });
+    ASSERT_EQ(num_actions, 1);
     EXPECT_EQ(domain.domain().actions().front().arity(), 2);
 }
 

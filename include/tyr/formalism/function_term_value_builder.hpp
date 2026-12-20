@@ -27,7 +27,7 @@ struct builder<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, F>, C>
     urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, F>, C> fterm;
     ygg::float_t value;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"fterm", &builder::fterm>, urd::field<"value", &builder::value>> {}; }
+    using fields = urd::Fields<urd::field<"fterm", &builder::fterm>, urd::field<"value", &builder::value>>;
 };
 
 }  // namespace urd

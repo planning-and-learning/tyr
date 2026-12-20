@@ -44,14 +44,9 @@ struct data<::tyr::planning::match_tree::VariableSelectorNode<Tag>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"variable", &data::variable>,
+    using fields = urd::Fields<urd::field<"variable", &data::variable>,
                            urd::field<"domain_children", &data::domain_children>,
-                           urd::field<"dontcare_child", &data::dontcare_child>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"dontcare_child", &data::dontcare_child>>;
 
     [[nodiscard]] urd::key<::tyr::planning::match_tree::VariableSelectorNode<Tag>> key() const noexcept
     { return urd::key<::tyr::planning::match_tree::VariableSelectorNode<Tag>>(index); }

@@ -78,7 +78,7 @@ Out write(Out out, const urd::index_view<tf::Function<F>, C>& value);
 template<typename Out, tyr::TaskKind T, tf::FactKind F, typename C>
 Out write(Out out, const urd::index_view<tf::Atom<T, F>, C>& value);
 template<typename Out, tyr::TaskKind T, tf::FactKind F, typename C>
-Out write(Out out, const urd::index_view<tf::Literal<T, F>, C>& value);
+Out write(Out out, const urd::borrowed_view<tf::Literal<T, F>, C>& value);
 template<typename Out, tyr::TaskKind T, tf::FactKind F, typename C>
 Out write(Out out, const urd::index_view<tf::FunctionTerm<T, F>, C>& value);
 template<typename Out, tyr::TaskKind T, tf::FactKind F, typename C>
@@ -156,7 +156,7 @@ Out write(Out out, const urd::index_view<tf::Atom<T, F>, C>& value)
 }
 
 template<typename Out, tyr::TaskKind T, tf::FactKind F, typename C>
-Out write(Out out, const urd::index_view<tf::Literal<T, F>, C>& value)
+Out write(Out out, const urd::borrowed_view<tf::Literal<T, F>, C>& value)
 {
     if (!value.polarity())
         out = fmt::format_to(out, "not ");

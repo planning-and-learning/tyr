@@ -35,9 +35,7 @@ struct data<::tyr::formalism::FDRVariable<T>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"atoms", &data::atoms>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"atoms", &data::atoms>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::FDRVariable<T>> key() const noexcept { return urd::key<::tyr::formalism::FDRVariable<T>>(index); }
 };

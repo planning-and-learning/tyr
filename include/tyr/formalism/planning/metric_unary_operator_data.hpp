@@ -41,9 +41,7 @@ struct data<::tyr::formalism::MetricUnaryOperator>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"operation", &data::operation>, urd::field<"operand", &data::operand>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"operation", &data::operation>, urd::field<"operand", &data::operand>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::MetricUnaryOperator> key() const noexcept { return urd::key<::tyr::formalism::MetricUnaryOperator>(index); }
 };

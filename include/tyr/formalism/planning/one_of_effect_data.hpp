@@ -47,10 +47,7 @@ struct data<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"variables", &data::variables>, urd::field<"condition", &data::condition>, urd::field<"outcomes", &data::outcomes>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"variables", &data::variables>, urd::field<"condition", &data::condition>, urd::field<"outcomes", &data::outcomes>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>> key() const noexcept
     { return urd::key<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>>(index); }
@@ -80,9 +77,7 @@ struct data<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"condition", &data::condition>, urd::field<"outcomes", &data::outcomes>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"condition", &data::condition>, urd::field<"outcomes", &data::outcomes>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>> key() const noexcept
     { return urd::key<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>>(index); }

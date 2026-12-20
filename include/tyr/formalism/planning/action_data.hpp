@@ -58,20 +58,14 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"name", &data::name>,
+    using fields = urd::Fields<urd::field<"name", &data::name>,
                            urd::field<"original_name", &data::original_name>,
                            urd::field<"original_arity", &data::original_arity>,
                            urd::field<"variables", &data::variables>,
                            urd::field<"condition", &data::condition>,
-                           urd::field<"effects", &data::effects, urd::sorted, urd::unique>> {};
-    }
+                           urd::field<"effects", &data::effects, urd::sorted, urd::unique>>;
 
-    static constexpr auto identifying_members() noexcept
-    { return urd::Members<&data::original_name, &data::variables, &data::original_arity, &data::condition, &data::effects> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using identifying_members = urd::Members<&data::original_name, &data::variables, &data::original_arity, &data::condition, &data::effects>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>> key() const noexcept
     { return urd::key<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>(index); }
@@ -117,21 +111,15 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, E>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"name", &data::name>,
+    using fields = urd::Fields<urd::field<"name", &data::name>,
                            urd::field<"original_name", &data::original_name>,
                            urd::field<"original_arity", &data::original_arity>,
                            urd::field<"variables", &data::variables>,
                            urd::field<"condition", &data::condition>,
                            urd::field<"effects", &data::effects, urd::sorted, urd::unique>,
-                           urd::field<"choices", &data::choices>> {};
-    }
+                           urd::field<"choices", &data::choices>>;
 
-    static constexpr auto identifying_members() noexcept
-    { return urd::Members<&data::original_name, &data::variables, &data::original_arity, &data::condition, &data::effects, &data::choices> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using identifying_members = urd::Members<&data::original_name, &data::variables, &data::original_arity, &data::condition, &data::effects, &data::choices>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Action<::tyr::LiftedTag, E>> key() const noexcept
     { return urd::key<::tyr::formalism::Action<::tyr::LiftedTag, E>>(index); }
@@ -165,14 +153,9 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"row", &data::row>,
+    using fields = urd::Fields<urd::field<"row", &data::row>,
                            urd::field<"condition", &data::condition>,
-                           urd::field<"effects", &data::effects, urd::sorted, urd::unique>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"effects", &data::effects, urd::sorted, urd::unique>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>> key() const noexcept
     { return urd::key<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>(index); }
@@ -209,15 +192,10 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, E>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"row", &data::row>,
+    using fields = urd::Fields<urd::field<"row", &data::row>,
                            urd::field<"condition", &data::condition>,
                            urd::field<"effects", &data::effects, urd::sorted, urd::unique>,
-                           urd::field<"choices", &data::choices>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"choices", &data::choices>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Action<::tyr::GroundTag, E>> key() const noexcept
     { return urd::key<::tyr::formalism::Action<::tyr::GroundTag, E>>(index); }

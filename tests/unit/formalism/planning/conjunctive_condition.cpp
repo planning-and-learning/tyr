@@ -137,10 +137,10 @@ void expect_condition_atom_projection()
     const auto derived_atoms = atoms.template operator()<tyr::formalism::DerivedTag>();
     const auto literals = [&]<tyr::formalism::FactKind F>(const auto& pair)
     {
-        auto result = urd::Store<urd::sequence<urd::index<tyr::formalism::Literal<Kind, F>>>, urd::flat> {};
-        result.push_back(insert(urd::data<tyr::formalism::Literal<Kind, F>>(pair.first.index(), true)).index());
-        result.push_back(insert(urd::data<tyr::formalism::Literal<Kind, F>>(pair.second.index(), false)).index());
-        return result;
+        auto result = urd::data<tyr::formalism::List<tyr::formalism::Literal<Kind, F>>> {};
+        result.elements.emplace_back(pair.first.index(), true);
+        result.elements.emplace_back(pair.second.index(), false);
+        return insert(std::move(result)).index();
     };
     auto data = urd::data<tyr::formalism::ConjunctiveCondition<Kind>> {};
     data.static_literals = literals.template operator()<tyr::formalism::StaticTag>(static_atoms);
@@ -151,13 +151,19 @@ void expect_condition_atom_projection()
         variable_data.atoms.push_back(fluent_atoms.first.index());
         variable_data.atoms.push_back(fluent_atoms.second.index());
         const auto variable = insert(std::move(variable_data));
-        data.positive_facts.emplace_back(variable.index(), tyr::formalism::FDRValue(1));
-        data.positive_facts.emplace_back(variable.index(), tyr::formalism::FDRValue::none());
-        data.negative_facts.emplace_back(variable.index(), tyr::formalism::FDRValue(2));
-        data.negative_facts.emplace_back(variable.index(), tyr::formalism::FDRValue::none());
+        auto positive_facts = urd::data<tyr::formalism::List<tyr::formalism::FDRFact<tyr::formalism::FluentTag>>> {};
+        positive_facts.elements.emplace_back(variable.index(), tyr::formalism::FDRValue(1));
+        positive_facts.elements.emplace_back(variable.index(), tyr::formalism::FDRValue::none());
+        auto negative_facts = urd::data<tyr::formalism::List<tyr::formalism::FDRFact<tyr::formalism::FluentTag>>> {};
+        negative_facts.elements.emplace_back(variable.index(), tyr::formalism::FDRValue(2));
+        negative_facts.elements.emplace_back(variable.index(), tyr::formalism::FDRValue::none());
+        data.positive_facts = insert(std::move(positive_facts)).index();
+        data.negative_facts = insert(std::move(negative_facts)).index();
     }
     else
         data.fluent_literals = literals.template operator()<tyr::formalism::FluentTag>(fluent_atoms);
+    data.numeric_constraints =
+        insert(urd::data<tyr::formalism::List<tyr::formalism::BinaryOperator<Kind, tyr::formalism::BooleanOperatorKind>>> {}).index();
     const auto condition = insert(std::move(data));
     const auto check = [&]<tyr::formalism::FactKind F>(const auto& pair)
     {

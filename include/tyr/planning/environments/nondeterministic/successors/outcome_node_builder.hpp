@@ -23,7 +23,7 @@ struct builder<::tyr::planning::OutcomeNode<::tyr::NondeterministicTag, Kind>, C
     urd::child<::tyr::planning::Node<Kind>, C> node;
     bool failed;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"node", &builder::node>, urd::field<"failed", &builder::failed>> {}; }
+    using fields = urd::Fields<urd::field<"node", &builder::node>, urd::field<"failed", &builder::failed>>;
 };
 }
 

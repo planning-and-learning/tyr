@@ -41,14 +41,9 @@ struct data<::tyr::formalism::MetricBinaryOperator>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"operation", &data::operation>,
+    using fields = urd::Fields<urd::field<"operation", &data::operation>,
                            urd::field<"left_operand", &data::left_operand>,
-                           urd::field<"right_operand", &data::right_operand>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"right_operand", &data::right_operand>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::MetricBinaryOperator> key() const noexcept { return urd::key<::tyr::formalism::MetricBinaryOperator>(index); }
 };

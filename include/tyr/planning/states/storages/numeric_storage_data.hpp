@@ -39,9 +39,7 @@ struct data<::tyr::planning::NumericStorage<Kind>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"values", &data::values>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"values", &data::values>>;
 
     [[nodiscard]] urd::key<::tyr::planning::NumericStorage<Kind>> key() const noexcept { return index; }
 };

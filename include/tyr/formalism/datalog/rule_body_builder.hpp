@@ -10,7 +10,6 @@
 #include "tyr/formalism/datalog/rule_body_view.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
-#include "tyr/formalism/literal_builder.hpp"
 
 #include <urd/elements/children.hpp>
 #include <urd/elements/concepts.hpp>
@@ -28,18 +27,15 @@ template<typename C>
 struct builder<::tyr::formalism::RuleBody<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::formalism::RuleBody<::tyr::GroundTag>> index;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>>> static_literals;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> fluent_literals;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>>> derived_literals;
+    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>> static_literals;
+    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>> fluent_literals;
+    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>> derived_literals;
     urd::Store<urd::sequence<urd::child<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>, C>>> numeric_constraints;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"static_literals", &builder::static_literals>,
+    using fields = urd::Fields<urd::field<"static_literals", &builder::static_literals>,
                            urd::field<"fluent_literals", &builder::fluent_literals>,
                            urd::field<"derived_literals", &builder::derived_literals>,
-                           urd::field<"numeric_constraints", &builder::numeric_constraints>> {};
-    }
+                           urd::field<"numeric_constraints", &builder::numeric_constraints>>;
 };
 
 }  // namespace urd

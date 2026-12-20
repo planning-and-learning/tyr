@@ -36,14 +36,11 @@ struct builder<::tyr::formalism::Rule<::tyr::LiftedTag>, C>
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>, C>>> derived_heads;
     urd::child<::tyr::formalism::RuleCost<::tyr::LiftedTag>, C> cost;  ///< The edge cost of deriving a head.
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"variables", &builder::variables>,
+    using fields = urd::Fields<urd::field<"variables", &builder::variables>,
                            urd::field<"body", &builder::body>,
                            urd::field<"fluent_heads", &builder::fluent_heads>,
                            urd::field<"derived_heads", &builder::derived_heads>,
-                           urd::field<"cost", &builder::cost>> {};
-    }
+                           urd::field<"cost", &builder::cost>>;
 };
 
 /// The builder of Rule: its record's members, each the counterpart of its record's.
@@ -56,13 +53,10 @@ struct builder<::tyr::formalism::Rule<::tyr::GroundTag>, C>
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>>> derived_heads;
     urd::child<::tyr::formalism::RuleCost<::tyr::GroundTag>, C> cost;  ///< The edge cost of deriving a head.
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"body", &builder::body>,
+    using fields = urd::Fields<urd::field<"body", &builder::body>,
                            urd::field<"fluent_heads", &builder::fluent_heads>,
                            urd::field<"derived_heads", &builder::derived_heads>,
-                           urd::field<"cost", &builder::cost>> {};
-    }
+                           urd::field<"cost", &builder::cost>>;
 };
 
 }  // namespace urd

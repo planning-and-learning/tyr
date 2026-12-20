@@ -30,7 +30,7 @@ struct builder<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>, C>
     urd::child<::tyr::planning::TransitionVariant, C> label;
     urd::child<::tyr::planning::Node<Kind>, C> node;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"label", &builder::label>, urd::field<"node", &builder::node>> {}; }
+    using fields = urd::Fields<urd::field<"label", &builder::label>, urd::field<"node", &builder::node>>;
 };
 }
 

@@ -37,19 +37,6 @@ struct data<::tyr::formalism::Domain>
     urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> constants;
     /// Its actions and durative actions of every environment, as their ActionVariants: what bindings bind.
     urd::Store<urd::sequence<urd::index<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>, urd::flat> actions;
-    /// Its actions, one list per environment their effects need.
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>>, urd::flat> deterministic_actions;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::NondeterministicTag>>>, urd::flat> nondeterministic_actions;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_actions;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::GeneralTag>>>, urd::flat> general_actions;
-    /// Its durative actions, one list per environment (each holds its start, which no action list holds).
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::DeterministicTag>>>, urd::flat>
-        deterministic_durative_actions;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>>>, urd::flat>
-        nondeterministic_durative_actions;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>>, urd::flat>
-        probabilistic_durative_actions;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>>>, urd::flat> general_durative_actions;
     urd::Store<urd::sequence<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, urd::flat> axioms;
 
     data() = default;
@@ -65,17 +52,6 @@ struct data<::tyr::formalism::Domain>
          urd::flat_optional<urd::index<::tyr::formalism::Function<::tyr::formalism::TotalTimeTag>>> total_time_function_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> constants_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>>, urd::flat> action_variants_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>>, urd::flat> deterministic_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::NondeterministicTag>>>, urd::flat> nondeterministic_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::GeneralTag>>>, urd::flat> general_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::DeterministicTag>>>, urd::flat>
-             deterministic_durative_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::NondeterministicTag>>>, urd::flat>
-             nondeterministic_durative_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::ProbabilisticTag>>>, urd::flat>
-             probabilistic_durative_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::LiftedTag, ::tyr::GeneralTag>>>, urd::flat> general_durative_actions_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Axiom<::tyr::LiftedTag>>>, urd::flat> axioms_) :
         index(),
         name(std::move(name_)),
@@ -89,14 +65,6 @@ struct data<::tyr::formalism::Domain>
         total_time_function(total_time_function_),
         constants(std::move(constants_)),
         actions(std::move(action_variants_)),
-        deterministic_actions(std::move(deterministic_actions_)),
-        nondeterministic_actions(std::move(nondeterministic_actions_)),
-        probabilistic_actions(std::move(probabilistic_actions_)),
-        general_actions(std::move(general_actions_)),
-        deterministic_durative_actions(std::move(deterministic_durative_actions_)),
-        nondeterministic_durative_actions(std::move(nondeterministic_durative_actions_)),
-        probabilistic_durative_actions(std::move(probabilistic_durative_actions_)),
-        general_durative_actions(std::move(general_durative_actions_)),
         axioms(std::move(axioms_))
     {
     }
@@ -107,9 +75,7 @@ struct data<::tyr::formalism::Domain>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"name", &data::name>,
+    using fields = urd::Fields<urd::field<"name", &data::name>,
                            urd::field<"requirements", &data::requirements, urd::sorted, urd::unique>,
                            urd::field<"static_predicates", &data::static_predicates, urd::sorted, urd::unique>,
                            urd::field<"fluent_predicates", &data::fluent_predicates, urd::sorted, urd::unique>,
@@ -120,18 +86,7 @@ struct data<::tyr::formalism::Domain>
                            urd::field<"total_time_function", &data::total_time_function>,
                            urd::field<"constants", &data::constants, urd::sorted, urd::unique>,
                            urd::field<"actions", &data::actions>,
-                           urd::field<"deterministic_actions", &data::deterministic_actions, urd::sorted, urd::unique>,
-                           urd::field<"nondeterministic_actions", &data::nondeterministic_actions, urd::sorted, urd::unique>,
-                           urd::field<"probabilistic_actions", &data::probabilistic_actions, urd::sorted, urd::unique>,
-                           urd::field<"general_actions", &data::general_actions, urd::sorted, urd::unique>,
-                           urd::field<"deterministic_durative_actions", &data::deterministic_durative_actions, urd::sorted, urd::unique>,
-                           urd::field<"nondeterministic_durative_actions", &data::nondeterministic_durative_actions, urd::sorted, urd::unique>,
-                           urd::field<"probabilistic_durative_actions", &data::probabilistic_durative_actions, urd::sorted, urd::unique>,
-                           urd::field<"general_durative_actions", &data::general_durative_actions, urd::sorted, urd::unique>,
-                           urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Domain> key() const noexcept { return urd::key<::tyr::formalism::Domain>(index); }
 };
@@ -148,18 +103,6 @@ inline constexpr auto domain_predicates_of =
 /// The member holding the F-functions of a domain.
 template<urd::HasFields R, FactKind F>
 inline constexpr auto domain_functions_of = tagged_member_pointer<StaticFluentTags, F, &R::static_functions, &R::fluent_functions>;
-/// The member holding a domain's actions of environment E, and its durative actions of E.
-template<urd::HasFields R, EnvironmentTag E>
-inline constexpr auto domain_actions_of =
-    tagged_member_pointer<EnvironmentTags, E, &R::deterministic_actions, &R::nondeterministic_actions, &R::probabilistic_actions, &R::general_actions>;
-
-template<urd::HasFields R, EnvironmentTag E>
-inline constexpr auto domain_durative_actions_of = tagged_member_pointer<EnvironmentTags,
-                                                                         E,
-                                                                         &R::deterministic_durative_actions,
-                                                                         &R::nondeterministic_durative_actions,
-                                                                         &R::probabilistic_durative_actions,
-                                                                         &R::general_durative_actions>;
 
 }
 

@@ -61,15 +61,10 @@ struct data<::tyr::planning::Timeline>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"open", &data::open>,
+    using fields = urd::Fields<urd::field<"open", &data::open>,
                            urd::field<"frontier", &data::frontier>,
                            urd::field<"next_timed_literal", &data::next_timed_literal>,
-                           urd::field<"network", &data::network>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"network", &data::network>>;
 
     [[nodiscard]] urd::key<::tyr::planning::Timeline> key() const noexcept { return index; }
 };

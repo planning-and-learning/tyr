@@ -73,10 +73,8 @@ create_applicability_atom(formalism::ActionVariantView<LiftedTag> action, formal
     const auto applicability_predicate = create_applicability_predicate(action, context).first;
 
     // Its terms are the action's variables, in order: they are its parameters.
-    auto parameters = formalism::checkout<formalism::Parameters>(context.builder());
     for (const auto variable : formalism::condition_of(action).variables())
-        urd::append(parameters->variables, variable);
-    atom->parameters = context.destination().insert(*parameters, context.builder()).first;
+        urd::append(urd::builder_of(atom->parameters, context.builder()).variables, variable);
     atom->predicate = applicability_predicate;
     for (ygg::uint_t i = 0; i < applicability_predicate.arity(); ++i)
         urd::assign(atom->terms.emplace_back(), formalism::Term(formalism::ParameterPosition(i)));
@@ -103,10 +101,8 @@ create_applicability_atom(formalism::AxiomView<LiftedTag> axiom, formalism::Grou
     const auto applicability_predicate = create_applicability_predicate(axiom, context).first;
 
     // Its terms are the axiom's variables, in order: they are its parameters.
-    auto parameters = formalism::checkout<formalism::Parameters>(context.builder());
     for (const auto variable : axiom.body().variables())
-        urd::append(parameters->variables, variable);
-    atom->parameters = context.destination().insert(*parameters, context.builder()).first;
+        urd::append(urd::builder_of(atom->parameters, context.builder()).variables, variable);
     atom->predicate = applicability_predicate;
     for (ygg::uint_t i = 0; i < applicability_predicate.arity(); ++i)
         urd::assign(atom->terms.emplace_back(), formalism::Term(formalism::ParameterPosition(i)));
@@ -168,10 +164,8 @@ create_fact_literal(formalism::FDRFactView<formalism::FluentTag> fact,
     if (!atom.has_value())
         return std::nullopt;
 
-    auto literal = formalism::checkout<formalism::Literal<GroundTag, formalism::FluentTag>>(context.builder());
-    literal->polarity = polarity;
-    literal->atom = *atom;
-    return context.destination().insert(*literal, context.builder()).first;
+    return formalism::LiteralView<GroundTag, formalism::FluentTag>(urd::data<formalism::Literal<GroundTag, formalism::FluentTag>>(atom->index(), polarity),
+                                                                   &context.destination());
 }
 
 template<TaskKind Kind>

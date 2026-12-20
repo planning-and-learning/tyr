@@ -21,7 +21,7 @@ struct WorkerStateIndex
 
     [[nodiscard]] bool is_max() const noexcept { return worker.is_none() && state.is_none(); }
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&WorkerStateIndex::worker, &WorkerStateIndex::state> {}; }
+    using identifying_members = urd::Members<&WorkerStateIndex::worker, &WorkerStateIndex::state>;
 };
 
 }

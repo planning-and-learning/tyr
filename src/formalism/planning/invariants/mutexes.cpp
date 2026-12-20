@@ -93,8 +93,7 @@ struct InstanceGroup : urd::compared_by_identity<InstanceGroup>
     {
     }
 
-    static constexpr auto identifying_members() noexcept
-    { return urd::Members<&InstanceGroup::inv_index, &InstanceGroup::rigid_values, &InstanceGroup::atoms> {}; }
+    using identifying_members = urd::Members<&InstanceGroup::inv_index, &InstanceGroup::rigid_values, &InstanceGroup::atoms>;
 };
 
 struct GroupKey : urd::compared_by_identity<GroupKey>
@@ -108,7 +107,7 @@ struct GroupKey : urd::compared_by_identity<GroupKey>
     {
     }
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&GroupKey::invariant_index, &GroupKey::rigid_values> {}; }
+    using identifying_members = urd::Members<&GroupKey::invariant_index, &GroupKey::rigid_values>;
 };
 
 bool structural_less(AtomView<GroundTag, FluentTag> lhs, AtomView<GroundTag, FluentTag> rhs)

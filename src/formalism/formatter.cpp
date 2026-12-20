@@ -92,7 +92,7 @@ fmt::formatter<urd::index_view<tf::Atom<T, F>, tf::Repository>>::format(const ur
 
 template<tyr::TaskKind T, tf::FactKind F>
 fmt::format_context::iterator
-fmt::formatter<urd::index_view<tf::Literal<T, F>, tf::Repository>>::format(const urd::index_view<tf::Literal<T, F>, tf::Repository>& value,
+fmt::formatter<tf::LiteralView<T, F>>::format(const tf::LiteralView<T, F>& value,
                                                                            fmt::format_context& context) const
 {
     if (value.polarity())
@@ -251,12 +251,12 @@ template struct fmt::formatter<urd::index_view<tf::Atom<LiftedTag, tf::DerivedTa
 template struct fmt::formatter<urd::index_view<tf::Atom<GroundTag, tf::StaticTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::Atom<GroundTag, tf::FluentTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::Atom<GroundTag, tf::DerivedTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::Literal<LiftedTag, tf::StaticTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::Literal<LiftedTag, tf::FluentTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::Literal<LiftedTag, tf::DerivedTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::Literal<GroundTag, tf::StaticTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::Literal<GroundTag, tf::FluentTag>, tf::Repository>>;
-template struct fmt::formatter<urd::index_view<tf::Literal<GroundTag, tf::DerivedTag>, tf::Repository>>;
+template struct fmt::formatter<tf::LiteralView<LiftedTag, tf::StaticTag>>;
+template struct fmt::formatter<tf::LiteralView<LiftedTag, tf::FluentTag>>;
+template struct fmt::formatter<tf::LiteralView<LiftedTag, tf::DerivedTag>>;
+template struct fmt::formatter<tf::LiteralView<GroundTag, tf::StaticTag>>;
+template struct fmt::formatter<tf::LiteralView<GroundTag, tf::FluentTag>>;
+template struct fmt::formatter<tf::LiteralView<GroundTag, tf::DerivedTag>>;
 template struct fmt::formatter<urd::index_view<tf::FunctionTerm<LiftedTag, tf::StaticTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::FunctionTerm<LiftedTag, tf::FluentTag>, tf::Repository>>;
 template struct fmt::formatter<urd::index_view<tf::FunctionTerm<LiftedTag, tf::TotalCostTag>, tf::Repository>>;
@@ -316,4 +316,4 @@ template struct fmt::formatter<tyr::formalism::unification::SubstitutionFunction
 
 // The writers of the repository's builders and their views, and the comparisons and hashes of the builders
 // (urd::out_of_line: tyr/formalism/declarations.hpp).
-URD_OUT_OF_LINE(tf::Repository, 113)
+URD_OUT_OF_LINE(tf::Repository, 117)

@@ -44,14 +44,9 @@ struct data<::tyr::planning::match_tree::NumericConstraintSelectorNode<Tag>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"constraint", &data::constraint>,
+    using fields = urd::Fields<urd::field<"constraint", &data::constraint>,
                            urd::field<"true_child", &data::true_child>,
-                           urd::field<"dontcare_child", &data::dontcare_child>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"dontcare_child", &data::dontcare_child>>;
 
     [[nodiscard]] urd::key<::tyr::planning::match_tree::NumericConstraintSelectorNode<Tag>> key() const noexcept
     { return urd::key<::tyr::planning::match_tree::NumericConstraintSelectorNode<Tag>>(index); }

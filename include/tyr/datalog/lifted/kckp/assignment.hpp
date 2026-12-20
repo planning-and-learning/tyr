@@ -42,8 +42,7 @@ struct VertexAssignment
 
     static constexpr std::string_view name = "VertexAssignment";
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"index", &VertexAssignment::index>, urd::field<"object", &VertexAssignment::object>> {}; }
+    using fields = urd::Fields<urd::field<"index", &VertexAssignment::index>, urd::field<"object", &VertexAssignment::object>>;
 };
 
 /**
@@ -76,13 +75,10 @@ struct EdgeAssignment
 
     static constexpr std::string_view name = "EdgeAssignment";
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"first_index", &EdgeAssignment::first_index>,
+    using fields = urd::Fields<urd::field<"first_index", &EdgeAssignment::first_index>,
                            urd::field<"first_object", &EdgeAssignment::first_object>,
                            urd::field<"second_index", &EdgeAssignment::second_index>,
-                           urd::field<"second_object", &EdgeAssignment::second_object>> {};
-    }
+                           urd::field<"second_object", &EdgeAssignment::second_object>>;
 };
 }
 

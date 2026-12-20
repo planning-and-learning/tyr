@@ -39,7 +39,7 @@ struct builder<::tyr::planning::FactStorage<::tyr::LiftedTag>, C>
             indices.erase(variable);
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"indices", &builder::indices>> {}; }
+    using fields = urd::Fields<urd::field<"indices", &builder::indices>>;
 
     static constexpr auto functions() noexcept { return urd::Functions<urd::function<"set", &builder::set, urd::arg<"fact">>> {}; }
 };

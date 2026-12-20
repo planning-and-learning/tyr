@@ -47,15 +47,10 @@ struct data<::tyr::formalism::DurationBounds<T>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"min", &data::min>,
+    using fields = urd::Fields<urd::field<"min", &data::min>,
                            urd::field<"strict_min", &data::strict_min>,
                            urd::field<"max", &data::max>,
-                           urd::field<"strict_max", &data::strict_max>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"strict_max", &data::strict_max>>;
 };
 
 }

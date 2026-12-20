@@ -31,12 +31,9 @@ struct builder<::tyr::formalism::Invariant, C>
     ygg::uint_t num_counted_variables {};
     urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>>> atoms;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"num_rigid_variables", &builder::num_rigid_variables>,
+    using fields = urd::Fields<urd::field<"num_rigid_variables", &builder::num_rigid_variables>,
                            urd::field<"num_counted_variables", &builder::num_counted_variables>,
-                           urd::field<"atoms", &builder::atoms>> {};
-    }
+                           urd::field<"atoms", &builder::atoms>>;
 };
 
 }  // namespace urd

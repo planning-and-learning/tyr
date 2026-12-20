@@ -53,14 +53,20 @@ TEST(TyrTests, ParserTranslatesDurativeActions)
     auto parser = tyr::formalism::Parser(domain / "domain.pddl");
     EXPECT_NO_THROW(static_cast<void>(parser.parse_task(domain / "test-1.pddl")));
     const auto domain_view = parser.domain().domain();
-    const auto durative_actions = domain_view.durative_actions<tyr::DeterministicTag>();
-    ASSERT_FALSE(durative_actions.empty());
     // Every action is a durative action: no instantaneous one, each listed among the actions as an ActionVariant.
-    EXPECT_TRUE(domain_view.actions<tyr::DeterministicTag>().empty());
-    EXPECT_EQ(durative_actions.size(), domain_view.actions().size());
+    auto num_actions = 0;
+    tyr::formalism::for_each_action(domain_view, [&](auto /*action*/) { ++num_actions; });
+    EXPECT_EQ(num_actions, 0);
+    auto num_durative_actions = std::size_t { 0 };
     auto ending = 0;
-    for (const auto durative_action : durative_actions)
-        ending += durative_action.end().effects().empty() ? 0 : 1;
+    tyr::formalism::for_each_durative_action(domain_view,
+                                             [&](auto durative_action)
+                                             {
+                                                 ++num_durative_actions;
+                                                 ending += durative_action.end().effects().empty() ? 0 : 1;
+                                             });
+    ASSERT_GT(num_durative_actions, 0U);
+    EXPECT_EQ(num_durative_actions, domain_view.actions().size());
     // Drive, drop and load have effects at their end (lift and unload only at their start).
     EXPECT_EQ(ending, 3);
 }
@@ -148,7 +154,7 @@ Choices choices_of(const tyr::formalism::Parser& parser)
     tyr::formalism::for_each_action(parser.domain().domain(),
                                     [&]<typename A>(A action)
                                     {
-                                        if constexpr (tyr::formalism::has_nature_choices<typename urd::view_kind<A>::type>)
+                                        if constexpr (tyr::formalism::has_nature_choices<urd::view_kind_t<A>>)
                                             for (const auto element : action.choices())
                                                 urd::visit_view(
                                                     element,
@@ -156,7 +162,7 @@ Choices choices_of(const tyr::formalism::Parser& parser)
                                                     {
                                                         ++result.count;
                                                         auto sum = 0.0;
-                                                        if constexpr (tyr::formalism::is_probabilistic_effect_record<typename urd::view_kind<C>::type>)
+                                                        if constexpr (tyr::formalism::is_probabilistic_effect_record<urd::view_kind_t<C>>)
                                                             for (const auto probability : choice.probabilities())
                                                                 sum += probability;
                                                         result.probability_sums.push_back(sum);

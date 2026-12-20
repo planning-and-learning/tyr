@@ -22,7 +22,7 @@
 namespace tyr::formalism
 {
 
-void bind_literal(nb::module_& m, RepositoryBinding& repository)
+void bind_literal(nb::module_& m, RepositoryBinding& /*repository*/)
 {
     boost::mp11::mp_for_each<boost::mp11::mp_transform<boost::mp11::mp_identity,
                                                        boost::mp11::mp_list<Literal<LiftedTag, StaticTag>,
@@ -33,8 +33,8 @@ void bind_literal(nb::module_& m, RepositoryBinding& repository)
                                                                             Literal<GroundTag, DerivedTag>>>>(
         [&]<typename K>(boost::mp11::mp_identity<K> /*kind*/)
         {
-            urd::python::bind_record<K, Repository>(m);
-            python::bind_insert<K>(repository);
+            urd::python::bind_data<K>(m);
+            urd::python::bind_view<urd::owning_view<K, Repository>>(m);
         });
 }
 

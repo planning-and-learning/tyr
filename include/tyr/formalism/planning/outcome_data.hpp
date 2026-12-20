@@ -44,9 +44,7 @@ struct data<::tyr::formalism::Outcome<T, E>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"effects", &data::effects>, urd::field<"choices", &data::choices>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"effects", &data::effects>, urd::field<"choices", &data::choices>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Outcome<T, E>> key() const noexcept { return urd::key<::tyr::formalism::Outcome<T, E>>(index); }
 };

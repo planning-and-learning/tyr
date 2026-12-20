@@ -125,10 +125,20 @@ TEST(TyrFormalismDatalogLiftedRule, PrintsAsDatalog)
     auto variables = urd::Store<urd::sequence<urd::index<tf::Variable>>, urd::flat> {};
     variables.push_back(x.index());
     variables.push_back(y.index());
+    /// Sets `field` to the list of `elements`.
+    const auto list = [&]<typename K>(urd::index<tf::List<K>>& field, std::initializer_list<typename decltype(urd::data<tf::List<K>>::elements)::value_type> elements)
+    {
+        auto data = urd::data<tf::List<K>> {};
+        for (const auto& element : elements)
+            data.elements.push_back(element);
+        field = insert(std::move(data)).index();
+    };
     auto body = urd::data<tf::ConjunctiveCondition<::tyr::LiftedTag>> {};
     body.variables = variables;
-    body.static_literals.push_back(insert(urd::data<tf::Literal<::tyr::LiftedTag, tf::StaticTag>>(edge_xy.index(), true)).index());
-    body.fluent_literals.push_back(insert(urd::data<tf::Literal<::tyr::LiftedTag, tf::FluentTag>>(visited_y.index(), false)).index());
+    list(body.static_literals, { urd::data<tf::Literal<::tyr::LiftedTag, tf::StaticTag>>(edge_xy.index(), true) });
+    list(body.fluent_literals, { urd::data<tf::Literal<::tyr::LiftedTag, tf::FluentTag>>(visited_y.index(), false) });
+    list(body.derived_literals, {});
+    list(body.numeric_constraints, {});
     auto rule = urd::data<tf::Rule<::tyr::LiftedTag>> {};
     rule.variables = variables;
     rule.body = insert(std::move(body)).index();

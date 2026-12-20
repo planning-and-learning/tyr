@@ -31,9 +31,9 @@ public:
 
 /// A literal: its atom, or (not atom).
 template<tyr::TaskKind T, tyr::formalism::FactKind F>
-struct fmt::formatter<urd::index_view<tyr::formalism::Literal<T, F>, tyr::formalism::Repository>> : ygg::without_format_spec
+struct fmt::formatter<tyr::formalism::LiteralView<T, F>> : ygg::without_format_spec
 {
-    fmt::format_context::iterator format(const urd::index_view<tyr::formalism::Literal<T, F>, tyr::formalism::Repository>& value,
+    fmt::format_context::iterator format(const tyr::formalism::LiteralView<T, F>& value,
                                          fmt::format_context& context) const;
 };
 

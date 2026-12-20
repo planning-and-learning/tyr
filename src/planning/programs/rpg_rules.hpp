@@ -48,28 +48,24 @@ using GroundingContext = formalism::GroundingContext<formalism::Builder, formali
  * Leaves
  */
 
-/// Appends the literal of a positive fluent fact to a rule body, once.
+/// Appends the literal of a positive fluent fact to a rule body (its insert drops a repeated one: its literals are
+/// sorted and unique).
 inline void append_fact(formalism::FDRFactView<formalism::FluentTag> fact,
                         urd::builder<formalism::RuleBody<GroundTag>, formalism::Repository>& body,
                         GroundingContext& context)
 {
-    if (const auto literal = create_fact_literal(fact, true, context);
-        literal
-        && std::ranges::find(body.fluent_literals, urd::child<formalism::Literal<GroundTag, formalism::FluentTag>, formalism::Repository>(literal->index()))
-               == body.fluent_literals.end())
-        urd::append(body.fluent_literals, *literal);
+    if (const auto literal = create_fact_literal(fact, true, context))
+        urd::append(body.fluent_literals, urd::record(*literal));
 }
 
 inline void append_fact(formalism::LiteralView<LiftedTag, formalism::FluentTag> literal,
                         urd::builder<formalism::ConjunctiveCondition<LiftedTag>, formalism::Repository>& body,
-                        GroundingContext& /*context*/)
+                        GroundingContext& context)
 {
-    if (std::ranges::find(body.fluent_literals, urd::child<formalism::Literal<LiftedTag, formalism::FluentTag>, formalism::Repository>(literal.index()))
-        == body.fluent_literals.end())
-        urd::append(body.fluent_literals, literal);
+    urd::append(urd::builder_of(body.fluent_literals, context.builder()).elements, urd::record(literal));
 }
 
-/// Appends to a rule body the literals of `condition` a delete-free condition keeps, each once: its static ones (a ground
+/// Appends to a rule body the literals of `condition` a delete-free condition keeps: its static ones (a ground
 /// task's hold already), and with `fluent` its positive fluent ones. The relaxation holds no values of functions: its
 /// numeric constraints are taken to hold.
 inline void append_delete_free(formalism::ConjunctiveConditionView<GroundTag> condition,
@@ -88,9 +84,7 @@ inline void append_delete_free(formalism::ConjunctiveConditionView<LiftedTag> co
                                GroundingContext& context)
 {
     for (const auto literal : condition.template literals<formalism::StaticTag>())
-        if (std::ranges::find(body.static_literals, urd::child<formalism::Literal<LiftedTag, formalism::StaticTag>, formalism::Repository>(literal.index()))
-            == body.static_literals.end())
-            urd::append(body.static_literals, literal);
+        urd::append(urd::builder_of(body.static_literals, context.builder()).elements, urd::record(literal));
     if (fluent)
         for (const auto literal : positive_facts(condition))
             append_fact(literal, body, context);
@@ -129,10 +123,8 @@ std::pair<formalism::RuleView<GroundTag>, bool> create_rule(formalism::ActionVar
                                                             formalism::RuleCostView<GroundTag> cost,
                                                             GroundingContext& context)
 {
-    auto body = formalism::checkout<formalism::RuleBody<GroundTag>>(context.builder());
-    append_parts(*body);
     auto rule = formalism::checkout<formalism::Rule<GroundTag>>(context.builder());
-    rule->body = context.destination().insert(*body, context.builder()).first;
+    append_parts(urd::builder_of(rule->body, context.builder()));
     append_heads(rule->fluent_heads);
     rule->cost = cost;
     return context.destination().insert(*rule, context.builder());
@@ -177,28 +169,20 @@ binding_literal(formalism::ActionVariantView<GroundTag> action, formalism::Predi
     auto& repository = context.destination();
     auto atom = formalism::checkout<formalism::Atom<GroundTag, formalism::FluentTag>>(context.builder());
     atom->row = binding_row(predicate, formalism::row_of(action), context.builder(), repository);
-    auto literal = formalism::checkout<formalism::Literal<GroundTag, formalism::FluentTag>>(context.builder());
-    literal->polarity = true;
-    literal->atom = repository.insert(*atom, context.builder()).first;
-    return repository.insert(*literal, context.builder()).first;
+    return { urd::data<formalism::Literal<GroundTag, formalism::FluentTag>>(repository.insert(*atom, context.builder()).first.index(), true), &repository };
 }
 
 inline formalism::LiteralView<LiftedTag, formalism::FluentTag>
 binding_literal(formalism::ActionVariantView<LiftedTag> action, formalism::PredicateView<formalism::FluentTag> predicate, GroundingContext& context)
 {
     auto& repository = context.destination();
-    auto parameters = formalism::checkout<formalism::Parameters>(context.builder());
-    for (const auto variable : formalism::variables_of(action))
-        urd::append(parameters->variables, variable);
     auto atom = formalism::checkout<formalism::Atom<LiftedTag, formalism::FluentTag>>(context.builder());
-    atom->parameters = repository.insert(*parameters, context.builder()).first;
+    for (const auto variable : formalism::variables_of(action))
+        urd::append(urd::builder_of(atom->parameters, context.builder()).variables, variable);
     atom->predicate = predicate;
     for (ygg::uint_t i = 0; i < predicate.arity(); ++i)
         urd::assign(atom->terms.emplace_back(), formalism::Term(formalism::ParameterPosition(i)));
-    auto literal = formalism::checkout<formalism::Literal<LiftedTag, formalism::FluentTag>>(context.builder());
-    literal->polarity = true;
-    literal->atom = repository.insert(*atom, context.builder()).first;
-    return repository.insert(*literal, context.builder()).first;
+    return { urd::data<formalism::Literal<LiftedTag, formalism::FluentTag>>(repository.insert(*atom, context.builder()).first.index(), true), &repository };
 }
 
 /// The schema of an action: a ground action's row's relation, a lifted action itself.
@@ -372,7 +356,11 @@ void translate_snap_actions(Translation<Kind>& translation, formalism::ActionVar
     const auto running = binding_literal(action, run.running, context);
     const auto while_running = [&](auto& body)
     {
-        urd::append(body.fluent_literals, running);
+        // A lifted body holds its fluent literals as a list record, a ground rule body in place.
+        if constexpr (urd::Child<std::remove_cvref_t<decltype(body.fluent_literals)>>)
+            urd::append(urd::builder_of(body.fluent_literals, context.builder()).elements, urd::record(running));
+        else
+            urd::append(body.fluent_literals, urd::record(running));
         append_delete_free(durative.over_all(), true, body, context);
         append_delete_free(durative.end().condition(), true, body, context);
     };

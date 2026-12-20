@@ -72,8 +72,7 @@ struct GroundQueueFixture
     tyr::formalism::LiteralView<GroundTag, tyr::formalism::FluentTag> fluent_literal(tyr::formalism::AtomView<GroundTag, tyr::formalism::FluentTag> atom,
                                                                                      bool polarity = true)
     {
-        auto literal_builder = urd::data<tyr::formalism::Literal<GroundTag, tyr::formalism::FluentTag>>(atom.index(), polarity);
-        return repository.insert(literal_builder).first;
+        return { urd::data<tyr::formalism::Literal<GroundTag, tyr::formalism::FluentTag>>(atom.index(), polarity), &repository };
     }
 
     tyr::formalism::AtomView<GroundTag, tyr::formalism::StaticTag> static_atom(const std::string& name)
@@ -94,8 +93,7 @@ struct GroundQueueFixture
     tyr::formalism::LiteralView<GroundTag, tyr::formalism::StaticTag> static_literal(tyr::formalism::AtomView<GroundTag, tyr::formalism::StaticTag> atom,
                                                                                      bool polarity = true)
     {
-        auto literal_builder = urd::data<tyr::formalism::Literal<GroundTag, tyr::formalism::StaticTag>>(atom.index(), polarity);
-        return repository.insert(literal_builder).first;
+        return { urd::data<tyr::formalism::Literal<GroundTag, tyr::formalism::StaticTag>>(atom.index(), polarity), &repository };
     }
 
     tyr::formalism::FunctionTermView<GroundTag, tyr::formalism::FluentTag> fluent_function_term(const std::string& name)
@@ -123,10 +121,10 @@ struct GroundQueueFixture
               std::initializer_list<tyr::formalism::LiteralView<GroundTag, tyr::formalism::StaticTag>> static_literals = {})
     {
         auto condition_builder = urd::data<tyr::formalism::RuleBody<GroundTag>>();
-        for (const auto literal : fluent_literals)
-            condition_builder.fluent_literals.push_back(literal.index());
-        for (const auto literal : static_literals)
-            condition_builder.static_literals.push_back(literal.index());
+        for (const auto& literal : fluent_literals)
+            condition_builder.fluent_literals.push_back(urd::record(literal));
+        for (const auto& literal : static_literals)
+            condition_builder.static_literals.push_back(urd::record(literal));
         return repository.insert(condition_builder).first;
     }
 

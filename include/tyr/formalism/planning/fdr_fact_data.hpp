@@ -31,9 +31,7 @@ struct data<::tyr::formalism::FDRFact<T>>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"variable", &data::variable>, urd::field<"value", &data::value>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"variable", &data::variable>, urd::field<"value", &data::value>>;
 };
 
 }

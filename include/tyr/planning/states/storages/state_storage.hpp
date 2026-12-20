@@ -95,11 +95,11 @@ struct StateBitWords
 
     static constexpr std::string_view name = "StateBitWords";
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"words", &StateBitWords::words>> {}; }
+    using fields = urd::Fields<urd::field<"words", &StateBitWords::words>>;
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
+    using identifying_members = typename fields::members;
 
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<StateBitWords>(); }
+    static constexpr auto cista_members() noexcept { return fields::members {}; }
 };
 
 /// Whether S is a state's storage (its fluent facts, derived atoms, numeric values or agenda), stored in a pool of its state

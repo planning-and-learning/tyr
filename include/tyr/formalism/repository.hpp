@@ -36,7 +36,6 @@
 #include "tyr/formalism/function_term_value_view.hpp"
 #include "tyr/formalism/function_term_view.hpp"
 #include "tyr/formalism/function_view.hpp"
-#include "tyr/formalism/literal_builder.hpp"
 #include "tyr/formalism/literal_data.hpp"
 #include "tyr/formalism/literal_view.hpp"
 #include "tyr/formalism/multi_operator_builder.hpp"
@@ -71,7 +70,6 @@
 #include "tyr/formalism/planning/durative_action_builder.hpp"
 #include "tyr/formalism/planning/durative_action_data.hpp"
 #include "tyr/formalism/planning/durative_action_view.hpp"
-#include "tyr/formalism/planning/fdr_fact_builder.hpp"
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/fdr_variable_builder.hpp"
@@ -147,6 +145,6 @@ using ygg::formalism::checkout;
 // Its reads, finds and inserts instantiated once, in src/formalism/repository*.cpp (brokkr's include rule I7): a file
 // that reads records through the repository completes none of its stores. Its builder's members need no declaration
 // here: their definitions (yggdrasil/formalism/builder_impl.hpp) are seen only by the sources that instantiate them.
-YGG_FORMALISM_REPOSITORY(extern, tyr::formalism::Repository, 103, 10)
+YGG_FORMALISM_REPOSITORY(extern, tyr::formalism::Repository, 107, 10)
 
 #endif

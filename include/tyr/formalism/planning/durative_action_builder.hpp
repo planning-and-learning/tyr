@@ -37,15 +37,12 @@ struct builder<::tyr::formalism::DurativeAction<T, E>, C>
     urd::child<::tyr::formalism::ConjunctiveCondition<T>, C> over_all;
     urd::Store<urd::sequence<urd::builder<::tyr::formalism::TimedEffect<T>, C>>> timed_effects;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"start", &builder::start>,
+    using fields = urd::Fields<urd::field<"start", &builder::start>,
                            urd::field<"end", &builder::end>,
                            urd::field<"start_bounds", &builder::start_bounds>,
                            urd::field<"end_bounds", &builder::end_bounds>,
                            urd::field<"over_all", &builder::over_all>,
-                           urd::field<"timed_effects", &builder::timed_effects>> {};
-    }
+                           urd::field<"timed_effects", &builder::timed_effects>>;
 };
 
 }  // namespace urd

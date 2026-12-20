@@ -49,14 +49,9 @@ struct data<::tyr::formalism::Invariant>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"num_rigid_variables", &data::num_rigid_variables>,
+    using fields = urd::Fields<urd::field<"num_rigid_variables", &data::num_rigid_variables>,
                            urd::field<"num_counted_variables", &data::num_counted_variables>,
-                           urd::field<"atoms", &data::atoms, urd::sorted, urd::unique>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"atoms", &data::atoms, urd::sorted, urd::unique>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Invariant> key() const noexcept { return urd::key<::tyr::formalism::Invariant>(index); }
 };

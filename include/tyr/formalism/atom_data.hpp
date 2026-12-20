@@ -45,10 +45,7 @@ struct data<::tyr::formalism::Atom<::tyr::LiftedTag, F>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"parameters", &data::parameters>, urd::field<"predicate", &data::predicate>, urd::field<"terms", &data::terms>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"parameters", &data::parameters>, urd::field<"predicate", &data::predicate>, urd::field<"terms", &data::terms>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Atom<::tyr::LiftedTag, F>> key() const noexcept
     { return urd::key<::tyr::formalism::Atom<::tyr::LiftedTag, F>>(index); }
@@ -70,9 +67,7 @@ struct data<::tyr::formalism::Atom<::tyr::GroundTag, F>>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"row", &data::row>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"row", &data::row>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Atom<::tyr::GroundTag, F>> key() const noexcept
     { return urd::key<::tyr::formalism::Atom<::tyr::GroundTag, F>>(index); }

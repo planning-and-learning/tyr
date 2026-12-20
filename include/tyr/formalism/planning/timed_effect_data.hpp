@@ -43,14 +43,9 @@ struct data<::tyr::formalism::TimedEffect<T>>
         return true;
     }
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"start_condition", &data::start_condition>,
+    using fields = urd::Fields<urd::field<"start_condition", &data::start_condition>,
                            urd::field<"over_all_condition", &data::over_all_condition>,
-                           urd::field<"effect", &data::effect>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"effect", &data::effect>>;
 };
 
 }

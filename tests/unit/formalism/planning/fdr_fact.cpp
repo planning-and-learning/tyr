@@ -35,9 +35,9 @@ concept FdrFactContract = std::totally_ordered<urd::data<Entity>> && std::totall
                              };
 
 static_assert(FdrFactContract<tyr::formalism::FDRFact<tyr::formalism::FluentTag>>);
-static_assert(std::same_as<urd::borrowed_view<tyr::formalism::FDRFact<tyr::formalism::FluentTag>, tyr::formalism::Repository>,
+// A fact is held by its view (as a literal); it reads and compares as a stored one.
+static_assert(std::same_as<urd::owning_view<tyr::formalism::FDRFact<tyr::formalism::FluentTag>, tyr::formalism::Repository>,
                            tyr::formalism::FDRFactView<tyr::formalism::FluentTag>>);
-// A fact computed on the fly is held by its view; it reads and compares as a stored one.
-static_assert(std::totally_ordered<urd::owning_view<tyr::formalism::FDRFact<tyr::formalism::FluentTag>, tyr::formalism::Repository>>);
+static_assert(std::totally_ordered<tyr::formalism::FDRFactView<tyr::formalism::FluentTag>>);
 
 }  // namespace tyr::tests::planning_fdr_fact

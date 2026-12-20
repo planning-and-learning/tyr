@@ -27,6 +27,7 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <variant>
+#include <vector>
 
 namespace tyr::tests::planning_task_grounder
 {
@@ -37,6 +38,20 @@ std::filesystem::path benchmark(const std::string& family, const std::string& do
 
 /// The number of choices of a ground task's actions of environment E (each of their records: a oneof, or a probabilistic
 /// effect with as many probabilities as outcomes).
+/// The actions of environment E among `actions` (ActionVariants).
+template<tyr::TaskKind T, tyr::EnvironmentTag E>
+std::vector<tyr::formalism::ActionView<T, E>> actions_of(const auto& actions)
+{
+    auto result = std::vector<tyr::formalism::ActionView<T, E>> {};
+    for (const auto action : actions)
+    {
+        const auto variant = action.variant();
+        if (const auto* concrete = std::get_if<tyr::formalism::ActionView<T, E>>(&variant))
+            result.push_back(*concrete);
+    }
+    return result;
+}
+
 template<tyr::EnvironmentTag E>
 std::size_t ground_choices(const std::string& family, const std::string& name)
 {
@@ -49,7 +64,7 @@ std::size_t ground_choices(const std::string& family, const std::string& name)
         return 0;
 
     auto count = std::size_t { 0 };
-    for (const auto action : ground->task().ground_actions<E>())
+    for (const auto action : actions_of<tyr::GroundTag, E>(ground->task().ground_actions()))
         for (const auto choice : action.choices())
         {
             ++count;
@@ -82,7 +97,7 @@ TEST(TyrTests, TaskGrounderGroundsNestedChoices)
     using OneOf = tyr::formalism::OneOfEffectView<tyr::LiftedTag, tyr::GeneralTag>;
     using GroundOneOf = tyr::formalism::OneOfEffectView<tyr::GroundTag, tyr::GeneralTag>;
     using GroundProbabilistic = tyr::formalism::ProbabilisticEffectView<tyr::GroundTag, tyr::GeneralTag>;
-    const auto actions = lifted->domain().domain().actions<tyr::GeneralTag>();
+    const auto actions = actions_of<tyr::LiftedTag, tyr::GeneralTag>(lifted->domain().domain().actions());
     ASSERT_EQ(actions.size(), 1);
     const auto action = actions[0];
     ASSERT_EQ(action.choices().size(), 1);
@@ -93,7 +108,7 @@ TEST(TyrTests, TaskGrounderGroundsNestedChoices)
 
     const auto ground = lifted->instantiate_ground_task().task;
     ASSERT_TRUE(ground);
-    const auto ground_actions = ground->task().ground_actions<tyr::GeneralTag>();
+    const auto ground_actions = actions_of<tyr::GroundTag, tyr::GeneralTag>(ground->task().ground_actions());
     ASSERT_EQ(ground_actions.size(), 2);
     for (const auto ground_action : ground_actions)
     {

@@ -27,7 +27,7 @@ struct builder<::tyr::planning::Successor<E, Kind>, C>
     urd::child<::tyr::planning::TransitionVariant, C> label;
     urd::Store<urd::sequence<urd::child<::tyr::planning::OutcomeNode<E, Kind>, C>>> outcomes;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"label", &builder::label>, urd::field<"outcomes", &builder::outcomes>> {}; }
+    using fields = urd::Fields<urd::field<"label", &builder::label>, urd::field<"outcomes", &builder::outcomes>>;
 };
 }
 

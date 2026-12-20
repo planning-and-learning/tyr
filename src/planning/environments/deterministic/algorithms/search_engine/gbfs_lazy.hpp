@@ -173,7 +173,7 @@ public:
                                && visit_transition(transition,
                                                    [&]<typename V>(const V& view)
                                                    {
-                                                       if constexpr (std::same_as<typename urd::view_kind<V>::type, ActionTransition>)
+                                                       if constexpr (std::same_as<urd::view_kind_t<V>, ActionTransition>)
                                                            return urd::visit_view(view.binding(),
                                                                                   [&](const auto& row)
                                                                                   {
@@ -184,7 +184,7 @@ public:
                                                                                           node.context().task()->repository()->find(row, builder);
                                                                                       return found.has_value() && m_relaxed_plan->contains(*found);
                                                                                   });
-                                                       else if constexpr (std::same_as<typename urd::view_kind<V>::type, EndTransition>)
+                                                       else if constexpr (std::same_as<urd::view_kind_t<V>, EndTransition>)
                                                            return true;
                                                        else
                                                            return false;

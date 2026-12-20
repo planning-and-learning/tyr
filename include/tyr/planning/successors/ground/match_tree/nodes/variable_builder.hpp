@@ -28,12 +28,9 @@ struct builder<::tyr::planning::match_tree::VariableSelectorNode<Tag>, C>
     urd::Store<urd::sequence<std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>>>> domain_children;
     std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> dontcare_child;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"variable", &builder::variable>,
+    using fields = urd::Fields<urd::field<"variable", &builder::variable>,
                            urd::field<"domain_children", &builder::domain_children>,
-                           urd::field<"dontcare_child", &builder::dontcare_child>> {};
-    }
+                           urd::field<"dontcare_child", &builder::dontcare_child>>;
 };
 
 }  // namespace urd

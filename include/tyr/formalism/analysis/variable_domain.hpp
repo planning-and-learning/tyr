@@ -23,7 +23,7 @@ struct VariableDomain
 
     static constexpr std::string_view name = "VariableDomain";
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"objects", &VariableDomain::objects>> {}; }
+    using fields = urd::Fields<urd::field<"objects", &VariableDomain::objects>>;
 };
 
 }

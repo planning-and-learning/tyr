@@ -33,8 +33,7 @@ struct builder<::tyr::formalism::FunctionTerm<::tyr::LiftedTag, F>, C>
     urd::child<::tyr::formalism::Function<F>, C> function;
     urd::Store<urd::sequence<std::variant<urd::child<::tyr::formalism::Object, C>, ::tyr::formalism::ParameterPosition>>> terms;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"parameters", &builder::parameters>, urd::field<"function", &builder::function>, urd::field<"terms", &builder::terms>> {}; }
+    using fields = urd::Fields<urd::field<"parameters", &builder::parameters>, urd::field<"function", &builder::function>, urd::field<"terms", &builder::terms>>;
 };
 
 /// The builder of FunctionTerm: its record's members, each the counterpart of its record's.
@@ -44,7 +43,7 @@ struct builder<::tyr::formalism::FunctionTerm<::tyr::GroundTag, F>, C>
     urd::key<::tyr::formalism::FunctionTerm<::tyr::GroundTag, F>> index;
     urd::child<ygg::Row<::tyr::formalism::Function<F>>, C> row;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"row", &builder::row>> {}; }
+    using fields = urd::Fields<urd::field<"row", &builder::row>>;
 };
 
 }  // namespace urd

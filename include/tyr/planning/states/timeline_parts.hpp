@@ -80,16 +80,13 @@ struct VariableEntry
 
     static constexpr std::string_view name = "VariableEntry";
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"variable", &VariableEntry::variable>,
+    using fields = urd::Fields<urd::field<"variable", &VariableEntry::variable>,
                            urd::field<"role", &VariableEntry::role>,
-                           urd::field<"timepoint", &VariableEntry::timepoint>> {};
-    }
+                           urd::field<"timepoint", &VariableEntry::timepoint>>;
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
+    using identifying_members = typename fields::members;
 
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<VariableEntry>(); }
+    static constexpr auto cista_members() noexcept { return fields::members {}; }
 };
 
 /// A timepoint of the frontier of a fluent function term, and what it is to it (its last writer, or a reader since). A
@@ -105,12 +102,11 @@ struct TermEntry
 
     static constexpr std::string_view name = "TermEntry";
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"term", &TermEntry::term>, urd::field<"role", &TermEntry::role>, urd::field<"timepoint", &TermEntry::timepoint>> {}; }
+    using fields = urd::Fields<urd::field<"term", &TermEntry::term>, urd::field<"role", &TermEntry::role>, urd::field<"timepoint", &TermEntry::timepoint>>;
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
+    using identifying_members = typename fields::members;
 
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<TermEntry>(); }
+    static constexpr auto cista_members() noexcept { return fields::members {}; }
 };
 
 /// The entries of `variable` among a frontier's `entries` (grouped by variable): its frontier.

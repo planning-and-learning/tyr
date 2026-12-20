@@ -146,7 +146,7 @@ bool same_label(const Lhs& lhs, const Rhs& rhs)
            && std::visit(
                [&]<typename L>(const L& view)
                {
-                   using T = typename urd::view_kind<L>::type;
+                   using T = urd::view_kind_t<L>;
                    const auto& other = std::get<L>(right);
                    if constexpr (std::same_as<T, planning::ActionTransition>)
                        return binding_row(view.binding(), repository).index() == binding_row(other.binding(), repository).index();

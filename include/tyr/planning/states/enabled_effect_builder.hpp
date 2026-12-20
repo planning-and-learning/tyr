@@ -28,7 +28,7 @@ struct builder<::tyr::planning::EnabledEffect, C>
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"effect", &builder::effect>, urd::field<"objects", &builder::objects>> {}; }
+    using fields = urd::Fields<urd::field<"effect", &builder::effect>, urd::field<"objects", &builder::objects>>;
 };
 
 }  // namespace urd

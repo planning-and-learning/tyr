@@ -141,8 +141,7 @@ public:
 
     static constexpr std::string_view name = "Vertex";
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"parameter_position", &Vertex::m_parameter_position>, urd::field<"object_index", &Vertex::m_object_index>> {}; }
+    using fields = urd::Fields<urd::field<"parameter_position", &Vertex::m_parameter_position>, urd::field<"object_index", &Vertex::m_object_index>>;
 };
 
 /**
@@ -164,7 +163,7 @@ public:
 
     static constexpr std::string_view name = "Edge";
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"vi", &Edge::m_vi>, urd::field<"vj", &Edge::m_vj>> {}; }
+    using fields = urd::Fields<urd::field<"vi", &Edge::m_vi>, urd::field<"vj", &Edge::m_vj>>;
 };
 
 }

@@ -34,7 +34,7 @@ struct InvariantParameter : urd::compared_by_identity<InvariantParameter>
 
     explicit InvariantParameter(size_t index_) : index(index_) {}
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&InvariantParameter::index> {}; }
+    using identifying_members = urd::Members<&InvariantParameter::index>;
 };
 
 struct VariableTerm : urd::compared_by_identity<VariableTerm>
@@ -45,7 +45,7 @@ struct VariableTerm : urd::compared_by_identity<VariableTerm>
 
     explicit VariableTerm(ParameterPosition index_) : index(index_) {}
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&VariableTerm::index> {}; }
+    using identifying_members = urd::Members<&VariableTerm::index>;
 };
 
 struct ObjectTerm : urd::compared_by_identity<ObjectTerm>
@@ -56,7 +56,7 @@ struct ObjectTerm : urd::compared_by_identity<ObjectTerm>
 
     explicit ObjectTerm(urd::index<Object> index_) : index(index_) {}
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&ObjectTerm::index> {}; }
+    using identifying_members = urd::Members<&ObjectTerm::index>;
 };
 
 using ConstraintTerm = std::variant<InvariantParameter, VariableTerm, ObjectTerm>;

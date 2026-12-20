@@ -35,9 +35,7 @@ struct data<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"variant", &data::variant>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"variant", &data::variant>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>> key() const noexcept
     { return urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>(index); }
@@ -60,9 +58,7 @@ struct data<::tyr::formalism::ActionVariant<::tyr::GroundTag>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"variant", &data::variant>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"variant", &data::variant>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::ActionVariant<::tyr::GroundTag>> key() const noexcept
     { return urd::key<::tyr::formalism::ActionVariant<::tyr::GroundTag>>(index); }

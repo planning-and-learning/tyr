@@ -39,10 +39,7 @@ struct data<::tyr::formalism::Metric>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"optimization_direction", &data::optimization_direction>, urd::field<"fexpr", &data::fexpr>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"optimization_direction", &data::optimization_direction>, urd::field<"fexpr", &data::fexpr>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Metric> key() const noexcept { return urd::key<::tyr::formalism::Metric>(index); }
 };

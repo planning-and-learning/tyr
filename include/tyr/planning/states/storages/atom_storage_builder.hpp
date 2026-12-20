@@ -32,7 +32,7 @@ struct builder<::tyr::planning::AtomStorage<Kind>, C>
 
     void set(urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>> atom) { indices.insert(static_cast<ygg::uint_t>(atom.value)); }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"indices", &builder::indices>> {}; }
+    using fields = urd::Fields<urd::field<"indices", &builder::indices>>;
 
     static constexpr auto functions() noexcept { return urd::Functions<urd::function<"set", &builder::set, urd::arg<"index">>> {}; }
 };

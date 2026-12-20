@@ -34,8 +34,7 @@ struct builder<::tyr::formalism::Metric, C>
                  urd::child<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::TotalTimeTag>, C>>
         fexpr;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"optimization_direction", &builder::optimization_direction>, urd::field<"fexpr", &builder::fexpr>> {}; }
+    using fields = urd::Fields<urd::field<"optimization_direction", &builder::optimization_direction>, urd::field<"fexpr", &builder::fexpr>>;
 };
 
 }  // namespace urd

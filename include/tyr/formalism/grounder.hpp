@@ -76,7 +76,7 @@ template<FactKind T>
 std::pair<AtomView<GroundTag, T>, bool> ground(AtomView<LiftedTag, T> element, GroundingContext<Builder, Repository>& context);
 
 template<FactKind T>
-std::pair<LiteralView<GroundTag, T>, bool> ground(LiteralView<LiftedTag, T> element, GroundingContext<Builder, Repository>& context);
+urd::data<Literal<GroundTag, T>> ground(LiteralView<LiftedTag, T> element, GroundingContext<Builder, Repository>& context);
 
 template<FactKind T>
 std::pair<NumericEffectView<GroundTag, T>, bool> ground(NumericEffectView<LiftedTag, T> element, GroundingContext<Builder, Repository>& context);

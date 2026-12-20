@@ -19,6 +19,7 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <urd/tags.hpp>
+#include <type_traits>
 #include <utility>
 
 namespace urd
@@ -29,19 +30,19 @@ struct data<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>
 {
     urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> index;
     urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_literals;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_literals;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>
+    urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::StaticTag>>> static_literals;
+    urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> fluent_literals;
+    urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>>> derived_literals;
+    urd::index<urd::List<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>>>
         numeric_constraints;
 
     data() = default;
 
     data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_literals_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_literals_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>
+         urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::StaticTag>>> static_literals_,
+         urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> fluent_literals_,
+         urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>>> derived_literals_,
+         urd::index<urd::List<::tyr::formalism::BinaryOperator<::tyr::LiftedTag, ::tyr::formalism::BooleanOperatorKind>>>
              numeric_constraints_) :
         index(),
         variables(std::move(variables_)),
@@ -58,16 +59,11 @@ struct data<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"variables", &data::variables>,
-                           urd::field<"static_literals", &data::static_literals, urd::sorted, urd::unique>,
-                           urd::field<"fluent_literals", &data::fluent_literals, urd::sorted, urd::unique>,
-                           urd::field<"derived_literals", &data::derived_literals, urd::sorted, urd::unique>,
-                           urd::field<"numeric_constraints", &data::numeric_constraints, urd::sorted, urd::unique>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"variables", &data::variables>,
+                           urd::field<"static_literals", &data::static_literals>,
+                           urd::field<"fluent_literals", &data::fluent_literals>,
+                           urd::field<"derived_literals", &data::derived_literals>,
+                           urd::field<"numeric_constraints", &data::numeric_constraints>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> key() const noexcept
     { return urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>(index); }
@@ -77,20 +73,20 @@ template<>
 struct data<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>
 {
     urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> index;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_literals;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals;
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> positive_facts;
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> negative_facts;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>
+    urd::index<urd::List<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_literals;
+    urd::index<urd::List<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>> derived_literals;
+    urd::index<urd::List<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> positive_facts;
+    urd::index<urd::List<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> negative_facts;
+    urd::index<urd::List<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>
         numeric_constraints;
 
     data() = default;
 
-    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_literals_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals_,
-         urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> positive_facts_,
-         urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> negative_facts_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>
+    data(urd::index<urd::List<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_literals_,
+         urd::index<urd::List<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>> derived_literals_,
+         urd::index<urd::List<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> positive_facts_,
+         urd::index<urd::List<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> negative_facts_,
+         urd::index<urd::List<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>
              numeric_constraints_) :
         index(),
         static_literals(std::move(static_literals_)),
@@ -101,25 +97,19 @@ struct data<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>
     {
     }
 
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
-
-    static constexpr auto fields() noexcept
+    static constexpr bool copyable() noexcept
     {
-        return urd::Fields<urd::field<"static_literals", &data::static_literals, urd::sorted, urd::unique>,
-                           urd::field<"derived_literals", &data::derived_literals, urd::sorted, urd::unique>,
-                           urd::field<"positive_facts", &data::positive_facts, urd::sorted, urd::unique>,
-                           urd::field<"negative_facts", &data::negative_facts, urd::sorted, urd::unique>,
-                           urd::field<"numeric_constraints", &data::numeric_constraints, urd::sorted, urd::unique>> {};
+        static_assert(std::is_trivially_copyable_v<data>, "a copyable record is trivially copyable");
+        return true;
     }
 
-    static constexpr auto identifying_members() noexcept
-    { return urd::Members<&data::positive_facts, &data::negative_facts, &data::static_literals, &data::derived_literals, &data::numeric_constraints> {}; }
+    using fields = urd::Fields<urd::field<"static_literals", &data::static_literals>,
+                           urd::field<"derived_literals", &data::derived_literals>,
+                           urd::field<"positive_facts", &data::positive_facts>,
+                           urd::field<"negative_facts", &data::negative_facts>,
+                           urd::field<"numeric_constraints", &data::numeric_constraints>>;
 
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using identifying_members = urd::Members<&data::positive_facts, &data::negative_facts, &data::static_literals, &data::derived_literals, &data::numeric_constraints>;
 
     [[nodiscard]] urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> key() const noexcept
     { return urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>>(index); }

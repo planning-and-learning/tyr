@@ -93,9 +93,7 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"name", &data::name>,
+    using fields = urd::Fields<urd::field<"name", &data::name>,
                            urd::field<"requirements", &data::requirements, urd::sorted, urd::unique>,
                            urd::field<"domain", &data::domain>,
                            urd::field<"derived_predicates", &data::derived_predicates, urd::sorted, urd::unique>,
@@ -110,10 +108,7 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
                            urd::field<"axioms", &data::axioms, urd::sorted, urd::unique>,
                            urd::field<"timed_literals", &data::timed_literals>,
                            urd::field<"initial_outcomes", &data::initial_outcomes>,
-                           urd::field<"goal_reward", &data::goal_reward>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"goal_reward", &data::goal_reward>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Task<::tyr::LiftedTag>> key() const noexcept { return urd::key<::tyr::formalism::Task<::tyr::LiftedTag>>(index); }
 };
@@ -148,19 +143,6 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
     urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> fluent_facts;
     /// Its ground actions and ground durative actions of every environment, as their ActionVariants.
     urd::Store<urd::sequence<urd::index<::tyr::formalism::ActionVariant<::tyr::GroundTag>>>, urd::flat> ground_actions;
-    /// Its ground actions, one list per environment.
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>>, urd::flat> deterministic_ground_actions;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, urd::flat> nondeterministic_ground_actions;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_ground_actions;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::GeneralTag>>>, urd::flat> general_ground_actions;
-    /// Its ground durative actions, one list per environment.
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>>>, urd::flat>
-        deterministic_ground_durative_actions;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, urd::flat>
-        nondeterministic_ground_durative_actions;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, urd::flat>
-        probabilistic_ground_durative_actions;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>>, urd::flat> general_ground_durative_actions;
     urd::Store<urd::sequence<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>>, urd::flat> ground_axioms;
 
     data() = default;
@@ -187,19 +169,6 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
          urd::Store<urd::sequence<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>>, urd::flat> fluent_variables_,
          urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> fluent_facts_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::ActionVariant<::tyr::GroundTag>>>, urd::flat> ground_action_variants_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>>, urd::flat> deterministic_ground_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, urd::flat>
-             nondeterministic_ground_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, urd::flat> probabilistic_ground_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::GeneralTag>>>, urd::flat> general_ground_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::DeterministicTag>>>, urd::flat>
-             deterministic_ground_durative_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::NondeterministicTag>>>, urd::flat>
-             nondeterministic_ground_durative_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::ProbabilisticTag>>>, urd::flat>
-             probabilistic_ground_durative_actions_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::DurativeAction<::tyr::GroundTag, ::tyr::GeneralTag>>>, urd::flat>
-             general_ground_durative_actions_,
          urd::Store<urd::sequence<urd::index<::tyr::formalism::Axiom<::tyr::GroundTag>>>, urd::flat> ground_axioms_) :
         index(),
         name(std::move(name_)),
@@ -222,14 +191,6 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
         fluent_variables(std::move(fluent_variables_)),
         fluent_facts(std::move(fluent_facts_)),
         ground_actions(std::move(ground_action_variants_)),
-        deterministic_ground_actions(std::move(deterministic_ground_actions_)),
-        nondeterministic_ground_actions(std::move(nondeterministic_ground_actions_)),
-        probabilistic_ground_actions(std::move(probabilistic_ground_actions_)),
-        general_ground_actions(std::move(general_ground_actions_)),
-        deterministic_ground_durative_actions(std::move(deterministic_ground_durative_actions_)),
-        nondeterministic_ground_durative_actions(std::move(nondeterministic_ground_durative_actions_)),
-        probabilistic_ground_durative_actions(std::move(probabilistic_ground_durative_actions_)),
-        general_ground_durative_actions(std::move(general_ground_durative_actions_)),
         ground_axioms(std::move(ground_axioms_))
     {
     }
@@ -240,9 +201,7 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
     data& operator=(data&& other) noexcept = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"name", &data::name>,
+    using fields = urd::Fields<urd::field<"name", &data::name>,
                            urd::field<"requirements", &data::requirements, urd::sorted, urd::unique>,
                            urd::field<"domain", &data::domain>,
                            urd::field<"derived_predicates", &data::derived_predicates, urd::sorted, urd::unique>,
@@ -262,18 +221,7 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
                            urd::field<"fluent_variables", &data::fluent_variables, urd::sorted, urd::unique>,
                            urd::field<"fluent_facts", &data::fluent_facts, urd::sorted, urd::unique>,
                            urd::field<"ground_actions", &data::ground_actions>,
-                           urd::field<"deterministic_ground_actions", &data::deterministic_ground_actions, urd::sorted, urd::unique>,
-                           urd::field<"nondeterministic_ground_actions", &data::nondeterministic_ground_actions, urd::sorted, urd::unique>,
-                           urd::field<"probabilistic_ground_actions", &data::probabilistic_ground_actions, urd::sorted, urd::unique>,
-                           urd::field<"general_ground_actions", &data::general_ground_actions, urd::sorted, urd::unique>,
-                           urd::field<"deterministic_ground_durative_actions", &data::deterministic_ground_durative_actions, urd::sorted, urd::unique>,
-                           urd::field<"nondeterministic_ground_durative_actions", &data::nondeterministic_ground_durative_actions, urd::sorted, urd::unique>,
-                           urd::field<"probabilistic_ground_durative_actions", &data::probabilistic_ground_durative_actions, urd::sorted, urd::unique>,
-                           urd::field<"general_ground_durative_actions", &data::general_ground_durative_actions, urd::sorted, urd::unique>,
-                           urd::field<"ground_axioms", &data::ground_axioms, urd::sorted, urd::unique>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+                           urd::field<"ground_axioms", &data::ground_axioms, urd::sorted, urd::unique>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::Task<::tyr::GroundTag>> key() const noexcept { return urd::key<::tyr::formalism::Task<::tyr::GroundTag>>(index); }
 };
@@ -291,22 +239,6 @@ inline constexpr auto task_atoms_of<R, F, GroundTag> = tagged_member_pointer<Sta
 /// The member holding the F-function term values of a task.
 template<urd::HasFields R, FactKind F>
 inline constexpr auto task_fterm_values_of = tagged_member_pointer<StaticFluentTags, F, &R::static_fterm_values, &R::fluent_fterm_values>;
-/// The member holding a ground task's ground actions of environment E, and its ground durative actions of E.
-template<urd::HasFields R, EnvironmentTag E>
-inline constexpr auto task_ground_actions_of = tagged_member_pointer<EnvironmentTags,
-                                                                     E,
-                                                                     &R::deterministic_ground_actions,
-                                                                     &R::nondeterministic_ground_actions,
-                                                                     &R::probabilistic_ground_actions,
-                                                                     &R::general_ground_actions>;
-
-template<urd::HasFields R, EnvironmentTag E>
-inline constexpr auto task_ground_durative_actions_of = tagged_member_pointer<EnvironmentTags,
-                                                                              E,
-                                                                              &R::deterministic_ground_durative_actions,
-                                                                              &R::nondeterministic_ground_durative_actions,
-                                                                              &R::probabilistic_ground_durative_actions,
-                                                                              &R::general_ground_durative_actions>;
 }
 
 #endif
