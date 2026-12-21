@@ -49,18 +49,13 @@ public:
         return !m_novelty_table.insert(state, m_max_arity);
     }
 
-    bool should_prune_successor_state(const V& state, const V& succ_state, bool is_new_succ) override
+    bool should_prune_successor_state(const V& succ_state, const StateDelta& delta, bool parent_is_start, bool is_new) override
     {
+        if (!is_new)
+            return false;
         if (m_max_arity == 0)
-        {
-            static_cast<void>(succ_state);
-            if (!is_new_succ)
-                return false;
-
-            return !m_root_state->matches(state);
-        }
-
-        return is_new_succ && !m_novelty_table.insert(state, succ_state, m_max_arity);
+            return !parent_is_start;
+        return !m_novelty_table.insert(succ_state, delta, m_max_arity);
     }
 
 private:
@@ -72,12 +67,6 @@ private:
             if (!identity)
                 identity = state.pack();
             return matches_unlocked(state);
-        }
-
-        bool matches(const V& state) const
-        {
-            const auto lock = lock_if_shared();
-            return identity && matches_unlocked(state);
         }
 
         /// Worker construction happens before search threads start.

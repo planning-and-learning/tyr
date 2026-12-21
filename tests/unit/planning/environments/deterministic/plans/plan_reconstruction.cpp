@@ -89,10 +89,7 @@ public:
 
     void on_expand_node(const tyr::planning::NodeBuilderView<Kind>&) override { m_statistics->increment_num_expanded(); }
 
-    void on_generate_transition(const tyr::planning::NodeBuilderView<Kind>&,
-                                const tyr::planning::TransitionLabel<Kind>&,
-                                const tyr::planning::NodeBuilderView<Kind>&,
-                                tyr::planning::TransitionOutcome outcome) override
+    void on_accept_successor(const tyr::planning::NodeBuilderView<Kind>&, tyr::planning::TransitionOutcome outcome) override
     {
         if (outcome == tyr::planning::TransitionOutcome::OPENED || outcome == tyr::planning::TransitionOutcome::GOAL)
             m_statistics->increment_num_generated_successors();
@@ -177,10 +174,7 @@ public:
 
     void on_expand_node(const tyr::planning::NodeBuilderView<Kind>&) override { m_statistics->increment_num_expanded(); }
 
-    void on_generate_transition(const tyr::planning::NodeBuilderView<Kind>&,
-                                const tyr::planning::TransitionLabel<Kind>&,
-                                const tyr::planning::NodeBuilderView<Kind>&,
-                                tyr::planning::TransitionOutcome outcome) override
+    void on_accept_successor(const tyr::planning::NodeBuilderView<Kind>&, tyr::planning::TransitionOutcome outcome) override
     {
         if (outcome == tyr::planning::TransitionOutcome::OPENED || outcome == tyr::planning::TransitionOutcome::GOAL)
             m_statistics->increment_num_generated_successors();
@@ -250,19 +244,20 @@ public:
         lane.active.clear(std::memory_order_release);
     }
 
+    /// A transition `worker` generates from its own `source`, to `target`, which may be another worker's.
     void access_transition(urd::index<tyr::planning::Worker> worker,
                            const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& source,
                            const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& target)
     {
-        const auto source_owner = owner(source);
-        observe_repository(m_lanes.at(static_cast<ygg::uint_t>(source_owner.value)), source);
-        if (source_owner != worker)
+        const auto target_owner = owner(target);
+        observe_repository(m_lanes.at(static_cast<ygg::uint_t>(target_owner.value)), target);
+        if (target_owner != worker)
         {
             m_num_remote_transitions.fetch_add(1, std::memory_order_relaxed);
             if (m_mode == tyr::planning::StateOwnership::SHARED && !source.context().shares_storage_with(target.context()))
                 m_wrong_shared_remote_repository.store(true, std::memory_order_relaxed);
         }
-        access(worker, target);
+        access(worker, source);
     }
 
     void count_duplicate() noexcept { m_num_duplicates.fetch_add(1, std::memory_order_relaxed); }
@@ -336,10 +331,12 @@ public:
 
     void on_generate_transition(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& source,
                                 const tyr::planning::TransitionLabel<Kind>&,
-                                const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& target,
-                                tyr::planning::TransitionOutcome outcome) override
+                                const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& target) override
+    { m_guard->access_transition(m_worker, tyr::tests::built_state(source), tyr::tests::built_state(target)); }
+
+    void on_accept_successor(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& successor, tyr::planning::TransitionOutcome outcome) override
     {
-        m_guard->access_transition(m_worker, tyr::tests::built_state(source), tyr::tests::built_state(target));
+        m_guard->access(m_worker, tyr::tests::built_state(successor));
         if (outcome == tyr::planning::TransitionOutcome::DUPLICATE)
             m_guard->count_duplicate();
     }
@@ -391,11 +388,12 @@ public:
         return false;
     }
 
-    bool should_prune_successor_state(const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& source,
-                                      const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& state,
+    bool should_prune_successor_state(const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& state,
+                                      const tyr::planning::StateDelta&,
+                                      bool,
                                       bool) override
     {
-        m_guard->access_transition(m_worker, source, state);
+        m_guard->access(m_worker, state);
         return false;
     }
 
@@ -423,10 +421,7 @@ public:
             throw std::runtime_error("Timed out waiting for the expensive goal.");
     }
 
-    void on_generate_transition(const tyr::planning::NodeBuilderView<Kind>&,
-                                const tyr::planning::TransitionLabel<Kind>&,
-                                const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& successor,
-                                tyr::planning::TransitionOutcome outcome) override
+    void on_accept_successor(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& successor, tyr::planning::TransitionOutcome outcome) override
     {
         if (outcome == tyr::planning::TransitionOutcome::GOAL && successor.metric() == 100)
         {

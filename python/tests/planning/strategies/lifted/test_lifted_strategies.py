@@ -18,9 +18,9 @@ def test_pruning_strategy_subclasses_can_call_super_constructor() -> None:
 
         @override
         def should_prune_successor_state(
-            self, state: StateBuilderView, succ_state: StateBuilderView, is_new_succ_state: bool
+            self, succ_state: StateBuilderView, delta: planning.StateDelta, parent_is_start: bool, is_new: bool
         ) -> bool:
-            return is_new_succ_state
+            return is_new
 
     pruning_strategy = PythonPruningStrategy()
 

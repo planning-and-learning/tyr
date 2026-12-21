@@ -33,19 +33,12 @@ public:
                    node);
     }
 
-    void on_generate_transition(const NodeBuilderView<Kind>&,
-                                const TransitionLabel<Kind>& label,
-                                const NodeBuilderView<Kind>& succ_node,
-                                TransitionOutcome outcome) override
+    void on_accept_successor(const NodeBuilderView<Kind>& succ_node, TransitionOutcome outcome) override
     {
         if (outcome != TransitionOutcome::OPENED && outcome != TransitionOutcome::RELAXED && outcome != TransitionOutcome::DEAD_END
             && outcome != TransitionOutcome::GOAL)
             return;
-        fmt::print("[ASTAR][Worker {}] Action: {}\n[ASTAR][Worker {}] Successor node: {}\n\n",
-                   static_cast<ygg::uint_t>(m_index.value),
-                   label,
-                   static_cast<ygg::uint_t>(m_index.value),
-                   succ_node);
+        fmt::print("[ASTAR][Worker {}] Successor node: {}\n\n", static_cast<ygg::uint_t>(m_index.value), succ_node);
     }
 
 private:

@@ -326,10 +326,7 @@ def _check_python_goal_and_pruning_workers_ground(task: planning.ground.Task) ->
 
         @override
         def should_prune_successor_state(
-            self,
-            state: planning.ground.StateBuilderView,
-            succ_state: planning.ground.StateBuilderView,
-            is_new_succ_state: bool,
+            self, succ_state: planning.ground.StateBuilderView, delta: planning.StateDelta, parent_is_start: bool, is_new: bool
         ) -> bool:
             callback_indices["pruning"].append(self.worker_index)
             return False
@@ -415,10 +412,7 @@ def _check_python_goal_and_pruning_workers_lifted(task: planning.lifted.Task) ->
 
         @override
         def should_prune_successor_state(
-            self,
-            state: planning.lifted.StateBuilderView,
-            succ_state: planning.lifted.StateBuilderView,
-            is_new_succ_state: bool,
+            self, succ_state: planning.lifted.StateBuilderView, delta: planning.StateDelta, parent_is_start: bool, is_new: bool
         ) -> bool:
             callback_indices["pruning"].append(self.worker_index)
             return False

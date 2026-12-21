@@ -38,8 +38,11 @@ public:
 
     bool should_prune_state(const V& state) override { return m_lhs->should_prune_state(state) || m_rhs->should_prune_state(state); }
 
-    bool should_prune_successor_state(const V& state, const V& succ_state, bool is_new_succ) override
-    { return m_lhs->should_prune_successor_state(state, succ_state, is_new_succ) || m_rhs->should_prune_successor_state(state, succ_state, is_new_succ); }
+    bool should_prune_successor_state(const V& succ_state, const StateDelta& delta, bool parent_is_start, bool is_new) override
+    {
+        return m_lhs->should_prune_successor_state(succ_state, delta, parent_is_start, is_new)
+               || m_rhs->should_prune_successor_state(succ_state, delta, parent_is_start, is_new);
+    }
 
     [[nodiscard]] PruningStrategyPtr<Kind, V> make_worker(urd::index<Worker> index) const override
     {

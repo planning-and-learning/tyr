@@ -137,8 +137,7 @@ public:
 
     bool should_prune_state(const tyr::planning::StateBuilderView<GroundTag>&) override { return true; }
 
-    bool should_prune_successor_state(const tyr::planning::StateBuilderView<GroundTag>&, const tyr::planning::StateBuilderView<GroundTag>&, bool) override
-    { return true; }
+    bool should_prune_successor_state(const tyr::planning::StateBuilderView<GroundTag>&, const tyr::planning::StateDelta&, bool, bool) override { return true; }
 };
 
 /// The results a scripted solver returns in turn (moved in: a result owns its plan).

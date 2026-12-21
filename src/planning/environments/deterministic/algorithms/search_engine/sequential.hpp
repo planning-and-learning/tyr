@@ -160,22 +160,31 @@ public:
 
         worker.statistics.increment_num_generated_candidates(false);
         node.metric = g_value;
-        const auto routed = RoutedSuccessorT<Engine> { action, std::move(node), std::move(metadata), g_value, false };
-        return engine.accept_successor(worker, source, routed, [&](const StateBuilderView<Kind>& state) { return worker.heuristic->evaluate(state); });
+        const auto delivery = DeliveryT<Engine> { std::move(node), std::move(metadata), false };
+        engine.emit_generated(worker, source, action, NodeBuilderView<Kind>(&delivery.node, worker.state_repository.get()));
+        return engine.accept_successor(worker,
+                                       delivery,
+                                       std::get<StateBuilderHandle<Kind>>(delivery.node.state)->delta,
+                                       [&](const StateBuilderView<Kind>& state) { return worker.heuristic->evaluate(state); });
     }
+
+    /// A sequential search delivers each successor as it is generated: nothing waits to be received.
+    template<typename Engine, typename WorkerData>
+    static constexpr bool receive(Engine&, WorkerData&) noexcept
+    { return false; }
 
     template<typename Engine, typename WorkerData, typename EmitTransition>
     static std::optional<AcceptanceResult> accept_generated_goal(Engine&,
                                                                  WorkerData&,
                                                                  SearchNodeT<SearchPolicy>&,
-                                                                 const RoutedSuccessorT<Engine>&,
+                                                                 const DeliveryT<Engine>&,
                                                                  const StateBuilderView<Kind>&,
                                                                  ygg::float_t,
                                                                  EmitTransition&&)
     { return std::nullopt; }
 
     template<typename Engine, typename WorkerData>
-    static bool is_generated_goal(Engine& engine, WorkerData& worker, const RoutedSuccessorT<Engine>&, const StateBuilderView<Kind>& state)
+    static bool is_generated_goal(Engine& engine, WorkerData& worker, const DeliveryT<Engine>&, const StateBuilderView<Kind>& state)
     { return worker.goal_strategy->is_dynamic_goal_satisfied(engine.start_node().state().unpack(), state); }
 
     template<typename Engine>

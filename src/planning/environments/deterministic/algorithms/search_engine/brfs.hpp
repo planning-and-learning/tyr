@@ -161,9 +161,9 @@ public:
     template<typename Engine, typename WorkerData, typename EvaluateHeuristic, typename EmitTransition>
     AcceptanceResult accept_successor(Engine& engine,
                                       WorkerData& worker,
-                                      const NodeBuilderView<Kind>& source_node,
+                                      const DeliveryT<Engine>& delivery,
                                       const NodeBuilderView<Kind>& successor_node,
-                                      const RoutedSuccessorT<Engine>& routed_successor,
+                                      const StateDelta& delta,
                                       SearchNode& successor_search_node,
                                       bool is_new,
                                       EvaluateHeuristic&&,
@@ -175,16 +175,15 @@ public:
             return AcceptanceResult::DISCARDED;
         }
 
-        const auto source_state = source_node.state().unpack();
         const auto successor_state = successor_node.state().unpack();
         const auto g_value = successor_node.metric();
         successor_search_node.status = SearchNodeStatus::OPEN;
         successor_search_node.g_value = static_cast<ygg::uint_t>(g_value);
         successor_search_node.accumulators = successor_node.accumulators();
-        successor_search_node.parent_state = ParentPolicy::make_parent(routed_successor.metadata.parent);
+        successor_search_node.parent_state = ParentPolicy::make_parent(delivery.metadata.parent);
 
-        const auto is_goal = engine.m_execution.is_generated_goal(engine, worker, routed_successor, successor_state);
-        if (!is_goal && worker.pruning_strategy->should_prune_successor_state(source_state, successor_state, true))
+        const auto is_goal = engine.m_execution.is_generated_goal(engine, worker, delivery, successor_state);
+        if (!is_goal && worker.pruning_strategy->should_prune_successor_state(successor_state, delta, engine.parent_is_start(delivery), true))
         {
             successor_search_node.status = SearchNodeStatus::CLOSED;
             worker.statistics.increment_num_pruned();

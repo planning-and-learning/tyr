@@ -33,6 +33,7 @@ from pytyr._pytyr.planning import (
     SearchBudget as SearchBudget,
     SearchStatus as SearchStatus,
     StateBitWords as StateBitWords,
+    StateDelta as StateDelta,
     StateOwnership as StateOwnership,
     StateSymbolRepository as StateSymbolRepository,
     Statistics as Statistics,

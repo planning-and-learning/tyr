@@ -30,8 +30,8 @@ public:
 
     bool should_prune_state(const StateBuilderView<Kind>& state) override { NB_OVERRIDE(should_prune_state, state); }
 
-    bool should_prune_successor_state(const StateBuilderView<Kind>& state, const StateBuilderView<Kind>& succ_state, bool is_new_succ_state) override
-    { NB_OVERRIDE(should_prune_successor_state, state, succ_state, is_new_succ_state); }
+    bool should_prune_successor_state(const StateBuilderView<Kind>& succ_state, const StateDelta& delta, bool parent_is_start, bool is_new) override
+    { NB_OVERRIDE(should_prune_successor_state, succ_state, delta, parent_is_start, is_new); }
 };
 
 template<TaskKind Kind>
@@ -49,12 +49,13 @@ void bind_pruning_strategy(nb::module_& m, const std::string& name)
              "A search calls it with views it owns, valid during the call: keep one by copying it (a registered state: state.pack(); a state: "
              "StateBuilder.assign).")
         .def("should_prune_successor_state",
-             nb::overload_cast<const StateBuilderView<Kind>&, const StateBuilderView<Kind>&, bool>(&T::should_prune_successor_state),
-             "A search calls it with views it owns, valid during the call: keep one by copying it (a registered state: state.pack(); a state: "
-             "StateBuilder.assign).",
-             "state"_a,
+             nb::overload_cast<const StateBuilderView<Kind>&, const StateDelta&, bool, bool>(&T::should_prune_successor_state),
+             "A search calls it at the worker that owns succ_state, with views it owns, valid during the call: keep one by copying it (a "
+             "registered state: state.pack(); a state: StateBuilder.assign).",
              "succ_state"_a,
-             "is_new_succ_state"_a);
+             "delta"_a,
+             "parent_is_start"_a,
+             "is_new"_a);
 }
 
 }  // namespace tyr::planning

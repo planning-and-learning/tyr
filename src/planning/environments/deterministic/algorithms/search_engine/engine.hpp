@@ -113,17 +113,7 @@ public:
     using SearchNode = SearchNodeT<SearchPolicy>;
     using WorkerExecutionState = typename ExecutionPolicy::WorkerState;
 
-    /// A successor routed to the worker that owns its state (its node: its state registered there, its metric its g
-    /// value), labeled by its transition as the environment handed it out: routing is synchronous (the receiver accepts
-    /// it within route), so the borrowed label is still valid.
-    struct RoutedSuccessor
-    {
-        TransitionLabel<Kind> label;
-        NodeBuilder<Kind> node;
-        SuccessorMetadataT<SearchPolicy> metadata;
-        ygg::float_t g_value;
-        bool is_goal;
-    };
+    using Delivery = detail::Delivery<Kind, SuccessorMetadataT<SearchPolicy>>;
 
     struct WorkerData
     {
@@ -245,7 +235,7 @@ private:
                 return;
             }
 
-            if (expand_one(worker))
+            if (m_execution.receive(*this, worker) || expand_one(worker))
                 continue;
 
             const auto idle_start = std::chrono::steady_clock::now();
@@ -339,6 +329,7 @@ private:
         auto& start_worker = worker(start_owner);
         const auto start_state = urd::resolve(*start_state_builder, *start_worker.state_repository);
         const auto start_state_index = start_state.pack().index();
+        m_start = WorkerStateIndex<Kind> { start_owner, start_state_index };
         const auto start_g_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(m_start_node.metric);
 
         if (start_worker.pruning_strategy->should_prune_state(start_state))
@@ -417,8 +408,7 @@ private:
                 if (worker.search.should_discard(entry, m_execution.incumbent_cost()))
                     return;
 
-                const auto is_stale = [](SearchNodeStatus status)
-                { return status == SearchNodeStatus::CLOSED || status == SearchNodeStatus::DEAD_END || status == SearchNodeStatus::HEURISTIC_PENDING; };
+                const auto is_stale = [](SearchNodeStatus status) { return status == SearchNodeStatus::CLOSED || status == SearchNodeStatus::DEAD_END; };
                 if (is_stale(worker.search_node(entry.state).status))
                     return;
 
@@ -464,15 +454,12 @@ private:
         return true;
     }
 
+    /// Accepts `delivery` at its owner `worker`, `delta` its state's changes from its parent's.
     template<typename EvaluateHeuristic>
-    AcceptanceResult accept_successor(WorkerData& worker,
-                                      const NodeBuilderView<Kind>& source_node,
-                                      const RoutedSuccessor& routed_successor,
-                                      EvaluateHeuristic&& evaluate_heuristic)
+    AcceptanceResult accept_successor(WorkerData& worker, const Delivery& delivery, const StateDelta& delta, EvaluateHeuristic&& evaluate_heuristic)
     {
-        const auto successor_node = NodeBuilderView<Kind>(&routed_successor.node, worker.state_repository.get());
-        const auto successor_state = successor_node.state().unpack();
-        auto& successor_search_node = worker.search_node(successor_state.pack().index());
+        const auto successor_node = NodeBuilderView<Kind>(&delivery.node, worker.state_repository.get());
+        auto& successor_search_node = worker.search_node(successor_node.state().index());
 
         const auto is_new = successor_search_node.status == SearchNodeStatus::NEW;
         if (is_new && m_options->search_budget.max_num_states && !m_execution.reserve_state(*m_options->search_budget.max_num_states))
@@ -481,18 +468,27 @@ private:
             return AcceptanceResult::TERMINAL;
         }
 
-        const auto emit_transition = [&](TransitionOutcome outcome)
-        { call_worker_event(worker, [&](auto& handler) { handler.on_generate_transition(source_node, routed_successor.label, successor_node, outcome); }); };
         return worker.search.accept_successor(*this,
                                               worker,
-                                              source_node,
+                                              delivery,
                                               successor_node,
-                                              routed_successor,
+                                              delta,
                                               successor_search_node,
                                               is_new,
                                               std::forward<EvaluateHeuristic>(evaluate_heuristic),
-                                              emit_transition);
+                                              [&](TransitionOutcome outcome)
+                                              { call_worker_event(worker, [&](auto& handler) { handler.on_accept_successor(successor_node, outcome); }); });
     }
+
+    /// Reports the transition from `source` by `label` to `successor` to `worker`'s event handler.
+    void emit_generated(WorkerData& worker, const NodeBuilderView<Kind>& source, const TransitionLabel<Kind>& label, const NodeBuilderView<Kind>& successor)
+    {
+        call_worker_event(worker, [&](auto& handler) { handler.on_generate_transition(source, label, successor); });
+    }
+
+    /// Whether `delivery`'s parent is the start state.
+    bool parent_is_start(const Delivery& delivery) const noexcept
+    { return delivery.metadata.parent.worker == m_start.worker && delivery.metadata.parent.state == m_start.state; }
 
     /// Expands `node`: each transition's deterministic successor state as the generator writes it (its binding borrowed,
     /// never interned), routed within the enumeration; shuffled, the transitions are arranged first.
@@ -599,6 +595,7 @@ private:
     std::chrono::steady_clock::time_point m_search_start_time_point;
     NodeBuilder<Kind> m_start_node;
     const StateRepository<Kind>* m_start_node_repository;
+    WorkerStateIndex<Kind> m_start {};
     ExecutionPolicy m_execution;
     Workers m_workers;
     SearchResult<Kind> m_result;

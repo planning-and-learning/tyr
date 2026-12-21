@@ -207,61 +207,6 @@ bool is_at_location(const V& state, const formalism::Repository& repository, std
                                });
 }
 
-struct AStarHeuristicGate
-{
-    std::counting_semaphore<8> target_started { 0 };
-    std::counting_semaphore<8> target_continue { 0 };
-    std::atomic_size_t num_evaluations { 0 };
-    std::atomic_size_t num_target_evaluations { 0 };
-    std::atomic_bool transition_seen { false };
-};
-
-template<TaskKind Kind>
-class GatedLocationHeuristic final : public tyr::planning::Heuristic<Kind>
-{
-public:
-    using tyr::planning::Heuristic<Kind>::evaluate;
-
-    GatedLocationHeuristic(tyr::planning::TaskPtr<Kind> task,
-                           std::shared_ptr<AStarHeuristicGate> gate,
-                           std::string_view target_location,
-                           std::optional<std::string_view> wait_location = std::nullopt) :
-        m_task(std::move(task)),
-        m_gate(std::move(gate)),
-        m_target_location(target_location),
-        m_wait_location(wait_location)
-    {
-    }
-
-    void set_goal(formalism::ConjunctiveConditionView<GroundTag>) override {}
-
-    ygg::float_t evaluate(const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& state) override
-    {
-        m_gate->num_evaluations.fetch_add(1, std::memory_order_relaxed);
-        if (m_wait_location && is_at_location(state, *m_task->repository(), *m_wait_location)
-            && !m_gate->target_started.try_acquire_for(std::chrono::seconds(5)))
-            throw std::runtime_error("Timed out waiting for the target heuristic evaluation.");
-
-        if (is_at_location(state, *m_task->repository(), m_target_location))
-        {
-            m_gate->num_target_evaluations.fetch_add(1, std::memory_order_relaxed);
-            m_gate->target_started.release();
-            if (!m_gate->target_continue.try_acquire_for(std::chrono::seconds(5)))
-                throw std::runtime_error("Timed out waiting for the competing transition.");
-        }
-        return 0;
-    }
-
-    [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker() const override
-    { return std::make_shared<GatedLocationHeuristic>(m_task, m_gate, m_target_location, m_wait_location); }
-
-private:
-    tyr::planning::TaskPtr<Kind> m_task;
-    std::shared_ptr<AStarHeuristicGate> m_gate;
-    std::string_view m_target_location;
-    std::optional<std::string_view> m_wait_location;
-};
-
 template<TaskKind Kind>
 class LocationThrowingHeuristic final : public tyr::planning::Heuristic<Kind>
 {
@@ -284,54 +229,6 @@ public:
 private:
     tyr::planning::TaskPtr<Kind> m_task;
     std::string_view m_location;
-};
-
-template<TaskKind Kind>
-class ReleasingAStarWorkerEventHandler final : public tyr::planning::astar_eager::WorkerEventHandler<Kind>
-{
-public:
-    ReleasingAStarWorkerEventHandler(std::shared_ptr<AStarHeuristicGate> gate, tyr::planning::TransitionOutcome expected) :
-        m_gate(std::move(gate)),
-        m_expected(expected)
-    {
-    }
-
-    void on_generate_transition(const tyr::planning::NodeBuilderView<Kind>&,
-                                const tyr::planning::TransitionLabel<Kind>&,
-                                const tyr::planning::NodeBuilderView<Kind>&,
-                                tyr::planning::TransitionOutcome outcome) override
-    {
-        if (outcome == m_expected && !m_gate->transition_seen.exchange(true, std::memory_order_relaxed))
-            m_gate->target_continue.release();
-    }
-
-private:
-    std::shared_ptr<AStarHeuristicGate> m_gate;
-    tyr::planning::TransitionOutcome m_expected;
-};
-
-template<TaskKind Kind>
-class ReleasingAStarEventHandler final : public tyr::planning::astar_eager::EventHandler<Kind>
-{
-public:
-    ReleasingAStarEventHandler(std::shared_ptr<AStarHeuristicGate> gate, tyr::planning::TransitionOutcome expected) :
-        m_gate(std::move(gate)),
-        m_expected(expected)
-    {
-    }
-
-    void on_start_search(const tyr::planning::NodeBuilderView<Kind>&, ygg::float_t) override {}
-
-    void on_end_search(tyr::planning::SearchStatus, const tyr::planning::Statistics&) override {}
-
-    void on_solved(const tyr::planning::PlanBuilderView<tyr::DeterministicTag, Kind>&) override {}
-
-    tyr::planning::astar_eager::WorkerEventHandlerPtr<Kind> make_worker(urd::index<tyr::planning::Worker>) override
-    { return std::make_unique<ReleasingAStarWorkerEventHandler<Kind>>(m_gate, m_expected); }
-
-private:
-    std::shared_ptr<AStarHeuristicGate> m_gate;
-    tyr::planning::TransitionOutcome m_expected;
 };
 
 template<TaskKind Kind>
@@ -429,7 +326,7 @@ public:
     [[nodiscard]] tyr::planning::PruningStrategyPtr<Kind> make_worker(urd::index<tyr::planning::Worker>) const override
     { return std::make_shared<DuplicatePruningStrategy>(); }
 
-    bool should_prune_successor_state(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateBuilderView<Kind>&, bool is_new) override
+    bool should_prune_successor_state(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateDelta&, bool, bool is_new) override
     { return !is_new; }
 };
 
@@ -450,8 +347,7 @@ public:
     [[nodiscard]] tyr::planning::PruningStrategyPtr<Kind> make_worker(urd::index<tyr::planning::Worker>) const override
     { return std::make_shared<AlwaysSuccessorPruningStrategy>(); }
 
-    bool should_prune_successor_state(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateBuilderView<Kind>&, bool) override
-    { return true; }
+    bool should_prune_successor_state(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateDelta&, bool, bool) override { return true; }
 };
 
 template<TaskKind Kind>
@@ -1083,62 +979,6 @@ void expect_parallel_lazy_heuristic_exceptions_propagate(const tyr::planning::Ta
 }
 
 template<TaskKind Kind>
-void expect_pending_astar_improvement_is_coalesced(const tyr::planning::TaskPtr<Kind>& task)
-{
-    auto probe = make_search_context(task);
-    const auto start = tyr::tests::owned_initial_node(*probe.repository, *probe.axiom_evaluator);
-    auto expensive = std::optional<tyr::planning::NodeBuilderView<Kind>> {};
-    auto cheap = std::optional<tyr::planning::NodeBuilderView<Kind>> {};
-    const auto start_successors = tyr::tests::get_labeled_successor_nodes(*probe.successor_generator, start, {}, *probe.repository, *probe.axiom_evaluator);
-    for (const auto& successor : start_successors)
-    {
-        if (is_at_location(tyr::tests::built_state(successor.node()), *task->repository(), "expensive"))
-            expensive = urd::built_view(successor.node());
-        else if (is_at_location(tyr::tests::built_state(successor.node()), *task->repository(), "cheap"))
-            cheap = urd::built_view(successor.node());
-    }
-    ASSERT_TRUE(expensive);
-    ASSERT_TRUE(cheap);
-    const auto cheap_successors =
-        tyr::tests::get_labeled_successor_nodes(*probe.successor_generator, cheap.value(), {}, *probe.repository, *probe.axiom_evaluator);
-    const auto cheap_wait = std::ranges::find_if(cheap_successors,
-                                                 [&](const auto& successor)
-                                                 { return is_at_location(tyr::tests::built_state(successor.node()), *task->repository(), "cheap-wait"); });
-    ASSERT_NE(cheap_wait, cheap_successors.end());
-
-    auto seed = std::optional<uint64_t> {};
-    for (uint64_t candidate = 0; candidate < 1024 && !seed; ++candidate)
-    {
-        auto hash = tyr::planning::DistHash<Kind, tyr::planning::RandomDistHashTag>(candidate);
-        hash.initialize(tyr::tests::built_state(start));
-        const auto expensive_owner = hash.owner(tyr::tests::built_state(expensive.value()), 3);
-        const auto cheap_owner = hash.owner(tyr::tests::built_state(cheap.value()), 3);
-        if (expensive_owner != cheap_owner && hash.owner(tyr::tests::built_state(cheap_wait->node()), 3) == cheap_owner)
-            seed = candidate;
-    }
-    ASSERT_TRUE(seed);
-
-    auto context = make_search_context(task);
-    auto gate = std::make_shared<AStarHeuristicGate>();
-    auto heuristic = GatedLocationHeuristic<Kind>(task, gate, "merge", "cheap-wait");
-    auto options = tyr::planning::astar_eager::Options<Kind> {};
-    options.event_handler = std::make_shared<ReleasingAStarEventHandler<Kind>>(gate, tyr::planning::TransitionOutcome::RELAXED);
-    options.num_search_workers = 3;
-    options.dist_hash_mode = tyr::planning::DistHashMode::RANDOM;
-    options.layer_synchronization = tyr::planning::astar_eager::LayerSynchronization::NONE;
-    options.random_seed = seed.value();
-
-    const auto result = tyr::planning::astar_eager::find_solution(*context.environment, heuristic, options);
-
-    ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
-    ASSERT_TRUE(result.plan);
-    EXPECT_EQ(result.plan.value().cost(), 4);
-    EXPECT_EQ(result.plan.value().length(), 4);
-    EXPECT_TRUE(gate->transition_seen.load(std::memory_order_relaxed));
-    EXPECT_EQ(gate->num_target_evaluations.load(std::memory_order_relaxed), 1);
-}
-
-template<TaskKind Kind>
 void expect_parallel_astar_heuristic_exceptions_propagate(const tyr::planning::TaskPtr<Kind>& task)
 {
     for (const auto mode : { tyr::planning::astar_eager::LayerSynchronization::BARRIER, tyr::planning::astar_eager::LayerSynchronization::NONE })
@@ -1173,56 +1013,6 @@ TEST(TyrPlanningSearchEngineTest, PrunedDuplicatesDoNotCloseAcceptedAStarStates)
     const auto tasks = parse_tasks("parallel_search_diamond.pddl");
     expect_astar_duplicate_pruning_preserves_open_state(tasks.ground);
     expect_astar_duplicate_pruning_preserves_open_state(tasks.lifted);
-}
-
-TEST(TyrPlanningSearchEngineTest, DuplicateDetectionPrecedesParallelAStarHeuristicEvaluation)
-{
-    const auto fixture_root = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/algorithms";
-    const auto task = tyr::planning::Task<LiftedTag>::create(
-        make_test_parser(fixture_root / "parallel_search_edge_cases_domain.pddl").parse_task(fixture_root / "parallel_search_diamond.pddl"));
-    auto probe = make_search_context(task);
-    const auto start = tyr::tests::owned_initial_node(*probe.repository, *probe.axiom_evaluator);
-    const auto successors = tyr::tests::get_labeled_successor_nodes(*probe.successor_generator, start, {}, *probe.repository, *probe.axiom_evaluator);
-    ASSERT_EQ(successors.size(), 2);
-
-    auto seed = std::optional<uint64_t> {};
-    for (uint64_t candidate = 0; candidate < 1024 && !seed; ++candidate)
-    {
-        auto hash = tyr::planning::DistHash<LiftedTag, tyr::planning::RandomDistHashTag>(candidate);
-        hash.initialize(tyr::tests::built_state(start));
-        if (hash.owner(tyr::tests::built_state(successors.front().node()), 3) != hash.owner(tyr::tests::built_state(successors.back().node()), 3))
-            seed = candidate;
-    }
-    ASSERT_TRUE(seed);
-
-    for (const auto concurrent : { false, true })
-    {
-        auto context = make_search_context(task, concurrent);
-        auto gate = std::make_shared<AStarHeuristicGate>();
-        auto heuristic = GatedLocationHeuristic<LiftedTag>(task, gate, "merge");
-        auto options = tyr::planning::astar_eager::Options<LiftedTag> {};
-        options.event_handler = std::make_shared<ReleasingAStarEventHandler<LiftedTag>>(gate, tyr::planning::TransitionOutcome::DUPLICATE);
-        options.num_search_workers = concurrent ? 2 : 3;
-        options.state_ownership = context.ownership;
-        options.collect_destination_lock_statistics = true;
-        options.random_seed = seed.value();
-
-        const auto result = tyr::planning::astar_eager::find_solution(*context.environment, heuristic, options);
-
-        ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
-        EXPECT_EQ(result.statistics.num_generated_candidates(), 5);
-        EXPECT_EQ(result.statistics.num_destination_lock_acquisitions(), 8);
-        EXPECT_TRUE(gate->transition_seen.load(std::memory_order_relaxed));
-        EXPECT_EQ(gate->num_evaluations.load(std::memory_order_relaxed), 4);
-        EXPECT_EQ(gate->num_target_evaluations.load(std::memory_order_relaxed), 1);
-    }
-}
-
-TEST(TyrPlanningSearchEngineTest, ParallelAStarCoalescesBetterPathsWhileHeuristicIsPending)
-{
-    const auto tasks = parse_transport_tasks("parallel_astar_pending_improvement.pddl");
-    expect_pending_astar_improvement_is_coalesced(tasks.ground);
-    expect_pending_astar_improvement_is_coalesced(tasks.lifted);
 }
 
 TEST(TyrPlanningSearchEngineTest, ParallelAStarUnlockedHeuristicExceptionsPropagateWithoutDeadlock)

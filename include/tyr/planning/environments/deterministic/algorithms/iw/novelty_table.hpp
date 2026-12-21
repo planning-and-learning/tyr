@@ -8,6 +8,7 @@
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw/utils.hpp"
+#include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 
 #include <algorithm>
@@ -246,24 +247,29 @@ public:
         return novel;
     }
 
+    /// Inserts the tuples of `state` that hold an atom it adds, `delta` its changes from its parent's (an atom of a
+    /// changed variable is added, the others are kept): whether one is new.
     template<typename V>
-    bool insert(const V& src, const V& dst, ygg::uint_t max_arity)
+    bool insert(const V& state, const StateDelta& delta, ygg::uint_t max_arity)
     {
         validate_max_arity(max_arity);
 
         if (max_arity == 0)
             return false;
 
-        collect_atoms(src, m_src_atoms);
-        collect_atoms(dst, m_atoms);
-
+        // The atoms of the changed variables' new values are added; the others it shares with its parent.
+        const auto& repository = *state.context().task()->repository();
         m_added_atoms.clear();
-        std::ranges::set_difference(m_atoms, m_src_atoms, std::back_inserter(m_added_atoms));
+        for (const auto& change : delta.fluents)
+            if (change.to != formalism::FDRValue::none())
+                m_added_atoms.push_back(ygg::uint_t(repository[change.variable]->atoms[change.to.value - 1].value));
         if (m_added_atoms.empty())
             return false;
+        std::ranges::sort(m_added_atoms);
 
+        collect_atoms(state, m_atoms);
         m_kept_atoms.clear();
-        std::ranges::set_intersection(m_atoms, m_src_atoms, std::back_inserter(m_kept_atoms));
+        std::ranges::set_difference(m_atoms, m_added_atoms, std::back_inserter(m_kept_atoms));
 
         const auto lock = lock_if_shared();
         auto novel = false;
@@ -312,7 +318,6 @@ private:
     std::shared_ptr<detail::NoveltyTableStorage<Arity>> m_storage;
     mutable bool m_thread_safe { false };
     AtomIndexList m_atoms;
-    AtomIndexList m_src_atoms;
     AtomIndexList m_added_atoms;
     AtomIndexList m_kept_atoms;
     std::array<ygg::uint_t, Arity> m_added_tuple;

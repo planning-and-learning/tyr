@@ -202,20 +202,18 @@ public:
     template<typename Engine, typename WorkerData, typename EvaluateHeuristic, typename EmitTransition>
     AcceptanceResult accept_successor(Engine& engine,
                                       WorkerData& worker,
-                                      const NodeBuilderView<Kind>& source_node,
+                                      const DeliveryT<Engine>& delivery,
                                       const NodeBuilderView<Kind>& successor_node,
-                                      const RoutedSuccessorT<Engine>& routed_successor,
+                                      const StateDelta& delta,
                                       SearchNode& successor_search_node,
                                       bool is_new,
                                       EvaluateHeuristic&& evaluate_heuristic,
                                       EmitTransition emit_transition)
     {
-        const auto source_state = source_node.state().unpack();
-        const auto successor_state = successor_node.state().unpack();
         const auto g_value = successor_node.metric();
 
         // Optimal only where no step lowers the metric (no negative step cost).
-        if (g_value < source_node.metric())
+        if (g_value < delivery.metadata.source_g_value)
             throw std::invalid_argument("AStarEager::find_solution(...): a transition lowers the task's metric, so A* would not find an optimal plan.");
 
         if (g_value >= successor_search_node.g_value)
@@ -224,16 +222,17 @@ public:
             return AcceptanceResult::DISCARDED;
         }
 
-        if (engine.m_execution.is_generated_goal(engine, worker, routed_successor, successor_state))
+        const auto successor_state = successor_node.state().unpack();
+        if (engine.m_execution.is_generated_goal(engine, worker, delivery, successor_state))
         {
             worker.statistics.increment_num_generated_successors();
-            successor_search_node.parent_state = ParentPolicy::make_parent(routed_successor.metadata.parent);
+            successor_search_node.parent_state = ParentPolicy::make_parent(delivery.metadata.parent);
             successor_search_node.g_value = g_value;
             successor_search_node.accumulators = successor_node.accumulators();
             successor_search_node.h_value = 0;
 
-            if (auto result = engine.m_execution
-                                  .accept_generated_goal(engine, worker, successor_search_node, routed_successor, successor_state, g_value, emit_transition))
+            if (auto result =
+                    engine.m_execution.accept_generated_goal(engine, worker, successor_search_node, delivery, successor_state, g_value, emit_transition))
                 return *result;
 
             successor_search_node.status = SearchNodeStatus::GOAL;
@@ -242,7 +241,7 @@ public:
             return AcceptanceResult::QUEUED;
         }
 
-        if (worker.pruning_strategy->should_prune_successor_state(source_state, successor_state, is_new))
+        if (worker.pruning_strategy->should_prune_successor_state(successor_state, delta, engine.parent_is_start(delivery), is_new))
         {
             if (is_new)
                 successor_search_node.status = SearchNodeStatus::CLOSED;
@@ -252,40 +251,30 @@ public:
         }
 
         worker.statistics.increment_num_generated_successors();
-        successor_search_node.parent_state = ParentPolicy::make_parent(routed_successor.metadata.parent);
+        successor_search_node.parent_state = ParentPolicy::make_parent(delivery.metadata.parent);
         successor_search_node.g_value = g_value;
         successor_search_node.accumulators = successor_node.accumulators();
 
-        if (successor_search_node.status == SearchNodeStatus::HEURISTIC_PENDING)
-        {
-            emit_transition(TransitionOutcome::RELAXED);
-            return AcceptanceResult::DISCARDED;
-        }
-
         auto h_value = successor_search_node.h_value;
         if (std::isnan(h_value))
-        {
-            successor_search_node.status = SearchNodeStatus::HEURISTIC_PENDING;
             h_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(std::forward<EvaluateHeuristic>(evaluate_heuristic)(successor_state));
-        }
         if (std::isnan(h_value))
             throw std::runtime_error("find_solution(...): successor heuristic value is NaN.");
         if (!engine.m_execution.running())
             return AcceptanceResult::TERMINAL;
 
-        auto& accepted_search_node = worker.search_node(successor_state.pack().index());
-        accepted_search_node.h_value = h_value;
+        successor_search_node.h_value = h_value;
         if (h_value == std::numeric_limits<ygg::float_t>::infinity())
         {
-            if (accepted_search_node.status != SearchNodeStatus::DEAD_END)
+            if (successor_search_node.status != SearchNodeStatus::DEAD_END)
                 worker.statistics.increment_num_deadends();
-            accepted_search_node.status = SearchNodeStatus::DEAD_END;
+            successor_search_node.status = SearchNodeStatus::DEAD_END;
             emit_transition(TransitionOutcome::DEAD_END);
             return AcceptanceResult::DISCARDED;
         }
 
-        accepted_search_node.status = SearchNodeStatus::OPEN;
-        open_successor(successor_state.pack().index(), accepted_search_node.g_value, h_value, accepted_search_node.status, false);
+        successor_search_node.status = SearchNodeStatus::OPEN;
+        open_successor(successor_state.pack().index(), successor_search_node.g_value, h_value, successor_search_node.status, false);
 
         emit_transition(is_new ? TransitionOutcome::OPENED : TransitionOutcome::RELAXED);
         return AcceptanceResult::QUEUED;

@@ -18,7 +18,7 @@ from pypddl.formalism import ParserOptions
 from typing_extensions import override
 
 from pytyr.formalism import ConjunctiveConditionGround, Parser
-from pytyr.planning import SearchStatus, Statistics
+from pytyr.planning import SearchStatus, StateDelta, Statistics
 
 # Note: we can easily switch between lifted and ground planning by swapping the submodule,
 # e.g., from pytyr.planning.ground import ..., and from pytyr.planning.ground.deterministic.astar_eager import ...
@@ -77,7 +77,7 @@ class CustomPruningStrategy(PruningStrategy):
 
     @override
     def should_prune_successor_state(
-        self, state: StateBuilderView, succ_state: StateBuilderView, is_new_succ_state: bool
+        self, succ_state: StateBuilderView, delta: StateDelta, parent_is_start: bool, is_new: bool
     ) -> bool:
         """Is checked for every generated state."""
         raise NotImplementedError

@@ -164,6 +164,9 @@ void bind_module_definitions(nb::module_& m)
 
     nb::enum_<CostMode>(m, "CostMode").value("UNIT", CostMode::UNIT).value("GENERAL", CostMode::GENERAL);
 
+    // A successor state's changes from its parent's, opaque: what a pruning strategy is handed.
+    [[maybe_unused]] const auto state_delta = nb::class_<StateDelta>(m, "StateDelta");
+
     nb::enum_<StateOwnership>(m, "StateOwnership").value("SHARED", StateOwnership::SHARED).value("DISTRIBUTED", StateOwnership::DISTRIBUTED);
 
     nb::enum_<DistHashMode>(m, "DistHashMode").value("RANDOM", DistHashMode::RANDOM).value("LMCUT", DistHashMode::LMCUT);

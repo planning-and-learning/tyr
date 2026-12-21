@@ -6,6 +6,7 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_view_concepts.hpp"
 
 #include <memory>
@@ -33,7 +34,9 @@ public:
 
     virtual bool should_prune_state(const V&) { return false; }
 
-    virtual bool should_prune_successor_state(const V&, const V&, bool) { return false; }
+    /// Whether to prune `succ_state`, `delta` its changes from its parent's: whether its parent is the start state, and
+    /// whether it is new. It is called at the worker that owns `succ_state`, which need not hold the parent.
+    virtual bool should_prune_successor_state(const V& /*succ_state*/, const StateDelta& /*delta*/, bool /*parent_is_start*/, bool /*is_new*/) { return false; }
 
 protected:
     PruningStrategy(const PruningStrategy&) = default;

@@ -54,8 +54,18 @@ using EventHandlerPtrT = typename Policy::EventHandlerPtr;
 template<typename Policy>
 using WorkerEventHandlerPtrT = typename Policy::WorkerEventHandlerPtr;
 
+/// A successor delivered to the worker that owns its state: its node (its state registered there, its metric its g
+/// value), its search policy's metadata, and whether it satisfies the goal.
+template<TaskKind Kind, typename Metadata>
+struct Delivery
+{
+    NodeBuilder<Kind> node;
+    Metadata metadata;
+    bool is_goal;
+};
+
 template<typename Engine>
-using RoutedSuccessorT = typename Engine::RoutedSuccessor;
+using DeliveryT = typename Engine::Delivery;
 
 template<typename T, typename Kind>
 concept SearchPolicyConcept =

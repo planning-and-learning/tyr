@@ -31,7 +31,11 @@ public:
 
     virtual void on_expand_goal_node(const NodeBuilderView<Kind>&) {}
 
-    virtual void on_generate_transition(const NodeBuilderView<Kind>&, const TransitionLabel<Kind>&, const NodeBuilderView<Kind>&, TransitionOutcome) {}
+    /// A transition from the node the worker expands, reported by the worker that generates it.
+    virtual void on_generate_transition(const NodeBuilderView<Kind>&, const TransitionLabel<Kind>&, const NodeBuilderView<Kind>&) {}
+
+    /// What became of a successor, reported by the worker that owns its state.
+    virtual void on_accept_successor(const NodeBuilderView<Kind>&, TransitionOutcome) {}
 
     virtual void on_finish_f_layer(ygg::float_t) {}
 

@@ -198,9 +198,9 @@ public:
     template<typename Engine, typename WorkerData, typename EvaluateHeuristic, typename EmitTransition>
     AcceptanceResult accept_successor(Engine& engine,
                                       WorkerData& worker,
-                                      const NodeBuilderView<Kind>& source_node,
+                                      const DeliveryT<Engine>& delivery,
                                       const NodeBuilderView<Kind>& successor_node,
-                                      const RoutedSuccessorT<Engine>& routed_successor,
+                                      const StateDelta& delta,
                                       SearchNode& successor_search_node,
                                       bool is_new,
                                       EvaluateHeuristic&&,
@@ -212,14 +212,13 @@ public:
             return AcceptanceResult::DISCARDED;
         }
 
-        const auto source_state = source_node.state().unpack();
         const auto successor_state = successor_node.state().unpack();
         const auto g_value = successor_node.metric();
         successor_search_node.status = SearchNodeStatus::OPEN;
-        successor_search_node.parent_state = ParentPolicy::make_parent(routed_successor.metadata.parent);
+        successor_search_node.parent_state = ParentPolicy::make_parent(delivery.metadata.parent);
         successor_search_node.g_value = g_value;
         successor_search_node.accumulators = successor_node.accumulators();
-        if (engine.m_execution.is_generated_goal(engine, worker, routed_successor, successor_state))
+        if (engine.m_execution.is_generated_goal(engine, worker, delivery, successor_state))
         {
             worker.statistics.increment_num_generated_successors();
             successor_search_node.status = SearchNodeStatus::GOAL;
@@ -228,7 +227,7 @@ public:
             return AcceptanceResult::TERMINAL;
         }
 
-        if (worker.pruning_strategy->should_prune_successor_state(source_state, successor_state, is_new))
+        if (worker.pruning_strategy->should_prune_successor_state(successor_state, delta, engine.parent_is_start(delivery), is_new))
         {
             successor_search_node.status = SearchNodeStatus::CLOSED;
             worker.statistics.increment_num_pruned();
@@ -237,11 +236,7 @@ public:
         }
 
         worker.statistics.increment_num_generated_successors();
-        open_successor(successor_state.pack().index(),
-                       g_value,
-                       routed_successor.metadata.inherited_h_value,
-                       successor_search_node.status,
-                       routed_successor.metadata.preferred);
+        open_successor(successor_state.pack().index(), g_value, delivery.metadata.inherited_h_value, successor_search_node.status, delivery.metadata.preferred);
         emit_transition(TransitionOutcome::OPENED);
         return AcceptanceResult::QUEUED;
     }

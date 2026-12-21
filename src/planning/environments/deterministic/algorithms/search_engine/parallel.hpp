@@ -280,15 +280,17 @@ private:
                 }
 
                 const auto work = execution.m_work.load(std::memory_order_acquire);
-                if (work != num_open_entries)
+                const auto num_pending = execution.m_num_pending.load(std::memory_order_relaxed);
+                if (work != num_open_entries + num_pending)
                     throw std::logic_error("Parallel search work credits are inconsistent with the open lists.");
 
                 const auto incumbent = execution.incumbent_cost();
-                if (incumbent != std::numeric_limits<ygg::float_t>::infinity() && next_priority >= incumbent)
+                // A delivery not yet received can open a state of this layer: nothing is decided until its owner accepts it.
+                if (num_pending == 0 && incumbent != std::numeric_limits<ygg::float_t>::infinity() && next_priority >= incumbent)
                     terminal_status = SearchStatus::SOLVED;
-                else if (num_open_entries == 0)
+                else if (num_pending == 0 && num_open_entries == 0)
                     terminal_status = SearchStatus::EXHAUSTED;
-                else
+                else if (num_pending == 0)
                 {
                     const auto active_priority = m_active_priority.load(std::memory_order_relaxed);
                     if (next_priority > active_priority)
@@ -326,7 +328,10 @@ private:
 
         auto lock = std::unique_lock(worker.execution.mutex);
         const auto ready = [&]
-        { return !execution.running() || m_layer_generation.load(std::memory_order_acquire) != generation || can_expand(execution, worker); };
+        {
+            return !execution.running() || m_layer_generation.load(std::memory_order_acquire) != generation || can_expand(execution, worker)
+                   || !worker.execution.pending.empty();
+        };
         auto timed_out = false;
         if (execution.m_deadline)
             timed_out = !worker.execution.condition.wait_until(lock, *execution.m_deadline, ready) && execution.running();
@@ -370,11 +375,21 @@ public:
     using SearchTag = ParallelSearch;
     static constexpr bool uses_owner_repositories = StatePolicy::uses_owner_repositories;
 
+    /// A delivery waiting for its owner, with its state's changes from its parent's.
+    struct PendingDelivery
+    {
+        Delivery<Kind, Metadata> delivery;
+        StateDelta delta;
+    };
+
     struct WorkerState
     {
-        // Justification: serializes one logical worker's search state and forms the condition-variable handshake that prevents lost wakeups.
+        // Justification: guards the deliveries made to one logical worker and forms the condition-variable handshake that prevents lost wakeups.
         std::mutex mutex;
         std::condition_variable condition;
+        /// The deliveries other workers made to it (under `mutex`), and those it is accepting (its own).
+        urd::Store<urd::sequence<PendingDelivery>> pending;
+        urd::Store<urd::sequence<PendingDelivery>> received;
     };
 
     explicit ParallelExecutionPolicy(uint64_t seed) : m_state_policy(seed) {}
@@ -424,6 +439,7 @@ public:
     {
         m_status.store(SearchStatus::IN_PROGRESS, std::memory_order_relaxed);
         m_work.store(1, std::memory_order_relaxed);
+        m_num_pending.store(0, std::memory_order_relaxed);
         m_num_states.store(1, std::memory_order_relaxed);
         m_collect_destination_lock_statistics = options.collect_destination_lock_statistics;
         m_coordination.start(start_priority, options, num_workers(options));
@@ -551,56 +567,64 @@ public:
         sender.statistics.increment_num_generated_candidates(prepared.owner != sender.index);
         auto& receiver = engine.worker(prepared.owner);
         prepared.node.metric = g_value;
-        auto routed = RoutedSuccessorT<Engine> { action, std::move(prepared.node), std::move(metadata), g_value, is_goal };
+        // The source and the label stay with the sender: it reports the transition, the owner what becomes of the successor.
+        engine.emit_generated(sender, source, action, NodeBuilderView<Kind>(&prepared.node, &repository));
+        const auto& state = *std::get<StateBuilderHandle<Kind>>(prepared.node.state);
+        auto pending = PendingDelivery { { keyed_node<Kind>(state.index, g_value, accumulators), std::move(metadata), is_goal }, state.delta };
 
-        auto result = AcceptanceResult::TERMINAL;
+        if (!running())
+            return AcceptanceResult::TERMINAL;
+        // The owner releases the credit unless it opens the successor.
+        retain_successor();
+        m_num_pending.fetch_add(1, std::memory_order_relaxed);
         {
-            auto wait_start = m_collect_destination_lock_statistics ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point {};
-            auto lock = std::unique_lock(receiver.execution.mutex);
-            auto hold_start = m_collect_destination_lock_statistics ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point {};
-            const auto record_lock = [&]
-            {
-                if (!m_collect_destination_lock_statistics)
-                    return;
-                const auto hold_end = std::chrono::steady_clock::now();
-                receiver.statistics.add_destination_lock_statistics(std::chrono::duration_cast<std::chrono::nanoseconds>(hold_start - wait_start),
-                                                                    std::chrono::duration_cast<std::chrono::nanoseconds>(hold_end - hold_start));
-            };
-            const auto evaluate_heuristic = [&](const StateBuilderView<Kind>& state)
-            {
-                record_lock();
-                lock.unlock();
-                const auto h_value = sender.heuristic->evaluate(state);
-                wait_start = m_collect_destination_lock_statistics ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point {};
-                lock.lock();
-                hold_start = m_collect_destination_lock_statistics ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point {};
-                return h_value;
-            };
-            if (running())
-            {
-                result = engine.accept_successor(receiver, source, routed, evaluate_heuristic);
-                if (result == AcceptanceResult::QUEUED)
-                    retain_successor();
-            }
-            record_lock();
+            const auto wait_start = m_collect_destination_lock_statistics ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point {};
+            const auto lock = std::lock_guard(receiver.execution.mutex);
+            const auto hold_start = m_collect_destination_lock_statistics ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point {};
+            receiver.execution.pending.push_back(std::move(pending));
+            if (m_collect_destination_lock_statistics)
+                receiver.statistics.add_destination_lock_statistics(
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(hold_start - wait_start),
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - hold_start));
         }
+        receiver.execution.condition.notify_one();
+        return AcceptanceResult::QUEUED;
+    }
 
-        if (result == AcceptanceResult::QUEUED)
-            receiver.execution.condition.notify_one();
+    /// Accepts the deliveries made to `worker`, if any: each releases its credit unless it is opened.
+    template<typename Engine, typename WorkerData>
+    bool receive(Engine& engine, WorkerData& worker)
+    {
+        auto& received = worker.execution.received;
+        {
+            const auto lock = std::lock_guard(worker.execution.mutex);
+            if (worker.execution.pending.empty())
+                return false;
+            std::swap(worker.execution.pending, received);
+        }
+        m_num_pending.fetch_sub(received.size(), std::memory_order_relaxed);
+        for (const auto& [delivery, delta] : received)
+        {
+            const auto result =
+                engine.accept_successor(worker, delivery, delta, [&](const StateBuilderView<Kind>& state) { return worker.heuristic->evaluate(state); });
+            if (result != AcceptanceResult::QUEUED)
+                finish_expansion(engine);
+        }
+        received.clear();
         notify_if_stopped(engine);
-        return result;
+        return true;
     }
 
     template<typename Engine, typename WorkerData, typename EmitTransition>
     std::optional<AcceptanceResult> accept_generated_goal([[maybe_unused]] Engine& engine,
                                                           WorkerData& worker,
                                                           SearchNodeT<SearchPolicy>& search_node,
-                                                          const RoutedSuccessorT<Engine>& routed_successor,
+                                                          const DeliveryT<Engine>& delivery,
                                                           const StateBuilderView<Kind>& state,
                                                           ygg::float_t g_value,
                                                           EmitTransition&& emit_transition)
     {
-        if (!routed_successor.is_goal)
+        if (!delivery.is_goal)
             return std::nullopt;
 
         search_node.status = SearchNodeStatus::GOAL;
@@ -610,8 +634,8 @@ public:
     }
 
     template<typename Engine, typename WorkerData>
-    static constexpr bool is_generated_goal(Engine&, WorkerData&, const RoutedSuccessorT<Engine>& routed_successor, const StateBuilderView<Kind>&) noexcept
-    { return routed_successor.is_goal; }
+    static constexpr bool is_generated_goal(Engine&, WorkerData&, const DeliveryT<Engine>& delivery, const StateBuilderView<Kind>&) noexcept
+    { return delivery.is_goal; }
 
     template<typename Engine>
     static void snapshot_worker_state_statistics(Engine& engine)
@@ -656,7 +680,7 @@ private:
     void wait_for_open(Engine& engine, WorkerData& worker)
     {
         auto lock = std::unique_lock(worker.execution.mutex);
-        const auto ready = [&] { return !running() || !worker.search.empty(); };
+        const auto ready = [&] { return !running() || !worker.search.empty() || !worker.execution.pending.empty(); };
         if (m_deadline)
         {
             if (!worker.execution.condition.wait_until(lock, *m_deadline, ready) && running())
@@ -715,6 +739,7 @@ private:
     mutable std::mutex m_terminal_mutex;
     std::atomic<SearchStatus> m_status { SearchStatus::IN_PROGRESS };
     std::atomic<size_t> m_work { 0 };
+    std::atomic<size_t> m_num_pending { 0 };
     std::atomic<ygg::uint_t> m_num_states { 0 };
     std::atomic<ygg::float_t> m_best_h_value { std::numeric_limits<ygg::float_t>::infinity() };
     std::atomic<ygg::float_t> m_incumbent_cost { std::numeric_limits<ygg::float_t>::infinity() };
