@@ -7,10 +7,10 @@
 #include "../../../../search_metric.hpp"
 #include "../repository_statistics.hpp"
 #include "concepts.hpp"
-#include "engine.hpp"
 #include "distributed.hpp"
-#include "state_messages.hpp"
+#include "engine.hpp"
 #include "sequential.hpp"
+#include "state_messages.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_space/parallel.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
@@ -22,7 +22,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cstring>
 #include <atomic>
 #include <cassert>
 #include <chrono>
@@ -30,6 +29,7 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <exception>
 #include <limits>
 #include <memory>
@@ -100,7 +100,10 @@ public:
         if (global < m_first_worker || global >= m_first_worker + num_workers)
             return PreparedTarget {
                 urd::index<Worker>(static_cast<ygg::uint_t>(global % num_workers)),
-                NodeBuilder<Kind> { .state = std::move(target), .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time },
+                NodeBuilder<Kind> { .state = std::move(target),
+                                    .metric = metric,
+                                    .total_cost = accumulators.total_cost,
+                                    .total_time = accumulators.total_time },
                 global / num_workers,
             };
         const auto owner = urd::index<Worker>(static_cast<ygg::uint_t>(global - m_first_worker));
@@ -496,6 +499,8 @@ public:
         Bytes remote;
         Bytes remote_received;
         Bytes scratch;
+        /// The delta of the remote delivery it is accepting.
+        StateDelta remote_delta;
     };
 
     explicit ParallelExecutionPolicy(uint64_t seed) : m_state_policy(seed) {}
@@ -511,11 +516,9 @@ public:
             throw std::invalid_argument("Parallel search worker count exceeds the worker index range.");
         if (options.num_distributed_search_workers > 1)
         {
-            // ponytail: IW's pruning reads a delta, which another process cannot; a shared state repository spans no processes.
+            // A shared state repository spans no processes.
             if (!uses_owner_repositories)
                 throw std::invalid_argument("Distributed search requires distributed state ownership.");
-            if (options.pruning_strategy)
-                throw std::invalid_argument("Distributed search takes no pruning strategy.");
         }
     }
 
@@ -790,7 +793,8 @@ public:
             return std::nullopt;
 
         search_node.status = SearchNodeStatus::GOAL;
-        static_cast<void>(consider_goal(WorkerStateIndex<Kind> { global_worker(worker.index), state.pack().index() }, g_value, SearchPolicy::terminate_on_goal));
+        static_cast<void>(
+            consider_goal(WorkerStateIndex<Kind> { global_worker(worker.index), state.pack().index() }, g_value, SearchPolicy::terminate_on_goal));
         std::forward<EmitTransition>(emit_transition)(TransitionOutcome::GOAL);
         return running() ? AcceptanceResult::DISCARDED : AcceptanceResult::TERMINAL;
     }
@@ -1000,7 +1004,7 @@ private:
         return count;
     }
 
-    /// Sends a successor another process owns: [length, owner worker, g, accumulators, metadata, state].
+    /// Sends a successor another process owns: [length, owner worker, g, accumulators, metadata, state, delta].
     template<typename Engine, typename WorkerData, typename PreparedTarget>
     AcceptanceResult deliver_remote(Engine& engine,
                                     WorkerData& sender,
@@ -1026,7 +1030,9 @@ private:
         append_bytes(bytes, g_value);
         append_bytes(bytes, accumulators);
         append_bytes(bytes, metadata);
-        encode_state<Kind>(bytes, urd::resolve(*std::get<StateBuilderHandle<Kind>>(prepared.node.state), repository));
+        const auto& state = *std::get<StateBuilderHandle<Kind>>(prepared.node.state);
+        encode_state<Kind>(bytes, urd::resolve(state, repository));
+        encode_delta<Kind>(bytes, state.delta, *repository.task());
         const auto length = static_cast<ygg::uint_t>(bytes.size());
         std::memcpy(std::to_address(bytes.begin()), &length, sizeof(length));
         m_distribution->send(*prepared.remote_rank, bytes);
@@ -1049,6 +1055,8 @@ private:
             const auto metadata = read_bytes<Metadata>(in);
             auto state = worker.state_repository->state_builder();
             decode_state<Kind>(in, *state, *worker.state_repository, worker.builder);
+            auto& delta = worker.execution.remote_delta;
+            decode_delta<Kind>(in, delta, *worker.state_repository->task(), worker.builder);
             if (!detail::register_successor_state(*worker.successor_generator, *worker.state_repository, *worker.axiom_evaluator, *state))
             {
                 finish_expansion(engine);
@@ -1059,7 +1067,7 @@ private:
             const auto delivery = Delivery<Kind, Metadata> { keyed_node<Kind>(view.pack().index(), g_value, accumulators), metadata, is_goal };
             const auto result = engine.accept_successor(worker,
                                                         delivery,
-                                                        StateDelta {},
+                                                        delta,
                                                         [&](const StateBuilderView<Kind>& successor) { return worker.heuristic->evaluate(successor); });
             if (result != AcceptanceResult::QUEUED)
                 finish_expansion(engine);
