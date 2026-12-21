@@ -89,6 +89,8 @@ template<TaskKind Kind, typename AP = NoAnnotationPolicy, typename TP = NoTermin
 struct ProgramWorkspace;
 template<TaskKind Kind>
 struct ConstProgramWorkspace;
+template<TaskKind Kind, typename AP = NoAnnotationPolicy, typename TP = NoTerminationPolicy, typename CP = RuleCostPolicy>
+class Stepper;
 template<TaskKind Kind>
 struct RuleWorkspace;
 template<TaskKind Kind>

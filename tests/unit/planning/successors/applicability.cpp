@@ -147,22 +147,12 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaProgramsPreserveGlobalIndices)
     const auto& schemas = action_program.schema_programs();
     ASSERT_EQ(schemas.size(), task->task().domain().actions().size());
 
-    // Each schema program has its action rule and the rules of its conditional effects.
-    const auto& action_mapping = action_program.predicate_to_action_mapping();
+    // Each schema program has its action rule; the action program's other rules are those of conditional effects.
     const auto& effect_mapping = action_program.conditional_effect_to_predicate_mapping();
-    const auto rule_of = [&](auto predicate)
-    { return *std::ranges::find_if(global_rules, [&](auto rule) { return rule.derived_heads().front().predicate() == predicate; }); };
     auto expected_rules = urd::Store<urd::map<formalism::ActionVariantView<LiftedTag>, urd::Store<urd::sequence<formalism::RuleView<LiftedTag>>>>> {};
-    auto num_rules = static_cast<size_t>(0);
-    for (const auto& [predicate, action] : action_mapping)
-    {
-        expected_rules[action].push_back(rule_of(predicate));
-        for (const auto effect : tyr::formalism::effects_of(action))
-            if (const auto it = effect_mapping.find(std::pair(action, effect)); it != effect_mapping.end())
-                expected_rules[action].push_back(rule_of(it->second));
-        num_rules += expected_rules[action].size();
-    }
-    EXPECT_EQ(num_rules, global_rules.size());
+    for (const auto& [action, mapped] : action_program.actions())
+        expected_rules[action].push_back(mapped.rule);
+    EXPECT_EQ(expected_rules.size() + effect_mapping.size(), global_rules.size());
     ASSERT_EQ(expected_rules.size(), schemas.size());
 
     for (const auto& [action, rules] : expected_rules)

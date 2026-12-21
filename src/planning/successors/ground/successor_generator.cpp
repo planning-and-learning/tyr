@@ -330,6 +330,21 @@ struct TransitionPolicy<GroundTag, Impl>
     {
     }
 
+    /// The walk's nodes: the formalism's.
+    template<typename F>
+    static decltype(auto) visit_action(Impl& /*impl*/, formalism::ActionVariantView<GroundTag> action, F f)
+    {
+        return std::visit([&](auto record) { return f(formalism::instantaneous_of(record)); }, action.variant());
+    }
+
+    template<typename Part>
+    static auto end_node(Impl& /*impl*/, formalism::ActionVariantView<GroundTag> /*action*/, Part part)
+    { return part.end(); }
+
+    template<typename Part>
+    static Part durative_node(Impl& /*impl*/, formalism::ActionVariantView<GroundTag> /*action*/, Part part)
+    { return part; }
+
     template<typename F>
     static void for_each_static_binding(Impl& /*impl*/,
                                         formalism::Binder<GroundTag> /*binder*/,

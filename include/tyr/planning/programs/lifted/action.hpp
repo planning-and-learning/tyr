@@ -34,8 +34,10 @@
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
+#include "tyr/planning/programs/mapping.hpp"
 #include "tyr/planning/programs/state_inputs.hpp"
 
+#include <optional>
 #include <urd/elements/equal_to.hpp>
 #include <urd/elements/hash.hpp>
 #include <urd/repr/maps/std_map.hpp>
@@ -52,8 +54,9 @@ class ApplicableActionProgram
 public:
     struct SchemaProgram
     {
-        /// The schema's program, reading of a state what its rules read.
-        explicit SchemaProgram(formalism::ProgramView<LiftedTag> program);
+        /// A program evaluated over a state that holds what the rules of `reads` read (its own and those of the effects its
+        /// actions query).
+        SchemaProgram(formalism::ProgramView<LiftedTag> program, formalism::ProgramView<LiftedTag> reads);
 
         formalism::ProgramView<LiftedTag> program;
         StateInputs inputs;
@@ -61,21 +64,28 @@ public:
         formalism::analysis::ListenerStrata listeners;
     };
 
-    /// A program per action schema with its action rule and the rules of its conditional effects.
+    /// A program per action schema with its action rule, over a state that holds what its effect rules read too.
     using SchemaPrograms = urd::Store<urd::map<formalism::ActionVariantView<LiftedTag>, SchemaProgram>>;
 
     explicit ApplicableActionProgram(const formalism::PlanningTask<LiftedTag>& task);
 
+    /// Its actions, in the order of their rules, each with its applicability predicate and its conditional effects'
+    /// predicates, nested as its choices nest.
+    [[nodiscard]] const MappingActions& actions() const noexcept;
     [[nodiscard]] const AppPredicateToActionMapping& predicate_to_action_mapping() const noexcept;
     [[nodiscard]] const SchemaPrograms& schema_programs() const noexcept;
+    /// The program of all action rules, which a state is evaluated with.
+    [[nodiscard]] const SchemaProgram& applicability_program() const noexcept;
     [[nodiscard]] const ConditionalEffectToPredicateMapping& conditional_effect_to_predicate_mapping() const noexcept;
     datalog::Program<LiftedTag>& datalog_program() noexcept;
     [[nodiscard]] const datalog::Program<LiftedTag>& datalog_program() const noexcept;
     [[nodiscard]] const datalog::ConstProgramWorkspace<LiftedTag>& const_program_workspace() const noexcept;
 
 private:
+    MappingActions m_actions;
     AppPredicateToActionMapping m_predicate_to_actions;
     SchemaPrograms m_schema_programs;
+    std::optional<SchemaProgram> m_applicability_program;
     ConditionalEffectToPredicateMapping m_conditional_effect_to_predicate;
     datalog::Program<LiftedTag> m_datalog_program;
 };

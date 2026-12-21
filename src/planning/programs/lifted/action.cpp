@@ -31,6 +31,7 @@
 #include "tyr/formalism/planning/conjunctive_effect_view.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
 #include "tyr/formalism/planning/durative_action_view.hpp"
+#include "tyr/formalism/planning/effect_binder.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/fdr_variable_view.hpp"
@@ -44,9 +45,13 @@
 #include "tyr/formalism/variable_view.hpp"
 
 #include <algorithm>
+#include <concepts>
+#include <optional>
+#include <type_traits>
 #include <urd/elements/clone.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
+#include <utility>
 #include <variant>
 #include <yggdrasil/formalism/row_view.hpp>
 
@@ -104,7 +109,89 @@ applicability_body(V action, formalism::ConjunctiveConditionView<LiftedTag> star
     return repository.insert(*body, builder).first;
 }
 
+/// Records in `mapped` what `root` (an instantaneous action, or an outcome of a choice) applies, nested as its choices
+/// nest, each effect with variables or a condition with its rule `rule_of(effect)`.
+template<typename Root, typename RuleOf, typename Mapped>
+void map_effects(Root root, RuleOf& rule_of, Mapped& mapped)
+{
+    for (const auto effect : root.effects())
+    {
+        if (effect.is_unconditional())
+            mapped.unconditional.push_back(effect);
+        else
+            mapped.conditional.push_back(MappingConditionalEffect { effect, rule_of(effect) });
+    }
+    if constexpr (requires { root.choices(); })  // a deterministic action has none
+        for (const auto nature : root.choices())
+            urd::visit_view(nature,
+                            [&]<typename Choice>(Choice choice)
+                            {
+                                auto outcomes = urd::Store<urd::sequence<MappingOutcome>> {};
+                                for (const auto outcome : choice.outcomes())
+                                    map_effects(outcome, rule_of, outcomes.emplace_back());
+                                const auto arity = formalism::binding_arity(choice);
+                                if constexpr (formalism::is_probabilistic_effect_record<urd::view_kind_t<Choice>>)
+                                {
+                                    auto probabilistic = MappingProbabilistic { arity, std::move(outcomes), {} };
+                                    for (const auto probability : choice.probabilities())
+                                        probabilistic.probabilities.push_back(probability);
+                                    mapped.choices.emplace_back(std::move(probabilistic));
+                                }
+                                else
+                                    mapped.choices.emplace_back(MappingOneOf { arity, std::move(outcomes) });
+                            });
+}
+
+template<formalism::InstantaneousActionRecordView V, typename RuleOf>
+std::variant<MappingAction, MappingDurativeAction> map_action(V action, RuleOf& rule_of)
+{
+    auto mapped = MappingAction {};
+    map_effects(action, rule_of, mapped);
+    return mapped;
+}
+
+template<formalism::DurativeActionRecordView V, typename RuleOf>
+std::variant<MappingAction, MappingDurativeAction> map_action(V action, RuleOf& rule_of)
+{
+    auto mapped = MappingDurativeAction {};
+    map_effects(action.start(), rule_of, mapped.start);
+    map_effects(action.end(), rule_of, mapped.end);
+    for (const auto timed : action.timed_effects())
+        mapped.timed_effects.push_back(MappingTimedEffect { MappingConditionalEffect { timed.effect(), rule_of(timed.effect()) } });
+    return mapped;
+}
+
+/// Calls `f` with the rule of each conditional effect with one and each timed effect of `node`, as they nest in it.
+template<typename Node, typename F>
+void for_each_effect_rule(Node& node, F& f)
+{
+    using Kind = std::remove_const_t<Node>;
+    if constexpr (std::same_as<Kind, MappingActionVariant>)
+        std::visit([&]<typename Action>(Action& action) { for_each_effect_rule(action, f); }, node.action);
+    else if constexpr (std::same_as<Kind, MappingDurativeAction>)
+    {
+        for_each_effect_rule(node.start, f);
+        for_each_effect_rule(node.end, f);
+        for (auto& timed : node.timed_effects)
+            f(timed.effect.rule);
+    }
+    else
+    {
+        for (auto& effect : node.conditional)
+            f(effect.rule);
+        for (auto& choice : node.choices)
+            std::visit(
+                [&](auto& alternative)
+                {
+                    for (auto& outcome : alternative.outcomes)
+                        for_each_effect_rule(outcome, f);
+                },
+                choice);
+    }
+}
+
 auto create_action_program(formalism::TaskView<LiftedTag> task,
+                           MappingActions& actions,
                            AppPredicateToActionMapping& predicate_to_actions,
                            ConditionalEffectToPredicateMapping& effect_to_predicate,
                            formalism::Repository& repository)
@@ -134,14 +221,16 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
         const auto start = formalism::condition_of(action);
         rule->body = std::visit([&](auto concrete) { return applicability_body(concrete, start, builder, repository); }, action.variant());
         urd::append(rule->derived_heads, create_applicability_atom(action, context).first);
-        urd::append(program->rules, repository.insert(*rule, builder).first);
+        const auto applicability_rule = repository.insert(*rule, builder).first;
+        urd::append(program->rules, applicability_rule);
 
-        // A rule per conditional effect with variables or a condition, those of every outcome of the action's choices too, each
-        // once: its atoms are the bindings for which the effect fires.
-        const auto visit_effect = [&](formalism::ConditionalEffectView<LiftedTag> cond_eff)
+        // A rule per conditional effect with variables or a condition, those of every outcome of the action's choices too,
+        // and per timed effect, each once: its atoms are the bindings for which the effect fires.
+        auto rules = urd::Store<urd::map<formalism::ConditionalEffectView<LiftedTag>, formalism::RuleView<LiftedTag>>> {};
+        const auto rule_of = [&](formalism::ConditionalEffectView<LiftedTag> cond_eff) -> formalism::RuleView<LiftedTag>
         {
-            if (cond_eff.is_unconditional() || effect_to_predicate.contains(std::pair(action, cond_eff)))
-                return;
+            if (const auto it = rules.find(cond_eff); it != rules.end())
+                return it->second;
             const auto condition = cond_eff.condition();
 
             auto effect_predicate = formalism::checkout<formalism::Predicate<formalism::DerivedTag>>(builder);
@@ -169,23 +258,31 @@ auto create_action_program(formalism::TaskView<LiftedTag> task,
                 urd::assign(effect_atom->terms.emplace_back(), formalism::Term(formalism::ParameterPosition(i)));
             urd::append(effect_rule->derived_heads, repository.insert(*effect_atom, builder).first);
 
-            urd::append(program->rules, repository.insert(*effect_rule, builder).first);
+            const auto new_effect_rule = repository.insert(*effect_rule, builder).first;
+            urd::append(program->rules, new_effect_rule);
             effect_to_predicate.emplace(std::pair(action, cond_eff), new_effect_predicate);
+            rules.emplace(cond_eff, new_effect_rule);
+            return new_effect_rule;
         };
-        formalism::for_each_effect(action, [&](auto effect, formalism::OutcomePath /*path*/) { visit_effect(effect); });
+        actions.emplace(action,
+                        MappingActionVariant { applicability_predicate,
+                                               applicability_rule,
+                                               std::visit([&]<typename V>(V concrete) { return map_action(concrete, rule_of); }, action.variant()) });
     }
 
     return repository.insert(*program, builder).first;
 }
 
 auto create_action_datalog_program(const formalism::PlanningTask<LiftedTag>& planning_task,
+                                   MappingActions& actions,
                                    AppPredicateToActionMapping& mapping,
                                    ApplicableActionProgram::SchemaPrograms& schema_programs,
+                                   std::optional<ApplicableActionProgram::SchemaProgram>& applicability_program,
                                    ConditionalEffectToPredicateMapping& effect_to_predicate)
 {
     const auto task = planning_task.task();
     auto source_repository = layer_over(planning_task.repository());
-    const auto source_program = create_action_program(task, mapping, effect_to_predicate, *source_repository);
+    const auto source_program = create_action_program(task, actions, mapping, effect_to_predicate, *source_repository);
 
     auto rules = datalog::RuleMapping {};
     const auto result = transform(LayeredProgram { source_program, std::move(source_repository) }, rules, decompose_static_literals_pass());
@@ -193,36 +290,53 @@ auto create_action_datalog_program(const formalism::PlanningTask<LiftedTag>& pla
     auto repository = result.repository;
     auto builder = formalism::Builder {};
 
-    // A program per action schema with the rules that derive its applicability predicate and the predicates of its effects.
-    auto rule_of = urd::Store<urd::map<formalism::PredicateView<formalism::DerivedTag>, urd::index<formalism::Rule<LiftedTag>>>> {};
+    // The actions in the order of their rules in the transformed program, which the readout iterates in, their effect rules
+    // those of the transformed program.
+    auto remap = [&](formalism::RuleView<LiftedTag>& rule) { rule = repository->view(rules.at(rule.index())); };
+    auto ordered = MappingActions {};
     for (const auto rule : program.rules())
-        rule_of.emplace(rule.derived_heads().front().predicate(), rule.index());
+        if (const auto it = mapping.find(rule.derived_heads().front().predicate()); it != mapping.end())
+        {
+            auto mapped = actions.at(it->second);
+            mapped.rule = rule;
+            for_each_effect_rule(mapped, remap);
+            ordered.emplace(it->second, std::move(mapped));
+        }
+    actions = std::move(ordered);
+
+    // A program per action schema with the rule of its applicability predicate, and one with those of all actions: the
+    // effect rules are not evaluated, they are queried per applicable binding (datalog::Stepper). A schema's state holds
+    // what its effect rules read too.
     auto schema = formalism::checkout<formalism::Program<LiftedTag>>(builder);
     formalism::list_except_rules(program, *schema);
-    for (const auto& [predicate, action] : mapping)
+    auto reads = formalism::checkout<formalism::Program<LiftedTag>>(builder);
+    formalism::list_except_rules(program, *reads);
+    auto applicability = formalism::checkout<formalism::Program<LiftedTag>>(builder);
+    formalism::list_except_rules(program, *applicability);
+    for (const auto& [action, mapped] : actions)
     {
+        const auto rule = mapped.rule;
         schema->rules.clear();
-        urd::append(schema->rules, repository->view(rule_of.at(predicate)));
-        auto seen = urd::Store<urd::set<formalism::PredicateView<formalism::DerivedTag>>> {};
-        const auto visit_effect = [&](formalism::ConditionalEffectView<LiftedTag> effect)
-        {
-            if (const auto it = effect_to_predicate.find(std::pair(action, effect)); it != effect_to_predicate.end() && seen.insert(it->second).second)
-                urd::append(schema->rules, repository->view(rule_of.at(it->second)));
-        };
-        formalism::for_each_effect(action, [&](auto effect, formalism::OutcomePath /*path*/) { visit_effect(effect); });
-        schema_programs.try_emplace(action, repository->insert(*schema, builder).first);
+        urd::append(schema->rules, rule);
+        reads->rules.clear();
+        urd::append(reads->rules, rule);
+        auto append_effect_rule = [&](formalism::RuleView<LiftedTag> effect_rule) { urd::append(reads->rules, effect_rule); };
+        for_each_effect_rule(mapped, append_effect_rule);
+        urd::append(applicability->rules, rule);
+        schema_programs.try_emplace(action, repository->insert(*schema, builder).first, repository->insert(*reads, builder).first);
     }
+    applicability_program.emplace(repository->insert(*applicability, builder).first, program);
     return datalog::Program<LiftedTag>(program, std::move(repository));
 }
 }
 
-ApplicableActionProgram::SchemaProgram::SchemaProgram(formalism::ProgramView<LiftedTag> program_) :
+ApplicableActionProgram::SchemaProgram::SchemaProgram(formalism::ProgramView<LiftedTag> program_, formalism::ProgramView<LiftedTag> reads) :
     program(program_),
     inputs(),
     strata(formalism::analysis::compute_rule_stratification(program)),
     listeners(formalism::analysis::compute_listeners(strata, program.context()))
 {
-    const auto rules = program.rules();
+    const auto rules = reads.rules();
     const auto reads_predicate = [&]<typename F>(formalism::PredicateView<F> predicate)
     {
         // Negative literals also need the complete relation to check absence.
@@ -250,17 +364,28 @@ ApplicableActionProgram::SchemaProgram::SchemaProgram(formalism::ProgramView<Lif
 }
 
 ApplicableActionProgram::ApplicableActionProgram(const formalism::PlanningTask<LiftedTag>& task) :
+    m_actions(),
     m_predicate_to_actions(),
     m_schema_programs(),
+    m_applicability_program(),
     m_conditional_effect_to_predicate(),
-    m_datalog_program(create_action_datalog_program(task, m_predicate_to_actions, m_schema_programs, m_conditional_effect_to_predicate))
+    m_datalog_program(
+        create_action_datalog_program(task, m_actions, m_predicate_to_actions, m_schema_programs, m_applicability_program, m_conditional_effect_to_predicate))
 {
     // std::cout << m_datalog_program.program() << std::endl;
 }
 
+const MappingActions& ApplicableActionProgram::actions() const noexcept { return m_actions; }
+
 const AppPredicateToActionMapping& ApplicableActionProgram::predicate_to_action_mapping() const noexcept { return m_predicate_to_actions; }
 
 const ApplicableActionProgram::SchemaPrograms& ApplicableActionProgram::schema_programs() const noexcept { return m_schema_programs; }
+
+const ApplicableActionProgram::SchemaProgram& ApplicableActionProgram::applicability_program() const noexcept
+{
+    // Set by the constructor (create_action_datalog_program).
+    return *m_applicability_program;  // NOLINT(bugprone-unchecked-optional-access)
+}
 
 const ConditionalEffectToPredicateMapping& ApplicableActionProgram::conditional_effect_to_predicate_mapping() const noexcept
 { return m_conditional_effect_to_predicate; }

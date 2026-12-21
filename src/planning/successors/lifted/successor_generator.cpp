@@ -10,9 +10,9 @@
 #include "../transition_workspace.hpp"
 #include "../transitions.hpp"
 #include "tyr/datalog/lifted/contexts/program.hpp"
-#include "tyr/datalog/lifted/kckp/static_extensions.hpp"
 #include "tyr/datalog/lifted/kckp/workspaces/program.hpp"
 #include "tyr/datalog/solver.hpp"
+#include "tyr/datalog/stepper.hpp"
 #include "tyr/formalism/expression_fold.hpp"
 #include "tyr/formalism/grounding_context.hpp"
 #include "tyr/formalism/planning/action_effects.hpp"
@@ -24,7 +24,6 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/programs/lifted/action.hpp"
-#include "tyr/planning/programs/lifted/effect_atom_index.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
@@ -64,17 +63,15 @@ using Bindings = urd::Store<urd::sequence<formalism::ActionRowView>>;
 using BindingData = urd::builder<ygg::Row<formalism::ActionVariant<LiftedTag>>, formalism::Repository>;
 }
 
-/// The facts of a node's state the action program derives (Impl::evaluate), and the effect atoms among them.
+/// The facts of a node's state the action program derives (Impl::evaluate): its applicability atoms.
 template<>
 struct SuccessorGenerator<LiftedTag>::Evaluation
 {
     template<typename Definition>
     explicit Evaluation(const Definition& definition) :
         workspace(definition.action_program.datalog_program()),
-        effect_atom_index(definition.action_program.predicate_to_action_mapping(),
-                          definition.action_program.conditional_effect_to_predicate_mapping(),
-                          workspace.facts.fact_sets.get<formalism::DerivedTag>(),
-                          *workspace.workspace_repository)
+        schedulers(create_schedulers(definition.action_program.applicability_program())),
+        stepper(workspace)
     {
     }
 
@@ -85,8 +82,14 @@ struct SuccessorGenerator<LiftedTag>::Evaluation
     ~Evaluation() = default;
 
     datalog::ProgramWorkspace<LiftedTag> workspace;
-    /// The effect atoms of the facts, grouped by action binding (over the workspace's facts).
-    EffectAtomIndex effect_atom_index;
+    /// The schedulers of the program of all action rules (the effect rules are not evaluated).
+    urd::Store<urd::sequence<datalog::Scheduler<LiftedTag>>> schedulers;
+    /// Queries the effect rules over the facts, per applicable binding.
+    datalog::Stepper<LiftedTag> stepper;
+
+private:
+    static urd::Store<urd::sequence<datalog::Scheduler<LiftedTag>>> create_schedulers(const ApplicableActionProgram::SchemaProgram& program)
+    { return datalog::create_schedulers(program.strata, program.listeners, program.program.context(), program.program); }
 };
 
 template<>
@@ -186,6 +189,48 @@ struct SuccessorGenerator<LiftedTag>::Impl
     template<typename Objects>
     std::optional<ActionBindingStatus> admit(formalism::ActionVariantView<LiftedTag> action, Objects objects);
 
+    /// Calls `f` with each binding of the variables of `effect` the static consistency graph of its rule allows, seeded with
+    /// the action binding in the binder's binding (which holds it before and after).
+    template<typename F>
+    void for_each_static_binding(Evaluation& evaluation, formalism::Binder<LiftedTag> binder, const MappingConditionalEffect& effect, F f)
+    {
+        auto& binding = binder.grounder->binding();
+        const auto action_arity = binding.size();
+        evaluator.static_objects.clear();
+        for (const auto object : binding)
+            evaluator.static_objects.push_back(object);
+        evaluation.stepper.for_each_static_binding(effect.rule,
+                                                   evaluator.static_objects,
+                                                   [&](auto extension)
+                                                   {
+                                                       binding.resize(action_arity);
+                                                       binding.insert(binding.end(), extension.begin(), extension.end());
+                                                       f();
+                                                   });
+        binding.resize(action_arity);
+    }
+
+    /// Calls `apply` with each binding of `effect` in which it fires in the evaluated state, in the binder's binding (which
+    /// holds the action binding before and after): the bindings of its rule that extend the action binding.
+    template<typename Apply>
+    void for_each_firing_binding(Evaluation& evaluation, formalism::Binder<LiftedTag> binder, const MappingConditionalEffect& effect, Apply apply)
+    {
+        auto& binding = binder.grounder->binding();
+        const auto action_arity = binding.size();
+        evaluator.static_objects.clear();
+        for (const auto object : binding)
+            evaluator.static_objects.push_back(object);
+        evaluation.stepper.for_each_binding(effect.rule,
+                                            evaluator.static_objects,
+                                            [&](auto extension)
+                                            {
+                                                binding.resize(action_arity);
+                                                binding.insert(binding.end(), extension.begin(), extension.end());
+                                                apply();
+                                            });
+        binding.resize(action_arity);
+    }
+
     /// Computes into `evaluation` the facts of the node's state: with the filter's action's schema program, or with the
     /// full program for all actions (SuccessorGenerator::applicable_actions; they are read through its handle).
     void evaluate(Evaluation& evaluation, const Source& node, const ActionBindingFilter<LiftedTag>& filter);
@@ -259,14 +304,13 @@ void SuccessorGenerator<LiftedTag>::Impl::evaluate(Evaluation& evaluation, const
     const auto state_context = state_context_of(node, source_state);
     auto& workspace = evaluation.workspace;
     workspace.reset_evaluation();
-    evaluation.effect_atom_index.clear();
 
-    if (schema)
-        insert_extended_state(state_context, *definition->task->repository(), *schema->inputs, workspace);
-    else
-        insert_extended_state(state_context, *definition->task->repository(), AllStateInputs {}, workspace);
+    insert_extended_state(state_context,
+                          *definition->task->repository(),
+                          schema ? *schema->inputs : definition->action_program.applicability_program().inputs,
+                          workspace);
 
-    auto ctx = datalog::ProgramExecutionContext<LiftedTag>::from_reset_workspace(workspace, schema ? schema->schedulers : workspace.schedulers);
+    auto ctx = datalog::ProgramExecutionContext<LiftedTag>::from_reset_workspace(workspace, schema ? schema->schedulers : evaluation.schedulers);
     datalog::compute_model(ctx);
 }
 
@@ -278,7 +322,6 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(Eva
                                                                              Callback callback,
                                                                              Stop stop)
 {
-    const auto program = action ? schema_evaluator(*action).program : definition->action_program.datalog_program().program();
     if (stop())
         return false;
     const auto source_state = node.state().unpack();
@@ -291,16 +334,14 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(Eva
     auto objects = evaluator.transitions.buffers.draw<urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>>();
 
     auto grounder_context = formalism::GroundingContext { evaluation.workspace.planning_builder, *definition->task->repository(), *objects };
-    const auto& mapping = definition->action_program.predicate_to_action_mapping();
+    const auto& actions = definition->action_program.actions();
 
-    for (const auto rule : program.rules())
+    // The applicable bindings of each action (only `action`'s with one), in the order of their rules.
+    for (const auto& [schema, mapped] : actions)
     {
-        const auto predicate = rule.derived_heads().front().predicate();
-        const auto it = mapping.find(predicate);
-        if (it == mapping.end())
-            continue;  // A conditional effect's rule.
-        const auto schema = it->second;
-        for (const auto& binding : datalog::rows(evaluation.workspace.facts.fact_sets.get<formalism::DerivedTag>(), predicate))
+        if (action && schema != *action)
+            continue;
+        for (const auto& binding : datalog::rows(evaluation.workspace.facts.fact_sets.get<formalism::DerivedTag>(), mapped.applicability))
         {
             if (stop())
                 return false;
@@ -321,12 +362,13 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(Eva
             // Datalog certifies the action condition, not whether its grounded numeric effects are valid and mutually
             // compatible. Where values may depend on durations, an effect fires in some cases only: the transition checks
             // each case's.
+            const auto binder = formalism::Binder<LiftedTag> { &grounder_context, definition->task->fdr_context().get() };
             if (!definition->temporal
                 && !collect(
-                    schema,
+                    node_effects(instantaneous_mapping(mapped)),
                     state_context,
-                    formalism::Binder<LiftedTag> { &grounder_context, definition->task->fdr_context().get() },
-                    [&](auto effect, auto apply) { evaluation.effect_atom_index.for_each_effect_binding(schema, effect, grounder_context.binding(), apply); },
+                    binder,
+                    [&](const MappingConditionalEffect& effect, auto apply) { for_each_firing_binding(evaluation, binder, effect, apply); },
                     evaluator.transitions.happening.effects,
                     evaluator.transitions.families))
                 continue;
@@ -418,52 +460,38 @@ struct TransitionPolicy<LiftedTag, Impl>
     static void bind(formalism::Binder<LiftedTag> binder, Binding binding)
     { set_binding(binder.grounder->binding(), binding); }
 
+    /// The walk's nodes: those of the action program's mapping of `action`.
+    template<typename F>
+    static decltype(auto) visit_action(Impl& impl, formalism::ActionVariantView<LiftedTag> action, F f)
+    { return f(instantaneous_mapping(impl.definition->action_program.actions().at(action))); }
+
+    template<typename Part>
+    static const MappingAction& end_node(Impl& impl, formalism::ActionVariantView<LiftedTag> action, Part /*part*/)
+    { return durative_mapping(impl.definition->action_program.actions().at(action)).end; }
+
+    template<typename Part>
+    static const MappingDurativeAction& durative_node(Impl& impl, formalism::ActionVariantView<LiftedTag> action, Part /*part*/)
+    { return durative_mapping(impl.definition->action_program.actions().at(action)); }
+
     /// Calls `f` with each static extension of the effect in the binder's binding (it holds the action binding before and
-    /// after): the bindings of its variables its rule's static consistency graph allows; an effect without variables and
-    /// condition once.
+    /// after): the bindings of its variables its rule's static consistency graph allows.
     template<typename F>
     static void for_each_static_binding(Impl& impl,
                                         formalism::Binder<LiftedTag> binder,
-                                        formalism::ActionVariantView<LiftedTag> action,
-                                        formalism::ConditionalEffectView<LiftedTag> effect,
+                                        formalism::ActionVariantView<LiftedTag> /*action*/,
+                                        const MappingConditionalEffect& effect,
                                         F f)
-    {
-        const auto& mapping = impl.definition->action_program.conditional_effect_to_predicate_mapping();
-        const auto it = mapping.find(std::pair(action, effect));
-        if (it == mapping.end())
-        {
-            f();
-            return;
-        }
-        const auto schema_rules = impl.schema_evaluator(action).program.rules();
-        const auto rule = *std::ranges::find_if(schema_rules, [&](auto schema_rule) { return schema_rule.derived_heads().front().predicate() == it->second; });
-        auto& binding = binder.grounder->binding();
-        const auto action_arity = binding.size();
-        auto& evaluator = impl.evaluator;
-        evaluator.static_objects.clear();
-        for (const auto object : binding)
-            evaluator.static_objects.push_back(object);
-        datalog::for_each_static_extension(evaluator.current->workspace,
-                                           rule,
-                                           evaluator.static_objects,
-                                           [&](auto extension)
-                                           {
-                                               binding.resize(action_arity);
-                                               binding.insert(binding.end(), extension.begin(), extension.end());
-                                               f();
-                                           });
-        binding.resize(action_arity);
-    }
+    { impl.for_each_static_binding(*impl.evaluator.current, binder, effect, f); }
 
-    /// The bindings the state's effect atoms report.
+    /// The bindings of the effect's rule in the evaluated state that extend the action binding.
     template<typename Apply>
     static void for_each_firing_binding(Impl& impl,
                                         formalism::Binder<LiftedTag> binder,
-                                        formalism::ActionVariantView<LiftedTag> action,
-                                        formalism::ConditionalEffectView<LiftedTag> effect,
+                                        formalism::ActionVariantView<LiftedTag> /*action*/,
+                                        const MappingConditionalEffect& effect,
                                         const StateContext<LiftedTag>& /*state*/,
                                         Apply apply)
-    { impl.evaluator.current->effect_atom_index.for_each_effect_binding(action, effect, binder.grounder->binding(), apply); }
+    { impl.for_each_firing_binding(*impl.evaluator.current, binder, effect, apply); }
 
     /// The key of a binding (a start's: the state's open actions name it by its key), a borrowed one interned.
     template<formalism::ActionRowViewConcept Binding>

@@ -14,6 +14,7 @@
 #include "tyr/planning/states/happening.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/successors/fired_effects.hpp"
+#include "tyr/planning/successors/firing.hpp"
 #include "tyr/planning/successors/successor_buffers.hpp"
 
 #include <cstdint>
@@ -47,7 +48,7 @@ struct TransitionWorkspace
     /// The outcomes of a transition's choices, built over their bindings, and the picks with theirs.
     OutcomeDistributions<OutcomePick<Kind>> outcome_distributions;
     OutcomeBuilder<Kind> outcome_builder;
-    urd::Store<urd::sequence<formalism::BoundPick<Kind>>> outcome_picks;
+    urd::Store<urd::sequence<BoundPick<Kind>>> outcome_picks;
     /// The happening a transition is (what it reads, and what it does: its fired effects), and the stepper that adds it to
     /// a timeline.
     Happening happening;
@@ -59,7 +60,7 @@ struct TransitionWorkspace
     /// The objects of the action binding a transition applies (none for ground), and what it applies (BoundEffects): its
     /// action's (or its end's) effects, and its timed ones.
     urd::Store<urd::sequence<urd::index<formalism::Object>>> transition_objects;
-    urd::Store<urd::sequence<formalism::BoundEffects<Kind>>> transition_parts;
+    urd::Store<urd::sequence<BoundEffects<Kind>>> transition_parts;
     /// Per open action of the state open_actions_can_end checks: its end facts.
     urd::Store<urd::sequence<EndFacts>> end_facts;
     /// What a start's effects may add (can_end).

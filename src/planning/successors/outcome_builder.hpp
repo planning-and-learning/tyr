@@ -4,6 +4,7 @@
 #ifndef TYR_SRC_PLANNING_SUCCESSORS_OUTCOME_BUILDER_HPP_
 #define TYR_SRC_PLANNING_SUCCESSORS_OUTCOME_BUILDER_HPP_
 
+#include "effect_nodes.hpp"
 #include "outcome_distributions.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/planning/action_effects.hpp"
@@ -37,7 +38,7 @@ template<TaskKind Kind>
 struct OutcomePick
 {
     formalism::ActionVariantView<Kind> action;
-    formalism::ConditionalEffectListView<Kind> effects;
+    typename EffectNodes<Kind>::Effects effects;
     OutcomeRange binding;
 };
 
@@ -59,17 +60,18 @@ public:
     [[nodiscard]] std::span<const urd::index<formalism::Object>> binding(OutcomeRange range) const noexcept
     { return std::span<const urd::index<formalism::Object>>(m_objects).subspan(range.begin, range.end - range.begin); }
 
-    /// The set of distributions of `choices` of `action` (its own, or a durative action's end choices) for the action
-    /// binding in the binder's binding (which `for_each_effect_binding` extends and restores).
-    template<typename Choices, typename ForEachEffectBinding>
+    /// The set of distributions of the choices of `owner` (an action, or a durative action's start or end: a node of the
+    /// walk, effect_nodes.hpp) of `action`, for the action binding in the binder's binding (which `for_each_effect_binding`
+    /// extends and restores).
+    template<typename Owner, typename ForEachEffectBinding>
     OutcomeRange build(OutcomeDistributions<OutcomePick<Kind>>& distributions,
                        formalism::ActionVariantView<Kind> action,
-                       Choices choices,
+                       const Owner& owner,
                        formalism::Binder<Kind> binder,
                        ForEachEffectBinding& for_each_effect_binding)
     {
         const auto action_binding = append(formalism::objects(binder));
-        return build_choices(distributions, action, choices, action_binding, binder, for_each_effect_binding);
+        return build_choices(distributions, action, owner, action_binding, binder, for_each_effect_binding);
     }
 
 private:
@@ -82,64 +84,61 @@ private:
         return OutcomeRange { begin, static_cast<std::uint32_t>(m_objects.size()) };
     }
 
-    template<typename Choices, typename ForEachEffectBinding>
+    template<typename Owner, typename ForEachEffectBinding>
     OutcomeRange build_choices(OutcomeDistributions<OutcomePick<Kind>>& distributions,
                                formalism::ActionVariantView<Kind> action,
-                               Choices choices,
+                               const Owner& owner,
                                OutcomeRange enclosing,
                                formalism::Binder<Kind> binder,
                                ForEachEffectBinding& for_each_effect_binding)
     {
         const auto action_arity = formalism::objects(binder).size();
         auto result = distributions.unit();
-        for (const auto element : choices)
-            urd::visit_view(element,
-                            [&]<typename C>(C choice)
+        for_each_choice(owner,
+                        [&](const auto& choice)
+                        {
+                            const auto choice_arity = action_arity + planning::choice_arity(choice);
+                            const auto objects_of = [&](OutcomeRange range) { return binding_view(range); };
+
+                            // The instances: the prefixes of the subtree's firing effect bindings that extend the enclosing binding.
+                            const auto base = m_instances.size();
+                            auto add_instance = [&]
                             {
-                                const auto choice_arity = action_arity + binding_arity(choice);
-                                const auto objects_of = [&](OutcomeRange range) { return binding_view(range); };
+                                if (formalism::extends(binder, objects_of(enclosing)))
+                                    m_instances.push_back(append(formalism::objects(binder).first(choice_arity)));
+                            };
+                            auto fires = [&](formalism::ConditionalEffectView<Kind> /*effect*/) { add_instance(); };
+                            auto query = [&](typename EffectNodes<Kind>::Effect effect) { for_each_effect_binding(effect, add_instance); };
+                            for (const auto& outcome : outcomes_of(choice))
+                                for_each_effect_node(outcome, fires, query);
+                            const auto instances = std::span<OutcomeRange>(m_instances).subspan(base);
+                            const auto less = [&](OutcomeRange a, OutcomeRange b)
+                            { return std::ranges::lexicographical_compare(objects_of(a), objects_of(b)); };
+                            const auto same = [&](OutcomeRange a, OutcomeRange b) { return std::ranges::equal(objects_of(a), objects_of(b)); };
+                            std::ranges::sort(instances, less);
+                            const auto unique_end = std::ranges::unique(instances, same).begin();
+                            m_instances.resize(base + static_cast<std::size_t>(unique_end - instances.begin()));
 
-                                // The instances: the prefixes of the subtree's firing effect bindings that extend the enclosing binding.
-                                const auto base = m_instances.size();
-                                auto collect = [&](formalism::ConditionalEffectView<Kind> effect)
+                            const auto end = m_instances.size();
+                            for (auto i = base; i < end; ++i)
+                            {
+                                const auto instance = m_instances[i];
+                                const auto operands = distributions.begin_operands();
+                                for (const auto& outcome : outcomes_of(choice))
                                 {
-                                    for_each_effect_binding(effect,
-                                                            [&]
-                                                            {
-                                                                if (formalism::extends(binder, objects_of(enclosing)))
-                                                                    m_instances.push_back(append(formalism::objects(binder).first(choice_arity)));
-                                                            });
-                                };
-                                for (const auto outcome : choice.outcomes())
-                                    formalism::for_each_effect(outcome, collect);
-                                const auto instances = std::span<OutcomeRange>(m_instances).subspan(base);
-                                const auto less = [&](OutcomeRange a, OutcomeRange b)
-                                { return std::ranges::lexicographical_compare(objects_of(a), objects_of(b)); };
-                                const auto same = [&](OutcomeRange a, OutcomeRange b) { return std::ranges::equal(objects_of(a), objects_of(b)); };
-                                std::ranges::sort(instances, less);
-                                const auto unique_end = std::ranges::unique(instances, same).begin();
-                                m_instances.resize(base + static_cast<std::size_t>(unique_end - instances.begin()));
-
-                                const auto end = m_instances.size();
-                                for (auto i = base; i < end; ++i)
-                                {
-                                    const auto instance = m_instances[i];
-                                    const auto operands = distributions.begin_operands();
-                                    for (const auto outcome : choice.outcomes())
-                                    {
-                                        // Sequenced: both build into the arena.
-                                        const auto nested = build_choices(distributions, action, outcome.choices(), instance, binder, for_each_effect_binding);
-                                        const auto picked = distributions.single(OutcomePick<Kind> { action, outcome.effects(), instance });
-                                        distributions.push_operand(distributions.product(picked, nested));
-                                    }
-                                    // A oneof: any of its outcomes; a probabilistic effect: each by its probability.
-                                    if constexpr (formalism::is_probabilistic_effect_record<urd::view_kind_t<C>>)
-                                        result = distributions.product(result, distributions.mixture_of_operands(operands, choice.probabilities()));
-                                    else
-                                        result = distributions.product(result, distributions.union_of_operands(operands));
+                                    // Sequenced: both build into the arena.
+                                    const auto nested = build_choices(distributions, action, outcome, instance, binder, for_each_effect_binding);
+                                    const auto picked = distributions.single(OutcomePick<Kind> { action, node_effects(outcome), instance });
+                                    distributions.push_operand(distributions.product(picked, nested));
                                 }
-                                m_instances.resize(base);
-                            });
+                                // A oneof: any of its outcomes; a probabilistic effect: each by its probability.
+                                if constexpr (requires { probabilities_of(choice); })
+                                    result = distributions.product(result, distributions.mixture_of_operands(operands, probabilities_of(choice)));
+                                else
+                                    result = distributions.product(result, distributions.union_of_operands(operands));
+                            }
+                            m_instances.resize(base);
+                        });
         return result;
     }
 

@@ -126,31 +126,6 @@ inline FunctionExpressionView<GroundTag> ground(FunctionExpressionView<GroundTag
 
 FunctionExpressionView<GroundTag> ground(FunctionExpressionView<LiftedTag> expression, Binder<LiftedTag> binder);
 
-/// Effects of one action binding (`binding` empty for a ground action), as the action holds them: an action's own (or
-/// its start's) or a durative action's end's conditional effects, or its timed effects (each its effect).
-template<TaskKind Kind>
-struct BoundEffects
-{
-    ActionVariantView<Kind> action;
-    std::variant<ConditionalEffectListView<Kind>, TimedEffectListView<Kind>> effects;
-    std::span<const urd::index<Object>> binding;
-};
-
-/// An outcome of a choice of `action` that nature picked, for one binding of the choice's variables: `binding` is the
-/// action binding followed by the objects of the variables of the choice and of the choices it is nested in (empty for a
-/// ground action). Its effects apply for the effect bindings that extend `binding`.
-template<TaskKind Kind>
-struct BoundPick
-{
-    ActionVariantView<Kind> action;
-    ConditionalEffectListView<Kind> effects;
-    std::span<const urd::index<Object>> binding;
-};
-
-/// Calls the callback once for each binding of an action's conditional effect in which it fires, put into the binder's
-/// binding (which holds the action binding before and after): once for a ground effect whose condition holds.
-template<TaskKind Kind>
-using ForEachFiringBinding = boost::compat::function_ref<void(ActionVariantView<Kind>, ConditionalEffectView<Kind>, boost::compat::function_ref<void()>)>;
 }  // namespace tyr::formalism
 
 #endif

@@ -5,6 +5,7 @@
 #define TYR_SRC_PLANNING_SUCCESSORS_TRANSITIONS_HPP_
 
 #include "../added_facts.hpp"
+#include "effect_nodes.hpp"
 #include "outcome_builder.hpp"
 #include "outcome_distributions.hpp"
 #include "temporal_transitions.hpp"
@@ -47,10 +48,15 @@ namespace tyr::planning
 ///   binder(impl), monitor_binder(impl)        a transition's binder, and the one the monitor uses (its own binding)
 ///   action_of(impl, binding)                  an action binding's action (an open action's row too)
 ///   bind(binder, row)                         puts an action binding into the binder's binding
+///   visit_action(impl, a, f)                  f(node) with the walk's node of a's own effects and choices (a start's;
+///                                             effect_nodes.hpp)
+///   end_node(impl, a, part), durative_node(impl, a, part)
+///                                             the walk's node of a durative action's end, and of the durative action
 ///   for_each_static_binding(impl, binder, a, e, f)
-///                                             f() for each binding of e's variables its static condition allows
+///                                             f() for each binding of the effect node e's variables its static condition
+///                                             allows
 ///   for_each_firing_binding(impl, binder, a, e, context, apply)
-///                                             the bindings in which an effect of an applied or started action fires
+///                                             the bindings in which the effect node e of an applied or started action fires
 ///   label_binding(binding), intern(impl, b)   its label's binding (none where borrowed), and an interned one (a start)
 ///   finish(impl, out, node, binding, label)   what an action transition does after it wrote its successor
 template<TaskKind Kind, typename Impl>
@@ -105,16 +111,17 @@ concept ScheduleRecording = std::same_as<Recording, NoRecording> || std::same_as
  * Reads
  */
 
-/// The reads of the effects `owner` (an action, or a durative action's start or end) may apply (formalism::for_each_effect):
-/// their conditions, for each binding of their variables (evaluated, whether they fire or not).
-template<TaskKind Kind, typename Impl, EnvironmentTag E>
-void read_effects(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionVariantView<Kind> action, formalism::ActionView<Kind, E> owner)
+/// The reads of the effects the node `owner` (an action, or a durative action's start or end) may apply
+/// (for_each_effect_node): their conditions, for each binding of their variables (evaluated, whether they fire or not).
+template<TaskKind Kind, typename Impl, typename Owner>
+void read_effects(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionVariantView<Kind> action, const Owner& owner)
 {
     using Policy = TransitionPolicy<Kind, Impl>;
     auto& reads = impl.evaluator.transitions.happening.reads;
-    formalism::for_each_effect(owner,
-                               [&](formalism::ConditionalEffectView<Kind> effect)
-                               { Policy::for_each_static_binding(impl, binder, action, effect, [&] { add_reads(effect.condition(), binder, reads); }); });
+    auto fires = [&](formalism::ConditionalEffectView<Kind> effect) { add_reads(effect.condition(), binder, reads); };
+    auto query = [&](typename EffectNodes<Kind>::Effect node)
+    { Policy::for_each_static_binding(impl, binder, action, node, [&] { add_reads(effect_of(node).condition(), binder, reads); }); };
+    for_each_effect_node(owner, fires, query);
 }
 
 /// What applying (or starting) `action` reads in the binder's binding: its condition, and its effects' and choices'
@@ -123,7 +130,7 @@ template<TaskKind Kind, typename Impl>
 void read_action(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionVariantView<Kind> action)
 {
     add_reads(formalism::condition_of(action), binder, impl.evaluator.transitions.happening.reads);
-    std::visit([&](auto record) { read_effects<Kind>(impl, binder, action, formalism::instantaneous_of(record)); }, action.variant());
+    TransitionPolicy<Kind, Impl>::visit_action(impl, action, [&](const auto& owner) { read_effects<Kind>(impl, binder, action, owner); });
 }
 
 /// Throws std::invalid_argument where `node`'s state belongs to another task than `task`.
@@ -267,21 +274,21 @@ void collect_end_facts(Impl& impl,
                                       binder,
                                       [&](urd::data<formalism::FDRFact<formalism::FluentTag>> fact, bool positive)
                                       { (positive ? positives : negatives).push_back(fact); });
-                        for (const auto effect : part.end().effects())
-                            if (reads_no_state(effect.condition()))
-                                Policy::for_each_static_binding(impl,
-                                                                binder,
-                                                                action,
-                                                                effect,
-                                                                [&]
-                                                                {
-                                                                    if (!holds(binder, effect.condition(), state))
-                                                                        return;
-                                                                    for_each_fact(effect,
-                                                                                  binder,
-                                                                                  [&](urd::data<formalism::FDRFact<formalism::FluentTag>> fact, bool adds)
-                                                                                  { adds ? writes.add_add(fact) : writes.add_delete(fact); });
-                                                                });
+                        auto write = [&](formalism::ConditionalEffectView<Kind> effect)
+                        {
+                            if (!holds(binder, effect.condition(), state))
+                                return;
+                            for_each_fact(effect,
+                                          binder,
+                                          [&](urd::data<formalism::FDRFact<formalism::FluentTag>> fact, bool adds)
+                                          { adds ? writes.add_add(fact) : writes.add_delete(fact); });
+                        };
+                        auto query = [&](typename EffectNodes<Kind>::Effect node)
+                        {
+                            if (const auto effect = effect_of(node); reads_no_state(effect.condition()))
+                                Policy::for_each_static_binding(impl, binder, action, node, [&] { write(effect); });
+                        };
+                        for_each_node(node_effects(Policy::end_node(impl, action, part)), write, query);
                     });
 }
 
@@ -372,50 +379,34 @@ std::span<const urd::index<formalism::Object>> keep_objects(Impl& impl, formalis
 
 /// Binds the action binding `binding` in the binder's binding: its action's effects, in the objects they apply in.
 template<TaskKind Kind, typename Impl, ActionBindingOf<Kind> Binding>
-formalism::BoundEffects<Kind> bind_action(Impl& impl, formalism::Binder<Kind> binder, Binding binding)
+BoundEffects<Kind> bind_action(Impl& impl, formalism::Binder<Kind> binder, Binding binding)
 {
     using Policy = TransitionPolicy<Kind, Impl>;
     Policy::bind(binder, binding);
     const auto action = Policy::action_of(impl, binding);
-    return formalism::BoundEffects<Kind> { action, formalism::effects_of(action), keep_objects<Kind>(impl, binder) };
+    const auto effects = Policy::visit_action(impl, action, [](const auto& owner) { return node_effects(owner); });
+    return BoundEffects<Kind> { action, effects, keep_objects<Kind>(impl, binder) };
 }
 
 /// The bindings in which an effect of an applied or started action fires in `context` (the policy's).
 template<TaskKind Kind, typename Impl>
 auto firing_in(Impl& impl, formalism::Binder<Kind> binder, const StateContext<Kind>& context)
 {
-    return [&impl, binder, &context](formalism::ActionVariantView<Kind> action, formalism::ConditionalEffectView<Kind> effect, auto apply)
+    return [&impl, binder, &context](formalism::ActionVariantView<Kind> action, typename EffectNodes<Kind>::Effect effect, auto apply)
     { TransitionPolicy<Kind, Impl>::for_each_firing_binding(impl, binder, action, effect, context, apply); };
 }
 
-/// The distributions of the choices of `owner` (an action, or a durative action's start or end) whose instances fire, as
-/// `firing` gives an effect's bindings.
-template<TaskKind Kind, typename Impl, NatureEnvironment E>
-OutcomeRange outcome_set(Impl& impl,
-                         formalism::Binder<Kind> binder,
-                         formalism::ActionVariantView<Kind> action,
-                         formalism::ActionView<Kind, E> owner,
-                         formalism::ForEachFiringBinding<Kind> firing)
+/// The distributions of the choices of the node `owner` (an action, or a durative action's start or end; one outcome for a
+/// deterministic one) whose instances fire, as `firing` gives an effect's bindings.
+template<TaskKind Kind, typename Impl, typename Owner>
+OutcomeRange
+outcome_set(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionVariantView<Kind> action, const Owner& owner, ForEachFiringBinding<Kind> firing)
 {
     auto& workspace = impl.evaluator.transitions;
     workspace.outcome_distributions.clear();
     workspace.outcome_builder.clear();
-    auto own = [&](formalism::ConditionalEffectView<Kind> effect, auto apply) { firing(action, effect, apply); };
-    return workspace.outcome_builder.build(workspace.outcome_distributions, action, owner.choices(), binder, own);
-}
-
-/// A deterministic owner has no choices: one outcome.
-template<TaskKind Kind, typename Impl>
-OutcomeRange outcome_set(Impl& impl,
-                         formalism::Binder<Kind> /*binder*/,
-                         formalism::ActionVariantView<Kind> /*action*/,
-                         formalism::ActionView<Kind, DeterministicTag> /*owner*/,
-                         formalism::ForEachFiringBinding<Kind> /*firing*/)
-{
-    auto& workspace = impl.evaluator.transitions;
-    workspace.outcome_distributions.clear();
-    workspace.outcome_builder.clear();
-    return workspace.outcome_distributions.unit();
+    auto own = [&](typename EffectNodes<Kind>::Effect effect, auto apply) { firing(action, effect, apply); };
+    return workspace.outcome_builder.build(workspace.outcome_distributions, action, owner, binder, own);
 }
 
 /// Whether `binding` applies in `node`'s state: its action's condition holds, and the effects that fire in it neither
@@ -431,11 +422,11 @@ bool binding_applies(Impl& impl, const NodeBuilderView<Kind>& node, Binding bind
     if (!holds(binder, formalism::condition_of(part.action), state_context))
         return false;
     auto firing = firing_in<Kind>(impl, binder, state_context);
-    return collect(std::span<const formalism::BoundEffects<Kind>>(&part, 1),
-                   std::span<const formalism::BoundPick<Kind>> {},
+    return collect(std::span<const BoundEffects<Kind>>(&part, 1),
+                   std::span<const BoundPick<Kind>> {},
                    state_context,
                    binder,
-                   formalism::ForEachFiringBinding<Kind>(firing),
+                   ForEachFiringBinding<Kind>(firing),
                    workspace.happening.effects,
                    workspace.families);
 }
@@ -451,20 +442,20 @@ void apply_transition(Impl& impl,
                       const StateContext<Kind>& context,
                       const Label& label,
                       OutcomeRange set,
-                      formalism::ForEachFiringBinding<Kind> firing,
+                      ForEachFiringBinding<Kind> firing,
                       const TemporalStepper::Kind& temporal,
                       Recording& recording,
                       Out& out)
 {
     auto& workspace = impl.evaluator.transitions;
-    const auto effects = std::span<const formalism::BoundEffects<Kind>>(workspace.transition_parts);
+    const auto effects = std::span<const BoundEffects<Kind>>(workspace.transition_parts);
     // The picks with their choice bindings.
     const auto bound = [&](auto picks)
     {
         workspace.outcome_picks.clear();
         for (const auto& pick : picks)
-            workspace.outcome_picks.push_back(formalism::BoundPick<Kind> { pick.action, pick.effects, workspace.outcome_builder.binding(pick.binding) });
-        return std::span<const formalism::BoundPick<Kind>>(workspace.outcome_picks);
+            workspace.outcome_picks.push_back(BoundPick<Kind> { pick.action, pick.effects, workspace.outcome_builder.binding(pick.binding) });
+        return std::span<const BoundPick<Kind>>(workspace.outcome_picks);
     };
     // The joint outcome whose fired effects the happening holds (the last one checked): applying it collects them again
     // only where another was checked since.
@@ -525,11 +516,12 @@ void enable_timed_effects(Impl& impl,
     auto& happening = workspace.happening;
     workspace.start_enabled.clear();
     const auto timed_effects = part.timed_effects();
+    const auto timed_nodes = timed_effects_of(Policy::durative_node(impl, action, part));
     for (std::size_t i = 0; i < timed_effects.size(); ++i)
         Policy::for_each_static_binding(impl,
                                         binder,
                                         action,
-                                        timed_effects[i].effect(),
+                                        node_of(timed_nodes[i]),
                                         [&]
                                         {
                                             const auto timed = timed_effects[i];
@@ -627,8 +619,7 @@ void action_transition(Impl& impl, const NodeBuilderView<Kind>& node, const Stat
         return;
     }
     auto firing = firing_in<Kind>(impl, binder, context);
-    const auto set =
-        std::visit([&](auto record) { return outcome_set<Kind>(impl, binder, action, formalism::instantaneous_of(record), firing); }, action.variant());
+    const auto set = Policy::visit_action(impl, action, [&](const auto& owner) { return outcome_set<Kind>(impl, binder, action, owner, firing); });
     workspace.transition_parts.clear();
     workspace.transition_parts.push_back(part);
     apply_transition<Kind>(impl, binder, repository, context, label, set, firing, temporal, recording, out);
@@ -666,7 +657,7 @@ void read_end(Impl& impl,
     // An over-all condition holds on the open interval up to the end: the end reads its FDR variables over all (ordered
     // no earlier than their writers, and their later writers no earlier than it), not at its point.
     add_reads(part.over_all(), binder, happening.over_all);
-    read_effects<Kind>(impl, binder, action, end);
+    read_effects<Kind>(impl, binder, action, TransitionPolicy<Kind, Impl>::end_node(impl, action, part));
     const auto timed_effects = part.timed_effects();
     for (const auto enabled : open.enabled())
     {
@@ -716,8 +707,9 @@ void end_open_action(Impl& impl,
     const auto effect_context = fixed.has_value() ? state.with_duration(*fixed) : state;
     // An end effect's bindings: its static extensions whose condition holds; a timed effect's: those its start enabled
     // whose end part holds.
-    auto firing = [&](formalism::ActionVariantView<Kind> effect_action, formalism::ConditionalEffectView<Kind> effect, auto apply)
+    auto firing = [&](formalism::ActionVariantView<Kind> effect_action, typename EffectNodes<Kind>::Effect node, auto apply)
     {
+        const auto effect = effect_of(node);
         const auto context = context_of(effect_context, binder);
         const auto fire = [&]
         {
@@ -728,15 +720,16 @@ void end_open_action(Impl& impl,
         if (timed != timed_effects.end())
             for_each_enabled_binding<Kind, Impl>(binder, row, open_action, static_cast<std::uint32_t>(timed - timed_effects.begin()), fire);
         else
-            Policy::for_each_static_binding(impl, binder, effect_action, effect, fire);
+            Policy::for_each_static_binding(impl, binder, effect_action, node, fire);
     };
 
+    const auto& end_node = Policy::end_node(impl, action, part);
     workspace.happening.clear();
     read_end<Kind>(impl, binder, action, row, part, open_action);
-    const auto set = outcome_set<Kind>(impl, binder, action, end, firing);
+    const auto set = outcome_set<Kind>(impl, binder, action, end_node, firing);
     workspace.transition_parts.clear();
-    workspace.transition_parts.push_back(formalism::BoundEffects<Kind> { action, end.effects(), objects });
-    workspace.transition_parts.push_back(formalism::BoundEffects<Kind> { action, timed_effects, objects });
+    workspace.transition_parts.push_back(BoundEffects<Kind> { action, node_effects(end_node), objects });
+    workspace.transition_parts.push_back(BoundEffects<Kind> { action, timed_effects_of(Policy::durative_node(impl, action, part)), objects });
     const auto temporal = TemporalStepper::Kind(TemporalStepper::End { .open = open, .duration = *bounds });
     apply_transition<Kind>(impl, binder, repository, effect_context, label, set, firing, temporal, recording, out);
 }

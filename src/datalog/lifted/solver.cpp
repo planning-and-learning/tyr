@@ -496,7 +496,7 @@ private:
                         if (!match_anchor(graph.graph(), kind_anchors, i, atom.template get<urd::index<formalism::Object>>(), out.anchor_vertices()))
                             continue;
 
-                        kckp_algorithm.for_each_hyperedge_clique(
+                        kckp_algorithm.for_each_old_clique(
                             out.anchor_vertices(),
                             [&](auto&& clique)
                             {
@@ -537,7 +537,7 @@ private:
             const auto object = objects[first->position];
             if (!std::ranges::all_of(terms, [&](const details::Term& term) { return !at(term) || objects[term.position] == object; }))
                 return false;
-            const auto vertex = graph.find_vertex(parameter, ygg::uint_t(object.value));
+            const auto vertex = graph.vertex(parameter, ygg::uint_t(object.value));
             if (!vertex)
                 return false;
             vertices.push_back(*vertex);
