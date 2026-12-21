@@ -45,7 +45,10 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstdint>
+#include <functional>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <span>
 #include <stdexcept>
@@ -96,9 +99,40 @@ using SortedPreconditions = urd::Store<urd::sequence<std::pair<PreconditionVaria
 template<typename Tag>
 using PreconditionOccurrences = urd::Store<urd::map<PreconditionVariant, ElementViews<Tag>>>;
 
+using PreconditionValue = std::variant<std::monostate, bool, formalism::FDRValue>;
+
+/// A precondition of an element, by its depth in the sorted preconditions, and what the element requires of it.
+struct DepthValue
+{
+    std::size_t depth;
+    PreconditionValue value;
+};
+
+/// An element's preconditions, sorted by depth: shared by the elements of one condition.
+using DepthValues = urd::Store<urd::sequence<DepthValue>>;
+
+/// The preconditions of each element, at its index (the elements' indices are dense: they are of one table).
 template<typename Tag>
-using PreconditionDetails =
-    urd::Store<urd::map<ElementView<Tag>, urd::Store<urd::map<PreconditionVariant, std::variant<std::monostate, bool, formalism::FDRValue>>>>>;
+struct PreconditionDetails
+{
+    urd::Store<urd::sequence<const DepthValues*>> of_index;
+
+    [[nodiscard]] const DepthValues& at(ElementView<Tag> element) const { return *of_index[element.index().value]; }
+};
+
+/// What `values` require of the precondition at `depth`, if they mention it.
+inline const PreconditionValue* value_at(const DepthValues& values, std::size_t depth)
+{
+    const auto it = std::ranges::lower_bound(values, depth, std::less {}, &DepthValue::depth);
+    return it != values.end() && it->depth == depth ? &it->value : nullptr;
+}
+
+/// The depth of the first precondition `values` mention at `depth` or deeper, else `none`.
+inline std::size_t next_depth(const DepthValues& values, std::size_t depth, std::size_t none)
+{
+    const auto it = std::ranges::lower_bound(values, depth, std::less {}, &DepthValue::depth);
+    return it != values.end() ? it->depth : none;
+}
 
 template<typename Tag>
 struct BaseEntry
@@ -469,6 +503,49 @@ void for_each_untouched_over_all_fact(formalism::ActionVariantView<GroundTag> el
     std::visit([&](auto concrete) { for_each_untouched_over_all_fact(concrete, f); }, el.variant());
 }
 
+/// Where an element stands to an atom: required true, required false, or not mentioned.
+enum class AtomCategory : std::uint8_t
+{
+    True,
+    False,
+    DontCare,
+};
+
+/// Where an element stands to a negative fact or a constraint: required, or not mentioned.
+enum class RequiredCategory : std::uint8_t
+{
+    Required,
+    DontCare,
+};
+
+/// Partitions `elements` (sorted by element) by `category` (in [0, num_categories), the last one: dontcare) in place,
+/// stably, so each part stays sorted by element: the order sorting by (category, element) gives. Returns each part's
+/// size, or nothing, leaving `elements` as they are, if every element is dontcare.
+template<typename Tag, typename Category>
+static std::optional<urd::Store<urd::sequence<std::size_t>>> partition_by(ElementSpan<Tag> elements, std::size_t num_categories, Category category)
+{
+    const auto dontcare = num_categories - 1;
+    auto categories = urd::Store<urd::sequence<std::size_t>> {};
+    categories.reserve(elements.size());
+    auto sizes = urd::Store<urd::sequence<std::size_t>> {};
+    sizes.resize(num_categories, 0);
+    for (const auto e : elements)
+        ++sizes[categories.emplace_back(static_cast<std::size_t>(category(e)))];
+    if (sizes[dontcare] == elements.size())
+        return std::nullopt;
+
+    auto offsets = urd::Store<urd::sequence<std::size_t>> {};
+    offsets.resize(num_categories, 0);
+    std::exclusive_scan(sizes.begin(), sizes.end(), offsets.begin(), std::size_t { 0 });
+
+    auto partitioned = ElementViews<Tag> {};
+    partitioned.resize(elements.size(), elements.front());
+    for (std::size_t i = 0; i < elements.size(); ++i)
+        partitioned[offsets[categories[i]]++] = elements[i];
+    std::ranges::copy(partitioned, elements.begin());
+    return sizes;
+}
+
 template<typename Tag>
 static std::optional<StackEntry<Tag>> try_create_atom_stack_entry(urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>> atom,
                                                                   BaseEntry<Tag> base,
@@ -478,37 +555,21 @@ static std::optional<StackEntry<Tag>> try_create_atom_stack_entry(urd::index<for
 {
     assert(!base.elements.empty());
 
-    auto category = [&](ElementView<Tag> e) -> ygg::uint_t
+    auto category = [&](ElementView<Tag> e)
     {
-        if (!details.at(e).contains(atom))
-            return 2;  // dontcare
-
-        const auto polarity = std::get<bool>(details.at(e).at(atom));
-        return polarity ? 0 : 1;  // true first, then false
+        const auto* value = value_at(details.at(e), base.depth);
+        if (!value)
+            return AtomCategory::DontCare;
+        return std::get<bool>(*value) ? AtomCategory::True : AtomCategory::False;
     };
 
-    // stable_sort: the comparator has ties, and unstable sorts permute them differently across
-    // standard library implementations (libstdc++ vs libc++).
-    std::stable_sort(base.elements.begin(),
-                     base.elements.end(),
-                     [&](auto&& lhs, auto&& rhs)
-                     {
-                         const auto lhs_cat = category(lhs);
-                         const auto rhs_cat = category(rhs);
-                         if (lhs_cat != rhs_cat)
-                             return lhs_cat < rhs_cat;  // 0 < 1 < 2
-                         return lhs < rhs;
-                     });
-
-    const auto mid1 = std::find_if(base.elements.begin(), base.elements.end(), [&](ElementView<Tag> e) { return category(e) >= 1; });
-    const auto mid2 = std::find_if(mid1, base.elements.end(), [&](ElementView<Tag> e) { return category(e) >= 2; });
-
-    const auto true_elements = ElementSpan<Tag>(base.elements.begin(), mid1);
-    const auto false_elements = ElementSpan<Tag>(mid1, mid2);
-    const auto dontcare_elements = ElementSpan<Tag>(mid2, base.elements.end());
-
-    if (true_elements.empty() && false_elements.empty())
+    const auto sizes = partition_by<Tag>(base.elements, static_cast<std::size_t>(AtomCategory::DontCare) + 1, category);
+    if (!sizes)
         return std::nullopt;  ///< no element cares about the atom
+
+    const auto true_elements = base.elements.subspan(0, (*sizes)[0]);
+    const auto false_elements = base.elements.subspan((*sizes)[0], (*sizes)[1]);
+    const auto dontcare_elements = base.elements.subspan((*sizes)[0] + (*sizes)[1]);
 
     return AtomStackEntry<Tag>(builder, repository, base, atom, true_elements, false_elements, dontcare_elements);
 }
@@ -525,48 +586,29 @@ static std::optional<StackEntry<Tag>> try_create_variable_stack_entry(formalism:
 
     auto category = [&](ElementView<Tag> e) -> ygg::uint_t
     {
-        if (!details.at(e).contains(variable))
+        const auto* value = value_at(details.at(e), base.depth);
+        if (!value)
             return domain_size;  // dontcare
-
-        const auto value = std::get<formalism::FDRValue>(details.at(e).at(variable));
-        return value.value;
+        return std::get<formalism::FDRValue>(*value).value;
     };
 
-    // stable_sort: the comparator has ties, and unstable sorts permute them differently across
-    // standard library implementations (libstdc++ vs libc++).
-    std::stable_sort(base.elements.begin(),
-                     base.elements.end(),
-                     [&](auto&& lhs, auto&& rhs)
-                     {
-                         const auto lhs_cat = category(lhs);
-                         const auto rhs_cat = category(rhs);
-                         if (lhs_cat != rhs_cat)
-                             return lhs_cat < rhs_cat;  // 0 < 1 < ... < domain_size (dontcare)
-                         return lhs < rhs;
-                     });
+    const auto sizes = partition_by<Tag>(base.elements, domain_size + 1, category);
+    if (!sizes)
+        return std::nullopt;  ///< no element cares about the variable
 
     auto children_elements = urd::Store<urd::sequence<ElementSpan<Tag>>> {};
     children_elements.reserve(domain_size);
-
-    auto it = base.elements.begin();
-    for (ygg::uint_t i = 0; i < domain_size; ++i)
-    {
-        const auto mid = std::find_if(it, base.elements.end(), [&](ElementView<Tag> e) { return category(e) > i; });
-        children_elements.push_back(ElementSpan<Tag>(it, mid));
-        it = mid;
-    }
-
     auto forward = urd::Store<urd::sequence<ygg::uint_t>>();
+    auto offset = std::size_t { 0 };
     for (ygg::uint_t i = 0; i < domain_size; ++i)
     {
-        if (!children_elements[i].empty())
+        children_elements.push_back(base.elements.subspan(offset, (*sizes)[i]));
+        if ((*sizes)[i] != 0)
             forward.push_back(i);
+        offset += (*sizes)[i];
     }
 
-    const auto dontcare_elements = ElementSpan<Tag>(it, base.elements.end());
-
-    if (forward.empty())
-        return std::nullopt;  ///< no element cares about the atom
+    const auto dontcare_elements = base.elements.subspan(offset);
 
     return VariableStackEntry<Tag>(builder, base, variable, std::move(children_elements), std::move(forward), dontcare_elements);
 }
@@ -580,26 +622,15 @@ static std::optional<StackEntry<Tag>> try_create_negative_fact_stack_entry(urd::
 {
     assert(!base.elements.empty());
 
-    // stable_sort: the comparator has ties, and unstable sorts permute them differently across
-    // standard library implementations (libstdc++ vs libc++).
-    std::stable_sort(base.elements.begin(),
-                     base.elements.end(),
-                     [&](auto&& lhs, auto&& rhs)
-                     {
-                         const auto lhs_has = details.at(lhs).contains(fact);
-                         const auto rhs_has = details.at(rhs).contains(fact);
-                         if (lhs_has == rhs_has)
-                             return lhs < rhs;
-                         return lhs_has > rhs_has;  // true < dontcare
-                     });
+    const auto sizes =
+        partition_by<Tag>(base.elements,
+                          static_cast<std::size_t>(RequiredCategory::DontCare) + 1,
+                          [&](ElementView<Tag> e) { return value_at(details.at(e), base.depth) ? RequiredCategory::Required : RequiredCategory::DontCare; });
+    if (!sizes)
+        return std::nullopt;  ///< no element cares about the fact
 
-    const auto mid = std::find_if(base.elements.begin(), base.elements.end(), [&](auto&& e) { return !details.at(e).contains(fact); });
-
-    const auto true_elements = ElementSpan<Tag>(base.elements.begin(), mid);
-    const auto dontcare_elements = ElementSpan<Tag>(mid, base.elements.end());
-
-    if (true_elements.empty())
-        return std::nullopt;  ///< no element cares about the constraint
+    const auto true_elements = base.elements.subspan(0, (*sizes)[0]);
+    const auto dontcare_elements = base.elements.subspan((*sizes)[0]);
 
     return NegativeFactStackEntry<Tag>(builder, repository, base, fact, true_elements, dontcare_elements);
 }
@@ -614,26 +645,15 @@ try_create_constraint_stack_entry(urd::index<formalism::BinaryOperator<GroundTag
 {
     assert(!base.elements.empty());
 
-    // stable_sort: the comparator has ties, and unstable sorts permute them differently across
-    // standard library implementations (libstdc++ vs libc++).
-    std::stable_sort(base.elements.begin(),
-                     base.elements.end(),
-                     [&](auto&& lhs, auto&& rhs)
-                     {
-                         const auto lhs_has = details.at(lhs).contains(constraint);
-                         const auto rhs_has = details.at(rhs).contains(constraint);
-                         if (lhs_has == rhs_has)
-                             return lhs < rhs;
-                         return lhs_has > rhs_has;  // true < dontcare
-                     });
-
-    const auto mid = std::find_if(base.elements.begin(), base.elements.end(), [&](auto&& e) { return !details.at(e).contains(constraint); });
-
-    const auto true_elements = ElementSpan<Tag>(base.elements.begin(), mid);
-    const auto dontcare_elements = ElementSpan<Tag>(mid, base.elements.end());
-
-    if (true_elements.empty())
+    const auto sizes =
+        partition_by<Tag>(base.elements,
+                          static_cast<std::size_t>(RequiredCategory::DontCare) + 1,
+                          [&](ElementView<Tag> e) { return value_at(details.at(e), base.depth) ? RequiredCategory::Required : RequiredCategory::DontCare; });
+    if (!sizes)
         return std::nullopt;  ///< no element cares about the constraint
+
+    const auto true_elements = base.elements.subspan(0, (*sizes)[0]);
+    const auto dontcare_elements = base.elements.subspan((*sizes)[0]);
 
     return ConstraintStackEntry<Tag>(builder, repository, base, constraint, true_elements, dontcare_elements);
 }
@@ -676,14 +696,22 @@ static std::optional<StackEntry<Tag>> try_create_stack_entry(BaseEntry<Tag> base
                                                              Builder<Tag>& builder,
                                                              const Repository<Tag>& repository)
 {
-    if (!base.elements.empty())
-    {
-        for (; base.depth < sorted_preconditions.size(); ++base.depth)
-            if (auto entry = try_create_selector_stack_entry(base, sorted_preconditions, details, builder, repository))
-                return entry;
-    }
-    else
+    if (base.elements.empty())
         return std::nullopt;
+
+    // Each selector at the depth of the first precondition an element mentions: those between, none mentions.
+    const auto none = sorted_preconditions.size();
+    for (; base.depth < none; ++base.depth)
+    {
+        auto depth = none;
+        for (const auto e : base.elements)
+            depth = std::min(depth, next_depth(details.at(e), base.depth, none));
+        base.depth = depth;
+        if (base.depth == none)
+            break;
+        if (auto entry = try_create_selector_stack_entry(base, sorted_preconditions, details, builder, repository))
+            return entry;
+    }
 
     return create_generator_stack_entry(base, builder, repository);
 }
@@ -701,59 +729,59 @@ MatchTree<Tag>::MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalis
     auto definition = std::make_shared<Definition>(std::move(context_));
     m_definition = definition;
 
-    auto occurrences = PreconditionOccurrences<Tag> {};
-    auto details = PreconditionDetails<Tag> {};
+    using Preconditions = urd::Store<urd::sequence<std::pair<PreconditionVariant, PreconditionValue>>>;
+    using ConditionView = decltype(condition(std::declval<ElementView<Tag>>()));
 
-    // std::cout << "Num elements: " << elements_.size() << std::endl;
+    auto occurrences = PreconditionOccurrences<Tag> {};
+    // The preconditions of each condition, and of each element whose untouched over-all facts add to its condition's.
+    auto of_condition = urd::Store<urd::map<ConditionView, Preconditions>> {};
+    auto of_element = urd::Store<urd::map<ElementView<Tag>, Preconditions>> {};
 
     for (const auto element : elements_)
     {
         const auto element_condition = condition(element);
-
-        details.try_emplace(element);  //
-
-        for (const auto fact : element_condition.template facts<formalism::PositiveTag>())
+        auto [it, inserted] = of_condition.try_emplace(element_condition);
+        auto& preconditions = it->second;
+        if (inserted)
         {
-            const auto key = fact.variable();
-            occurrences[key].push_back(element);
-            details[element][key] = fact.value();
+            for (const auto fact : element_condition.template facts<formalism::PositiveTag>())
+                preconditions.emplace_back(PreconditionVariant(fact.variable()), PreconditionValue(fact.value()));
+            for (const auto fact : element_condition.template facts<formalism::NegativeTag>())
+                preconditions.emplace_back(PreconditionVariant(urd::data<formalism::FDRFact<formalism::FluentTag>>(fact.variable().index(), fact.value())),
+                                           PreconditionValue(std::monostate {}));
+            for (const auto literal : element_condition.template literals<formalism::DerivedTag>())
+                preconditions.emplace_back(PreconditionVariant(literal.atom().index()), PreconditionValue(literal.polarity()));
+            for (const auto constraint : element_condition.numeric_constraints())
+                preconditions.emplace_back(PreconditionVariant(constraint.index()), PreconditionValue(std::monostate {}));
         }
 
-        for (const auto fact : element_condition.template facts<formalism::NegativeTag>())
+        auto own = Preconditions {};
+        const auto mentioned = [&](const PreconditionVariant& key)
         {
-            const auto key = urd::data<formalism::FDRFact<formalism::FluentTag>>(fact.variable().index(), fact.value());
-            occurrences[key].push_back(element);
-            details[element][key] = std::monostate {};
-        }
-
-        for (const auto literal : element_condition.template literals<formalism::DerivedTag>())
-        {
-            const auto key = literal.atom().index();
-            occurrences[key].push_back(element);
-            details[element][key] = literal.polarity();
-        }
-
-        for (const auto constraint : element_condition.numeric_constraints())
-        {
-            const auto key = constraint.index();
-            occurrences[key].push_back(element);
-            details[element][key] = std::monostate {};
-        }
-
+            const auto has = [&](const auto& entry) { return entry.first == key; };
+            return std::ranges::any_of(preconditions, has) || std::ranges::any_of(own, has);
+        };
         for_each_untouched_over_all_fact(
             element,
             [&](const auto fact, bool positive)
             {
                 const auto key = positive ? PreconditionVariant(fact.variable()) :
                                             PreconditionVariant(urd::data<formalism::FDRFact<formalism::FluentTag>>(fact.variable().index(), fact.value()));
-                if (details[element].contains(key))
-                    return;
-                occurrences[key].push_back(element);
-                if (positive)
-                    details[element][key] = fact.value();
-                else
-                    details[element][key] = std::monostate {};
+                if (!mentioned(key))
+                    own.emplace_back(key, positive ? PreconditionValue(fact.value()) : PreconditionValue(std::monostate {}));
             });
+
+        for (const auto& [key, value] : preconditions)
+            occurrences[key].push_back(element);
+        for (const auto& [key, value] : own)
+            occurrences[key].push_back(element);
+        if (!own.empty())
+        {
+            auto& all = of_element[element];
+            all = preconditions;
+            for (const auto& entry : own)
+                all.push_back(entry);
+        }
     }
 
     auto sorted_preconditions = SortedPreconditions<Tag>(occurrences.begin(), occurrences.end());
@@ -776,12 +804,40 @@ MatchTree<Tag>::MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalis
                   return precondition_less(a.first, b.first);
               });
 
-    // std::cout << details << std::endl;
-    // std::cout << sorted_preconditions << std::endl;
+    auto depth_of = urd::Store<urd::map<PreconditionVariant, std::size_t>> {};
+    for (std::size_t depth = 0; depth < sorted_preconditions.size(); ++depth)
+        depth_of.emplace(sorted_preconditions[depth].first, depth);
+    const auto by_depth = [&](const Preconditions& preconditions)
+    {
+        auto values = DepthValues {};
+        values.reserve(preconditions.size());
+        for (const auto& [key, value] : preconditions)
+            values.push_back(DepthValue { depth_of.at(key), value });
+        std::ranges::sort(values, std::less {}, &DepthValue::depth);
+        return values;
+    };
+    auto condition_values = urd::Store<urd::map<ConditionView, DepthValues>> {};
+    for (const auto& [element_condition, preconditions] : of_condition)
+        condition_values.emplace(element_condition, by_depth(preconditions));
+    auto element_values = urd::Store<urd::map<ElementView<Tag>, DepthValues>> {};
+    for (const auto& [element, preconditions] : of_element)
+        element_values.emplace(element, by_depth(preconditions));
+    auto details = PreconditionDetails<Tag> {};
+    for (const auto element : elements_)
+    {
+        if (element.index().value >= details.of_index.size())
+            details.of_index.resize(element.index().value + 1, nullptr);
+        const auto own = element_values.find(element);
+        details.of_index[element.index().value] = own != element_values.end() ? &own->second : &condition_values.at(condition(element));
+    }
 
     auto builder = Builder<Tag> {};
     const auto& repository = definition->repository;
     auto stack = urd::Store<urd::queue<StackEntry<Tag>>, urd::lifo> {};
+    // Each selector partitions its elements stably, so they stay sorted by element below the root (sorted where a
+    // selector is tried).
+    if (!sorted_preconditions.empty())
+        std::sort(elements_.begin(), elements_.end());
     auto initial_entry =
         try_create_stack_entry(BaseEntry<Tag>(static_cast<size_t>(0), ElementSpan<Tag>(elements_)), sorted_preconditions, details, builder, repository);
     if (!initial_entry)
