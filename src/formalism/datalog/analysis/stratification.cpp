@@ -129,8 +129,9 @@ void bucket_rules_by_stratum(formalism::ProgramView<Kind> program,
                               throw std::runtime_error("bucket_rules_by_stratum: the heads of a rule must share a stratum.");
                           stratum = head_stratum;
                       });
-        assert(stratum);
-        buckets[*stratum].push_back(rule.index());
+        // A rule without heads derives nothing: no stratum evaluates it (it is queried, datalog::Stepper).
+        if (stratum)
+            buckets[*stratum].push_back(rule.index());
     }
 }
 

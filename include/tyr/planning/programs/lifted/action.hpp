@@ -69,24 +69,20 @@ public:
 
     explicit ApplicableActionProgram(const formalism::PlanningTask<LiftedTag>& task);
 
-    /// Its actions, in the order of their rules, each with its applicability predicate and its conditional effects'
-    /// predicates, nested as its choices nest.
+    /// Its actions, in the order of their rules, each with its applicability predicate and rule and its effects' rules,
+    /// nested as its choices nest.
     [[nodiscard]] const MappingActions& actions() const noexcept;
-    [[nodiscard]] const AppPredicateToActionMapping& predicate_to_action_mapping() const noexcept;
     [[nodiscard]] const SchemaPrograms& schema_programs() const noexcept;
     /// The program of all action rules, which a state is evaluated with.
     [[nodiscard]] const SchemaProgram& applicability_program() const noexcept;
-    [[nodiscard]] const ConditionalEffectToPredicateMapping& conditional_effect_to_predicate_mapping() const noexcept;
     datalog::Program<LiftedTag>& datalog_program() noexcept;
     [[nodiscard]] const datalog::Program<LiftedTag>& datalog_program() const noexcept;
     [[nodiscard]] const datalog::ConstProgramWorkspace<LiftedTag>& const_program_workspace() const noexcept;
 
 private:
     MappingActions m_actions;
-    AppPredicateToActionMapping m_predicate_to_actions;
     SchemaPrograms m_schema_programs;
     std::optional<SchemaProgram> m_applicability_program;
-    ConditionalEffectToPredicateMapping m_conditional_effect_to_predicate;
     datalog::Program<LiftedTag> m_datalog_program;
 };
 

@@ -36,6 +36,7 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/programs/mapping.hpp"
 #include "tyr/planning/programs/state_inputs.hpp"
 
 #include <urd/elements/equal_to.hpp>
@@ -60,17 +61,16 @@ public:
 
     explicit GroundTaskProgram(const formalism::PlanningTask<LiftedTag>& task);
 
-    [[nodiscard]] const AppPredicateToActionMapping& predicate_to_action_mapping() const noexcept;
+    /// Its actions, each with its applicability predicate and rule and its effects' rules, nested as its choices nest.
+    [[nodiscard]] const MappingActions& actions() const noexcept;
     [[nodiscard]] const AppPredicateToAxiomMapping& predicate_to_axiom_mapping() const noexcept;
-    [[nodiscard]] const ConditionalEffectToPredicateMapping& conditional_effect_to_predicate_mapping() const noexcept;
     datalog::Program<LiftedTag>& datalog_program() noexcept;
     [[nodiscard]] const datalog::Program<LiftedTag>& datalog_program() const noexcept;
     [[nodiscard]] const datalog::ConstProgramWorkspace<LiftedTag>& const_program_workspace() const noexcept;
 
 private:
-    AppPredicateToActionMapping m_predicate_to_actions;
+    MappingActions m_actions;
     AppPredicateToAxiomMapping m_predicate_to_axioms;
-    ConditionalEffectToPredicateMapping m_conditional_effect_to_predicate;
 
     datalog::Program<LiftedTag> m_datalog_program;
 };

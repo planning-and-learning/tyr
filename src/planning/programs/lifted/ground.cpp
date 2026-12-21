@@ -4,6 +4,7 @@
 #include "tyr/planning/programs/lifted/ground.hpp"
 
 #include "../common.hpp"
+#include "map_action.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
 #include "tyr/formalism/conjunctive_condition_view.hpp"
@@ -124,10 +125,9 @@ auto create_applicability_rule(formalism::AxiomView<LiftedTag> axiom, formalism:
     return context.destination().insert(*rule, context.builder());
 }
 
-/// The rule that derives the add atoms of a conditional effect and, given its effect predicate, the atoms for which it fires.
+/// The rule that derives the add atoms of a conditional effect; its bindings are those for which the effect fires.
 auto create_ground_cond_effect_rule(formalism::ActionVariantView<LiftedTag> action,
                                     formalism::ConditionalEffectView<LiftedTag> cond_eff,
-                                    std::optional<formalism::PredicateView<formalism::DerivedTag>> effect_predicate,
                                     formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
     auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(context.builder());
@@ -153,15 +153,6 @@ auto create_ground_cond_effect_rule(formalism::ActionVariantView<LiftedTag> acti
     for (const auto literal : cond_eff.effect().literals())
         if (literal.polarity())  /// ignore delete effects
             urd::append(rule->fluent_heads, literal.atom());
-    if (effect_predicate)
-    {
-        auto effect_atom = formalism::checkout<formalism::Atom<LiftedTag, formalism::DerivedTag>>(context.builder());
-        urd::builder_of(effect_atom->parameters, context.builder()).variables = rule->variables;
-        effect_atom->predicate = *effect_predicate;
-        for (ygg::uint_t i = 0; i < effect_predicate->arity(); ++i)
-            urd::assign(effect_atom->terms.emplace_back(), formalism::Term(formalism::ParameterPosition(i)));
-        urd::append(rule->derived_heads, context.destination().insert(*effect_atom, context.builder()).first);
-    }
 
     return context.destination().insert(*rule, context.builder());
 }
@@ -194,13 +185,9 @@ auto create_effect_rule(formalism::AxiomView<LiftedTag> axiom,
 void translate_action_to_ground_rules(formalism::ActionVariantView<LiftedTag> action,
                                       urd::builder<formalism::Program<LiftedTag>, formalism::Repository>& program,
                                       formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
-                                      AppPredicateToActionMapping& predicate_to_actions,
-                                      ConditionalEffectToPredicateMapping& effect_to_predicate)
+                                      MappingActions& actions)
 {
     const auto applicability_predicate = create_applicability_predicate(action, context).first;
-
-    [[maybe_unused]] const auto [it, inserted] = predicate_to_actions.emplace(applicability_predicate, action);
-    assert(inserted);
 
     urd::append(program.derived_predicates, applicability_predicate);
 
@@ -208,30 +195,29 @@ void translate_action_to_ground_rules(formalism::ActionVariantView<LiftedTag> ac
 
     urd::append(program.rules, applicability_rule);
 
-    // Every flat effect the action may apply, those of every outcome of its choices too (reachability over all outcomes),
-    // each once: outcomes may share an effect.
-    auto seen = urd::Store<urd::set<formalism::ConditionalEffectView<LiftedTag>>> {};
-    const auto visit_effect = [&](formalism::ConditionalEffectView<LiftedTag> cond_eff)
+    // A rule per effect the action may apply, those of every outcome of its choices too (reachability over all outcomes),
+    // each once (outcomes may share an effect): one with variables or a condition, or a timed one, is mapped, the others
+    // derive their adds only.
+    auto rules = urd::Store<urd::map<formalism::ConditionalEffectView<LiftedTag>, formalism::RuleView<LiftedTag>>> {};
+    const auto rule_of = [&](formalism::ConditionalEffectView<LiftedTag> cond_eff) -> formalism::RuleView<LiftedTag>
     {
-        if (!seen.insert(cond_eff).second)
-            return;
-        auto effect_predicate = std::optional<formalism::PredicateView<formalism::DerivedTag>> {};
-        if (!cond_eff.is_unconditional())
-        {
-            auto predicate = formalism::checkout<formalism::Predicate<formalism::DerivedTag>>(context.builder());
-            predicate->name = create_triggered_name(action, cond_eff);
-            predicate->arity = action.arity() + cond_eff.arity();
-            effect_predicate = context.destination().insert(*predicate, context.builder()).first;
-            urd::append(program.derived_predicates, *effect_predicate);
-        }
-        if (!effect_predicate && std::ranges::none_of(cond_eff.effect().literals(), [](const auto& literal) { return literal.polarity(); }))
-            return;
-
-        urd::append(program.rules, create_ground_cond_effect_rule(action, cond_eff, effect_predicate, context).first);
-        if (effect_predicate)
-            effect_to_predicate.emplace(std::pair(action, cond_eff), *effect_predicate);
+        if (const auto it = rules.find(cond_eff); it != rules.end())
+            return it->second;
+        const auto rule = create_ground_cond_effect_rule(action, cond_eff, context).first;
+        urd::append(program.rules, rule);
+        rules.emplace(cond_eff, rule);
+        return rule;
     };
-    formalism::for_each_effect(action, [&](auto effect, formalism::OutcomePath /*path*/) { visit_effect(effect); });
+    actions.emplace(action,
+                    MappingActionVariant { applicability_predicate,
+                                           applicability_rule,
+                                           std::visit([&]<typename V>(V concrete) { return map_action(concrete, rule_of); }, action.variant()) });
+    formalism::for_each_effect(action,
+                               [&](auto effect, formalism::OutcomePath /*path*/)
+                               {
+                                   if (std::ranges::any_of(effect.effect().literals(), [](const auto& literal) { return literal.polarity(); }))
+                                       rule_of(effect);
+                               });
 }
 
 void translate_axiom_to_delete_free_axiom_rules(formalism::AxiomView<LiftedTag> axiom,
@@ -253,9 +239,8 @@ void translate_axiom_to_delete_free_axiom_rules(formalism::AxiomView<LiftedTag> 
 }
 
 auto create_ground_program(formalism::TaskView<LiftedTag> task,
-                           AppPredicateToActionMapping& predicate_to_actions,
+                           MappingActions& actions,
                            GroundTaskProgram::AppPredicateToAxiomMapping& predicate_to_axioms,
-                           ConditionalEffectToPredicateMapping& effect_to_predicate,
                            formalism::Repository& destination)
 {
     auto builder = formalism::Builder();
@@ -265,7 +250,7 @@ auto create_ground_program(formalism::TaskView<LiftedTag> task,
     translate_task_symbols(task, *program);
 
     for (const auto action : task.domain().actions())
-        translate_action_to_ground_rules(action, *program, context, predicate_to_actions, effect_to_predicate);
+        translate_action_to_ground_rules(action, *program, context, actions);
 
     for (const auto axiom : task.domain().axioms())
         translate_axiom_to_delete_free_axiom_rules(axiom, *program, context, predicate_to_axioms);
@@ -277,33 +262,28 @@ auto create_ground_program(formalism::TaskView<LiftedTag> task,
 }
 
 static auto create_ground_datalog_program(const formalism::PlanningTask<LiftedTag>& planning_task,
-                                          AppPredicateToActionMapping& predicate_to_actions,
-                                          GroundTaskProgram::AppPredicateToAxiomMapping& predicate_to_axioms,
-                                          ConditionalEffectToPredicateMapping& effect_to_predicate)
+                                          MappingActions& actions,
+                                          GroundTaskProgram::AppPredicateToAxiomMapping& predicate_to_axioms)
 {
     const auto task = planning_task.task();
     auto repository = layer_over(planning_task.repository());
-    auto program = create_ground_program(task, predicate_to_actions, predicate_to_axioms, effect_to_predicate, *repository);
+    auto program = create_ground_program(task, actions, predicate_to_axioms, *repository);
     return datalog::Program<LiftedTag>(program, std::move(repository));
 }
 
 }
 
 GroundTaskProgram::GroundTaskProgram(const formalism::PlanningTask<LiftedTag>& task) :
-    m_predicate_to_actions(),
+    m_actions(),
     m_predicate_to_axioms(),
-    m_conditional_effect_to_predicate(),
-    m_datalog_program(create_ground_datalog_program(task, m_predicate_to_actions, m_predicate_to_axioms, m_conditional_effect_to_predicate))
+    m_datalog_program(create_ground_datalog_program(task, m_actions, m_predicate_to_axioms))
 {
     // std::cout << m_datalog_program.program() << std::endl;
 }
 
-const AppPredicateToActionMapping& GroundTaskProgram::predicate_to_action_mapping() const noexcept { return m_predicate_to_actions; }
+const MappingActions& GroundTaskProgram::actions() const noexcept { return m_actions; }
 
 const GroundTaskProgram::AppPredicateToAxiomMapping& GroundTaskProgram::predicate_to_axiom_mapping() const noexcept { return m_predicate_to_axioms; }
-
-const ConditionalEffectToPredicateMapping& GroundTaskProgram::conditional_effect_to_predicate_mapping() const noexcept
-{ return m_conditional_effect_to_predicate; }
 
 datalog::Program<LiftedTag>& GroundTaskProgram::datalog_program() noexcept { return m_datalog_program; }
 

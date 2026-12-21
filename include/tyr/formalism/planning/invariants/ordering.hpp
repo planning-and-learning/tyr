@@ -51,6 +51,10 @@ struct InvariantOrderOptions
 /// ones once none is; returns every distinct invariant.
 InvariantViewList compute_invariant_order_greedy(const InvariantViewList& invariants, const InvariantOrderOptions& options = {});
 
+/// Throws std::invalid_argument unless `invariant_order` is a sequence of distinct invariants of `synthesized` (those
+/// synthesized for the domain) interned into `domain_repository`.
+void validate_invariant_order(const InvariantViewList& invariant_order, const InvariantViewList& synthesized, const Repository& domain_repository);
+
 }
 
 #endif

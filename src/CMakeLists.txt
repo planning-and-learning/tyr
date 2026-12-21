@@ -98,10 +98,10 @@ add_library(
     planning/successors/ground/match_tree.cpp
     planning/successors/ground/successor_generator.cpp
     planning/successors/lifted/successor_generator.cpp
+    planning/tasks/lifted/grounder.cpp
     planning/tasks/lifted/task_grounder.cpp
 
     planning/programs/lifted/action.cpp
-    planning/programs/lifted/effect_atom_index.cpp
     planning/programs/lifted/axiom.cpp
     planning/programs/common.cpp
     planning/programs/lifted/rpg.cpp

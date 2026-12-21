@@ -12,6 +12,7 @@
 #include <optional>
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
+#include <urd/repr/values/std_set.hpp>
 #include <urd/store.hpp>
 
 namespace tyr::formalism::invariant
@@ -45,6 +46,19 @@ urd::Store<urd::sequence<MutexGroup>> compute_mutex_groups_in_order(const AtomVi
 urd::Store<urd::sequence<MutexGroup>> compute_all_mutex_groups(const AtomViewList<GroundTag, FluentTag>& initial_atoms,
                                                                const AtomViewList<GroundTag, FluentTag>& all_atoms,
                                                                const InvariantViewList& invariants);
+
+/// The FDR variables' atoms. Synthesis interns into `repository`, the ground task's new layer below the domain's
+/// repository: invariants already interned in the domain's repository are found there, others are added to the layer. A
+/// group with an atom of `added` (one a timed initial literal or a probabilistic initial outcome makes true, whatever an
+/// invariant's balance) is no invariant: its atoms are one variable each.
+/// `invariant_order`, if given, is validated and covered in order (compute_mutex_groups_in_order); otherwise the
+/// synthesized invariants are covered greedily (compute_mutex_groups).
+urd::Store<urd::sequence<AtomViewList<GroundTag, FluentTag>>> choose_mutex_groups(const PlanningDomain& planning_domain,
+                                                                                  Repository& repository,
+                                                                                  const AtomViewList<GroundTag, FluentTag>& initial_atoms,
+                                                                                  const AtomViewList<GroundTag, FluentTag>& fluent_atoms,
+                                                                                  const std::optional<InvariantViewList>& invariant_order,
+                                                                                  const urd::Store<urd::set<AtomView<GroundTag, FluentTag>>>& added);
 }
 
 #endif

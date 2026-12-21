@@ -25,6 +25,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <urd/repr/sequences/sequence.hpp>
@@ -44,6 +45,16 @@ tyr::datalog::MutableAssignmentSets with_fluent(const tyr::datalog::TaggedAssign
     result.get<tyr::formalism::FluentTag>() = fluent;
     return result;
 }
+
+/// The rule workspace of the applicability rule of the action named `name`; none if there is none.
+const tyr::datalog::ConstRuleWorkspace<LiftedTag>* applicability_workspace(const tyr::planning::ApplicableActionProgram& action_program, std::string_view name)
+{
+    for (const auto& [action, mapped] : action_program.actions())
+        if (action.name().str() == name)
+            if (const auto& rule = action_program.datalog_program().const_program_workspace().engine.rules[mapped.rule.index().value])
+                return &*rule;
+    return nullptr;
+}
 }
 
 TEST(TyrKCKPDelta, DeltaEdgesSupportRoundRobinAnchorReplay)
@@ -54,19 +65,7 @@ TEST(TyrKCKPDelta, DeltaEdgesSupportRoundRobinAnchorReplay)
     auto& program = action_program.datalog_program();
     const auto program_view = program.program();
 
-    const tyr::datalog::ConstRuleWorkspace<LiftedTag>* pick_workspace = nullptr;
-    const auto& rules = program.const_program_workspace().engine.rules;
-    for (ygg::uint_t i = 0; i < program_view.rules().size(); ++i)
-    {
-        const auto is_pick = action_program.predicate_to_action_mapping().at(program_view.rules()[i].derived_heads().front().predicate()).name() == "pick";
-
-        if (is_pick)
-        {
-            ASSERT_TRUE(rules[i].has_value());
-            pick_workspace = &rules[i].value();
-            break;
-        }
-    }
+    const auto* pick_workspace = applicability_workspace(action_program, "pick");
     ASSERT_NE(pick_workspace, nullptr);
 
     const auto predicates = program_view.predicates<tyr::formalism::FluentTag>();
@@ -180,18 +179,7 @@ TEST(TyrKCKPDelta, StaticOnlyAdjacencyPreservesFullAndClearsDelta)
     auto& program = action_program.datalog_program();
     const auto program_view = program.program();
 
-    const tyr::datalog::ConstRuleWorkspace<LiftedTag>* move_workspace = nullptr;
-    const auto& rules = program.const_program_workspace().engine.rules;
-    for (ygg::uint_t i = 0; i < program_view.rules().size(); ++i)
-    {
-        const auto rule = program_view.rules()[i];
-        if (action_program.predicate_to_action_mapping().at(rule.derived_heads().front().predicate()).name() != "move")
-            continue;
-
-        ASSERT_TRUE(rules[i].has_value());
-        move_workspace = &rules[i].value();
-        break;
-    }
+    const auto* move_workspace = applicability_workspace(action_program, "move");
     ASSERT_NE(move_workspace, nullptr);
 
     const auto predicates = program_view.predicates<tyr::formalism::FluentTag>();
@@ -306,18 +294,7 @@ TEST(TyrKCKPDelta, MixedAdjacencyMatchesAcrossIterations)
     auto& program = action_program.datalog_program();
     const auto program_view = program.program();
 
-    const tyr::datalog::ConstRuleWorkspace<LiftedTag>* drive_workspace = nullptr;
-    const auto& rules = program.const_program_workspace().engine.rules;
-    for (ygg::uint_t i = 0; i < program_view.rules().size(); ++i)
-    {
-        const auto rule = program_view.rules()[i];
-        if (action_program.predicate_to_action_mapping().at(rule.derived_heads().front().predicate()).name() != "drive")
-            continue;
-
-        ASSERT_TRUE(rules[i].has_value());
-        drive_workspace = &rules[i].value();
-        break;
-    }
+    const auto* drive_workspace = applicability_workspace(action_program, "drive");
     ASSERT_NE(drive_workspace, nullptr);
 
     const auto predicates = program_view.predicates<tyr::formalism::FluentTag>();

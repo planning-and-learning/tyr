@@ -130,16 +130,6 @@ TEST_P(BottomUpFixtureTest, InitialStateAtomsMatchFixture)
         tyr::datalog::compute_model(context);
     };
 
-    // The fixtures predate the predicates of the conditional effects, which are internal to the action and ground task programs.
-    const auto without_effect_predicates = [](AtomsByPredicate atoms, const auto& effect_to_predicate)
-    {
-        auto effect_predicates = urd::Store<urd::set<std::string>> {};
-        for (const auto& [_, predicate] : effect_to_predicate)
-            effect_predicates.insert(predicate.name().str());
-        erase_if(atoms, [&](const auto& entry) { return effect_predicates.contains(entry.predicate); });
-        return atoms;
-    };
-
     const auto solve_program = [&](const auto& program)
     {
         auto workspace = tyr::datalog::ProgramWorkspace<LiftedTag>(program);
@@ -188,7 +178,7 @@ TEST_P(BottomUpFixtureTest, InitialStateAtomsMatchFixture)
                 }
 
                 solve_workspace(action_workspace);
-                return without_effect_predicates(collect_atoms_by_predicate(action_workspace), action_program.conditional_effect_to_predicate_mapping());
+                return collect_atoms_by_predicate(action_workspace);
             }
 
             if (config == "ground_task")
@@ -197,7 +187,7 @@ TEST_P(BottomUpFixtureTest, InitialStateAtomsMatchFixture)
                 auto workspace = tyr::datalog::ProgramWorkspace<LiftedTag>(program.datalog_program());
                 auto context = tyr::datalog::ProgramExecutionContext(workspace);
                 tyr::datalog::compute_model(context);
-                return without_effect_predicates(collect_atoms_by_predicate(workspace), program.conditional_effect_to_predicate_mapping());
+                return collect_atoms_by_predicate(workspace);
             }
 
             throw std::runtime_error("unknown bottom-up fixture configuration: " + std::string(config));

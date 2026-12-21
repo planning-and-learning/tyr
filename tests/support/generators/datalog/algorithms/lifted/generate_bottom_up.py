@@ -111,26 +111,10 @@ def binding_objects(row: Row) -> str:
     return "[" + ", ".join(str(item.name()) for item in row.resolve_objects()) + "]"
 
 
-def atoms_by_predicate(
-    program: datalog.lifted.Program,
-    workspace: Workspace,
-    effect_programs: planning.ApplicableActionProgram | planning.GroundTaskProgram | None = None,
-) -> list[PredicateAtoms]:
-    """The fluent and derived atoms by predicate.
-
-    The predicates of the conditional effects of `effect_programs` are left out.
-
-    Those predicates are internal to the action and ground task programs; the solver test leaves them out the same way.
-    """
-    effect_predicates: set[str] = (
-        set()
-        if effect_programs is None
-        else {predicate.name() for predicate in effect_programs.conditional_effect_to_predicate_mapping().values()}
-    )
+def atoms_by_predicate(program: datalog.lifted.Program, workspace: Workspace) -> list[PredicateAtoms]:
+    """The fluent and derived atoms by predicate."""
     result: list[PredicateAtoms] = []
     for predicate, rows in predicate_rows(program, workspace):
-        if predicate.name() in effect_predicates:
-            continue
         bindings: list[AtomBinding] = [{"objects": binding_objects(row)} for row in rows]
         result.append(
             {
@@ -182,12 +166,12 @@ def run_config(context: Context, config: ConfigName) -> list[PredicateAtoms]:
                 axiom_rows = [row for _, rows in predicate_rows(axiom_datalog_program, axiom_workspace) for row in rows]
             program = planning.ApplicableActionProgram(context.task.formalism_task())
             datalog_program = program.datalog_program()
-            return atoms_by_predicate(datalog_program, solve_program(datalog_program, axiom_rows), program)
+            return atoms_by_predicate(datalog_program, solve_program(datalog_program, axiom_rows))
         case "ground_task":
             program = planning.GroundTaskProgram(context.task.formalism_task())
             datalog_program = program.datalog_program()
             workspace = solve_program(datalog_program)
-            return atoms_by_predicate(datalog_program, workspace, program)
+            return atoms_by_predicate(datalog_program, workspace)
 
 
 def generate_case(case: FixtureCase) -> FixtureCase:

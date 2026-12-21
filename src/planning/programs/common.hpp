@@ -22,8 +22,6 @@ namespace tyr::planning
 {
 extern urd::flat_string create_applicability_name(formalism::ActionVariantView<LiftedTag> action);
 
-extern urd::flat_string create_triggered_name(formalism::ActionVariantView<LiftedTag> action, formalism::ConditionalEffectView<LiftedTag> cond_eff);
-
 extern urd::flat_string create_applicability_name(formalism::AxiomView<LiftedTag> axiom);
 
 /// The derived predicate that holds where the action (the axiom) is applicable, and its atom over the action's (the

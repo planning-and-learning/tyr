@@ -3,6 +3,9 @@
 
 #include "tyr/formalism/planning/invariants/mutexes.hpp"
 
+#include "tyr/formalism/planning/invariants/ordering.hpp"
+#include "tyr/formalism/planning/invariants/synthesis.hpp"
+#include "tyr/formalism/planning/planning_domain.hpp"
 #include "tyr/formalism/repository.hpp"
 
 #include <algorithm>
@@ -379,4 +382,37 @@ urd::Store<urd::sequence<MutexGroup>> compute_all_mutex_groups(const AtomViewLis
         result.push_back(make_group(invariants, group, std::move(group.atoms)));
     return result;
 }
+
+urd::Store<urd::sequence<AtomViewList<GroundTag, FluentTag>>> choose_mutex_groups(const PlanningDomain& planning_domain,
+                                                                                  Repository& repository,
+                                                                                  const AtomViewList<GroundTag, FluentTag>& initial_atoms,
+                                                                                  const AtomViewList<GroundTag, FluentTag>& fluent_atoms,
+                                                                                  const std::optional<InvariantViewList>& invariant_order,
+                                                                                  const urd::Store<urd::set<AtomView<GroundTag, FluentTag>>>& added)
+{
+    auto groups = urd::Store<urd::sequence<MutexGroup>> {};
+    if (!invariant_order.has_value())
+    {
+        groups = compute_mutex_groups(initial_atoms, fluent_atoms, synthesize_invariants(planning_domain.domain(), repository));
+    }
+    else
+    {
+        if (!invariant_order->empty())
+            validate_invariant_order(*invariant_order, synthesize_invariants(planning_domain.domain(), repository), *planning_domain.repository());
+        groups = compute_mutex_groups_in_order(initial_atoms, fluent_atoms, *invariant_order);
+    }
+
+    auto result = urd::Store<urd::sequence<AtomViewList<GroundTag, FluentTag>>> {};
+    result.reserve(groups.size());
+    for (auto& group : groups)
+    {
+        if (std::ranges::none_of(group.atoms, [&](const auto atom) { return added.contains(atom); }))
+            result.push_back(std::move(group.atoms));
+        else
+            for (const auto atom : group.atoms)
+                result.push_back(AtomViewList<GroundTag, FluentTag> { atom });
+    }
+    return result;
+}
+
 }

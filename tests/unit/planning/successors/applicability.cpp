@@ -148,11 +148,14 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaProgramsPreserveGlobalIndices)
     ASSERT_EQ(schemas.size(), task->task().domain().actions().size());
 
     // Each schema program has its action rule; the action program's other rules are those of conditional effects.
-    const auto& effect_mapping = action_program.conditional_effect_to_predicate_mapping();
     auto expected_rules = urd::Store<urd::map<formalism::ActionVariantView<LiftedTag>, urd::Store<urd::sequence<formalism::RuleView<LiftedTag>>>>> {};
+    auto num_effect_rules = size_t { 0 };
     for (const auto& [action, mapped] : action_program.actions())
+    {
         expected_rules[action].push_back(mapped.rule);
-    EXPECT_EQ(expected_rules.size() + effect_mapping.size(), global_rules.size());
+        num_effect_rules += std::get<tyr::planning::MappingAction>(mapped.action).conditional.size();
+    }
+    EXPECT_EQ(expected_rules.size() + num_effect_rules, global_rules.size());
     ASSERT_EQ(expected_rules.size(), schemas.size());
 
     for (const auto& [action, rules] : expected_rules)

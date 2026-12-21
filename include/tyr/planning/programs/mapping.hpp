@@ -5,6 +5,7 @@
 #define TYR_PLANNING_PROGRAMS_MAPPING_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/conjunctive_condition_view.hpp"
 #include "tyr/formalism/datalog/rule_view.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
 #include "tyr/formalism/planning/conditional_effect_view.hpp"
@@ -31,10 +32,12 @@ struct MappingConditionalEffect
     formalism::RuleView<LiftedTag> rule;
 };
 
-/// A timed effect of a durative action: its conditional effect's node, which has a rule even if unconditional (the timed
-/// effect fires where its start enabled it, not with its action).
+/// A timed effect of a durative action: its start and over-all conditions, and its conditional effect's node, which has a
+/// rule even if unconditional (the timed effect fires where its start enabled it, not with its action).
 struct MappingTimedEffect
 {
+    formalism::ConjunctiveConditionView<LiftedTag> start_condition;
+    formalism::ConjunctiveConditionView<LiftedTag> over_all_condition;
     MappingConditionalEffect effect;
 };
 
@@ -42,16 +45,18 @@ struct MappingTimedEffect
 /// choices, each in their order.
 struct MappingOutcome;
 
-/// A oneof: the number of its variables and its outcomes, in their order.
+/// A oneof: its condition, the number of its variables and its outcomes, in their order.
 struct MappingOneOf
 {
+    formalism::ConjunctiveConditionView<LiftedTag> condition;
     std::size_t arity = 0;
     urd::Store<urd::sequence<MappingOutcome>> outcomes;
 };
 
-/// A probabilistic effect: the number of its variables, its outcomes and their probabilities, in their order.
+/// A probabilistic effect: its condition, the number of its variables, its outcomes and their probabilities, in their order.
 struct MappingProbabilistic
 {
+    formalism::ConjunctiveConditionView<LiftedTag> condition;
     std::size_t arity = 0;
     urd::Store<urd::sequence<MappingOutcome>> outcomes;
     urd::Store<urd::sequence<ygg::float_t>> probabilities;
@@ -93,7 +98,7 @@ struct MappingActionVariant
     std::variant<MappingAction, MappingDurativeAction> action;
 };
 
-/// The actions of a program, in the order of their rules.
+/// The actions of a program (action and ground task programs), in the order of their rules.
 using MappingActions = urd::Store<urd::map<formalism::ActionVariantView<LiftedTag>, MappingActionVariant>, urd::insertion_ordered>;
 
 }

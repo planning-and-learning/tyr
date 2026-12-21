@@ -14,6 +14,7 @@
 #include <fmt/format.h>
 #include <limits>
 #include <random>
+#include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <urd/elements/flat_containers.hpp>
@@ -158,6 +159,23 @@ InvariantViewList compute_invariant_order_greedy(const InvariantViewList& invari
         order.push_back(unique[chosen]);
         for (const auto atom : unique[chosen].atoms())
             taken.insert(atom.predicate());
+    }
+}
+
+// Views of different repository trees can compare equal, so the repository is compared by address; `synthesized` was
+// interned below it and shares the indices of invariants interned there.
+void validate_invariant_order(const InvariantViewList& invariant_order, const InvariantViewList& synthesized, const Repository& domain_repository)
+{
+    auto known = urd::Store<urd::set<urd::index<Invariant>>> {};
+    for (const auto invariant : synthesized)
+        known.insert(invariant.index());
+    auto seen = urd::Store<urd::set<urd::index<Invariant>>> {};
+    for (const auto invariant : invariant_order)
+    {
+        if (&invariant.context() != &domain_repository || !known.contains(invariant.index()))
+            throw std::invalid_argument(fmt::format("Invariant order contains an invariant not synthesized for this domain:\n{}", invariant));
+        if (!seen.insert(invariant.index()).second)
+            throw std::invalid_argument(fmt::format("Invariant order contains an invariant twice:\n{}", invariant));
     }
 }
 

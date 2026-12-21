@@ -34,16 +34,12 @@ void bind_lifted_programs(nb::module_& m)
     nb::class_<ApplicableProgram>(m, "ApplicableActionProgram")
         .def(nb::init<const formalism::PlanningTask<LiftedTag>&>(), "task"_a, nb::keep_alive<1, 2>())
         .def("datalog_program", nb::overload_cast<>(&ApplicableProgram::datalog_program), nb::rv_policy::reference_internal)
-        .def("const_program_workspace", &ApplicableProgram::const_program_workspace, nb::rv_policy::reference_internal)
-        .def("conditional_effect_to_predicate_mapping", &ApplicableProgram::conditional_effect_to_predicate_mapping, nb::rv_policy::reference_internal)
-        .def("predicate_to_action_mapping", &ApplicableProgram::predicate_to_action_mapping, nb::rv_policy::reference_internal);
+        .def("const_program_workspace", &ApplicableProgram::const_program_workspace, nb::rv_policy::reference_internal);
 
     nb::class_<GroundTaskProgram>(m, "GroundTaskProgram")
         .def(nb::init<const formalism::PlanningTask<LiftedTag>&>(), "task"_a, nb::keep_alive<1, 2>())
         .def("datalog_program", nb::overload_cast<>(&GroundTaskProgram::datalog_program), nb::rv_policy::reference_internal)
         .def("const_program_workspace", &GroundTaskProgram::const_program_workspace, nb::rv_policy::reference_internal)
-        .def("conditional_effect_to_predicate_mapping", &GroundTaskProgram::conditional_effect_to_predicate_mapping, nb::rv_policy::reference_internal)
-        .def("predicate_to_action_mapping", &GroundTaskProgram::predicate_to_action_mapping, nb::rv_policy::reference_internal)
         .def("predicate_to_axiom_mapping", &GroundTaskProgram::predicate_to_axiom_mapping, nb::rv_policy::reference_internal);
 }
 
