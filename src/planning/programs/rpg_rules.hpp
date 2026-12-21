@@ -151,8 +151,7 @@ std::pair<formalism::RuleView<LiftedTag>, bool> create_rule(formalism::ActionVar
     const auto inserted_body = context.destination().insert(*body, context.builder()).first;
 
     auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(context.builder());
-    for (const auto variable : inserted_body.variables())
-        urd::append(rule->variables, variable);
+    urd::extend(rule->variables, inserted_body.variables());
     rule->body = inserted_body;
     append_heads(rule->fluent_heads);
     rule->cost = cost;
@@ -175,8 +174,7 @@ binding_literal(formalism::ActionVariantView<LiftedTag> action, formalism::Predi
 {
     auto& repository = context.destination();
     auto atom = formalism::checkout<formalism::Atom<LiftedTag, formalism::FluentTag>>(context.builder());
-    for (const auto variable : formalism::variables_of(action))
-        urd::append(urd::builder_of(atom->parameters, context.builder()).variables, variable);
+    urd::extend(urd::builder_of(atom->parameters, context.builder()).variables, formalism::variables_of(action));
     atom->predicate = predicate;
     for (ygg::uint_t i = 0; i < predicate.arity(); ++i)
         urd::assign(atom->terms.emplace_back(), formalism::Term(formalism::ParameterPosition(i)));
@@ -249,11 +247,7 @@ std::optional<std::pair<formalism::RuleView<Kind>, bool>> create_effect_rule(Tra
             append_parts(body);
             append_delete_free(effect.condition(), true, body, *translation.context);
         },
-        [&](auto& heads)
-        {
-            for (const auto atom : effect.effect().atoms(true))
-                urd::append(heads, atom);
-        },
+        [&](auto& heads) { urd::extend(heads, effect.effect().atoms(true)); },
         cost,
         *translation.context);
 }

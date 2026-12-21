@@ -31,7 +31,7 @@ struct LayeredProgram
 template<typename Pass>
 LayeredProgram transform(const LayeredProgram& source, datalog::RuleMapping& rules, Pass&& pass)
 {
-    auto repository = layer_over(source.repository);
+    auto repository = ygg::formalism::layer_over(source.repository);
     const auto program = std::forward<Pass>(pass)(source.program, *repository, rules);
     return { program, std::move(repository) };
 }

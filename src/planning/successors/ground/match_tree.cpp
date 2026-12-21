@@ -268,8 +268,7 @@ struct GeneratorStackEntry
         base(base_),
         result(planning::match_tree::checkout<planning::match_tree::ElementGeneratorNode<Tag>>(builder))
     {
-        for (const auto element : base_.elements)
-            urd::append(result->elements, element);
+        urd::extend(result->elements, base_.elements);
 
         // std::cout << "Num elements in generator node: " << result->elements.size() << std::endl;
     }

@@ -392,8 +392,7 @@ private:
         const auto new_condition = m_context->destination().insert(*condition, m_context->builder()).first;
 
         auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(m_context->builder());
-        for (const auto variable : new_condition.variables())
-            urd::append(rule->variables, variable);
+        urd::extend(rule->variables, new_condition.variables());
         rule->body = new_condition;
         for (const auto head : heads.template get<formalism::FluentTag>())
             urd::append(rule->fluent_heads, m_context->destination().view(renumber(urd::resolve(head, m_context->destination()), local, rule_parameters)));

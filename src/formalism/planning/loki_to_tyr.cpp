@@ -1059,8 +1059,7 @@ bool LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
                 scoped->effect = effect.effect().index();
                 outcome->effects.emplace_back(context.insert(*scoped, builder).first.index());
             }
-            for (const auto& nested_choice : nested_choices)
-                urd::append(outcome->choices, nested_choice);
+            urd::extend(outcome->choices, nested_choices);
             outcomes.push_back(context.insert(*outcome, builder).first.index());
         }
 
@@ -1312,8 +1311,7 @@ bool LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
         const auto& [cond_effect_universal_parameters, cond_effect_fluent_literals, cond_effect_fluent_numeric_effects, cond_effect_total_cost_effects] = value;
 
         auto conj_effect = checkout<ConjunctiveEffect<LiftedTag>>(builder);
-        for (const auto& literal : cond_effect_fluent_literals)
-            urd::append(urd::builder_of(conj_effect->literals, builder).elements, literal);
+        urd::extend(urd::builder_of(conj_effect->literals, builder).elements, cond_effect_fluent_literals);
         for (const auto& numeric_effect : cond_effect_fluent_numeric_effects)
             urd::builder_of(conj_effect->numeric_effects, builder).elements.emplace_back() = numeric_effect;
         urd::assign(conj_effect->total_cost_effect, cond_effect_total_cost_effects);
@@ -1485,8 +1483,7 @@ LokiToTyrTranslator::translate_durative_action(loki::formalism::DurativeActionVi
             },
             [](bool, NumericConstraint) {});
         temporal_part->over_all = condition_at(loki::formalism::TimeSpecifier::OverAll);
-        for (const auto& timed : timed_effects)
-            urd::append(temporal_part->timed_effects, timed);
+        urd::extend(temporal_part->timed_effects, timed_effects);
         if (effect_reads_duration && !fixed_at_start)
             unsupported_open_duration("in an effect of a durative action whose start does not fix its duration");
         ///---------- Pop parameters -------------

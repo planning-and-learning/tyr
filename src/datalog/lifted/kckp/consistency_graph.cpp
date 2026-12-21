@@ -649,8 +649,7 @@ std::pair<formalism::RuleBodyView<LiftedTag>, bool> create_overapproximation_con
 {
     auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
 
-    for (const auto variable : condition.variables())
-        urd::append(conj_cond->variables, variable);
+    urd::extend(conj_cond->variables, condition.variables());
 
     const auto literal_belongs_to_k_overapproximation = [k](const auto& literal)
     { return literal.polarity() ? kckp_arity(literal) >= k : kckp_arity(literal) == k; };
@@ -682,8 +681,7 @@ std::pair<formalism::RuleBodyView<LiftedTag>, bool> create_overapproximation_con
 {
     auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
 
-    for (const auto variable : condition.variables())
-        urd::append(conj_cond->variables, variable);
+    urd::extend(conj_cond->variables, condition.variables());
 
     // Binary KCKP edges join distinct rule parameters, so a one-parameter literal such as p(x,x) still needs an exact check.
     const auto requires_exact_literal_check = [k](const auto& literal)
@@ -715,8 +713,7 @@ create_hyperedge_conjunctive_condition(formalism::RuleBodyView<LiftedTag> confli
 {
     auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
 
-    for (const auto variable : conflicting_condition.variables())
-        urd::append(conj_cond->variables, variable);
+    urd::extend(conj_cond->variables, conflicting_condition.variables());
 
     for (const auto literal : conflicting_condition.literals<formalism::FluentTag>())
         if (literal.polarity())

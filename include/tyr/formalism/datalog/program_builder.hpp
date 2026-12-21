@@ -69,23 +69,17 @@ namespace tyr::formalism
 template<TaskKind T>
 void list_except_rules(ProgramView<T> element, urd::builder<Program<T>, Repository>& result)
 {
-    const auto list_all = [&](const auto elements, auto& destination)
-    {
-        for (const auto e : elements)
-            urd::append(destination, e);
-    };
-
-    list_all(element.template predicates<StaticTag>(), result.static_predicates);
-    list_all(element.template predicates<FluentTag>(), result.fluent_predicates);
-    list_all(element.template predicates<DerivedTag>(), result.derived_predicates);
-    list_all(element.template functions<StaticTag>(), result.static_functions);
-    list_all(element.template functions<FluentTag>(), result.fluent_functions);
-    list_all(element.objects(), result.objects);
-    list_all(element.template atoms<StaticTag>(), result.static_atoms);
-    list_all(element.template atoms<FluentTag>(), result.fluent_atoms);
-    list_all(element.template atoms<DerivedTag>(), result.derived_atoms);
-    list_all(element.template fterm_values<StaticTag>(), result.static_fterm_values);
-    list_all(element.template fterm_values<FluentTag>(), result.fluent_fterm_values);
+    urd::extend(result.static_predicates, element.template predicates<StaticTag>());
+    urd::extend(result.fluent_predicates, element.template predicates<FluentTag>());
+    urd::extend(result.derived_predicates, element.template predicates<DerivedTag>());
+    urd::extend(result.static_functions, element.template functions<StaticTag>());
+    urd::extend(result.fluent_functions, element.template functions<FluentTag>());
+    urd::extend(result.objects, element.objects());
+    urd::extend(result.static_atoms, element.template atoms<StaticTag>());
+    urd::extend(result.fluent_atoms, element.template atoms<FluentTag>());
+    urd::extend(result.derived_atoms, element.template atoms<DerivedTag>());
+    urd::extend(result.static_fterm_values, element.template fterm_values<StaticTag>());
+    urd::extend(result.fluent_fterm_values, element.template fterm_values<FluentTag>());
 
     if (const auto goal = element.goal())
         urd::assign(result.goal, *goal);

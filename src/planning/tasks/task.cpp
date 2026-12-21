@@ -76,16 +76,11 @@ std::optional<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag
     return std::nullopt;
 }
 
-/// A writable layer over a formalism task's frozen repository. The layers do not own their parents: the Task does,
-/// through m_task, which it declares first and so destroys last.
-template<TaskKind Kind>
-formalism::RepositoryPtr layer_over(const formalism::PlanningTask<Kind>& task)
-{ return std::make_shared<formalism::Repository>(task.repository().get()); }
 }
 
 Task<LiftedTag>::Task(formalism::PlanningTask<LiftedTag> task) :
     m_task(std::move(task)),
-    m_repository(layer_over(m_task)),
+    m_repository(ygg::formalism::layer_over(m_task.repository())),
     m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.fdr_context().get(), m_repository)),
     m_static_state(m_task.task()),
     m_reward(reward_of(m_task.task()))
@@ -99,7 +94,7 @@ GroundTaskInstantiationResult Task<LiftedTag>::instantiate_ground_task(const Gro
 
 Task<GroundTag>::Task(formalism::PlanningTask<GroundTag> task) :
     m_task(std::move(task)),
-    m_repository(layer_over(m_task)),
+    m_repository(ygg::formalism::layer_over(m_task.repository())),
     m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.fdr_context().get(), m_repository)),
     m_static_state(m_task.task()),
     m_reward(reward_of(m_task.task()))

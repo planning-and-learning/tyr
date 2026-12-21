@@ -34,7 +34,7 @@ datalog::Program<GroundTag> create_rpg_datalog_program(const formalism::Planning
                                                        RPGProgram<GroundTag>::RunPredicatesMapping& run_predicates)
 {
     const auto task = planning_task.task();
-    auto source_repository = layer_over(planning_task.repository());
+    auto source_repository = ygg::formalism::layer_over(planning_task.repository());
     auto source_rule_to_action = RPGProgram<GroundTag>::RuleToActionMapping {};
     auto source_rule_to_end = RPGProgram<GroundTag>::RuleToActionMapping {};
     const auto source_program = rpg_rules::create_rpg_program(task, source_rule_to_action, source_rule_to_end, run_predicates, cost_mode, *source_repository);
@@ -47,7 +47,7 @@ datalog::Program<GroundTag> create_rpg_datalog_program(const formalism::Planning
     datalog::insert_program_facts(source_mutable_fact_sets, source_program);
     const auto source_fact_sets = datalog::FactSets { source_static_fact_sets, source_mutable_fact_sets };
 
-    auto repository = layer_over(source_repository);
+    auto repository = ygg::formalism::layer_over(source_repository);
     const auto program = datalog::remove_statically_inapplicable_rules(source_program, *repository);
     filter_rule_to_action(source_rule_to_action, rule_to_action, *source_repository, source_fact_sets);
     filter_rule_to_action(source_rule_to_end, rule_to_end, *source_repository, source_fact_sets);

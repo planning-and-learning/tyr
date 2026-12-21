@@ -242,8 +242,7 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
     }
 
     /// --- Create FDR variables
-    for (const auto variable : fdr_context->variables())
-        urd::append(ground_task.fluent_variables, variable);
+    urd::extend(ground_task.fluent_variables, fdr_context->variables());
 
     /// --- Create FDR fluent facts
     for (const auto atom : task.atoms<formalism::FluentTag>())

@@ -288,8 +288,7 @@ decompose_static_literals(formalism::ProgramView<LiftedTag> program, formalism::
         {
             if (const auto& literals = decomposer.decompose(literal))
             {
-                for (const auto& decomposed_literal : *literals)
-                    urd::append(urd::builder_of(condition->static_literals, builder).elements, decomposed_literal);
+                urd::extend(urd::builder_of(condition->static_literals, builder).elements, *literals);
                 decomposed = true;
             }
             else
@@ -303,24 +302,19 @@ decompose_static_literals(formalism::ProgramView<LiftedTag> program, formalism::
             continue;
         }
 
-        for (const auto variable : body.variables())
-            urd::append(condition->variables, variable);
+        urd::extend(condition->variables, body.variables());
         for (const auto literal : body.literals<formalism::FluentTag>())
             urd::append(urd::builder_of(condition->fluent_literals, builder).elements, urd::record(literal));
         for (const auto literal : body.literals<formalism::DerivedTag>())
             urd::append(urd::builder_of(condition->derived_literals, builder).elements, urd::record(literal));
-        for (const auto numeric_constraint : body.numeric_constraints())
-            urd::append(urd::builder_of(condition->numeric_constraints, builder).elements, numeric_constraint);
+        urd::extend(urd::builder_of(condition->numeric_constraints, builder).elements, body.numeric_constraints());
         const auto new_body = repository.insert(*condition, builder).first;
 
         auto new_rule = formalism::checkout<formalism::Rule<LiftedTag>>(builder);
-        for (const auto variable : new_body.variables())
-            urd::append(new_rule->variables, variable);
+        urd::extend(new_rule->variables, new_body.variables());
         new_rule->body = new_body;
-        for (const auto head : rule.heads<formalism::FluentTag>())
-            urd::append(new_rule->fluent_heads, head);
-        for (const auto head : rule.heads<formalism::DerivedTag>())
-            urd::append(new_rule->derived_heads, head);
+        urd::extend(new_rule->fluent_heads, rule.heads<formalism::FluentTag>());
+        urd::extend(new_rule->derived_heads, rule.heads<formalism::DerivedTag>());
         new_rule->cost = rule.cost();
         const auto rewritten = repository.insert(*new_rule, builder).first.index();
         urd::append(output->rules, repository.view(rewritten));

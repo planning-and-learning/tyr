@@ -74,8 +74,7 @@ std::pair<formalism::RuleView<GroundTag>, bool> create_axiom_rule(formalism::Axi
         urd::append(body.fluent_literals, urd::record(create_condition_literal(fact, false, context)));
     for (const auto literal : condition.literals<formalism::DerivedTag>())
         urd::append(body.derived_literals, urd::record(literal));
-    for (const auto numeric_constraint : condition.numeric_constraints())
-        urd::append(body.numeric_constraints, numeric_constraint);
+    urd::extend(body.numeric_constraints, condition.numeric_constraints());
 
     rule->cost = constant_cost<GroundTag>(0, context);
     urd::append(rule->derived_heads, axiom.head());
@@ -99,10 +98,10 @@ formalism::ProgramView<GroundTag> create_axiom_program(formalism::TaskView<Groun
 
 datalog::Program<GroundTag> create_axiom_datalog_program(const formalism::PlanningTask<GroundTag>& planning_task)
 {
-    auto source_repository = layer_over(planning_task.repository());
+    auto source_repository = ygg::formalism::layer_over(planning_task.repository());
     const auto source_program = create_axiom_program(planning_task.task(), *source_repository);
 
-    auto repository = layer_over(source_repository);
+    auto repository = ygg::formalism::layer_over(source_repository);
     const auto program = datalog::remove_statically_inapplicable_rules(source_program, *repository);
     return datalog::Program<GroundTag>(program, std::move(repository));
 }

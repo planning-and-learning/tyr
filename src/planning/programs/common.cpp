@@ -70,8 +70,7 @@ create_applicability_atom(formalism::ActionVariantView<LiftedTag> action, formal
     const auto applicability_predicate = create_applicability_predicate(action, context).first;
 
     // Its terms are the action's variables, in order: they are its parameters.
-    for (const auto variable : formalism::condition_of(action).variables())
-        urd::append(urd::builder_of(atom->parameters, context.builder()).variables, variable);
+    urd::extend(urd::builder_of(atom->parameters, context.builder()).variables, formalism::condition_of(action).variables());
     atom->predicate = applicability_predicate;
     for (ygg::uint_t i = 0; i < applicability_predicate.arity(); ++i)
         urd::assign(atom->terms.emplace_back(), formalism::Term(formalism::ParameterPosition(i)));
@@ -98,36 +97,12 @@ create_applicability_atom(formalism::AxiomView<LiftedTag> axiom, formalism::Grou
     const auto applicability_predicate = create_applicability_predicate(axiom, context).first;
 
     // Its terms are the axiom's variables, in order: they are its parameters.
-    for (const auto variable : axiom.body().variables())
-        urd::append(urd::builder_of(atom->parameters, context.builder()).variables, variable);
+    urd::extend(urd::builder_of(atom->parameters, context.builder()).variables, axiom.body().variables());
     atom->predicate = applicability_predicate;
     for (ygg::uint_t i = 0; i < applicability_predicate.arity(); ++i)
         urd::assign(atom->terms.emplace_back(), formalism::Term(formalism::ParameterPosition(i)));
 
     return context.destination().insert(*atom, context.builder());
-}
-
-namespace
-{
-/// A layer and the parent it stands on, held together.
-struct Layer
-{
-    std::shared_ptr<const formalism::Repository> parent;
-    formalism::Repository repository;
-
-    explicit Layer(std::shared_ptr<const formalism::Repository> parent_) : parent(std::move(parent_)), repository(parent.get()) {}
-};
-
-/// Appends the records to `list`, asserting that each sits at the position of its index.
-template<typename List, typename Range>
-void append_dense(List& list, const Range& records)
-{
-    for (const auto record : records)
-    {
-        assert(record.index().value == list.size());
-        urd::append(list, record);
-    }
-}
 }
 
 RunPredicates create_run_predicates(formalism::ActionVariantView<LiftedTag> action,
@@ -141,12 +116,6 @@ RunPredicates create_run_predicates(formalism::ActionVariantView<LiftedTag> acti
         return context.destination().insert(*predicate, context.builder()).first;
     };
     return RunPredicates { create("@running_"), create("@ended_") };
-}
-
-formalism::RepositoryPtr layer_over(std::shared_ptr<const formalism::Repository> parent)
-{
-    auto layer = std::make_shared<Layer>(std::move(parent));
-    return formalism::RepositoryPtr(layer, &layer->repository);
 }
 
 urd::flat_string create_applicability_name(formalism::AxiomView<LiftedTag> axiom)
@@ -168,21 +137,19 @@ create_fact_literal(formalism::FDRFactView<formalism::FluentTag> fact,
 template<TaskKind Kind>
 void translate_task_symbols(formalism::TaskView<Kind> task, urd::builder<formalism::Program<Kind>, formalism::Repository>& program)
 {
-    append_dense(program.static_predicates, task.domain().template predicates<formalism::StaticTag>());
-    append_dense(program.fluent_predicates, task.domain().template predicates<formalism::FluentTag>());
-    append_dense(program.derived_predicates, task.domain().template predicates<formalism::DerivedTag>());
-    append_dense(program.derived_predicates, task.derived_predicates());
+    urd::extend(program.static_predicates, task.domain().template predicates<formalism::StaticTag>());
+    urd::extend(program.fluent_predicates, task.domain().template predicates<formalism::FluentTag>());
+    urd::extend(program.derived_predicates, task.domain().template predicates<formalism::DerivedTag>());
+    urd::extend(program.derived_predicates, task.derived_predicates());
 
-    append_dense(program.static_functions, task.domain().template functions<formalism::StaticTag>());
-    append_dense(program.fluent_functions, task.domain().template functions<formalism::FluentTag>());
+    urd::extend(program.static_functions, task.domain().template functions<formalism::StaticTag>());
+    urd::extend(program.fluent_functions, task.domain().template functions<formalism::FluentTag>());
 
-    append_dense(program.objects, task.domain().constants());
-    append_dense(program.objects, task.objects());
+    urd::extend(program.objects, task.domain().constants());
+    urd::extend(program.objects, task.objects());
 
-    for (const auto atom : task.template atoms<formalism::StaticTag>())
-        urd::append(program.static_atoms, atom);
-    for (const auto atom : task.template atoms<formalism::FluentTag>())
-        urd::append(program.fluent_atoms, atom);
+    urd::extend(program.static_atoms, task.template atoms<formalism::StaticTag>());
+    urd::extend(program.fluent_atoms, task.template atoms<formalism::FluentTag>());
     // An atom a timed initial literal adds becomes true at its time, whatever the plan does: reachable as an initial one.
     for (const auto timed_literal : task.timed_literals())
         for (const auto fact : timed_literal.add_facts())

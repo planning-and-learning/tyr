@@ -70,16 +70,14 @@ auto create_axiom_rule(formalism::AxiomView<LiftedTag> axiom, formalism::Groundi
     auto& conj_cond = urd::builder_of(rule->body, context.builder());
 
     const auto body = axiom.body();
-    for (const auto variable : axiom.variables())
-        urd::append(conj_cond.variables, variable);
+    urd::extend(conj_cond.variables, axiom.variables());
     for (const auto literal : body.literals<formalism::StaticTag>())
         urd::append(urd::builder_of(conj_cond.static_literals, context.builder()).elements, urd::record(literal));
     for (const auto literal : body.literals<formalism::FluentTag>())
         urd::append(urd::builder_of(conj_cond.fluent_literals, context.builder()).elements, urd::record(literal));
     for (const auto literal : body.literals<formalism::DerivedTag>())
         urd::append(urd::builder_of(conj_cond.derived_literals, context.builder()).elements, urd::record(literal));
-    for (const auto numeric_constraint : body.numeric_constraints())
-        urd::append(urd::builder_of(conj_cond.numeric_constraints, context.builder()).elements, numeric_constraint);
+    urd::extend(urd::builder_of(conj_cond.numeric_constraints, context.builder()).elements, body.numeric_constraints());
 
     urd::append(rule->derived_heads, axiom.head());
 
@@ -105,7 +103,7 @@ auto create_axiom_program(formalism::TaskView<LiftedTag> task, formalism::Reposi
 auto create_axiom_datalog_program(const formalism::PlanningTask<LiftedTag>& planning_task)
 {
     const auto task = planning_task.task();
-    auto repository = layer_over(planning_task.repository());
+    auto repository = ygg::formalism::layer_over(planning_task.repository());
     const auto program = create_axiom_program(task, *repository);
 
     auto rules = datalog::RuleMapping {};

@@ -378,8 +378,7 @@ void ground_choice(const Choice& choice,
         for (std::size_t o = 0; o < outcomes.size(); ++o)
         {
             auto outcome = formalism::checkout<formalism::Outcome<GroundTag, E>>(context.builder());
-            for (const auto effect : outcome_effects[o])
-                urd::append(outcome->effects, effect);
+            urd::extend(outcome->effects, outcome_effects[o]);
             ground_choices<E>(outcomes[o].choices, choice_binding, action_arity, context, ground_condition, ground_effect, fire, outcome->choices);
             changes = changes || !outcome->effects.empty() || !outcome->choices.empty();
             urd::append(ground->outcomes, context.destination().insert(*outcome, context.builder()).first);

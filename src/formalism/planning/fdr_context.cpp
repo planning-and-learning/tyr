@@ -43,8 +43,7 @@ FDRContext::FDRContext(const urd::Store<urd::sequence<AtomViewList<GroundTag, Fl
     for (const auto& group : mutexes)
     {
         auto variable = checkout<FDRVariable<FluentTag>>(m_builder);
-        for (const auto& atom : group)
-            urd::append(variable->atoms, atom);
+        urd::extend(variable->atoms, group);
         const auto variable_view = m_context->insert(*variable, m_builder).first;
         m_variables.push_back(variable_view);
         for (ygg::uint_t i = 0; i < group.size(); ++i)

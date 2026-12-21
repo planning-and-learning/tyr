@@ -26,7 +26,7 @@ auto create_rpg_datalog_program(const formalism::PlanningTask<LiftedTag>& planni
                                 datalog::RuleSplitting& rule_splitting)
 {
     const auto task = planning_task.task();
-    auto repository = layer_over(planning_task.repository());
+    auto repository = ygg::formalism::layer_over(planning_task.repository());
     const auto program = rpg_rules::create_rpg_program(task, rule_to_action, rule_to_end, run_predicates, cost_mode, *repository);
     auto result = LayeredProgram { program, std::move(repository) };
 

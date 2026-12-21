@@ -73,8 +73,7 @@ void append_condition(formalism::ConjunctiveConditionView<LiftedTag> condition,
         urd::append(urd::builder_of(conj_cond.fluent_literals, builder).elements, urd::record(literal));
     for (const auto literal : condition.template literals<formalism::DerivedTag>())
         urd::append(urd::builder_of(conj_cond.derived_literals, builder).elements, urd::record(literal));
-    for (const auto numeric_constraint : condition.numeric_constraints())
-        urd::append(urd::builder_of(conj_cond.numeric_constraints, builder).elements, numeric_constraint);
+    urd::extend(urd::builder_of(conj_cond.numeric_constraints, builder).elements, condition.numeric_constraints());
 }
 
 /// The body of the rule of the instantaneous action `action`: its precondition `start`.
@@ -91,8 +90,7 @@ formalism::ConjunctiveConditionView<LiftedTag>
 applicability_body(V action, formalism::ConjunctiveConditionView<LiftedTag> start, formalism::Builder& builder, formalism::Repository& repository)
 {
     auto body = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
-    for (const auto variable : start.variables())
-        urd::append(body->variables, variable);
+    urd::extend(body->variables, start.variables());
     append_condition(start, *body, builder);
     for (const auto later : { action.over_all(), action.end().condition() })
         for (const auto literal : later.template literals<formalism::StaticTag>())
@@ -158,8 +156,7 @@ auto create_action_program(formalism::TaskView<LiftedTag> task, MappingActions& 
         // its binding is not listed.
         auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(builder);
         rule->cost = constant_cost<LiftedTag>(0, context);
-        for (const auto variable : formalism::variables_of(action))
-            urd::append(rule->variables, variable);
+        urd::extend(rule->variables, formalism::variables_of(action));
         const auto start = formalism::condition_of(action);
         rule->body = std::visit([&](auto concrete) { return applicability_body(concrete, start, builder, repository); }, action.variant());
         urd::append(rule->derived_heads, create_applicability_atom(action, context).first);
@@ -179,10 +176,8 @@ auto create_action_program(formalism::TaskView<LiftedTag> task, MappingActions& 
 
             effect_rule->cost = constant_cost<LiftedTag>(0, context);
             auto& effect_condition = urd::builder_of(effect_rule->body, builder);
-            for (const auto variable : formalism::variables_of(action))
-                urd::append(effect_condition.variables, variable);
-            for (const auto variable : cond_eff.variables())
-                urd::append(effect_condition.variables, variable);
+            urd::extend(effect_condition.variables, formalism::variables_of(action));
+            urd::extend(effect_condition.variables, cond_eff.variables());
             effect_rule->variables = effect_condition.variables;
             append_condition(formalism::condition_of(action), effect_condition, builder);
             append_condition(condition, effect_condition, builder);
@@ -207,7 +202,7 @@ auto create_action_datalog_program(const formalism::PlanningTask<LiftedTag>& pla
                                    std::optional<ApplicableActionProgram::SchemaProgram>& applicability_program)
 {
     const auto task = planning_task.task();
-    auto source_repository = layer_over(planning_task.repository());
+    auto source_repository = ygg::formalism::layer_over(planning_task.repository());
     const auto source_program = create_action_program(task, actions, *source_repository);
 
     auto rules = datalog::RuleMapping {};
