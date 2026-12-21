@@ -60,6 +60,15 @@ public:
 
     void initialize_best_h(ygg::float_t value) noexcept { m_best_h_value = value; }
 
+    /// The distributed-search hooks: one process, one worker.
+    static constexpr bool distributed() noexcept { return false; }
+
+    static constexpr bool owns_start() noexcept { return true; }
+
+    static constexpr urd::index<Worker> global_worker(urd::index<Worker> worker) noexcept { return worker; }
+
+    static constexpr void reduce_statistics(Statistics&) noexcept {}
+
     template<typename Callback>
     bool improve_best_h(ygg::float_t value, Callback&& callback)
     {

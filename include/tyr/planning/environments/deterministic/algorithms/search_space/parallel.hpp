@@ -64,9 +64,70 @@ private:
     size_t m_state_index_divisor;
 };
 
+/// A state of a plan's trajectory, registered in a state repository, with its path's cost and accumulators.
+template<TaskKind Kind>
+struct TrajectoryNode
+{
+    urd::index<State<Kind>> state;
+    ygg::float_t g_value;
+    Accumulators accumulators;
+};
+
 template<>
 struct PlanReconstructionPolicy<ParallelSearch>
 {
+    /// The plan along `trajectory`, whose states `environment`'s repository registers: each transition found again among
+    /// the previous state's successors, the plan's nodes registered in `caller_state_repository`.
+    template<TaskKind Kind>
+    static PlanBuilder<DeterministicTag, Kind> extract_total_ordered_plan(Environment<DeterministicTag, Kind>& environment,
+                                                                          std::span<const TrajectoryNode<Kind>> trajectory,
+                                                                          StateRepository<Kind>& caller_state_repository,
+                                                                          CostMode action_cost_mode = CostMode::GENERAL)
+    {
+        auto& repository = *environment.state_repository();
+        auto& generator = *environment.successor_generator();
+        auto& axiom_evaluator = *environment.axiom_evaluator();
+        auto& builders = caller_state_repository.builders();
+        const auto materialize = [&](const TrajectoryNode<Kind>& node)
+        {
+            return NodeBuilder<Kind> { .state = caller_state_repository.insert(urd::resolve(*repository.registered_state(node.state), repository)),
+                                       .metric = node.g_value,
+                                       .total_cost = node.accumulators.total_cost,
+                                       .total_time = node.accumulators.total_time };
+        };
+
+        auto plan = PlanBuilder<DeterministicTag, Kind>();
+        urd::builder_of(plan.start_node, builders) = materialize(trajectory.front());
+        for (size_t i = 1; i < trajectory.size(); ++i)
+        {
+            const auto& source = trajectory[i - 1];
+            const auto& target = trajectory[i];
+            const auto source_node = keyed_node<Kind>(source.state, source.g_value, source.accumulators);
+            auto found = false;
+            environment.for_each_successor(urd::resolve(source_node, repository),
+                                           [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
+                                           {
+                                               repository.find(successor);
+                                               axiom_evaluator.extend(successor, repository);
+                                               if (!generator.applicable(successor, repository))
+                                                   return true;
+                                               const auto labeled = repository.insert(successor);
+                                               const auto& node = urd::built(labeled.node);
+                                               if (compute_successor_g_value(source.g_value, node.metric, action_cost_mode) != target.g_value
+                                                   || urd::resolve(node, repository).state().index() != target.state)
+                                                   return true;
+                                               auto& step = urd::builder_of(plan.successors.emplace_back(), builders);
+                                               urd::builder_of(step.label, builders) = urd::clone(urd::built(labeled.label), builders);
+                                               urd::builder_of(step.node, builders) = materialize(target);
+                                               found = true;
+                                               return false;
+                                           });
+            if (!found)
+                throw std::logic_error("Plan reconstruction could not reproduce a transition.");
+        }
+        return plan;
+    }
+
     template<TaskKind Kind, SearchNodeConcept<WorkerStateIndex<Kind>> SearchNode>
     static PlanBuilder<DeterministicTag, Kind> extract_total_ordered_plan(WorkerStateIndex<Kind> final_state,
                                                                           std::span<const WorkerSearchSpaceView<Kind, SearchNode>> workers,

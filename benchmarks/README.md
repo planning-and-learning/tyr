@@ -79,7 +79,7 @@ The runner forwards it to the executable, so external/subset suites work too.
 Run both backends against the same suite, with identical worker counts and
 budgets. Each case runs in its own subprocess; with `--jobs 1`, cases and worker
 variants run sequentially on every CPU. Parallelism occurs **inside search**,
-through `num_search_workers`.
+through `num_shared_search_workers`.
 
 ```bash
 for backend in ground lifted; do

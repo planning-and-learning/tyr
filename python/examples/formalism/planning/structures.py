@@ -10,7 +10,7 @@ navigate and explore all structures.
 Example usage (benchmark files are provided by the pypddl-datasets package):
 
     GRIPPER=$(python3 -c "import pypddl_datasets; print(pypddl_datasets.fetch_domain('classical/tests/gripper').path)")
-    python3 python/examples/formalism/planning/structures.py -d "$GRIPPER/domain.pddl" -p "$GRIPPER/test-1.pddl"
+    python3 python/examples/formalism/planning/structures.py -D "$GRIPPER/domain.pddl" -P "$GRIPPER/test-1.pddl"
 
 Author: Dominik Drexler (dominik.drexler@liu.se)
 """
@@ -77,12 +77,12 @@ def print_task(formalism_task: TaskLifted) -> None:
 def main() -> None:
     """Parse the given domain and task and print their structures."""
     arg_parser = argparse.ArgumentParser(description="Parse and traverse planning formalism structures.")
-    arg_parser.add_argument("-d", "--domain-filepath", type=Path, required=True, help="Path to a PDDL domain file.")
-    arg_parser.add_argument("-p", "--task-filepath", type=Path, required=True, help="Path to PDDL task file.")
+    arg_parser.add_argument("-D", "--domain-filepath", type=Path, required=True, help="The path to the PDDL domain file.")
+    arg_parser.add_argument("-P", "--problem-filepath", type=Path, required=True, help="The path to the PDDL problem file.")
     args = arg_parser.parse_args()
 
     domain_filepath: Path = args.domain_filepath
-    task_filepath: Path = args.task_filepath
+    problem_filepath: Path = args.problem_filepath
 
     parser_options = ParserOptions()
     parser = Parser(str(domain_filepath), parser_options)
@@ -96,7 +96,7 @@ def main() -> None:
 
     # 2. Task: a task is expected to be defined over the previously parsed domain.
 
-    planning_task = parser.parse_task(str(task_filepath), parser_options)
+    planning_task = parser.parse_task(str(problem_filepath), parser_options)
     formalism_task = planning_task.task()
 
     # Ensure that the task is defined over the given input domain

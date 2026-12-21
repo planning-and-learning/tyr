@@ -71,7 +71,8 @@ TaskKind: TypeAlias = Literal["lifted", "ground"]
 Algorithm: TypeAlias = Literal["brfs", "astar_eager", "gbfs_lazy"]
 HeuristicName: TypeAlias = Literal["blind", "hmax", "hadd", "hff", "hlmcut"]
 CostSuffix: TypeAlias = Literal["unit", "general"]
-ConfigSpec: TypeAlias = tuple[HeuristicName | None, CostSuffix | None]
+# A configuration: its heuristic and cost mode, and its number of search workers (threads).
+ConfigSpec: TypeAlias = tuple[HeuristicName | None, CostSuffix | None, int]
 JsonNumber: TypeAlias = int | float
 FixtureCase: TypeAlias = dict[str, object]
 ConfigResult: TypeAlias = dict[str, object]
@@ -79,12 +80,25 @@ ConfigResult: TypeAlias = dict[str, object]
 HEURISTICS: tuple[HeuristicName, ...] = ("blind", "hmax", "hadd", "hff", "hlmcut")
 COST_SUFFIXES: tuple[CostSuffix, ...] = ("unit", "general")
 # The RPG heuristics support unit cost only; blind search also runs with the general metric.
-SEARCH_CONFIGS: list[ConfigSpec] = [
-    (heuristic, suffix)
+SEQUENTIAL_SEARCH_CONFIGS: list[ConfigSpec] = [
+    (heuristic, suffix, 1)
     for heuristic in HEURISTICS
     for suffix in COST_SUFFIXES
     if heuristic == "blind" or suffix == "unit"
 ]
+# A parallel search's trajectory, and so its counters and plan, varies from run to run: its configuration records only
+# what does not (see run_search_config).
+PARALLEL_SEARCH_WORKERS = 4
+# A* with these heuristics finds an optimal plan, whatever the workers' order.
+ADMISSIBLE_HEURISTICS: tuple[HeuristicName, ...] = ("blind", "hmax", "hlmcut")
+
+
+def with_parallel(configs: list[ConfigSpec]) -> list[ConfigSpec]:
+    """`configs`, each also with PARALLEL_SEARCH_WORKERS workers."""
+    return configs + [(heuristic, suffix, PARALLEL_SEARCH_WORKERS) for heuristic, suffix, _ in configs]
+
+
+SEARCH_CONFIGS = with_parallel(SEQUENTIAL_SEARCH_CONFIGS)
 RECORDED_STATUSES = (SearchStatus.SOLVED, SearchStatus.EXHAUSTED, SearchStatus.UNSOLVABLE)
 
 SEARCH_STATUS_NAMES = {
@@ -132,6 +146,7 @@ class SearchResultLike(Protocol):
 class SearchOptionsLike(Protocol):
     search_budget: SearchBudget
     cost_mode: CostMode
+    num_shared_search_workers: int
 
 
 @dataclass(frozen=True)
@@ -141,6 +156,7 @@ class ConfigRun:
     kind: TaskKind
     heuristic_name: HeuristicName | None
     cost_suffix: CostSuffix | None
+    num_workers: int
     domain_file: Path
     task_file: Path
     suite: FixtureCase
@@ -246,10 +262,9 @@ def plan_of(plan: PlanLike) -> PlanStatistics:
     )
 
 
-def config_label(heuristic_name: HeuristicName | None, cost_suffix: CostSuffix | None) -> str:
-    if heuristic_name is None:
-        return "default"
-    return f"{heuristic_name}_{cost_suffix}"
+def config_label(heuristic_name: HeuristicName | None, cost_suffix: CostSuffix | None, num_workers: int) -> str:
+    label = "default" if heuristic_name is None else f"{heuristic_name}_{cost_suffix}"
+    return label if num_workers == 1 else f"{label}_parallel"
 
 
 def run_search_config(algorithm: Algorithm, run: ConfigRun) -> ConfigResult | str:
@@ -257,6 +272,7 @@ def run_search_config(algorithm: Algorithm, run: ConfigRun) -> ConfigResult | st
     context = make_context(run.kind, run.domain_file, run.task_file)
     module = algorithm_module(context, algorithm)
     options = cast("SearchOptionsLike", module.Options())
+    options.num_shared_search_workers = run.num_workers
     if run.apply_limits:
         options.search_budget = SearchBudget(MAX_NUM_STATES, timedelta(seconds=MAX_TIME))
 
@@ -279,8 +295,21 @@ def run_search_config(algorithm: Algorithm, run: ConfigRun) -> ConfigResult | st
     if result.status not in RECORDED_STATUSES:
         return f"status {SEARCH_STATUS_NAMES[result.status]} within {MAX_TIME}s/{MAX_NUM_STATES} states"
 
-    config: ConfigResult = dict(counters_of(result.statistics))
     plan = result.plan
+    if run.num_workers > 1:
+        # The search is complete, so its status holds; A* with an admissible heuristic finds an optimal plan (a shortest
+        # one under unit cost), breadth-first search a shortest one.
+        config: ConfigResult = {"status": SEARCH_STATUS_NAMES[result.status]}
+        if plan is not None and algorithm == "astar_eager" and run.heuristic_name in ADMISSIBLE_HEURISTICS:
+            if run.cost_suffix == "unit":
+                config["plan_length"] = plan.length()
+            else:
+                config["plan_cost"] = as_json_number(float(plan.cost()))
+        if plan is not None and algorithm == "brfs":
+            config["plan_length"] = plan.length()
+        return config
+
+    config = dict(counters_of(result.statistics))
     if plan is not None:
         config["plan"] = plan_of(plan)
     return config
@@ -289,7 +318,7 @@ def run_search_config(algorithm: Algorithm, run: ConfigRun) -> ConfigResult | st
 def run_config_external(module: str, fixture: Path, case_name: str, run: ConfigRun) -> ConfigResult | str:
     """Run one configuration in a worker subprocess of the generator ``module``; a timeout is a skip reason."""
     kind = run.kind
-    label = config_label(run.heuristic_name, run.cost_suffix)
+    label = config_label(run.heuristic_name, run.cost_suffix, run.num_workers)
     print(f"  running {kind}::{case_name} :: {label}", flush=True)
     command = [
         sys.executable,
@@ -300,6 +329,7 @@ def run_config_external(module: str, fixture: Path, case_name: str, run: ConfigR
         kind,
         run.heuristic_name or "-",
         run.cost_suffix or "-",
+        str(run.num_workers),
         str(run.domain_file),
         str(run.task_file),
     ]
@@ -325,14 +355,16 @@ def run_config_external(module: str, fixture: Path, case_name: str, run: ConfigR
 
 
 def run_worker(run_config: RunConfig, argv: list[str]) -> None:
-    _, fixture, kind, heuristic_name, cost_suffix, domain_file, task_file = argv
+    _, fixture, kind, heuristic_name, cost_suffix, num_workers, domain_file, task_file = argv
     if kind not in ("lifted", "ground"):
         msg = f"unknown task kind: {kind}"
         raise ValueError(msg)
     heuristic = None if heuristic_name == "-" else cast("HeuristicName", heuristic_name)
     suffix = None if cost_suffix == "-" else cast("CostSuffix", cost_suffix)
     suite = cast("FixtureCase", json.loads(Path(fixture).read_text()))
-    run = ConfigRun(kind, heuristic, suffix, Path(domain_file), Path(task_file), suite, apply_limits=True)
+    run = ConfigRun(
+        kind, heuristic, suffix, int(num_workers), Path(domain_file), Path(task_file), suite, apply_limits=True
+    )
     try:
         config = run_config(run)
     except ValueError as error:
@@ -352,8 +384,8 @@ def assemble_case(
     }
 
     skipped: dict[str, str] = {}
-    for heuristic_name, cost_suffix in configs:
-        label = config_label(heuristic_name, cost_suffix)
+    for heuristic_name, cost_suffix, num_workers in configs:
+        label = config_label(heuristic_name, cost_suffix, num_workers)
         config = results[label]
         if isinstance(config, str):
             print(f"Skipping {case['name']} :: {label}: {config}", flush=True)
@@ -384,7 +416,7 @@ def generate_main(
 
         with ThreadPoolExecutor(max_workers=PARALLEL_WORKERS) as pool:
             futures = {
-                (str(case["name"]), config_label(heuristic_name, cost_suffix)): pool.submit(
+                (str(case["name"]), config_label(heuristic_name, cost_suffix, num_workers)): pool.submit(
                     run_config_external,
                     module,
                     fixture,
@@ -393,6 +425,7 @@ def generate_main(
                         kind,
                         heuristic_name,
                         cost_suffix,
+                        num_workers,
                         BENCHMARKS_ROOT / str(case["domain_file"]),
                         BENCHMARKS_ROOT / str(case["task_file"]),
                         suite,
@@ -400,7 +433,7 @@ def generate_main(
                     ),
                 )
                 for case in selected
-                for heuristic_name, cost_suffix in configs
+                for heuristic_name, cost_suffix, num_workers in configs
             }
             results = {key: future.result() for key, future in futures.items()}
 

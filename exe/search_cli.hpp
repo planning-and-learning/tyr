@@ -9,6 +9,7 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <exception>
 #include <fmt/ostream.h>
 #include <fstream>
@@ -19,6 +20,7 @@
 #include <tyr/formalism/planning/parser.hpp>
 #include <tyr/formalism/repository.hpp>
 #include <tyr/planning/axioms/axiom_evaluator.hpp>
+#include <tyr/planning/environments/deterministic/algorithms/distributed.hpp>
 #include <tyr/planning/environments/deterministic/algorithms/utils.hpp>
 #include <tyr/planning/heuristics/blind.hpp>
 #include <tyr/planning/heuristics/goal_count.hpp>
@@ -47,7 +49,8 @@ struct Arguments
         domain_filepath(program.get<std::string>("--domain-filepath")),
         problem_filepath(program.get<std::string>("--problem-filepath")),
         plan_filepath(program.get<std::string>("--plan-filepath")),
-        num_search_workers(program.get<std::size_t>("--num-search-workers")),
+        num_shared_search_workers(program.get<std::size_t>("--num-shared-search-workers")),
+        num_distributed_search_workers(program.get<std::size_t>("--num-distributed-search-workers")),
         state_ownership(program.get<std::string>("--state-ownership")),
         dist_hash_mode(program.get<std::string>("--dist-hash-mode")),
         collect_destination_lock_statistics(program.get<bool>("--collect-destination-lock-statistics")),
@@ -66,7 +69,8 @@ struct Arguments
     std::string domain_filepath;
     std::string problem_filepath;
     std::string plan_filepath;
-    std::size_t num_search_workers;
+    std::size_t num_shared_search_workers;
+    std::size_t num_distributed_search_workers;
     std::string state_ownership;
     std::string dist_hash_mode;
     bool collect_destination_lock_statistics;
@@ -97,7 +101,11 @@ inline void add_common_arguments(argparse::ArgumentParser& program)
     program.add_argument("-D", "--domain-filepath").required().help("The path to the PDDL domain file.");
     program.add_argument("-P", "--problem-filepath").required().help("The path to the PDDL problem file.");
     program.add_argument("-O", "--plan-filepath").default_value(std::string("plan.out")).help("The path to the output plan file.");
-    program.add_argument("-M", "--num-search-workers").default_value(static_cast<size_t>(1)).scan<'u', size_t>().help("The number of search workers.");
+    program.add_argument("-M", "--num-shared-search-workers").default_value(static_cast<size_t>(1)).scan<'u', size_t>().help("The number of search threads in each process.");
+    program.add_argument("--num-distributed-search-workers")
+        .default_value(static_cast<size_t>(1))
+        .scan<'u', size_t>()
+        .help("The number of processes (start them with mpiexec -n <the same number>).");
     program.add_argument("--state-ownership")
         .default_value(std::string("distributed"))
         .choices("distributed", "shared")
@@ -160,7 +168,8 @@ void set_common_options(Options& options, const Arguments& arguments)
 {
     options.cost_mode = arguments.search_cost_mode;
     options.random_seed = arguments.random_seed;
-    options.num_search_workers = arguments.num_search_workers;
+    options.num_shared_search_workers = arguments.num_shared_search_workers;
+    options.num_distributed_search_workers = arguments.num_distributed_search_workers;
     options.state_ownership = arguments.state_ownership == "shared" ? planning::StateOwnership::SHARED : planning::StateOwnership::DISTRIBUTED;
     options.dist_hash_mode = arguments.dist_hash_mode == "random" ? planning::DistHashMode::RANDOM : planning::DistHashMode::LMCUT;
     options.collect_destination_lock_statistics = arguments.collect_destination_lock_statistics;
@@ -223,7 +232,8 @@ int run_search(const Arguments& arguments, planning::TaskPtr<Kind> task, Solve& 
     const planning::SearchResult<Kind> result = solve(search);
     print_search_statistics(result);
 
-    if (result.status == planning::SearchStatus::SOLVED)
+    // Every process of a distributed search has the plan; the first writes it.
+    if (result.status == planning::SearchStatus::SOLVED && (arguments.num_distributed_search_workers == 1 || planning::distributed_rank() == 0))
     {
         auto plan_file = std::ofstream(arguments.plan_filepath);
         if (!plan_file.is_open())
@@ -244,7 +254,7 @@ int run_search(const Arguments& arguments, planning::TaskPtr<Kind> task, Solve& 
     search.heuristic->print_summary(arguments.verbosity);
 
     print_summary(*search.task->repository(), result.statistics);
-    std::cout << (arguments.num_search_workers == 1 ? "[Total] States memory usage: " : "[Total] Retained plan states memory usage: ")
+    std::cout << (arguments.num_shared_search_workers == 1 ? "[Total] States memory usage: " : "[Total] Retained plan states memory usage: ")
               << search.state_repository->memory_usage() << " bytes" << '\n';
     return 0;
 }
@@ -273,13 +283,17 @@ int run(int argc, char** argv, argparse::ArgumentParser& program, PrintInputs pr
             auto stop_watch = ygg::StopwatchScope(total_time);
 
             const auto arguments = Arguments(program);
-            if (arguments.num_search_workers == 0)
+            if (arguments.num_shared_search_workers == 0 || arguments.num_distributed_search_workers == 0)
             {
-                std::cerr << "--num-search-workers must be greater than zero." << '\n';
+                std::cerr << "--num-shared-search-workers and --num-distributed-search-workers must be greater than zero." << '\n';
                 return 1;
             }
+            // Every process of a distributed search runs this; the first reports.
+            if (arguments.num_distributed_search_workers > 1 && planning::distributed_rank() != 0)
+                static_cast<void>(std::freopen("/dev/null", "w", stdout));
 
-            std::cout << "[INPUT] Num search workers: " << arguments.num_search_workers << '\n';
+            std::cout << "[INPUT] Num shared search workers: " << arguments.num_shared_search_workers << '\n';
+            std::cout << "[INPUT] Num distributed search workers: " << arguments.num_distributed_search_workers << '\n';
             std::cout << "[INPUT] State ownership: " << arguments.state_ownership << '\n';
             std::cout << "[INPUT] Distribution hash mode: " << arguments.dist_hash_mode << '\n';
             std::cout << "[INPUT] Collect destination lock statistics: " << arguments.collect_destination_lock_statistics << '\n';

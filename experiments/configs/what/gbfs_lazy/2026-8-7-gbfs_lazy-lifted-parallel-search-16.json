@@ -19,7 +19,7 @@
       "args": [
         "--heuristic-cost-type",
         "unit",
-        "--num-search-workers",
+        "--num-shared-search-workers",
         "16",
         "--state-ownership",
         "shared",
@@ -36,7 +36,7 @@
       "args": [
         "--heuristic-cost-type",
         "unit",
-        "--num-search-workers",
+        "--num-shared-search-workers",
         "16",
         "--state-ownership",
         "distributed",

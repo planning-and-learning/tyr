@@ -8,9 +8,11 @@ Tyr is designed to address several challenges in modern planning systems:
 
 3. **Expressive planning formalisms**: classical, numeric, nondeterministic, probabilistic, and temporal planning, and their combinations (see [Supported PDDL Features](https://planning-and-learning.github.io/tyr/pddl-support.html)).
 
-4. **Search out of the box**: breadth-first search, A*, GBFS, IW and SIW, with classic heuristics up to LM-cut, and parallel search.
+4. **Search out of the box**: breadth-first search, A*, GBFS, IW and SIW, with classic heuristics up to LM-cut.
 
-5. **Learning meets planning**: work with whole collections of tasks over a shared domain.
+5. **From laptop to cluster**: run the searches in parallel, either K-parallel with threads in shared memory or hash-distributed over threads in shared memory, MPI processes in distributed memory, or both.
+
+6. **Learning meets planning**: work with whole collections of tasks over a shared domain.
 
 # Getting Started
 
@@ -185,6 +187,7 @@ Detailed examples are available in the `python/examples` directory:
 - [`invariants.py`](python/examples/formalism/planning/invariants.py) – Synthesize invariants, access candidate variable bindings, and match atoms through unification.
 - [`astar_eager.py`](python/examples/planning/astar_eager.py) – Use and customize off-the-shelf search algorithms.
 - [`gbfs_lazy.py`](python/examples/planning/gbfs_lazy.py) – Implement a custom search algorithm from scratch.
+- [`distributed.py`](python/examples/planning/distributed.py) – Run hash-distributed A* across MPI processes, each with its own threads.
 
 
 ## C++ Interface

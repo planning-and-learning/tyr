@@ -21,7 +21,7 @@ def configuration(**overrides: object) -> dict[str, object]:
         "task_kind": "lifted",
         "heuristic": "rpg_ff",
         "seed": 0,
-        "args": ["--num-search-workers", "1"],
+        "args": ["--num-shared-search-workers", "1"],
     }
     result.update(overrides)
     return result
@@ -188,7 +188,7 @@ def test_default_output_separates_planners() -> None:
 
 def test_search_parser_reads_parallel_statistics(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
-        """[INPUT] Num search workers: 2
+        """[INPUT] Num shared search workers: 2
 [INPUT] State ownership: shared
 [INPUT] Distribution hash mode: lmcut
 [INPUT] Layer synchronization: barrier
@@ -235,7 +235,7 @@ state_storage=400 bytes
 
     assert props["cost"] == 12.5
     assert props["initial_h_value"] == 3.5
-    assert props["num_search_workers"] == 2
+    assert props["num_shared_search_workers"] == 2
     assert props["state_ownership"] == "shared"
     assert props["dist_hash_mode"] == "lmcut"
     assert props["layer_synchronization"] == "barrier"
@@ -270,7 +270,7 @@ state_storage=400 bytes
 
 def test_search_parser_rejects_incomplete_worker_statistics(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
-        """[INPUT] Num search workers: 2
+        """[INPUT] Num shared search workers: 2
 [Search] Worker 0: idle=0 ns, expanded=1, generated=2, deadends=0, pruned=0, registered=2, state_storage=100 bytes
 """,
         encoding="utf-8",
@@ -284,7 +284,7 @@ def test_search_parser_rejects_incomplete_worker_statistics(tmp_path: Path) -> N
 
 def test_search_parser_rejects_missing_worker_statistics(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
-        """[INPUT] Num search workers: 2
+        """[INPUT] Num shared search workers: 2
 [Search] Number of expanded states: 1
 """,
         encoding="utf-8",
@@ -298,7 +298,7 @@ def test_search_parser_rejects_missing_worker_statistics(tmp_path: Path) -> None
 
 def test_search_parser_rejects_mismatched_communication_statistics(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
-        """[INPUT] Num search workers: 2
+        """[INPUT] Num shared search workers: 2
 [Search] Number of generated candidates: 10
 [Search] Number of transferred candidates: 4
 [Search] Communication overhead: 0.4
@@ -318,7 +318,7 @@ def test_search_parser_rejects_mismatched_communication_statistics(tmp_path: Pat
 
 def test_search_parser_rejects_missing_communication_worker_statistics(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
-        """[INPUT] Num search workers: 2
+        """[INPUT] Num shared search workers: 2
 [Search] Number of generated candidates: 10
 [Search] Number of transferred candidates: 4
 [Search] Worker 0: idle=0 ns, expanded=1, generated=2, deadends=0, pruned=0, registered=2, state_storage=100 bytes
@@ -335,7 +335,7 @@ def test_search_parser_rejects_missing_communication_worker_statistics(tmp_path:
 
 def test_search_parser_derives_zero_communication_overhead(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
-        """[INPUT] Num search workers: 2
+        """[INPUT] Num shared search workers: 2
 [Search] Worker 0 communication: generated_candidates=0, transferred_candidates=0
 [Search] Worker 1 communication: generated_candidates=0, transferred_candidates=0
 """,
@@ -353,7 +353,7 @@ def test_search_parser_derives_zero_communication_overhead(tmp_path: Path) -> No
 
 def test_search_parser_reads_destination_lock_statistics(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
-        """[INPUT] Num search workers: 2
+        """[INPUT] Num shared search workers: 2
 [INPUT] Collect destination lock statistics: 1
 [Search] Search time: 100 ms (100000000 ns)
 [Search] Idle worker time: 75 ms (75000000 ns)
@@ -386,7 +386,7 @@ def test_search_parser_reads_destination_lock_statistics(tmp_path: Path) -> None
 
 def test_search_parser_ignores_disabled_destination_lock_statistics(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
-        """[INPUT] Num search workers: 2
+        """[INPUT] Num shared search workers: 2
 [INPUT] Collect destination lock statistics: 0
 [Search] Search time: 100 ms (100000000 ns)
 [Search] Destination lock acquisitions: 0
@@ -407,7 +407,7 @@ def test_search_parser_ignores_disabled_destination_lock_statistics(tmp_path: Pa
 
 def test_search_parser_rejects_incomplete_destination_lock_statistics(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
-        """[INPUT] Num search workers: 2
+        """[INPUT] Num shared search workers: 2
 [Search] Destination lock acquisitions: 3
 [Search] Destination lock wait time: 5 ms (5000000 ns)
 [Search] Destination lock hold time: 7 ms (7000000 ns)
@@ -424,7 +424,7 @@ def test_search_parser_rejects_incomplete_destination_lock_statistics(tmp_path: 
 
 def test_search_parser_rejects_missing_destination_lock_worker_statistics(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
-        """[INPUT] Num search workers: 2
+        """[INPUT] Num shared search workers: 2
 [Search] Destination lock acquisitions: 0
 [Search] Destination lock wait time: 0 ms (0 ns)
 [Search] Destination lock hold time: 0 ms (0 ns)
@@ -440,7 +440,7 @@ def test_search_parser_rejects_missing_destination_lock_worker_statistics(tmp_pa
 
 def test_search_parser_derives_destination_lock_aggregates_from_worker_rows(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
-        """[INPUT] Num search workers: 2
+        """[INPUT] Num shared search workers: 2
 [Search] Search time: 100 ms (100000000 ns)
 [Search] Idle worker time: 75 ms (75000000 ns)
 [Search] Worker 0 destination lock: acquisitions=3, wait=5000000 ns, hold=12000000 ns
@@ -461,7 +461,7 @@ def test_search_parser_derives_destination_lock_aggregates_from_worker_rows(tmp_
 
 def test_search_parser_rejects_missing_enabled_destination_lock_statistics(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
-        """[INPUT] Num search workers: 2
+        """[INPUT] Num shared search workers: 2
 [INPUT] Collect destination lock statistics: 1
 """,
         encoding="utf-8",
@@ -484,7 +484,7 @@ def test_search_parser_ignores_missing_destination_lock_statistics_for_interrupt
     tmp_path: Path, filename: str, message: str, status: str
 ) -> None:
     (tmp_path / "run.log").write_text(
-        """[INPUT] Num search workers: 2
+        """[INPUT] Num shared search workers: 2
 [INPUT] Collect destination lock statistics: 1
 """,
         encoding="utf-8",
@@ -500,7 +500,7 @@ def test_search_parser_ignores_missing_destination_lock_statistics_for_interrupt
 
 def test_search_parser_rejects_incomplete_destination_lock_aggregates(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
-        """[INPUT] Num search workers: 1
+        """[INPUT] Num shared search workers: 1
 [Search] Destination lock acquisitions: 3
 [Search] Worker 0 destination lock: acquisitions=3, wait=5000000 ns, hold=7000000 ns
 """,
@@ -591,7 +591,7 @@ def test_arrhenius_slurm_submission(
             "0",
             "--heuristic-cost-type",
             "unit",
-            "--num-search-workers",
+            "--num-shared-search-workers",
             str(restored[1]["cpus_per_task"]),
             "--state-ownership",
             mode,
@@ -616,14 +616,14 @@ def test_arrhenius_slurm_submission(
 @pytest.mark.parametrize(
     ("config", "expected"),
     [
-        (configuration(), ["-H", "rpg_ff", "-R", "0", "--num-search-workers", "1"]),
+        (configuration(), ["-H", "rpg_ff", "-R", "0", "--num-shared-search-workers", "1"]),
         (
-            configuration(task_kind="ground", heuristic="blind", seed=7, args=["--num-search-workers", "8"]),
-            ["-H", "blind", "-R", "7", "-G", "--num-search-workers", "8"],
+            configuration(task_kind="ground", heuristic="blind", seed=7, args=["--num-shared-search-workers", "8"]),
+            ["-H", "blind", "-R", "7", "-G", "--num-shared-search-workers", "8"],
         ),
         (
-            configuration(args=["--num-search-workers", "4", "-S", "--heuristic-cost-type", "unit"]),
-            ["-H", "rpg_ff", "-R", "0", "--num-search-workers", "4", "-S", "--heuristic-cost-type", "unit"],
+            configuration(args=["--num-shared-search-workers", "4", "-S", "--heuristic-cost-type", "unit"]),
+            ["-H", "rpg_ff", "-R", "0", "--num-shared-search-workers", "4", "-S", "--heuristic-cost-type", "unit"],
         ),
     ],
 )

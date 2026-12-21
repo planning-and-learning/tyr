@@ -71,12 +71,24 @@
                     ]
                 }
             },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
                 "blind_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hadd_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hlmcut_unit": "status OUT_OF_TIME within 1.0s/1000000 states"
+                "hlmcut_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_general_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states"
             }
         },
         {
@@ -202,6 +214,24 @@
                         "(park airplane_cfbeg medium seg_pp_0_60 south)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -285,6 +315,24 @@
                         "(assemble a-1-0 a-0-0)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -428,6 +476,24 @@
                         "(pour-shaker-to-shot cocktail1 shot1 right shaker1 l2 l1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -529,6 +595,24 @@
                         "(move-t-to-b b2 b3)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -630,6 +714,24 @@
                         "(stack b2 b3)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -731,6 +833,24 @@
                         "(serve_sandwich sandw1 child1 tray1 table1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -832,6 +952,24 @@
                         "(drop-package t1 p1 c_0_0)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -963,6 +1101,24 @@
                         "(walk driver1 p0-1 s0)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -1082,6 +1238,24 @@
                         "(debark car2 loc1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -1183,6 +1357,24 @@
                         "(putdown f1-0f key0-0)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -1278,6 +1470,24 @@
                         "(drop ball2 roomb left)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -1379,6 +1589,24 @@
                         "(walk_together tent0 place1 guy0 place0 girl0 couple0)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -1480,6 +1708,24 @@
                         "(unload-truck p0 t0 l0-1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -1587,6 +1833,24 @@
                         "(depart f1 p1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -1706,6 +1970,24 @@
                         "(stop f1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -1807,6 +2089,24 @@
                         "(stop f0)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -1941,6 +2241,24 @@
                         "(finisher1-stack-letter sheet1 dummy-sheet)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -2054,6 +2372,24 @@
                         "(dummy-action-1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -2239,6 +2575,24 @@
                         "(activate-trans philosopher-1 philosopher forks-__-pidp1__2_-rfork state-3 state-4)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -2340,6 +2694,24 @@
                         "(close sd3)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -2352,7 +2724,13 @@
                 "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hadd_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hff_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hlmcut_unit": "status OUT_OF_TIME within 1.0s/1000000 states"
+                "hlmcut_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_general_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hmax_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hadd_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hff_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states"
             }
         },
         {
@@ -2454,6 +2832,24 @@
                         "(pick-reward c_0_2)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -2555,6 +2951,24 @@
                         "(communicate_image_data rover0 general objective0 high_res waypoint0 waypoint1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -2674,6 +3088,24 @@
                         "(take_image satellite0 star1 instrument0 thermograph1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -2763,6 +3195,24 @@
                         "(do-roll b0)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -2775,7 +3225,13 @@
                 "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hadd_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hff_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hlmcut_unit": "status OUT_OF_TIME within 1.0s/1000000 states"
+                "hlmcut_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_general_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hmax_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hadd_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hff_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states"
             }
         },
         {
@@ -2877,6 +3333,24 @@
                         "(tighten_nut gate spanner1 bob nut1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -2986,6 +3460,24 @@
                         "(drop truck-1 city-loc-2 package-2 capacity-3 capacity-4)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -3117,6 +3609,24 @@
                         "(move loc-x2-y0 loc-x2-y1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -3255,6 +3765,24 @@
                         "(do-glaze p1 glazer0 green)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -3362,6 +3890,24 @@
                         "(increment c2)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -3469,6 +4015,24 @@
                         "(refuel)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -3606,6 +4170,24 @@
                         "(fuel-vehicle v3 fs1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -3727,6 +4309,24 @@
                         "(drive truck0 market4 depot0)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -3858,6 +4458,24 @@
                         "(debark person3 plane1 city2)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -3947,6 +4565,24 @@
                         "(move_block_left b1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -4096,6 +4732,24 @@
                         "(increment c3)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -4191,6 +4845,24 @@
                         "(drop item4 roomb left1 bot1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -4292,6 +4964,24 @@
                         "(decrease_z)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -4375,6 +5065,24 @@
                         "(move_forwards s0 wa0 wa1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -4500,6 +5208,24 @@
                         "(pour agent1 plant1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -4589,6 +5315,24 @@
                         "(move-fast farm0 farm1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -4678,6 +5422,24 @@
                         "(move-by-car farm0 farm1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -4767,6 +5529,24 @@
                         "(save_person b0 p0)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -4856,6 +5636,24 @@
                         "(pump_water_up t0000 n7)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -4945,6 +5743,24 @@
                         "(travel camel0 oslo palanga)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -5047,6 +5863,24 @@
                         "(succumb depression expectation chicken)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -5136,6 +5970,24 @@
                         "(initialize sp1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -5227,8 +6079,24 @@
                     ]
                 }
             },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
-                "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states"
+                "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hmax_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states"
             }
         },
         {
@@ -5318,6 +6186,24 @@
                         "(save_person b0 p0)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -5407,6 +6293,24 @@
                         "(fell-timber location3)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -5502,6 +6406,24 @@
                         "(produce_sugar sugar-cane mill1 brand1)"
                     ]
                 }
+            },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hlmcut_unit_parallel": {
+                "status": "SOLVED"
             }
         },
         {
@@ -5560,11 +6482,23 @@
                     ]
                 }
             },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
                 "blind_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "blind_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_general_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -5623,11 +6557,23 @@
                     ]
                 }
             },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
                 "blind_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "blind_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_general_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -5704,8 +6650,24 @@
                     ]
                 }
             },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -5782,8 +6744,24 @@
                     ]
                 }
             },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -5930,8 +6908,24 @@
                     ]
                 }
             },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -6074,9 +7068,23 @@
                     ]
                 }
             },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
                 "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "blind_general_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -6203,9 +7211,25 @@
                     ]
                 }
             },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
                 "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -6325,8 +7349,24 @@
                     ]
                 }
             },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -6445,8 +7485,24 @@
                     ]
                 }
             },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -6543,8 +7599,24 @@
                     ]
                 }
             },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -6665,8 +7737,24 @@
                     ]
                 }
             },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -6757,11 +7845,23 @@
                     ]
                 }
             },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
                 "blind_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "blind_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_general_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -6852,11 +7952,23 @@
                     ]
                 }
             },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
                 "blind_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "blind_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_general_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -6963,8 +8075,24 @@
                     ]
                 }
             },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -7047,10 +8175,22 @@
                     ]
                 }
             },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
                 "blind_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "blind_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_general_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -7151,8 +8291,24 @@
                     ]
                 }
             },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -7315,12 +8471,20 @@
                     ]
                 }
             },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
                 "blind_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hadd_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "blind_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_general_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hmax_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hadd_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -7375,12 +8539,20 @@
                     ]
                 }
             },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
                 "blind_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "blind_general": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hmax_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "hadd_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "blind_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "blind_general_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hmax_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hadd_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         },
         {
@@ -7527,8 +8699,24 @@
                     ]
                 }
             },
+            "blind_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "blind_general_parallel": {
+                "status": "SOLVED"
+            },
+            "hmax_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hadd_unit_parallel": {
+                "status": "SOLVED"
+            },
+            "hff_unit_parallel": {
+                "status": "SOLVED"
+            },
             "skipped": {
-                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
             }
         }
     ]

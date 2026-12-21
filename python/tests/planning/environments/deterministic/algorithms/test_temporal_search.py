@@ -62,15 +62,22 @@ def test_searches_solve_a_temporal_task_with_plans_that_replay() -> None:
     assert astar.plan.cost() == astar.plan.goal_node().metric() == 2
 
 
+def test_parallel_lazy_gbfs_solves_a_temporal_task() -> None:
+    """A parallel lazy GBFS finds a plan of a temporal task that replays."""
+    environment = _environment()
+    options = lifted.deterministic.gbfs_lazy.Options()
+    options.num_shared_search_workers = 2
+    result = lifted.deterministic.gbfs_lazy.find_solution(environment, lifted.BlindHeuristic(), options)
+    assert result.status == planning.SearchStatus.SOLVED
+    assert result.plan is not None
+    assert _replays(environment, result.plan)
+
+
 def test_searches_that_do_not_take_a_temporal_task_reject_it() -> None:
-    """IW, SIW and a parallel lazy GBFS reject a temporal task; so does LM-cut (the RPG heuristics relax it)."""
+    """IW and SIW reject a temporal task; so does LM-cut (the RPG heuristics relax it)."""
     environment = _environment()
     brfs_solver = lifted.deterministic.brfs.Solver(environment)
     with pytest.raises(ValueError, match="temporal"):
         lifted.deterministic.iw.find_solution(brfs_solver, 1, lifted.deterministic.iw.Options())
-    options = lifted.deterministic.gbfs_lazy.Options()
-    options.num_search_workers = 2
-    with pytest.raises(ValueError, match="temporal"):
-        lifted.deterministic.gbfs_lazy.find_solution(environment, lifted.BlindHeuristic(), options)
     with pytest.raises(ValueError, match="temporal"):
         lifted.LMCutHeuristic(_task())

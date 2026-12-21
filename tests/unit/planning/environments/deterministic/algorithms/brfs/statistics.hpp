@@ -37,6 +37,14 @@ void check_brfs_case(const SearchCase& test_case)
         SCOPED_TRACE(key);
         check_statistics<Kind>(expected, test_case);
     }
+    for (const auto& [key, expected] : test_case.parallel_configs)
+    {
+        SCOPED_TRACE(key);
+        auto context = create_search_context<Kind>(test_case.domain_file, test_case.task_file);
+        auto options = tyr::planning::brfs::Options<Kind>();
+        options.num_shared_search_workers = parallel_search_workers;
+        expect_parallel(expected, tyr::planning::brfs::find_solution(*context.environment, options));
+    }
 }
 
 }

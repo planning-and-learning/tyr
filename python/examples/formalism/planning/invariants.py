@@ -6,7 +6,7 @@
 Example usage (benchmark files are provided by the pypddl-datasets package):
 
     GRIPPER=$(python3 -c "import pypddl_datasets; print(pypddl_datasets.fetch_domain('classical/tests/gripper').path)")
-    python3 python/examples/formalism/planning/invariants.py -d "$GRIPPER/domain.pddl" -p "$GRIPPER/test-1.pddl"
+    python3 python/examples/formalism/planning/invariants.py -D "$GRIPPER/domain.pddl" -P "$GRIPPER/test-1.pddl"
 
 Author: Dominik Drexler (dominik.drexler@liu.se)
 """
@@ -131,23 +131,23 @@ def main() -> None:
     """Synthesize the domain's invariants and match the first one against the initial fluent atoms."""
     arg_parser = argparse.ArgumentParser(description="Parse and traverse planning formalism structures.")
     arg_parser.add_argument(
-        "-d",
+        "-D",
         "--domain-filepath",
         type=Path,
         required=True,
-        help="Path to a PDDL domain file.",
+        help="The path to the PDDL domain file.",
     )
     arg_parser.add_argument(
-        "-p",
-        "--task-filepath",
+        "-P",
+        "--problem-filepath",
         type=Path,
         required=True,
-        help="Path to PDDL task file.",
+        help="The path to the PDDL problem file.",
     )
     args = arg_parser.parse_args()
 
     domain_filepath: Path = args.domain_filepath
-    task_filepath: Path = args.task_filepath
+    problem_filepath: Path = args.problem_filepath
 
     parser_options = ParserOptions()
     parser = Parser(str(domain_filepath), parser_options)
@@ -163,7 +163,7 @@ def main() -> None:
         print(f"[{i}] {inv}")
 
     # 2. Parse the task and inspect the variable domains.
-    task = parser.parse_task(str(task_filepath), parser_options)
+    task = parser.parse_task(str(problem_filepath), parser_options)
     task_variable_domains = task.variable_domains()
 
     print("\nTask variable domains:")

@@ -141,11 +141,10 @@ Temporal tasks (durative actions, timed initial literals) have successors in eve
 transition whose open over-all condition fails on the closed state is not applicable (``applicable``). A plan's labels
 are transitions (an action applied or started, a durative action ended, the next timed initial literals).
 
-The search algorithms take a temporal task in the deterministic environment: ``astar_eager`` and ``brfs`` (sequential
-and parallel) and a sequential ``gbfs_lazy`` expand temporal states (a state's temporal network is part of its
-identity), and under ``(minimize (total-time))`` a plan's cost is its makespan. A
-parallel ``gbfs_lazy``, ``iw`` and ``siw`` reject a temporal task (``ValueError``): IW's novelty reads a state's atoms,
-not its open actions. Of the heuristics, ``blind`` and ``goal count`` take a temporal task; the relaxed planning graph
+The search algorithms take a temporal task in the deterministic environment: ``astar_eager``, ``brfs`` and
+``gbfs_lazy`` (sequential and parallel) expand temporal states (a state's temporal network is part of its identity),
+and under ``(minimize (total-time))`` a plan's cost is its makespan. ``iw`` and ``siw`` reject a temporal task
+(``ValueError``): IW's novelty reads a state's atoms, not its open actions. Of the heuristics, ``blind`` and ``goal count`` take a temporal task; the relaxed planning graph
 heuristics (``add``, ``max``, ``FF``) and ``LM-cut`` reject one, as their relaxation reads no durative action, open
 action or timed initial literal.
 

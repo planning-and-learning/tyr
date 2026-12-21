@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
+#include "tyr/planning/environments/deterministic/algorithms/distributed.hpp"
 #include "module.hpp"
 
 #include "pytyr/module.hpp"
@@ -166,6 +167,8 @@ void bind_module_definitions(nb::module_& m)
 
     // A successor state's changes from its parent's, opaque: what a pruning strategy is handed.
     [[maybe_unused]] const auto state_delta = nb::class_<StateDelta>(m, "StateDelta");
+    m.def("distributed_rank", &distributed_rank, "This process's rank in a distributed search started by mpiexec (0 alone).");
+    m.def("distributed_size", &distributed_size, "The number of processes of a distributed search started by mpiexec.");
 
     nb::enum_<StateOwnership>(m, "StateOwnership").value("SHARED", StateOwnership::SHARED).value("DISTRIBUTED", StateOwnership::DISTRIBUTED);
 

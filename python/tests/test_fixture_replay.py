@@ -69,21 +69,23 @@ def test_statistics_match_fixture(kind: algorithm_generation.TaskKind, algorithm
         domain_file = algorithm_generation.BENCHMARKS_ROOT / str(case["domain_file"])
         task_file = algorithm_generation.BENCHMARKS_ROOT / str(case["task_file"])
         for label, expected in configs(case):
-            if label == "default":
+            base, parallel_suffix, _ = label.partition("_parallel")
+            num_workers = algorithm_generation.PARALLEL_SEARCH_WORKERS if parallel_suffix else 1
+            if base == "default":
                 heuristic_name = cost_suffix = None
             else:
-                heuristic, _, suffix = label.rpartition("_")
+                heuristic, _, suffix = base.rpartition("_")
                 heuristic_name = cast("algorithm_generation.HeuristicName", heuristic)
                 cost_suffix = cast("algorithm_generation.CostSuffix", suffix)
 
             if algorithm in SEARCH_MODULES:
                 run = algorithm_generation.ConfigRun(
-                    kind, heuristic_name, cost_suffix, domain_file, task_file, suite, apply_limits=False
+                    kind, heuristic_name, cost_suffix, num_workers, domain_file, task_file, suite, apply_limits=False
                 )
                 actual = algorithm_generation.run_search_config(SEARCH_MODULES[algorithm], run)
             else:
                 run = algorithm_generation.ConfigRun(
-                    kind, None, None, domain_file, task_file, suite, apply_limits=False
+                    kind, None, None, num_workers, domain_file, task_file, suite, apply_limits=False
                 )
                 run_config = generate_iw.run_config if algorithm == "iw" else generate_siw.run_config
                 actual = run_config(run)

@@ -36,8 +36,11 @@ struct Options
     GoalStrategyPtr<Kind> goal_strategy = nullptr;
     SearchBudget search_budget;
     CostMode cost_mode = CostMode::GENERAL;
-    /// Values above one enable parallel search.
-    size_t num_search_workers = 1;
+    /// The threads of each process; above one enables parallel search.
+    size_t num_shared_search_workers = 1;
+    /// The processes (MPI ranks, started by mpiexec, each running this search with the same options); above one enables
+    /// distributed search, with num_shared_search_workers threads in each process.
+    size_t num_distributed_search_workers = 1;
     StateOwnership state_ownership = StateOwnership::DISTRIBUTED;
     DistHashMode dist_hash_mode = DistHashMode::RANDOM;
     LayerSynchronization layer_synchronization = LayerSynchronization::BARRIER;

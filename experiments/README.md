@@ -232,7 +232,7 @@ A what file contains:
     "seed": 0,
     "args": [
       "--heuristic-cost-type", "unit",
-      "--num-search-workers", "4",
+      "--num-shared-search-workers", "4",
       "--state-ownership", "shared"
     ]
   }],
@@ -242,7 +242,7 @@ A what file contains:
 
 `heuristic` and `seed` become `-H` and `-R`. Lifted tasks need no task-kind
 flag; Ground tasks add `-G`. All other planner options are forwarded unchanged
-from `args`, so `--num-search-workers` applies only when explicitly present.
+from `args`, so `--num-shared-search-workers` applies only when explicitly present.
 `run_planner.sh` runs the planner command and validates the plan; it contains no
 planner-specific options. With the planner `powerlifted`, `heuristic` and `seed`
 become `-e` and `--seed` of `powerlifted.py`, and the task kind must be lifted. `parsers`
@@ -254,7 +254,7 @@ A local how file contains the common build/output and run limits plus
 `scheduler_time_limit`, and `max_tasks`. The Slurm memory allocation is
 `cpus_per_task * memory_per_cpu_mib`; it must cover the planner memory limit
 and should leave launcher overhead. `cpus_per_task` must be at least the largest
-`--num-search-workers` in the what file.
+`--num-shared-search-workers` in the what file.
 
 Operational how fields have named CLI overrides:
 

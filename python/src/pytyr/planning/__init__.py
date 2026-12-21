@@ -37,6 +37,8 @@ from pytyr._pytyr.planning import (
     StateOwnership as StateOwnership,
     StateSymbolRepository as StateSymbolRepository,
     Statistics as Statistics,
+    distributed_rank as distributed_rank,
+    distributed_size as distributed_size,
     TemporalNetworkBuilder as TemporalNetworkBuilder,
     TemporalNetworkBuilderView as TemporalNetworkBuilderView,
     TemporalNetworkData as TemporalNetworkData,

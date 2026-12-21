@@ -10,7 +10,7 @@ before exploring this example.
 Example usage (benchmark files are provided by the pypddl-datasets package):
 
     GRIPPER=$(python3 -c "import pypddl_datasets; print(pypddl_datasets.fetch_domain('classical/tests/gripper').path)")
-    python3 python/examples/planning/gbfs_lazy.py -d "$GRIPPER/domain.pddl" -p "$GRIPPER/test-1.pddl"
+    python3 python/examples/planning/gbfs_lazy.py -D "$GRIPPER/domain.pddl" -P "$GRIPPER/test-1.pddl"
 
 Author: Dominik Drexler (dominik.drexler@liu.se)
 """
@@ -231,27 +231,27 @@ def main() -> None:
     """Run the custom lazy GBFS with the FF heuristic on the given task and print the plan."""
     arg_parser = argparse.ArgumentParser(description="GBFS Lazy Search.")
     arg_parser.add_argument(
-        "-d",
+        "-D",
         "--domain-filepath",
         type=Path,
         required=True,
-        help="Path to a PDDL domain file.",
+        help="The path to the PDDL domain file.",
     )
     arg_parser.add_argument(
-        "-p",
-        "--task-filepath",
+        "-P",
+        "--problem-filepath",
         type=Path,
         required=True,
-        help="Path to PDDL task file.",
+        help="The path to the PDDL problem file.",
     )
     args = arg_parser.parse_args()
 
     domain_filepath: Path = args.domain_filepath
-    task_filepath: Path = args.task_filepath
+    problem_filepath: Path = args.problem_filepath
 
     parser_options = ParserOptions()
     parser = Parser(str(domain_filepath), parser_options)
-    lifted_task = Task(parser.parse_task(str(task_filepath), parser_options))
+    lifted_task = Task(parser.parse_task(str(problem_filepath), parser_options))
     heuristic = FFRPGHeuristic(lifted_task)
     axiom_evaluator = AxiomEvaluator(lifted_task)
     state_repository = StateRepository(lifted_task)

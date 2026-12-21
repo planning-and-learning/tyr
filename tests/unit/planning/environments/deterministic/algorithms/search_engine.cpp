@@ -478,7 +478,7 @@ void expect_astar_goal_precedes_heuristic(const tyr::planning::TaskPtr<Kind>& ta
             auto context = make_search_context(task, concurrent);
             auto heuristic = GoalAsDeadEndHeuristic<Kind>(task);
             auto options = tyr::planning::astar_eager::Options<Kind> {};
-            options.num_search_workers = num_workers;
+            options.num_shared_search_workers = num_workers;
             options.state_ownership = context.ownership;
 
             const auto result = tyr::planning::astar_eager::find_solution(*context.environment, heuristic, options);
@@ -528,7 +528,7 @@ void expect_astar_duplicate_pruning_preserves_open_state(const tyr::planning::Ta
             auto context = make_search_context(task, concurrent);
             auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
             auto options = tyr::planning::astar_eager::Options<Kind> {};
-            options.num_search_workers = num_workers;
+            options.num_shared_search_workers = num_workers;
             options.state_ownership = context.ownership;
 
             options.pruning_strategy = std::make_shared<DuplicatePruningStrategy<Kind>>();
@@ -549,7 +549,7 @@ void expect_astar_pruned_improvement_preserves_existing_state(const tyr::plannin
             auto context = make_search_context(task, concurrent);
             auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
             auto options = tyr::planning::astar_eager::Options<Kind> {};
-            options.num_search_workers = num_workers;
+            options.num_shared_search_workers = num_workers;
             options.state_ownership = context.ownership;
 
             options.pruning_strategy = std::make_shared<DuplicatePruningStrategy<Kind>>();
@@ -581,7 +581,7 @@ void expect_goals_bypass_successor_pruning(const tyr::planning::TaskPtr<Kind>& t
                 auto context = make_search_context(task, concurrent);
                 auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
                 auto options = tyr::planning::astar_eager::Options<Kind> {};
-                options.num_search_workers = num_workers;
+                options.num_shared_search_workers = num_workers;
                 options.state_ownership = context.ownership;
 
                 options.pruning_strategy = std::make_shared<AlwaysSuccessorPruningStrategy<Kind>>();
@@ -590,7 +590,7 @@ void expect_goals_bypass_successor_pruning(const tyr::planning::TaskPtr<Kind>& t
             {
                 auto context = make_search_context(task, concurrent);
                 auto options = tyr::planning::brfs::Options<Kind> {};
-                options.num_search_workers = num_workers;
+                options.num_shared_search_workers = num_workers;
                 options.state_ownership = context.ownership;
 
                 options.pruning_strategy = std::make_shared<AlwaysSuccessorPruningStrategy<Kind>>();
@@ -600,7 +600,7 @@ void expect_goals_bypass_successor_pruning(const tyr::planning::TaskPtr<Kind>& t
                 auto context = make_search_context(task, concurrent);
                 auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
                 auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
-                options.num_search_workers = num_workers;
+                options.num_shared_search_workers = num_workers;
                 options.state_ownership = context.ownership;
 
                 options.pruning_strategy = std::make_shared<AlwaysSuccessorPruningStrategy<Kind>>();
@@ -617,7 +617,7 @@ void expect_iw_goal_bypasses_novelty_pruning(const tyr::planning::TaskPtr<Kind>&
         {
             auto context = make_search_context(task, concurrent);
             auto brfs_options = tyr::planning::brfs::Options<Kind> {};
-            brfs_options.num_search_workers = num_workers;
+            brfs_options.num_shared_search_workers = num_workers;
             brfs_options.state_ownership = context.ownership;
             auto solver = tyr::planning::brfs::Solver<Kind> { context.environment, std::move(brfs_options) };
             auto event_handler = tyr::planning::iw::DefaultEventHandler<Kind>::create();
@@ -649,7 +649,7 @@ void expect_parallel_goal_workers_receive_caller_seed(const tyr::planning::TaskP
         auto options = tyr::planning::brfs::Options<Kind> {};
         options.start_node = tyr::tests::packed<Kind>(foreign_start);
         options.goal_strategy = goal_strategy;
-        options.num_search_workers = 2;
+        options.num_shared_search_workers = 2;
         options.state_ownership = caller.ownership;
 
         const auto result = tyr::planning::brfs::find_solution(*caller.environment, options);
@@ -670,7 +670,7 @@ void expect_root_inclusive_state_limits(const tyr::planning::TaskPtr<Kind>& task
             {
                 auto context = make_search_context(task, concurrent);
                 auto options = tyr::planning::brfs::Options<Kind> {};
-                options.num_search_workers = num_workers;
+                options.num_shared_search_workers = num_workers;
                 options.state_ownership = context.ownership;
 
                 options.search_budget.max_num_states = limit;
@@ -706,7 +706,7 @@ void expect_foreign_start_handling(const tyr::planning::TaskPtr<Kind>& task, con
             auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
             auto options = tyr::planning::astar_eager::Options<Kind> {};
             options.start_node = tyr::tests::packed_initial_node(*foreign.repository, *foreign.axiom_evaluator, 7);
-            options.num_search_workers = num_workers;
+            options.num_shared_search_workers = num_workers;
             options.state_ownership = caller.ownership;
 
             const auto result = tyr::planning::astar_eager::find_solution(*caller.environment, *heuristic, options);
@@ -739,7 +739,7 @@ void expect_null_heuristic_worker_is_rejected(const tyr::planning::TaskPtr<Kind>
     auto context = make_search_context(task);
     auto heuristic = NullWorkerHeuristic<Kind> {};
     auto options = tyr::planning::astar_eager::Options<Kind> {};
-    options.num_search_workers = 2;
+    options.num_shared_search_workers = 2;
     EXPECT_THROW(tyr::planning::astar_eager::find_solution(*context.environment, heuristic, options), std::invalid_argument);
 }
 
@@ -752,7 +752,7 @@ void expect_destination_lock_statistics(const tyr::planning::TaskPtr<Kind>& task
         {
             auto context = make_search_context(task, concurrent);
             auto options = tyr::planning::brfs::Options<Kind> {};
-            options.num_search_workers = 2;
+            options.num_shared_search_workers = 2;
             options.state_ownership = context.ownership;
 
             options.collect_destination_lock_statistics = collect;
@@ -796,7 +796,7 @@ void expect_terminal_roots_skip_heuristic(const tyr::planning::TaskPtr<Kind>& ta
                 auto context = make_search_context(task, concurrent);
                 auto heuristic = ThrowingHeuristic<Kind> {};
                 auto options = tyr::planning::astar_eager::Options<Kind> {};
-                options.num_search_workers = num_workers;
+                options.num_shared_search_workers = num_workers;
                 options.state_ownership = context.ownership;
 
                 configure(options);
@@ -811,7 +811,7 @@ void expect_terminal_roots_skip_heuristic(const tyr::planning::TaskPtr<Kind>& ta
                 auto context = make_search_context(task, concurrent);
                 auto heuristic = ThrowingHeuristic<Kind> {};
                 auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
-                options.num_search_workers = num_workers;
+                options.num_shared_search_workers = num_workers;
                 options.state_ownership = context.ownership;
 
                 configure(options);
@@ -851,7 +851,7 @@ void expect_non_finite_start_metrics_are_rejected(const tyr::planning::TaskPtr<K
                     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
                     auto options = tyr::planning::astar_eager::Options<Kind> {};
                     options.start_node = tyr::tests::packed_initial_node(*context.repository, *context.axiom_evaluator, metric);
-                    options.num_search_workers = num_workers;
+                    options.num_shared_search_workers = num_workers;
                     options.state_ownership = context.ownership;
 
                     options.goal_strategy = std::make_shared<AlwaysGoalStrategy<Kind>>();
@@ -862,7 +862,7 @@ void expect_non_finite_start_metrics_are_rejected(const tyr::planning::TaskPtr<K
                     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
                     auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
                     options.start_node = tyr::tests::packed_initial_node(*context.repository, *context.axiom_evaluator, metric);
-                    options.num_search_workers = num_workers;
+                    options.num_shared_search_workers = num_workers;
                     options.state_ownership = context.ownership;
 
                     options.goal_strategy = std::make_shared<AlwaysGoalStrategy<Kind>>();
@@ -872,7 +872,7 @@ void expect_non_finite_start_metrics_are_rejected(const tyr::planning::TaskPtr<K
                     auto context = make_search_context(task, concurrent);
                     auto options = tyr::planning::brfs::Options<Kind> {};
                     options.start_node = tyr::tests::packed_initial_node(*context.repository, *context.axiom_evaluator, metric);
-                    options.num_search_workers = num_workers;
+                    options.num_shared_search_workers = num_workers;
                     options.state_ownership = context.ownership;
 
                     options.goal_strategy = std::make_shared<AlwaysGoalStrategy<Kind>>();
@@ -901,7 +901,7 @@ void expect_dead_end_statistics(const tyr::planning::TaskPtr<Kind>& task)
                 auto context = make_search_context(task, concurrent);
                 auto heuristic = InfiniteHeuristic<Kind> {};
                 auto options = tyr::planning::astar_eager::Options<Kind> {};
-                options.num_search_workers = num_workers;
+                options.num_shared_search_workers = num_workers;
                 options.state_ownership = context.ownership;
 
                 options.goal_strategy = tyr::planning::ExhaustiveGoalStrategy<Kind>::create();
@@ -913,7 +913,7 @@ void expect_dead_end_statistics(const tyr::planning::TaskPtr<Kind>& task)
                 auto context = make_search_context(task, concurrent);
                 auto heuristic = InfiniteHeuristic<Kind> {};
                 auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
-                options.num_search_workers = num_workers;
+                options.num_shared_search_workers = num_workers;
                 options.state_ownership = context.ownership;
 
                 options.goal_strategy = tyr::planning::ExhaustiveGoalStrategy<Kind>::create();
@@ -925,7 +925,7 @@ void expect_dead_end_statistics(const tyr::planning::TaskPtr<Kind>& task)
                 auto context = make_search_context(task, concurrent);
                 auto heuristic = GoalAsDeadEndHeuristic<Kind>(task);
                 auto options = tyr::planning::astar_eager::Options<Kind> {};
-                options.num_search_workers = num_workers;
+                options.num_shared_search_workers = num_workers;
                 options.state_ownership = context.ownership;
 
                 options.goal_strategy = tyr::planning::ExhaustiveGoalStrategy<Kind>::create();
@@ -937,7 +937,7 @@ void expect_dead_end_statistics(const tyr::planning::TaskPtr<Kind>& task)
                 auto context = make_search_context(task, concurrent);
                 auto heuristic = GoalAsDeadEndHeuristic<Kind>(task);
                 auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
-                options.num_search_workers = num_workers;
+                options.num_shared_search_workers = num_workers;
                 options.state_ownership = context.ownership;
 
                 options.goal_strategy = tyr::planning::ExhaustiveGoalStrategy<Kind>::create();
@@ -970,7 +970,7 @@ void expect_parallel_lazy_heuristic_exceptions_propagate(const tyr::planning::Ta
         auto context = make_search_context(task, concurrent);
         auto heuristic = GoalAsThrowingHeuristic<Kind>(task);
         auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
-        options.num_search_workers = 2;
+        options.num_shared_search_workers = 2;
         options.state_ownership = context.ownership;
 
         options.goal_strategy = tyr::planning::ExhaustiveGoalStrategy<Kind>::create();
@@ -986,7 +986,7 @@ void expect_parallel_astar_heuristic_exceptions_propagate(const tyr::planning::T
         auto context = make_search_context(task, true);
         auto heuristic = LocationThrowingHeuristic<Kind>(task, "left");
         auto options = tyr::planning::astar_eager::Options<Kind> {};
-        options.num_search_workers = 2;
+        options.num_shared_search_workers = 2;
         options.state_ownership = context.ownership;
         options.layer_synchronization = mode;
 
@@ -1081,7 +1081,7 @@ TEST(TyrPlanningSearchEngineTest, HashDistributedPolicyUsesOwnerRepositoriesWith
     auto context = make_search_context(task, true);
     auto heuristic = tyr::planning::BlindHeuristic<GroundTag> {};
     auto options = tyr::planning::astar_eager::Options<GroundTag> {};
-    options.num_search_workers = 2;
+    options.num_shared_search_workers = 2;
     options.state_ownership = context.ownership;
 
     const auto result = tyr::planning::detail::SearchEngine<GroundTag, Policy, Execution>::find_solution(*context.environment, heuristic, options);
@@ -1168,7 +1168,7 @@ TEST(TyrPlanningSearchEngineTest, ParallelAStarSnapshotExcludesTimedOutWaitersBu
 
     auto execution = Execution(0);
     auto options = tyr::planning::astar_eager::Options<GroundTag> {};
-    options.num_search_workers = engine.num_workers();
+    options.num_shared_search_workers = engine.num_workers();
     options.layer_synchronization = tyr::planning::astar_eager::LayerSynchronization::BARRIER;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(1);
     execution.start(deadline, 0, options);
@@ -1350,7 +1350,7 @@ void expect_temporal_search(const tyr::planning::TaskPtr<Kind>& task)
                 auto context = make_search_context(task, concurrent);
                 auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
                 auto options = tyr::planning::astar_eager::Options<Kind> {};
-                options.num_search_workers = num_workers;
+                options.num_shared_search_workers = num_workers;
                 options.state_ownership = context.ownership;
                 const auto result = tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, options);
                 ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
@@ -1359,22 +1359,11 @@ void expect_temporal_search(const tyr::planning::TaskPtr<Kind>& task)
                 EXPECT_DOUBLE_EQ(result.plan->cost(), result.plan->goal_node().metric());
                 expect_plan_replays(context, *result.plan);
             }
-            // A parallel lazy GBFS rejects a temporal task (its plan reconstruction does not reproduce a temporal transition).
-            if (num_workers > 1)
             {
                 auto context = make_search_context(task, concurrent);
                 auto heuristic = tyr::planning::GoalCountHeuristic<Kind>::create(task);
                 auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
-                options.num_search_workers = num_workers;
-                options.state_ownership = context.ownership;
-                EXPECT_THROW(static_cast<void>(tyr::planning::gbfs_lazy::find_solution(*context.environment, *heuristic, options)), std::invalid_argument);
-            }
-            else
-            {
-                auto context = make_search_context(task, concurrent);
-                auto heuristic = tyr::planning::GoalCountHeuristic<Kind>::create(task);
-                auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
-                options.num_search_workers = num_workers;
+                options.num_shared_search_workers = num_workers;
                 options.state_ownership = context.ownership;
                 const auto result = tyr::planning::gbfs_lazy::find_solution(*context.environment, *heuristic, options);
                 ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
@@ -1386,7 +1375,7 @@ void expect_temporal_search(const tyr::planning::TaskPtr<Kind>& task)
             {
                 auto context = make_search_context(task, concurrent);
                 auto options = tyr::planning::brfs::Options<Kind> {};
-                options.num_search_workers = num_workers;
+                options.num_shared_search_workers = num_workers;
                 options.state_ownership = context.ownership;
                 const auto result = tyr::planning::brfs::find_solution(*context.environment, options);
                 ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
@@ -1404,6 +1393,57 @@ void expect_temporal_search(const tyr::planning::TaskPtr<Kind>& task)
     }
 
     EXPECT_THROW(static_cast<void>(tyr::planning::LMCutHeuristic<Kind>::create(task)), std::invalid_argument);
+}
+
+/// IW(2) and SIW over a parallel breadth-first search (4 workers, shared or owner state repositories) solve transport's
+/// test task with a plan that replays: the workers share the novelty table.
+template<TaskKind Kind>
+void expect_parallel_iw_and_siw_solve(const tyr::planning::TaskPtr<Kind>& task)
+{
+    for (const auto shared : { false, true })
+    {
+        const auto make_solver = [&](const SearchContext<Kind>& context)
+        {
+            auto options = tyr::planning::brfs::Options<Kind> {};
+            options.num_shared_search_workers = 4;
+            options.state_ownership = context.ownership;
+            return tyr::planning::brfs::Solver<Kind> { context.environment, std::move(options) };
+        };
+        {
+            SCOPED_TRACE("iw");
+            auto context = make_search_context(task, shared);
+            auto solver = make_solver(context);
+            const auto result = tyr::planning::iw::find_solution(solver, 2, tyr::planning::iw::Options<Kind> {});
+            ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
+            if (!result.plan)
+                FAIL() << "no plan";
+            expect_plan_replays(context, *result.plan);
+        }
+        {
+            SCOPED_TRACE("siw");
+            auto context = make_search_context(task, shared);
+            auto iw_solver = tyr::planning::iw::Solver<Kind> { make_solver(context), 2, tyr::planning::iw::Options<Kind> {} };
+            const auto result = tyr::planning::siw::find_solution(iw_solver, tyr::planning::siw::Options<Kind> {});
+            ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
+            if (!result.plan)
+                FAIL() << "no plan";
+            expect_plan_replays(context, *result.plan);
+        }
+    }
+}
+
+TEST(TyrPlanningSearchEngineTest, ParallelIwAndSiwSolve)
+{
+    const auto benchmark_root = std::filesystem::path(BENCHMARKS_DIR) / "classical/tests/transport";
+    const auto lifted = tyr::planning::Task<LiftedTag>::create(make_test_parser(benchmark_root / "domain.pddl").parse_task(benchmark_root / "test-1.pddl"));
+    {
+        SCOPED_TRACE("lifted");
+        expect_parallel_iw_and_siw_solve<LiftedTag>(lifted);
+    }
+    const auto ground = lifted->instantiate_ground_task().task;
+    ASSERT_TRUE(ground);
+    SCOPED_TRACE("ground");
+    expect_parallel_iw_and_siw_solve<GroundTag>(ground);
 }
 
 TEST(TyrPlanningSearchEngineTest, SearchesTemporalTasks)
@@ -1442,7 +1482,7 @@ TEST(TyrPlanningSearchEngineTest, SearchAndReplayRespectTimedLiteralsThroughPlan
             {
                 auto context = make_search_context(task, concurrent);
                 auto options = tyr::planning::brfs::Options<Kind> {};
-                options.num_search_workers = workers;
+                options.num_shared_search_workers = workers;
                 options.state_ownership = context.ownership;
                 options.search_budget.max_num_states = 1000;
                 const auto result = tyr::planning::brfs::find_solution(*context.environment, options);
@@ -1585,7 +1625,7 @@ TEST(TyrPlanningSearchEngineTest, TimedLiteralGoalsMustRemainTrue)
                 auto search = make_search_context(task, concurrent);
                 auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
                 auto options = tyr::planning::astar_eager::Options<Kind> {};
-                options.num_search_workers = workers;
+                options.num_shared_search_workers = workers;
                 options.state_ownership = search.ownership;
                 options.search_budget.max_num_states = 64;
                 auto events = std::make_shared<RecordingAStarLayerEventHandler<Kind>>();
@@ -1726,7 +1766,7 @@ TEST(TyrPlanningSearchEngineTest, TimedLiteralSearchIsIndependentOfSuccessorOrde
                     SCOPED_TRACE(seed);
                     const auto configure = [&](auto& options)
                     {
-                        options.num_search_workers = workers;
+                        options.num_shared_search_workers = workers;
                         options.state_ownership = context.ownership;
                         options.search_budget.max_num_states = 32;
                         options.shuffle_successors = true;
@@ -1886,7 +1926,7 @@ TEST(TyrPlanningSearchEngineTest, PublishesScheduledTemporalPlans)
                 auto context = make_search_context(task, concurrent);
                 auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
                 auto options = tyr::planning::astar_eager::Options<Kind> {};
-                options.num_search_workers = workers;
+                options.num_shared_search_workers = workers;
                 options.state_ownership = context.ownership;
                 auto events = std::make_shared<RecordingAStarLayerEventHandler<Kind>>();
                 options.event_handler = events;
@@ -1927,7 +1967,7 @@ TEST(TyrPlanningSearchEngineTest, ReportsTemporalValidationFailureWithoutPublish
                     auto context = make_search_context(task, concurrent);
                     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
                     auto options = tyr::planning::astar_eager::Options<Kind> {};
-                    options.num_search_workers = workers;
+                    options.num_shared_search_workers = workers;
                     options.state_ownership = context.ownership;
                     options.goal_strategy = std::move(goal);
                     auto events = std::make_shared<RecordingAStarLayerEventHandler<Kind>>();

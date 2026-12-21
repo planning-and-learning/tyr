@@ -292,7 +292,8 @@ private:
     SearchStatus search()
     {
         const auto deadline = m_options->search_budget.max_time ? std::optional(m_search_start_time_point + *m_options->search_budget.max_time) : std::nullopt;
-        const auto timed_out = [&] { return deadline && std::chrono::steady_clock::now() >= *deadline; };
+        // A distributed search's processes leave together: only its execution decides that its time ran out.
+        const auto timed_out = [&] { return !m_execution.distributed() && deadline && std::chrono::steady_clock::now() >= *deadline; };
 
         m_result.statistics.set_search_start_time_point(m_search_start_time_point);
         for_each_worker(
@@ -329,7 +330,7 @@ private:
         auto& start_worker = worker(start_owner);
         const auto start_state = urd::resolve(*start_state_builder, *start_worker.state_repository);
         const auto start_state_index = start_state.pack().index();
-        m_start = WorkerStateIndex<Kind> { start_owner, start_state_index };
+        m_start = WorkerStateIndex<Kind> { m_execution.global_worker(start_owner), start_state_index };
         const auto start_g_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(m_start_node.metric);
 
         if (start_worker.pruning_strategy->should_prune_state(start_state))
@@ -354,7 +355,9 @@ private:
             return SearchStatus::UNSOLVABLE;
         }
 
-        start_worker.search.open_start(start_state_index, start_search_node);
+        // In a distributed search, every process evaluates the start; the one owning it opens it.
+        if (m_execution.owns_start())
+            start_worker.search.open_start(start_state_index, start_search_node);
         m_execution.start(deadline, start_worker.search.start_priority(), *m_options);
         m_execution.invoke(*this);
         snapshot_statistics();
@@ -367,7 +370,13 @@ private:
         {
             const auto goal = m_execution.goal();
             assert(goal);
-            auto [plan, goal_node] = m_workers.reconstruct_solution(*goal, *m_options);
+            auto [plan, goal_node] = [&]
+            {
+                if constexpr (requires { m_execution.reconstruct_solution(*this, *goal); })
+                    if (m_execution.distributed())
+                        return m_execution.reconstruct_solution(*this, *goal);
+                return m_workers.reconstruct_solution(*goal, *m_options);
+            }();
             m_result.plan = std::move(plan);
             m_result.goal_node = std::move(goal_node);
         }
@@ -505,7 +514,7 @@ private:
         {
             // The label the enumeration built, and the state taken out of the successor's node (it gets a fresh one next).
             const auto transition = TransitionLabel<Kind>(&urd::built(successor.label), &node.context());
-            auto metadata = worker.search.make_successor_metadata(worker.index, node, transition, worker.builder);
+            auto metadata = worker.search.make_successor_metadata(m_execution.global_worker(worker.index), node, transition, worker.builder);
             auto& state = std::get<StateBuilderHandle<Kind>>(urd::built(successor.node).state);
             return m_execution.route(*this, worker, node, std::move(state), accumulators_of(successor), transition, std::move(metadata))
                    != AcceptanceResult::TERMINAL;
@@ -515,7 +524,7 @@ private:
 
     void solve(WorkerData& worker, const NodeBuilderView<Kind>& node)
     {
-        const auto goal = WorkerStateIndex<Kind> { worker.index, node.state().index() };
+        const auto goal = WorkerStateIndex<Kind> { m_execution.global_worker(worker.index), node.state().index() };
         if (m_execution.consider_goal(goal, node.metric(), SearchPolicy::terminate_on_goal))
             call_worker_event(worker, [&](auto& handler) { handler.on_expand_goal_node(node); });
     }
@@ -554,6 +563,7 @@ private:
         m_result.statistics.set_num_registered_states(num_registered_states);
         m_result.statistics.set_state_storage_memory_usage(state_storage_memory_usage);
         m_result.statistics.set_search_end_time_point(search_end);
+        m_execution.reduce_statistics(m_result.statistics);
         m_statistics_snapshotted = true;
     }
 

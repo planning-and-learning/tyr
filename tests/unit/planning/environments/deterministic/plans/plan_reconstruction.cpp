@@ -743,7 +743,7 @@ void expect_parallel_lazy_gbfs(const tyr::planning::TaskPtr<Kind>& task, tyr::pl
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
 
     auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
-    options.num_search_workers = 2;
+    options.num_shared_search_workers = 2;
     options.state_ownership = state_ownership;
 
     const auto result =
@@ -768,19 +768,19 @@ void expect_parallel_lazy_gbfs(const tyr::planning::TaskPtr<Kind>& task, tyr::pl
     auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(axiom_evaluator);
     EXPECT_TRUE(goal.is_dynamic_goal_satisfied(tyr::tests::built_state(result.plan.value().start_node()), result.goal_node.value().state().unpack()));
 
-    options.num_search_workers = 0;
+    options.num_shared_search_workers = 0;
     EXPECT_THROW(tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options),
                  std::invalid_argument);
 
     if constexpr (std::numeric_limits<size_t>::max() > std::numeric_limits<ygg::uint_t>::max())
     {
-        options.num_search_workers = static_cast<size_t>(std::numeric_limits<ygg::uint_t>::max()) + 1;
+        options.num_shared_search_workers = static_cast<size_t>(std::numeric_limits<ygg::uint_t>::max()) + 1;
         EXPECT_THROW(
             tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options),
             std::invalid_argument);
     }
 
-    options.num_search_workers = 2;
+    options.num_shared_search_workers = 2;
     options.pruning_strategy = tyr::planning::PruningStrategy<Kind>::create();
     EXPECT_EQ(
         tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options).status,
@@ -828,7 +828,7 @@ void expect_parallel_brfs(const tyr::planning::TaskPtr<Kind>& task, tyr::plannin
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
 
     auto options = tyr::planning::brfs::Options<Kind> {};
-    options.num_search_workers = 2;
+    options.num_shared_search_workers = 2;
     options.state_ownership = state_ownership;
 
     const auto result = tyr::planning::brfs::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), options);
@@ -854,11 +854,11 @@ void expect_parallel_brfs(const tyr::planning::TaskPtr<Kind>& task, tyr::plannin
     EXPECT_EQ(num_registered_states, result.statistics.num_registered_states());
     EXPECT_EQ(state_storage_memory_usage, result.statistics.state_storage_memory_usage());
 
-    options.num_search_workers = 0;
+    options.num_shared_search_workers = 0;
     EXPECT_THROW(tyr::planning::brfs::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), options),
                  std::invalid_argument);
 
-    options.num_search_workers = 2;
+    options.num_shared_search_workers = 2;
     options.search_budget.max_num_states = 0;
     EXPECT_EQ(tyr::planning::brfs::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), options).status,
               tyr::planning::SearchStatus::OUT_OF_STATES);
@@ -883,7 +883,7 @@ void expect_brfs_events(const tyr::planning::TaskPtr<Kind>& task, tyr::planning:
 
     auto options = tyr::planning::brfs::Options<Kind> {};
     options.event_handler = event_handler;
-    options.num_search_workers = num_workers;
+    options.num_shared_search_workers = num_workers;
     options.state_ownership = state_ownership;
 
     const auto result = tyr::planning::brfs::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), options);
@@ -944,7 +944,7 @@ void expect_parallel_iw(const tyr::planning::TaskPtr<Kind>& task, tyr::planning:
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto brfs_solver = tyr::planning::brfs::Solver<Kind> { tyr::tests::deterministic_environment(generator, repository, axiom_evaluator) };
-    brfs_solver.options().num_search_workers = 2;
+    brfs_solver.options().num_shared_search_workers = 2;
     brfs_solver.options().state_ownership = state_ownership;
 
     const auto iw_result = tyr::planning::iw::find_solution(brfs_solver, 2);
@@ -961,7 +961,7 @@ void expect_parallel_siw_outer_orchestration(const tyr::planning::TaskPtr<Kind>&
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto brfs_solver = tyr::planning::brfs::Solver<Kind> { tyr::tests::deterministic_environment(generator, repository, axiom_evaluator) };
-    brfs_solver.options().num_search_workers = 2;
+    brfs_solver.options().num_shared_search_workers = 2;
     brfs_solver.options().state_ownership = tyr::planning::StateOwnership::SHARED;
 
     auto iw_solver = tyr::planning::iw::Solver<Kind> { brfs_solver, 2 };
@@ -989,7 +989,7 @@ void expect_parallel_astar(const tyr::planning::TaskPtr<Kind>& task,
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
 
     auto options = tyr::planning::astar_eager::Options<Kind> {};
-    options.num_search_workers = 2;
+    options.num_shared_search_workers = 2;
     options.state_ownership = state_ownership;
 
     options.layer_synchronization = layer_synchronization;
@@ -1025,7 +1025,7 @@ void expect_parallel_astar(const tyr::planning::TaskPtr<Kind>& task,
 }
 
 template<TaskKind Kind>
-void expect_lazy_gbfs_worker_events(const tyr::planning::TaskPtr<Kind>& task, tyr::planning::StateOwnership state_ownership, size_t num_search_workers)
+void expect_lazy_gbfs_worker_events(const tyr::planning::TaskPtr<Kind>& task, tyr::planning::StateOwnership state_ownership, size_t num_shared_search_workers)
 {
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
@@ -1035,7 +1035,7 @@ void expect_lazy_gbfs_worker_events(const tyr::planning::TaskPtr<Kind>& task, ty
 
     auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
     options.event_handler = event_handler;
-    options.num_search_workers = num_search_workers;
+    options.num_shared_search_workers = num_shared_search_workers;
     options.state_ownership = state_ownership;
 
     const auto result =
@@ -1043,7 +1043,7 @@ void expect_lazy_gbfs_worker_events(const tyr::planning::TaskPtr<Kind>& task, ty
 
     ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
     ASSERT_TRUE(result.plan);
-    EXPECT_EQ(event_handler->num_workers_created, num_search_workers);
+    EXPECT_EQ(event_handler->num_workers_created, num_shared_search_workers);
 
     const auto totals = event_handler->totals();
     EXPECT_EQ(totals.num_generated_successors(), result.statistics.num_generated_successors());
@@ -1062,7 +1062,7 @@ void expect_lazy_gbfs_worker_events(const tyr::planning::TaskPtr<Kind>& task, ty
     EXPECT_TRUE(event_handler->plan_materialized);
     EXPECT_EQ(event_handler->solved_plan_length, result.plan.value().length());
 
-    ASSERT_EQ(result.worker_statistics.size(), num_search_workers);
+    ASSERT_EQ(result.worker_statistics.size(), num_shared_search_workers);
     auto worker_totals = tyr::planning::Statistics {};
     auto num_registered_states = uint64_t { 0 };
     auto state_storage_memory_usage = size_t { 0 };
@@ -1080,7 +1080,7 @@ void expect_lazy_gbfs_worker_events(const tyr::planning::TaskPtr<Kind>& task, ty
     EXPECT_EQ(worker_totals.idle_time(), result.statistics.idle_time());
     EXPECT_EQ(num_registered_states, result.statistics.num_registered_states());
     EXPECT_EQ(state_storage_memory_usage, result.statistics.state_storage_memory_usage());
-    if (num_search_workers > 1 && state_ownership == tyr::planning::StateOwnership::SHARED)
+    if (num_shared_search_workers > 1 && state_ownership == tyr::planning::StateOwnership::SHARED)
     {
         EXPECT_EQ(result.worker_statistics[0].num_registered_states(), (result.statistics.num_registered_states() + 1) / 2);
         EXPECT_EQ(result.worker_statistics[1].num_registered_states(), result.statistics.num_registered_states() / 2);
@@ -1137,7 +1137,7 @@ void expect_parallel_astar_keeps_searching_after_first_goal(const tyr::planning:
     auto event_handler = std::make_shared<GatedAStarEventHandler<Kind>>();
     auto options = tyr::planning::astar_eager::Options<Kind> {};
     options.event_handler = event_handler;
-    options.num_search_workers = 2;
+    options.num_shared_search_workers = 2;
     options.state_ownership = state_ownership;
 
     options.dist_hash_mode = tyr::planning::DistHashMode::RANDOM;
@@ -1186,7 +1186,7 @@ void expect_parallel_astar_coordinates_f_layers(const tyr::planning::TaskPtr<Kin
     auto options = tyr::planning::astar_eager::Options<Kind> {};
     options.event_handler = event_handler;
     options.goal_strategy = tyr::planning::ExhaustiveGoalStrategy<Kind>::create();
-    options.num_search_workers = 2;
+    options.num_shared_search_workers = 2;
     options.state_ownership = state_ownership;
 
     options.dist_hash_mode = tyr::planning::DistHashMode::RANDOM;
@@ -1216,7 +1216,7 @@ void expect_layer_synchronized_parallel_astar_stops_all_workers(const tyr::plann
     auto options = tyr::planning::astar_eager::Options<Kind> {};
     options.event_handler = std::make_shared<LayeredAStarEventHandler<Kind>>();
     options.goal_strategy = tyr::planning::ExhaustiveGoalStrategy<Kind>::create();
-    options.num_search_workers = 2;
+    options.num_shared_search_workers = 2;
 
     options.dist_hash_mode = tyr::planning::DistHashMode::RANDOM;
     options.layer_synchronization = tyr::planning::astar_eager::LayerSynchronization::BARRIER;
@@ -1240,7 +1240,7 @@ void expect_parallel_lazy_gbfs_exhaustion(const tyr::planning::TaskPtr<Kind>& ta
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
     auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
-    options.num_search_workers = 2;
+    options.num_shared_search_workers = 2;
     options.state_ownership = state_ownership;
 
     const auto result =
@@ -1275,7 +1275,7 @@ void expect_parallel_brfs_exhaustion(const tyr::planning::TaskPtr<Kind>& task, t
     options.event_handler = std::make_shared<GuardedBrFSEventHandler<Kind>>(guard);
     options.pruning_strategy = std::make_shared<GuardedPruningStrategy<Kind>>(guard);
     options.goal_strategy = tyr::planning::ExhaustiveGoalStrategy<Kind>::create();
-    options.num_search_workers = OwnerAccessGuard<Kind>::num_workers;
+    options.num_shared_search_workers = OwnerAccessGuard<Kind>::num_workers;
     options.state_ownership = state_ownership;
 
     options.dist_hash_mode = tyr::planning::DistHashMode::RANDOM;

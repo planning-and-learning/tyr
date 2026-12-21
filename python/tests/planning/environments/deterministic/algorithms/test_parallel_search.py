@@ -92,7 +92,7 @@ def _check_parallel_search_ground(task: planning.ground.Task) -> None:
     event_handler = EventHandler()
     options = planning.ground.deterministic.gbfs_lazy.Options()
     options.event_handler = event_handler
-    options.num_search_workers = 2
+    options.num_shared_search_workers = 2
     options.state_ownership = planning.StateOwnership.SHARED
     options.collect_destination_lock_statistics = True
 
@@ -114,7 +114,7 @@ def _check_parallel_search_ground(task: planning.ground.Task) -> None:
     _assert_worker_statistics(result, 2)
 
     brfs_options = planning.ground.deterministic.brfs.Options()
-    brfs_options.num_search_workers = 2
+    brfs_options.num_shared_search_workers = 2
     brfs_result = planning.ground.deterministic.brfs.find_solution(
         planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
         brfs_options,
@@ -125,7 +125,7 @@ def _check_parallel_search_ground(task: planning.ground.Task) -> None:
     _assert_worker_statistics(brfs_result, 2)
 
     astar_options = planning.ground.deterministic.astar_eager.Options()
-    astar_options.num_search_workers = 2
+    astar_options.num_shared_search_workers = 2
     for mode in (planning.LayerSynchronization.BARRIER, planning.LayerSynchronization.NONE):
         astar_options.layer_synchronization = mode
         astar_result = planning.ground.deterministic.astar_eager.find_solution(
@@ -166,7 +166,7 @@ def _check_parallel_search_lifted(task: planning.lifted.Task) -> None:
     event_handler = EventHandler()
     options = planning.lifted.deterministic.gbfs_lazy.Options()
     options.event_handler = event_handler
-    options.num_search_workers = 2
+    options.num_shared_search_workers = 2
     options.state_ownership = planning.StateOwnership.SHARED
     options.collect_destination_lock_statistics = True
 
@@ -188,7 +188,7 @@ def _check_parallel_search_lifted(task: planning.lifted.Task) -> None:
     _assert_worker_statistics(result, 2)
 
     brfs_options = planning.lifted.deterministic.brfs.Options()
-    brfs_options.num_search_workers = 2
+    brfs_options.num_shared_search_workers = 2
     brfs_result = planning.lifted.deterministic.brfs.find_solution(
         planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
         brfs_options,
@@ -199,7 +199,7 @@ def _check_parallel_search_lifted(task: planning.lifted.Task) -> None:
     _assert_worker_statistics(brfs_result, 2)
 
     astar_options = planning.lifted.deterministic.astar_eager.Options()
-    astar_options.num_search_workers = 2
+    astar_options.num_shared_search_workers = 2
     for mode in (planning.LayerSynchronization.BARRIER, planning.LayerSynchronization.NONE):
         astar_options.layer_synchronization = mode
         astar_result = planning.lifted.deterministic.astar_eager.find_solution(
@@ -229,7 +229,7 @@ def _check_null_python_heuristic_workers_ground(task: planning.ground.Task) -> N
 
     state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
     options = planning.ground.deterministic.astar_eager.Options()
-    options.num_search_workers = 2
+    options.num_shared_search_workers = 2
 
     with pytest.raises(ValueError, match="heuristic does not support worker construction"):
         planning.ground.deterministic.astar_eager.find_solution(
@@ -257,7 +257,7 @@ def _check_null_python_heuristic_workers_lifted(task: planning.lifted.Task) -> N
 
     state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
     options = planning.lifted.deterministic.astar_eager.Options()
-    options.num_search_workers = 2
+    options.num_shared_search_workers = 2
 
     with pytest.raises(ValueError, match="heuristic does not support worker construction"):
         planning.lifted.deterministic.astar_eager.find_solution(
@@ -332,7 +332,7 @@ def _check_python_goal_and_pruning_workers_ground(task: planning.ground.Task) ->
             return False
 
     options = planning.ground.deterministic.brfs.Options()
-    options.num_search_workers = 2
+    options.num_shared_search_workers = 2
     options.state_ownership = planning.StateOwnership.SHARED
     options.goal_strategy = PythonGoalStrategy()
     options.pruning_strategy = PythonPruningStrategy()
@@ -418,7 +418,7 @@ def _check_python_goal_and_pruning_workers_lifted(task: planning.lifted.Task) ->
             return False
 
     options = planning.lifted.deterministic.brfs.Options()
-    options.num_search_workers = 2
+    options.num_shared_search_workers = 2
     options.state_ownership = planning.StateOwnership.SHARED
     options.goal_strategy = PythonGoalStrategy()
     options.pruning_strategy = PythonPruningStrategy()
@@ -476,7 +476,7 @@ def _check_missing_or_null_python_strategy_workers_ground(task: planning.ground.
 
     for field, strategy, error in cases:
         options = planning.ground.deterministic.brfs.Options()
-        options.num_search_workers = 2
+        options.num_shared_search_workers = 2
         setattr(options, field, strategy)
         with pytest.raises(ValueError, match=error):
             planning.ground.deterministic.brfs.find_solution(
@@ -522,7 +522,7 @@ def _check_missing_or_null_python_strategy_workers_lifted(task: planning.lifted.
 
     for field, strategy, error in cases:
         options = planning.lifted.deterministic.brfs.Options()
-        options.num_search_workers = 2
+        options.num_shared_search_workers = 2
         setattr(options, field, strategy)
         with pytest.raises(ValueError, match=error):
             planning.lifted.deterministic.brfs.find_solution(

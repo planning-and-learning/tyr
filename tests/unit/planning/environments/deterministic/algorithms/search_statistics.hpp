@@ -30,6 +30,7 @@
 #include <urd/elements/view.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <string_view>
 #include <utility>
 #include <vector>
 #include <yggdrasil/serialization/json.hpp>
@@ -157,6 +158,42 @@ inline planning::SearchStatus parse_search_status(const std::string& status)
     throw std::runtime_error("parse_search_status(...): unknown search status: " + status);
 }
 
+/// What a parallel configuration ("<key>_parallel") pins: a parallel search's trajectory varies from run to run, so
+/// only its status and, where the search guarantees it, an optimal plan's cost or a shortest plan's length.
+struct ParallelExpectation
+{
+    planning::SearchStatus status;
+    std::optional<ygg::float_t> plan_cost;
+    std::optional<uint64_t> plan_length;
+};
+
+/// The workers a parallel configuration runs with (the generator's PARALLEL_SEARCH_WORKERS).
+inline constexpr size_t parallel_search_workers = 4;
+
+/// `key` without its "_parallel" suffix, and whether it had one.
+inline std::pair<std::string, bool> parse_parallel_key(const std::string& key)
+{
+    constexpr auto suffix = std::string_view("_parallel");
+    if (key.ends_with(suffix))
+        return { key.substr(0, key.size() - suffix.size()), true };
+    return { key, false };
+}
+
+template<TaskKind Kind>
+void expect_parallel(const ParallelExpectation& expected, const planning::SearchResult<Kind>& result)
+{
+    EXPECT_EQ(result.status, expected.status);
+    ASSERT_EQ(result.plan.has_value(), expected.status == planning::SearchStatus::SOLVED);
+    if (expected.plan_cost)
+    {
+        EXPECT_DOUBLE_EQ(static_cast<double>(result.plan->cost()), static_cast<double>(*expected.plan_cost));
+    }
+    if (expected.plan_length)
+    {
+        EXPECT_EQ(result.plan->length(), *expected.plan_length);
+    }
+}
+
 /// One fixture case: expected statistics per configuration key. Split fixtures use "default"
 /// for heuristic-free searches and keys such as "hmax_unit" otherwise; any case key whose
 /// object value holds a "num_generated_successors" member is parsed as a configuration.
@@ -166,6 +203,7 @@ struct SearchCase
     std::filesystem::path domain_file;
     std::filesystem::path task_file;
     urd::Store<urd::sequence<std::pair<std::string, SearchStatistics>>> configs;
+    urd::Store<urd::sequence<std::pair<std::string, ParallelExpectation>>> parallel_configs;
 };
 
 inline void PrintTo(const SearchCase& test_case, std::ostream* os) { *os << test_case.name << " (" << test_case.task_file << ")"; }
@@ -175,10 +213,22 @@ inline SearchCase parse_search_case(const boost::json::object& object)
     auto result = SearchCase { ygg::common::as_string(object, "name", "case"),
                                ygg::common::resolve_path(std::filesystem::path(BENCHMARKS_DIR), ygg::common::as_string(object, "domain_file", "case")),
                                ygg::common::resolve_path(std::filesystem::path(BENCHMARKS_DIR), ygg::common::as_string(object, "task_file", "case")),
+                               {},
                                {} };
     for (const auto& [key, value] : object)
-        if (value.is_object() && value.as_object().if_contains("num_generated_successors"))
+    {
+        if (!value.is_object())
+            continue;
+        const auto& config = value.as_object();
+        if (config.if_contains("num_generated_successors"))
             result.configs.emplace_back(std::string(key), parse_optional_statistics(object, std::string(key).c_str()).value());
+        else if (const auto status = ygg::common::find_string(config, "status", "config"))
+            result.parallel_configs.emplace_back(
+                std::string(key),
+                ParallelExpectation { parse_search_status(*status),
+                                      config.if_contains("plan_cost") ? std::optional(boost::json::value_to<ygg::float_t>(config.at("plan_cost"))) : std::nullopt,
+                                      ygg::common::find_uint_t(config, "plan_length", "config") });
+    }
     return result;
 }
 

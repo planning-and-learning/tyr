@@ -189,6 +189,10 @@ if(Boost_FOUND)
     message(STATUS "Found Boost: ${Boost_DIR} (found version ${Boost_VERSION})")
 endif()
 
+# MPI (MPICH) for distributed search, from pyurd-native.
+find_library(TYR_MPI_LIBRARY mpi PATHS "${URD_NATIVE_PREFIX}/lib" NO_DEFAULT_PATH REQUIRED)
+message(STATUS "Found MPI: ${TYR_MPI_LIBRARY}")
+
 find_package(gtl CONFIG REQUIRED PATHS ${CMAKE_PREFIX_PATH} NO_DEFAULT_PATH)
 if(gtl_FOUND)
     message(STATUS "Found gtl: ${gtl_DIR}")

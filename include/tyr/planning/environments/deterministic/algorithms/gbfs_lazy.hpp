@@ -14,7 +14,6 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
-#include <string_view>
 #include <utility>
 
 namespace tyr::planning::gbfs_lazy
@@ -22,15 +21,6 @@ namespace tyr::planning::gbfs_lazy
 
 /// Default of Options::boost_preferred_queue: the boost given to the preferred queue when search makes progress.
 inline constexpr ygg::uint_t default_boost_preferred_queue = 1000;
-
-/// A parallel lazy GBFS (num_search_workers > 1). ponytail: its plan reconstruction does not reproduce a temporal
-/// transition (the regenerated state's temporal network differs from the one routed), so it takes no temporal task until
-/// that is designed.
-struct Parallel
-{
-    static constexpr std::string_view algorithm_name = "gbfs_lazy::find_solution(...) with num_search_workers > 1";
-    static constexpr bool handles_temporal = false;
-};
 
 template<TaskKind Kind>
 struct Options
@@ -44,8 +34,11 @@ struct Options
     CostMode cost_mode = CostMode::GENERAL;
     bool use_preferred_actions = true;
     ygg::uint_t boost_preferred_queue = default_boost_preferred_queue;
-    /// Values above one enable parallel search.
-    size_t num_search_workers = 1;
+    /// The threads of each process; above one enables parallel search.
+    size_t num_shared_search_workers = 1;
+    /// The processes (MPI ranks, started by mpiexec, each running this search with the same options); above one enables
+    /// distributed search, with num_shared_search_workers threads in each process.
+    size_t num_distributed_search_workers = 1;
     StateOwnership state_ownership = StateOwnership::DISTRIBUTED;
     DistHashMode dist_hash_mode = DistHashMode::RANDOM;
     bool collect_destination_lock_statistics = false;

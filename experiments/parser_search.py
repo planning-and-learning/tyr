@@ -46,7 +46,7 @@ def parse_worker_rows(pattern: re.Pattern[str], content: str, props: Props) -> t
         0 to the expected number of workers minus one, otherwise None.
     """
     rows = sorted((tuple(map(int, match)) for match in pattern.findall(content)), key=lambda values: values[0])
-    expected_workers = props.get("num_search_workers", len(rows))
+    expected_workers = props.get("num_shared_search_workers", len(rows))
     indices = [values[0] for values in rows]
     unexpected_indices = indices if indices != list(range(expected_workers)) else None
     return rows, expected_workers, unexpected_indices
@@ -78,7 +78,7 @@ def parse_worker_statistics(content: str, props: Props) -> None:
     """Store the per-worker search statistics as lists and derive the worker utilizations."""
     matches, _, unexpected_indices = parse_worker_rows(WORKER_STATISTICS, content, props)
     if not matches:
-        if props.get("num_search_workers", 0) and any(
+        if props.get("num_shared_search_workers", 0) and any(
             name in props
             for name in ("search_time_ns", "num_expanded", "num_generated_successors", "num_deadends", "num_pruned")
         ):
@@ -218,7 +218,7 @@ def add_destination_lock_ratios(props: Props, acquisitions: int) -> None:
     props["destination_lock_mean_wait_time_ns"] = wait_time / acquisitions if acquisitions else 0.0
     props["destination_lock_mean_hold_time_ns"] = hold_time / acquisitions if acquisitions else 0.0
 
-    capacity = props.get("search_time_ns", 0) * props.get("num_search_workers", 0)
+    capacity = props.get("search_time_ns", 0) * props.get("num_shared_search_workers", 0)
     if capacity > 0:
         props["destination_lock_wait_capacity_ratio"] = wait_time / capacity
         if props.get("collect_destination_lock_statistics"):
@@ -310,7 +310,7 @@ SEARCH_PATTERNS: tuple[tuple[str, str, type[float | int | str]], ...] = (
     ("length", r"\[.*\] Plan length: (\d+)", int),
     ("initial_h_value", rf"\[.*\] Start node h_value: {FLOAT}", float),
     ("initial_f_value", rf"\[.*\] Start node f_value: {FLOAT}", float),
-    ("num_search_workers", r"\[INPUT\] Num search workers: (\d+)", int),
+    ("num_shared_search_workers", r"\[INPUT\] Num shared search workers: (\d+)", int),
     ("state_ownership", r"\[INPUT\] State ownership: (distributed|shared)", str),
     ("dist_hash_mode", r"\[INPUT\] Distribution hash mode: (random|lmcut)", str),
     ("layer_synchronization", r"\[INPUT\] Layer synchronization: (barrier|none)", str),
@@ -434,7 +434,7 @@ class SearchParser(Parser):
             "invalid",
             "initial_h_value",
             "initial_f_value",
-            "num_search_workers",
+            "num_shared_search_workers",
             "state_ownership",
             "dist_hash_mode",
             "layer_synchronization",

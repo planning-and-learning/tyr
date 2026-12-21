@@ -18,13 +18,14 @@ from tests.support.generators.planning.algorithms.fixture_generation import (
     TaskKind,
     generate_main,
     run_search_config,
+    with_parallel,
 )
 
 FIXTURES: dict[TaskKind, Path] = {
     "ground": ROOT / "tests/support/data/planning/algorithms/ground/brfs.json",
     "lifted": ROOT / "tests/support/data/planning/algorithms/lifted/brfs.json",
 }
-CONFIGS: list[ConfigSpec] = [(None, None)]
+CONFIGS: list[ConfigSpec] = with_parallel([(None, None, 1)])
 
 if __name__ == "__main__":
     generate_main(Path(__file__).resolve(), FIXTURES, CONFIGS, partial(run_search_config, "brfs"))

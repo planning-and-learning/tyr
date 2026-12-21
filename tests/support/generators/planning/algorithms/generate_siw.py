@@ -42,7 +42,7 @@ FIXTURES: dict[TaskKind, Path] = {
     "ground": ROOT / "tests/support/data/planning/algorithms/ground/siw.json",
     "lifted": ROOT / "tests/support/data/planning/algorithms/lifted/siw.json",
 }
-CONFIGS: list[ConfigSpec] = [(None, None)]
+CONFIGS: list[ConfigSpec] = [(None, None, 1)]
 
 
 class _SiwStatistics(Protocol):

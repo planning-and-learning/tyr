@@ -166,7 +166,7 @@ void run(benchmark::State& state, const BenchmarkCase& benchmark_case, PreparedC
             auto successor_generator = prepared.successor_generator->make_worker();
             auto heuristic = tyr::planning::BlindHeuristic<Kind> {};
             auto search_options = tyr::planning::astar_eager::Options<Kind> {};
-            search_options.num_search_workers = cores;
+            search_options.num_shared_search_workers = cores;
             search_options.layer_synchronization = options.search_mode;
             search_options.search_budget.max_num_states = options.max_states;
             search_options.search_budget.max_time = std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(options.search_timeout));

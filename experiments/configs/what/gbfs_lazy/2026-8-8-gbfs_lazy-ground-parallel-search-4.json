@@ -20,7 +20,7 @@
       "args": [
         "--heuristic-cost-type",
         "unit",
-        "--num-search-workers",
+        "--num-shared-search-workers",
         "1",
         "--dist-hash-mode",
         "random"
@@ -34,7 +34,7 @@
       "args": [
         "--heuristic-cost-type",
         "unit",
-        "--num-search-workers",
+        "--num-shared-search-workers",
         "4",
         "--state-ownership",
         "shared",
@@ -51,7 +51,7 @@
       "args": [
         "--heuristic-cost-type",
         "unit",
-        "--num-search-workers",
+        "--num-shared-search-workers",
         "4",
         "--state-ownership",
         "distributed",
@@ -68,7 +68,7 @@
       "args": [
         "--heuristic-cost-type",
         "unit",
-        "--num-search-workers",
+        "--num-shared-search-workers",
         "4",
         "--state-ownership",
         "distributed",
