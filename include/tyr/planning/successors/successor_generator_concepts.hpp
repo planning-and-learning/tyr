@@ -38,8 +38,8 @@ template<TaskKind Kind>
 using ActionBindingView = std::conditional_t<std::same_as<Kind, GroundTag>, formalism::ActionRowView, formalism::ActionRowBuilderView>;
 
 /// Which applicable bindings an enumeration reports: those of `action` (all actions where none is given), each condition
-/// matching candidate first inspected by `accept` where given (before effect compatibility is checked; a rejected one is
-/// not reported), and `stop`, where given, polled before enumeration and before each candidate (true ends it).
+/// matching candidate first inspected by `accept` where given (a rejected one is not reported), and `stop`, where given,
+/// polled before enumeration and before each candidate (true ends it).
 template<TaskKind Kind>
 struct ActionBindingFilter
 {

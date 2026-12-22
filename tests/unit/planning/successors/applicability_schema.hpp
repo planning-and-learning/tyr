@@ -392,7 +392,8 @@ void expect_schema_queries_match_filtered_successors()
             auto callback_successors = tyr::tests::OwnedSuccessorBuilderViewList<Kind> {};
             {
                 const auto evaluated = generator->applicable_actions(initial_node, { .action = action, .accept = {}, .stop = {} });
-                EXPECT_TRUE(generator->for_each_applicable_action_binding(
+                EXPECT_TRUE(tyr::tests::for_each_valid_binding(
+                    *generator,
                     evaluated,
                     [&](tyr::planning::ActionBindingView<Kind> borrowed)
                     {
@@ -417,7 +418,8 @@ void expect_schema_queries_match_filtered_successors()
                                                                            return true;
                                                                        },
                                                                        .stop = [] { return false; } });
-                EXPECT_TRUE(generator->for_each_applicable_action_binding(
+                EXPECT_TRUE(tyr::tests::for_each_valid_binding(
+                    *generator,
                     evaluated,
                     [&](tyr::planning::ActionBindingView<Kind> binding)
                     {
@@ -543,7 +545,8 @@ void expect_schema_queries_match_filtered_successors()
         {
             // Single-binding work inside an enumeration reads the enumeration's applicable actions.
             const auto evaluated = generator->applicable_actions(initial_node);
-            EXPECT_TRUE(generator->for_each_applicable_action_binding(
+            EXPECT_TRUE(tyr::tests::for_each_valid_binding(
+                *generator,
                 evaluated,
                 [&](tyr::planning::ActionBindingView<Kind> borrowed)
                 {
@@ -572,7 +575,8 @@ void expect_schema_queries_match_filtered_successors()
             EXPECT_TRUE(std::ranges::equal(callback_successors, all_successors, same_successor));
             callback_successors.clear();
             ASSERT_GT(all_bindings.size(), 1);
-            EXPECT_TRUE(generator->for_each_applicable_action_binding(
+            EXPECT_TRUE(tyr::tests::for_each_valid_binding(
+                *generator,
                 evaluated,
                 [&](tyr::planning::ActionBindingView<Kind> binding)
                 {

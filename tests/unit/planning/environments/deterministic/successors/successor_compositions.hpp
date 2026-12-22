@@ -208,6 +208,17 @@ planning::ApplicableActions<Kind>
 actions_for(planning::SuccessorGenerator<Kind>& generator, const std::type_identity_t<planning::NodeBuilderView<Kind>>& node, Binding binding)
 { return generator.applicable_actions(node, planning::ActionBindingFilter<Kind> { .action = formalism::action_of(binding), .accept = {}, .stop = {} }); }
 
+/// Calls `callback` with each binding of `actions` that has a successor: the generator reports those whose effects are
+/// invalid too.
+template<TaskKind Kind, typename Callback>
+bool for_each_valid_binding(planning::SuccessorGenerator<Kind>& generator, const planning::ApplicableActions<Kind>& actions, const Callback& callback)
+{
+    return generator.for_each_applicable_action_binding(
+        actions,
+        [&](planning::ActionBindingView<Kind> binding)
+        { return generator.check_action_binding(actions, binding) != planning::ActionBindingStatus::APPLICABLE || callback(binding); });
+}
+
 /// Calls `callback` with each applicable binding of `node` `filter` lets through, borrowed (the actions evaluated for the
 /// enumeration).
 template<TaskKind Kind, typename Callback>
@@ -217,7 +228,7 @@ bool for_each_borrowed_binding(planning::SuccessorGenerator<Kind>& generator,
                                const Callback& callback)
 {
     const auto actions = generator.applicable_actions(node, filter);
-    return generator.for_each_applicable_action_binding(actions, callback);
+    return for_each_valid_binding(generator, actions, callback);
 }
 
 /// The ground condition of `binding` (an interned action binding of `task`): a ground action's own, a lifted action's
@@ -357,7 +368,8 @@ bool for_each_successor_node(planning::SuccessorGenerator<Kind>& generator,
 {
     validate_storage(generator, storage, axiom_evaluator);
     const auto actions = generator.applicable_actions(node, filter);
-    return generator.for_each_applicable_action_binding(
+    return for_each_valid_binding(
+        generator,
         actions,
         [&](planning::ActionBindingView<Kind> binding)
         {
@@ -377,7 +389,8 @@ bool for_each_labeled_successor_node(planning::SuccessorGenerator<Kind>& generat
 {
     validate_storage(generator, storage, axiom_evaluator);
     const auto actions = generator.applicable_actions(node, filter);
-    return generator.for_each_applicable_action_binding(
+    return for_each_valid_binding(
+        generator,
         actions,
         [&](planning::ActionBindingView<Kind> borrowed)
         {
@@ -501,9 +514,9 @@ bool for_each_applicable_action_binding(planning::SuccessorGenerator<Kind>& gene
                                         const Callback& callback)
 {
     const auto actions = generator.applicable_actions(node, filter);
-    return generator.for_each_applicable_action_binding(actions,
-                                                        [&](planning::ActionBindingView<Kind> binding)
-                                                        { return callback(interned_binding(generator, binding)); });
+    return for_each_valid_binding(generator,
+                                  actions,
+                                  [&](planning::ActionBindingView<Kind> binding) { return callback(interned_binding(generator, binding)); });
 }
 
 template<TaskKind Kind>

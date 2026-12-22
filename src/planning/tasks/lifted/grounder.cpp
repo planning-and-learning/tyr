@@ -30,6 +30,7 @@
 #include "tyr/formalism/planning/conjunctive_effect_view.hpp"
 #include "tyr/formalism/planning/domain_view.hpp"
 #include "tyr/formalism/planning/durative_action_view.hpp"
+#include "tyr/formalism/planning/effect_binder.hpp"
 #include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/planning/fdr_variable_view.hpp"
@@ -226,14 +227,6 @@ struct GroundShape<MappingProbabilistic, E>
     using type = formalism::ProbabilisticEffect<GroundTag, E>;
 };
 
-void set_binding(Context& context, const Objects& objects)
-{
-    auto& binding = context.binding();
-    binding.clear();
-    for (const auto object : objects)
-        binding.push_back(object);
-}
-
 /// Calls `apply(effect)` with each effect of `node` (an action's, a snap's or an outcome's own) for each binding in which
 /// it fires: an unconditional one once, in the context's binding.
 template<typename Node, typename Apply>
@@ -245,32 +238,59 @@ void for_each_firing_effect(const Node& node, EffectFiring fire, Apply&& apply) 
         fire(effect, [&] { apply(effect.effect); });
 }
 
-/// Calls `f()` for each binding in which an effect of `outcome` or of its nested choices fires, each enumerated from
-/// `action_binding`.
-template<typename F>
-void for_each_firing_binding(const MappingOutcome& outcome, const Objects& action_binding, Context& context, EffectFiring fire, F& f)
+/// Appends the ground effects of `node` to `out`: each of its effects for each binding in which it fires, unless pruned.
+template<typename Node, typename Out>
+void ground_effects(const Node& node, EffectGrounder ground_effect, EffectFiring fire, Out& out)
 {
-    set_binding(context, action_binding);
-    for_each_firing_effect(outcome,
+    for_each_firing_effect(node,
                            fire,
-                           [&](auto /*effect*/)
+                           [&](formalism::ConditionalEffectView<LiftedTag> lifted)
                            {
-                               f();
-                               set_binding(context, action_binding);
+                               if (const auto ground = ground_effect(lifted))
+                                   urd::append(out, *ground);
                            });
+}
+
+/// Calls `f()` for each binding, extending the context's, in which an effect of `outcome` or of its nested choices fires.
+template<typename F>
+void for_each_firing_binding(const MappingOutcome& outcome, EffectFiring fire, F& f)
+{
+    for_each_firing_effect(outcome, fire, [&](auto /*effect*/) { f(); });
     for (const auto& choice : outcome.choices)
         std::visit(
             [&](const auto& nested)
             {
                 for (const auto& nested_outcome : nested.outcomes)
-                    for_each_firing_binding(nested_outcome, action_binding, context, fire, f);
+                    for_each_firing_binding(nested_outcome, fire, f);
             },
             choice);
 }
 
+/// The bindings of the variables of `choice` (the enclosing choices' included), extending the context's, in which an effect
+/// of its outcomes (or of their nested choices) fires, in the order of their objects.
+template<typename Choice>
+urd::Store<urd::set<Objects>, urd::sorted> firing_bindings(const Choice& choice, std::size_t action_arity, const Context& context, EffectFiring fire)
+{
+    const auto& binding = context.binding();
+    const auto arity = action_arity + choice.arity;
+    auto result = urd::Store<urd::set<Objects>, urd::sorted> {};
+    auto add = [&]
+    {
+        const auto objects = std::span(binding).first(arity);
+        result.insert(Objects(objects.begin(), objects.end()));
+    };
+    if (arity == binding.size())  // the context's binding is the only one: ground_choice drops it where nothing fires
+    {
+        add();
+        return result;
+    }
+    for (const auto& outcome : choice.outcomes)
+        for_each_firing_binding(outcome, fire, add);
+    return result;
+}
+
 template<NatureEnvironment E, typename Out>
 void ground_choices(const urd::Store<urd::sequence<MappingChoice>>& choices,
-                    const Objects& enclosing,
                     std::size_t action_arity,
                     Context& context,
                     ConditionGrounder ground_condition,
@@ -278,10 +298,10 @@ void ground_choices(const urd::Store<urd::sequence<MappingChoice>>& choices,
                     EffectFiring fire,
                     Out& out);
 
-/// Grounds `choice`, as Shape, for each binding of its variables (as ground_choices says), appending it to `out`.
+/// Grounds `choice`, as Shape, in the context's binding (one of its firing_bindings), appending it to `out` (as
+/// ground_choices says).
 template<NatureEnvironment E, typename Shape, typename Choice, typename Out>
 void ground_choice(const Choice& choice,
-                   const Objects& enclosing,
                    std::size_t action_arity,
                    Context& context,
                    ConditionGrounder ground_condition,
@@ -289,96 +309,35 @@ void ground_choice(const Choice& choice,
                    EffectFiring fire,
                    Out& out)
 {
-    using OutcomeEffects = urd::Store<urd::sequence<urd::Store<urd::sequence<formalism::ConditionalEffectView<GroundTag>>>>>;
+    const auto condition = ground_condition(choice.condition);
+    if (!condition)
+        return;
 
-    auto& binding = context.binding();
-    // Effect bindings are enumerated per action binding; those of other enclosing bindings are skipped.
-    const auto extends_enclosing = [&]
+    auto ground = formalism::checkout<Shape>(context.builder());
+    ground->condition = *condition;
+    auto changes = false;
+    for (const auto& mapped : choice.outcomes)
     {
-        for (std::size_t i = action_arity; i < enclosing.size(); ++i)
-            if (binding[i] != enclosing[i])
-                return false;
-        return true;
-    };
-    const auto action_binding = Objects(enclosing.begin(), enclosing.begin() + static_cast<std::ptrdiff_t>(action_arity));
-    const auto choice_arity = action_arity + choice.arity;
-    const auto& outcomes = choice.outcomes;
-
-    // The ground effects of each outcome per choice binding, in the order of the bindings' objects: a choice binding is
-    // drawn where an effect of its outcomes (or of their nested choices) fires.
-    auto groups = urd::Store<urd::map<Objects, OutcomeEffects>, urd::sorted> {};
-    const auto group = [&]() -> OutcomeEffects&
-    {
-        auto prefix = Objects();
-        for (std::size_t i = 0; i < choice_arity; ++i)
-            prefix.push_back(binding[i]);
-        return groups.try_emplace(std::move(prefix), outcomes.size()).first->second;
-    };
-    for (std::size_t o = 0; o < outcomes.size(); ++o)
-    {
-        const auto& outcome = outcomes[o];
-        set_binding(context, action_binding);
-        for_each_firing_effect(outcome,
-                               fire,
-                               [&](formalism::ConditionalEffectView<LiftedTag> lifted)
-                               {
-                                   if (extends_enclosing())
-                                       if (const auto ground = ground_effect(lifted))
-                                           urd::append(group()[o], *ground);
-                                   set_binding(context, action_binding);
-                               });
-        auto register_binding = [&]
-        {
-            if (extends_enclosing())
-                static_cast<void>(group());
-        };
-        for (const auto& nested_choice : outcome.choices)
-            std::visit(
-                [&](const auto& nested)
-                {
-                    for (const auto& nested_outcome : nested.outcomes)
-                        for_each_firing_binding(nested_outcome, action_binding, context, fire, register_binding);
-                },
-                nested_choice);
+        auto outcome = formalism::checkout<formalism::Outcome<GroundTag, E>>(context.builder());
+        ground_effects(mapped, ground_effect, fire, outcome->effects);
+        ground_choices<E>(mapped.choices, action_arity, context, ground_condition, ground_effect, fire, outcome->choices);
+        changes = changes || !outcome->effects.empty() || !outcome->choices.empty();
+        urd::append(ground->outcomes, context.destination().insert(*outcome, context.builder()).first);
     }
-
-    for (const auto& [choice_binding, outcome_effects] : groups)
-    {
-        set_binding(context, choice_binding);
-        const auto condition = ground_condition(choice.condition);
-        if (!condition)
-            continue;
-
-        auto ground = formalism::checkout<Shape>(context.builder());
-        ground->condition = *condition;
-        auto changes = false;
-        for (std::size_t o = 0; o < outcomes.size(); ++o)
-        {
-            auto outcome = formalism::checkout<formalism::Outcome<GroundTag, E>>(context.builder());
-            urd::extend(outcome->effects, outcome_effects[o]);
-            ground_choices<E>(outcomes[o].choices, choice_binding, action_arity, context, ground_condition, ground_effect, fire, outcome->choices);
-            changes = changes || !outcome->effects.empty() || !outcome->choices.empty();
-            urd::append(ground->outcomes, context.destination().insert(*outcome, context.builder()).first);
-        }
-        if (!changes)
-            continue;
-        if constexpr (std::same_as<Choice, MappingProbabilistic>)
-            for (const auto probability : choice.probabilities)
-                ground->probabilities.push_back(probability);
-        urd::append(out, formalism::Choice<GroundTag, E>(context.destination().insert(*ground, context.builder()).first.index()));
-    }
+    if (!changes)
+        return;
+    if constexpr (std::same_as<Choice, MappingProbabilistic>)
+        for (const auto probability : choice.probabilities)
+            ground->probabilities.push_back(probability);
+    urd::append(out, formalism::Choice<GroundTag, E>(context.destination().insert(*ground, context.builder()).first.index()));
 }
 
-/// Grounds `choices` (an action's, or an outcome's) for each binding of their variables, extending `enclosing` (the action
-/// binding followed by the objects of the enclosing choices' variables), in which an effect of one of their outcomes (or of
-/// their nested choices) fires; appends each ground choice to `out`. A ground choice whose condition is pruned or whose
-/// outcomes are all empty changes nothing and is dropped; empty outcomes of the others are kept (nature may pick them).
-/// The context's binding holds `enclosing` before and after.
-// ponytail: a nested choice re-enumerates its effects' bindings per enclosing binding (quadratic in nested fan-out); group
-// once by the full prefix if nested choices ever get wide.
+/// Grounds `choices` (an action's, or an outcome's) for each binding of their variables, extending the context's (which
+/// is restored), in which an effect of one of their outcomes (or of their nested choices) fires; appends each ground
+/// choice to `out`. A ground choice whose condition is pruned or whose outcomes are all empty changes nothing and is
+/// dropped; empty outcomes of the others are kept (nature may pick them).
 template<NatureEnvironment E, typename Out>
 void ground_choices(const urd::Store<urd::sequence<MappingChoice>>& choices,
-                    const Objects& enclosing,
                     std::size_t action_arity,
                     Context& context,
                     ConditionGrounder ground_condition,
@@ -386,17 +345,21 @@ void ground_choices(const urd::Store<urd::sequence<MappingChoice>>& choices,
                     EffectFiring fire,
                     Out& out)
 {
+    const auto enclosing_arity = context.binding().size();
     for (const auto& element : choices)
         std::visit(
             [&]<typename Choice>(const Choice& choice)
             {
                 // The mapping of an action of environment E holds only E's choices.
                 if constexpr (requires { typename GroundShape<Choice, E>::type; })
-                    ground_choice<E,
-                                  typename GroundShape<Choice, E>::type>(choice, enclosing, action_arity, context, ground_condition, ground_effect, fire, out);
+                    for (const auto& binding : firing_bindings(choice, action_arity, context, fire))
+                    {
+                        formalism::bind(context, binding);
+                        ground_choice<E, typename GroundShape<Choice, E>::type>(choice, action_arity, context, ground_condition, ground_effect, fire, out);
+                        context.binding().resize(enclosing_arity);
+                    }
             },
             element);
-    set_binding(context, enclosing);
 }
 
 /// The ground action of `element` (an action, or a durative action's start or end) and its mapping node `mapped`, for its
@@ -422,25 +385,11 @@ std::optional<formalism::ActionView<GroundTag, E>> ground_snap_action(formalism:
 
     action->condition = *condition;
 
-    for_each_firing_effect(mapped,
-                           fire,
-                           [&](formalism::ConditionalEffectView<LiftedTag> lifted)
-                           {
-                               if (const auto ground = ground_effect(lifted))
-                                   urd::append(action->effects, *ground);
-                           });
+    ground_effects(mapped, ground_effect, fire, action->effects);
     auto changes = !action->effects.empty();
     if constexpr (NatureEnvironment<E>)
     {
-        const auto& action_binding = context.binding();
-        ground_choices<E>(mapped.choices,
-                          Objects(action_binding.begin(), action_binding.end()),
-                          action_binding.size(),
-                          context,
-                          ground_condition,
-                          ground_effect,
-                          fire,
-                          action->choices);
+        ground_choices<E>(mapped.choices, context.binding().size(), context, ground_condition, ground_effect, fire, action->choices);
         changes = changes || !action->choices.empty();
     }
     if (!changes && !instant)

@@ -238,6 +238,9 @@ struct SuccessorGenerator<LiftedTag>::Impl
     /// `evaluation` the one transitions read.
     void select(Evaluation& evaluation) { evaluator.current = &evaluation; }
 
+    /// Whether the condition of `binding`'s action holds in `node`'s state.
+    bool condition_holds(const Source& node, ActionBindingView<LiftedTag> binding);
+
     /// Calls `callback` with each applicable binding (a builder drawn per enumeration) of the evaluated facts: of the
     /// action, or of all actions.
     template<typename Accept, typename Callback, typename Stop>
@@ -314,9 +317,18 @@ void SuccessorGenerator<LiftedTag>::Impl::evaluate(Evaluation& evaluation, const
     datalog::compute_model(ctx);
 }
 
+bool SuccessorGenerator<LiftedTag>::Impl::condition_holds(const Source& node, ActionBindingView<LiftedTag> binding)
+{
+    const auto source_state = node.state().unpack();
+    const auto state_context = state_context_of(node, source_state);
+    formalism::bind(evaluator.monitor_grounder, binding.get<urd::index<formalism::Object>>());
+    return is_applicable(formalism::condition_of(formalism::action_of(binding)),
+                         ApplicabilityContext { state_context, evaluator.monitor_grounder, *definition->task->fdr_context() });
+}
+
 template<typename Accept, typename Callback, typename Stop>
 bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(Evaluation& evaluation,
-                                                                             const Source& node,
+                                                                             [[maybe_unused]] const Source& node,
                                                                              std::optional<formalism::ActionVariantView<LiftedTag>> action,
                                                                              Accept accept,
                                                                              Callback callback,
@@ -324,16 +336,10 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(Eva
 {
     if (stop())
         return false;
-    const auto source_state = node.state().unpack();
-    const auto state_context = state_context_of(node, source_state);
 
-    // The binding the callback receives and its objects, as the grounder binds parameters to them: drawn per enumeration
-    // (an enumeration nested in a callback draws its own).
+    // The binding the callback receives: drawn per enumeration (an enumeration nested in a callback draws its own).
     auto drawn_binding = formalism::checkout<ygg::Row<formalism::ActionVariant<LiftedTag>>>(evaluator.builders);
     auto& scratch_binding = *drawn_binding;
-    auto objects = evaluator.transitions.buffers.draw<urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>>();
-
-    auto grounder_context = formalism::GroundingContext { evaluation.workspace.planning_builder, *definition->task->repository(), *objects };
     const auto& actions = definition->action_program.actions();
 
     // The applicable bindings of each action (only `action`'s with one), in the order of their rules.
@@ -347,31 +353,13 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(Eva
                 return false;
             scratch_binding.relation = schema;
             scratch_binding.values.clear();
-            objects->clear();
             for (const auto object : binding.template get<urd::index<formalism::Object>>())
-            {
                 scratch_binding.values.push_back(object.value);
-                objects->push_back(object);
-            }
             if (!accept(scratch_binding))
                 continue;
 
-            assert(is_applicable(formalism::condition_of(schema), ApplicabilityContext { state_context, grounder_context, *definition->task->fdr_context() })
+            assert(condition_holds(node, urd::resolve(scratch_binding, *definition->task->repository()))
                    && "ApplicableActionProgram emitted an action binding whose condition is not satisfied.");
-
-            // Datalog certifies the action condition, not whether its grounded numeric effects are valid and mutually
-            // compatible. Where values may depend on durations, an effect fires in some cases only: the transition checks
-            // each case's.
-            const auto binder = formalism::Binder<LiftedTag> { &grounder_context, definition->task->fdr_context().get() };
-            if (!definition->temporal
-                && !collect(
-                    node_effects(instantaneous_mapping(mapped)),
-                    state_context,
-                    binder,
-                    [&](const MappingConditionalEffect& effect, auto apply) { for_each_firing_binding(evaluation, binder, effect, apply); },
-                    evaluator.transitions.happening.effects,
-                    evaluator.transitions.families))
-                continue;
             if (!callback(scratch_binding))
                 return false;
         }
@@ -423,21 +411,6 @@ void SuccessorGenerator<LiftedTag>::Impl::absorb_statistics(const Impl& worker)
                                                { ::tyr::planning::absorb_statistics(evaluator.first->workspace, evaluation.workspace); });
 }
 
-namespace
-{
-using LiftedStateBuilder = StateBuilder<LiftedTag>;
-
-/// Puts the objects of an action binding (interned or borrowed) into `objects`.
-template<formalism::ActionRowViewConcept Binding>
-void set_binding(urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>& objects, Binding binding)
-{
-    objects.clear();
-    for (const auto value : binding.values())
-        objects.push_back(ygg::decode_value<urd::index<formalism::Object>>(value));
-}
-
-}  // namespace
-
 /// The lifted transitions' policy (transitions.hpp): an action binding is bound in a grounder's binding (formalism::Binder<LiftedTag>),
 /// without grounding the action. A started or applied action's effect fires in the bindings the state's effect atoms
 /// report; an effect's static bindings are its static extensions.
@@ -458,7 +431,7 @@ struct TransitionPolicy<LiftedTag, Impl>
 
     template<formalism::ActionRowViewConcept Binding>
     static void bind(formalism::Binder<LiftedTag> binder, Binding binding)
-    { set_binding(binder.grounder->binding(), binding); }
+    { formalism::bind(binder, binding.template get<urd::index<formalism::Object>>()); }
 
     /// The walk's nodes: those of the action program's mapping of `action`.
     template<typename F>

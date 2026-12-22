@@ -58,12 +58,12 @@ bool supports(formalism::TaskView<Kind> task)
 
 /// What an enumeration of a node's successors does beyond visiting each (for_each_successor), every member optional:
 /// - `action`: only the bindings of this action (and then no end of an open action, no timed initial literals);
-/// - `accept`: each candidate binding is inspected first, before its effects are checked and its successor generated; a
-///   rejected one is not reported (pruning by label);
-/// - `arrange`: called once every transition is known, with their labels (borrowed for the call) and `order` holding
-///   their positions as enumerated; it rewrites `order` to the positions to generate, in the order to generate them (a
-///   shuffle, one picked by a policy or at random, none). Without it nothing is buffered: each successor is generated as
-///   its transition is found;
+/// - `accept`: each candidate binding is inspected first, before its successor is generated; a rejected one is not reported
+///   (pruning by label);
+/// - `arrange`: called once every transition is known, with their labels (borrowed for the call; one whose effects turn out
+///   invalid when it is generated gives no successor) and `order` holding their positions as enumerated; it rewrites
+///   `order` to the positions to generate, in the order to generate them (a shuffle, one picked by a policy or at random,
+///   none). Without it nothing is buffered: each successor is generated as its transition is found;
 /// - `stop`: polled before the enumeration and before each candidate; true ends it.
 template<TaskKind Kind>
 struct SuccessorOptions : ActionBindingFilter<Kind>

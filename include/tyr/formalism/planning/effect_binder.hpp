@@ -17,7 +17,9 @@
 
 #include <algorithm>
 #include <boost/compat/function_ref.hpp>
+#include <concepts>
 #include <cstddef>
+#include <ranges>
 #include <span>
 #include <urd/elements/index.hpp>
 #include <variant>
@@ -46,13 +48,20 @@ struct Binder<LiftedTag>
 /// Puts `objects` (an action binding, or one extended by an effect's or a choice's variables) into the binder's binding.
 inline void bind(Binder<GroundTag> /*binder*/, std::span<const urd::index<Object>> /*objects*/) {}
 
-inline void bind(Binder<LiftedTag> binder, std::span<const urd::index<Object>> objects)
+template<std::ranges::input_range Objects>
+    requires std::same_as<std::ranges::range_value_t<Objects>, urd::index<Object>>
+void bind(GroundingContext<Builder, Repository>& grounder, const Objects& objects)
 {
-    auto& binding = binder.grounder->binding();
+    auto& binding = grounder.binding();
     binding.clear();
     for (const auto object : objects)
         binding.push_back(object);
 }
+
+template<std::ranges::input_range Objects>
+    requires std::same_as<std::ranges::range_value_t<Objects>, urd::index<Object>>
+void bind(Binder<LiftedTag> binder, const Objects& objects)
+{ bind(*binder.grounder, objects); }
 
 /// The objects of the binder's binding: none for a ground binder (its actions are bound already).
 inline std::span<const urd::index<Object>> objects(Binder<GroundTag> /*binder*/) { return {}; }

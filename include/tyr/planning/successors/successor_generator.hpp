@@ -137,10 +137,12 @@ public:
     // The generator never interns: it enumerates applicable bindings borrowed, and writes successors into builders,
     // neither closed under the axioms nor registered (the environments generate; StateRepository::insert stores).
 
-    /// Calls `callback` with each applicable binding of `actions` their filter lets through, borrowed: a lifted binding
-    /// and its object row are valid only during the callback (a ground one is its ground action's row). Callbacks return
-    /// true to continue, false to stop; the result is true iff enumeration was exhausted. Checking, interning and
-    /// generating a successor of the borrowed binding (with `actions`) are supported inside.
+    /// Calls `callback` with each binding of `actions` whose action's condition holds and their filter lets through
+    /// (whether its effects are valid, neither conflicting nor undefined, is decided once, where its successor is
+    /// generated: generate_successor returns false otherwise), borrowed: a lifted binding and its object row are valid only
+    /// during the callback (a ground one is its ground action's row). Callbacks return true to continue, false to stop; the
+    /// result is true iff enumeration was exhausted. Checking, interning and generating a successor of the borrowed binding
+    /// (with `actions`) are supported inside.
     bool for_each_applicable_action_binding(const ApplicableActions<Kind>& actions, const std::function<bool(ActionBindingView<Kind>)>& callback);
 
     /// Writes into `out`, a successor of `repository` (its parts drawn from that repository's builders, never from the

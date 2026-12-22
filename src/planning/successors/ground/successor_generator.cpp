@@ -189,8 +189,8 @@ struct SuccessorGenerator<GroundTag>::Impl
     /// Transitions read nothing of an evaluation.
     void select(Evaluation& /*evaluation*/) {}
 
-    /// Calls `callback` with each applicable action the filter lets through and whose effects that fire are compatible, as
-    /// its row, as the filter's action's match tree, or that of all actions, generates it.
+    /// Calls `callback` with each applicable action the filter lets through, as its row, as the filter's action's match
+    /// tree, or that of all actions, generates it.
     bool for_each_applicable_action_binding(const Evaluation& /*evaluation*/,
                                             const Source& node,
                                             const ActionBindingFilter<GroundTag>& filter,
@@ -210,12 +210,6 @@ struct SuccessorGenerator<GroundTag>::Impl
                                  if (filter.accept && !filter.accept(formalism::row_of(action)))
                                      return true;
                                  assert(is_applicable(formalism::condition_of(action), state_context));
-                                 // Its numeric effects that fire neither conflict nor are undefined (its condition holds: the
-                                 // match tree gave it). A durative action's effects read ?duration, which its transition
-                                 // fixes: the transition checks them.
-                                 if (!definition->temporal
-                                     && !is_applicable_if_fires(formalism::effects_of(action), state_context, evaluator.transitions.families))
-                                     return true;
                                  return callback(formalism::row_of(action));
                              });
     }

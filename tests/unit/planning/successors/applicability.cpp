@@ -96,6 +96,27 @@ void expect_effect_validity_successors(const tyr::planning::TaskPtr<Kind>& task)
 
     std::ranges::sort(action_names);
     EXPECT_EQ(action_names, (urd::Store<urd::sequence<std::string>> { "quantified", "valid" }));
+
+    // An enumeration reports the bindings whose condition holds: those with invalid effects have no successor.
+    const auto actions = successor_generator->applicable_actions(initial_node);
+    auto num_valid = size_t { 0 };
+    auto invalid_names = urd::Store<urd::sequence<std::string>> {};
+    EXPECT_TRUE(successor_generator->for_each_applicable_action_binding(
+        actions,
+        [&](tyr::planning::ActionBindingView<Kind> binding)
+        {
+            auto successor = tyr::tests::successor_into<Kind>(*state_repository, state_repository->state_builder());
+            const auto valid = successor_generator->generate_successor(actions, binding, *state_repository, successor);
+            EXPECT_EQ(successor_generator->check_action_binding(actions, binding),
+                      valid ? tyr::planning::ActionBindingStatus::APPLICABLE : tyr::planning::ActionBindingStatus::INAPPLICABLE);
+            if (valid)
+                ++num_valid;
+            else
+                invalid_names.push_back(tyr::formalism::action_of(binding).name().str());
+            return true;
+        }));
+    EXPECT_EQ(num_valid, successors.size());
+    EXPECT_NE(std::ranges::find(invalid_names, "resize"), invalid_names.end());
 }
 
 template<urd::RecordView State>
