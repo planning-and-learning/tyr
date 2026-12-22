@@ -320,13 +320,16 @@ private:
         return applicability_cache.dynamic_nullary && is_dynamically_applicable(in.cws_rule().conflicting_overapproximation_condition(), applicability_context);
     }
 
-    /// Whether the head of one or two terms is a committed fact, read from the assignment sets, which are exact there: no
-    /// row is built. False for other heads, whose assignments do not tell.
+    /// Whether the head is a committed fact, where that is known without building its row: a head without terms from its
+    /// predicate's facts (it has at most one), a head of one or two terms from the assignment sets, which are exact
+    /// there. False for other heads, whose assignments do not tell.
     template<formalism::FactKind F>
     bool is_committed_head(formalism::AtomView<LiftedTag, F> head, const formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
     {
         const auto terms = head.terms();
-        if (terms.size() != 1 && terms.size() != 2)
+        if (terms.empty())
+            return is_committed_nullary_head(head);
+        if (terms.size() > 2)
             return false;
 
         const auto object = [&](size_t position)
@@ -346,6 +349,25 @@ private:
         if (terms.size() == 1)
             return committed[VertexAssignment(formalism::ParameterPosition(0), first)];
         return committed[EdgeAssignment(formalism::ParameterPosition(0), first, formalism::ParameterPosition(1), object(1))];
+    }
+
+    template<formalism::FactKind F>
+    bool is_committed_nullary_head(formalism::AtomView<LiftedTag, F> head)
+    {
+        return head.terms().empty()
+               && !stratum().out().program().facts().fact_sets.template get<F>().predicate[ygg::uint_t(head.predicate().index().value)].empty();
+    }
+
+    /// Whether no binding of the rule can update a head: each is a committed fact without terms, which are final.
+    bool has_only_committed_nullary_heads(formalism::RuleView<LiftedTag> rule)
+    {
+        auto result = !AP::records_propositional_achievers;
+        boost::mp11::mp_for_each<MutableTags>(
+            [&]<typename F>(F)
+            {
+                result = result && std::ranges::all_of(rule.template heads<F>(), [&](auto head) { return is_committed_nullary_head(head); });
+            });
+        return result;
     }
 
     /// Collects the heads the binding can update: committed facts are final, but still receive achievers. Each head is
@@ -605,6 +627,8 @@ private:
 
             rctx.clear_iteration();  ///< Clear iteration before generate
             if (goal_cutoff_stopped())
+                return;
+            if (has_only_committed_nullary_heads(rctx.in().cws_rule().rule()))
                 return;
 
             {
