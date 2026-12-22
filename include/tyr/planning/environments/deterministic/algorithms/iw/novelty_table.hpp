@@ -267,9 +267,13 @@ public:
             return false;
         std::ranges::sort(m_added_atoms);
 
-        collect_atoms(state, m_atoms);
+        // A single atom is new only where it is added: the kept ones complete larger tuples.
         m_kept_atoms.clear();
-        std::ranges::set_difference(m_atoms, m_added_atoms, std::back_inserter(m_kept_atoms));
+        if (max_arity > 1)
+        {
+            collect_atoms(state, m_atoms);
+            std::ranges::set_difference(m_atoms, m_added_atoms, std::back_inserter(m_kept_atoms));
+        }
 
         const auto lock = lock_if_shared();
         auto novel = false;
