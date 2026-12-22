@@ -13,7 +13,7 @@ backend-path = ["python"]
 
 [project]
 name = "pytyr"
-version = "0.17.0"
+version = "0.18.0"
 description = "Tyr datalog/planning library"
 readme = "README.md"
 license = "AGPL-3.0-only"
