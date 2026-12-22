@@ -168,7 +168,7 @@ private:
     /// Marks the goal atom at position i final if its tentative cost cannot decrease any more.
     void observe_goal_atom(size_t i, Cost tentative_cost)
     {
-        if (m_goal_final.contains(i) || tentative_cost > m_goal_cutoff_bound)
+        if (m_goal_final.contains(i) || tentative_cost > m_delta_cost + m_min_edge_cost)
             return;
         m_goal_final.insert(i);
         if (m_goal_final.size() == m_num_goal_atoms)
@@ -181,7 +181,7 @@ private:
         if (!m_goal_cutoff_enabled)
             return;
 
-        m_goal_cutoff_bound = delta_cost(ctx) + m_min_edge_cost;
+        m_delta_cost = delta_cost(ctx);
         m_goal_final.clear();
         const auto& program_out = ctx.out().program();
         const auto facts = FactSets { m_ctx->in().facts().fact_sets, program_out.facts().fact_sets };
@@ -394,9 +394,11 @@ private:
             });
     }
 
+    /// `min_support` bounds the cost of the binding's body from below.
     bool try_process_predicate_binding(RuleWorkerExecutionContext<AP, TP, CP>& wrctx,
                                        RuleUpdateInput<LiftedTag, AP, CP>& input,
-                                       const ApplicabilityContext& applicability_context)
+                                       const ApplicabilityContext& applicability_context,
+                                       Cost min_support)
     {
         [[maybe_unused]] auto& in = wrctx.in();
         auto& out = wrctx.out();
@@ -408,18 +410,20 @@ private:
             return true;
 
         assert(is_applicable(in.cws_rule().rule(), applicability_context));
-        const auto handled = insert_propositional_update(std::as_const(out.head_bindings()), input, out.head_updates(), out.delta_annotations()).is_handled();
+        const auto handled =
+            insert_propositional_update(std::as_const(out.head_bindings()), input, out.head_updates(), out.delta_annotations(), min_support).is_handled();
         observe_goal_heads(stratum(), out.head_bindings());
         return handled;
     }
 
     void process_clique_head(RuleWorkerExecutionContext<AP, TP, CP>& wrctx,
                              RuleUpdateInput<LiftedTag, AP, CP>& input,
-                             const ApplicabilityContext& applicability_context)
+                             const ApplicabilityContext& applicability_context,
+                             Cost min_support)
     {
         // A rejected binding is generated again by the delta that makes it applicable (see generate_hyperedge_cliques).
         // Bindings rejected by a numeric constraint are retried because its fluent reads trigger a full enumeration of the rule.
-        if (!try_process_predicate_binding(wrctx, input, applicability_context))
+        if (!try_process_predicate_binding(wrctx, input, applicability_context, min_support))
             ++wrctx.out().statistics().num_rejected_rules;
     }
 
@@ -430,7 +434,7 @@ private:
     }
 
     /// Processes the binding in the worker's ground context.
-    void process_binding(RuleWorkerExecutionContext<AP, TP, CP>& wrctx, [[maybe_unused]] bool require_novel_binding)
+    void process_binding(RuleWorkerExecutionContext<AP, TP, CP>& wrctx, bool require_novel_binding)
     {
         auto& in = wrctx.in();
         auto& out = wrctx.out();
@@ -465,7 +469,8 @@ private:
         }
 #endif
 
-        process_clique_head(wrctx, input, applicability_context);
+        // A new binding holds an atom of the delta, which cost the same (delta_cost); a binding enumerated again need not.
+        process_clique_head(wrctx, input, applicability_context, require_novel_binding ? m_delta_cost : static_cast<Cost>(0));
     }
 
     void generate_general_case(RuleExecutionContext<AP, TP, CP>& rctx, bool enumerate_all)
@@ -703,7 +708,7 @@ private:
     bool m_goal_cutoff_enabled = false;
     bool m_goal_cutoff_stopped = false;
     Cost m_min_edge_cost = static_cast<Cost>(0);
-    Cost m_goal_cutoff_bound = static_cast<Cost>(0);
+    Cost m_delta_cost = static_cast<Cost>(0);
     MutableFamily<GoalPositions> m_goal_positions;
     size_t m_num_goal_atoms = 0;
     /// The positions of the goal atoms whose cost is final.

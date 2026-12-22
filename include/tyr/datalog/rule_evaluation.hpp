@@ -322,7 +322,8 @@ auto evaluate_propositional_candidate(RuleInstance<Kind>& rule_instance,
                                       const AP& annotation_policy,
                                       const CP& cost_policy,
                                       const RuleEvaluationInput<Kind>& input,
-                                      Cost best_cost)
+                                      Cost best_cost,
+                                      Cost min_support)
 {
     auto pruned = false;
     if constexpr (AP::stores_annotations && !AP::records_propositional_achievers && std::same_as<CP, RuleCostPolicy>)
@@ -333,9 +334,10 @@ auto evaluate_propositional_candidate(RuleInstance<Kind>& rule_instance,
                                                       input,
                                                       [&](const Cost support_cost, const Cost edge)
                                                       {
-                                                          pruned = support_cost + edge >= best_cost;
+                                                          pruned = std::max(support_cost, min_support) + edge >= best_cost;
                                                           return !pruned;
                                                       });
+        assert((!candidate || candidate->cost >= min_support) && "The support of a rule instance is below its bound.");
         return std::pair(std::move(candidate), pruned);
     }
     else
@@ -394,8 +396,16 @@ auto evaluate_propositional_candidate(const Heads& heads,
                                       const AP& annotation_policy,
                                       const CP& cost_policy,
                                       const RuleEvaluationInput<Kind>& input,
-                                      const DeltaAnnotations& delta_annotations)
-{ return evaluate_propositional_candidate(rule_instance, annotation_policy, cost_policy, input, best_head_cost(heads, input, delta_annotations)); }
+                                      const DeltaAnnotations& delta_annotations,
+                                      Cost min_support)
+{
+    return evaluate_propositional_candidate(rule_instance,
+                                            annotation_policy,
+                                            cost_policy,
+                                            input,
+                                            best_head_cost(heads, input, delta_annotations),
+                                            min_support);
+}
 
 template<TaskKind Kind, typename Candidate>
 WitnessAnnotation<Kind> materialize_witness(RuleInstance<Kind>& instance, const Candidate& candidate)
@@ -479,18 +489,24 @@ RuleUpdateResult apply_propositional_candidate(const Heads& heads,
     return { RuleUpdateStatus::Completed, candidate->queue_label };
 }
 
-/// Evaluates the rule instance once and updates each of its heads with the shared witness.
+/// Evaluates the rule instance once and updates each of its heads with the shared witness. `min_support` bounds the cost of
+/// its body from below: where that improves no head, the body is not read.
 template<TaskKind Kind, AnnotationPolicyConcept AP, RuleCostPolicyConcept CP, PredicateAnnotationStore DeltaAnnotations, PredicateHeads Heads>
 RuleUpdateResult insert_propositional_update(const Heads& heads,
                                              RuleUpdateInput<Kind, AP, CP>& input,
                                              PredicateHeadUpdateFamily<Kind>& head_updates,
                                              DeltaAnnotations& delta_annotations,
-                                             std::optional<Cost> required_queue_label = std::nullopt)
+                                             Cost min_support = static_cast<Cost>(0))
 {
     assert(!has_no_heads(heads));
-    const auto [candidate, pruned] =
-        evaluate_propositional_candidate(heads, input.rule_instance, *input.annotation_policy, *input.cost_policy, input.evaluation, delta_annotations);
-    return apply_propositional_candidate(heads, input, head_updates, delta_annotations, candidate, pruned, required_queue_label);
+    const auto [candidate, pruned] = evaluate_propositional_candidate(heads,
+                                                                      input.rule_instance,
+                                                                      *input.annotation_policy,
+                                                                      *input.cost_policy,
+                                                                      input.evaluation,
+                                                                      delta_annotations,
+                                                                      min_support);
+    return apply_propositional_candidate(heads, input, head_updates, delta_annotations, candidate, pruned, std::nullopt);
 }
 
 /// Fires a rule instance whose conditions are all committed: its cost is `support`, the aggregate of their costs, plus
