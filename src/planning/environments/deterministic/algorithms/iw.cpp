@@ -8,6 +8,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/brfs/event_handler.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/concepts.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw/pruning_strategy.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/handles.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
@@ -108,7 +109,7 @@ SearchResult<Kind> find_solution(brfs::Solver<Kind>& brfs_solver, ygg::uint_t ma
     for (auto arity = ygg::uint_t { 0 }; arity <= max_arity; ++arity)
     {
         const auto arity_start = std::chrono::steady_clock::now();
-        if (arity > 0 && deadline && arity_start >= *deadline)
+        if (arity > 0 && deadline && arity_start >= *deadline && !is_distributed(brfs_solver))
         {
             result.status = SearchStatus::OUT_OF_TIME;
             return finalize(std::move(result));

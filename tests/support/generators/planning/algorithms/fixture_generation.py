@@ -387,6 +387,10 @@ def assemble_case(
     for heuristic_name, cost_suffix, num_workers in configs:
         label = config_label(heuristic_name, cost_suffix, num_workers)
         config = results[label]
+        # Where the sequential search runs out of time, a parallel one that does not was lucky.
+        sequential = config_label(heuristic_name, cost_suffix, 1)
+        if sequential in skipped and not isinstance(config, str):
+            config = f"sequential: {skipped[sequential]}"
         if isinstance(config, str):
             print(f"Skipping {case['name']} :: {label}: {config}", flush=True)
             skipped[label] = config

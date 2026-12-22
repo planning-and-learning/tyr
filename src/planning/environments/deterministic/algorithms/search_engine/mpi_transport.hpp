@@ -19,11 +19,16 @@ using Bytes = urd::Store<urd::sequence<std::byte>>;
 
 template<typename T>
     requires std::is_trivially_copyable_v<T>
+void write_bytes(Bytes& bytes, std::size_t offset, const T& value)
+{ std::memcpy(std::to_address(bytes.begin() + static_cast<std::ptrdiff_t>(offset)), &value, sizeof(T)); }
+
+template<typename T>
+    requires std::is_trivially_copyable_v<T>
 void append_bytes(Bytes& bytes, const T& value)
 {
     const auto offset = bytes.size();
     bytes.resize(offset + sizeof(T));
-    std::memcpy(std::to_address(bytes.begin() + static_cast<std::ptrdiff_t>(offset)), &value, sizeof(T));
+    write_bytes(bytes, offset, value);
 }
 
 template<typename T>

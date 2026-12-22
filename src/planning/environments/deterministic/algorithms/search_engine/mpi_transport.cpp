@@ -6,9 +6,10 @@
 #include "tyr/planning/environments/deterministic/algorithms/distributed.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdlib>
-#include <memory>
 #include <limits>
+#include <memory>
 #include <mpi.h>
 #include <stdexcept>
 #include <utility>
@@ -25,23 +26,23 @@ void initialize_mpi()
         return;
     auto provided = 0;
     MPI_Init_thread(nullptr, nullptr, MPI_THREAD_SERIALIZED, &provided);
-    if (provided < MPI_THREAD_SERIALIZED)
-        throw std::runtime_error("Distributed search requires MPI_THREAD_SERIALIZED.");
-    std::atexit(
+    // Without room for the handler, MPI is not finalized: nothing to do about it.
+    static_cast<void>(std::atexit(
         []
         {
             auto finalized = 0;
             MPI_Finalized(&finalized);
             if (!finalized)
                 MPI_Finalize();
-        });
+        }));
 }
 
-int checked(int count)
+/// `size` as an MPI count.
+int count_of(std::size_t size)
 {
-    if (count < 0)
+    if (size > static_cast<std::size_t>(std::numeric_limits<int>::max()))
         throw std::runtime_error("MPI message too large.");
-    return count;
+    return static_cast<int>(size);
 }
 }
 
@@ -84,6 +85,11 @@ MpiTransport::MpiTransport() : m_impl(std::make_unique<Impl>())
 {
     m_impl->rank = distributed_rank();
     m_impl->size = distributed_size();
+    // MPI can have been initialized elsewhere, with another level.
+    auto provided = 0;
+    MPI_Query_thread(&provided);
+    if (provided < MPI_THREAD_SERIALIZED)
+        throw std::runtime_error("Distributed search requires MPI initialized with MPI_THREAD_SERIALIZED or MPI_THREAD_MULTIPLE.");
 }
 
 MpiTransport::~MpiTransport() { wait_sends(); }
@@ -96,7 +102,7 @@ void MpiTransport::send(std::size_t destination, int tag, Bytes bytes)
 {
     auto pending = std::make_unique<Impl::PendingSend>(Impl::PendingSend { std::move(bytes), MPI_REQUEST_NULL });
     MPI_Isend(std::to_address(pending->bytes.begin()),
-              checked(static_cast<int>(pending->bytes.size())),
+              count_of(pending->bytes.size()),
               MPI_BYTE,
               static_cast<int>(destination),
               tag,
@@ -138,7 +144,7 @@ void MpiTransport::progress_sends()
 void MpiTransport::wait_sends()
 {
     for (auto& pending : m_impl->sends)
-        MPI_Wait(&pending->request, MPI_STATUS_IGNORE);
+        MPI_Wait(&pending->request, MPI_STATUS_IGNORE);  // NOLINT(clang-analyzer-optin.mpi.MPI-Checker): started by send()
     m_impl->sends.clear();
 }
 
@@ -147,10 +153,10 @@ void MpiTransport::start_round(std::span<const std::byte> entry)
     m_impl->round_entry.assign(entry.begin(), entry.end());
     m_impl->round_entries.resize(entry.size() * m_impl->size);
     MPI_Iallgather(std::to_address(m_impl->round_entry.begin()),
-                   checked(static_cast<int>(entry.size())),
+                   count_of(entry.size()),
                    MPI_BYTE,
                    std::to_address(m_impl->round_entries.begin()),
-                   checked(static_cast<int>(entry.size())),
+                   count_of(entry.size()),
                    MPI_BYTE,
                    MPI_COMM_WORLD,
                    &m_impl->round_request);
@@ -169,20 +175,20 @@ std::span<const std::byte> MpiTransport::round() const noexcept { return m_impl-
 
 void MpiTransport::broadcast(Bytes& bytes, std::size_t root)
 {
-    auto size = static_cast<unsigned long long>(bytes.size());
-    MPI_Bcast(&size, 1, MPI_UNSIGNED_LONG_LONG, static_cast<int>(root), MPI_COMM_WORLD);
+    auto size = static_cast<std::uint64_t>(bytes.size());
+    MPI_Bcast(&size, 1, MPI_UINT64_T, static_cast<int>(root), MPI_COMM_WORLD);
     bytes.resize(static_cast<std::size_t>(size));
-    MPI_Bcast(std::to_address(bytes.begin()), checked(static_cast<int>(size)), MPI_BYTE, static_cast<int>(root), MPI_COMM_WORLD);
+    MPI_Bcast(std::to_address(bytes.begin()), count_of(bytes.size()), MPI_BYTE, static_cast<int>(root), MPI_COMM_WORLD);
 }
 
 void MpiTransport::allgather(std::span<const std::byte> entry, Bytes& entries)
 {
     entries.resize(entry.size() * m_impl->size);
     MPI_Allgather(std::to_address(entry.begin()),
-                  checked(static_cast<int>(entry.size())),
+                  count_of(entry.size()),
                   MPI_BYTE,
                   std::to_address(entries.begin()),
-                  checked(static_cast<int>(entry.size())),
+                  count_of(entry.size()),
                   MPI_BYTE,
                   MPI_COMM_WORLD);
 }

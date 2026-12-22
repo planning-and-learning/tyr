@@ -13,6 +13,8 @@ namespace tyr::planning
 
 struct SearchBudget
 {
+    /// Per worker of a parallel search (the threads of all processes), each counting the start: the search stops when one
+    /// exceeds it.
     std::optional<ygg::uint_t> max_num_states = std::nullopt;
     std::optional<std::chrono::steady_clock::duration> max_time = std::nullopt;
 };

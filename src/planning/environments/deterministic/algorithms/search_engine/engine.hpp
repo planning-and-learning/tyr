@@ -165,6 +165,8 @@ public:
         PruningStrategyPtr<Kind> pruning_strategy;
         GoalStrategyPtr<Kind> goal_strategy;
         Statistics statistics;
+        /// The states it counts against its budget, the start included whichever worker owns it.
+        ygg::uint_t num_states { 1 };
         WorkerEventHandlerPtrT<SearchPolicy> event_handler;
         /// The builders the worker's lookups in the task's repository take (a successor's binding found, never interned).
         formalism::Builder builder;
@@ -471,7 +473,7 @@ private:
         auto& successor_search_node = worker.search_node(successor_node.state().index());
 
         const auto is_new = successor_search_node.status == SearchNodeStatus::NEW;
-        if (is_new && m_options->search_budget.max_num_states && !m_execution.reserve_state(*m_options->search_budget.max_num_states))
+        if (is_new && m_options->search_budget.max_num_states && worker.num_states++ >= *m_options->search_budget.max_num_states)
         {
             m_execution.set_terminal(SearchStatus::OUT_OF_STATES);
             return AcceptanceResult::TERMINAL;

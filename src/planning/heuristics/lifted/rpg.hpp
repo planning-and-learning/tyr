@@ -41,17 +41,6 @@ struct RPGPolicy<LiftedTag>
     { return *workspace.workspace_repository; }
 
     template<typename Workspace>
-    static std::optional<formalism::AtomView<GroundTag, formalism::FluentTag>>
-    translate_cut_atom(const RPGDefinition<LiftedTag>& definition, Workspace& workspace, formalism::PredicateRowView<formalism::FluentTag> head)
-    {
-        // Programs add no fluent predicates: the head's predicate is the task's.
-        auto& repository = *definition.task->repository();
-        auto atom = formalism::checkout<formalism::Atom<GroundTag, formalism::FluentTag>>(workspace.planning_builder);
-        atom->row = urd::copy(head, repository, workspace.planning_builder);
-        return repository.insert(*atom, workspace.planning_builder).first;
-    }
-
-    template<typename Workspace>
     static std::optional<formalism::RuleBodyView<GroundTag>>
     set_goal(RPGDefinition<LiftedTag>&, Workspace&, formalism::ConjunctiveConditionView<GroundTag>) noexcept
     {

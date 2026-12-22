@@ -14,8 +14,6 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
-#include <chrono>
-#include <condition_variable>
 #include <cstring>
 #include <limits>
 #include <memory>
@@ -42,7 +40,8 @@ struct ProcessIdle
 /// decide together. A process joins a round when it has nothing to do or has stopped. A layer is done when, in two
 /// consecutive rounds, every process had nothing to do, did nothing in between, and every delivery sent was received.
 /// A process that stops on its own (goal, time, failure) tells the others. Communication ends when every process
-/// stopped and every message was received.
+/// stopped and every message was received. No thread is set aside for it: the workers poll between expansions and while
+/// they have nothing to do.
 template<TaskKind Kind>
 class Distribution
 {
@@ -77,117 +76,36 @@ public:
             outbox.bytes.insert(outbox.bytes.end(), record.begin(), record.end());
             ++outbox.count;
         }
-        notify();
     }
-
-    /// Wakes the communication loop: something to send, or this process became idle.
-    void notify() { m_communication.notify_one(); }
 
     void count_activity() noexcept { m_activity.fetch_add(1, std::memory_order_relaxed); }
 
-    /// Runs until every process stopped. `execution` answers whether this process is idle, hands it the deliveries
-    /// received, and takes the decisions.
+    /// One step of the communication, which never waits: whether anything happened. None if another worker is taking one.
+    /// `execution` answers whether this process is idle, hands it the deliveries received, and takes the decisions.
     template<typename Execution, typename Engine>
-    void communicate(Execution& execution, Engine& engine)
+    bool poll(Execution& execution, Engine& engine)
     {
-        auto stops_sent = uint64_t { 0 };
-        auto stops_received = uint64_t { 0 };
-        auto terminal_known = false;
-        auto previous = std::optional<std::array<uint64_t, 3>> {};
-        auto bytes = Bytes {};
-        while (true)
+        const auto lock = std::unique_lock(m_mutex, std::try_to_lock);
+        if (!lock || m_finished)
+            return false;
+        announce_stop(execution);
+        auto active = send_outboxes(execution);
+        active |= receive_messages(execution, engine);
+        if (!m_transport.round_pending())
+            join_round(execution);
+        else if (m_transport.test_round())
         {
-            auto active = false;
-            if (!execution.running() && !terminal_known)
-            {
-                for (size_t rank = 0; rank < m_transport.size(); ++rank)
-                {
-                    if (rank == m_transport.rank())
-                        continue;
-                    auto stop = Bytes {};
-                    append_bytes(stop, execution.status());
-                    m_transport.send(rank, MpiTransport::stop_tag, std::move(stop));
-                    ++stops_sent;
-                }
-                terminal_known = true;
-            }
-
-            for (size_t rank = 0; rank < m_outboxes.size(); ++rank)
-            {
-                auto out = Bytes {};
-                auto count = uint64_t { 0 };
-                {
-                    auto& outbox = *m_outboxes[rank];
-                    const auto lock = std::lock_guard(outbox.mutex);
-                    std::swap(out, outbox.bytes);
-                    std::swap(count, outbox.count);
-                }
-                if (count == 0)
-                    continue;
-                active = true;
-                if (execution.running())
-                {
-                    m_sent.fetch_add(count, std::memory_order_relaxed);
-                    m_transport.send(rank, MpiTransport::data_tag, std::move(out));
-                }
-            }
-            m_transport.progress_sends();
-
-            auto source = 0;
-            auto tag = 0;
-            while (m_transport.receive(source, tag, bytes))
-            {
-                active = true;
-                if (tag == MpiTransport::stop_tag)
-                {
-                    ++stops_received;
-                    terminal_known = true;
-                    auto in = std::span<const std::byte>(bytes);
-                    execution.stop(engine, read_bytes<SearchStatus>(in));
-                }
-                else
-                    m_received.fetch_add(execution.dispatch(engine, bytes), std::memory_order_relaxed);
-            }
-
-            if (!m_transport.round_pending())
-            {
-                const auto idle = !execution.running() ? std::optional<ProcessIdle>(ProcessIdle { std::numeric_limits<ygg::float_t>::infinity(), 0 }) :
-                                  outboxes_empty()     ? execution.idle() :
-                                                         std::nullopt;
-                if (idle)
-                {
-                    const auto counts = std::array<uint64_t, 3> { m_sent.load(), m_received.load(), m_activity.load() };
-                    const auto entry = RoundEntry {
-                        .sent = counts[0],
-                        .received = counts[1],
-                        .stops_sent = stops_sent,
-                        .stops_received = stops_received,
-                        .num_open_entries = idle->num_open_entries,
-                        .min_priority = idle->min_priority,
-                        .incumbent = execution.incumbent_cost(),
-                        .goal = execution.goal().value_or(WorkerStateIndex<Kind> {}),
-                        .status = execution.status(),
-                        .idle = execution.running(),
-                        .changed = previous != counts,
-                    };
-                    previous = counts;
-                    m_transport.start_round(std::as_bytes(std::span(&entry, 1)));
-                }
-            }
-            else if (m_transport.test_round())
-            {
-                active = true;
-                if (decide(execution, engine, terminal_known))
-                    break;
-            }
-
-            if (!active)
-            {
-                auto lock = std::unique_lock(m_communication_mutex);
-                m_communication.wait_for(lock, poll_interval);
-            }
+            active = true;
+            m_finished = decide(execution, engine);
         }
-        m_transport.wait_sends();
+        return active;
+    }
+
+    /// Whether every process stopped and every message was received.
+    [[nodiscard]] bool finished()
+    {
+        const auto lock = std::lock_guard(m_mutex);
+        return m_finished;
     }
 
     /// Sums the statistics of all processes (their states and memory included).
@@ -255,12 +173,9 @@ public:
     }
 
 private:
-    /// How long the communication loop sleeps with nothing to do before polling MPI again.
-    static constexpr auto poll_interval = std::chrono::microseconds(50);
-
     struct Outbox
     {
-        // Justification: the workers append, the communication loop takes.
+        // Justification: the workers append, the one polling takes.
         std::mutex mutex;
         Bytes bytes;
         uint64_t count { 0 };
@@ -278,9 +193,106 @@ private:
         ygg::float_t incumbent;
         WorkerStateIndex<Kind> goal;
         SearchStatus status;
-        bool idle;
+        /// Whether it has not stopped: it joined the round because it is idle.
+        bool searching;
         bool changed;
     };
+
+    /// Tells the other processes, once, that this one stopped on its own.
+    template<typename Execution>
+    void announce_stop(const Execution& execution)
+    {
+        if (execution.running() || m_stop_known)
+            return;
+        for (size_t rank = 0; rank < m_transport.size(); ++rank)
+        {
+            if (rank == m_transport.rank())
+                continue;
+            auto stop = Bytes {};
+            append_bytes(stop, execution.status());
+            m_transport.send(rank, MpiTransport::stop_tag, std::move(stop));
+            ++m_stops_sent;
+        }
+        m_stop_known = true;
+    }
+
+    /// Sends the deliveries queued (a stopped process drops them); whether there were any.
+    template<typename Execution>
+    bool send_outboxes(const Execution& execution)
+    {
+        auto any = false;
+        for (size_t rank = 0; rank < m_outboxes.size(); ++rank)
+        {
+            auto bytes = Bytes {};
+            auto count = uint64_t { 0 };
+            {
+                auto& outbox = *m_outboxes[rank];
+                const auto lock = std::lock_guard(outbox.mutex);
+                std::swap(bytes, outbox.bytes);
+                std::swap(count, outbox.count);
+            }
+            if (count == 0)
+                continue;
+            any = true;
+            if (execution.running())
+            {
+                m_sent += count;
+                m_transport.send(rank, MpiTransport::data_tag, std::move(bytes));
+            }
+        }
+        m_transport.progress_sends();
+        return any;
+    }
+
+    /// Hands on the messages that arrived; whether there were any.
+    template<typename Execution, typename Engine>
+    bool receive_messages(Execution& execution, Engine& engine)
+    {
+        auto any = false;
+        auto source = 0;
+        auto tag = 0;
+        while (m_transport.receive(source, tag, m_message))
+        {
+            any = true;
+            if (tag == MpiTransport::stop_tag)
+            {
+                ++m_stops_received;
+                m_stop_known = true;
+                auto in = std::span<const std::byte>(m_message);
+                execution.stop(engine, read_bytes<SearchStatus>(in));
+            }
+            else
+                m_received += execution.dispatch(engine, m_message);
+        }
+        return any;
+    }
+
+    /// Joins the next round if this process has nothing to do or has stopped.
+    template<typename Execution>
+    void join_round(Execution& execution)
+    {
+        const auto idle = !execution.running() ? std::optional<ProcessIdle>(ProcessIdle { std::numeric_limits<ygg::float_t>::infinity(), 0 }) :
+                          outboxes_empty()     ? execution.idle() :
+                                                 std::nullopt;
+        if (!idle)
+            return;
+        const auto counts = std::array<uint64_t, 3> { m_sent, m_received, m_activity.load() };
+        const auto entry = RoundEntry {
+            .sent = m_sent,
+            .received = m_received,
+            .stops_sent = m_stops_sent,
+            .stops_received = m_stops_received,
+            .num_open_entries = idle->num_open_entries,
+            .min_priority = idle->min_priority,
+            .incumbent = execution.incumbent_cost(),
+            .goal = execution.goal().value_or(WorkerStateIndex<Kind> {}),
+            .status = execution.status(),
+            .searching = execution.running(),
+            .changed = m_previous_counts != counts,
+        };
+        m_previous_counts = counts;
+        m_transport.start_round(std::as_bytes(std::span(&entry, 1)));
+    }
 
     bool outboxes_empty()
     {
@@ -294,7 +306,7 @@ private:
 
     /// What every process concludes alike from the round just completed; whether communication ends.
     template<typename Execution, typename Engine>
-    bool decide(Execution& execution, Engine& engine, bool& terminal_known)
+    bool decide(Execution& execution, Engine& engine)
     {
         const auto round = m_transport.round();
         auto entries = urd::Store<urd::sequence<RoundEntry>> {};
@@ -322,7 +334,7 @@ private:
             num_open_entries += entry.num_open_entries;
             min_priority = std::min(min_priority, entry.min_priority);
             all_terminal = all_terminal && entry.status != SearchStatus::IN_PROGRESS;
-            quiescent = quiescent && entry.idle && !entry.changed;
+            quiescent = quiescent && entry.searching && !entry.changed;
             failed = failed || entry.status == SearchStatus::FAILED;
             solved = solved || entry.status == SearchStatus::SOLVED;
             if (!terminal && entry.status != SearchStatus::IN_PROGRESS)
@@ -342,7 +354,7 @@ private:
         }
         if (terminal)
         {
-            terminal_known = true;
+            m_stop_known = true;
             execution.stop(engine, terminal->status);
             return false;
         }
@@ -351,12 +363,12 @@ private:
 
         if (best && (num_open_entries == 0 || min_priority >= best->incumbent))
         {
-            terminal_known = true;
+            m_stop_known = true;
             execution.finish(engine, SearchStatus::SOLVED, best_goal);
         }
         else if (num_open_entries == 0)
         {
-            terminal_known = true;
+            m_stop_known = true;
             execution.finish(engine, SearchStatus::EXHAUSTED, std::nullopt);
         }
         else
@@ -367,13 +379,20 @@ private:
     MpiTransport m_transport;
     size_t m_num_local_workers;
     urd::Store<urd::sequence<std::unique_ptr<Outbox>>> m_outboxes;
-    /// Deliveries sent and received, and work done (expansions, acceptances).
-    std::atomic<uint64_t> m_sent { 0 };
-    std::atomic<uint64_t> m_received { 0 };
+    // Justification: MPI is used by one worker at a time; guards the transport and what follows.
+    std::mutex m_mutex;
+    bool m_finished { false };
+    /// The deliveries and stops sent and received, whether the other processes know that this
+    /// one stopped (or told it to), what the last round it joined counted, and the message being received.
+    uint64_t m_sent { 0 };
+    uint64_t m_received { 0 };
+    uint64_t m_stops_sent { 0 };
+    uint64_t m_stops_received { 0 };
+    bool m_stop_known { false };
+    std::optional<std::array<uint64_t, 3>> m_previous_counts;
+    Bytes m_message;
+    /// The work done (expansions, acceptances).
     std::atomic<uint64_t> m_activity { 0 };
-    // Justification: lets the communication loop sleep until there is something to send or this process is idle.
-    std::mutex m_communication_mutex;
-    std::condition_variable m_communication;
 };
 
 }

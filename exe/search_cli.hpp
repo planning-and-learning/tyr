@@ -9,7 +9,6 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <exception>
 #include <fmt/ostream.h>
 #include <fstream>
@@ -62,7 +61,8 @@ struct Arguments
         heuristic_type(program.get<std::string>("--heuristic-type")),
         heuristic_cost_mode(program.get<std::string>("--heuristic-cost-type") == "unit" ? CostMode::UNIT : CostMode::GENERAL),
         search_cost_mode(program.get<std::string>("--search-cost-type") == "unit" ? CostMode::UNIT : CostMode::GENERAL),
-        verbosity(program.get<size_t>("--verbosity"))
+        reports(num_distributed_search_workers <= 1 || planning::distributed_rank() == 0),
+        verbosity(reports ? program.get<size_t>("--verbosity") : 0)
     {
     }
 
@@ -82,6 +82,8 @@ struct Arguments
     std::string heuristic_type;
     CostMode heuristic_cost_mode;
     CostMode search_cost_mode;
+    /// Whether this process prints and writes the plan: of a distributed search's, which all run the same, the first.
+    bool reports;
     size_t verbosity;
 };
 
@@ -101,7 +103,10 @@ inline void add_common_arguments(argparse::ArgumentParser& program)
     program.add_argument("-D", "--domain-filepath").required().help("The path to the PDDL domain file.");
     program.add_argument("-P", "--problem-filepath").required().help("The path to the PDDL problem file.");
     program.add_argument("-O", "--plan-filepath").default_value(std::string("plan.out")).help("The path to the output plan file.");
-    program.add_argument("-M", "--num-shared-search-workers").default_value(static_cast<size_t>(1)).scan<'u', size_t>().help("The number of search threads in each process.");
+    program.add_argument("-M", "--num-shared-search-workers")
+        .default_value(static_cast<size_t>(1))
+        .scan<'u', size_t>()
+        .help("The number of search threads in each process.");
     program.add_argument("--num-distributed-search-workers")
         .default_value(static_cast<size_t>(1))
         .scan<'u', size_t>()
@@ -112,7 +117,7 @@ inline void add_common_arguments(argparse::ArgumentParser& program)
         .help("How parallel search workers hold states: hash-distributed among the workers, or in one shared storage.");
     program.add_argument("--dist-hash-mode")
         .default_value(std::string("random"))
-        .choices("random", "lmcut")
+        .choices("random")
         .help("The state hash used by hash-distributed parallel search.");
     program.add_argument("--collect-destination-lock-statistics")
         .default_value(false)
@@ -171,7 +176,7 @@ void set_common_options(Options& options, const Arguments& arguments)
     options.num_shared_search_workers = arguments.num_shared_search_workers;
     options.num_distributed_search_workers = arguments.num_distributed_search_workers;
     options.state_ownership = arguments.state_ownership == "shared" ? planning::StateOwnership::SHARED : planning::StateOwnership::DISTRIBUTED;
-    options.dist_hash_mode = arguments.dist_hash_mode == "random" ? planning::DistHashMode::RANDOM : planning::DistHashMode::LMCUT;
+    options.dist_hash_mode = planning::DistHashMode::RANDOM;  // the only choice
     options.collect_destination_lock_statistics = arguments.collect_destination_lock_statistics;
     options.shuffle_successors = arguments.shuffle_successors;
 }
@@ -230,10 +235,11 @@ int run_search(const Arguments& arguments, planning::TaskPtr<Kind> task, Solve& 
     search.heuristic = make_heuristic(arguments, search);
 
     const planning::SearchResult<Kind> result = solve(search);
+    if (!arguments.reports)
+        return 0;
     print_search_statistics(result);
 
-    // Every process of a distributed search has the plan; the first writes it.
-    if (result.status == planning::SearchStatus::SOLVED && (arguments.num_distributed_search_workers == 1 || planning::distributed_rank() == 0))
+    if (result.status == planning::SearchStatus::SOLVED)
     {
         auto plan_file = std::ofstream(arguments.plan_filepath);
         if (!plan_file.is_open())
@@ -277,30 +283,30 @@ int run(int argc, char** argv, argparse::ArgumentParser& program, PrintInputs pr
             return 1;
         }
 
+        const auto arguments = Arguments(program);
+        if (arguments.num_shared_search_workers == 0 || arguments.num_distributed_search_workers == 0)
+        {
+            std::cerr << "--num-shared-search-workers and --num-distributed-search-workers must be greater than zero." << '\n';
+            return 1;
+        }
+
         auto exit_code = 0;
         auto total_time = std::chrono::nanoseconds { 0 };
         {
             auto stop_watch = ygg::StopwatchScope(total_time);
 
-            const auto arguments = Arguments(program);
-            if (arguments.num_shared_search_workers == 0 || arguments.num_distributed_search_workers == 0)
+            if (arguments.reports)
             {
-                std::cerr << "--num-shared-search-workers and --num-distributed-search-workers must be greater than zero." << '\n';
-                return 1;
+                std::cout << "[INPUT] Num shared search workers: " << arguments.num_shared_search_workers << '\n';
+                std::cout << "[INPUT] Num distributed search workers: " << arguments.num_distributed_search_workers << '\n';
+                std::cout << "[INPUT] State ownership: " << arguments.state_ownership << '\n';
+                std::cout << "[INPUT] Distribution hash mode: " << arguments.dist_hash_mode << '\n';
+                std::cout << "[INPUT] Collect destination lock statistics: " << arguments.collect_destination_lock_statistics << '\n';
+                std::cout << "[INPUT] Random seed: " << arguments.random_seed << '\n';
+                std::cout << "[INPUT] Shuffle successors: " << arguments.shuffle_successors << '\n';
+                std::cout << "[INPUT] Disable rule splitting: " << arguments.disable_rule_splitting << '\n';
+                print_inputs();
             }
-            // Every process of a distributed search runs this; the first reports.
-            if (arguments.num_distributed_search_workers > 1 && planning::distributed_rank() != 0)
-                static_cast<void>(std::freopen("/dev/null", "w", stdout));
-
-            std::cout << "[INPUT] Num shared search workers: " << arguments.num_shared_search_workers << '\n';
-            std::cout << "[INPUT] Num distributed search workers: " << arguments.num_distributed_search_workers << '\n';
-            std::cout << "[INPUT] State ownership: " << arguments.state_ownership << '\n';
-            std::cout << "[INPUT] Distribution hash mode: " << arguments.dist_hash_mode << '\n';
-            std::cout << "[INPUT] Collect destination lock statistics: " << arguments.collect_destination_lock_statistics << '\n';
-            std::cout << "[INPUT] Random seed: " << arguments.random_seed << '\n';
-            std::cout << "[INPUT] Shuffle successors: " << arguments.shuffle_successors << '\n';
-            std::cout << "[INPUT] Disable rule splitting: " << arguments.disable_rule_splitting << '\n';
-            print_inputs();
 
             auto parser_options = loki::semantic::ParserOptions();
             auto parser = formalism::Parser(arguments.domain_filepath, parser_options);
@@ -324,12 +330,15 @@ int run(int argc, char** argv, argparse::ArgumentParser& program, PrintInputs pr
                 auto ground_task_instantiation_result = lifted_task->instantiate_ground_task(ground_task_instantiation_options);
 
                 if (ground_task_instantiation_result.status == planning::GroundTaskInstantiationStatus::PROVEN_UNSOLVABLE)
-                    std::cout << "[TaskGrounder] Task is unsolvable!" << '\n';
+                {
+                    if (arguments.reports)
+                        std::cout << "[TaskGrounder] Task is unsolvable!" << '\n';
+                }
                 else if (ground_task_instantiation_result.status == planning::GroundTaskInstantiationStatus::SUCCESS)
                     exit_code = run_search(arguments, ground_task_instantiation_result.task, solve, print_component_summaries);
             }
         }
-        if (exit_code != 0)
+        if (exit_code != 0 || !arguments.reports)
             return exit_code;
 
         std::cout << "[Total] Peak memory usage: " << ygg::peak_memory_usage_in_bytes() << " bytes" << '\n';

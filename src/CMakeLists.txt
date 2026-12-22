@@ -119,7 +119,6 @@ add_library(
     planning/environments/deterministic/algorithms/utils.cpp
     planning/environments/deterministic/algorithms/search_engine/mpi_transport.cpp
 
-    planning/environments/deterministic/algorithms/state_routing/dist_hash.cpp
 
     planning/successors/applicability.cpp
     planning/successors/applicability_lifted.cpp

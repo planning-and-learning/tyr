@@ -186,55 +186,6 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_EQ(dist_hash.hash(worker_repository->share(worker_repository->registered_state(tyr::tests::built_state(owner_node).pack().index()))), remote_hash);
 }
 
-template<TaskKind Kind>
-void expect_lmcut_state_routing(const tyr::planning::TaskPtr<Kind>& task)
-{
-    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
-    auto repository = tyr::planning::StateRepository<Kind>::create(task);
-    auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
-    const auto initial_node = tyr::tests::owned_initial_node(*repository, *axiom_evaluator);
-    const auto initial = urd::built_view(initial_node.state());  // its state builder, borrowed (what DistHash hashes)
-
-    auto heuristic = tyr::planning::LMCutHeuristic<Kind>(task, CostMode::UNIT);
-    const auto frontier = heuristic.compute_cut_frontier_atoms(initial);
-    EXPECT_EQ(frontier.size(), 2);
-    const auto find_frontier_atom = [&](std::string_view name)
-    { return std::ranges::find_if(frontier, [&](const auto atom) { return atom.predicate().name().str() == name; }); };
-    const auto landmark_it = find_frontier_atom("landmark");
-    ASSERT_NE(landmark_it, frontier.end());
-    EXPECT_NE(find_frontier_atom("goal"), frontier.end());
-    EXPECT_EQ(find_frontier_atom("side"), frontier.end());
-
-    const auto bindings = tyr::tests::get_applicable_action_bindings(*generator, initial_node, {});
-    const auto reach_landmark = std::ranges::find_if(bindings, [](const auto binding) { return binding.relation().name().str() == "reach-landmark"; });
-    ASSERT_NE(reach_landmark, bindings.end());
-    // The side atom reach-landmark adds: read from its successor's state.
-    auto side = std::optional<tyr::formalism::AtomView<GroundTag, tyr::formalism::FluentTag>> {};
-    const auto reached = tyr::tests::get_successor_node(*generator, initial_node, *reach_landmark, *repository, *axiom_evaluator);
-    for (const auto atom : tyr::tests::built_state(reached).template atoms<tyr::formalism::FluentTag>())
-        if (const auto view = urd::resolve(atom, *task->repository()); view.predicate().name().str() == "side")
-            side = view;
-    ASSERT_TRUE(side);
-
-    auto first_hash = tyr::planning::DistHash<Kind, tyr::planning::LMCutDistHashTag>(17);
-    auto second_hash = tyr::planning::DistHash<Kind, tyr::planning::LMCutDistHashTag>(17);
-    first_hash.initialize(initial);
-    second_hash.initialize(initial);
-    EXPECT_THROW(first_hash.initialize(initial), std::logic_error);
-    EXPECT_EQ(first_hash.hash(initial), second_hash.hash(initial));
-    EXPECT_EQ(first_hash.owner(initial, 1), urd::index<tyr::planning::Worker>(0));
-
-    auto side_state = repository->state_builder();
-    side_state->assign_unextended_part(initial);
-    side_state->set(task->fdr_context()->fact(side.value()));
-    EXPECT_EQ(first_hash.hash(urd::resolve(*side_state, *repository)), first_hash.hash(initial));
-
-    auto landmark_state = repository->state_builder();
-    landmark_state->assign_unextended_part(initial);
-    landmark_state->set(task->fdr_context()->fact(*landmark_it));
-    EXPECT_NE(first_hash.hash(urd::resolve(*landmark_state, *repository)), first_hash.hash(initial));
-}
-
 }
 
 TEST(TyrPlanningStateRoutingTest, RoutesGroundAndLiftedStatesWithoutProducerRegistration)
@@ -247,17 +198,6 @@ TEST(TyrPlanningStateRoutingTest, RoutesGroundAndLiftedStatesWithoutProducerRegi
 
     expect_state_routing(ground_task);
     expect_state_routing(lifted_task);
-}
-
-TEST(TyrPlanningStateRoutingTest, UsesInitialLMCutFrontierAsStableDistributionFeatures)
-{
-    const auto root = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/state_routing";
-    auto lifted_task = tyr::planning::Task<LiftedTag>::create(make_test_parser(root / "domain.pddl").parse_task(root / "problem.pddl"));
-    auto ground_task = lifted_task->instantiate_ground_task().task;
-    ASSERT_NE(ground_task, nullptr);
-
-    expect_lmcut_state_routing(ground_task);
-    expect_lmcut_state_routing(lifted_task);
 }
 
 }

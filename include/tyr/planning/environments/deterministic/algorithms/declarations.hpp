@@ -20,7 +20,6 @@ enum class StateOwnership : uint8_t
 enum class DistHashMode : uint8_t
 {
     RANDOM,
-    LMCUT,
 };
 
 enum class SearchStatus : uint8_t

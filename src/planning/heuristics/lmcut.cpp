@@ -97,7 +97,6 @@ struct LMCutImplementation :
     template<typename F>
     using Dependents = urd::Store<urd::sequence<std::pair<Fact<F>, std::size_t>>>;
     using Witness = datalog::WitnessAnnotation<Kind>;
-    using CutFrontierAtoms = formalism::AtomViewList<GroundTag, formalism::FluentTag>;
 
     /// The arc of an achiever: its residual cost and its source, a fact of one kind, none for a rule without preconditions.
     struct Arc
@@ -132,7 +131,7 @@ struct LMCutImplementation :
     LMCutImplementation& operator=(LMCutImplementation&&) = delete;
     ~LMCutImplementation() = default;
     template<typename V>
-    ygg::float_t evaluate(const V& state, CutFrontierAtoms* cut_frontier_atoms = nullptr);
+    ygg::float_t evaluate(const V& state);
     void print_summary(size_t verbosity) const;
 
 private:
@@ -150,11 +149,9 @@ private:
     Arc arc(const Witness& witness);
     template<formalism::FactKind F>
     [[nodiscard]] bool is_state_node(Fact<F> fact) const;
-    void append_cut_frontier_atom(Fact<formalism::FluentTag> fact, CutFrontierAtoms& atoms);
-    void append_cut_frontier_atom(Fact<formalism::DerivedTag> fact, CutFrontierAtoms& atoms);
     void mark_goal_zone();
     void mark_before_goal_zone();
-    void extract_cut(CutFrontierAtoms* cut_frontier_atoms);
+    void extract_cut();
 
     /// Pops a fact of the first kind whose stack is not empty and calls `callback` with it; false where every stack is empty.
     template<typename Callback>
@@ -191,7 +188,7 @@ LMCutImplementation<Kind>::LMCutImplementation(const LMCutImplementation& source
 
 template<TaskKind Kind>
 template<typename V>
-ygg::float_t LMCutImplementation<Kind>::evaluate(const V& state, CutFrontierAtoms* cut_frontier_atoms)
+ygg::float_t LMCutImplementation<Kind>::evaluate(const V& state)
 {
     this->begin_state_evaluation();
     auto value = static_cast<datalog::Cost>(0);
@@ -215,7 +212,7 @@ ygg::float_t LMCutImplementation<Kind>::evaluate(const V& state, CutFrontierAtom
         if (hmax_cost == 0)
             return static_cast<ygg::float_t>(value);
 
-        extract_cut(cut_frontier_atoms);
+        extract_cut();
         if (m_cut.empty())
             return static_cast<ygg::float_t>(value + hmax_cost);
 
@@ -255,17 +252,6 @@ bool LMCutImplementation<Kind>::is_state_node(Fact<F> fact) const
 {
     const auto* annotation = this->workspace().annotations.find(fact.index());
     return annotation && std::holds_alternative<datalog::BaseAnnotation>(*annotation);
-}
-
-/// The planning atom of a fluent fact.
-template<TaskKind Kind>
-void LMCutImplementation<Kind>::append_cut_frontier_atom(Fact<formalism::FluentTag> fact, CutFrontierAtoms& atoms)
-{ this->append_planning_cut_frontier_atom(fact, atoms); }
-
-/// A derived fact, an atom of the program's own, has no planning atom.
-template<TaskKind Kind>
-void LMCutImplementation<Kind>::append_cut_frontier_atom(Fact<formalism::DerivedTag>, CutFrontierAtoms&)
-{
 }
 
 template<TaskKind Kind>
@@ -429,7 +415,7 @@ void LMCutImplementation<Kind>::mark_before_goal_zone()
 
 /// The cut: the action arcs of positive cost from the before-goal zone into the goal zone.
 template<TaskKind Kind>
-void LMCutImplementation<Kind>::extract_cut(CutFrontierAtoms* cut_frontier_atoms)
+void LMCutImplementation<Kind>::extract_cut()
 {
     const auto clear_each = [](auto& family) { family.for_each([](auto& member) { member.clear(); }); };
     clear_each(m_goal_zone);
@@ -471,8 +457,6 @@ void LMCutImplementation<Kind>::extract_cut(CutFrontierAtoms* cut_frontier_atoms
 
                                             m_cut_cost = std::min(m_cut_cost, witness_arc.cost);
                                             this->for_each_action_binding(witness, [&](const auto action_binding) { m_cut.insert(action_binding); });
-                                            if (cut_frontier_atoms)
-                                                append_cut_frontier_atom(head, *cut_frontier_atoms);
                                         });
         });
 }
@@ -502,7 +486,6 @@ template<TaskKind Kind, typename V>
 struct LMCutHeuristic<Kind, V>::Impl
 {
     using Implementation = lmcut_details::LMCutImplementation<Kind>;
-    using CutFrontierAtoms = formalism::AtomViewList<GroundTag, formalism::FluentTag>;
 
     Impl(TaskPtr<Kind> task, CostMode cost_mode) : m_implementation(make_implementation(std::move(task), cost_mode)) {}
 
@@ -515,7 +498,7 @@ struct LMCutHeuristic<Kind, V>::Impl
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) { m_implementation.set_goal(goal); }
 
-    ygg::float_t evaluate(const V& state, CutFrontierAtoms* cut_frontier_atoms = nullptr) { return m_implementation.evaluate(state, cut_frontier_atoms); }
+    ygg::float_t evaluate(const V& state) { return m_implementation.evaluate(state); }
 
     void print_summary(size_t verbosity) const { m_implementation.print_summary(verbosity); }
 
@@ -557,16 +540,6 @@ void LMCutHeuristic<Kind, V>::set_goal(formalism::ConjunctiveConditionView<Groun
 template<TaskKind Kind, typename V>
 ygg::float_t LMCutHeuristic<Kind, V>::evaluate(const V& state)
 { return m_impl->evaluate(state); }
-
-template<TaskKind Kind, typename V>
-formalism::AtomViewList<GroundTag, formalism::FluentTag> LMCutHeuristic<Kind, V>::compute_cut_frontier_atoms(const V& state)
-{
-    auto atoms = formalism::AtomViewList<GroundTag, formalism::FluentTag> {};
-    static_cast<void>(m_impl->evaluate(state, &atoms));
-    std::sort(atoms.begin(), atoms.end());
-    atoms.erase(std::unique(atoms.begin(), atoms.end()), atoms.end());
-    return atoms;
-}
 
 template<TaskKind Kind, typename V>
 HeuristicPtr<Kind, V> LMCutHeuristic<Kind, V>::make_worker() const

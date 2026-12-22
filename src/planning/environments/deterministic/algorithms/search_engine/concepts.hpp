@@ -111,8 +111,7 @@ concept ExecutionPolicyConcept =
                 urd::index<Worker> worker,
                 size_t num_workers,
                 ygg::float_t value,
-                std::optional<std::chrono::steady_clock::time_point> deadline,
-                ygg::uint_t max_num_states) {
+                std::optional<std::chrono::steady_clock::time_point> deadline) {
            { T::validate(options) } -> std::same_as<void>;
            { T::num_workers(options) } -> std::same_as<size_t>;
            { T::search_node_index(state, worker, num_workers) } -> std::same_as<urd::index<State<Kind>>>;
@@ -127,7 +126,6 @@ concept ExecutionPolicyConcept =
            { const_policy.status() } -> std::same_as<SearchStatus>;
            { const_policy.goal() } -> std::same_as<std::optional<WorkerStateIndex<Kind>>>;
            { const_policy.exception() } -> std::same_as<std::exception_ptr>;
-           { policy.reserve_state(max_num_states) } -> std::convertible_to<bool>;
        };
 
 template<typename T, typename WorkerData, typename Kind, typename SearchPolicy>

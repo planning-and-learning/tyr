@@ -3722,12 +3722,9 @@
             "hff_unit_parallel": {
                 "status": "SOLVED"
             },
-            "hlmcut_unit_parallel": {
-                "status": "SOLVED",
-                "plan_length": 9
-            },
             "skipped": {
-                "hlmcut_unit": "status OUT_OF_TIME within 1.0s/1000000 states"
+                "hlmcut_unit": "status OUT_OF_TIME within 1.0s/1000000 states",
+                "hlmcut_unit_parallel": "sequential: status OUT_OF_TIME within 1.0s/1000000 states"
             },
             "blind_unit": {
                 "num_generated_successors": 13930,
@@ -8179,10 +8176,6 @@
                     ]
                 }
             },
-            "hmax_unit_parallel": {
-                "status": "SOLVED",
-                "plan_length": 12
-            },
             "hadd_unit_parallel": {
                 "status": "SOLVED"
             },
@@ -8196,7 +8189,8 @@
                 "hlmcut_unit": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
                 "blind_unit_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
                 "blind_general_parallel": "status OUT_OF_TIME within 1.0s/1000000 states",
-                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take."
+                "hlmcut_unit_parallel": "unsupported heuristic: LMCutHeuristic: the task is temporal (a durative action or a timed initial literal), which it does not take.",
+                "hmax_unit_parallel": "sequential: status OUT_OF_TIME within 1.0s/1000000 states"
             }
         },
         {

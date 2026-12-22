@@ -624,14 +624,16 @@ void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
     ASSERT_NE(selected, successors.end());
 
     const auto g_value = tyr::planning::compute_successor_g_value(start.metric(), selected->node().metric(), CostMode::GENERAL);
-    const auto final_node = tyr::tests::node_of_state<Kind>(tyr::tests::built_state(selected->node()), g_value);
+    // Stale: the start was reached more cheaply after it.
+    const auto final_node = tyr::tests::node_of_state<Kind>(tyr::tests::built_state(selected->node()), g_value + 1);
     const auto default_node =
         SequentialSearchNode<Kind> { std::numeric_limits<ygg::float_t>::infinity(), urd::index<tyr::planning::State<Kind>>(), tyr::planning::Accumulators {} };
     auto search_nodes = urd::Store<urd::sequence<SequentialSearchNode<Kind>>, urd::stable_refs> {};
     search_node(static_cast<ygg::uint_t>(tyr::tests::built_state(start).pack().index().value), search_nodes, default_node) =
         SequentialSearchNode<Kind> { start.metric(), urd::index<tyr::planning::State<Kind>>(), tyr::planning::Accumulators { start.metric(), 0 } };
     auto& final_search_node = search_node(static_cast<ygg::uint_t>(tyr::tests::built_state(final_node).pack().index().value), search_nodes, default_node);
-    final_search_node = SequentialSearchNode<Kind> { g_value, tyr::tests::built_state(start).pack().index(), tyr::planning::Accumulators { g_value, 0 } };
+    final_search_node =
+        SequentialSearchNode<Kind> { g_value + 1, tyr::tests::built_state(start).pack().index(), tyr::planning::Accumulators { g_value + 1, 0 } };
 
     const auto num_states = repository->template size<::tyr::planning::State<Kind>>();
     const auto plan = tyr::planning::OwnedPlanBuilderView<tyr::DeterministicTag, Kind>(
@@ -644,6 +646,7 @@ void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
         repository.get());
 
     ASSERT_EQ(plan.length(), 1);
+    EXPECT_EQ(plan.goal_node().metric(), g_value);
     EXPECT_EQ(repository->template size<::tyr::planning::State<Kind>>(), num_states);
     EXPECT_EQ(&plan.start_node().context(), repository.get());
     EXPECT_EQ(tyr::tests::built_state(plan.start_node()).pack().index(), tyr::tests::built_state(start).pack().index());
@@ -660,6 +663,7 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
     auto plan = std::optional<tyr::planning::OwnedPlanBuilderView<tyr::DeterministicTag, Kind>> {};
     auto first_repository = std::weak_ptr<tyr::planning::StateRepository<Kind>> {};
     auto second_repository = std::weak_ptr<tyr::planning::StateRepository<Kind>> {};
+    auto expected_cost = ygg::float_t { 0 };
 
     {
         auto first_generator = caller_generator->make_worker();
@@ -684,6 +688,7 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
         const auto selected_final = find_successor(middle_successors, "move", std::optional { middle_state.pack().index() });
         ASSERT_NE(selected_final, middle_successors.end());
         const auto final_g_value = tyr::planning::compute_successor_g_value(middle_g_value, selected_final->node().metric(), CostMode::GENERAL);
+        expected_cost = final_g_value;
         const auto final_state = copy_state(tyr::tests::built_state(selected_final->node()), *first_repository_owner, *first_axiom_evaluator);
 
         const auto root = tyr::planning::WorkerStateIndex<Kind> { urd::index<tyr::planning::Worker>(0), tyr::tests::built_state(start).pack().index() };
@@ -696,7 +701,8 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
         search_node(static_cast<ygg::uint_t>(root.state.value), first_search_nodes, default_node) =
             ParallelSearchNode<Kind> { start.metric(), no_parent, tyr::planning::Accumulators { start.metric(), 0 } };
         search_node(static_cast<ygg::uint_t>(final.state.value), first_search_nodes, default_node) =
-            ParallelSearchNode<Kind> { final_g_value, middle_index, tyr::planning::Accumulators { final_g_value, 0 } };
+            // Stale: the middle state was reached more cheaply after it.
+            ParallelSearchNode<Kind> { final_g_value + 1, middle_index, tyr::planning::Accumulators { final_g_value + 1, 0 } };
         search_node(static_cast<ygg::uint_t>(middle_index.state.value), second_search_nodes, default_node) =
             ParallelSearchNode<Kind> { middle_g_value, root, tyr::planning::Accumulators { middle_g_value, 0 } };
 
@@ -718,6 +724,7 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
 
     ASSERT_TRUE(plan.has_value());
     ASSERT_EQ(plan->length(), 2);
+    EXPECT_EQ(plan->goal_node().metric(), expected_cost);
     EXPECT_TRUE(first_repository.expired());
     EXPECT_TRUE(second_repository.expired());
     EXPECT_EQ(&plan->start_node().context(), caller_repository.get());

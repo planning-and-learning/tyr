@@ -11,10 +11,6 @@ struct RandomDistHashTag
 {
 };
 
-struct LMCutDistHashTag
-{
-};
-
 }
 
 #endif

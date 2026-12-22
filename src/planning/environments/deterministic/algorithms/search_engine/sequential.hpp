@@ -97,7 +97,6 @@ public:
     void start(std::optional<std::chrono::steady_clock::time_point> deadline, ygg::float_t, const OptionsT<SearchPolicy>&)
     {
         m_deadline = deadline;
-        m_num_states = 1;
         m_status = SearchStatus::IN_PROGRESS;
     }
 
@@ -203,14 +202,6 @@ public:
         detail::snapshot_state_repository_statistics(*worker.state_repository, worker.statistics);
     }
 
-    bool reserve_state(ygg::uint_t max_num_states) noexcept
-    {
-        if (m_num_states >= max_num_states)
-            return false;
-        ++m_num_states;
-        return true;
-    }
-
     template<typename Engine>
     void finish_expansion(Engine&) noexcept
     {
@@ -220,7 +211,6 @@ private:
     ygg::float_t m_best_h_value { 0 };
     ygg::float_t m_incumbent_cost { std::numeric_limits<ygg::float_t>::infinity() };
     SearchStatus m_status { SearchStatus::IN_PROGRESS };
-    ygg::uint_t m_num_states { 0 };
     std::optional<WorkerStateIndex<Kind>> m_goal;
     std::optional<std::chrono::steady_clock::time_point> m_deadline;
 };
@@ -269,8 +259,9 @@ public:
                                                                                            node,
                                                                                            worker.search.search_nodes(),
                                                                                            options.cost_mode);
-        return { OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), worker.state_repository.get()),
-                 OwnedNodeBuilderView<Kind>(node, worker.state_repository.get()) };
+        auto owned = OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), worker.state_repository.get());
+        auto goal_node = OwnedNodeBuilderView<Kind>(keyed_node<Kind>(owned.goal_node()), worker.state_repository.get());
+        return { std::move(owned), std::move(goal_node) };
     }
 
 private:

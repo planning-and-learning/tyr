@@ -15,6 +15,8 @@
 
 #include <algorithm>
 #include <cassert>
+#include <optional>
+#include <stdexcept>
 #include <urd/elements/clone.hpp>
 #include <urd/repr/sequences/segmented.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -51,7 +53,8 @@ NodeList<Kind> extract_node_trajectory(const urd::Store<urd::sequence<SearchNode
 }
 
 /// The plan along a node trajectory: its start node the trajectory's first, built (built_node), and each step the successor that reproduces the next node,
-/// labeled by its transition (its own label: a search stores no transition).
+/// labeled by its transition (its own label: a search stores no transition). A node reached more cheaply after its
+/// children were (a search can end before it expands it again) makes the plan cheaper than the children's nodes say.
 template<TaskKind Kind>
 PlanBuilder<DeterministicTag, Kind>
 extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeList<Kind>& node_trajectory, CostMode action_cost_mode = CostMode::GENERAL)
@@ -64,13 +67,14 @@ extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeList<Ki
     auto plan = PlanBuilder<DeterministicTag, Kind>();
     urd::builder_of(plan.start_node, state_repository.builders()) = built_node<Kind>(urd::resolve(node_trajectory.front(), std::as_const(state_repository)));
     plan.successors.reserve(node_trajectory.size() - 1);
+    auto source = node_trajectory.front();
 
     for (size_t i = 1; i < node_trajectory.size(); ++i)
     {
         // The node the search expanded: its stored state (its numbers canonical, prepare_for_insert), not the builder a
         // step leaves, so each step reproduces the search's metric.
-        const auto cur_view = urd::resolve(node_trajectory[i - 1], std::as_const(state_repository));
-        [[maybe_unused]] auto found = false;
+        const auto cur_view = urd::resolve(source, std::as_const(state_repository));
+        auto reached_node = std::optional<NodeBuilder<Kind>> {};
         auto& next = plan.successors.emplace_back();
         environment.for_each_successor(cur_view,
                                        [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
@@ -85,13 +89,16 @@ extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeList<Ki
                                            // The node the search reached: its state and its path value (it keeps no more of a node).
                                            const auto reached = urd::resolve(node, std::as_const(state_repository));
                                            const auto target = urd::resolve(node_trajectory[i], std::as_const(state_repository));
-                                           if (reached.state().index() != target.state().index() || !urd::EqualTo<> {}(reached.metric(), target.metric()))
+                                           if (reached.state().index() != target.state().index() || reached.metric() > target.metric())
                                                return true;
+                                           reached_node =
+                                               keyed_node<Kind>(target.state().index(), node.metric, Accumulators { node.total_cost, node.total_time });
                                            urd::builder_of(next, state_repository.builders()) = std::move(labeled);
-                                           found = true;
                                            return false;
                                        });
-        assert(found);
+        if (!reached_node)
+            throw std::logic_error("Plan reconstruction could not reproduce a transition.");
+        source = std::move(*reached_node);
     }
 
     return plan;

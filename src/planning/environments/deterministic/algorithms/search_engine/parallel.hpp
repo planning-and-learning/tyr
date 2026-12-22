@@ -9,8 +9,11 @@
 #include "concepts.hpp"
 #include "distributed.hpp"
 #include "engine.hpp"
+#include "layer_coordination.hpp"
+#include "parallel_workers.hpp"
 #include "sequential.hpp"
 #include "state_messages.hpp"
+#include "state_ownership.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_space/parallel.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
@@ -29,7 +32,6 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <exception>
 #include <limits>
 #include <memory>
@@ -49,421 +51,6 @@
 namespace tyr::planning::detail
 {
 
-template<TaskKind Kind, typename HashKind>
-class HashDistributedStatePolicy
-{
-    using BuilderPtr = StateBuilderHandle<Kind>;
-
-public:
-    static constexpr bool uses_owner_repositories = true;
-
-    struct PreparedTarget
-    {
-        urd::index<Worker> owner;
-        NodeBuilder<Kind> node;
-        /// The process owning the state, if not this one (`owner` is then its worker there); the state is not registered.
-        std::optional<size_t> remote_rank;
-    };
-
-    explicit HashDistributedStatePolicy(uint64_t seed) : m_dist_hash(seed), m_seed(seed) {}
-
-    /// The workers of all processes, numbered process by process; this process's are those from `first_worker`.
-    void distribute(size_t num_global_workers, size_t first_worker) noexcept
-    {
-        m_num_global_workers = num_global_workers;
-        m_first_worker = first_worker;
-    }
-
-    [[nodiscard]] bool owns_start() const noexcept { return m_owns_start; }
-
-    template<typename Engine>
-    std::pair<urd::index<Worker>, StateBuilderHandle<Kind>> prepare_start_state(Engine& engine, const StateBuilderView<Kind>& start_state)
-    {
-        m_dist_hash.initialize(start_state);
-        const auto global = global_owner(start_state, num_global_workers(engine));
-        m_owns_start = global >= m_first_worker && global < m_first_worker + engine.num_workers();
-        // Another process owns it: this one registers it only to evaluate it.
-        const auto owner = urd::index<Worker>(static_cast<ygg::uint_t>(m_owns_start ? global - m_first_worker : 0));
-        auto& worker = engine.worker(owner);
-        return { owner, worker.state_repository->insert(start_state) };
-    }
-
-    template<typename Engine, typename WorkerData>
-    std::optional<PreparedTarget> prepare_target([[maybe_unused]] Engine& engine,
-                                                 WorkerData& sender,
-                                                 BuilderPtr target,
-                                                 ygg::float_t metric,
-                                                 const Accumulators& accumulators,
-                                                 size_t num_workers)
-    {
-        const auto global = global_owner(urd::resolve(*target, *sender.state_repository), num_global_workers(engine));
-        if (global < m_first_worker || global >= m_first_worker + num_workers)
-            return PreparedTarget {
-                urd::index<Worker>(static_cast<ygg::uint_t>(global % num_workers)),
-                NodeBuilder<Kind> { .state = std::move(target),
-                                    .metric = metric,
-                                    .total_cost = accumulators.total_cost,
-                                    .total_time = accumulators.total_time },
-                global / num_workers,
-            };
-        const auto owner = urd::index<Worker>(static_cast<ygg::uint_t>(global - m_first_worker));
-        const auto owner_index = static_cast<size_t>(static_cast<ygg::uint_t>(owner.value));
-        assert(owner_index < sender.registration_repositories.size());
-        auto& repository = *sender.registration_repositories[owner_index];
-        if (owner != sender.index)
-        {
-            auto receiver_target = repository.state_builder();
-            std::swap(*receiver_target, *target);
-            target = std::move(receiver_target);
-            // Its timeline's children are keys of the sender's symbols: where the owner's are others, built again and
-            // interned there.
-            if (!repository.shares_storage_with(*sender.state_repository))
-            {
-                auto& timeline = urd::built(target->timeline);
-                build(timeline, sender.state_repository->template get<StateSymbolRepository>(), repository.builders());
-                intern(timeline, repository.template get<StateSymbolRepository>(), repository.builders());
-            }
-        }
-
-        if (!detail::register_successor_state(*sender.successor_generator, repository, *sender.axiom_evaluator, *target))
-            return std::nullopt;
-        assert(repository.shares_storage_with(*engine.worker(owner).state_repository));
-        return PreparedTarget {
-            owner,
-            NodeBuilder<Kind> { .state = std::move(target), .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time },
-            std::nullopt,
-        };
-    }
-
-    static size_t search_node_divisor(size_t) noexcept { return 1; }
-
-    static urd::index<State<Kind>> search_node_index(urd::index<State<Kind>> state, urd::index<Worker>, size_t) noexcept { return state; }
-
-    template<typename Engine>
-    static void snapshot_worker_state_statistics(Engine& engine)
-    {
-        for (size_t i = 0; i < engine.num_workers(); ++i)
-        {
-            auto& worker = engine.worker(urd::index<Worker>(static_cast<ygg::uint_t>(i)));
-            detail::snapshot_state_repository_statistics(*worker.state_repository, worker.statistics);
-        }
-    }
-
-private:
-    template<typename Engine>
-    size_t num_global_workers(const Engine& engine) const noexcept
-    { return m_num_global_workers == 0 ? engine.num_workers() : m_num_global_workers; }
-
-    /// The worker owning `state` among the workers of all processes. Processes number a lifted task's atoms apart: a
-    /// distributed lifted search hashes its atoms' predicates and objects (ponytail: whatever the hash mode).
-    template<typename V>
-    size_t global_owner(const V& state, size_t num_global_workers) const
-    {
-        if constexpr (std::same_as<Kind, LiftedTag>)
-            if (m_num_global_workers != 0)
-                return static_cast<size_t>(lifted_state_hash(state, m_seed) % num_global_workers);
-        return static_cast<size_t>(static_cast<ygg::uint_t>(m_dist_hash.owner(state, num_global_workers).value));
-    }
-
-    DistHash<Kind, HashKind> m_dist_hash;
-    uint64_t m_seed;
-    size_t m_num_global_workers { 0 };
-    size_t m_first_worker { 0 };
-    bool m_owns_start { true };
-};
-
-template<TaskKind Kind>
-class SharedStatePolicy
-{
-    using BuilderPtr = StateBuilderHandle<Kind>;
-
-public:
-    static constexpr bool uses_owner_repositories = false;
-
-    struct PreparedTarget
-    {
-        urd::index<Worker> owner;
-        NodeBuilder<Kind> node;
-        std::optional<size_t> remote_rank;
-    };
-
-    explicit SharedStatePolicy(uint64_t) noexcept {}
-
-    static void distribute(size_t, size_t) noexcept {}
-
-    static constexpr bool owns_start() noexcept { return true; }
-
-    template<typename Engine>
-    static std::pair<urd::index<Worker>, StateBuilderHandle<Kind>> prepare_start_state(Engine& engine, const StateBuilderView<Kind>& start_state)
-    {
-        const auto start_owner = SharedStatePolicy::owner(start_state.pack().index(), engine.num_workers());
-        return { start_owner, start_state.context().registered_state(start_state.pack().index()) };
-    }
-
-    static urd::index<Worker> owner(urd::index<State<Kind>> state, size_t num_workers) noexcept
-    {
-        assert(num_workers > 0);
-        return urd::index<Worker>(static_cast<ygg::uint_t>(static_cast<ygg::uint_t>(state.value) % num_workers));
-    }
-
-    template<typename Engine, typename WorkerData>
-    static std::optional<PreparedTarget>
-    prepare_target(Engine&, WorkerData& worker, BuilderPtr target, ygg::float_t metric, const Accumulators& accumulators, size_t num_workers)
-    {
-        if (!detail::register_successor_state(*worker.successor_generator, *worker.state_repository, *worker.axiom_evaluator, *target))
-            return std::nullopt;
-        const auto state_owner = owner(target->index, num_workers);
-        return PreparedTarget {
-            state_owner,
-            NodeBuilder<Kind> { .state = std::move(target), .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time },
-            std::nullopt,
-        };
-    }
-
-    static size_t search_node_divisor(size_t num_workers) noexcept { return num_workers; }
-
-    static urd::index<State<Kind>> search_node_index(urd::index<State<Kind>> state, [[maybe_unused]] urd::index<Worker> worker, size_t num_workers) noexcept
-    {
-        assert(owner(state, num_workers) == worker);
-        return urd::index<State<Kind>>(static_cast<ygg::uint_t>(static_cast<ygg::uint_t>(state.value) / num_workers));
-    }
-
-    static uint64_t owned_state_count(uint64_t num_states, urd::index<Worker> worker, size_t num_workers) noexcept
-    {
-        const auto worker_index = static_cast<uint64_t>(static_cast<ygg::uint_t>(worker.value));
-        const auto worker_count = static_cast<uint64_t>(num_workers);
-        return num_states <= worker_index ? uint64_t { 0 } : 1 + (num_states - 1 - worker_index) / worker_count;
-    }
-
-    template<typename Engine>
-    static void snapshot_worker_state_statistics(Engine& engine)
-    {
-        const auto& repository = *engine.worker(urd::index<Worker>(0)).state_repository;
-        const auto num_states = repository.template size<State<Kind>>();
-        const auto memory_usage = repository.memory_usage();
-        for (size_t i = 0; i < engine.num_workers(); ++i)
-        {
-            auto& worker = engine.worker(urd::index<Worker>(static_cast<ygg::uint_t>(i)));
-            worker.statistics.set_num_registered_states(owned_state_count(num_states, worker.index, engine.num_workers()));
-            worker.statistics.set_state_storage_memory_usage(i == 0 ? memory_usage : 0);
-        }
-    }
-};
-
-template<typename SearchPolicy, bool = SearchPolicy::supports_priority_layer_synchronization>
-class ParallelLayerCoordinationPolicy;
-
-template<typename SearchPolicy>
-class ParallelLayerCoordinationPolicy<SearchPolicy, false>
-{
-public:
-    void start(ygg::float_t, const OptionsT<SearchPolicy>&, size_t) noexcept {}
-
-    template<typename ExecutionPolicy, typename WorkerData>
-    static bool can_expand(const ExecutionPolicy&, const WorkerData& worker) noexcept
-    { return !worker.search.empty(); }
-
-    template<typename ExecutionPolicy, typename Engine, typename WorkerData>
-    static void wait_for_work(ExecutionPolicy& execution, Engine& engine, WorkerData& worker)
-    { execution.wait_for_open(engine, worker); }
-
-    static constexpr bool synchronizes_layers() noexcept { return false; }
-
-    template<typename ExecutionPolicy>
-    static std::optional<ProcessIdle> idle(const ExecutionPolicy& execution) noexcept
-    {
-        if (execution.m_work.load(std::memory_order_acquire) != 0)
-            return std::nullopt;
-        return ProcessIdle { std::numeric_limits<ygg::float_t>::infinity(), 0 };
-    }
-
-    [[noreturn]] static void advance(ygg::float_t) { throw std::logic_error("A search without priority layers advances none."); }
-};
-
-template<typename SearchPolicy>
-class ParallelLayerCoordinationPolicy<SearchPolicy, true>
-{
-public:
-    void start(ygg::float_t start_priority, const OptionsT<SearchPolicy>& options, size_t num_workers)
-    {
-        m_synchronize_priority_layers = SearchPolicy::synchronize_priority_layers(options);
-        m_active_priority.store(start_priority, std::memory_order_relaxed);
-        m_layer_generation.store(0, std::memory_order_relaxed);
-        m_waiting_workers.clear();
-        m_waiting_workers.reserve(num_workers);
-        m_idle.reset();
-    }
-
-    template<typename ExecutionPolicy, typename WorkerData>
-    bool can_expand(const ExecutionPolicy& execution, const WorkerData& worker) const noexcept
-    {
-        if (!m_synchronize_priority_layers)
-            return !worker.search.empty();
-
-        const auto min_priority = worker.search.min_priority();
-        const auto incumbent = execution.incumbent_cost();
-        return min_priority <= m_active_priority.load(std::memory_order_acquire)
-               && (incumbent == std::numeric_limits<ygg::float_t>::infinity() || min_priority < incumbent);
-    }
-
-    template<typename ExecutionPolicy, typename Engine, typename WorkerData>
-    void wait_for_work(ExecutionPolicy& execution, Engine& engine, WorkerData& worker)
-    {
-        if (m_synchronize_priority_layers)
-            wait_for_priority_layer(execution, engine, worker);
-        else
-            execution.wait_for_open(engine, worker);
-    }
-
-    [[nodiscard]] bool synchronizes_layers() const noexcept { return m_synchronize_priority_layers; }
-
-    /// Whether this process has nothing to do in the active layer (all its workers wait, none can expand, nothing to
-    /// accept), as its last waiting worker found.
-    template<typename ExecutionPolicy>
-    std::optional<ProcessIdle> idle(const ExecutionPolicy& execution)
-    {
-        if (!m_synchronize_priority_layers)
-            return ParallelLayerCoordinationPolicy<SearchPolicy, false>::idle(execution);
-        const auto lock = std::lock_guard(m_layer_mutex);
-        return m_idle;
-    }
-
-    [[nodiscard]] ygg::float_t active_priority() const noexcept { return m_active_priority.load(std::memory_order_acquire); }
-
-    /// Every process found its layer finished: the next one starts.
-    void advance(ygg::float_t next_priority)
-    {
-        m_active_priority.store(next_priority, std::memory_order_release);
-        m_layer_generation.fetch_add(1, std::memory_order_release);
-    }
-
-private:
-    template<typename ExecutionPolicy, typename Engine, typename WorkerData>
-    void wait_for_priority_layer(ExecutionPolicy& execution, Engine& engine, WorkerData& worker)
-    {
-        auto generation = size_t { 0 };
-        auto terminal_status = std::optional<SearchStatus> {};
-        auto finished_priority = std::optional<ygg::float_t> {};
-        auto layer_statistics = std::optional<Statistics> {};
-        auto next_active_priority = std::optional<ygg::float_t> {};
-        auto release_workers = false;
-        {
-            auto lock = std::unique_lock(m_layer_mutex);
-            if (!execution.running())
-                return;
-
-            generation = m_layer_generation.load(std::memory_order_relaxed);
-            assert(static_cast<size_t>(static_cast<ygg::uint_t>(worker.index.value)) < engine.num_workers());
-            m_waiting_workers.insert(worker.index);
-            assert(m_waiting_workers.size() <= engine.num_workers());
-            if (m_waiting_workers.size() == engine.num_workers())
-            {
-                auto next_priority = std::numeric_limits<ygg::float_t>::infinity();
-                auto num_open_entries = size_t { 0 };
-                for (size_t i = 0; i < engine.num_workers(); ++i)
-                {
-                    const auto& search = engine.worker(urd::index<Worker>(static_cast<ygg::uint_t>(i))).search;
-                    next_priority = std::min(next_priority, search.min_priority());
-                    num_open_entries += search.num_open_entries();
-                }
-
-                const auto work = execution.m_work.load(std::memory_order_acquire);
-                const auto num_pending = execution.m_num_pending.load(std::memory_order_relaxed);
-                if (work != num_open_entries + num_pending)
-                    throw std::logic_error("Parallel search work credits are inconsistent with the open lists.");
-
-                const auto incumbent = execution.incumbent_cost();
-                const auto active_priority = m_active_priority.load(std::memory_order_relaxed);
-                const auto eligible = num_open_entries > 0 && next_priority <= active_priority
-                                      && (incumbent == std::numeric_limits<ygg::float_t>::infinity() || next_priority < incumbent);
-                if (execution.distributed() && num_pending == 0 && !eligible)
-                {
-                    // The processes decide together (ParallelExecutionPolicy::communicate); this worker waits too.
-                    m_idle = ProcessIdle { next_priority, num_open_entries };
-                    execution.notify_communication();
-                }
-                else
-                    m_waiting_workers.clear();
-                // A delivery not yet received can open a state of this layer: nothing is decided until its owner accepts it.
-                if (execution.distributed())
-                    release_workers = !m_idle.has_value();
-                else if (num_pending == 0 && incumbent != std::numeric_limits<ygg::float_t>::infinity() && next_priority >= incumbent)
-                    terminal_status = SearchStatus::SOLVED;
-                else if (num_pending == 0 && num_open_entries == 0)
-                    terminal_status = SearchStatus::EXHAUSTED;
-                else if (num_pending == 0)
-                {
-                    if (next_priority > active_priority)
-                    {
-                        finished_priority = active_priority;
-                        next_active_priority = next_priority;
-                        // Keep timed-out waiters from leaving and updating their statistics during the snapshot.
-                        layer_statistics = engine.collect_priority_layer_statistics();
-                    }
-                    // A counted waiter received eligible work before sleeping. Resume the current layer without reporting it as finished.
-                }
-
-                if (!execution.distributed())
-                    release_workers = true;
-            }
-        }
-
-        if (release_workers)
-        {
-            if (terminal_status)
-            {
-                execution.set_terminal(*terminal_status);
-                execution.notify_if_stopped(engine);
-            }
-            else
-            {
-                if (layer_statistics)
-                    engine.on_finish_priority_layer(*finished_priority, *layer_statistics);
-                if (next_active_priority)
-                    m_active_priority.store(*next_active_priority, std::memory_order_release);
-                m_layer_generation.fetch_add(1, std::memory_order_release);
-                execution.notify_workers(engine);
-            }
-            return;
-        }
-
-        auto lock = std::unique_lock(worker.execution.mutex);
-        const auto ready = [&]
-        {
-            return !execution.running() || m_layer_generation.load(std::memory_order_acquire) != generation || can_expand(execution, worker)
-                   || !worker.execution.pending.empty() || !worker.execution.remote.empty();
-        };
-        auto timed_out = false;
-        if (execution.m_deadline)
-            timed_out = !worker.execution.condition.wait_until(lock, *execution.m_deadline, ready) && execution.running();
-        else
-            worker.execution.condition.wait(lock, ready);
-
-        lock.unlock();
-        {
-            const auto layer_lock = std::lock_guard(m_layer_mutex);
-            m_waiting_workers.erase(worker.index);
-            m_idle.reset();
-        }
-        if (timed_out)
-        {
-            execution.set_terminal(SearchStatus::OUT_OF_TIME);
-            execution.notify_if_stopped(engine);
-        }
-    }
-
-    // Justification: protects waiting-worker membership and makes advancing or terminating a synchronized priority layer one decision; it is never held
-    // together with a worker mutex.
-    std::mutex m_layer_mutex;
-    std::atomic<ygg::float_t> m_active_priority { std::numeric_limits<ygg::float_t>::infinity() };
-    std::atomic<size_t> m_layer_generation { 0 };
-    /// The workers waiting for the active priority layer to finish.
-    urd::Store<urd::set<urd::index<Worker>>, urd::dense> m_waiting_workers;
-    /// Set while this process of a distributed search is idle (under `m_layer_mutex`).
-    std::optional<ProcessIdle> m_idle;
-    bool m_synchronize_priority_layers { false };
-};
-
 template<TaskKind Kind, SearchPolicyConcept<Kind> SearchPolicy, StateRoutingPolicyConcept<Kind> StatePolicy>
     requires std::same_as<SearchTagT<SearchPolicy>, ParallelSearch>
 class ParallelExecutionPolicy
@@ -471,9 +58,6 @@ class ParallelExecutionPolicy
     using BuilderPtr = StateBuilderHandle<Kind>;
     using CoordinationPolicy = ParallelLayerCoordinationPolicy<SearchPolicy>;
     using Metadata = SuccessorMetadataT<SearchPolicy>;
-
-    template<typename, bool>
-    friend class ParallelLayerCoordinationPolicy;
 
 public:
     using SearchTag = ParallelSearch;
@@ -541,6 +125,10 @@ public:
         {
             if (formalism::is_temporal(engine.m_task->task()))
                 throw std::invalid_argument("Distributed search requires a task without time.");
+            // ponytail: a lifted task numbers its function terms per process too; key them like atoms if needed.
+            if constexpr (std::same_as<Kind, LiftedTag>)
+                if (!std::ranges::empty(engine.m_task->task().domain().fluent_functions()))
+                    throw std::invalid_argument("Distributed search takes no lifted task with numeric fluents.");
             m_distribution =
                 std::make_unique<Distribution<Kind>>(options.num_distributed_search_workers, engine.num_workers(), message_fingerprint(*engine.m_task));
             m_state_policy.distribute(m_distribution->num_global_workers(), m_distribution->first_worker());
@@ -555,12 +143,6 @@ public:
     /// The worker's index among the workers of all processes.
     [[nodiscard]] urd::index<Worker> global_worker(urd::index<Worker> worker) const noexcept
     { return urd::index<Worker>(static_cast<ygg::uint_t>((m_distribution ? m_distribution->first_worker() : 0) + static_cast<ygg::uint_t>(worker.value))); }
-
-    void notify_communication()
-    {
-        if (m_distribution)
-            m_distribution->notify();
-    }
 
     void initialize_best_h(ygg::float_t value) noexcept { m_best_h_value.store(value, std::memory_order_relaxed); }
 
@@ -585,7 +167,6 @@ public:
         m_work.store(owns_start() ? 1 : 0, std::memory_order_relaxed);
 
         m_num_pending.store(0, std::memory_order_relaxed);
-        m_num_states.store(1, std::memory_order_relaxed);
         m_collect_destination_lock_statistics = options.collect_destination_lock_statistics;
         m_coordination.start(start_priority, options, num_workers(options));
         m_deadline = deadline;
@@ -594,9 +175,9 @@ public:
     template<typename Engine>
     void invoke(Engine& engine)
     {
-        auto threads = urd::Store<urd::sequence<std::jthread>> {};
         try
         {
+            auto threads = urd::Store<urd::sequence<std::jthread>> {};
             threads.reserve(engine.num_workers());
             for (size_t i = 0; i < engine.num_workers(); ++i)
             {
@@ -618,18 +199,9 @@ public:
         {
             record_exception(engine, std::current_exception());
         }
-        if (distributed())
-        {
-            try
-            {
-                m_distribution->communicate(*this, engine);
-            }
-            catch (...)
-            {
-                // The other processes wait for this one in their rounds.
-                MpiTransport::abort();
-            }
-        }
+        while (distributed() && !m_distribution->finished())
+            if (!poll(engine))
+                std::this_thread::yield();
     }
 
     template<typename Engine, typename WorkerData>
@@ -754,6 +326,8 @@ public:
     template<typename Engine, typename WorkerData>
     bool receive(Engine& engine, WorkerData& worker)
     {
+        if (distributed())
+            poll(engine);
         auto& received = worker.execution.received;
         auto& remote = worker.execution.remote_received;
         {
@@ -811,17 +385,6 @@ public:
     void wait_for_work(Engine& engine, WorkerData& worker)
     { m_coordination.wait_for_work(*this, engine, worker); }
 
-    bool reserve_state(ygg::uint_t max_num_states) noexcept
-    {
-        auto count = m_num_states.load(std::memory_order_relaxed);
-        while (count < max_num_states)
-        {
-            if (m_num_states.compare_exchange_weak(count, count + 1, std::memory_order_relaxed))
-                return true;
-        }
-        return false;
-    }
-
     void retain_successor() noexcept { m_work.fetch_add(1, std::memory_order_relaxed); }
 
     template<typename Engine>
@@ -834,11 +397,7 @@ public:
         if (old != 1)
             return;
         if (distributed())
-        {
-            // Idle here, not done: the processes decide together.
-            notify_communication();
-            return;
-        }
+            return;  // Idle here, not done: the processes decide together.
 
         {
             const auto lock = std::lock_guard(m_terminal_mutex);
@@ -849,28 +408,6 @@ public:
         notify_workers(engine);
     }
 
-private:
-    template<typename Engine, typename WorkerData>
-    void wait_for_open(Engine& engine, WorkerData& worker)
-    {
-        auto lock = std::unique_lock(worker.execution.mutex);
-        const auto ready = [&] { return !running() || !worker.search.empty() || !worker.execution.pending.empty() || !worker.execution.remote.empty(); };
-        if (m_deadline)
-        {
-            if (!worker.execution.condition.wait_until(lock, *m_deadline, ready) && running())
-            {
-                lock.unlock();
-                set_terminal(SearchStatus::OUT_OF_TIME);
-                notify_if_stopped(engine);
-            }
-        }
-        else
-        {
-            worker.execution.condition.wait(lock, ready);
-        }
-    }
-
-public:
     template<typename Engine>
     void notify_if_stopped(Engine& engine)
     {
@@ -878,31 +415,6 @@ public:
             notify_workers(engine);
     }
 
-private:
-    template<typename Engine>
-    void record_exception(Engine& engine, std::exception_ptr exception)
-    {
-        {
-            const auto lock = std::lock_guard(m_terminal_mutex);
-            if (!m_exception)
-                m_exception = std::move(exception);
-            m_status.store(SearchStatus::FAILED, std::memory_order_release);
-        }
-        notify_workers(engine);
-    }
-
-    template<typename Engine>
-    void notify_workers(Engine& engine)
-    {
-        for (size_t i = 0; i < engine.num_workers(); ++i)
-        {
-            auto& execution = engine.worker(urd::index<Worker>(static_cast<ygg::uint_t>(i))).execution;
-            const auto lock = std::lock_guard(execution.mutex);
-            execution.condition.notify_all();
-        }
-    }
-
-public:
     void reduce_statistics(Statistics& statistics)
     {
         if (m_distribution)
@@ -924,17 +436,56 @@ public:
         return { std::move(owned), std::move(goal_node) };
     }
 
-private:
-    template<TaskKind>
-    friend class Distribution;
+    // For the layer coordination and the communication between processes (Distribution).
 
-    // The hooks of the distributed search's communication (Distribution::communicate).
+    /// The work credits: the states open or being expanded and the deliveries not yet accepted.
+    [[nodiscard]] size_t work() const noexcept { return m_work.load(std::memory_order_acquire); }
 
+    /// The deliveries not yet taken by their owners.
+    [[nodiscard]] size_t num_pending() const noexcept { return m_num_pending.load(std::memory_order_acquire); }
+
+    /// Until `ready()`, a delivery to `worker` or the end of the search; false if the time ran out first. Sleeps, except in
+    /// a distributed search: nothing wakes a thread when a message arrives.
+    template<typename Engine, typename WorkerData, std::predicate Ready>
+    bool wait(Engine& engine, WorkerData& worker, Ready ready)
+    {
+        auto& execution = worker.execution;
+        auto lock = std::unique_lock(execution.mutex);
+        const auto awake = [&] { return !running() || !execution.pending.empty() || !execution.remote.empty() || ready(); };
+        if (distributed())
+        {
+            while (!awake())
+            {
+                lock.unlock();
+                if (timed_out())
+                    return false;
+                if (!poll(engine))
+                    std::this_thread::yield();
+                lock.lock();
+            }
+            return true;
+        }
+        if (m_deadline)
+            return execution.condition.wait_until(lock, *m_deadline, awake);
+        execution.condition.wait(lock, awake);
+        return true;
+    }
+
+    template<typename Engine>
+    void notify_workers(Engine& engine)
+    {
+        for (size_t i = 0; i < engine.num_workers(); ++i)
+        {
+            auto& execution = engine.worker(urd::index<Worker>(static_cast<ygg::uint_t>(i))).execution;
+            const auto lock = std::lock_guard(execution.mutex);
+            execution.condition.notify_all();
+        }
+    }
+
+    /// Ends the search with `status` unless it has ended.
     template<typename Engine>
     void stop(Engine& engine, SearchStatus status)
     {
-        if (!running())
-            return;
         set_terminal(status);
         notify_workers(engine);
     }
@@ -958,20 +509,14 @@ private:
     template<typename Engine>
     void advance_layer(Engine& engine, ygg::float_t priority)
     {
-        if constexpr (requires { m_coordination.active_priority(); })
-        {
-            engine.on_finish_priority_layer(m_coordination.active_priority());
-            m_coordination.advance(priority);
-        }
-        else
-            throw std::logic_error("A search without priority layers advances none.");
+        m_coordination.advance(engine, priority);
         notify_workers(engine);
     }
 
     /// This process with nothing to accept and, per its coordination, nothing to expand.
     std::optional<ProcessIdle> idle()
     {
-        if (m_num_pending.load(std::memory_order_acquire) != 0)
+        if (num_pending() != 0)
             return std::nullopt;
         return m_coordination.idle(*this);
     }
@@ -985,26 +530,65 @@ private:
         while (!in.empty())
         {
             auto record = in;
-            const auto length = read_bytes<ygg::uint_t>(record);
-            const auto worker_index = read_bytes<ygg::uint_t>(record);
+            const auto header = read_bytes<RemoteDelivery>(record);
             ++count;
             if (running())
             {
-                auto& worker = engine.worker(urd::index<Worker>(worker_index));
+                auto& worker = engine.worker(header.owner);
                 retain_successor();
                 m_num_pending.fetch_add(1, std::memory_order_relaxed);
                 {
                     const auto lock = std::lock_guard(worker.execution.mutex);
-                    worker.execution.remote.insert(worker.execution.remote.end(), in.begin(), in.begin() + length);
+                    worker.execution.remote.insert(worker.execution.remote.end(), in.begin(), in.begin() + header.length);
                 }
                 worker.execution.condition.notify_one();
             }
-            in = in.subspan(length);
+            in = in.subspan(header.length);
         }
         return count;
     }
 
-    /// Sends a successor another process owns: [length, owner worker, g, accumulators, metadata, state, delta].
+private:
+    /// A successor sent to the process owning it: this, then its state and its state's delta (state_messages.hpp).
+    struct RemoteDelivery
+    {
+        /// In bytes, with this and what follows it.
+        ygg::uint_t length {};
+        /// The worker owning it, in its process.
+        urd::index<Worker> owner;
+        ygg::float_t g_value {};
+        Accumulators accumulators;
+        Metadata metadata;
+    };
+
+    /// Takes a step of the communication with the other processes; whether anything happened.
+    template<typename Engine>
+    bool poll(Engine& engine) noexcept
+    {
+        try
+        {
+            return m_distribution->poll(*this, engine);
+        }
+        catch (...)
+        {
+            // The other processes wait for this one in their rounds.
+            MpiTransport::abort();
+        }
+    }
+
+    template<typename Engine>
+    void record_exception(Engine& engine, std::exception_ptr exception)
+    {
+        {
+            const auto lock = std::lock_guard(m_terminal_mutex);
+            if (!m_exception)
+                m_exception = std::move(exception);
+            m_status.store(SearchStatus::FAILED, std::memory_order_release);
+        }
+        notify_workers(engine);
+    }
+
+    /// Sends a successor another process owns.
     template<typename Engine, typename WorkerData, typename PreparedTarget>
     AcceptanceResult deliver_remote(Engine& engine,
                                     WorkerData& sender,
@@ -1025,16 +609,11 @@ private:
 
         auto& bytes = sender.execution.scratch;
         bytes.clear();
-        append_bytes(bytes, ygg::uint_t { 0 });
-        append_bytes(bytes, static_cast<ygg::uint_t>(prepared.owner.value));
-        append_bytes(bytes, g_value);
-        append_bytes(bytes, accumulators);
-        append_bytes(bytes, metadata);
+        append_bytes(bytes, RemoteDelivery { 0, prepared.owner, g_value, accumulators, metadata });
         const auto& state = *std::get<StateBuilderHandle<Kind>>(prepared.node.state);
         encode_state<Kind>(bytes, urd::resolve(state, repository));
         encode_delta<Kind>(bytes, state.delta, *repository.task());
-        const auto length = static_cast<ygg::uint_t>(bytes.size());
-        std::memcpy(std::to_address(bytes.begin()), &length, sizeof(length));
+        write_bytes(bytes, offsetof(RemoteDelivery, length), static_cast<ygg::uint_t>(bytes.size()));
         m_distribution->send(*prepared.remote_rank, bytes);
         return AcceptanceResult::QUEUED;
     }
@@ -1048,11 +627,7 @@ private:
         while (!in.empty())
         {
             m_num_pending.fetch_sub(1, std::memory_order_relaxed);
-            static_cast<void>(read_bytes<ygg::uint_t>(in));
-            static_cast<void>(read_bytes<ygg::uint_t>(in));
-            const auto g_value = read_bytes<ygg::float_t>(in);
-            const auto accumulators = read_bytes<Accumulators>(in);
-            const auto metadata = read_bytes<Metadata>(in);
+            const auto header = read_bytes<RemoteDelivery>(in);
             auto state = worker.state_repository->state_builder();
             decode_state<Kind>(in, *state, *worker.state_repository, worker.builder);
             auto& delta = worker.execution.remote_delta;
@@ -1064,7 +639,8 @@ private:
             }
             const auto view = urd::resolve(*state, *worker.state_repository);
             const auto is_goal = worker.goal_strategy->is_dynamic_goal_satisfied(engine.start_node().state().unpack(), view.unpack());
-            const auto delivery = Delivery<Kind, Metadata> { keyed_node<Kind>(view.pack().index(), g_value, accumulators), metadata, is_goal };
+            const auto delivery =
+                Delivery<Kind, Metadata> { keyed_node<Kind>(view.pack().index(), header.g_value, header.accumulators), header.metadata, is_goal };
             const auto result = engine.accept_successor(worker,
                                                         delivery,
                                                         delta,
@@ -1087,154 +663,12 @@ private:
     std::atomic<SearchStatus> m_status { SearchStatus::IN_PROGRESS };
     std::atomic<size_t> m_work { 0 };
     std::atomic<size_t> m_num_pending { 0 };
-    std::atomic<ygg::uint_t> m_num_states { 0 };
     std::atomic<ygg::float_t> m_best_h_value { std::numeric_limits<ygg::float_t>::infinity() };
     std::atomic<ygg::float_t> m_incumbent_cost { std::numeric_limits<ygg::float_t>::infinity() };
     bool m_collect_destination_lock_statistics { false };
     std::optional<WorkerStateIndex<Kind>> m_goal;
     std::exception_ptr m_exception;
     std::unique_ptr<Distribution<Kind>> m_distribution;
-};
-
-template<TaskKind Kind, SearchPolicyConcept<Kind> SearchPolicy, ExecutionPolicyConcept<Kind, SearchPolicy> ExecutionPolicy, typename WorkerData>
-class WorkerPolicy<ParallelSearch, Kind, SearchPolicy, ExecutionPolicy, WorkerData>
-{
-public:
-    WorkerPolicy(const Environment<DeterministicTag, Kind>& environment,
-                 Heuristic<Kind>& heuristic,
-                 const OptionsT<SearchPolicy>& options,
-                 const EventHandlerPtrT<SearchPolicy>& event_handler) :
-        m_caller_state_repository(environment.state_repository().get())
-    {
-        auto& state_repository = *environment.state_repository();
-        auto& axiom_evaluator = *environment.axiom_evaluator();
-        auto& successor_generator = *environment.successor_generator();
-        const auto num_workers = ExecutionPolicy::num_workers(options);
-        constexpr auto uses_owner_repositories = ExecutionPolicy::uses_owner_repositories;
-        if constexpr (uses_owner_repositories)
-        {
-            m_owner_state_repositories.reserve(num_workers);
-            for (size_t i = 0; i < num_workers; ++i)
-                m_owner_state_repositories.push_back(StateRepository<Kind>::create(state_repository.task()));
-        }
-
-        m_workers.reserve(num_workers);
-
-        auto pruning_strategy = options.pruning_strategy ? options.pruning_strategy : PruningStrategy<Kind>::create();
-        auto goal_strategy = options.goal_strategy ? options.goal_strategy : ConjunctiveGoalStrategy<Kind>::create(environment.axiom_evaluator());
-        auto root_state_repository = uses_owner_repositories ? m_owner_state_repositories.front() : environment.state_repository();
-        m_workers.push_back(std::make_unique<WorkerData>(urd::index<Worker>(0),
-                                                         std::move(root_state_repository),
-                                                         environment.axiom_evaluator(),
-                                                         environment.successor_generator(),
-                                                         borrowed(heuristic),
-                                                         num_workers,
-                                                         options,
-                                                         pruning_strategy,
-                                                         goal_strategy,
-                                                         make_worker_event_handler(event_handler, urd::index<Worker>(0))));
-
-        for (size_t i = 1; i < num_workers; ++i)
-        {
-            const auto index = urd::index<Worker>(static_cast<ygg::uint_t>(i));
-            auto worker_state_repository = uses_owner_repositories ? m_owner_state_repositories[i] : state_repository.make_worker(StorageSharing::SHARED);
-            auto worker_axiom_evaluator = axiom_evaluator.make_worker();
-            auto worker_successor_generator = successor_generator.make_worker();
-            auto worker_heuristic = heuristic.make_worker();
-            if (!worker_state_repository)
-                throw std::invalid_argument("Parallel search state repository does not support worker construction.");
-            if (!worker_axiom_evaluator)
-                throw std::invalid_argument("Parallel search axiom evaluator does not support worker construction.");
-            if (!worker_successor_generator)
-                throw std::invalid_argument("Parallel search successor generator does not support worker construction.");
-            if (!worker_heuristic)
-                throw std::invalid_argument("Parallel search heuristic does not support worker construction.");
-            auto worker_pruning_strategy = pruning_strategy->make_worker(index);
-            if (!worker_pruning_strategy)
-                throw std::invalid_argument("Parallel search pruning strategy does not support worker construction.");
-            auto worker_goal_strategy = goal_strategy->make_worker(index);
-            if (!worker_goal_strategy)
-                throw std::invalid_argument("Parallel search goal strategy does not support worker construction.");
-            auto worker_event_handler = make_worker_event_handler(event_handler, index);
-            m_workers.push_back(std::make_unique<WorkerData>(index,
-                                                             std::move(worker_state_repository),
-                                                             std::move(worker_axiom_evaluator),
-                                                             std::move(worker_successor_generator),
-                                                             std::move(worker_heuristic),
-                                                             num_workers,
-                                                             options,
-                                                             std::move(worker_pruning_strategy),
-                                                             std::move(worker_goal_strategy),
-                                                             std::move(worker_event_handler)));
-        }
-
-        if constexpr (uses_owner_repositories)
-        {
-            // Storage is concurrent, but every sender needs private backend scratch for each owner.
-            for (size_t sender = 0; sender < num_workers; ++sender)
-            {
-                auto& registration_repositories = m_workers[sender]->registration_repositories;
-                registration_repositories.reserve(num_workers);
-                for (size_t owner = 0; owner < num_workers; ++owner)
-                {
-                    auto repository =
-                        sender == owner ? m_owner_state_repositories[owner] : m_owner_state_repositories[owner]->make_worker(StorageSharing::SHARED);
-                    if (!repository)
-                        throw std::invalid_argument("Parallel search state repository does not support worker construction.");
-                    registration_repositories.push_back(std::move(repository));
-                }
-            }
-        }
-    }
-
-    [[nodiscard]] size_t size() const noexcept { return m_workers.size(); }
-
-    [[nodiscard]] StateRepository<Kind>& caller_state_repository() const noexcept { return *m_caller_state_repository; }
-
-    WorkerData& get(urd::index<Worker> index) noexcept
-    {
-        const auto value = static_cast<size_t>(static_cast<ygg::uint_t>(index.value));
-        assert(value < m_workers.size());
-        return *m_workers[value];
-    }
-
-    template<typename Callback>
-    void for_each(Callback callback)
-    {
-        for (auto& worker : m_workers)
-            callback(*worker);
-    }
-
-    std::pair<OwnedPlanBuilderView<DeterministicTag, Kind>, OwnedNodeBuilderView<Kind>> reconstruct_solution(WorkerStateIndex<Kind> goal,
-                                                                                                             const OptionsT<SearchPolicy>& options)
-    {
-        auto views = urd::Store<urd::sequence<WorkerSearchSpaceView<Kind, SearchNodeT<SearchPolicy>>>> {};
-        views.reserve(size());
-        const auto state_index_divisor = ExecutionPolicy::search_node_divisor(options);
-        for_each(
-            [&](auto& worker)
-            {
-                views.push_back(WorkerSearchSpaceView<Kind, SearchNodeT<SearchPolicy>> {
-                    worker.environment,
-                    worker.search.search_nodes(),
-                    state_index_divisor,
-                });
-            });
-
-        auto plan =
-            PlanReconstructionPolicy<ParallelSearch>::extract_total_ordered_plan(goal,
-                                                                                 std::span<const WorkerSearchSpaceView<Kind, SearchNodeT<SearchPolicy>>>(views),
-                                                                                 *m_caller_state_repository,
-                                                                                 options.cost_mode);
-        auto owned = OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), m_caller_state_repository);
-        auto goal_node = OwnedNodeBuilderView<Kind>(keyed_node<Kind>(owned.goal_node()), m_caller_state_repository);
-        return { std::move(owned), std::move(goal_node) };
-    }
-
-private:
-    StateRepository<Kind>* m_caller_state_repository;
-    urd::Store<urd::sequence<StateRepositoryPtr<Kind>>> m_owner_state_repositories;
-    urd::Store<urd::sequence<std::unique_ptr<WorkerData>>> m_workers;
 };
 
 /// Runs search policy Policy (A*, GBFS, BrFS) sequentially or, with more than one worker, in parallel; name prefixes
@@ -1267,8 +701,6 @@ SearchResult<Kind> find_solution(Environment<DeterministicTag, Kind>& environmen
     {
         case DistHashMode::RANDOM:
             return run.template operator()<HashDistributedStatePolicy<Kind, RandomDistHashTag>>();
-        case DistHashMode::LMCUT:
-            return run.template operator()<HashDistributedStatePolicy<Kind, LMCutDistHashTag>>();
     }
     throw std::invalid_argument(std::string(name) + "::find_solution(...): unknown distribution hash mode.");
 }

@@ -152,7 +152,7 @@ experiments/data/gbfs_lazy/2026-8-7-gbfs_lazy-lifted-parallel-search-1--arrheniu
 | `2026-8-7-gbfs_lazy-lifted-parallel-search-4` | lifted shared and random hash-distributed search, 4 workers | `local-build-2500m-1s` | `arrhenius-build-65536m-600s-4cpu` |
 | `2026-8-7-gbfs_lazy-lifted-parallel-search-8` | lifted shared and random hash-distributed search, 8 workers | `local-build-2500m-1s` | `arrhenius-build-65536m-600s-8cpu` |
 | `2026-8-7-gbfs_lazy-lifted-parallel-search-16` | lifted shared and random hash-distributed search, 16 workers | `local-build-2500m-1s` | `arrhenius-build-65536m-600s-16cpu` |
-| `2026-8-8-gbfs_lazy-ground-parallel-search-4` | ground sequential, shared search, random HDA*, and LM-cut HDA* | `local-build-2500m-1s` | `arrhenius-build-65536m-600s-4cpu` |
+| `2026-8-8-gbfs_lazy-ground-parallel-search-4` | ground sequential, shared search, and random HDA* | `local-build-2500m-1s` | `arrhenius-build-65536m-600s-4cpu` |
 | `2026-11-12-astar_eager-lifted-lmcut` | lifted A* with LM-cut and with h^max, unit costs | `local-build-2500m-5s` | `arrhenius-build-8192m-600s-1cpu` |
 | `2026-11-12-powerlifted-lmcut` | Powerlifted A* with the lifted LM-cut of Wichlacz et al. (ECAI 2023), four precondition choices, unit costs | `local-build-2500m-5s` with `--build-dir` | `arrhenius-powerlifted-8192m-600s-1cpu` |
 

@@ -190,7 +190,7 @@ def test_search_parser_reads_parallel_statistics(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
         """[INPUT] Num shared search workers: 2
 [INPUT] State ownership: shared
-[INPUT] Distribution hash mode: lmcut
+[INPUT] Distribution hash mode: random
 [INPUT] Layer synchronization: barrier
 [GBFS] Start node h_value: 3.5
 [GBFS] Plan cost: 1.25e+1
@@ -237,7 +237,7 @@ state_storage=400 bytes
     assert props["initial_h_value"] == 3.5
     assert props["num_shared_search_workers"] == 2
     assert props["state_ownership"] == "shared"
-    assert props["dist_hash_mode"] == "lmcut"
+    assert props["dist_hash_mode"] == "random"
     assert props["layer_synchronization"] == "barrier"
     assert props["idle_time_ns"] == 75_000_000
     assert props["idle_time_s"] == 0.075

@@ -15,8 +15,11 @@
 
 #include <algorithm>
 #include <cassert>
+#include <concepts>
+#include <optional>
 #include <span>
 #include <stdexcept>
+#include <tuple>
 #include <urd/elements/clone.hpp>
 #include <urd/elements/content.hpp>
 #include <urd/elements/copy.hpp>
@@ -69,7 +72,7 @@ template<TaskKind Kind>
 struct TrajectoryNode
 {
     urd::index<State<Kind>> state;
-    ygg::float_t g_value;
+    ygg::float_t g_value { 0 };
     Accumulators accumulators;
 };
 
@@ -84,46 +87,18 @@ struct PlanReconstructionPolicy<ParallelSearch>
                                                                           StateRepository<Kind>& caller_state_repository,
                                                                           CostMode action_cost_mode = CostMode::GENERAL)
     {
-        auto& repository = *environment.state_repository();
-        auto& generator = *environment.successor_generator();
-        auto& axiom_evaluator = *environment.axiom_evaluator();
+        const auto& repository = *environment.state_repository();
         auto& builders = caller_state_repository.builders();
-        const auto materialize = [&](const TrajectoryNode<Kind>& node)
-        {
-            return NodeBuilder<Kind> { .state = caller_state_repository.insert(urd::resolve(*repository.registered_state(node.state), repository)),
-                                       .metric = node.g_value,
-                                       .total_cost = node.accumulators.total_cost,
-                                       .total_time = node.accumulators.total_time };
-        };
-
         auto plan = PlanBuilder<DeterministicTag, Kind>();
-        urd::builder_of(plan.start_node, builders) = materialize(trajectory.front());
-        for (size_t i = 1; i < trajectory.size(); ++i)
+        plan.successors.reserve(trajectory.size() - 1);
+        auto source = trajectory.front();
+        urd::builder_of(plan.start_node, builders) = materialize(source, repository, caller_state_repository);
+        for (const auto& target : trajectory.subspan(1))
         {
-            const auto& source = trajectory[i - 1];
-            const auto& target = trajectory[i];
-            const auto source_node = keyed_node<Kind>(source.state, source.g_value, source.accumulators);
-            auto found = false;
-            environment.for_each_successor(urd::resolve(source_node, repository),
-                                           [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
-                                           {
-                                               repository.find(successor);
-                                               axiom_evaluator.extend(successor, repository);
-                                               if (!generator.applicable(successor, repository))
-                                                   return true;
-                                               const auto labeled = repository.insert(successor);
-                                               const auto& node = urd::built(labeled.node);
-                                               if (compute_successor_g_value(source.g_value, node.metric, action_cost_mode) != target.g_value
-                                                   || urd::resolve(node, repository).state().index() != target.state)
-                                                   return true;
-                                               auto& step = urd::builder_of(plan.successors.emplace_back(), builders);
-                                               urd::builder_of(step.label, builders) = urd::clone(urd::built(labeled.label), builders);
-                                               urd::builder_of(step.node, builders) = materialize(target);
-                                               found = true;
-                                               return false;
-                                           });
-            if (!found)
-                throw std::logic_error("Plan reconstruction could not reproduce a transition.");
+            auto& step = urd::builder_of(plan.successors.emplace_back(), builders);
+            std::tie(urd::builder_of(step.label, builders), source) =
+                find_transition(environment, source, target, action_cost_mode, builders, [&](urd::index<State<Kind>> state) { return state == target.state; });
+            urd::builder_of(step.node, builders) = materialize(source, repository, caller_state_repository);
         }
         return plan;
     }
@@ -150,64 +125,76 @@ struct PlanReconstructionPolicy<ParallelSearch>
         }
         std::reverse(trajectory.begin(), trajectory.end());
 
-        // Each step's transition, cloned out of its worker's pools into the caller's (they outlive the workers).
-        auto labels = urd::Store<urd::sequence<TransitionVariantBuilder<Kind>>> {};
-        labels.reserve(trajectory.size() - 1);
+        const auto node_of = [&](WorkerStateIndex<Kind> state)
+        {
+            const auto& node = search_node(state, workers);
+            return TrajectoryNode<Kind> { state.state, static_cast<ygg::float_t>(node.g_value), node.accumulators };
+        };
 
+        // Each step's transition, cloned out of its worker's pools into the caller's (they outlive the workers).
+        auto& builders = caller_state_repository.builders();
+        auto plan = PlanBuilder<DeterministicTag, Kind>();
+        plan.successors.reserve(trajectory.size() - 1);
+        auto source = node_of(trajectory.front());
+        urd::builder_of(plan.start_node, builders) = materialize(source, worker(trajectory.front(), workers).state_repository(), caller_state_repository);
         for (size_t i = 1; i < trajectory.size(); ++i)
         {
-            const auto& source_worker = worker(trajectory[i - 1], workers);
-            const auto& source_search_node = search_node(trajectory[i - 1], workers);
-            const auto& target_search_node = search_node(trajectory[i], workers);
-            const auto target_state = worker(trajectory[i], workers).state_repository().registered_state(trajectory[i].state);
-            const auto target_view = urd::resolve(*target_state, worker(trajectory[i], workers).state_repository());
-
-            // The successor in the source worker's environment that reproduces the transition.
-            auto& environment = source_worker.environment();
-            auto& generator = *environment.successor_generator();
-            auto& repository = *environment.state_repository();
-            auto& axiom_evaluator = *environment.axiom_evaluator();
-            const auto source_node = keyed_node<Kind>(trajectory[i - 1].state, source_search_node.g_value, source_search_node.accumulators);
-            const auto source_view = urd::resolve(source_node, repository);
-            auto found = false;
-            environment.for_each_successor(source_view,
-                                           [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
-                                           {
-                                               repository.find(successor);
-                                               axiom_evaluator.extend(successor, repository);
-                                               if (!generator.applicable(successor, repository))
-                                                   return true;
-                                               const auto labeled = repository.insert(successor);
-                                               const auto& node = urd::built(labeled.node);
-                                               const auto g_value = compute_successor_g_value(source_search_node.g_value, node.metric, action_cost_mode);
-                                               if (g_value != target_search_node.g_value)
-                                                   return true;
-                                               // Both states as interned (canonical), each in its worker's repository.
-                                               const auto state = repository.registered_state(urd::resolve(node, repository).state().index());
-                                               if (!urd::equal_content(urd::resolve(*state, repository), target_view))
-                                                   return true;
-                                               labels.push_back(urd::clone(urd::built(labeled.label), caller_state_repository.builders()));
-                                               found = true;
-                                               return false;
-                                           });
-            if (!found)
-                throw std::logic_error("Plan reconstruction could not reproduce a worker transition.");
+            auto& environment = worker(trajectory[i - 1], workers).environment();
+            const auto& repository = *environment.state_repository();
+            const auto& target_repository = worker(trajectory[i], workers).state_repository();
+            const auto target_state = target_repository.registered_state(trajectory[i].state);
+            const auto target_view = urd::resolve(*target_state, target_repository);
+            auto& step = urd::builder_of(plan.successors.emplace_back(), builders);
+            std::tie(urd::builder_of(step.label, builders), source) = find_transition(
+                environment,
+                source,
+                node_of(trajectory[i]),
+                action_cost_mode,
+                builders,
+                // Both states as interned (canonical), each in its worker's repository.
+                [&](urd::index<State<Kind>> state) { return urd::equal_content(urd::resolve(*repository.registered_state(state), repository), target_view); });
+            urd::builder_of(step.node, builders) = materialize(source, target_repository, caller_state_repository);
         }
-
-        auto plan = PlanBuilder<DeterministicTag, Kind>();
-        urd::builder_of(plan.start_node, caller_state_repository.builders()) = materialize(trajectory.front(), workers, caller_state_repository);
-        plan.successors.reserve(labels.size());
-        for (size_t i = 0; i < labels.size(); ++i)
-        {
-            auto& labeled = urd::builder_of(plan.successors.emplace_back(), caller_state_repository.builders());
-            urd::builder_of(labeled.label, caller_state_repository.builders()) = std::move(labels[i]);
-            urd::builder_of(labeled.node, caller_state_repository.builders()) = materialize(trajectory[i + 1], workers, caller_state_repository);
-        }
-
         return plan;
     }
 
 private:
+    /// The transition from `source` (its state one of `environment`'s) to `target`'s state, which `is_target` accepts,
+    /// generated again: its label, cloned into `builders`, and `target` as it reaches it. It can reach it more cheaply
+    /// than `target` says: `source` can have been reached more cheaply after `target` was, and the search have ended
+    /// before it expanded `source` again (with a heuristic that overestimates).
+    template<TaskKind Kind, typename Builders, std::predicate<urd::index<State<Kind>>> IsTarget>
+    static std::pair<TransitionVariantBuilder<Kind>, TrajectoryNode<Kind>> find_transition(Environment<DeterministicTag, Kind>& environment,
+                                                                                           const TrajectoryNode<Kind>& source,
+                                                                                           const TrajectoryNode<Kind>& target,
+                                                                                           CostMode action_cost_mode,
+                                                                                           Builders& builders,
+                                                                                           IsTarget is_target)
+    {
+        auto& repository = *environment.state_repository();
+        const auto source_node = keyed_node<Kind>(source.state, source.g_value, source.accumulators);
+        auto result = std::optional<std::pair<TransitionVariantBuilder<Kind>, TrajectoryNode<Kind>>> {};
+        environment.for_each_successor(urd::resolve(source_node, repository),
+                                       [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
+                                       {
+                                           repository.find(successor);
+                                           environment.axiom_evaluator()->extend(successor, repository);
+                                           if (!environment.successor_generator()->applicable(successor, repository))
+                                               return true;
+                                           const auto labeled = repository.insert(successor);
+                                           const auto& node = urd::built(labeled.node);
+                                           const auto g_value = compute_successor_g_value(source.g_value, node.metric, action_cost_mode);
+                                           if (g_value > target.g_value || !is_target(urd::resolve(node, repository).state().index()))
+                                               return true;
+                                           result.emplace(urd::clone(urd::built(labeled.label), builders),
+                                                          TrajectoryNode<Kind> { target.state, g_value, Accumulators { node.total_cost, node.total_time } });
+                                           return false;
+                                       });
+        if (!result)
+            throw std::logic_error("Plan reconstruction could not reproduce a transition.");
+        return std::move(*result);
+    }
+
     template<TaskKind Kind, SearchNodeConcept<WorkerStateIndex<Kind>> SearchNode>
     static const WorkerSearchSpaceView<Kind, SearchNode>& worker(WorkerStateIndex<Kind> state, std::span<const WorkerSearchSpaceView<Kind, SearchNode>> workers)
     {
@@ -220,18 +207,12 @@ private:
     static const SearchNode& search_node(WorkerStateIndex<Kind> state, std::span<const WorkerSearchSpaceView<Kind, SearchNode>> workers)
     { return worker(state, workers).search_node(state.state); }
 
-    /// A worker's state as a node of the caller's repository, built: the state registered there (the builder its insert
-    /// gives), its g value and its accumulators.
-    template<TaskKind Kind, SearchNodeConcept<WorkerStateIndex<Kind>> SearchNode>
-    static NodeBuilder<Kind>
-    materialize(WorkerStateIndex<Kind> state, std::span<const WorkerSearchSpaceView<Kind, SearchNode>> workers, StateRepository<Kind>& caller_repository)
+    /// `node`, its state one of `repository`, as a node of the caller's repository, built.
+    template<TaskKind Kind>
+    static NodeBuilder<Kind> materialize(const TrajectoryNode<Kind>& node, const StateRepository<Kind>& repository, StateRepository<Kind>& caller_repository)
     {
-        const auto& owner = worker(state, workers);
-        const auto source_state = owner.state_repository().registered_state(state.state);
-        auto target_state = caller_repository.insert(urd::resolve(*source_state, owner.state_repository()));
-        const auto& node = search_node(state, workers);
-        return NodeBuilder<Kind> { .state = std::move(target_state),
-                                   .metric = static_cast<ygg::float_t>(node.g_value),
+        return NodeBuilder<Kind> { .state = caller_repository.insert(urd::resolve(*repository.registered_state(node.state), repository)),
+                                   .metric = node.g_value,
                                    .total_cost = node.accumulators.total_cost,
                                    .total_time = node.accumulators.total_time };
     }

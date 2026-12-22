@@ -5,7 +5,6 @@
 #define TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_STATE_ROUTING_DIST_HASH_HPP_
 
 #include "tyr/formalism/declarations.hpp"
-#include "tyr/formalism/planning/fdr_fact_data.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash_concepts.hpp"
 #include "tyr/planning/states/state_builder.hpp"
@@ -18,13 +17,11 @@
 #include <cstdint>
 #include <urd/elements/content.hpp>
 #include <urd/elements/hash.hpp>
-#include <urd/repr/sequences/sequence.hpp>
-#include <urd/store.hpp>
-#include <vector>
 
 namespace tyr::planning
 {
 
+/// The hash that distributes states among workers, one specialization per DistHashMode.
 template<TaskKind Kind, typename HashKind>
 class DistHash;
 
@@ -57,42 +54,6 @@ public:
 private:
     uint64_t m_seed;
 };
-
-template<TaskKind Kind>
-class DistHash<Kind, LMCutDistHashTag>
-{
-public:
-    explicit DistHash(uint64_t seed = 0) noexcept : m_fallback(seed), m_seed(seed) {}
-
-    /// Select the initial state's unit-cost LM-cut frontier and positive task goals once before routing.
-    void initialize(const StateBuilderView<Kind>& start_state);
-
-    /// Instantiated in the source for StateBuilderView and StateBuilderView.
-    template<StateReadable V>
-    [[nodiscard]] ygg::hash_t hash(const V& state) const;
-
-    template<StateReadable V>
-    [[nodiscard]] urd::index<Worker> owner(const V& state, size_t num_workers) const
-    {
-        assert(num_workers > 0);
-        return urd::index<Worker>(static_cast<ygg::uint_t>(num_workers == 1 ? 0 : hash(state) % num_workers));
-    }
-
-private:
-    struct Feature
-    {
-        urd::index<formalism::Atom<GroundTag, formalism::FluentTag>> atom;
-        urd::data<formalism::FDRFact<formalism::FluentTag>> fact;
-    };
-
-    DistHash<Kind, RandomDistHashTag> m_fallback;
-    uint64_t m_seed;
-    urd::Store<urd::sequence<Feature>> m_features;
-    bool m_initialized { false };
-};
-
-extern template class DistHash<GroundTag, LMCutDistHashTag>;
-extern template class DistHash<LiftedTag, LMCutDistHashTag>;
 
 }
 

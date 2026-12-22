@@ -326,7 +326,11 @@ def _check_python_goal_and_pruning_workers_ground(task: planning.ground.Task) ->
 
         @override
         def should_prune_successor_state(
-            self, succ_state: planning.ground.StateBuilderView, delta: planning.StateDelta, parent_is_start: bool, is_new: bool
+            self,
+            succ_state: planning.ground.StateBuilderView,
+            delta: planning.StateDelta,
+            parent_is_start: bool,
+            is_new: bool,
         ) -> bool:
             callback_indices["pruning"].append(self.worker_index)
             return False
@@ -412,7 +416,11 @@ def _check_python_goal_and_pruning_workers_lifted(task: planning.lifted.Task) ->
 
         @override
         def should_prune_successor_state(
-            self, succ_state: planning.lifted.StateBuilderView, delta: planning.StateDelta, parent_is_start: bool, is_new: bool
+            self,
+            succ_state: planning.lifted.StateBuilderView,
+            delta: planning.StateDelta,
+            parent_is_start: bool,
+            is_new: bool,
         ) -> bool:
             callback_indices["pruning"].append(self.worker_index)
             return False
@@ -581,8 +589,6 @@ def test_state_ownership_is_bound() -> None:
 
 
 def test_dist_hash_mode_is_bound() -> None:
-    assert planning.DistHashMode.RANDOM != planning.DistHashMode.LMCUT
-
     for task_module in (planning.ground, planning.lifted):
         for algorithm_module in (
             algorithm_bindings(task_module, "astar_eager"),
@@ -591,5 +597,3 @@ def test_dist_hash_mode_is_bound() -> None:
         ):
             options = algorithm_module.Options()
             assert options.dist_hash_mode == planning.DistHashMode.RANDOM
-            options.dist_hash_mode = planning.DistHashMode.LMCUT
-            assert options.dist_hash_mode == planning.DistHashMode.LMCUT

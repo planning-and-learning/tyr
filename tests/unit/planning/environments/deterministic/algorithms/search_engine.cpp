@@ -695,6 +695,23 @@ void expect_root_inclusive_state_limits(const tyr::planning::TaskPtr<Kind>& task
     EXPECT_EQ(tyr::planning::brfs::find_solution(*context.environment, options).status, tyr::planning::SearchStatus::SOLVED);
 }
 
+/// Each of 2 workers may count 10 states. A shared repository's states are owned in turn, so the first worker to exceed
+/// its limit owns 10 states and the other as many, but one.
+template<TaskKind Kind>
+void expect_state_limit_per_worker(const tyr::planning::TaskPtr<Kind>& task)
+{
+    constexpr auto num_workers = size_t { 2 };
+    constexpr auto limit = ygg::uint_t { 10 };
+    auto context = make_search_context(task, true);
+    auto options = tyr::planning::brfs::Options<Kind> {};
+    options.num_shared_search_workers = num_workers;
+    options.state_ownership = context.ownership;
+    options.search_budget.max_num_states = limit;
+    const auto result = tyr::planning::brfs::find_solution(*context.environment, options);
+    EXPECT_EQ(result.status, tyr::planning::SearchStatus::OUT_OF_STATES);
+    EXPECT_GE(result.statistics.num_registered_states(), (num_workers * limit) - 1);
+}
+
 template<TaskKind Kind>
 void expect_foreign_start_handling(const tyr::planning::TaskPtr<Kind>& task, const tyr::planning::TaskPtr<Kind>& other_task)
 {
@@ -1154,6 +1171,8 @@ TEST(TyrPlanningSearchEngineTest, ParallelAStarSnapshotExcludesTimedOutWaitersBu
             return statistics;
         }
 
+        static void on_finish_priority_layer(ygg::float_t) { throw std::logic_error("Only a distributed search advances its layer so."); }
+
         void on_finish_priority_layer(ygg::float_t priority, const tyr::planning::Statistics& statistics)
         {
             ++num_callbacks;
@@ -1430,6 +1449,16 @@ void expect_parallel_iw_and_siw_solve(const tyr::planning::TaskPtr<Kind>& task)
             expect_plan_replays(context, *result.plan);
         }
     }
+}
+
+TEST(TyrPlanningSearchEngineTest, StateLimitIsPerWorker)
+{
+    const auto benchmark_root = std::filesystem::path(BENCHMARKS_DIR) / "classical/tests/transport";
+    const auto lifted = tyr::planning::Task<LiftedTag>::create(make_test_parser(benchmark_root / "domain.pddl").parse_task(benchmark_root / "test-1.pddl"));
+    expect_state_limit_per_worker<LiftedTag>(lifted);
+    const auto ground = lifted->instantiate_ground_task().task;
+    ASSERT_TRUE(ground);
+    expect_state_limit_per_worker<GroundTag>(ground);
 }
 
 TEST(TyrPlanningSearchEngineTest, ParallelIwAndSiwSolve)

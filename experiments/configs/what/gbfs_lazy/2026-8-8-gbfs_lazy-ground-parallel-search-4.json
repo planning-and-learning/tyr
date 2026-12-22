@@ -59,23 +59,6 @@
         "random",
         "--collect-destination-lock-statistics"
       ]
-    },
-    {
-      "name": "gbfs-lazy-ground-hff-pref-hash-lmcut-4",
-      "task_kind": "ground",
-      "heuristic": "rpg_ff",
-      "seed": 0,
-      "args": [
-        "--heuristic-cost-type",
-        "unit",
-        "--num-shared-search-workers",
-        "4",
-        "--state-ownership",
-        "distributed",
-        "--dist-hash-mode",
-        "lmcut",
-        "--collect-destination-lock-statistics"
-      ]
     }
   ],
   "parsers": [

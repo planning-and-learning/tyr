@@ -1,7 +1,6 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include "tyr/planning/environments/deterministic/algorithms/distributed.hpp"
 #include "module.hpp"
 
 #include "pytyr/module.hpp"
@@ -11,6 +10,7 @@
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/astar_eager.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/distributed.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_budget.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
@@ -172,7 +172,7 @@ void bind_module_definitions(nb::module_& m)
 
     nb::enum_<StateOwnership>(m, "StateOwnership").value("SHARED", StateOwnership::SHARED).value("DISTRIBUTED", StateOwnership::DISTRIBUTED);
 
-    nb::enum_<DistHashMode>(m, "DistHashMode").value("RANDOM", DistHashMode::RANDOM).value("LMCUT", DistHashMode::LMCUT);
+    nb::enum_<DistHashMode>(m, "DistHashMode").value("RANDOM", DistHashMode::RANDOM);
 
     nb::enum_<astar_eager::LayerSynchronization>(m, "LayerSynchronization")
         .value("BARRIER", astar_eager::LayerSynchronization::BARRIER)

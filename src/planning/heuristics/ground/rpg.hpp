@@ -30,15 +30,6 @@ struct RPGPolicy<GroundTag>
     { return definition.rpg_program.datalog_program().program_repository(); }
 
     template<typename Workspace>
-    static std::optional<formalism::AtomView<GroundTag, formalism::FluentTag>>
-    translate_cut_atom(const RPGDefinition<GroundTag>& definition, Workspace&, formalism::PredicateRowView<formalism::FluentTag> head)
-    {
-        // The head is a row of the task's: its atom, where the task has one.
-        auto atom = urd::data<formalism::Atom<GroundTag, formalism::FluentTag>>(head.index());
-        return definition.task->repository()->find(atom);
-    }
-
-    template<typename Workspace>
     static std::optional<formalism::RuleBodyView<GroundTag>>
     set_goal(RPGDefinition<GroundTag>& definition, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag> source_goal)
     { return materialize_goal(definition, workspace, source_goal); }

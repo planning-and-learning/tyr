@@ -39,7 +39,6 @@ public:
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) override;
     ygg::float_t evaluate(const V& state) override;
-    formalism::AtomViewList<GroundTag, formalism::FluentTag> compute_cut_frontier_atoms(const V& state);
     [[nodiscard]] HeuristicPtr<Kind, V> make_worker() const override;
     void print_summary(size_t verbosity) const override;
 

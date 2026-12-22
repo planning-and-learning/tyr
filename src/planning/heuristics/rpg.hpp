@@ -296,13 +296,6 @@ protected:
         return result;
     }
 
-    void append_planning_cut_frontier_atom(formalism::PredicateRowView<formalism::FluentTag> head,
-                                           formalism::AtomViewList<GroundTag, formalism::FluentTag>& atoms)
-    {
-        if (const auto atom = Policy::translate_cut_atom(*m_definition, m_workspace, head))
-            atoms.push_back(*atom);
-    }
-
     /// Calls back the positive preconditions of every mutable kind of the witness's rule instance: fluent atoms, and
     /// derived ones (the atoms of split rules' projections). The instance is visited once.
     template<typename Callback>
