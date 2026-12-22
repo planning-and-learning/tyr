@@ -656,7 +656,7 @@ void expect_schema_queries_match_filtered_successors()
                     EXPECT_EQ(count_action_bindings(fresh_task), 0);
                     return true;
                 };
-                EXPECT_TRUE(fresh_generator->for_each_applicable_action_binding(borrowed_actions, discard));
+                EXPECT_TRUE(tyr::tests::for_each_valid_binding(*fresh_generator, borrowed_actions, discard));
             }
             EXPECT_EQ(count_action_bindings(fresh_task), 0);
             auto retained = std::optional<tyr::formalism::ActionRowView> {};
