@@ -205,31 +205,29 @@ struct VariableStackEntry
 {
     BaseEntry<Tag> base;
 
-    urd::Store<urd::sequence<ElementSpan<Tag>>> domain_elements;
-    urd::Store<urd::sequence<ygg::uint_t>> forward;
+    /// The elements of each value some element requires (the result's values).
+    urd::Store<urd::sequence<ElementSpan<Tag>>> value_elements;
     ElementSpan<Tag> dontcare_elements;
-    size_t forward_pos = 0;
 
     urd::handle<urd::builder<VariableSelectorNode<Tag>, Repository<Tag>>> result;
 
     VariableStackEntry(Builder<Tag>& builder,
                        BaseEntry<Tag> base_,
                        formalism::FDRVariableView<formalism::FluentTag> variable,
-                       urd::Store<urd::sequence<ElementSpan<Tag>>> domain_elements_,
-                       urd::Store<urd::sequence<ygg::uint_t>> forward_,
+                       urd::Store<urd::sequence<ElementSpan<Tag>>> value_elements_,
+                       const urd::Store<urd::sequence<formalism::FDRValue>>& values,
                        ElementSpan<Tag> dontcare_elements_) :
         base(base_),
-        domain_elements(std::move(domain_elements_)),
-        forward(std::move(forward_)),
+        value_elements(std::move(value_elements_)),
         dontcare_elements(dontcare_elements_),
 
         result(planning::match_tree::checkout<VariableSelectorNode<Tag>>(builder))
     {
         result->variable = variable;
-        result->domain_children.resize(domain_elements.size());
+        result->values.assign(values.begin(), values.end());
     }
 
-    [[nodiscard]] bool explored_children() const noexcept { return forward_pos == forward.size(); }
+    [[nodiscard]] bool explored_children() const noexcept { return result->value_children.size() == value_elements.size(); }
 
     [[nodiscard]] bool explored_dontcare_child() const noexcept { return (dontcare_elements.empty() || result->dontcare_child.has_value()); }
 };
@@ -357,7 +355,7 @@ std::optional<StackEntry<Tag>> next_entry(const VariableStackEntry<Tag>& el,
                                           const Repository<Tag>& repository)
 {
     if (!el.explored_children())
-        return try_create_stack_entry(BaseEntry<Tag> { el.base.depth + 1, el.domain_elements.at(el.forward.at(el.forward_pos)) },
+        return try_create_stack_entry(BaseEntry<Tag> { el.base.depth + 1, el.value_elements.at(el.result->value_children.size()) },
                                       sorted_preconditions,
                                       details,
                                       builder,
@@ -372,10 +370,7 @@ template<typename Tag>
 void push_result(VariableStackEntry<Tag>& el, const Node<Tag>& node, const Repository<Tag>& /*repository*/)
 {
     if (!el.explored_children())
-    {
-        urd::assign(el.result->domain_children.at(el.forward.at(el.forward_pos)).emplace(), node);
-        ++el.forward_pos;
-    }
+        urd::assign(el.result->value_children.emplace_back(), node);
     else if (!el.explored_dontcare_child())
         urd::assign(el.result->dontcare_child.emplace(), node);
     else
@@ -592,21 +587,21 @@ static std::optional<StackEntry<Tag>> try_create_variable_stack_entry(formalism:
     if (!sizes)
         return std::nullopt;  ///< no element cares about the variable
 
-    auto children_elements = urd::Store<urd::sequence<ElementSpan<Tag>>> {};
-    children_elements.reserve(domain_size);
-    auto forward = urd::Store<urd::sequence<ygg::uint_t>>();
+    auto value_elements = urd::Store<urd::sequence<ElementSpan<Tag>>> {};
+    auto values = urd::Store<urd::sequence<formalism::FDRValue>> {};
     auto offset = std::size_t { 0 };
     for (ygg::uint_t i = 0; i < domain_size; ++i)
     {
-        children_elements.push_back(base.elements.subspan(offset, (*sizes)[i]));
-        if ((*sizes)[i] != 0)
-            forward.push_back(i);
+        if ((*sizes)[i] == 0)
+            continue;
+        value_elements.push_back(base.elements.subspan(offset, (*sizes)[i]));
+        values.push_back(formalism::FDRValue(i));
         offset += (*sizes)[i];
     }
 
     const auto dontcare_elements = base.elements.subspan(offset);
 
-    return VariableStackEntry<Tag>(builder, base, variable, std::move(children_elements), std::move(forward), dontcare_elements);
+    return VariableStackEntry<Tag>(builder, base, variable, std::move(value_elements), values, dontcare_elements);
 }
 
 template<typename Tag>
@@ -947,11 +942,11 @@ bool MatchTree<Tag>::generate(const StateContext<GroundTag>& state, boost::compa
                 else if constexpr (std::is_same_v<Handle, urd::index<VariableSelectorNode<Tag>>>)
                 {
                     const auto value = state.fact_storage().get(arg.variable().index());
-                    const auto children = arg.domain_children();
-                    assert(value.value < children.size());
+                    const auto values = arg.values();
+                    const auto it = std::ranges::lower_bound(values, value);
 
-                    if (const auto child = children[value.value])
-                        stack.push(*child);
+                    if (it != values.end() && *it == value)
+                        stack.push(arg.value_children()[static_cast<std::size_t>(it - values.begin())]);
 
                     if (const auto child = arg.dontcare_child())
                         stack.push(*child);

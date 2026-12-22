@@ -18,10 +18,12 @@ concept VariableSelectorContract =
                 const urd::index_view<tyr::planning::match_tree::VariableSelectorNode<Tag>, tyr::planning::match_tree::Repository<Tag>>& view) {
            data.index;
            data.variable;
-           data.domain_children;
+           data.values;
+           data.value_children;
            data.dontcare_child;
            view.variable();
-           view.domain_children();
+           view.values();
+           view.value_children();
            view.dontcare_child();
        };
 

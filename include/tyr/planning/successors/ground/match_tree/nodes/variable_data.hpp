@@ -5,6 +5,7 @@
 #define TYR_PLANNING_SUCCESSORS_GROUND_MATCH_TREE_NODES_VARIABLE_DATA_HPP_
 
 #include "tyr/formalism/declarations.hpp"
+#include "tyr/formalism/planning/fdr_value.hpp"
 #include "tyr/planning/successors/ground/match_tree/declarations.hpp"
 
 #include <urd/elements/concepts.hpp>
@@ -23,17 +24,21 @@ struct data<::tyr::planning::match_tree::VariableSelectorNode<Tag>>
 {
     urd::key<::tyr::planning::match_tree::VariableSelectorNode<Tag>> index;
     urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>> variable;
-    urd::Store<urd::sequence<urd::flat_optional<::tyr::planning::match_tree::Node<Tag>>>, urd::flat> domain_children;
+    /// The values with a child, ascending, and the child of each: most values of a large domain have none.
+    urd::Store<urd::sequence<::tyr::formalism::FDRValue>, urd::flat> values;
+    urd::Store<urd::sequence<::tyr::planning::match_tree::Node<Tag>>, urd::flat> value_children;
     urd::flat_optional<::tyr::planning::match_tree::Node<Tag>> dontcare_child;
 
     data() = default;
 
     data(urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>> variable_,
-         urd::Store<urd::sequence<urd::flat_optional<::tyr::planning::match_tree::Node<Tag>>>, urd::flat> domain_children_,
+         urd::Store<urd::sequence<::tyr::formalism::FDRValue>, urd::flat> values_,
+         urd::Store<urd::sequence<::tyr::planning::match_tree::Node<Tag>>, urd::flat> value_children_,
          urd::flat_optional<::tyr::planning::match_tree::Node<Tag>> dontcare_child_) :
         index(),
         variable(variable_),
-        domain_children(std::move(domain_children_)),
+        values(std::move(values_)),
+        value_children(std::move(value_children_)),
         dontcare_child(std::move(dontcare_child_))
     {
     }
@@ -45,7 +50,8 @@ struct data<::tyr::planning::match_tree::VariableSelectorNode<Tag>>
     ~data() = default;
 
     using fields = urd::Fields<urd::field<"variable", &data::variable>,
-                               urd::field<"domain_children", &data::domain_children>,
+                               urd::field<"values", &data::values>,
+                               urd::field<"value_children", &data::value_children>,
                                urd::field<"dontcare_child", &data::dontcare_child>>;
 
     [[nodiscard]] urd::key<::tyr::planning::match_tree::VariableSelectorNode<Tag>> key() const noexcept

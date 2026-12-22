@@ -72,7 +72,9 @@ private:
 public:
     auto variable() const noexcept { return self().template member<&urd::record_of<V>::variable>(); }
 
-    auto domain_children() const noexcept { return self().template member<&urd::record_of<V>::domain_children>(); }
+    auto values() const noexcept { return self().template member<&urd::record_of<V>::values>(); }
+
+    auto value_children() const noexcept { return self().template member<&urd::record_of<V>::value_children>(); }
 
     auto dontcare_child() const noexcept { return self().template member<&urd::record_of<V>::dontcare_child>(); }
 };
