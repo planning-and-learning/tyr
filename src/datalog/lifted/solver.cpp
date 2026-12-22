@@ -275,7 +275,7 @@ private:
         {
             if (!applicability_cache.dynamic_nullary)
                 applicability_cache.dynamic_nullary = is_dynamically_applicable(nullary_condition, in.fact_sets());
-            return applicability_cache.dynamic_nullary && is_applicable(conflicting_condition, applicability_context);
+            return applicability_cache.dynamic_nullary && is_dynamically_applicable(conflicting_condition, applicability_context);
         };
 
         // Note: we never go through the consistency graph, and hence, have to check validity on the entire rule body.
@@ -317,7 +317,7 @@ private:
         auto& applicability_cache = wrctx.out().applicability_cache();
         if (!applicability_cache.dynamic_nullary)
             applicability_cache.dynamic_nullary = is_dynamically_applicable(in.cws_rule().nullary_condition(), in.fact_sets());
-        return applicability_cache.dynamic_nullary && is_applicable(in.cws_rule().conflicting_overapproximation_condition(), applicability_context);
+        return applicability_cache.dynamic_nullary && is_dynamically_applicable(in.cws_rule().conflicting_overapproximation_condition(), applicability_context);
     }
 
     /// Whether the head of one or two terms is a committed fact, read from the assignment sets, which are exact there: no

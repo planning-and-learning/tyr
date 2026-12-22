@@ -68,6 +68,9 @@ bool is_applicable(formalism::BooleanOperatorListView<LiftedTag> elements, const
 
 bool is_applicable(formalism::RuleBodyView<LiftedTag> element, const ApplicabilityContext& context);
 
+/// Whether the literals and constraints of `element` over mutable facts hold: is_applicable without its static literals.
+bool is_dynamically_applicable(formalism::RuleBodyView<LiftedTag> element, const ApplicabilityContext& context);
+
 bool is_applicable(formalism::RuleView<LiftedTag> element, const ApplicabilityContext& context);
 
 /**
@@ -133,6 +136,12 @@ inline bool is_applicable(formalism::RuleBodyView<LiftedTag> element, const Appl
            && is_applicable(element.template literals<formalism::FluentTag>(), context)   //
            && is_applicable(element.template literals<formalism::DerivedTag>(), context)  //
            && is_applicable(element.numeric_constraints(), context);
+}
+
+inline bool is_dynamically_applicable(formalism::RuleBodyView<LiftedTag> element, const ApplicabilityContext& context)
+{
+    return is_applicable(element.template literals<formalism::FluentTag>(), context)
+           && is_applicable(element.template literals<formalism::DerivedTag>(), context) && is_applicable(element.numeric_constraints(), context);
 }
 
 inline bool is_applicable(formalism::RuleView<LiftedTag> element, const ApplicabilityContext& context) { return is_applicable(element.body(), context); }
