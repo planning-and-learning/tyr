@@ -178,6 +178,31 @@ TEST(TyrDatalogLiftedAssignmentSets, PredicateInsertionUsesOnlyCompleteAssignmen
     EXPECT_TRUE(set.set().empty());
 }
 
+/// The solver reads from the sets whether a head of two terms is committed: a pair is held if and only if its fact is.
+TEST(TyrDatalogLiftedAssignmentSets, BinaryPredicateHoldsExactlyItsFacts)
+{
+    auto fixture = Fixture {};
+    const auto predicate = insert(fixture.repository, urd::data<tyr::formalism::Predicate<tyr::formalism::FluentTag>>(std::string("q"), 2));
+    const auto domains = tyr::formalism::analysis::VariableDomainList { domain({ 0, 1, 2 }), domain({ 0, 1, 2 }) };
+    auto set = tyr::datalog::PredicateAssignmentSet<tyr::formalism::FluentTag>(predicate, domains, fixture.objects.size());
+    const auto is_fact = [](size_t i, size_t j) { return (i == 0 && j == 1) || (i == 2 && j == 0) || (i == 2 && j == 2); };
+
+    for (size_t i = 0; i < 3; ++i)
+        for (size_t j = 0; j < 3; ++j)
+            if (is_fact(i, j))
+                set.insert(make_binding<tyr::formalism::Predicate<tyr::formalism::FluentTag>>(fixture.repository,
+                                                                                              predicate,
+                                                                                              { fixture.objects[i].index(), fixture.objects[j].index() }));
+
+    for (size_t i = 0; i < 3; ++i)
+        for (size_t j = 0; j < 3; ++j)
+            EXPECT_EQ(set[tyr::datalog::EdgeAssignment(tyr::formalism::ParameterPosition(0),
+                                                       fixture.objects[i].index(),
+                                                       tyr::formalism::ParameterPosition(1),
+                                                       fixture.objects[j].index())],
+                      is_fact(i, j));
+}
+
 TEST(TyrDatalogLiftedAssignmentSets, FunctionInsertionTracksHullsAndEmptyAssignments)
 {
     auto fixture = Fixture {};

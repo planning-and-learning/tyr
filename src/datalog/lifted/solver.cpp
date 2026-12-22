@@ -320,6 +320,34 @@ private:
         return applicability_cache.dynamic_nullary && is_applicable(in.cws_rule().conflicting_overapproximation_condition(), applicability_context);
     }
 
+    /// Whether the head of one or two terms is a committed fact, read from the assignment sets, which are exact there: no
+    /// row is built. False for other heads, whose assignments do not tell.
+    template<formalism::FactKind F>
+    bool is_committed_head(formalism::AtomView<LiftedTag, F> head, const formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
+    {
+        const auto terms = head.terms();
+        if (terms.size() != 1 && terms.size() != 2)
+            return false;
+
+        const auto object = [&](size_t position)
+        {
+            return visit(
+                [&]<typename Alternative>(const Alternative& arg) -> urd::index<formalism::Object>
+                {
+                    if constexpr (std::same_as<Alternative, formalism::ParameterPosition>)
+                        return context.binding()[arg.value];
+                    else
+                        return arg.index();
+                },
+                terms[position]);
+        };
+        const auto& committed = stratum().out().program().engine().assignment_sets.template get<F>().predicate.set(head.predicate().index());
+        const auto first = object(0);
+        if (terms.size() == 1)
+            return committed[VertexAssignment(formalism::ParameterPosition(0), first)];
+        return committed[EdgeAssignment(formalism::ParameterPosition(0), first, formalism::ParameterPosition(1), object(1))];
+    }
+
     /// Collects the heads the binding can update: committed facts are final, but still receive achievers. Each head is
     /// found or interned in one step (the repository's insert gives an existing row), so it is encoded once.
     void collect_predicate_heads(RuleWorkerExecutionContext<AP, TP, CP>& wrctx)
@@ -334,6 +362,8 @@ private:
             {
                 for (const auto head_atom : in.cws_rule().rule().template heads<F>())
                 {
+                    if (!AP::records_propositional_achievers && is_committed_head(head_atom, ground_context))
+                        continue;
                     const auto head = formalism::ground_row(head_atom, ground_context).first;
                     if (!AP::records_propositional_achievers && contains(in.fact_sets().template get<F>(), head))
                         continue;
@@ -348,13 +378,12 @@ private:
     {
         [[maybe_unused]] auto& in = wrctx.in();
         auto& out = wrctx.out();
-        // ponytail: heads of bindings rejected below are interned too (rare: N_rej is ~0.02% of generated rules on genome).
+        if (!is_current_binding_dynamically_applicable(wrctx, applicability_context))
+            return false;
+
         collect_predicate_heads(wrctx);
         if (has_no_heads(out.head_bindings()))
             return true;
-
-        if (!is_current_binding_dynamically_applicable(wrctx, applicability_context))
-            return false;
 
         assert(is_applicable(in.cws_rule().rule(), applicability_context));
         const auto handled = insert_propositional_update(std::as_const(out.head_bindings()), input, out.head_updates(), out.delta_annotations()).is_handled();
