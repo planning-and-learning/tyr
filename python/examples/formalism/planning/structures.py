@@ -77,8 +77,8 @@ def print_task(formalism_task: TaskLifted) -> None:
 def main() -> None:
     """Parse the given domain and task and print their structures."""
     arg_parser = argparse.ArgumentParser(description="Parse and traverse planning formalism structures.")
-    arg_parser.add_argument("-D", "--domain-filepath", type=Path, required=True, help="The path to the PDDL domain file.")
-    arg_parser.add_argument("-P", "--problem-filepath", type=Path, required=True, help="The path to the PDDL problem file.")
+    arg_parser.add_argument("-D", "--domain-filepath", type=Path, required=True, help="Path to the PDDL domain file.")
+    arg_parser.add_argument("-P", "--problem-filepath", type=Path, required=True, help="Path to the PDDL problem file.")
     args = arg_parser.parse_args()
 
     domain_filepath: Path = args.domain_filepath

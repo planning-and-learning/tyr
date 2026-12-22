@@ -22,6 +22,7 @@
 #include <ranges>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <tyr/planning/environments/deterministic/algorithms/statistics.hpp>
 #include <tyr/planning/environments/deterministic/algorithms/utils.hpp>
 #include <tyr/planning/environments/deterministic/plans/plan_view.hpp>
@@ -30,7 +31,6 @@
 #include <urd/elements/view.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
-#include <string_view>
 #include <utility>
 #include <vector>
 #include <yggdrasil/serialization/json.hpp>
@@ -184,6 +184,8 @@ void expect_parallel(const ParallelExpectation& expected, const planning::Search
 {
     EXPECT_EQ(result.status, expected.status);
     ASSERT_EQ(result.plan.has_value(), expected.status == planning::SearchStatus::SOLVED);
+    if (!result.plan)
+        return;
     if (expected.plan_cost)
     {
         EXPECT_DOUBLE_EQ(static_cast<double>(result.plan->cost()), static_cast<double>(*expected.plan_cost));
@@ -223,11 +225,12 @@ inline SearchCase parse_search_case(const boost::json::object& object)
         if (config.if_contains("num_generated_successors"))
             result.configs.emplace_back(std::string(key), parse_optional_statistics(object, std::string(key).c_str()).value());
         else if (const auto status = ygg::common::find_string(config, "status", "config"))
-            result.parallel_configs.emplace_back(
-                std::string(key),
-                ParallelExpectation { parse_search_status(*status),
-                                      config.if_contains("plan_cost") ? std::optional(boost::json::value_to<ygg::float_t>(config.at("plan_cost"))) : std::nullopt,
-                                      ygg::common::find_uint_t(config, "plan_length", "config") });
+            result.parallel_configs.emplace_back(std::string(key),
+                                                 ParallelExpectation { parse_search_status(*status),
+                                                                       config.if_contains("plan_cost") ?
+                                                                           std::optional(boost::json::value_to<ygg::float_t>(config.at("plan_cost"))) :
+                                                                           std::nullopt,
+                                                                       ygg::common::find_uint_t(config, "plan_length", "config") });
     }
     return result;
 }

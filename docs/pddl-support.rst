@@ -144,9 +144,9 @@ are transitions (an action applied or started, a durative action ended, the next
 The search algorithms take a temporal task in the deterministic environment: ``astar_eager``, ``brfs`` and
 ``gbfs_lazy`` (sequential and parallel) expand temporal states (a state's temporal network is part of its identity),
 and under ``(minimize (total-time))`` a plan's cost is its makespan. ``iw`` and ``siw`` reject a temporal task
-(``ValueError``): IW's novelty reads a state's atoms, not its open actions. Of the heuristics, ``blind`` and ``goal count`` take a temporal task; the relaxed planning graph
-heuristics (``add``, ``max``, ``FF``) and ``LM-cut`` reject one, as their relaxation reads no durative action, open
-action or timed initial literal.
+(``ValueError``): IW's novelty reads a state's atoms, not its open actions. Of the heuristics, ``blind`` and
+``goal count`` take a temporal task; the relaxed planning graph heuristics (``add``, ``max``, ``FF``) and ``LM-cut``
+reject one, as their relaxation reads no durative action, open action or timed initial literal.
 
 Nodes carry what solvers read: their state (its fluent facts, derived atoms, numeric values, temporal part with its
 durations' bounds), their metric with its direction and cost, and their accumulators; an outcome where chance acts

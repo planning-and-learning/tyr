@@ -37,8 +37,6 @@ from pytyr._pytyr.planning import (
     StateOwnership as StateOwnership,
     StateSymbolRepository as StateSymbolRepository,
     Statistics as Statistics,
-    distributed_rank as distributed_rank,
-    distributed_size as distributed_size,
     TemporalNetworkBuilder as TemporalNetworkBuilder,
     TemporalNetworkBuilderView as TemporalNetworkBuilderView,
     TemporalNetworkData as TemporalNetworkData,
@@ -59,6 +57,8 @@ from pytyr._pytyr.planning import (
     Timepoint as Timepoint,
     VariableEntry as VariableEntry,
     WorkerIndex as WorkerIndex,
+    distributed_rank as distributed_rank,
+    distributed_size as distributed_size,
 )
 from pytyr.planning import (
     ground as ground,

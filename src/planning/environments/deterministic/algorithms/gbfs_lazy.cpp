@@ -7,15 +7,12 @@
 #include "search_engine/parallel.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/concepts.hpp"
 
-
 namespace tyr::planning::gbfs_lazy
 {
 
 template<TaskKind Kind>
 SearchResult<Kind> find_solution(Environment<DeterministicTag, Kind>& environment, Heuristic<Kind>& heuristic, const Options<Kind>& options)
-{
-    return planning::detail::find_solution<planning::detail::LazyGBFSPolicy>(environment, heuristic, options, "gbfs_lazy");
-}
+{ return planning::detail::find_solution<planning::detail::LazyGBFSPolicy>(environment, heuristic, options, "gbfs_lazy"); }
 
 template SearchResult<LiftedTag> find_solution<LiftedTag>(Environment<DeterministicTag, LiftedTag>&, Heuristic<LiftedTag>&, const Options<LiftedTag>&);
 template SearchResult<GroundTag> find_solution<GroundTag>(Environment<DeterministicTag, GroundTag>&, Heuristic<GroundTag>&, const Options<GroundTag>&);
