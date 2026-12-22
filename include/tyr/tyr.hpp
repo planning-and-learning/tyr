@@ -217,6 +217,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/iw/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw/utils.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_budget.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/search_options.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_space/parallel.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_space/search_node.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_space/sequential.hpp"

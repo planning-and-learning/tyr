@@ -110,8 +110,7 @@ of CPUs and 66 GiB of Slurm memory: 64 GiB for the planner plus 2 GiB for
 launcher overhead.
 
 At one worker, both configurations use the sequential search engine; the
-shared configuration still uses the concurrent state repository. The 4-, 8-,
-and 16-worker configurations retain destination-lock statistics collection.
+shared configuration still uses the concurrent state repository.
 
 For **5 minutes per configuration and problem**, replace `600s` with `300s`
 in the how filename.

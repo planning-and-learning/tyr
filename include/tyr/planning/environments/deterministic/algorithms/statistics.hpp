@@ -36,9 +36,6 @@ private:
     size_t m_function_bindings_memory_usage {};
 
     std::chrono::nanoseconds m_idle_time {};
-    uint64_t m_num_destination_lock_acquisitions {};
-    std::chrono::nanoseconds m_destination_lock_wait_time {};
-    std::chrono::nanoseconds m_destination_lock_hold_time {};
 
     std::chrono::time_point<std::chrono::steady_clock> m_search_start_time_point {};
     std::chrono::time_point<std::chrono::steady_clock> m_search_end_time_point {};
@@ -72,13 +69,6 @@ public:
 
     void add_idle_time(std::chrono::nanoseconds duration) noexcept { m_idle_time += duration; }
 
-    void add_destination_lock_statistics(std::chrono::nanoseconds wait_time, std::chrono::nanoseconds hold_time) noexcept
-    {
-        ++m_num_destination_lock_acquisitions;
-        m_destination_lock_wait_time += wait_time;
-        m_destination_lock_hold_time += hold_time;
-    }
-
     void set_num_registered_states(uint64_t value) noexcept { m_num_registered_states = value; }
 
     void set_state_storage_memory_usage(size_t value) noexcept { m_state_storage_memory_usage = value; }
@@ -107,9 +97,6 @@ public:
         m_axiom_bindings_memory_usage = std::max(m_axiom_bindings_memory_usage, other.m_axiom_bindings_memory_usage);
         m_function_bindings_memory_usage = std::max(m_function_bindings_memory_usage, other.m_function_bindings_memory_usage);
         m_idle_time += other.m_idle_time;
-        m_num_destination_lock_acquisitions += other.m_num_destination_lock_acquisitions;
-        m_destination_lock_wait_time += other.m_destination_lock_wait_time;
-        m_destination_lock_hold_time += other.m_destination_lock_hold_time;
     }
 
     void set_search_start_time_point(std::chrono::time_point<std::chrono::steady_clock> time_point) { m_search_start_time_point = time_point; }
@@ -153,12 +140,6 @@ public:
     [[nodiscard]] auto current_search_time() const { return std::chrono::steady_clock::now() - m_search_start_time_point; }
 
     [[nodiscard]] auto idle_time() const noexcept { return m_idle_time; }
-
-    [[nodiscard]] uint64_t num_destination_lock_acquisitions() const noexcept { return m_num_destination_lock_acquisitions; }
-
-    [[nodiscard]] auto destination_lock_wait_time() const noexcept { return m_destination_lock_wait_time; }
-
-    [[nodiscard]] auto destination_lock_hold_time() const noexcept { return m_destination_lock_hold_time; }
 };
 
 class ProgressStatistics

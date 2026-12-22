@@ -168,6 +168,8 @@ struct ScriptedSolver
 
     [[nodiscard]] const Options& options() const noexcept { return own_options; }
 
+    [[nodiscard]] static bool is_distributed() noexcept { return false; }
+
     explicit ScriptedSolver(urd::Store<urd::queue<tyr::planning::SearchResult<GroundTag>>, urd::fifo> results_,
                             std::shared_ptr<tyr::planning::Environment<tyr::DeterministicTag, GroundTag>> environment_ = nullptr) :
         results(std::make_shared<urd::Store<urd::queue<tyr::planning::SearchResult<GroundTag>>, urd::fifo>>(std::move(results_))),
@@ -370,29 +372,21 @@ TEST(TyrPlanningSerialized, StatisticsClearResetsCountersAndProgressSnapshots)
     EXPECT_TRUE(progress_statistics.snapshots().empty());
 }
 
-TEST(TyrPlanningSerialized, StatisticsAggregatesAndClearsDestinationLockMetrics)
+TEST(TyrPlanningSerialized, StatisticsAggregatesAndClearsCommunicationMetrics)
 {
     auto statistics = tyr::planning::Statistics {};
-    statistics.add_destination_lock_statistics(std::chrono::nanoseconds(3), std::chrono::nanoseconds(5));
     statistics.increment_num_generated_candidates(false);
 
     auto other = tyr::planning::Statistics {};
-    other.add_destination_lock_statistics(std::chrono::nanoseconds(7), std::chrono::nanoseconds(11));
     other.increment_num_generated_candidates(true);
     other.increment_num_generated_candidates(true);
     statistics.add(other);
 
-    EXPECT_EQ(statistics.num_destination_lock_acquisitions(), 2);
-    EXPECT_EQ(statistics.destination_lock_wait_time(), std::chrono::nanoseconds(10));
-    EXPECT_EQ(statistics.destination_lock_hold_time(), std::chrono::nanoseconds(16));
     EXPECT_EQ(statistics.num_generated_candidates(), 3);
     EXPECT_EQ(statistics.num_transferred_candidates(), 2);
     EXPECT_DOUBLE_EQ(statistics.communication_overhead(), 2.0 / 3.0);
 
     statistics.clear();
-    EXPECT_EQ(statistics.num_destination_lock_acquisitions(), 0);
-    EXPECT_EQ(statistics.destination_lock_wait_time(), std::chrono::nanoseconds(0));
-    EXPECT_EQ(statistics.destination_lock_hold_time(), std::chrono::nanoseconds(0));
     EXPECT_EQ(statistics.num_generated_candidates(), 0);
     EXPECT_EQ(statistics.num_transferred_candidates(), 0);
     EXPECT_DOUBLE_EQ(statistics.communication_overhead(), 0.0);

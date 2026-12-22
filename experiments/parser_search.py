@@ -23,10 +23,6 @@ WORKER_FIELDS = (
     r"state_storage=(\d+) bytes",
 )
 WORKER_STATISTICS = re.compile(rf"^\[Search\] Worker (\d+): {', '.join(WORKER_FIELDS)}$", re.MULTILINE)
-WORKER_DESTINATION_LOCK_STATISTICS = re.compile(
-    r"^\[Search\] Worker (\d+) destination lock: acquisitions=(\d+), wait=(\d+) ns, hold=(\d+) ns$",
-    re.MULTILINE,
-)
 WORKER_COMMUNICATION_STATISTICS = re.compile(
     r"^\[Search\] Worker (\d+) communication: generated_candidates=(\d+), transferred_candidates=(\d+)$",
     re.MULTILINE,
@@ -176,92 +172,6 @@ def parse_communication_statistics(content: str, props: Props) -> None:
     props["communication_overhead"] = overhead
 
 
-DESTINATION_LOCK_AGGREGATE_NAMES = (
-    "num_destination_lock_acquisitions",
-    "destination_lock_wait_time_ns",
-    "destination_lock_hold_time_ns",
-)
-
-
-def store_worker_destination_locks(matches: WorkerRows, props: Props) -> bool:
-    """Store the per-worker destination-lock statistics and check them against the aggregates.
-
-    Returns:
-        False if the aggregates are incomplete, so that no further statistics should be derived.
-    """
-    names = (
-        "worker_destination_lock_acquisitions",
-        "worker_destination_lock_wait_time_ns",
-        "worker_destination_lock_hold_time_ns",
-    )
-    for offset, name in enumerate(names, start=1):
-        props[name] = [values[offset] for values in matches]
-
-    present_aggregates = [name in props for name in DESTINATION_LOCK_AGGREGATE_NAMES]
-    if any(present_aggregates) and not all(present_aggregates):
-        tools.add_unexplained_error(props, "Incomplete destination-lock aggregate statistics")
-        return False
-
-    for offset, name in enumerate(DESTINATION_LOCK_AGGREGATE_NAMES, start=1):
-        total = sum(values[offset] for values in matches)
-        if name in props and props[name] != total:
-            tools.add_unexplained_error(props, f"Destination-lock aggregate does not match worker values: {name}")
-        else:
-            props[name] = total
-    return True
-
-
-def add_destination_lock_ratios(props: Props, acquisitions: int) -> None:
-    """Derive the mean lock times and the lock times relative to the total worker capacity."""
-    wait_time = props.get("destination_lock_wait_time_ns", 0)
-    hold_time = props.get("destination_lock_hold_time_ns", 0)
-    props["destination_lock_mean_wait_time_ns"] = wait_time / acquisitions if acquisitions else 0.0
-    props["destination_lock_mean_hold_time_ns"] = hold_time / acquisitions if acquisitions else 0.0
-
-    capacity = props.get("search_time_ns", 0) * props.get("num_shared_search_workers", 0)
-    if capacity > 0:
-        props["destination_lock_wait_capacity_ratio"] = wait_time / capacity
-        if props.get("collect_destination_lock_statistics"):
-            props["communication_efficiency"] = max(0.0, min(1.0, 1.0 - wait_time / capacity))
-        props["destination_lock_hold_capacity_ratio"] = hold_time / capacity
-        idle_time = props.get("idle_time_ns", 0)
-        if idle_time + wait_time > capacity:
-            tools.add_unexplained_error(props, "Idle and destination-lock wait time exceed worker capacity")
-        props["worker_utilization_excluding_destination_lock_wait"] = max(
-            0.0, min(1.0, 1.0 - (idle_time + wait_time) / capacity)
-        )
-
-
-def parse_destination_lock_statistics(content: str, props: Props) -> None:
-    """Store the per-worker destination-lock statistics and derive the lock time ratios.
-
-    Disabled collection and interrupted runs drop the aggregates instead.
-    """
-    matches, expected_workers, unexpected_indices = parse_worker_rows(
-        WORKER_DESTINATION_LOCK_STATISTICS, content, props
-    )
-    if props.get("collect_destination_lock_statistics") == 0 or props.get("out_of_time") or props.get("out_of_memory"):
-        for name in DESTINATION_LOCK_AGGREGATE_NAMES:
-            props.pop(name, None)
-        return
-
-    if matches:
-        if unexpected_indices is not None:
-            tools.add_unexplained_error(props, f"Unexpected destination-lock worker indices: {unexpected_indices}")
-            return
-        if not store_worker_destination_locks(matches, props):
-            return
-    elif expected_workers and (
-        props.get("collect_destination_lock_statistics")
-        or any(name in props for name in DESTINATION_LOCK_AGGREGATE_NAMES)
-    ):
-        tools.add_unexplained_error(props, "Missing destination-lock worker statistics")
-
-    acquisitions = props.get("num_destination_lock_acquisitions")
-    if acquisitions is not None:
-        add_destination_lock_ratios(props, acquisitions)
-
-
 def add_total_time_s(_content: str, props: Props) -> None:
     """Convert the total time to seconds."""
     if "total_time_ns" in props:
@@ -314,15 +224,11 @@ SEARCH_PATTERNS: tuple[tuple[str, str, type[float | int | str]], ...] = (
     ("state_ownership", r"\[INPUT\] State ownership: (distributed|shared)", str),
     ("dist_hash_mode", r"\[INPUT\] Distribution hash mode: (random|lmcut)", str),
     ("layer_synchronization", r"\[INPUT\] Layer synchronization: (barrier|none)", str),
-    ("collect_destination_lock_statistics", r"\[INPUT\] Collect destination lock statistics: ([01])", int),
     ("search_time_ms", r"\[Search\] Search time: (\d+) ms", int),
     ("search_time_ns", r"\[Search\] Search time: \d+ ms \((\d+) ns\)", int),
     ("idle_time_ms", r"\[Search\] Idle worker time: (\d+) ms", int),
     ("idle_time_ns", r"\[Search\] Idle worker time: \d+ ms \((\d+) ns\)", int),
     ("worker_utilization", rf"\[Search\] Worker utilization: {FLOAT}", float),
-    ("num_destination_lock_acquisitions", r"\[Search\] Destination lock acquisitions: (\d+)", int),
-    ("destination_lock_wait_time_ns", r"\[Search\] Destination lock wait time: \d+ ms \((\d+) ns\)", int),
-    ("destination_lock_hold_time_ns", r"\[Search\] Destination lock hold time: \d+ ms \((\d+) ns\)", int),
     ("num_expanded", r"\[Search\] Number of expanded states: (\d+)", int),
     ("num_generated_successors", r"\[Search\] Number of generated successors: (\d+)", int),
     ("num_deadends", r"\[Search\] Number of dead-end states: (\d+)", int),
@@ -414,7 +320,6 @@ class SearchParser(Parser):
         self.add_function(add_out_of_time, "driver.log")
         self.add_function(parse_worker_statistics)
         self.add_function(parse_communication_statistics)
-        self.add_function(parse_destination_lock_statistics)
         self.add_function(add_total_time_s)
         self.add_function(add_preprocessing_time_s)
         self.add_function(add_search_time_ms_per_expanded)
@@ -438,21 +343,9 @@ class SearchParser(Parser):
             "state_ownership",
             "dist_hash_mode",
             "layer_synchronization",
-            "collect_destination_lock_statistics",
             Attribute("search_time_s", function=geometric_mean, digits=2),
             Attribute("idle_time_s", function=arithmetic_mean, digits=2),
             Attribute("worker_utilization", function=arithmetic_mean, min_wins=False, digits=3),
-            "num_destination_lock_acquisitions",
-            Attribute("destination_lock_wait_time_ns", function=arithmetic_mean, digits=2),
-            Attribute("destination_lock_hold_time_ns", function=arithmetic_mean, digits=2),
-            Attribute("destination_lock_mean_wait_time_ns", function=arithmetic_mean, digits=2),
-            Attribute("destination_lock_mean_hold_time_ns", function=arithmetic_mean, digits=2),
-            Attribute("destination_lock_wait_capacity_ratio", function=arithmetic_mean, digits=3),
-            Attribute("communication_efficiency", function=arithmetic_mean, min_wins=False, digits=3),
-            Attribute("destination_lock_hold_capacity_ratio", function=arithmetic_mean, digits=3),
-            Attribute(
-                "worker_utilization_excluding_destination_lock_wait", function=arithmetic_mean, min_wins=False, digits=3
-            ),
             "num_expanded",
             "num_generated_successors",
             "num_deadends",

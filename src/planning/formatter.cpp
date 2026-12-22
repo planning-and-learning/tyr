@@ -173,10 +173,7 @@ fmt::format_context::iterator fmt::formatter<tyr::planning::Statistics>::format(
                           "[Search] Action bindings memory usage: {} bytes\n"
                           "[Search] Predicate bindings memory usage: {} bytes\n"
                           "[Search] Axiom bindings memory usage: {} bytes\n"
-                          "[Search] Function bindings memory usage: {} bytes\n"
-                          "[Search] Destination lock acquisitions: {}\n"
-                          "[Search] Destination lock wait time: {} ms ({} ns)\n"
-                          "[Search] Destination lock hold time: {} ms ({} ns)",
+                          "[Search] Function bindings memory usage: {} bytes",
                           ygg::to_ms(value.search_time()),
                           ygg::to_ns(value.search_time()),
                           ygg::to_ms(value.idle_time()),
@@ -193,12 +190,7 @@ fmt::format_context::iterator fmt::formatter<tyr::planning::Statistics>::format(
                           value.action_bindings_memory_usage(),
                           value.predicate_bindings_memory_usage(),
                           value.axiom_bindings_memory_usage(),
-                          value.function_bindings_memory_usage(),
-                          value.num_destination_lock_acquisitions(),
-                          ygg::to_ms(value.destination_lock_wait_time()),
-                          ygg::to_ns(value.destination_lock_wait_time()),
-                          ygg::to_ms(value.destination_lock_hold_time()),
-                          ygg::to_ns(value.destination_lock_hold_time()));
+                          value.function_bindings_memory_usage());
 }
 
 fmt::format_context::iterator fmt::formatter<tyr::planning::ProgressStatistics>::format(const tyr::planning::ProgressStatistics& value,

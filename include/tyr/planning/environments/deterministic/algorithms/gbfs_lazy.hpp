@@ -5,7 +5,7 @@
 #define TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_GBFS_LAZY_HPP_
 
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/environments/deterministic/algorithms/search_budget.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/search_options.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
 
@@ -23,29 +23,11 @@ namespace tyr::planning::gbfs_lazy
 inline constexpr ygg::uint_t default_boost_preferred_queue = 1000;
 
 template<TaskKind Kind>
-struct Options
+struct Options : SearchOptions<Kind, EventHandlerPtr<Kind>>
 {
-    /// Optional initial node. It must belong to this task; search materializes it in the caller repository while preserving its metric.
-    std::optional<OwnedNodeBuilderView<Kind>> start_node = std::nullopt;
-    EventHandlerPtr<Kind> event_handler = nullptr;
-    PruningStrategyPtr<Kind> pruning_strategy = nullptr;
-    GoalStrategyPtr<Kind> goal_strategy = nullptr;
-    SearchBudget search_budget;
     CostMode cost_mode = CostMode::GENERAL;
     bool use_preferred_actions = true;
     ygg::uint_t boost_preferred_queue = default_boost_preferred_queue;
-    /// The threads of each process; above one enables parallel search.
-    size_t num_shared_search_workers = 1;
-    /// The processes (MPI ranks, started by mpiexec, each running this search with the same options); above one enables
-    /// distributed search, with num_shared_search_workers threads in each process.
-    size_t num_distributed_search_workers = 1;
-    StateOwnership state_ownership = StateOwnership::DISTRIBUTED;
-    DistHashMode dist_hash_mode = DistHashMode::RANDOM;
-    bool collect_destination_lock_statistics = false;
-    uint64_t random_seed = 0;
-    bool shuffle_successors = false;
-
-    Options() = default;
 };
 
 /// The search in `environment` (a deterministic one: an environment that exists fits its task, temporal ones included).
@@ -74,6 +56,9 @@ public:
     [[nodiscard]] Options<Kind>& options() noexcept { return m_options; }
 
     [[nodiscard]] const Options<Kind>& options() const noexcept { return m_options; }
+
+    /// Whether its searches run over several processes.
+    [[nodiscard]] bool is_distributed() const noexcept { return m_options.num_distributed_search_workers > 1; }
 
     [[nodiscard]] const std::shared_ptr<Environment<DeterministicTag, Kind>>& environment() const noexcept { return m_environment; }
 

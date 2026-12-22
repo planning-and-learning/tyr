@@ -72,6 +72,9 @@ public:
 
     [[nodiscard]] const iw::Solver<Kind>& iw_solver() const noexcept { return m_iw_solver; }
 
+    /// Whether its searches run over several processes.
+    [[nodiscard]] bool is_distributed() const noexcept { return m_iw_solver.is_distributed(); }
+
     OwnedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedNodeBuilderView<Kind>> start_node)
     {
         if (!start_node)

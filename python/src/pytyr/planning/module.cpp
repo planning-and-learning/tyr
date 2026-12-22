@@ -217,10 +217,7 @@ void bind_module_definitions(nb::module_& m)
                               .def("function_bindings_memory_usage", &Statistics::function_bindings_memory_usage)
                               .def("search_time", &Statistics::search_time)
                               .def("current_search_time", &Statistics::current_search_time)
-                              .def("idle_time", &Statistics::idle_time)
-                              .def("num_destination_lock_acquisitions", &Statistics::num_destination_lock_acquisitions)
-                              .def("destination_lock_wait_time", &Statistics::destination_lock_wait_time)
-                              .def("destination_lock_hold_time", &Statistics::destination_lock_hold_time);
+                              .def("idle_time", &Statistics::idle_time);
     urd::python::add_print(statistics_cls);
 
     auto progress_statistics_cls = nb::class_<ProgressStatistics>(m, "ProgressStatistics")

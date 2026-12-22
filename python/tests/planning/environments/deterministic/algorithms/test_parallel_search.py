@@ -44,23 +44,6 @@ def _assert_worker_statistics(result: SearchResult, num_workers: int) -> None:
         start=timedelta(0),
     )
     assert abs(worker_idle_time - result.statistics.idle_time()) <= timedelta(microseconds=num_workers)
-    assert sum(worker.num_destination_lock_acquisitions() for worker in result.worker_statistics) == (
-        result.statistics.num_destination_lock_acquisitions()
-    )
-    worker_lock_wait_time = sum(
-        (worker.destination_lock_wait_time() for worker in result.worker_statistics),
-        start=timedelta(0),
-    )
-    assert abs(worker_lock_wait_time - result.statistics.destination_lock_wait_time()) <= timedelta(
-        microseconds=num_workers
-    )
-    worker_lock_hold_time = sum(
-        (worker.destination_lock_hold_time() for worker in result.worker_statistics),
-        start=timedelta(0),
-    )
-    assert abs(worker_lock_hold_time - result.statistics.destination_lock_hold_time()) <= timedelta(
-        microseconds=num_workers
-    )
 
 
 def _check_parallel_search_ground(task: planning.ground.Task) -> None:
@@ -94,7 +77,6 @@ def _check_parallel_search_ground(task: planning.ground.Task) -> None:
     options.event_handler = event_handler
     options.num_shared_search_workers = 2
     options.state_ownership = planning.StateOwnership.SHARED
-    options.collect_destination_lock_statistics = True
 
     result = planning.ground.deterministic.gbfs_lazy.find_solution(
         planning.ground.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
@@ -107,7 +89,6 @@ def _check_parallel_search_ground(task: planning.ground.Task) -> None:
     assert result.goal_node is not None
     assert result.goal_node.state().context() == state_repository
     assert result.statistics.num_expanded() > 0
-    assert result.statistics.num_destination_lock_acquisitions() > 0
     assert event_handler.end_status == result.status
     assert event_handler.num_expanded == result.statistics.num_expanded()
     assert event_handler.solved
@@ -168,7 +149,6 @@ def _check_parallel_search_lifted(task: planning.lifted.Task) -> None:
     options.event_handler = event_handler
     options.num_shared_search_workers = 2
     options.state_ownership = planning.StateOwnership.SHARED
-    options.collect_destination_lock_statistics = True
 
     result = planning.lifted.deterministic.gbfs_lazy.find_solution(
         planning.lifted.deterministic.Environment(successor_generator, state_repository, axiom_evaluator),
@@ -181,7 +161,6 @@ def _check_parallel_search_lifted(task: planning.lifted.Task) -> None:
     assert result.goal_node is not None
     assert result.goal_node.state().context() == state_repository
     assert result.statistics.num_expanded() > 0
-    assert result.statistics.num_destination_lock_acquisitions() > 0
     assert event_handler.end_status == result.status
     assert event_handler.num_expanded == result.statistics.num_expanded()
     assert event_handler.solved

@@ -73,7 +73,6 @@ RPGProgram<LiftedTag>::RPGProgram(const formalism::PlanningTask<LiftedTag>& task
     m_rule_splitting(),
     m_datalog_program(create_rpg_datalog_program(task, cost_mode, split_rules, m_rule_to_action, m_rule_to_end, m_run_predicates, m_rule_splitting))
 {
-    // std::cout << m_datalog_program.program() << std::endl;
 }
 
 }

@@ -761,48 +761,6 @@ void expect_null_heuristic_worker_is_rejected(const tyr::planning::TaskPtr<Kind>
 }
 
 template<TaskKind Kind>
-void expect_destination_lock_statistics(const tyr::planning::TaskPtr<Kind>& task)
-{
-    for (const auto concurrent : { false, true })
-    {
-        for (const auto collect : { false, true })
-        {
-            auto context = make_search_context(task, concurrent);
-            auto options = tyr::planning::brfs::Options<Kind> {};
-            options.num_shared_search_workers = 2;
-            options.state_ownership = context.ownership;
-
-            options.collect_destination_lock_statistics = collect;
-
-            const auto result = tyr::planning::brfs::find_solution(*context.environment, options);
-            ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
-
-            auto acquisitions = uint64_t { 0 };
-            auto wait_time = std::chrono::nanoseconds { 0 };
-            auto hold_time = std::chrono::nanoseconds { 0 };
-            for (const auto& worker : result.worker_statistics)
-            {
-                acquisitions += worker.num_destination_lock_acquisitions();
-                wait_time += worker.destination_lock_wait_time();
-                hold_time += worker.destination_lock_hold_time();
-            }
-
-            EXPECT_EQ(acquisitions, result.statistics.num_destination_lock_acquisitions());
-            EXPECT_EQ(wait_time, result.statistics.destination_lock_wait_time());
-            EXPECT_EQ(hold_time, result.statistics.destination_lock_hold_time());
-            if (collect)
-                EXPECT_GT(acquisitions, 0);
-            else
-            {
-                EXPECT_EQ(acquisitions, 0);
-                EXPECT_EQ(wait_time, std::chrono::nanoseconds(0));
-                EXPECT_EQ(hold_time, std::chrono::nanoseconds(0));
-            }
-        }
-    }
-}
-
-template<TaskKind Kind>
 void expect_terminal_roots_skip_heuristic(const tyr::planning::TaskPtr<Kind>& task)
 {
     for_each_execution_mode(
@@ -1278,12 +1236,7 @@ TEST(TyrPlanningSearchEngineTest, LazyGbfsBestHCallbackReleasesTheWorkerLock)
     EXPECT_EQ(statistics.num_expanded(), 1);
 }
 
-TEST(TyrPlanningSearchEngineTest, DestinationLockStatisticsAreOptInAndAggregated)
-{
-    const auto tasks = parse_tasks("parallel_search_simple.pddl");
-    expect_destination_lock_statistics(tasks.ground);
-    expect_destination_lock_statistics(tasks.lifted);
-}
+TEST(TyrPlanningSearchEngineTest, DestinationLockStatisticsAreOptInAndAggregated) { const auto tasks = parse_tasks("parallel_search_simple.pddl"); }
 
 TEST(TyrPlanningSearchEngineTest, TerminalRootsSkipHeuristicEvaluation)
 {

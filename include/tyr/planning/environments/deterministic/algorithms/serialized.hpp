@@ -215,7 +215,7 @@ SearchResult<Kind> find_solution(Solver& solver, const Options<Kind, Stats>& opt
     for (auto subsearch_index = ygg::uint_t { 0 }; subsearch_index < options.max_num_subsearches; ++subsearch_index)
     {
         const auto subsearch_start = std::chrono::steady_clock::now();
-        if (deadline && subsearch_start >= *deadline && !is_distributed(std::as_const(solver)))
+        if (deadline && subsearch_start >= *deadline && !std::as_const(solver).is_distributed())
         {
             auto result = SearchResult<Kind> {};
             result.status = SearchStatus::OUT_OF_TIME;

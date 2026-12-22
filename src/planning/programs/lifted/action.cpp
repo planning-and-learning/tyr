@@ -293,7 +293,6 @@ ApplicableActionProgram::ApplicableActionProgram(const formalism::PlanningTask<L
     m_applicability_program(),
     m_datalog_program(create_action_datalog_program(task, m_actions, m_schema_programs, m_applicability_program))
 {
-    // std::cout << m_datalog_program.program() << std::endl;
 }
 
 const MappingActions& ApplicableActionProgram::actions() const noexcept { return m_actions; }

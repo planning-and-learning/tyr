@@ -301,11 +301,7 @@ struct GeneratorStackEntry
     GeneratorStackEntry(Builder<Tag>& builder, const Repository<Tag>& /*repository*/, BaseEntry<Tag> base_) :
         base(base_),
         result(planning::match_tree::checkout<planning::match_tree::ElementGeneratorNode<Tag>>(builder))
-    {
-        urd::extend(result->elements, base_.elements);
-
-        // std::cout << "Num elements in generator node: " << result->elements.size() << std::endl;
-    }
+    { urd::extend(result->elements, base_.elements); }
 };
 
 template<typename Entry, typename Tag>
@@ -715,7 +711,6 @@ static std::optional<StackEntry<Tag>> try_create_stack_entry(BaseEntry<Tag> base
 
     return create_generator_stack_entry(base, builder, repository);
 }
-
 }  // namespace match_tree_details
 
 // NOLINTEND(misc-use-internal-linkage)
@@ -858,7 +853,6 @@ MatchTree<Tag>::MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalis
             {
                 if (!explored(frame))
                 {
-                    // std::cout << "next_entry" << std::endl;
                     next = next_entry(frame, sorted_preconditions, details, builder, repository);
                 }
                 else
@@ -870,7 +864,6 @@ MatchTree<Tag>::MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalis
 
         if (next)
         {
-            // std::cout << "push next" << std::endl;
             stack.push(std::move(next.value()));
             continue;
         }
@@ -887,12 +880,9 @@ MatchTree<Tag>::MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalis
         }
         else
         {
-            // std::cout << "push result" << std::endl;
             std::visit([&](auto& parent) { push_result(parent, *produced, definition->repository); }, stack.top());
         }
     }
-
-    // std::cout << "Num nodes: " << num_nodes << std::endl;
 }
 
 template<typename Tag>
@@ -998,7 +988,6 @@ bool MatchTree<Tag>::generate(const StateContext<GroundTag>& state, boost::compa
 
 template class MatchTree<formalism::ActionVariant<GroundTag>>;
 template class MatchTree<formalism::Axiom<GroundTag>>;
-
 }
 
 // The repositories' symbols, which the library's other sources only declare (yggdrasil/formalism/symbol_context.hpp).

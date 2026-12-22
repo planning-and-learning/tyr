@@ -9,8 +9,10 @@
 #include <algorithm>
 #include <concepts>
 #include <cstdint>
+#include <optional>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 #include <variant>
-#include <vector>
 
 namespace tyr::formalism
 {
@@ -52,32 +54,45 @@ ground(ConjunctiveConditionView<LiftedTag> element, GroundingContext<Builder, Re
     return context.destination().insert(*conj_cond, context.builder());
 }
 
-std::pair<ConjunctiveEffectView<GroundTag>, bool>
-ground(ConjunctiveEffectView<LiftedTag> element, GroundingContext<Builder, Repository>& context, FDRContext& fdr)
+bool ground_into(ConjunctiveEffectView<LiftedTag> element,
+                 GroundingContext<Builder, Repository>& context,
+                 FactOf fact_of,
+                 urd::builder<ConjunctiveEffect<GroundTag>, Repository>& out)
 {
-    auto conj_eff = checkout<ConjunctiveEffect<GroundTag>>(context.builder());
-
     // Adds first: a delete of a variable the effect assigns is overridden (deletes are applied before adds), so it goes.
-    auto assigned = std::vector<urd::index<FDRVariable<FluentTag>>> {};
+    auto assigned = urd::Store<urd::sequence<urd::index<FDRVariable<FluentTag>>>> {};
     for (const auto polarity : { true, false })
         for (const auto literal : element.literals())
         {
             if (literal.polarity() != polarity)
                 continue;
-            const auto new_fact = ground(literal.atom(), context, fdr);
+            const auto fact = fact_of(literal.atom());
+            if (!fact)
+            {
+                if (polarity)
+                    return false;
+                continue;
+            }
             if (polarity)
             {
-                urd::append(urd::builder_of(conj_eff->add_facts, context.builder()).elements, new_fact);
-                assigned.push_back(new_fact.variable);
+                urd::append(urd::builder_of(out.add_facts, context.builder()).elements, *fact);
+                assigned.push_back(fact->variable);
             }
-            else if (std::ranges::find(assigned, new_fact.variable) == assigned.end())
-                urd::append(urd::builder_of(conj_eff->del_facts, context.builder()).elements, new_fact);
+            else if (std::ranges::find(assigned, fact->variable) == assigned.end())
+                urd::append(urd::builder_of(out.del_facts, context.builder()).elements, *fact);
         }
     for (const auto numeric_effect : element.numeric_effects())
-        urd::append(urd::builder_of(conj_eff->numeric_effects, context.builder()).elements, ground(numeric_effect, context).first);
+        urd::append(urd::builder_of(out.numeric_effects, context.builder()).elements, ground(numeric_effect, context).first);
     if (element.total_cost_effect().has_value())
-        urd::assign(conj_eff->total_cost_effect, ground(element.total_cost_effect().value(), context).first);
+        urd::assign(out.total_cost_effect, ground(element.total_cost_effect().value(), context).first);
+    return true;
+}
 
+std::pair<ConjunctiveEffectView<GroundTag>, bool>
+ground(ConjunctiveEffectView<LiftedTag> element, GroundingContext<Builder, Repository>& context, FDRContext& fdr)
+{
+    auto conj_eff = checkout<ConjunctiveEffect<GroundTag>>(context.builder());
+    ground_into(element, context, [&](auto atom) { return std::optional(ground(atom, context, fdr)); }, *conj_eff);
     return context.destination().insert(*conj_eff, context.builder());
 }
 

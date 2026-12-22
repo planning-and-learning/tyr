@@ -4,6 +4,7 @@
 #ifndef TYR_PYTHON_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_BRFS_HPP_
 #define TYR_PYTHON_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_BRFS_HPP_
 
+#include "pytyr/planning/environments/deterministic/algorithms/search_options.hpp"
 #include "pytyr/planning/planning.hpp"
 
 #include <nanobind/trampoline.h>
@@ -34,31 +35,8 @@ void bind_options(nb::module_& m, const std::string& name)
 {
     using T = Options<Kind>;
 
-    nb::class_<T>(m, name.c_str())
-        .def(nb::init<>())
-        .def_prop_rw(
-            "start_node",
-            [](const T& self) { return self.start_node; },
-            [](T& self, const std::optional<NodeForm<Kind>>& node)
-            {
-                // A node of any form, kept by its state's key (keyed_node) through its repository.
-                if (node.has_value())
-                    self.start_node.emplace(keyed_node<Kind>(*node), &node->context());
-                else
-                    self.start_node.reset();
-            },
-            nb::for_setter(nb::keep_alive<1, 2>()))
-        .def_rw("event_handler", &T::event_handler)
-        .def_rw("pruning_strategy", &T::pruning_strategy)
-        .def_rw("goal_strategy", &T::goal_strategy)
-        .def_rw("search_budget", &T::search_budget)
-        .def_rw("num_shared_search_workers", &T::num_shared_search_workers)
-        .def_rw("num_distributed_search_workers", &T::num_distributed_search_workers)
-        .def_rw("state_ownership", &T::state_ownership)
-        .def_rw("dist_hash_mode", &T::dist_hash_mode)
-        .def_rw("collect_destination_lock_statistics", &T::collect_destination_lock_statistics)
-        .def_rw("random_seed", &T::random_seed)
-        .def_rw("shuffle_successors", &T::shuffle_successors);
+    auto options = nb::class_<T>(m, name.c_str());
+    bind_search_options<Kind>(options);
 }
 
 template<TaskKind Kind>

@@ -163,11 +163,6 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
     auto fluent_atoms_set = urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>(fluent_atoms.begin(), fluent_atoms.end());
     auto derived_atoms_set = urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::DerivedTag>>>(derived_atoms.begin(), derived_atoms.end());
 
-    // std::cout << "Fluent atoms:" << std::endl;
-    // std::cout << fluent_atoms << std::endl;
-    // std::cout << "Derived atoms:" << std::endl;
-    // std::cout << derived_atoms << std::endl;
-
     auto fdr_context = std::shared_ptr<formalism::FDRContext> { nullptr };
 
     if (options.disable_invariant_synthesis)

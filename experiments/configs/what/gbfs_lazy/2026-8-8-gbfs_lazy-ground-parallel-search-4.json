@@ -39,8 +39,7 @@
         "--state-ownership",
         "shared",
         "--dist-hash-mode",
-        "random",
-        "--collect-destination-lock-statistics"
+        "random"
       ]
     },
     {
@@ -56,8 +55,7 @@
         "--state-ownership",
         "distributed",
         "--dist-hash-mode",
-        "random",
-        "--collect-destination-lock-statistics"
+        "random"
       ]
     }
   ],

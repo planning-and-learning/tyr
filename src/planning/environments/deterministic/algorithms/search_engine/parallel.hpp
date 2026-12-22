@@ -167,7 +167,6 @@ public:
         m_work.store(owns_start() ? 1 : 0, std::memory_order_relaxed);
 
         m_num_pending.store(0, std::memory_order_relaxed);
-        m_collect_destination_lock_statistics = options.collect_destination_lock_statistics;
         m_coordination.start(start_priority, options, num_workers(options));
         m_deadline = deadline;
     }
@@ -309,14 +308,8 @@ public:
         retain_successor();
         m_num_pending.fetch_add(1, std::memory_order_relaxed);
         {
-            const auto wait_start = m_collect_destination_lock_statistics ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point {};
             const auto lock = std::lock_guard(receiver.execution.mutex);
-            const auto hold_start = m_collect_destination_lock_statistics ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point {};
             receiver.execution.pending.push_back(std::move(pending));
-            if (m_collect_destination_lock_statistics)
-                receiver.statistics.add_destination_lock_statistics(
-                    std::chrono::duration_cast<std::chrono::nanoseconds>(hold_start - wait_start),
-                    std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - hold_start));
         }
         receiver.execution.condition.notify_one();
         return AcceptanceResult::QUEUED;
@@ -665,7 +658,6 @@ private:
     std::atomic<size_t> m_num_pending { 0 };
     std::atomic<ygg::float_t> m_best_h_value { std::numeric_limits<ygg::float_t>::infinity() };
     std::atomic<ygg::float_t> m_incumbent_cost { std::numeric_limits<ygg::float_t>::infinity() };
-    bool m_collect_destination_lock_statistics { false };
     std::optional<WorkerStateIndex<Kind>> m_goal;
     std::exception_ptr m_exception;
     std::unique_ptr<Distribution<Kind>> m_distribution;

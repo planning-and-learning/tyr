@@ -64,8 +64,6 @@ ListenerStrata compute_listeners(const RuleStrata<LiftedTag>& strata, const form
         listeners.data.push_back(std::move(listeners_in_stratum));
     }
 
-    // std::cout << listeners.data << std::endl;
-
     return listeners;
 }
 }

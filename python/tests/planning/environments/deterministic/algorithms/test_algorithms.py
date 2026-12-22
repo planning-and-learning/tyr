@@ -138,9 +138,6 @@ def test_planning_statistics_bindings_expose_counters_and_progress_snapshots() -
     assert statistics.communication_overhead() == 0
     assert statistics.num_registered_states() == 0
     assert statistics.idle_time() == timedelta(0)
-    assert statistics.num_destination_lock_acquisitions() == 0
-    assert statistics.destination_lock_wait_time() == timedelta(0)
-    assert statistics.destination_lock_hold_time() == timedelta(0)
     for getter in (
         "state_storage_memory_usage",
         "action_bindings_memory_usage",
@@ -181,9 +178,6 @@ def test_planning_statistics_bindings_expose_counters_and_progress_snapshots() -
         "Number of generated candidates",
         "Number of transferred candidates",
         "Communication overhead",
-        "Destination lock acquisitions",
-        "Destination lock wait time",
-        "Destination lock hold time",
     ):
         assert label in str(statistics)
 
@@ -416,7 +410,6 @@ def test_algorithm_options_are_default_constructible_with_expected_fields() -> N
             "num_shared_search_workers": 1,
             "dist_hash_mode": planning.DistHashMode.RANDOM,
             "layer_synchronization": planning.LayerSynchronization.BARRIER,
-            "collect_destination_lock_statistics": False,
             "random_seed": 0,
             "shuffle_successors": False,
         },
@@ -427,7 +420,6 @@ def test_algorithm_options_are_default_constructible_with_expected_fields() -> N
             "goal_strategy": None,
             "num_shared_search_workers": 1,
             "dist_hash_mode": planning.DistHashMode.RANDOM,
-            "collect_destination_lock_statistics": False,
             "random_seed": 0,
             "shuffle_successors": False,
         },
@@ -441,7 +433,6 @@ def test_algorithm_options_are_default_constructible_with_expected_fields() -> N
             "boost_preferred_queue": 1000,
             "num_shared_search_workers": 1,
             "dist_hash_mode": planning.DistHashMode.RANDOM,
-            "collect_destination_lock_statistics": False,
             "random_seed": 0,
             "shuffle_successors": False,
         },

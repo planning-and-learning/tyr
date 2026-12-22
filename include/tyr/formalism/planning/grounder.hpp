@@ -66,6 +66,16 @@ urd::data<FDRFact<FluentTag>> ground(LiteralView<LiftedTag, FluentTag> element, 
 std::pair<ConjunctiveConditionView<GroundTag>, bool>
 ground(ConjunctiveConditionView<LiftedTag> element, GroundingContext<Builder, Repository>& context, FDRContext& fdr);
 
+/// An atom's fact, none where the atom is unreachable.
+using FactOf = boost::compat::function_ref<std::optional<urd::data<FDRFact<FluentTag>>>(AtomView<LiftedTag, FluentTag>)>;
+
+/// Grounds `element` into `out`, with the facts of its atoms per `fact_of`; false if it adds an unreachable atom: it
+/// cannot happen then (deleting one does nothing, so that literal is left out).
+bool ground_into(ConjunctiveEffectView<LiftedTag> element,
+                 GroundingContext<Builder, Repository>& context,
+                 FactOf fact_of,
+                 urd::builder<ConjunctiveEffect<GroundTag>, Repository>& out);
+
 std::pair<ConjunctiveEffectView<GroundTag>, bool>
 ground(ConjunctiveEffectView<LiftedTag> element, GroundingContext<Builder, Repository>& context, FDRContext& fdr);
 

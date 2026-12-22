@@ -269,7 +269,6 @@ GroundTaskProgram::GroundTaskProgram(const formalism::PlanningTask<LiftedTag>& t
     m_predicate_to_axioms(),
     m_datalog_program(create_ground_datalog_program(task, m_actions, m_predicate_to_axioms))
 {
-    // std::cout << m_datalog_program.program() << std::endl;
 }
 
 const MappingActions& GroundTaskProgram::actions() const noexcept { return m_actions; }

@@ -77,7 +77,6 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <variant>
-#include <vector>
 #include <yggdrasil/formalism/copy.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
 
@@ -185,40 +184,18 @@ ground_pruned(formalism::ConjunctiveEffectView<LiftedTag> element,
 {
     auto conj_eff = formalism::checkout<formalism::ConjunctiveEffect<GroundTag>>(context.builder());
 
-    // Adds first: a delete of a variable the effect assigns is overridden (deletes are applied before adds), so it goes.
-    auto assigned = std::vector<urd::index<formalism::FDRVariable<formalism::FluentTag>>> {};
-    for (const auto polarity : { true, false })
-        for (const auto literal : element.literals())
-        {
-            if (literal.polarity() != polarity)
-                continue;
-
-            // An unreachable atom: deleting it does nothing (the literal goes); adding it cannot happen (the effect goes).
-            const auto new_atom = ground(literal.atom(), context).first;
-            if (!fluent_atoms.contains(new_atom))
-            {
-                if (polarity)
-                    return std::nullopt;
-                continue;
-            }
-
-            const auto new_fact = fdr.fact(new_atom);
-            if (!new_fact)
-                return std::nullopt;
-
-            const auto fact = urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value());
-            if (polarity)
-            {
-                urd::append(urd::builder_of(conj_eff->add_facts, context.builder()).elements, fact);
-                assigned.push_back(fact.variable);
-            }
-            else if (std::ranges::find(assigned, fact.variable) == assigned.end())
-                urd::append(urd::builder_of(conj_eff->del_facts, context.builder()).elements, fact);
-        }
-    for (const auto numeric_effect : element.numeric_effects())
-        urd::append(urd::builder_of(conj_eff->numeric_effects, context.builder()).elements, ground(numeric_effect, context).first);
-    if (element.total_cost_effect().has_value())
-        urd::assign(conj_eff->total_cost_effect, ground(element.total_cost_effect().value(), context).first);
+    const auto fact_of = [&](formalism::AtomView<LiftedTag, formalism::FluentTag> atom) -> std::optional<urd::data<formalism::FDRFact<formalism::FluentTag>>>
+    {
+        const auto new_atom = ground(atom, context).first;
+        if (!fluent_atoms.contains(new_atom))
+            return std::nullopt;
+        const auto fact = fdr.fact(new_atom);
+        if (!fact)
+            return std::nullopt;
+        return urd::data<formalism::FDRFact<formalism::FluentTag>>(fact->variable().index(), fact->value());
+    };
+    if (!formalism::ground_into(element, context, fact_of, *conj_eff))
+        return std::nullopt;
 
     // Prune no-op effects
     if (urd::builder_of(conj_eff->add_facts, context.builder()).elements.empty() && urd::builder_of(conj_eff->del_facts, context.builder()).elements.empty()

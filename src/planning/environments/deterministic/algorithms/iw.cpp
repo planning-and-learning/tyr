@@ -109,7 +109,7 @@ SearchResult<Kind> find_solution(brfs::Solver<Kind>& brfs_solver, ygg::uint_t ma
     for (auto arity = ygg::uint_t { 0 }; arity <= max_arity; ++arity)
     {
         const auto arity_start = std::chrono::steady_clock::now();
-        if (arity > 0 && deadline && arity_start >= *deadline && !is_distributed(brfs_solver))
+        if (arity > 0 && deadline && arity_start >= *deadline && !brfs_solver.is_distributed())
         {
             result.status = SearchStatus::OUT_OF_TIME;
             return finalize(std::move(result));

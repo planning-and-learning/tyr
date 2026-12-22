@@ -52,7 +52,6 @@ struct Arguments
         num_distributed_search_workers(program.get<std::size_t>("--num-distributed-search-workers")),
         state_ownership(program.get<std::string>("--state-ownership")),
         dist_hash_mode(program.get<std::string>("--dist-hash-mode")),
-        collect_destination_lock_statistics(program.get<bool>("--collect-destination-lock-statistics")),
         random_seed(program.get<uint64_t>("--random-seed")),
         shuffle_successors(program.get<bool>("--shuffle-successors")),
         instantiate_ground_task(program.get<bool>("--instantiate-ground-task")),
@@ -73,7 +72,6 @@ struct Arguments
     std::size_t num_distributed_search_workers;
     std::string state_ownership;
     std::string dist_hash_mode;
-    bool collect_destination_lock_statistics;
     uint64_t random_seed;
     bool shuffle_successors;
     bool instantiate_ground_task;
@@ -119,10 +117,6 @@ inline void add_common_arguments(argparse::ArgumentParser& program)
         .default_value(std::string("random"))
         .choices("random")
         .help("The state hash used by hash-distributed parallel search.");
-    program.add_argument("--collect-destination-lock-statistics")
-        .default_value(false)
-        .implicit_value(true)
-        .help("Collect destination worker lock wait and hold times.");
     program.add_argument("-R", "--random-seed").default_value(static_cast<uint64_t>(0)).scan<'u', uint64_t>().help("The random seed.");
     program.add_argument("-S", "--shuffle-successors").default_value(false).implicit_value(true).help("Enable shuffling the successors.");
     program.add_argument("-G", "--instantiate-ground-task")
@@ -177,7 +171,6 @@ void set_common_options(Options& options, const Arguments& arguments)
     options.num_distributed_search_workers = arguments.num_distributed_search_workers;
     options.state_ownership = arguments.state_ownership == "shared" ? planning::StateOwnership::SHARED : planning::StateOwnership::DISTRIBUTED;
     options.dist_hash_mode = planning::DistHashMode::RANDOM;  // the only choice
-    options.collect_destination_lock_statistics = arguments.collect_destination_lock_statistics;
     options.shuffle_successors = arguments.shuffle_successors;
 }
 
@@ -215,12 +208,6 @@ void print_search_statistics(const planning::SearchResult<Kind>& result)
                    i,
                    worker.num_generated_candidates(),
                    worker.num_transferred_candidates());
-        fmt::print(std::cout,
-                   "[Search] Worker {} destination lock: acquisitions={}, wait={} ns, hold={} ns\n",
-                   i,
-                   worker.num_destination_lock_acquisitions(),
-                   ygg::to_ns(worker.destination_lock_wait_time()),
-                   ygg::to_ns(worker.destination_lock_hold_time()));
     }
 }
 
@@ -301,7 +288,6 @@ int run(int argc, char** argv, argparse::ArgumentParser& program, PrintInputs pr
                 std::cout << "[INPUT] Num distributed search workers: " << arguments.num_distributed_search_workers << '\n';
                 std::cout << "[INPUT] State ownership: " << arguments.state_ownership << '\n';
                 std::cout << "[INPUT] Distribution hash mode: " << arguments.dist_hash_mode << '\n';
-                std::cout << "[INPUT] Collect destination lock statistics: " << arguments.collect_destination_lock_statistics << '\n';
                 std::cout << "[INPUT] Random seed: " << arguments.random_seed << '\n';
                 std::cout << "[INPUT] Shuffle successors: " << arguments.shuffle_successors << '\n';
                 std::cout << "[INPUT] Disable rule splitting: " << arguments.disable_rule_splitting << '\n';

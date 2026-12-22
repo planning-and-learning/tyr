@@ -49,21 +49,6 @@ extern template NodeBuilder<GroundTag> normalize_start_node(const Environment<De
 extern template NodeBuilder<LiftedTag> normalize_start_node(const Environment<DeterministicTag, LiftedTag>& environment,
                                                             const std::optional<OwnedNodeBuilderView<LiftedTag>>& start_node);
 
-/// Whether `solver`'s searches run over several processes: a solver of searches (IW, SIW) then leaves a time limit to the
-/// next search, which the processes end together, since their clocks differ.
-template<typename Solver>
-bool is_distributed(const Solver& solver)
-{
-    if constexpr (requires { solver.options().num_distributed_search_workers; })
-        return solver.options().num_distributed_search_workers > 1;
-    else if constexpr (requires { solver.brfs_solver(); })
-        return is_distributed(solver.brfs_solver());
-    else if constexpr (requires { solver.iw_solver(); })
-        return is_distributed(solver.iw_solver());
-    else
-        return false;
-}
-
 template<TaskKind Kind>
 struct SearchResult
 {
