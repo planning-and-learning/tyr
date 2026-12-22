@@ -113,6 +113,8 @@ bool SuccessorGenerator<Kind>::for_each_applicable_action_binding(const Applicab
 {
     if (actions.m_generator != this)
         throw std::invalid_argument("SuccessorGenerator: the applicable actions are another generator's.");
+    if (!actions.filter().enumerable)
+        throw std::invalid_argument("SuccessorGenerator: the applicable actions were evaluated to check single bindings.");
     return m_impl->for_each_applicable_action_binding(*actions.m_evaluation, actions.node(), actions.filter(), callback);
 }
 

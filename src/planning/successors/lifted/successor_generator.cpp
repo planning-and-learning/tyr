@@ -314,7 +314,8 @@ void SuccessorGenerator<LiftedTag>::Impl::evaluate(Evaluation& evaluation, const
                           workspace);
 
     auto ctx = datalog::ProgramExecutionContext<LiftedTag>::from_reset_workspace(workspace, schema ? schema->schedulers : evaluation.schedulers);
-    datalog::compute_model(ctx);
+    if (filter.enumerable)
+        datalog::compute_model(ctx);
 }
 
 bool SuccessorGenerator<LiftedTag>::Impl::condition_holds(const Source& node, ActionBindingView<LiftedTag> binding)

@@ -293,7 +293,7 @@ bool write_initial(const NodeBuilderView<Kind>& node,
     }
 }
 
-/// Writes into `out` the successor of `node` by `binding` alone: the applicable actions of its schema evaluated for it.
+/// Writes into `out` the successor of `node` by `binding` alone: the other applicable bindings are not computed.
 template<EnvironmentTag E, TaskKind Kind, formalism::ActionRowViewConcept Binding, typename... Recorder>
 bool write_action(const NodeBuilderView<Kind>& node,
                   Binding binding,
@@ -302,7 +302,8 @@ bool write_action(const NodeBuilderView<Kind>& node,
                   SuccessorBuilder<E, Kind>& out,
                   Recorder&... recorder)
 {
-    const auto actions = generator.applicable_actions(node, ActionBindingFilter<Kind> { .action = formalism::action_of(binding), .accept = {}, .stop = {} });
+    const auto actions =
+        generator.applicable_actions(node, ActionBindingFilter<Kind> { .action = formalism::action_of(binding), .accept = {}, .stop = {}, .enumerable = false });
     return write_action<E>(actions, binding, generator, repository, out, recorder...);
 }
 

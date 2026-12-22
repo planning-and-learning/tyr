@@ -39,13 +39,15 @@ using ActionBindingView = std::conditional_t<std::same_as<Kind, GroundTag>, form
 
 /// Which applicable bindings an enumeration reports: those of `action` (all actions where none is given), each condition
 /// matching candidate first inspected by `accept` where given (a rejected one is not reported), and `stop`, where given,
-/// polled before enumeration and before each candidate (true ends it).
+/// polled before enumeration and before each candidate (true ends it). Without `enumerable` the applicable bindings are
+/// not computed: single bindings of `action` are checked and applied, and enumerating them throws.
 template<TaskKind Kind>
 struct ActionBindingFilter
 {
     std::optional<formalism::ActionVariantView<LiftedTag>> action;
     std::function<bool(ActionBindingView<Kind>)> accept;
     std::function<bool()> stop;
+    bool enumerable = true;
 };
 
 /// Borrowed lists append distinct builders without invalidating previous outputs or the source.
