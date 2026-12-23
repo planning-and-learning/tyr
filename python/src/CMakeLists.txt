@@ -69,7 +69,7 @@ if(TYR_UNITY_BUILD)
     set_source_files_properties(pytyr/formalism/atom.cpp pytyr/formalism/literal.cpp pytyr/formalism/function_term.cpp
                                 pytyr/formalism/function_term_value.cpp pytyr/formalism/parameter.cpp pytyr/formalism/bound.cpp
                                 pytyr/formalism/duration.cpp pytyr/formalism/bindings.cpp pytyr/formalism/module.cpp
-                                pytyr/formalism/planning.cpp
+                                pytyr/formalism/planning.cpp pytyr/formalism/relational.cpp
                                 PROPERTIES UNITY_GROUP pytyr_formalism_terms)
     set_source_files_properties(pytyr/formalism/unary_operator.cpp pytyr/formalism/binary_operator.cpp pytyr/formalism/multi_operator.cpp
                                 pytyr/formalism/numeric_effect.cpp pytyr/formalism/conjunctive_condition.cpp

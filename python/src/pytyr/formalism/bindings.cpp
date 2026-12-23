@@ -36,6 +36,7 @@ void bind_formalism(nb::module_& m)
     bind_parameter(m);
     bind_bound(m);
     bind_duration(m);
+    bind_relational(m);
 }
 
 }  // namespace tyr::formalism
