@@ -60,8 +60,11 @@ add_library(
     formalism/planning/planning_task.cpp
 
     datalog/formatter.cpp
-    datalog/rule_splitting.cpp
-    datalog/static_literal_decomposition.cpp
+    datalog/translator/decompose_static_literals.cpp
+    datalog/translator/drop_achieved_heads.cpp
+    datalog/translator/restrict_variables.cpp
+    datalog/translator/split_rules.cpp
+    datalog/translator/renumber_variables.cpp
     datalog/static_rule_filter.cpp
     datalog/policies/annotation.cpp
     datalog/policies/cost.cpp

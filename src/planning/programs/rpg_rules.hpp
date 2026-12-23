@@ -376,18 +376,26 @@ void translate_snap_actions(Translation<Kind>& translation, formalism::ActionVar
             add_rule(translation, action, *rule, nullptr);
 }
 
+/// A task's delete-free program, and what its rules and run predicates stand for.
+template<TaskKind Kind>
+struct DeleteFreeProgram
+{
+    formalism::ProgramView<Kind> program;
+    typename RPGProgram<Kind>::RuleToActionMapping rule_to_action;
+    typename RPGProgram<Kind>::RuleToActionMapping rule_to_end;
+    typename RPGProgram<Kind>::RunPredicatesMapping run_predicates;
+};
+
 /// The delete-free program of `task`: its symbols, its goal's positive facts, the run predicates of its durative actions
 /// (`run_predicates`), and the rules of each action's snap-actions, at their cost in `cost_mode` (RunPredicates): one
 /// per conditional effect, those of every outcome of its choices too (all outcomes relaxed), each once, mapped to the
 /// action (`rule_to_action`; a durative action's start) or to a durative action's end (`rule_to_end`).
 template<TaskKind Kind>
-formalism::ProgramView<Kind> create_rpg_program(formalism::TaskView<Kind> task,
-                                                typename RPGProgram<Kind>::RuleToActionMapping& rule_to_action,
-                                                typename RPGProgram<Kind>::RuleToActionMapping& rule_to_end,
-                                                typename RPGProgram<Kind>::RunPredicatesMapping& run_predicates,
-                                                CostMode cost_mode,
-                                                formalism::Repository& destination)
+DeleteFreeProgram<Kind> create_rpg_program(formalism::TaskView<Kind> task, CostMode cost_mode, formalism::Repository& destination)
 {
+    auto rule_to_action = typename RPGProgram<Kind>::RuleToActionMapping {};
+    auto rule_to_end = typename RPGProgram<Kind>::RuleToActionMapping {};
+    auto run_predicates = typename RPGProgram<Kind>::RunPredicatesMapping {};
     auto builder = formalism::Builder();
     auto context = GroundingContext(builder, destination);
     auto program = formalism::checkout<formalism::Program<Kind>>(builder);
@@ -416,7 +424,7 @@ formalism::ProgramView<Kind> create_rpg_program(formalism::TaskView<Kind> task,
     for (const auto action : actions_of(task))
         std::visit([&](auto concrete) { translate_snap_actions(translation, action, concrete); }, action.variant());
 
-    return destination.insert(*program, builder).first;
+    return { destination.insert(*program, builder).first, std::move(rule_to_action), std::move(rule_to_end), std::move(run_predicates) };
 }
 
 }  // namespace tyr::planning::rpg_rules

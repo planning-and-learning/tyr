@@ -17,27 +17,22 @@ namespace tyr::planning
 namespace
 {
 /// The actions of the rules the static rule filter keeps: the filter's layer holds the source's rules as they are.
-void filter_rule_to_action(const RPGProgram<GroundTag>::RuleToActionMapping& source_mapping,
-                           RPGProgram<GroundTag>::RuleToActionMapping& result_mapping,
-                           const formalism::Repository& source_repository,
-                           const datalog::FactSets& fact_sets)
+RPGProgram<GroundTag>::RuleToActionMapping filter_rule_to_action(const RPGProgram<GroundTag>::RuleToActionMapping& source_mapping,
+                                                                 const formalism::Repository& source_repository,
+                                                                 const datalog::FactSets& fact_sets)
 {
+    auto result = RPGProgram<GroundTag>::RuleToActionMapping {};
     for (const auto& [source_index, actions] : source_mapping)
         if (datalog::is_statically_applicable(urd::resolve(source_index, source_repository), fact_sets))
-            result_mapping[source_index].insert(result_mapping[source_index].end(), actions.begin(), actions.end());
+            result.emplace(source_index, actions);
+    return result;
 }
 
-datalog::Program<GroundTag> create_rpg_datalog_program(const formalism::PlanningTask<GroundTag>& planning_task,
-                                                       CostMode cost_mode,
-                                                       RPGProgram<GroundTag>::RuleToActionMapping& rule_to_action,
-                                                       RPGProgram<GroundTag>::RuleToActionMapping& rule_to_end,
-                                                       RPGProgram<GroundTag>::RunPredicatesMapping& run_predicates)
+RPGProgram<GroundTag>::Parts create_parts(const formalism::PlanningTask<GroundTag>& planning_task, CostMode cost_mode)
 {
-    const auto task = planning_task.task();
     auto source_repository = ygg::formalism::layer_over(planning_task.repository());
-    auto source_rule_to_action = RPGProgram<GroundTag>::RuleToActionMapping {};
-    auto source_rule_to_end = RPGProgram<GroundTag>::RuleToActionMapping {};
-    const auto source_program = rpg_rules::create_rpg_program(task, source_rule_to_action, source_rule_to_end, run_predicates, cost_mode, *source_repository);
+    auto source = rpg_rules::create_rpg_program(planning_task.task(), cost_mode, *source_repository);
+    const auto source_program = source.program;
     const auto source_static_fact_sets = datalog::TaggedFactSets<formalism::StaticTag>(source_program.predicates<formalism::StaticTag>(),
                                                                                        source_program.functions<formalism::StaticTag>(),
                                                                                        source_program.atoms<formalism::StaticTag>(),
@@ -49,19 +44,17 @@ datalog::Program<GroundTag> create_rpg_datalog_program(const formalism::Planning
 
     auto repository = ygg::formalism::layer_over(source_repository);
     const auto program = datalog::remove_statically_inapplicable_rules(source_program, *repository);
-    filter_rule_to_action(source_rule_to_action, rule_to_action, *source_repository, source_fact_sets);
-    filter_rule_to_action(source_rule_to_end, rule_to_end, *source_repository, source_fact_sets);
-    return datalog::Program<GroundTag>(program, std::move(repository));
+    return { .rule_to_action = filter_rule_to_action(source.rule_to_action, *source_repository, source_fact_sets),
+             .rule_to_end = filter_rule_to_action(source.rule_to_end, *source_repository, source_fact_sets),
+             .run_predicates = std::move(source.run_predicates),
+             .rule_splitting = {},
+             .datalog_program = datalog::Program<GroundTag>(program, std::move(repository)) };
 }
 
 }  // namespace
 
 template<>
-RPGProgram<GroundTag>::RPGProgram(const formalism::PlanningTask<GroundTag>& task, CostMode cost_mode, bool) :
-    m_rule_to_action(),
-    m_rule_to_end(),
-    m_run_predicates(),
-    m_datalog_program(create_rpg_datalog_program(task, cost_mode, m_rule_to_action, m_rule_to_end, m_run_predicates))
+RPGProgram<GroundTag>::RPGProgram(const formalism::PlanningTask<GroundTag>& task, CostMode cost_mode, bool) : m_parts(create_parts(task, cost_mode))
 {
 }
 

@@ -12,8 +12,10 @@
 #include "tyr/formalism/planning/fdr_fact_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 
+#include <algorithm>
 #include <concepts>
 #include <fmt/base.h>
+#include <functional>
 #include <ranges>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
@@ -73,6 +75,16 @@ public:
     auto facts() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
     { return self().template member<::tyr::formalism::condition_facts_of<urd::record_of<V>, F>>().elements(); }
+
+    /// Calls the callback with each static, fluent and derived literal.
+    template<typename Callback>
+    void for_each_literal(Callback callback) const
+        requires std::same_as<T, ::tyr::LiftedTag>
+    {
+        std::ranges::for_each(literals<::tyr::formalism::StaticTag>(), std::ref(callback));
+        std::ranges::for_each(literals<::tyr::formalism::FluentTag>(), std::ref(callback));
+        std::ranges::for_each(literals<::tyr::formalism::DerivedTag>(), std::ref(callback));
+    }
 
     auto arity() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>

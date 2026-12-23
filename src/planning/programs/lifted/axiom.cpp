@@ -5,6 +5,7 @@
 
 #include "../common.hpp"
 #include "../layered_program.hpp"
+#include "tyr/datalog/translator/decompose_static_literals.hpp"
 #include "tyr/formalism/atom_data.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_data.hpp"
@@ -106,8 +107,7 @@ auto create_axiom_datalog_program(const formalism::PlanningTask<LiftedTag>& plan
     auto repository = ygg::formalism::layer_over(planning_task.repository());
     const auto program = create_axiom_program(task, *repository);
 
-    auto rules = datalog::RuleMapping {};
-    auto result = transform(LayeredProgram { program, std::move(repository) }, rules, decompose_static_literals_pass());
+    auto result = transform(LayeredProgram { program, std::move(repository) }, datalog::decompose_static_literals).first;
     return datalog::Program<LiftedTag>(result.program, std::move(result.repository));
 }
 }

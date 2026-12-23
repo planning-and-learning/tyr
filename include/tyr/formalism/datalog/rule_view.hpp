@@ -15,9 +15,11 @@
 #include "tyr/formalism/numeric_effect_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 
+#include <algorithm>
 #include <concepts>
 #include <cstddef>
 #include <fmt/base.h>
+#include <functional>
 #include <ranges>
 #include <urd/elements/concepts.hpp>
 #include <urd/elements/flat_containers.hpp>
@@ -52,6 +54,14 @@ public:
     template<::tyr::formalism::FactKind F>
     auto heads() const noexcept
     { return self().template member<::tyr::formalism::heads_of<urd::record_of<V>, F>>(); }
+
+    /// Calls the callback with each fluent and derived head.
+    template<typename Callback>
+    void for_each_head(Callback callback) const
+    {
+        std::ranges::for_each(heads<::tyr::formalism::FluentTag>(), std::ref(callback));
+        std::ranges::for_each(heads<::tyr::formalism::DerivedTag>(), std::ref(callback));
+    }
 
     /// Its rows' column types (a key of row pools): one object column per argument, computed.
     [[nodiscard]] ygg::UniformColumnTypes column_types() const

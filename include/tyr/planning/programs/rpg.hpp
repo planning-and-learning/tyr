@@ -6,7 +6,7 @@
 
 #include "tyr/datalog/ground/program.hpp"
 #include "tyr/datalog/lifted/program.hpp"
-#include "tyr/datalog/rule_splitting.hpp"
+#include "tyr/datalog/translator/renumber_variables.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
 #include "tyr/formalism/conjunctive_condition_view.hpp"
@@ -75,35 +75,40 @@ public:
     /// Each durative action's run: the predicates of its started and of its ended bindings.
     using RunPredicatesMapping = urd::Store<urd::map<urd::index<formalism::ActionVariant<LiftedTag>>, RunPredicates>>;
 
+    struct Parts
+    {
+        RuleToActionMapping rule_to_action;
+        RuleToActionMapping rule_to_end;
+        RunPredicatesMapping run_predicates;
+        datalog::RuleSplitting rule_splitting;
+        datalog::Program<Kind> datalog_program;
+    };
+
     /// With split_rules, action rules project away the variables that only some of their preconditions use (lifted tasks only).
     explicit RPGProgram(const Task& task, CostMode cost_mode = CostMode::UNIT, bool split_rules = false);
 
     /// The rules of an action's start (a durative action's) or of the action (an instantaneous one): its snap-action at
     /// its start, of cost 1.
-    [[nodiscard]] const RuleToActionMapping& rule_to_action_mapping() const noexcept { return m_rule_to_action; }
+    [[nodiscard]] const RuleToActionMapping& rule_to_action_mapping() const noexcept { return m_parts.rule_to_action; }
 
     /// The rules of a durative action's end: its snap-action at its end, of cost 1.
-    [[nodiscard]] const RuleToActionMapping& rule_to_end_mapping() const noexcept { return m_rule_to_end; }
+    [[nodiscard]] const RuleToActionMapping& rule_to_end_mapping() const noexcept { return m_parts.rule_to_end; }
 
-    [[nodiscard]] const RunPredicatesMapping& run_predicates() const noexcept { return m_run_predicates; }
+    [[nodiscard]] const RunPredicatesMapping& run_predicates() const noexcept { return m_parts.run_predicates; }
 
     /// The splitting of the action rules, empty unless they were split.
-    [[nodiscard]] const datalog::RuleSplitting& rule_splitting() const noexcept { return m_rule_splitting; }
+    [[nodiscard]] const datalog::RuleSplitting& rule_splitting() const noexcept { return m_parts.rule_splitting; }
 
-    datalog::Program<Kind>& datalog_program() noexcept { return m_datalog_program; }
+    datalog::Program<Kind>& datalog_program() noexcept { return m_parts.datalog_program; }
 
-    [[nodiscard]] const datalog::Program<Kind>& datalog_program() const noexcept { return m_datalog_program; }
+    [[nodiscard]] const datalog::Program<Kind>& datalog_program() const noexcept { return m_parts.datalog_program; }
 
     /// Not noexcept: the view accessors it goes through are checked and may throw.
     // NOLINTNEXTLINE(bugprone-unchecked-optional-access): value() is the check: it throws for a program without a goal
-    [[nodiscard]] formalism::RuleBodyView<GroundTag> goal() const { return m_datalog_program.program().goal().value(); }
+    [[nodiscard]] formalism::RuleBodyView<GroundTag> goal() const { return m_parts.datalog_program.program().goal().value(); }
 
 private:
-    RuleToActionMapping m_rule_to_action;
-    RuleToActionMapping m_rule_to_end;
-    RunPredicatesMapping m_run_predicates;
-    datalog::RuleSplitting m_rule_splitting;
-    datalog::Program<Kind> m_datalog_program;
+    Parts m_parts;
 };
 
 /// The row of `predicate` (a RunPredicates') that the binding `action` of a durative action names (its objects),

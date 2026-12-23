@@ -1,10 +1,12 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_DATALOG_RULE_MAPPING_HPP_
-#define TYR_DATALOG_RULE_MAPPING_HPP_
+#ifndef TYR_DATALOG_TRANSLATOR_RULE_MAPPING_HPP_
+#define TYR_DATALOG_TRANSLATOR_RULE_MAPPING_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/datalog/declarations.hpp"
+#include "tyr/formalism/datalog/program_view.hpp"
 #include "tyr/formalism/declarations.hpp"
 
 #include <urd/elements/equal_to.hpp>
@@ -22,6 +24,13 @@ namespace tyr::datalog
 /// The rule of a program transformation's output that replaces each rule of its source program, rewritten or copied; source
 /// rules index the source program's repository.
 using RuleMapping = urd::Store<urd::map<urd::index<formalism::Rule<LiftedTag>>, urd::index<formalism::Rule<LiftedTag>>>>;
+
+/// The output of a program transformation.
+struct RewrittenProgram
+{
+    formalism::ProgramView<LiftedTag> program;
+    RuleMapping rules;
+};
 
 }
 

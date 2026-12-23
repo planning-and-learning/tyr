@@ -81,15 +81,14 @@ struct RPGPolicy<LiftedTag>
 
         auto grounder_context = formalism::GroundingContext { workspace.planning_builder, *definition.task->repository(), workspace.binding };
         workspace.binding.clear();
-        auto recovered = false;
-        const auto& origins = definition.rpg_program.rule_splitting().origins;
-        if (const auto origin = origins.find(witness.rule_key().template get<formalism::Rule<LiftedTag>>()); origin != origins.end())
+        const auto& source_bindings = definition.rpg_program.rule_splitting().source_bindings;
+        if (const auto source_binding = source_bindings.find(witness.rule_key().template get<formalism::Rule<LiftedTag>>());
+            source_binding != source_bindings.end())
         {
-            workspace.binding.resize(origin->second.num_source_variables);
-            recover_split_binding(origin->second.origin, workspace, witness);
-            recovered = true;
+            workspace.binding.resize(source_binding->second.num_source_variables);
+            recover_split_binding(source_binding->second.source_binding, workspace, witness);
         }
-        if (!recovered)
+        else
         {
             const auto rule_binding = urd::resolve(witness.rule_key(), *workspace.workspace_repository);
             for (const auto object : rule_binding.template get<urd::index<formalism::Object>>())
@@ -102,30 +101,27 @@ struct RPGPolicy<LiftedTag>
     /// Writes the objects that the witness of a split rule binds to its variables' positions among the source rule's variables,
     /// and those of the projections it uses, through the witnesses of their atoms.
     template<typename Workspace>
-    static void recover_split_binding(const datalog::RuleSplitting::Origin& origin, Workspace& workspace, const datalog::WitnessAnnotation<LiftedTag>& witness)
+    static void recover_split_binding(const datalog::RuleSplitting::SourceBinding& source_binding,
+                                      Workspace& workspace,
+                                      const datalog::WitnessAnnotation<LiftedTag>& witness)
     {
         const auto rule_binding = urd::resolve(witness.rule_key(), *workspace.workspace_repository);
         auto position = static_cast<size_t>(0);
         for (const auto object : rule_binding.template get<urd::index<formalism::Object>>())
-            workspace.binding[origin.source_positions[position++]] = object;
+            workspace.binding[source_binding.source_positions[position++]] = object;
 
-        if (origin.projections.empty())
+        if (source_binding.projections.empty())
             return;
         visit_witness_rule_instance(workspace,
                                     witness,
                                     [&](const auto& instance)
                                     {
-                                        for (const auto literal : instance.body().template literals<formalism::DerivedTag>())
+                                        for (const auto& [atom, projection_binding] : source_binding.projections)
                                         {
-                                            const auto used = std::ranges::find_if(origin.projections,
-                                                                                   [&](const auto& entry) { return entry.first == literal.atom().index(); });
-                                            if (used == origin.projections.end())
-                                                continue;
-                                            const auto* annotation = workspace.annotations.find(instance.resolve(literal.atom()).index());
-                                            const auto* projection = annotation ? std::get_if<datalog::WitnessAnnotation<LiftedTag>>(annotation) : nullptr;
-                                            assert(projection && "A derived projection atom has a witness.");
-                                            if (projection)
-                                                recover_split_binding(used->second, workspace, *projection);
+                                            const auto fact = instance.resolve(workspace.workspace_repository->view(atom)).index();
+                                            // A derived fact always has a witness.
+                                            const auto& projection = std::get<datalog::WitnessAnnotation<LiftedTag>>(*workspace.annotations.find(fact));
+                                            recover_split_binding(projection_binding, workspace, projection);
                                         }
                                     });
     }

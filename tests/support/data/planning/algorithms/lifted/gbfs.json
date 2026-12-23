@@ -3717,25 +3717,24 @@
             },
             "hff_unit": {
                 "num_generated_successors": 84,
-                "num_expanded": 13,
+                "num_expanded": 14,
                 "num_deadends": 1,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 12,
-                    "length": 12,
+                    "cost": 11,
+                    "length": 11,
                     "actions": [
-                        "(do-grind p2 grinder0 verysmooth natural colourfragments untreated)",
+                        "(do-plane p2 planer0 verysmooth natural colourfragments)",
                         "(do-glaze p2 glazer0 mauve)",
                         "(do-saw-medium b0 p0 saw0 beech rough s3 s2 s1)",
                         "(do-glaze p0 glazer0 mauve)",
                         "(do-saw-medium b1 p1 saw0 cherry rough s3 s2 s1)",
                         "(do-glaze p1 glazer0 green)",
                         "(do-plane p0 planer0 rough mauve glazed)",
-                        "(do-glaze p0 glazer0 mauve)",
+                        "(do-grind p0 grinder0 smooth natural untreated untreated)",
+                        "(do-immersion-varnish p0 immersion-varnisher0 mauve verysmooth)",
                         "(do-plane p1 planer0 rough green glazed)",
-                        "(do-glaze p1 glazer0 green)",
-                        "(do-grind p0 grinder0 smooth mauve glazed untreated)",
-                        "(do-immersion-varnish p0 immersion-varnisher0 mauve verysmooth)"
+                        "(do-glaze p1 glazer0 green)"
                     ]
                 }
             },

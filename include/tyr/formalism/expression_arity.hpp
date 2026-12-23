@@ -7,6 +7,8 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
+#include "tyr/formalism/conjunctive_condition_view.hpp"
+#include "tyr/formalism/datalog/rule_view.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/enums.hpp"
 #include "tyr/formalism/expression_fold.hpp"
@@ -67,6 +69,10 @@ template<OperatorKind O>
 void collect_parameters(BinaryOperatorView<LiftedTag, O> element, urd::Store<urd::set<ParameterPosition>>& result);
 
 auto collect_parameters(BooleanOperatorView<LiftedTag> element);
+
+auto collect_parameters(ConjunctiveConditionView<LiftedTag> element);
+
+auto collect_head_parameters(RuleView<LiftedTag> element);
 
 /**
  * Implementations
@@ -148,6 +154,22 @@ inline auto collect_parameters(BooleanOperatorView<LiftedTag> element)
 {
     auto result = urd::Store<urd::set<ParameterPosition>> {};
     collect_parameters(element, result);
+    return result;
+}
+
+inline auto collect_parameters(ConjunctiveConditionView<LiftedTag> element)
+{
+    auto result = urd::Store<urd::set<ParameterPosition>> {};
+    element.for_each_literal([&](const auto literal) { collect_parameters(literal, result); });
+    for (const auto constraint : element.numeric_constraints())
+        collect_parameters(constraint, result);
+    return result;
+}
+
+inline auto collect_head_parameters(RuleView<LiftedTag> element)
+{
+    auto result = urd::Store<urd::set<ParameterPosition>> {};
+    element.for_each_head([&](const auto head) { collect_parameters(head, result); });
     return result;
 }
 

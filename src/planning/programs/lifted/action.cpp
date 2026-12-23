@@ -6,6 +6,7 @@
 #include "../common.hpp"
 #include "../layered_program.hpp"
 #include "map_action.hpp"
+#include "tyr/datalog/translator/decompose_static_literals.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
 #include "tyr/formalism/conjunctive_condition_view.hpp"
@@ -205,8 +206,7 @@ auto create_action_datalog_program(const formalism::PlanningTask<LiftedTag>& pla
     auto source_repository = ygg::formalism::layer_over(planning_task.repository());
     const auto source_program = create_action_program(task, actions, *source_repository);
 
-    auto rules = datalog::RuleMapping {};
-    const auto result = transform(LayeredProgram { source_program, std::move(source_repository) }, rules, decompose_static_literals_pass());
+    const auto [result, rules] = transform(LayeredProgram { source_program, std::move(source_repository) }, datalog::decompose_static_literals);
     const auto program = result.program;
     auto repository = result.repository;
     auto builder = formalism::Builder {};

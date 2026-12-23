@@ -5,8 +5,6 @@
 #define TYR_SRC_PLANNING_PROGRAMS_LAYERED_PROGRAM_HPP_
 
 #include "common.hpp"
-#include "tyr/datalog/rule_mapping.hpp"
-#include "tyr/datalog/static_literal_decomposition.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/datalog/program_view.hpp"
@@ -25,26 +23,14 @@ struct LayeredProgram
     formalism::RepositoryPtr repository;
 };
 
-/// Applies a program transformation, `pass(program, destination, rules) -> program`, in a layer over the source's: the
-/// pass adds only its new records (the source's are found in the layers below, so the tables that refer to them stay
-/// valid) and maps every source rule in `rules`.
+/// Applies a program transformation, `pass(program, destination) -> {program, mapping}`, in a layer over the source's: the pass adds only its new records (the
+/// source's are found in the layers below, so the tables that refer to them stay valid). Returns the program and what its source's rules are mapped to.
 template<typename Pass>
-LayeredProgram transform(const LayeredProgram& source, datalog::RuleMapping& rules, Pass&& pass)
+auto transform(const LayeredProgram& source, Pass&& pass)
 {
     auto repository = ygg::formalism::layer_over(source.repository);
-    const auto program = std::forward<Pass>(pass)(source.program, *repository, rules);
-    return { program, std::move(repository) };
-}
-
-inline auto decompose_static_literals_pass()
-{
-    return [](formalism::ProgramView<LiftedTag> program, formalism::Repository& destination, datalog::RuleMapping& rules)
-    {
-        auto result = datalog::StaticLiteralDecomposition {};
-        const auto output = datalog::decompose_static_literals(program, destination, result);
-        rules = std::move(result.rules);
-        return output;
-    };
+    auto [program, mapping] = std::forward<Pass>(pass)(source.program, *repository);
+    return std::pair(LayeredProgram { program, std::move(repository) }, std::move(mapping));
 }
 
 }
