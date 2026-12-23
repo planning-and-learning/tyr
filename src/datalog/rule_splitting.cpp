@@ -113,16 +113,14 @@ public:
         for (const auto literal : condition.literals<formalism::DerivedTag>())
             body.derived_literals.push_back(urd::record(literal));
 
+        count_objects(body, variables.size());
         m_projections.clear();
         auto mains = project_groups(group_heads(heads, body, false), body, variables.size());
         // Only the heads that use a variable without a precondition bind it, so they stay together.
         if (parameters_of(body).size() == variables.size())
-            if (auto split = project_groups(group_heads(heads, body, true), body, variables.size()); split.size() > 1)
-            {
-                count_objects(body, variables.size());
-                if (num_bindings(split) < num_bindings(mains))
-                    mains = std::move(split);
-            }
+            if (auto split = project_groups(group_heads(heads, body, true), body, variables.size());
+                split.size() > 1 && num_bindings(split) < num_bindings(mains))
+                mains = std::move(split);
 
         for (auto& main : mains)
             emit_projections(main.body, variables);
@@ -294,21 +292,26 @@ private:
     {
         auto open = parameters_of(body);
         auto bound = Parameters {};
+        auto num_objects_left = m_num_objects;
         auto result = 1.0;
         while (!open.empty())
         {
-            auto best = std::pair(std::numeric_limits<double>::infinity(), *open.begin());
-            for (const auto variable : open)
+            const auto next = *std::ranges::min_element(open, {}, [&](auto variable) { return std::pair(num_objects_left[variable.value], variable); });
+            result *= num_objects_left[next.value];
+            bound.insert(next);
+            open.erase(next);
+            // Only the literals of the bound variable can now leave fewer objects.
+            for (const auto& literal : body.static_literals)
             {
-                auto objects = m_num_objects[variable.value];
-                for (const auto& literal : body.static_literals)
-                    if (literal.polarity && !is_domain_literal(literal) && parameters_of(literal).contains(variable))
-                        objects = std::min(objects, num_objects(literal, variable, bound));
-                best = std::min(best, std::pair(objects, variable));
+                if (!literal.polarity || is_domain_literal(literal))
+                    continue;
+                const auto parameters = parameters_of(literal);
+                if (!parameters.contains(next))
+                    continue;
+                for (const auto variable : parameters)
+                    if (open.contains(variable))
+                        num_objects_left[variable.value] = std::min(num_objects_left[variable.value], num_objects(literal, variable, bound));
             }
-            result *= best.first;
-            bound.insert(best.second);
-            open.erase(best.second);
         }
         return result;
     }
@@ -372,16 +375,26 @@ private:
         mains = std::move(result);
     }
 
-    /// The body with the variables that the heads do not use projected away, one projection at a time.
+    /// The body with variables that the heads do not use projected away, one projection at a time: as many as give the lowest
+    /// estimated number of bindings, since a projection rule can have more bindings than it saves.
     [[nodiscard]] Body project(Body body, const Parameters& head_parameters, size_t num_variables)
     {
+        auto best = body;
+        auto lowest = num_bindings(body);
+        auto num_projection_bindings = 0.0;
         while (auto projection = choose_projection(body, head_parameters, num_variables))
         {
             restrict_kept_variables(projection->rest, projection->kept, projection->projected);
+            num_projection_bindings += num_bindings(projection->projected);
             body = std::move(projection->rest);
             body.projections.push_back(share_projection(std::move(projection->projected), std::move(projection->kept)));
+            if (const auto total = num_projection_bindings + num_bindings(body); total < lowest)
+            {
+                best = body;
+                lowest = total;
+            }
         }
-        return body;
+        return best;
     }
 
     /// The position of the projection in m_projections, where the main rules of one source rule share it.

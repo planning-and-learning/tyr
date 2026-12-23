@@ -44,11 +44,12 @@ struct RuleSplitting
     urd::Store<urd::map<urd::index<formalism::Predicate<formalism::DerivedTag>>, Rule>> projection_rules;
 };
 
-/// Writes the program into `repository`, a layer over the program's (adding only its new records), and projects the variables of its predicate rules that occur
-/// in no head and only in some preconditions: the preconditions that use such a variable are replaced by an atom over their variables that the rest of the rule
-/// needs, which a projection rule of cost 0 derives. Where the static facts suggest that it lowers the number of bindings, the heads of a rule that use the same
-/// variables get a rule of their own, so that more variables can be projected. Rules with numeric constraints are kept as they are. The minimal sum and max
-/// costs of every atom are preserved, and a witness of a rule, with those of its projections, binds every variable of the source rule.
+/// Writes the program into `repository`, a layer over the program's (adding only its new records), and splits its predicate rules where that lowers the number
+/// of bindings that the static facts suggest, those of the new rules included. A variable that occurs in no head and only in some preconditions is projected
+/// away: the preconditions that use it are replaced by an atom over their variables that the rest of the rule needs, which a projection rule of cost 0 derives.
+/// The heads of a rule that use the same variables get a rule of their own, so that more variables can be projected. Rules with numeric constraints are kept as
+/// they are. The minimal sum and max costs of every atom are preserved, and a witness of a rule, with those of its projections, binds every variable of the
+/// source rule.
 formalism::ProgramView<LiftedTag> split_rules(formalism::ProgramView<LiftedTag> program, formalism::Repository& repository, RuleSplitting& splitting);
 
 }

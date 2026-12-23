@@ -1555,8 +1555,8 @@
                 }
             },
             "hff_unit": {
-                "num_generated_successors": 16,
-                "num_expanded": 7,
+                "num_generated_successors": 18,
+                "num_expanded": 9,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
