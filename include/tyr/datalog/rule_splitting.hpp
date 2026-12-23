@@ -19,6 +19,7 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
+#include <utility>
 #include <vector>
 #include <yggdrasil/core/config.hpp>
 
@@ -29,19 +30,28 @@ struct RuleSplitting
 {
     using Rule = urd::index<formalism::Rule<LiftedTag>>;
 
-    /// A rule that replaces part of a split source rule: the position of each of its variables among the source rule's variables.
+    /// Where a rule that replaces part of a split source rule binds the source rule's variables. Source rules share projection
+    /// rules, so each use of one has its own origin.
     struct Origin
     {
-        size_t num_source_variables = 0;
-        urd::Store<urd::sequence<ygg::uint_t>> source_positions;
+        /// The position of each of the rule's variables among the source rule's variables.
+        std::vector<ygg::uint_t> source_positions;
+        /// The atoms of projections in the rule's body, with the origins of the projection rules that derive them.
+        std::vector<std::pair<urd::index<formalism::Atom<LiftedTag, formalism::DerivedTag>>, Origin>> projections;
     };
 
-    /// The rules that replace each source rule: the main rules of a split one, each deriving some of its heads, or the rule itself.
+    /// The main rules' origins, and the numbers of variables of their source rules.
+    struct MainOrigin
+    {
+        size_t num_source_variables = 0;
+        Origin origin;
+    };
+
+    /// The rules that replace each source rule: the main rules of a split one, each deriving some of its heads, without those that
+    /// already replace another source rule, or the rule itself.
     urd::Store<urd::map<Rule, urd::Store<urd::sequence<Rule>>>> rules;
-    /// The origin of every rule that splitting created, main rules and projection rules alike.
-    urd::Store<urd::map<Rule, Origin>> origins;
-    /// The projection rule that derives each projection predicate.
-    urd::Store<urd::map<urd::index<formalism::Predicate<formalism::DerivedTag>>, Rule>> projection_rules;
+    /// The origin of every main rule of a split rule.
+    urd::Store<urd::map<Rule, MainOrigin>> origins;
 };
 
 /// Writes the program into `repository`, a layer over the program's (adding only its new records), and splits its predicate rules to lower the number of
@@ -78,6 +88,9 @@ struct RuleSplitting
 /// Without static literals, E(B) = |objects|^|V(B)|. For a single group and many objects, the largest rule then dominates E(s), and an optimal splitting is one
 /// whose largest rule has as few variables as possible: a tree decomposition of minimal width of the graph that connects the variables that occur in the same
 /// literal, and those of the heads. Finding one is NP-hard in general.
+///
+/// It is defined for each source rule on its own. Afterwards, equal projection rules of different source rules become one, and so do equal main rules, which can
+/// only lower the sum of E over the program.
 ///
 /// Greedy choice. split_rules restricts the splittings, and does not search all of the remaining ones:
 /// 1. It projects v only if P has a literal of M, V(R) is not a subset of V(P), and |K| <= 2.

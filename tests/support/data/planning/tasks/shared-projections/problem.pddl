@@ -1,0 +1,5 @@
+(define (problem shared-projections)
+  (:domain shared-projections)
+  (:objects a b c d e)
+  (:init (p a) (p b) (q c) (q d) (q e))
+  (:goal (and (r a) (s b))))

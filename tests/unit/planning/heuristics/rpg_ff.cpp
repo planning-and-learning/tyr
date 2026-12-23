@@ -118,4 +118,27 @@ TEST(TyrPlanningLiftedFFRPGHeuristicTest, SplitsEffectsWithDifferentVariables)
     EXPECT_TRUE(std::ranges::any_of(plan, [](const auto& action) { return action.starts_with("(move b1 b2 "); }));
     EXPECT_TRUE(std::ranges::any_of(plan, [](const auto& action) { return action.starts_with("(move b2 b3 "); }));
 }
+
+/// Equal projections of different actions are one rule, and each use of it recovers the action's own parameters.
+TEST(TyrPlanningLiftedFFRPGHeuristicTest, SharesProjectionsBetweenActions)
+{
+    auto context = create_heuristic_context<LiftedTag>(task_fixture("shared-projections/domain.pddl"), task_fixture("shared-projections/problem.pddl"));
+    const auto program = tyr::planning::RPGProgram<LiftedTag>(context.task->formalism_task(), CostMode::UNIT, true);
+    // The projection, the rule of first and second, and the rule of third.
+    EXPECT_EQ(program.datalog_program().program().rules().size(), 3);
+
+    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
+    auto heuristic = tyr::planning::FFRPGHeuristic<LiftedTag>::create(context.task);
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 2);
+    const auto achieves = [](const std::string& action, const std::string& name, const std::string& p, bool p_first)
+    {
+        return std::ranges::any_of(std::array { "c", "d", "e" },
+                                   [&](const std::string q) { return action == fmt::format("({} {} {})", name, p_first ? p : q, p_first ? q : p); });
+    };
+    for (const auto binding : *heuristic->relaxed_plan())
+    {
+        const auto action = fmt::format("{}", binding);
+        EXPECT_TRUE(achieves(action, "first", "a", true) || achieves(action, "second", "a", false) || achieves(action, "third", "b", true)) << action;
+    }
+}
 }

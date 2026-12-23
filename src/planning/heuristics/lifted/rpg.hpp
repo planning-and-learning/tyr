@@ -19,6 +19,7 @@
 #include "tyr/planning/tasks/lifted/task.hpp"
 #include "tyr/planning/tasks/task_utils.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <optional>
 #include <urd/repr/sequences/flat_sequence.hpp>
@@ -85,7 +86,7 @@ struct RPGPolicy<LiftedTag>
         if (const auto origin = origins.find(witness.rule_key().template get<formalism::Rule<LiftedTag>>()); origin != origins.end())
         {
             workspace.binding.resize(origin->second.num_source_variables);
-            recover_split_binding(definition, workspace, witness);
+            recover_split_binding(origin->second.origin, workspace, witness);
             recovered = true;
         }
         if (!recovered)
@@ -101,28 +102,30 @@ struct RPGPolicy<LiftedTag>
     /// Writes the objects that the witness of a split rule binds to its variables' positions among the source rule's variables,
     /// and those of the projections it uses, through the witnesses of their atoms.
     template<typename Workspace>
-    static void recover_split_binding(const RPGDefinition<LiftedTag>& definition, Workspace& workspace, const datalog::WitnessAnnotation<LiftedTag>& witness)
+    static void recover_split_binding(const datalog::RuleSplitting::Origin& origin, Workspace& workspace, const datalog::WitnessAnnotation<LiftedTag>& witness)
     {
-        const auto& origin = definition.rpg_program.rule_splitting().origins.at(witness.rule_key().template get<formalism::Rule<LiftedTag>>());
         const auto rule_binding = urd::resolve(witness.rule_key(), *workspace.workspace_repository);
         auto position = static_cast<size_t>(0);
         for (const auto object : rule_binding.template get<urd::index<formalism::Object>>())
             workspace.binding[origin.source_positions[position++]] = object;
 
-        const auto& projection_rules = definition.rpg_program.rule_splitting().projection_rules;
+        if (origin.projections.empty())
+            return;
         visit_witness_rule_instance(workspace,
                                     witness,
                                     [&](const auto& instance)
                                     {
                                         for (const auto literal : instance.body().template literals<formalism::DerivedTag>())
                                         {
-                                            if (!projection_rules.contains(literal.atom().predicate().index()))
+                                            const auto used = std::ranges::find_if(origin.projections,
+                                                                                   [&](const auto& entry) { return entry.first == literal.atom().index(); });
+                                            if (used == origin.projections.end())
                                                 continue;
                                             const auto* annotation = workspace.annotations.find(instance.resolve(literal.atom()).index());
                                             const auto* projection = annotation ? std::get_if<datalog::WitnessAnnotation<LiftedTag>>(annotation) : nullptr;
                                             assert(projection && "A derived projection atom has a witness.");
                                             if (projection)
-                                                recover_split_binding(definition, workspace, *projection);
+                                                recover_split_binding(used->second, workspace, *projection);
                                         }
                                     });
     }
