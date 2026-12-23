@@ -48,8 +48,8 @@ inline urd::Store<urd::sequence<ygg::uint_t>> values(const Relation& relation)
 }
 
 /// The rows of objects, with a label for each column.
-template<std::ranges::input_range Labels, std::ranges::input_range Rows>
-Relation create(const Labels& labels, Rows&& rows, ygg::FreeScratchRelations& scratch)
+template<std::ranges::input_range Labels, std::ranges::view Rows>
+Relation create(const Labels& labels, Rows rows, ygg::FreeScratchRelations& scratch)
 {
     auto columns = urd::Store<urd::sequence<ygg::ColumnLayout>> {};
     for (const auto label : labels)

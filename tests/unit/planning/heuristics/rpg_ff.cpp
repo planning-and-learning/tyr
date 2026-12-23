@@ -76,6 +76,8 @@ INSTANTIATE_TEST_SUITE_P(TyrPlanningLiftedHeuristicFixture,
 
 namespace tyr::tests
 {
+namespace
+{
 /// The largest number of variables of a rule of the relaxed task's program.
 size_t max_rule_arity(const tyr::planning::Task<LiftedTag>& task, bool split_rules)
 {
@@ -84,6 +86,7 @@ size_t max_rule_arity(const tyr::planning::Task<LiftedTag>& task, bool split_rul
     for (const auto rule : program.datalog_program().program().rules())
         result = std::max(result, static_cast<size_t>(rule.body().variables().size()));
     return result;
+}
 }
 
 /// Effects that use different variables get rules of their own, which leaves every cost as it is and still recovers whole actions.
@@ -133,7 +136,7 @@ TEST(TyrPlanningLiftedFFRPGHeuristicTest, SharesProjectionsBetweenActions)
     const auto achieves = [](const std::string& action, const std::string& name, const std::string& p, bool p_first)
     {
         return std::ranges::any_of(std::array { "c", "d", "e" },
-                                   [&](const std::string q) { return action == fmt::format("({} {} {})", name, p_first ? p : q, p_first ? q : p); });
+                                   [&](const std::string& q) { return action == fmt::format("({} {} {})", name, p_first ? p : q, p_first ? q : p); });
     };
     for (const auto binding : *heuristic->relaxed_plan())
     {

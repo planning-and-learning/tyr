@@ -29,7 +29,9 @@ namespace tyr::formalism::relational
 /// A field: its column's position in the row, independent of its column label. Renaming columns preserves compiled keys
 /// and reusable join indexes.
 struct ColumnSlice : ygg::UnsignedInteger<ColumnSlice>
-{ using UnsignedInteger::UnsignedInteger; };
+{
+    using UnsignedInteger::UnsignedInteger;
+};
 
 }  // namespace tyr::formalism::relational
 

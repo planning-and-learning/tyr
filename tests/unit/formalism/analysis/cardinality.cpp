@@ -39,9 +39,12 @@ protected:
 
     size_t num_projected(const Relation& relation, const Columns& columns) { return relational::size(relational::project(relation, columns, m_scratch)); }
 
-    double estimate(const Columns& columns, std::vector<std::reference_wrapper<const Relation>> relations)
+    double estimate(const Columns& columns, const std::vector<std::reference_wrapper<const Relation>>& relations)
     { return formalism::analysis::detail::estimate_cardinality(columns, relations, 100, m_scratch); }
 
+    ygg::FreeScratchRelations& scratch() { return m_scratch; }
+
+private:
     ygg::FreeScratchRelations m_scratch;
 };
 
@@ -57,8 +60,8 @@ TEST_F(TyrFormalismCardinality, ProjectsToDistinctTuples)
 TEST_F(TyrFormalismCardinality, SelectsEqualColumnsAndValues)
 {
     const auto input = relation({ x, y }, { { 0, 0 }, { 0, 1 }, { 1, 1 } });
-    EXPECT_EQ(relational::size(relational::select_equal_columns(input, x, y, m_scratch)), 2);
-    EXPECT_EQ(relational::size(relational::select_equal_value(input, y, urd::index<formalism::Object>(0), m_scratch)), 1);
+    EXPECT_EQ(relational::size(relational::select_equal_columns(input, x, y, scratch())), 2);
+    EXPECT_EQ(relational::size(relational::select_equal_value(input, y, urd::index<formalism::Object>(0), scratch())), 1);
 }
 
 TEST_F(TyrFormalismCardinality, IsExactForASingleRelation)

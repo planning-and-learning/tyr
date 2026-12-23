@@ -207,7 +207,7 @@ private:
     }
 
     /// E(s): equal projections count once.
-    double estimate(const RuleSplit& splitting) const
+    [[nodiscard]] double estimate(const RuleSplit& splitting) const
     {
         auto counted = urd::Store<urd::set<ygg::uint_t>, urd::sorted> {};
         auto result = 0.0;
@@ -220,7 +220,8 @@ private:
     }
 
     /// E(B).
-    double estimate(RuleView rule) const { return estimate_cardinality(labels_of(variables_of(rule.body())), relations_of(rule), m_num_objects, *m_scratch); }
+    [[nodiscard]] double estimate(RuleView rule) const
+    { return estimate_cardinality(labels_of(variables_of(rule.body())), relations_of(rule), m_num_objects, *m_scratch); }
 
     using Relations = urd::Store<urd::map<urd::index<formalism::Atom<LiftedTag, formalism::StaticTag>>, relational::Relation>, urd::sorted>;
 
@@ -233,7 +234,7 @@ private:
         return result;
     }
 
-    urd::Store<urd::sequence<std::reference_wrapper<const relational::Relation>>> relations_of(RuleView rule) const
+    [[nodiscard]] urd::Store<urd::sequence<std::reference_wrapper<const relational::Relation>>> relations_of(RuleView rule) const
     {
         auto result = urd::Store<urd::sequence<std::reference_wrapper<const relational::Relation>>> {};
         for (const auto literal : rule.body().template literals<formalism::StaticTag>())

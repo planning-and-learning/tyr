@@ -61,7 +61,7 @@ public:
         auto body = renumber_body(rule, projections);
         auto kept = Variables {};
         for (const auto variable : formalism::collect_head_parameters(rule))
-            kept.insert(formalism::unification::parameter(*body.renumbering[variable]));
+            kept.insert(formalism::unification::parameter(apply_substitution(formalism::Term(variable), body.renumbering)));
         const auto [projection, inserted] = m_factory.create_projection(body.condition, kept);
         return { projection, inserted, std::move(body.source_binding) };
     }

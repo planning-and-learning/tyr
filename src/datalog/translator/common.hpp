@@ -165,10 +165,10 @@ public:
     /// Adds a static predicate that holds for the rows of the relation to the program.
     template<typename ProgramBuilder>
     urd::index<formalism::Predicate<formalism::StaticTag>>
-    create_static_predicate(ProgramBuilder& program, std::string name, const relational::Relation& relation)
+    create_static_predicate(ProgramBuilder& program, const std::string& name, const relational::Relation& relation)
     {
         auto data = formalism::checkout<formalism::Predicate<formalism::StaticTag>>(m_builder);
-        data->name = std::move(name);
+        data->name = name;
         data->arity = relational::labels(relation).size();
         const auto predicate = m_repository->view(m_repository->insert(*data, m_builder).first.index());
         urd::append(program.static_predicates, predicate);
@@ -191,7 +191,7 @@ public:
         for (const auto variable : kept)
             name += "_" + std::to_string(variable.value);
         auto predicate = formalism::checkout<formalism::Predicate<formalism::DerivedTag>>(m_builder);
-        predicate->name = std::move(name);
+        predicate->name = name;
         predicate->arity = kept.size();
         const auto new_predicate = m_repository->insert(*predicate, m_builder).first.index();
 
@@ -215,10 +215,10 @@ public:
         return m_repository->insert(*atom, m_builder).first.index();
     }
 
-    formalism::VariableView create_variable(std::string name)
+    formalism::VariableView create_variable(const std::string& name)
     {
         auto variable = formalism::checkout<formalism::Variable>(m_builder);
-        variable->name = std::move(name);
+        variable->name = name;
         return m_repository->view(m_repository->insert(*variable, m_builder).first.index());
     }
 

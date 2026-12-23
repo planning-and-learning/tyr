@@ -10,19 +10,29 @@
 namespace tyr::formalism::relational
 {
 struct ProjectionPlan
-{ static constexpr std::string_view name = "ProjectionPlan"; };
+{
+    static constexpr std::string_view name = "ProjectionPlan";
+};
 
 struct JoinPlan
-{ static constexpr std::string_view name = "JoinPlan"; };
+{
+    static constexpr std::string_view name = "JoinPlan";
+};
 
 struct SetPlan
-{ static constexpr std::string_view name = "SetPlan"; };
+{
+    static constexpr std::string_view name = "SetPlan";
+};
 
 struct SelectEqualPlan
-{ static constexpr std::string_view name = "SelectEqualPlan"; };
+{
+    static constexpr std::string_view name = "SelectEqualPlan";
+};
 
 struct SelectValuePlan
-{ static constexpr std::string_view name = "SelectValuePlan"; };
+{
+    static constexpr std::string_view name = "SelectValuePlan";
+};
 }  // namespace tyr::formalism::relational
 
 #endif

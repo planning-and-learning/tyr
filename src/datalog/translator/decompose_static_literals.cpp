@@ -89,9 +89,9 @@ private:
         {
             const auto labels = relational::labels(relation);
             auto result = StaticAtoms {};
-            for (size_t j = 1; j < labels.size(); ++j)
-                for (size_t i = 0; i < j; ++i)
-                    result.push_back(create_atom(relational::project(relation, std::array { labels[i], labels[j] }, m_scratch), literal, output));
+            for (auto second = labels.begin(); second != labels.end(); ++second)
+                for (auto first = labels.begin(); first != second; ++first)
+                    result.push_back(create_atom(relational::project(relation, std::array { *first, *second }, m_scratch), literal, output));
             return result;
         }
         return are_different ? StaticAtoms {} : StaticAtoms { create_atom(relation, literal, output) };
