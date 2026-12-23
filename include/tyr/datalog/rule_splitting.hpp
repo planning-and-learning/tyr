@@ -72,15 +72,9 @@ struct RuleSplitting
 ///
 /// Objective. An evaluation that derives the facts F enumerates N(r', F) bindings of each rule r', those whose body holds in F. The optimal splitting for F
 /// minimizes the sum of N(r', F) over its rules r'. F differs from state to state, but the splitting is chosen once, so all of M is assumed to hold. This
-/// leaves U(B), the number of bindings that satisfy S, an upper bound on N. Computing U takes the join of S, so it is estimated by E(B), which binds the
-/// variables x_1, ..., x_n of B one by one:
-///
-///     E(B) = m_1(x_1) * ... * m_n(x_n)            x_k = the unbound variable with the smallest m_k
-///     m_k(x) = the minimum over the positive literals l of S with x, and over i <= k, of d(x | l, {x_1, ..., x_(i-1)})
-///     d(x | l, Y) = |l projected to (Y & V(l)) + {x}| / |l projected to Y & V(l)|
-///
-/// where d is the average number of objects that l leaves for x once Y is bound, and m_1 is at most the number of objects, and at most what the literals of
-/// the source rule leave for x. E is neither an upper nor a lower bound on U: it takes the averages over the tuples of one literal, not over those of the join.
+/// leaves U(B), the number of bindings that satisfy S, an upper bound on N. Computing U takes the join of S, so it is estimated by E(B), the cardinality
+/// estimate from average degrees (src/formalism/analysis/cardinality.hpp) over the positive literals of S. A variable takes at most the objects that the
+/// literals of the source rule leave for it, even in a rule without them. E is neither an upper nor a lower bound on U.
 /// The objective is then
 ///
 ///     minimize  E(s) = the sum of E(B') over the rules (H' <- B') of s  over all splittings s of r.
@@ -89,8 +83,8 @@ struct RuleSplitting
 /// whose largest rule has as few variables as possible: a tree decomposition of minimal width of the graph that connects the variables that occur in the same
 /// literal, and those of the heads. Finding one is NP-hard in general.
 ///
-/// It is defined for each source rule on its own. Afterwards, equal projection rules of different source rules become one, and so do equal main rules, which can
-/// only lower the sum of E over the program.
+/// It is defined for each source rule on its own. Afterwards, equal projection rules of different source rules become one, and so do equal main rules, which
+/// can only lower the sum of E over the program.
 ///
 /// Greedy choice. split_rules restricts the splittings, and does not search all of the remaining ones:
 /// 1. It projects v only if P has a literal of M, V(R) is not a subset of V(P), and |K| <= 2.

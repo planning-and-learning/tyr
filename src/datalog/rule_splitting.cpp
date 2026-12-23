@@ -3,6 +3,7 @@
 
 #include "tyr/datalog/rule_splitting.hpp"
 
+#include "../formalism/analysis/cardinality.hpp"
 #include "tyr/datalog/fact_sets.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
@@ -35,6 +36,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <set>
 #include <string>
 #include <urd/config.hpp>
@@ -59,7 +61,9 @@ namespace
 
 using Rule = RuleSplitting::Rule;
 using Variable = formalism::ParameterPosition;
-using Variables = std::set<Variable>;
+using Variables = formalism::analysis::detail::Variables;
+using Relation = formalism::analysis::detail::Relation;
+using CardinalityEstimator = formalism::analysis::detail::CardinalityEstimator;
 template<formalism::FactKind F>
 using AtomIndex = urd::index<formalism::Atom<LiftedTag, F>>;
 template<formalism::FactKind F>
@@ -71,7 +75,7 @@ struct Projection;
 /// The objects that a static literal of the rest of a rule admits at a variable that a projection keeps.
 struct Domain
 {
-    LiteralData<formalism::StaticTag> literal;
+    std::shared_ptr<const Relation> relation;
     Variable variable;
 
     friend bool operator==(const Domain&, const Domain&) = default;
@@ -87,6 +91,8 @@ struct Literal
                  std::shared_ptr<const Projection>>
         value;
     Variables variables;
+    /// The static facts that a positive static literal matches.
+    std::shared_ptr<const Relation> relation = nullptr;
 
     [[nodiscard]] const auto* static_literal() const { return std::get_if<LiteralData<formalism::StaticTag>>(&value); }
     [[nodiscard]] bool is_static() const { return static_literal() || std::holds_alternative<Domain>(value); }
@@ -147,6 +153,12 @@ Variables variables_of_view(View view)
     return Variables(parameters.begin(), parameters.end());
 }
 
+auto relations_of(const Body& body)
+{
+    return body | std::views::filter([](const auto& literal) { return literal.relation != nullptr; })
+           | std::views::transform([](const auto& literal) -> const Relation& { return *literal.relation; });
+}
+
 bool is_subset(const Variables& lhs, const Variables& rhs) { return std::ranges::includes(rhs, lhs); }
 
 /// Moves the elements that satisfy the predicate to the end of `target`.
@@ -158,71 +170,17 @@ void move_if(Body& source, Body& target, Predicate predicate)
     source.erase(moved.begin(), moved.end());
 }
 
-/// The static facts of the program.
-class StaticFacts
-{
-public:
-    using Tuples = urd::Store<urd::set<std::vector<ygg::uint_t>>>;
-
-    StaticFacts(const TaggedFactSets<formalism::StaticTag>& facts, const formalism::Repository& repository) : m_facts(&facts), m_repository(&repository) {}
-
-    /// The facts that match the literal's atom, projected to the given ones of its variables.
-    [[nodiscard]] Tuples project(const LiteralData<formalism::StaticTag>& literal, const Variables& variables) const
-    {
-        const auto atom = m_repository->view(literal.atom);
-        auto constants = std::vector<std::pair<size_t, ygg::uint_t>> {};
-        auto positions = std::map<Variable, size_t> {};
-        auto repeated = std::vector<std::pair<size_t, size_t>> {};
-        for (size_t i = 0; const auto term : atom.terms())
-        {
-            const auto value = urd::detail::as_member<formalism::Term>(term);
-            if (!formalism::unification::is_parameter(value))
-                constants.emplace_back(i, formalism::unification::object(value).value);
-            else if (const auto [it, inserted] = positions.emplace(formalism::unification::parameter(value), i); !inserted)
-                repeated.emplace_back(it->second, i);
-            ++i;
-        }
-
-        auto result = Tuples {};
-        auto fact = std::vector<ygg::uint_t> {};
-        for (const auto row : rows(*m_facts, atom.predicate()))
-        {
-            fact.clear();
-            for (const auto object : row.template get<urd::index<formalism::Object>>())
-                fact.push_back(object.value);
-            if (std::ranges::any_of(constants, [&](const auto& entry) { return fact[entry.first] != entry.second; })
-                || std::ranges::any_of(repeated, [&](const auto& entry) { return fact[entry.first] != fact[entry.second]; }))
-                continue;
-            auto tuple = std::vector<ygg::uint_t> {};
-            for (const auto variable : variables)
-                tuple.push_back(fact[positions.at(variable)]);
-            result.insert(std::move(tuple));
-        }
-        return result;
-    }
-
-private:
-    const TaggedFactSets<formalism::StaticTag>* m_facts;
-    const formalism::Repository* m_repository;
-};
-
 /// Chooses the splitting of a rule, in the notation of split_rules.
 class GreedySplitting
 {
 public:
-    GreedySplitting(const Body& body, size_t num_variables, size_t num_objects, const StaticFacts& facts) :
-        m_facts(&facts),
-        m_first(num_variables, static_cast<double>(num_objects))
-    {
-        for (const auto& literal : body)
-            tighten(m_first, literal, literal.variables, {});
-    }
+    GreedySplitting(const Body& body, size_t num_variables, size_t num_objects) : m_estimator(num_variables, num_objects, relations_of(body)) {}
 
     [[nodiscard]] Splitting split(const Heads& heads, const Body& body) const
     {
         auto together = Splitting { { heads, project_greedily(heads, body) } };
         // Only the heads that use a variable without a precondition bind it, so they stay together.
-        if (variables_of(body).size() < m_first.size())
+        if (variables_of(body).size() < m_estimator.num_variables())
             return together;
 
         auto separate = Splitting {};
@@ -265,8 +223,8 @@ private:
                 R.push_back(literal);
         for (const auto k : K)
             for (const auto& literal : R)
-                if (const auto* data = literal.static_literal(); data && data->polarity && literal.variables.size() > 1 && literal.variables.contains(k))
-                    P.push_back({ Domain { *data, k }, { k } });
+                if (literal.relation && literal.variables.size() > 1 && literal.variables.contains(k))
+                    P.push_back({ Domain { literal.relation, k }, { k } });
 
         R.push_back({ std::make_shared<const Projection>(std::move(P), K), K });
         return R;
@@ -363,48 +321,9 @@ private:
     }
 
     /// E(B).
-    [[nodiscard]] double estimate(const Body& body) const
-    {
-        auto m = m_first;
-        auto unbound = variables_of(body);
-        auto bound = Variables {};
-        auto result = 1.0;
-        while (!unbound.empty())
-        {
-            const auto x = *std::ranges::min_element(unbound, {}, [&](const auto variable) { return m[variable.value]; });
-            result *= m[x.value];
-            unbound.erase(x);
-            bound.insert(x);
-            for (const auto& literal : body)
-                if (literal.variables.contains(x))
-                    tighten(m, literal, unbound, bound);
-        }
-        return result;
-    }
+    [[nodiscard]] double estimate(const Body& body) const { return m_estimator.estimate(variables_of(body), relations_of(body)); }
 
-    /// Lowers m(x) to d(x | literal, bound) for each of the given variables x that the literal has, if it is static and positive.
-    void tighten(std::vector<double>& m, const Literal& literal, const Variables& variables, const Variables& bound) const
-    {
-        const auto* data = literal.static_literal();
-        if (!data || !data->polarity)
-            return;
-        auto Y = Variables {};
-        std::ranges::set_intersection(bound, literal.variables, std::inserter(Y, Y.end()));
-        for (const auto x : literal.variables)
-        {
-            if (!variables.contains(x))
-                continue;
-            auto Yx = Y;
-            Yx.insert(x);
-            const auto num_bindings = m_facts->project(*data, Y).size();
-            const auto d = num_bindings == 0 ? 0.0 : static_cast<double>(m_facts->project(*data, Yx).size()) / static_cast<double>(num_bindings);
-            m[x.value] = std::min(m[x.value], d);
-        }
-    }
-
-    const StaticFacts* m_facts;
-    /// m_1.
-    std::vector<double> m_first;
+    CardinalityEstimator m_estimator;
 };
 
 /// Adds the rules of splittings to a program.
@@ -414,13 +333,11 @@ public:
     Emitter(urd::builder<formalism::Program<LiftedTag>, formalism::Repository>& program,
             RuleSplitting& splitting,
             formalism::Builder& builder,
-            formalism::Repository& repository,
-            const StaticFacts& facts) :
+            formalism::Repository& repository) :
         m_program(&program),
         m_splitting(&splitting),
         m_builder(&builder),
-        m_repository(&repository),
-        m_facts(&facts)
+        m_repository(&repository)
     {
     }
 
@@ -552,8 +469,8 @@ private:
     urd::index<formalism::Predicate<formalism::StaticTag>> domain_predicate(const Domain& domain)
     {
         auto objects = std::set<ygg::uint_t> {};
-        for (const auto& tuple : m_facts->project(domain.literal, { domain.variable }))
-            objects.insert(tuple.front());
+        for (const auto& tuple : domain.relation->project({ domain.variable }).tuples())
+            objects.insert(tuple[0]);
         const auto [it, inserted] = m_domains.try_emplace(std::move(objects));
         if (inserted)
         {
@@ -621,7 +538,6 @@ private:
     RuleSplitting* m_splitting;
     formalism::Builder* m_builder;
     formalism::Repository* m_repository;
-    const StaticFacts* m_facts;
     /// The predicates of the emitted projections, by their bodies and the variables that they keep.
     std::map<std::pair<urd::index<formalism::ConjunctiveCondition<LiftedTag>>, Variables>, urd::index<formalism::Predicate<formalism::DerivedTag>>>
         m_projections;
@@ -650,7 +566,7 @@ Heads heads_of(formalism::RuleView<LiftedTag> rule)
     return result;
 }
 
-Body body_of(formalism::RuleView<LiftedTag> rule)
+Body body_of(formalism::RuleView<LiftedTag> rule, const TaggedFactSets<formalism::StaticTag>& static_facts)
 {
     auto result = Body {};
     const auto add = [&](auto literals)
@@ -658,7 +574,13 @@ Body body_of(formalism::RuleView<LiftedTag> rule)
         for (const auto literal : literals)
             result.push_back({ urd::record(literal), variables_of_view(literal) });
     };
-    add(rule.body().template literals<formalism::StaticTag>());
+    for (const auto literal : rule.body().template literals<formalism::StaticTag>())
+    {
+        const auto atom = literal.atom();
+        result.push_back({ urd::record(literal),
+                           variables_of_view(literal),
+                           literal.polarity() ? std::make_shared<const Relation>(Relation::match(atom, rows(static_facts, atom.predicate()))) : nullptr });
+    }
     add(rule.body().template literals<formalism::FluentTag>());
     add(rule.body().template literals<formalism::DerivedTag>());
     return result;
@@ -676,8 +598,7 @@ formalism::ProgramView<LiftedTag> split_rules(formalism::ProgramView<LiftedTag> 
     auto static_facts = TaggedFactSets<formalism::StaticTag>(program.template predicates<formalism::StaticTag>(), repository);
     for (const auto atom : program.template atoms<formalism::StaticTag>())
         insert(static_facts, atom.row().index());
-    const auto facts = StaticFacts(static_facts, repository);
-    auto emitter = Emitter(*result, splitting, builder, repository, facts);
+    auto emitter = Emitter(*result, splitting, builder, repository);
     // Only rules of the program are inserted: rule workspaces are indexed by rule.
     for (const auto rule : program.rules())
     {
@@ -685,11 +606,11 @@ formalism::ProgramView<LiftedTag> split_rules(formalism::ProgramView<LiftedTag> 
         auto rules = urd::Store<urd::sequence<Rule>> { rule.index() };
         if (const auto heads = heads_of(rule); !heads.empty() && can_split(rule))
         {
-            const auto body = body_of(rule);
+            const auto body = body_of(rule, static_facts);
             auto names = Names {};
             for (const auto variable : rule.body().variables())
                 names.push_back(variable.index());
-            const auto chosen = GreedySplitting(body, names.size(), repository.template size<formalism::Object>(), facts).split(heads, body);
+            const auto chosen = GreedySplitting(body, names.size(), repository.template size<formalism::Object>()).split(heads, body);
             if (std::ranges::any_of(chosen, [](const auto& main) { return std::ranges::any_of(main.body, &Literal::projection); }))
                 rules = emitter.emit(chosen, names, rule.cost());
         }

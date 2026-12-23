@@ -108,6 +108,8 @@ add_gtest(formalism_unification "formalism/unification.cpp")
 add_gtest(formalism_numeric_expression_utils "formalism/numeric_expression_utils.cpp")
 add_gtest(formalism_analysis_static_literal_compatibility "formalism/analysis/static_literal_compatibility.cpp")
 target_include_directories(formalism_analysis_static_literal_compatibility PRIVATE ${PROJECT_SOURCE_DIR}/src)
+add_gtest(formalism_analysis_cardinality "formalism/analysis/cardinality.cpp")
+target_include_directories(formalism_analysis_cardinality PRIVATE ${PROJECT_SOURCE_DIR}/src)
 
 add_gtest(datalog_cost_policy "datalog/cost_policy.cpp")
 add_gtest(datalog_ground_solver "datalog/ground/solver.cpp")

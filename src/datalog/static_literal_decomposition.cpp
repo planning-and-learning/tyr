@@ -3,6 +3,7 @@
 
 #include "tyr/datalog/static_literal_decomposition.hpp"
 
+#include "../formalism/analysis/cardinality.hpp"
 #include "tyr/datalog/fact_sets.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
@@ -25,8 +26,6 @@
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
-#include "tyr/formalism/unification/match.hpp"
-#include "tyr/formalism/unification/term_operations.hpp"
 #include "tyr/formalism/variable_view.hpp"
 
 #include <algorithm>
@@ -34,11 +33,9 @@
 #include <cstdint>
 #include <optional>
 #include <string>
-#include <type_traits>
 #include <urd/config.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
-#include <variant>
 #include <vector>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
@@ -71,8 +68,7 @@ public:
     }
 
 private:
-    using Substitution = formalism::unification::SubstitutionFunction<formalism::Term>;
-    using Tuple = urd::Store<urd::sequence<ygg::uint_t>>;
+    using Tuple = formalism::analysis::detail::Relation::Tuple;
 
     /// A join check visiting more assignments gives up and keeps the literal.
     static constexpr size_t max_join_steps = 10'000'000;
@@ -97,38 +93,9 @@ private:
         if (arity == 0 || (arity < 3 && is_plain))
             return std::nullopt;
 
-        // The literal's relation over its variables.
-        auto pattern = urd::Store<urd::sequence<formalism::Term>> {};
-        for (const auto term : literal.atom().terms())
-            // ponytail: urd::assign writes std::variants, not a Store's flat variant; the term's key written by hand.
-            std::visit(
-                [&pattern](const auto& alternative)
-                {
-                    if constexpr (std::same_as<std::remove_cvref_t<decltype(alternative)>, formalism::ParameterPosition>)
-                        pattern.emplace_back(alternative);
-                    else
-                        pattern.emplace_back(alternative.index());
-                },
-                term);
-        auto relation = urd::Store<urd::set<Tuple>> {};
-        auto element = urd::Store<urd::sequence<formalism::Term>> {};
-        for (const auto binding : rows(*m_static_facts, literal.atom().predicate()))
-        {
-            element.clear();
-            for (const auto object : binding.template get<urd::index<formalism::Object>>())
-                element.emplace_back(object);
-            if (const auto sigma = formalism::unification::match(pattern, element, Substitution(parameters)))
-            {
-                auto tuple = Tuple {};
-                for (const auto p : parameters)
-                {
-                    const auto& value = (*sigma)[p];
-                    URD_ASSUME(value.has_value());  ///< A match binds every parameter of the pattern.
-                    tuple.push_back(static_cast<ygg::uint_t>((formalism::unification::object(*value)).value));
-                }
-                relation.insert(std::move(tuple));
-            }
-        }
+        const auto atom = literal.atom();
+        const auto matched = formalism::analysis::detail::Relation::match(atom, rows(*m_static_facts, atom.predicate()));
+        const auto& relation = matched.tuples();
         if (relation.empty())
             return std::nullopt;
         // The literals that replace it number their variables as it does: they have its atom's parameters.
