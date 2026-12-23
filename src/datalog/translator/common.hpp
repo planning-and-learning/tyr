@@ -99,12 +99,12 @@ public:
     template<typename ConditionBuilder, typename Select>
     void append_literals(ConditionBuilder& condition, ConditionView source, Select select)
     {
-        source.for_each_literal(
-            [&](const auto literal)
-            {
-                if (select(literal))
-                    append_literal(condition, urd::record(literal));
-            });
+        formalism::for_each_literal(source,
+                                    [&](const auto literal)
+                                    {
+                                        if (select(literal))
+                                            append_literal(condition, urd::record(literal));
+                                    });
     }
 
     template<typename ConditionBuilder>
@@ -130,12 +130,12 @@ public:
                            source.cost(),
                            [&](auto& rule)
                            {
-                               source.for_each_head(
-                                   [&](const auto head)
-                                   {
-                                       if (select(head))
-                                           append_head(rule, head.index());
-                                   });
+                               formalism::for_each_head(source,
+                                                        [&](const auto head)
+                                                        {
+                                                            if (select(head))
+                                                                append_head(rule, head.index());
+                                                        });
                            })
             .first;
     }

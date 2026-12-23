@@ -82,12 +82,12 @@ private:
     static Variables covered_variables(RuleView rule, Variable v)
     {
         auto result = Variables {};
-        rule.body().for_each_literal(
-            [&](const auto literal)
-            {
-                if (const auto variables = variables_of(literal); variables.contains(v))
-                    result |= variables;
-            });
+        formalism::for_each_literal(rule.body(),
+                                    [&](const auto literal)
+                                    {
+                                        if (const auto variables = variables_of(literal); variables.contains(v))
+                                            result |= variables;
+                                    });
         return result;
     }
 
@@ -97,14 +97,14 @@ private:
         const auto covered = covered_variables(rule, v);
         auto needed = Variables {};
         auto is_static = true;
-        rule.body().for_each_literal(
-            [&]<formalism::FactKind F>(const formalism::LiteralView<LiftedTag, F> literal)
-            {
-                if (!is_projected(literal, v, covered))
-                    needed |= variables_of(literal);
-                else if constexpr (!std::same_as<F, formalism::StaticTag>)
-                    is_static = false;
-            });
+        formalism::for_each_literal(rule.body(),
+                                    [&]<formalism::FactKind F>(const formalism::LiteralView<LiftedTag, F> literal)
+                                    {
+                                        if (!is_projected(literal, v, covered))
+                                            needed |= variables_of(literal);
+                                        else if constexpr (!std::same_as<F, formalism::StaticTag>)
+                                            is_static = false;
+                                    });
         if (is_static || covered.includes(needed))
             return std::nullopt;
         needed |= ordered(collect_head_parameters(rule));
@@ -171,15 +171,15 @@ private:
     {
         auto groups = urd::Store<urd::sequence<RuleSplit>> {};
         auto seen = urd::Store<urd::set<Variables>> {};
-        rule.for_each_head(
-            [&](const auto head)
-            {
-                const auto variables = variables_of(head);
-                if (!seen.insert(variables).second)
-                    return;
-                const auto is_in_group = [&](const auto other) { return variables_of(other) == variables; };
-                groups.push_back(project_greedily(m_factory.create_rule(rule.body(), rule, is_in_group)));
-            });
+        formalism::for_each_head(rule,
+                                 [&](const auto head)
+                                 {
+                                     const auto variables = variables_of(head);
+                                     if (!seen.insert(variables).second)
+                                         return;
+                                     const auto is_in_group = [&](const auto other) { return variables_of(other) == variables; };
+                                     groups.push_back(project_greedily(m_factory.create_rule(rule.body(), rule, is_in_group)));
+                                 });
         std::ranges::stable_sort(groups, std::ranges::greater {}, [](const auto& group) { return variables_of(group.main_rules.front().body()).size(); });
 
         auto result = RuleSplit {};

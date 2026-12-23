@@ -55,14 +55,6 @@ public:
     auto heads() const noexcept
     { return self().template member<::tyr::formalism::heads_of<urd::record_of<V>, F>>(); }
 
-    /// Calls the callback with each fluent and derived head.
-    template<typename Callback>
-    void for_each_head(Callback callback) const
-    {
-        std::ranges::for_each(heads<::tyr::formalism::FluentTag>(), std::ref(callback));
-        std::ranges::for_each(heads<::tyr::formalism::DerivedTag>(), std::ref(callback));
-    }
-
     /// Its rows' column types (a key of row pools): one object column per argument, computed.
     [[nodiscard]] ygg::UniformColumnTypes column_types() const
         requires std::same_as<T, ::tyr::LiftedTag>
@@ -80,6 +72,17 @@ public:
     }
 };
 }  // namespace urd
+
+namespace tyr::formalism
+{
+/// Calls the callback with each fluent and derived head.
+template<TaskKind T, typename C, typename Callback>
+void for_each_head(urd::index_view<Rule<T>, C> rule, Callback callback)
+{
+    std::ranges::for_each(rule.template heads<FluentTag>(), std::ref(callback));
+    std::ranges::for_each(rule.template heads<DerivedTag>(), std::ref(callback));
+}
+}  // namespace tyr::formalism
 
 /// A rule: heads :- body.  % cost c (its heads separated by commas; without a body, heads.).
 template<tyr::TaskKind T>

@@ -28,12 +28,12 @@ RewrittenProgram drop_achieved_heads(formalism::ProgramView<LiftedTag> program, 
                          {
                              auto num_heads = size_t { 0 };
                              auto num_achieved = size_t { 0 };
-                             rule.for_each_head(
-                                 [&](const auto head)
-                                 {
-                                     ++num_heads;
-                                     num_achieved += is_achieved(rule, head);
-                                 });
+                             formalism::for_each_head(rule,
+                                                      [&](const auto head)
+                                                      {
+                                                          ++num_heads;
+                                                          num_achieved += is_achieved(rule, head);
+                                                      });
                              if (num_achieved == 0)
                                  return rule;
                              if (num_achieved == num_heads)

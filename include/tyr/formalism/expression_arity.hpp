@@ -160,7 +160,7 @@ inline auto collect_parameters(BooleanOperatorView<LiftedTag> element)
 inline auto collect_parameters(ConjunctiveConditionView<LiftedTag> element)
 {
     auto result = urd::Store<urd::set<ParameterPosition>> {};
-    element.for_each_literal([&](const auto literal) { collect_parameters(literal, result); });
+    for_each_literal(element, [&](const auto literal) { collect_parameters(literal, result); });
     for (const auto constraint : element.numeric_constraints())
         collect_parameters(constraint, result);
     return result;
@@ -169,7 +169,7 @@ inline auto collect_parameters(ConjunctiveConditionView<LiftedTag> element)
 inline auto collect_head_parameters(RuleView<LiftedTag> element)
 {
     auto result = urd::Store<urd::set<ParameterPosition>> {};
-    element.for_each_head([&](const auto head) { collect_parameters(head, result); });
+    for_each_head(element, [&](const auto head) { collect_parameters(head, result); });
     return result;
 }
 

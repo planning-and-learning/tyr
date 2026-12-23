@@ -64,16 +64,6 @@ struct RelationVertexMap
     [[nodiscard]] size_t size() const { return num_fluent_predicates + num_derived_predicates + num_functions; }
 };
 
-/// Calls `function` with each head of the rule, of each kind.
-template<TaskKind Kind, typename Function>
-void for_each_head(formalism::RuleView<Kind> rule, Function function)
-{
-    for (const auto head : rule.template heads<formalism::FluentTag>())
-        function(head);
-    for (const auto head : rule.template heads<formalism::DerivedTag>())
-        function(head);
-}
-
 template<TaskKind Kind>
 void add_body_dependencies(formalism::RuleView<Kind> rule, ygg::uint_t head_vertex, const RelationVertexMap& vertices, stratification::DepGraph& graph)
 {
@@ -109,7 +99,7 @@ template<TaskKind Kind>
 void add_rule_dependencies(formalism::ProgramView<Kind> program, const RelationVertexMap& vertices, stratification::DepGraph& graph)
 {
     for (const auto rule : program.rules())
-        for_each_head(rule, [&](const auto head) { add_body_dependencies(rule, head_vertex(head, vertices), vertices, graph); });
+        formalism::for_each_head(rule, [&](const auto head) { add_body_dependencies(rule, head_vertex(head, vertices), vertices, graph); });
 }
 
 template<TaskKind Kind>
@@ -121,14 +111,14 @@ void bucket_rules_by_stratum(formalism::ProgramView<Kind> program,
     for (const auto rule : program.rules())
     {
         auto stratum = std::optional<ygg::uint_t> {};
-        for_each_head(rule,
-                      [&](const auto head)
-                      {
-                          const auto head_stratum = relation_stratum[head_vertex(head, vertices)];
-                          if (stratum && *stratum != head_stratum)
-                              throw std::runtime_error("bucket_rules_by_stratum: the heads of a rule must share a stratum.");
-                          stratum = head_stratum;
-                      });
+        formalism::for_each_head(rule,
+                                 [&](const auto head)
+                                 {
+                                     const auto head_stratum = relation_stratum[head_vertex(head, vertices)];
+                                     if (stratum && *stratum != head_stratum)
+                                         throw std::runtime_error("bucket_rules_by_stratum: the heads of a rule must share a stratum.");
+                                     stratum = head_stratum;
+                                 });
         // A rule without heads derives nothing: no stratum evaluates it (it is queried, datalog::Stepper).
         if (stratum)
             buckets[*stratum].push_back(rule.index());

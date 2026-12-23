@@ -20,7 +20,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
-#include <utility>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::datalog
@@ -30,14 +29,23 @@ struct RuleSplitting
 {
     using Rule = urd::index<formalism::Rule<LiftedTag>>;
 
+    struct UsedProjection;
+
     /// Where a rule that replaces part of a split source rule binds the source rule's variables. Source rules share projection
     /// rules, so each use of one has its own.
     struct SourceBinding
     {
         /// The position of each of the rule's variables among the source rule's variables.
         urd::Store<urd::sequence<ygg::uint_t>> source_positions;
-        /// The atoms of projections in the rule's body, with the source bindings of the projection rules that derive them.
-        urd::Store<urd::sequence<std::pair<urd::index<formalism::Atom<LiftedTag, formalism::DerivedTag>>, SourceBinding>>> projections;
+        /// The projections in the rule's body.
+        urd::Store<urd::sequence<UsedProjection>> projections;
+    };
+
+    /// The atom of a projection in a rule's body, and the source binding of the projection rule that derives it.
+    struct UsedProjection
+    {
+        urd::index<formalism::Atom<LiftedTag, formalism::DerivedTag>> atom;
+        SourceBinding source_binding;
     };
 
     /// The source binding of a main rule, and the number of variables of its source rule.

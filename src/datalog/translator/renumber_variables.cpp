@@ -51,7 +51,7 @@ public:
     {
         auto body = renumber_body(rule, projections);
         const auto add_heads = [&](auto& data)
-        { rule.for_each_head([&](const auto head) { m_factory.append_head(data, renumber(head, head.predicate().index(), body)); }); };
+        { formalism::for_each_head(rule, [&](const auto head) { m_factory.append_head(data, renumber(head, head.predicate().index(), body)); }); };
         return { m_factory.create_rule(body.condition, m_repository->view(rule.cost().index()), add_heads).first, std::move(body.source_binding) };
     }
 
@@ -81,24 +81,24 @@ private:
         }
         const auto add_literals = [&](auto& data)
         {
-            rule.body().for_each_literal(
-                [&]<formalism::FactKind F>(const formalism::LiteralView<LiftedTag, F> literal)
-                {
-                    const auto append = [&](const auto predicate)
-                    {
-                        const auto atom = renumber(literal.atom(), predicate, variables, body.renumbering);
-                        m_factory.append_literal(data, urd::data<formalism::Literal<LiftedTag, F>>(atom, literal.polarity()));
-                        return atom;
-                    };
-                    const auto predicate = literal.atom().predicate().index();
-                    if constexpr (std::same_as<F, formalism::DerivedTag>)
-                        if (const auto it = projections.find(predicate); it != projections.end())
-                        {
-                            body.source_binding.projections.emplace_back(append(it->second.predicate), it->second.source_binding);
-                            return;
-                        }
-                    append(predicate);
-                });
+            formalism::for_each_literal(rule.body(),
+                                        [&]<formalism::FactKind F>(const formalism::LiteralView<LiftedTag, F> literal)
+                                        {
+                                            const auto append = [&](const auto predicate)
+                                            {
+                                                const auto atom = renumber(literal.atom(), predicate, variables, body.renumbering);
+                                                m_factory.append_literal(data, urd::data<formalism::Literal<LiftedTag, F>>(atom, literal.polarity()));
+                                                return atom;
+                                            };
+                                            const auto predicate = literal.atom().predicate().index();
+                                            if constexpr (std::same_as<F, formalism::DerivedTag>)
+                                                if (const auto it = projections.find(predicate); it != projections.end())
+                                                {
+                                                    body.source_binding.projections.push_back({ append(it->second.predicate), it->second.source_binding });
+                                                    return;
+                                                }
+                                            append(predicate);
+                                        });
         };
         body.condition = m_factory.create_condition(variables, add_literals);
         return body;

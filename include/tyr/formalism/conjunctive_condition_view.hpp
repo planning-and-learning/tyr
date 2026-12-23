@@ -76,16 +76,6 @@ public:
         requires std::same_as<T, ::tyr::GroundTag>
     { return self().template member<::tyr::formalism::condition_facts_of<urd::record_of<V>, F>>().elements(); }
 
-    /// Calls the callback with each static, fluent and derived literal.
-    template<typename Callback>
-    void for_each_literal(Callback callback) const
-        requires std::same_as<T, ::tyr::LiftedTag>
-    {
-        std::ranges::for_each(literals<::tyr::formalism::StaticTag>(), std::ref(callback));
-        std::ranges::for_each(literals<::tyr::formalism::FluentTag>(), std::ref(callback));
-        std::ranges::for_each(literals<::tyr::formalism::DerivedTag>(), std::ref(callback));
-    }
-
     auto arity() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
     { return variables().size(); }
@@ -158,6 +148,18 @@ public:
     }
 };
 }  // namespace urd
+
+namespace tyr::formalism
+{
+/// Calls the callback with each static, fluent and derived literal.
+template<typename C, typename Callback>
+void for_each_literal(urd::index_view<ConjunctiveCondition<LiftedTag>, C> condition, Callback callback)
+{
+    std::ranges::for_each(condition.template literals<StaticTag>(), std::ref(callback));
+    std::ranges::for_each(condition.template literals<FluentTag>(), std::ref(callback));
+    std::ranges::for_each(condition.template literals<DerivedTag>(), std::ref(callback));
+}
+}  // namespace tyr::formalism
 
 /// A condition: (and literals... constraints...), a ground one's facts as the literals they stand for.
 template<tyr::TaskKind T>
