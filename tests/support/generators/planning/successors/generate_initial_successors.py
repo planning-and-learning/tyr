@@ -103,17 +103,21 @@ def serialized_initial_successors(module: ModuleType, task: ground.Task | lifted
     dictionaries = Dictionaries()
     register_tables(module, dictionaries)
     # The environment's successors (builders, each of its kind), their states closed under the axioms and none
-    # registered, each kept.
+    # registered, each kept: the dictionaries refer to them until the tables are written.
     successors: list[Any] = []
+    # The dictionaries take the views of the copies, not the copies.
+    views: list[Any] = []
 
     def keep(successor: SuccessorBuilder) -> None:
         # The axiom step, without interning: a transition whose outcomes all fail there is not applicable.
         evaluator.extend(successor, repository)
         if generator.applicable(successor, repository):
-            successors.append(successor.view(repository).clone())
+            view = successor.view(repository)
+            successors.append(view.clone())
+            views.append(type(view)(successors[-1]))
 
     module.general.Environment(generator, repository, evaluator).for_each_successor(node, keep)
-    serialized = [dictionaries.serialize(successor) for successor in successors]
+    serialized = [dictionaries.serialize(view) for view in views]
     tables = dictionaries.tables()
     return {"successors": serialized, "tables": tables}
 
