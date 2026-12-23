@@ -16,7 +16,6 @@
 #include "tyr/formalism/function_term_value_view.hpp"
 #include "tyr/formalism/function_term_view.hpp"
 #include "tyr/formalism/function_view.hpp"
-#include "tyr/formalism/grounding_context.hpp"
 #include "tyr/formalism/literal_view.hpp"
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
@@ -25,7 +24,6 @@
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
-#include "tyr/formalism/unification/match.hpp"
 #include "tyr/formalism/unification/term_operations.hpp"
 #include "tyr/formalism/variable_view.hpp"
 
@@ -34,12 +32,11 @@
 #include <concepts>
 #include <functional>
 #include <iterator>
-#include <limits>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
-#include <type_traits>
 #include <urd/config.hpp>
 #include <urd/elements/clone.hpp>
 #include <urd/repr/maps/std_map.hpp>
@@ -59,703 +56,619 @@ namespace tyr::datalog
 {
 namespace
 {
-/// Splits the rules of a program: the costs of a binding are sums or maxima over its preconditions, and the projected
-/// preconditions share no variable with the rest of the rule except the projection's, so the minimal costs are unchanged.
-/// Literals keep the source rule's parameter positions until a rule is emitted.
-class Splitter
+
+using Rule = RuleSplitting::Rule;
+using Variable = formalism::ParameterPosition;
+using Variables = std::set<Variable>;
+template<formalism::FactKind F>
+using AtomIndex = urd::index<formalism::Atom<LiftedTag, F>>;
+template<formalism::FactKind F>
+using LiteralData = urd::data<formalism::Literal<LiftedTag, F>>;
+
+/// p(K) <- P, for a predicate p that is chosen when the rule is emitted.
+struct Projection;
+
+/// The objects that a static literal of the rest of a rule admits at a variable that a projection keeps.
+struct Domain
+{
+    LiteralData<formalism::StaticTag> literal;
+    Variable variable;
+
+    friend bool operator==(const Domain&, const Domain&) = default;
+};
+
+/// A literal of a rule body, over the variables of the source rule.
+struct Literal
+{
+    std::variant<LiteralData<formalism::StaticTag>,
+                 LiteralData<formalism::FluentTag>,
+                 LiteralData<formalism::DerivedTag>,
+                 Domain,
+                 std::shared_ptr<const Projection>>
+        value;
+    Variables variables;
+
+    [[nodiscard]] const auto* static_literal() const { return std::get_if<LiteralData<formalism::StaticTag>>(&value); }
+    [[nodiscard]] bool is_static() const { return static_literal() || std::holds_alternative<Domain>(value); }
+    [[nodiscard]] const Projection* projection() const
+    {
+        const auto* result = std::get_if<std::shared_ptr<const Projection>>(&value);
+        return result ? result->get() : nullptr;
+    }
+};
+
+using Body = std::vector<Literal>;
+
+struct Projection
+{
+    Body body;
+    Variables kept;
+};
+
+struct Head
+{
+    std::variant<AtomIndex<formalism::FluentTag>, AtomIndex<formalism::DerivedTag>> atom;
+    Variables variables;
+};
+
+using Heads = std::vector<Head>;
+/// The variables of a source rule.
+using Names = std::vector<urd::index<formalism::Variable>>;
+
+struct MainRule
+{
+    Heads heads;
+    Body body;
+};
+
+/// The main rules, whose bodies hold the projection rules.
+using Splitting = std::vector<MainRule>;
+
+bool operator==(const Projection& lhs, const Projection& rhs);
+
+bool operator==(const Literal& lhs, const Literal& rhs)
+{ return lhs.projection() && rhs.projection() ? *lhs.projection() == *rhs.projection() : lhs.value == rhs.value; }
+
+bool operator==(const Projection& lhs, const Projection& rhs) { return lhs.kept == rhs.kept && lhs.body == rhs.body; }
+
+template<typename Range>
+Variables variables_of(const Range& elements)
+{
+    auto result = Variables {};
+    for (const auto& element : elements)
+        result.insert(element.variables.begin(), element.variables.end());
+    return result;
+}
+
+template<typename View>
+Variables variables_of_view(View view)
+{
+    const auto parameters = formalism::collect_parameters(view);
+    return Variables(parameters.begin(), parameters.end());
+}
+
+bool is_subset(const Variables& lhs, const Variables& rhs) { return std::ranges::includes(rhs, lhs); }
+
+/// Moves the elements that satisfy the predicate to the end of `target`.
+template<typename Predicate>
+void move_if(Body& source, Body& target, Predicate predicate)
+{
+    const auto moved = std::ranges::stable_partition(source, std::not_fn(predicate));
+    std::ranges::move(moved, std::back_inserter(target));
+    source.erase(moved.begin(), moved.end());
+}
+
+/// The static facts of the program.
+class StaticFacts
 {
 public:
-    using StaticLiteral = urd::data<formalism::Literal<LiftedTag, formalism::StaticTag>>;
-    using FluentLiteral = urd::data<formalism::Literal<LiftedTag, formalism::FluentTag>>;
-    using DerivedLiteral = urd::data<formalism::Literal<LiftedTag, formalism::DerivedTag>>;
-    /// The heads of kind F of a rule.
-    template<typename F>
-    using Heads = urd::Store<urd::sequence<urd::index<formalism::Atom<LiftedTag, F>>>>;
-    using RuleHeads = MutableFamily<Heads>;
+    using Tuples = urd::Store<urd::set<std::vector<ygg::uint_t>>>;
 
-    Splitter(urd::builder<formalism::Program<LiftedTag>, formalism::Repository>& program,
-             RuleSplitting& splitting,
-             formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
-             const TaggedFactSets<formalism::StaticTag>& static_facts) :
-        m_program(&program),
-        m_splitting(&splitting),
-        m_context(&context),
-        m_static_facts(&static_facts)
+    StaticFacts(const TaggedFactSets<formalism::StaticTag>& facts, const formalism::Repository& repository) : m_facts(&facts), m_repository(&repository) {}
+
+    /// The facts that match the literal's atom, projected to the given ones of its variables.
+    [[nodiscard]] Tuples project(const LiteralData<formalism::StaticTag>& literal, const Variables& variables) const
     {
-    }
-
-    /// The main rules of the rule with the given heads, or nullopt if nothing can be projected: one for all heads, or, where
-    /// that lowers the estimated number of bindings, one for each group of heads that use the same variables (unless another
-    /// group's rule keeps all of its variables). The projection rules that they use are added to the program. Leaves out main rules
-    /// that another source rule has.
-    std::optional<urd::Store<urd::sequence<RuleSplitting::Rule>>> split(formalism::RuleView<LiftedTag> rule, const RuleHeads& heads)
-    {
-        const auto condition = rule.body();
-        if (!condition.numeric_constraints().empty())
-            return std::nullopt;
-        // ponytail: a cost term over the rule's variables keeps the rule whole; renumber the terms to split it too.
-        auto cost_parameters = Parameters {};
-        for (const auto term : rule.cost().terms())
-            formalism::collect_parameters(term, cost_parameters);
-        if (!cost_parameters.empty())
-            return std::nullopt;
-
-        // Copies, since emitting rules inserts into the repository that holds the condition.
-        auto variables = urd::Store<urd::sequence<urd::index<formalism::Variable>>, urd::flat> {};
-        for (const auto variable : condition.variables())
-            variables.push_back(variable.index());
-        auto parameters = formalism::checkout<formalism::Parameters>(m_context->builder());
-        for (const auto variable : variables)
-            urd::append(parameters->variables, m_context->destination().view(variable));
-        m_parameters = m_context->destination().insert(*parameters, m_context->builder()).first.index();
-        auto body = Body {};
-        for (const auto literal : condition.literals<formalism::StaticTag>())
-            body.static_literals.push_back(urd::record(literal));
-        for (const auto literal : condition.literals<formalism::FluentTag>())
-            body.fluent_literals.push_back(urd::record(literal));
-        for (const auto literal : condition.literals<formalism::DerivedTag>())
-            body.derived_literals.push_back(urd::record(literal));
-
-        count_objects(body, variables.size());
-        m_projections.clear();
-        auto mains = project_groups(group_heads(heads, body, false), body, variables.size());
-        // Only the heads that use a variable without a precondition bind it, so they stay together.
-        if (parameters_of(body).size() == variables.size())
-            if (auto split = project_groups(group_heads(heads, body, true), body, variables.size());
-                split.size() > 1 && num_bindings(split) < num_bindings(mains))
-                mains = std::move(split);
-
-        auto origins = std::vector<UsedProjections> {};
-        for (auto& main : mains)
-            origins.push_back(emit_projections(main.body));
-        if (std::ranges::none_of(m_projections, [](const auto& projection) { return projection.literal.has_value(); }))
-            return std::nullopt;
-
-        auto result = urd::Store<urd::sequence<RuleSplitting::Rule>> {};
-        for (size_t i = 0; i < mains.size(); ++i)
+        const auto atom = m_repository->view(literal.atom);
+        auto constants = std::vector<std::pair<size_t, ygg::uint_t>> {};
+        auto positions = std::map<Variable, size_t> {};
+        auto repeated = std::vector<std::pair<size_t, size_t>> {};
+        for (size_t i = 0; const auto term : atom.terms())
         {
-            const auto condition = emit_condition(variables, mains[i].body);
-            const auto main_rule = emit_rule(condition, mains[i].heads, rule.cost());
-            // Another source rule may have the same main rule, with other origins: its action achieves the heads as well.
-            if (m_splitting->origins.emplace(main_rule, RuleSplitting::MainOrigin { variables.size(), create_origin(condition, origins[i]) }).second)
-                result.push_back(main_rule);
+            const auto value = urd::detail::as_member<formalism::Term>(term);
+            if (!formalism::unification::is_parameter(value))
+                constants.emplace_back(i, formalism::unification::object(value).value);
+            else if (const auto [it, inserted] = positions.emplace(formalism::unification::parameter(value), i); !inserted)
+                repeated.emplace_back(it->second, i);
+            ++i;
+        }
+
+        auto result = Tuples {};
+        auto fact = std::vector<ygg::uint_t> {};
+        for (const auto row : rows(*m_facts, atom.predicate()))
+        {
+            fact.clear();
+            for (const auto object : row.template get<urd::index<formalism::Object>>())
+                fact.push_back(object.value);
+            if (std::ranges::any_of(constants, [&](const auto& entry) { return fact[entry.first] != entry.second; })
+                || std::ranges::any_of(repeated, [&](const auto& entry) { return fact[entry.first] != fact[entry.second]; }))
+                continue;
+            auto tuple = std::vector<ygg::uint_t> {};
+            for (const auto variable : variables)
+                tuple.push_back(fact[positions.at(variable)]);
+            result.insert(std::move(tuple));
         }
         return result;
     }
 
 private:
-    using Parameters = urd::Store<urd::set<formalism::ParameterPosition>>;
-    using Substitution = formalism::unification::SubstitutionFunction<formalism::Term>;
+    const TaggedFactSets<formalism::StaticTag>* m_facts;
+    const formalism::Repository* m_repository;
+};
 
-    struct Body
+/// Chooses the splitting of a rule, in the notation of split_rules.
+class GreedySplitting
+{
+public:
+    GreedySplitting(const Body& body, size_t num_variables, size_t num_objects, const StaticFacts& facts) :
+        m_facts(&facts),
+        m_first(num_variables, static_cast<double>(num_objects))
     {
-        urd::Store<urd::sequence<StaticLiteral>> static_literals;
-        urd::Store<urd::sequence<FluentLiteral>> fluent_literals;
-        urd::Store<urd::sequence<DerivedLiteral>> derived_literals;
-        /// The projections it joins with (positions in m_projections), whose literals emit_projections adds.
-        urd::Store<urd::sequence<ygg::uint_t>> projections;
+        for (const auto& literal : body)
+            tighten(m_first, literal, literal.variables, {});
+    }
 
-        /// Whether the body has no literal over facts that evaluation derives.
-        [[nodiscard]] bool has_no_mutable_literals() const noexcept { return fluent_literals.empty() && derived_literals.empty() && projections.empty(); }
-
-        [[nodiscard]] bool empty() const noexcept { return static_literals.empty() && has_no_mutable_literals(); }
-
-        friend bool operator==(const Body&, const Body&) = default;
-    };
-
-    /// The heads of a rule that use the same variables, and these variables.
-    struct HeadGroup
+    [[nodiscard]] Splitting split(const Heads& heads, const Body& body) const
     {
-        Parameters parameters;
-        RuleHeads heads;
-    };
+        auto together = Splitting { { heads, project_greedily(heads, body) } };
+        // Only the heads that use a variable without a precondition bind it, so they stay together.
+        if (variables_of(body).size() < m_first.size())
+            return together;
 
-    /// A main rule before it is emitted, and the variables its body keeps.
-    struct MainRule
-    {
-        Body body;
-        RuleHeads heads;
-        Parameters kept;
-    };
+        auto separate = Splitting {};
+        for (auto& group : group_by_variables(heads, body))
+        {
+            auto group_body = project_greedily(group, body);
+            separate.push_back({ std::move(group), std::move(group_body) });
+        }
+        separate = merge(std::move(separate));
+        return separate.size() > 1 && estimate(separate) < estimate(together) ? separate : together;
+    }
 
-    /// Preconditions projected onto the kept variables; its rule exists, and derives `literal`, once an emitted rule uses it.
-    struct SharedProjection
-    {
-        Body projected;
-        urd::Store<urd::sequence<formalism::ParameterPosition>> kept;
-        std::optional<DerivedLiteral> literal;
-        RuleSplitting::Origin origin;
-    };
-
-    /// The projections that a body uses, in the order of their literals, the last derived ones of the body.
-    using UsedProjections = std::vector<ygg::uint_t>;
-
-    /// The condition of an emitted rule over the variables that it uses, in source rule order.
-    struct EmittedCondition
-    {
-        urd::index<formalism::ConjunctiveCondition<LiftedTag>> condition;
-        urd::index<formalism::Parameters> parameters;
-        /// The source rule position of each variable, and the reverse.
-        std::vector<ygg::uint_t> positions;
-        urd::Store<urd::map<formalism::ParameterPosition, formalism::ParameterPosition>> local;
-        /// The derived atoms, in the order of the body's literals.
-        std::vector<urd::index<formalism::Atom<LiftedTag, formalism::DerivedTag>>> derived_atoms;
-    };
-
-    struct Projection
-    {
-        Body projected;
-        Body rest;
-        urd::Store<urd::sequence<formalism::ParameterPosition>> kept;
-    };
-
-    /// At most this many variables are kept by a projection: wider projections can derive far more atoms than they save.
+private:
+    /// A projection onto more variables can derive far more atoms than it saves.
     static constexpr size_t max_kept_variables = 2;
 
-    template<formalism::FactKind F>
-    [[nodiscard]] Parameters parameters_of(const urd::data<formalism::Literal<LiftedTag, F>>& literal) const
-    { return formalism::collect_parameters(urd::resolve(literal, m_context->destination())); }
-
-    [[nodiscard]] Parameters parameters_of(const Body& body) const
+    /// The body R + {p(K)}, p(K) last, that remains when v is projected away, if that is allowed.
+    [[nodiscard]] static std::optional<Body> project(Variable v, const Variables& heads, const Body& body)
     {
-        auto result = Parameters {};
-        for (const auto literal : body.static_literals)
-            formalism::collect_parameters(urd::resolve(literal, m_context->destination()), result);
-        for (const auto literal : body.fluent_literals)
-            formalism::collect_parameters(urd::resolve(literal, m_context->destination()), result);
-        for (const auto literal : body.derived_literals)
-            formalism::collect_parameters(urd::resolve(literal, m_context->destination()), result);
-        for (const auto projection : body.projections)
-            result.insert(m_projections[projection].kept.begin(), m_projections[projection].kept.end());
-        return result;
+        auto P = Body {};
+        auto R = body;
+        move_if(R, P, [&](const auto& literal) { return literal.variables.contains(v); });
+        if (std::ranges::all_of(P, &Literal::is_static))
+            return std::nullopt;
+        const auto covered = variables_of(P);
+        move_if(R, P, [&](const auto& literal) { return literal.is_static() && !literal.variables.empty() && is_subset(literal.variables, covered); });
+
+        auto needed = variables_of(R);
+        if (is_subset(needed, covered))
+            return std::nullopt;
+        needed.insert(heads.begin(), heads.end());
+        auto K = Variables {};
+        std::ranges::set_intersection(covered, needed, std::inserter(K, K.end()));
+        if (K.size() > max_kept_variables)
+            return std::nullopt;
+
+        // Static literals cost nothing: both rules keep what restricts a variable of K.
+        for (const auto& literal : P)
+            if (literal.static_literal() && literal.variables.size() == 1 && is_subset(literal.variables, K))
+                R.push_back(literal);
+        for (const auto k : K)
+            for (const auto& literal : R)
+                if (const auto* data = literal.static_literal(); data && data->polarity && literal.variables.size() > 1 && literal.variables.contains(k))
+                    P.push_back({ Domain { *data, k }, { k } });
+
+        R.push_back({ std::make_shared<const Projection>(std::move(P), K), K });
+        return R;
     }
 
-    [[nodiscard]] static bool contains_all(const Parameters& parameters, const Parameters& others)
-    { return std::ranges::all_of(others, [&](const auto p) { return parameters.contains(p); }); }
-
-    /// The heads in one group, or, if `separate`, grouped by their variables, without those that are preconditions: they
-    /// derive nothing.
-    [[nodiscard]] urd::Store<urd::sequence<HeadGroup>> group_heads(const RuleHeads& heads, const Body& body, bool separate) const
+    /// Projects the variable with the smallest K while there is one. The body B_i with the lowest E(B_i) + E(P_1) + ... + E(P_i).
+    [[nodiscard]] Body project_greedily(const Heads& heads, Body body) const
     {
-        auto groups = urd::Store<urd::sequence<HeadGroup>> {};
-        boost::mp11::mp_for_each<MutableTags>(
-            [&]<typename F>(F)
-            {
-                const auto& preconditions = [&]() -> const auto&
-                {
-                    if constexpr (std::same_as<F, formalism::FluentTag>)
-                        return body.fluent_literals;
-                    else
-                        return body.derived_literals;
-                }();
-                for (const auto head : heads.template get<F>())
-                {
-                    if (separate && std::ranges::any_of(preconditions, [&](const auto& literal) { return literal.polarity && literal.atom == head; }))
-                        continue;
-                    const auto parameters = formalism::collect_parameters(urd::resolve(head, m_context->destination()));
-                    auto group = std::ranges::find_if(groups,
-                                                      [&](const auto& other)
-                                                      {
-                                                          return !separate
-                                                                 || (contains_all(other.parameters, parameters) && contains_all(parameters, other.parameters));
-                                                      });
-                    if (group == groups.end())
-                    {
-                        groups.push_back(HeadGroup {});
-                        group = std::prev(groups.end());
-                    }
-                    group->parameters.insert(parameters.begin(), parameters.end());
-                    group->heads.template get<F>().push_back(head);
-                }
-            });
-        return groups;
-    }
-
-    /// The main rule of each group of heads.
-    [[nodiscard]] urd::Store<urd::sequence<MainRule>> project_groups(urd::Store<urd::sequence<HeadGroup>> groups, const Body& body, size_t num_variables)
-    {
-        auto mains = urd::Store<urd::sequence<MainRule>> {};
-        for (auto& [parameters, heads] : groups)
-        {
-            auto main_body = project(body, parameters, num_variables);
-            auto kept = parameters_of(main_body);
-            mains.push_back(MainRule { std::move(main_body), std::move(heads), std::move(kept) });
-        }
-        join_narrower(mains);
-        return mains;
-    }
-
-    /// Sets m_num_objects for the rule with the given body.
-    void count_objects(const Body& body, size_t num_variables)
-    {
-        m_num_objects.assign(num_variables, static_cast<double>(m_context->destination().template size<formalism::Object>()));
-        for (const auto& literal : body.static_literals)
-            if (literal.polarity)
-                for (const auto variable : parameters_of(literal))
-                    m_num_objects[variable.value] = std::min(m_num_objects[variable.value], num_objects(literal, variable, {}));
-    }
-
-    /// The estimated number of bindings of the main rules and of the projections that they use, where every derived fact holds.
-    [[nodiscard]] double num_bindings(const urd::Store<urd::sequence<MainRule>>& mains) const
-    {
-        auto used = urd::Store<urd::set<ygg::uint_t>> {};
-        auto result = 0.0;
-        const auto add = [&](const auto& self, const Body& body) -> void
-        {
-            result += num_bindings(body);
-            for (const auto position : body.projections)
-                if (used.insert(position).second)
-                    self(self, m_projections[position].projected);
-        };
-        for (const auto& main : mains)
-            add(add, main.body);
-        return result;
-    }
-
-    /// The estimated number of bindings of a body where every fact that evaluation derives holds: binds the variables one by
-    /// one, always the one to which the static literals leave the fewest objects on average.
-    [[nodiscard]] double num_bindings(const Body& body) const
-    {
-        auto open = parameters_of(body);
-        auto bound = Parameters {};
-        auto num_objects_left = m_num_objects;
-        auto result = 1.0;
-        while (!open.empty())
-        {
-            const auto next = *std::ranges::min_element(open, {}, [&](auto variable) { return std::pair(num_objects_left[variable.value], variable); });
-            result *= num_objects_left[next.value];
-            bound.insert(next);
-            open.erase(next);
-            // Only the literals of the bound variable can now leave fewer objects.
-            for (const auto& literal : body.static_literals)
-            {
-                if (!literal.polarity || is_domain_literal(literal))
-                    continue;
-                const auto parameters = parameters_of(literal);
-                if (!parameters.contains(next))
-                    continue;
-                for (const auto variable : parameters)
-                    if (open.contains(variable))
-                        num_objects_left[variable.value] = std::min(num_objects_left[variable.value], num_objects(literal, variable, bound));
-            }
-        }
-        return result;
-    }
-
-    /// Whether domain_literal created the literal: the static facts have no predicate for it.
-    [[nodiscard]] bool is_domain_literal(const StaticLiteral& literal) const
-    { return urd::resolve(literal, m_context->destination()).atom().predicate().index().value >= m_static_facts->predicate.size(); }
-
-    /// The number of objects that the static literal admits at the variable, on average over the bindings of its bound ones.
-    [[nodiscard]] double num_objects(const StaticLiteral& literal, formalism::ParameterPosition variable, const Parameters& bound) const
-    {
-        const auto atom = urd::resolve(literal, m_context->destination()).atom();
-        const auto pattern = pattern_of(atom);
-        auto keys = urd::Store<urd::set<std::vector<ygg::uint_t>>> {};
-        auto extended = urd::Store<urd::set<std::vector<ygg::uint_t>>> {};
-        for (const auto binding : rows(*m_static_facts, atom.predicate()))
-        {
-            auto key = std::vector<ygg::uint_t> {};
-            auto value = ygg::uint_t { 0 };
-            auto matches = true;
-            size_t position = 0;
-            for (const auto object : binding.template get<urd::index<formalism::Object>>())
-            {
-                const auto& term = pattern[position++];
-                if (!formalism::unification::is_parameter(term))
-                    matches &= formalism::unification::object(term) == object;
-                else if (formalism::unification::parameter(term) == variable)
-                    value = object.value;
-                else if (bound.contains(formalism::unification::parameter(term)))
-                    key.push_back(object.value);
-            }
-            if (!matches)
-                continue;
-            keys.insert(key);
-            key.push_back(value);
-            extended.insert(std::move(key));
-        }
-        return keys.empty() ? 0.0 : static_cast<double>(extended.size()) / static_cast<double>(keys.size());
-    }
-
-    /// Moves the heads of each main rule whose variables another one keeps to that one, where they derive the same atoms.
-    static void join_narrower(urd::Store<urd::sequence<MainRule>>& mains)
-    {
-        std::ranges::stable_sort(mains, std::ranges::greater {}, [](const auto& main) { return main.kept.size(); });
-        auto result = urd::Store<urd::sequence<MainRule>> {};
-        for (auto& main : mains)
-        {
-            const auto wider = std::ranges::find_if(result, [&](const auto& other) { return contains_all(other.kept, main.kept); });
-            if (wider == result.end())
-            {
-                result.push_back(std::move(main));
-                continue;
-            }
-            boost::mp11::mp_for_each<MutableTags>(
-                [&]<typename F>(F)
-                {
-                    for (const auto head : main.heads.template get<F>())
-                        wider->heads.template get<F>().push_back(head);
-                });
-        }
-        mains = std::move(result);
-    }
-
-    /// The body with variables that the heads do not use projected away, one projection at a time: as many as give the lowest
-    /// estimated number of bindings, since a projection rule can have more bindings than it saves.
-    [[nodiscard]] Body project(Body body, const Parameters& head_parameters, size_t num_variables)
-    {
+        const auto head_variables = variables_of(heads);
         auto best = body;
-        auto lowest = num_bindings(body);
-        auto num_projection_bindings = 0.0;
-        while (auto projection = choose_projection(body, head_parameters, num_variables))
+        auto lowest = estimate(body);
+        auto projections = 0.0;
+        while (true)
         {
-            restrict_kept_variables(projection->rest, projection->kept, projection->projected);
-            num_projection_bindings += num_bindings(projection->projected);
-            body = std::move(projection->rest);
-            body.projections.push_back(share_projection(std::move(projection->projected), std::move(projection->kept)));
-            if (const auto total = num_projection_bindings + num_bindings(body); total < lowest)
+            auto next = std::optional<Body> {};
+            for (const auto v : variables_of(body))
+                if (!head_variables.contains(v))
+                    if (auto candidate = project(v, head_variables, body);
+                        candidate && (!next || candidate->back().variables.size() < next->back().variables.size()))
+                        next = std::move(candidate);
+            if (!next)
+                return best;
+            body = std::move(*next);
+            projections += estimate(body.back().projection()->body);
+            if (const auto total = estimate(body) + projections; total < lowest)
             {
                 best = body;
                 lowest = total;
             }
         }
-        return best;
     }
 
-    /// The position of the projection in m_projections, where the main rules of one source rule share it.
-    ygg::uint_t share_projection(Body projected, urd::Store<urd::sequence<formalism::ParameterPosition>> kept)
+    /// The heads with the same variables, without those that are preconditions.
+    [[nodiscard]] static std::vector<Heads> group_by_variables(const Heads& heads, const Body& body)
     {
-        const auto it = std::ranges::find_if(m_projections, [&](const auto& other) { return other.projected == projected && other.kept == kept; });
-        const auto position = static_cast<ygg::uint_t>(std::distance(m_projections.begin(), it));
-        if (it == m_projections.end())
-            m_projections.push_back(SharedProjection { std::move(projected), std::move(kept), std::nullopt });
-        return position;
-    }
-
-    /// Adds the literals of the body's projections to it, and the rules of those that no rule derives yet to the program.
-    UsedProjections emit_projections(Body& body)
-    {
-        auto used = UsedProjections {};
-        for (const auto position : body.projections)
+        auto groups = std::vector<Heads> {};
+        for (const auto& head : heads)
         {
-            if (!m_projections[position].literal)
-                emit_projection(m_projections[position]);
-            body.derived_literals.push_back(*m_projections[position].literal);
-            used.push_back(position);
+            if (std::ranges::any_of(body, [&](const auto& literal) { return is_positive(literal, head); }))
+                continue;
+            const auto group = std::ranges::find(groups, head.variables, [](const auto& other) { return other.front().variables; });
+            (group == groups.end() ? groups.emplace_back() : *group).push_back(head);
         }
-        body.projections.clear();
-        return used;
+        return groups;
     }
 
-    /// Projection rules number their variables alike, so that equal ones of different source rules have the same condition.
-    void emit_projection(SharedProjection& projection)
+    [[nodiscard]] static bool is_positive(const Literal& literal, const Head& head)
     {
-        const auto used = emit_projections(projection.projected);
-        const auto condition = emit_condition({}, projection.projected);
-        auto kept = std::vector<ygg::uint_t> {};
-        for (const auto variable : projection.kept)
-            kept.push_back(condition.local.at(variable).value);
-        auto& predicate = m_projection_predicates[std::pair(condition.condition, std::move(kept))];
-        if (!predicate)
+        return std::visit(
+            [&]<formalism::FactKind F>(const AtomIndex<F>& atom)
+            {
+                const auto* data = std::get_if<LiteralData<F>>(&literal.value);
+                return data && data->polarity && data->atom == atom;
+            },
+            head.atom);
+    }
+
+    /// Merges each group into one whose main rule keeps all of its variables, if there is one.
+    [[nodiscard]] static Splitting merge(Splitting splitting)
+    {
+        std::ranges::stable_sort(splitting, std::ranges::greater {}, [](const auto& main) { return variables_of(main.body).size(); });
+        auto result = Splitting {};
+        for (auto& main : splitting)
         {
-            predicate = create_projection_predicate(projection.kept.size());
-            projection.literal = create_literal<formalism::DerivedTag>(*predicate, projection.kept);
-            auto heads = RuleHeads {};
-            heads.template get<formalism::DerivedTag>().push_back(projection.literal->atom);
-            // A projection rule costs nothing.
-            auto no_cost = formalism::checkout<formalism::RuleCost<LiftedTag>>(m_context->builder());
-            urd::append(m_program->rules,
-                        m_context->destination().view(emit_rule(condition, heads, m_context->destination().insert(*no_cost, m_context->builder()).first)));
+            const auto wider =
+                std::ranges::find_if(result, [&](const auto& other) { return is_subset(variables_of(main.body), variables_of(other.body)); });
+            if (wider == result.end())
+                result.push_back(std::move(main));
+            else
+                std::ranges::move(main.heads, std::back_inserter(wider->heads));
         }
-        projection.literal = create_literal<formalism::DerivedTag>(*predicate, projection.kept);
-        projection.origin = create_origin(condition, used);
-    }
-
-    [[nodiscard]] RuleSplitting::Origin create_origin(const EmittedCondition& condition, const UsedProjections& used) const
-    {
-        auto result = RuleSplitting::Origin { condition.positions, {} };
-        const auto first = condition.derived_atoms.size() - used.size();
-        for (size_t i = 0; i < used.size(); ++i)
-            result.projections.emplace_back(condition.derived_atoms[first + i], m_projections[used[i]].origin);
         return result;
     }
 
-    /// The projection of a single variable, with the static literals whose variables it covers, that keeps the fewest variables.
-    /// A projection must leave a precondition with a variable outside it, which it then joins with: otherwise the projection
-    /// rule enumerates the same bindings as the rule did.
-    [[nodiscard]] std::optional<Projection> choose_projection(const Body& body, const Parameters& head_parameters, size_t num_variables) const
+    /// E(s): equal projections count once.
+    [[nodiscard]] double estimate(const Splitting& splitting) const
     {
-        auto best = std::optional<Projection> {};
-        for (ygg::uint_t position = 0; position < num_variables; ++position)
+        auto counted = std::vector<const Projection*> {};
+        auto result = 0.0;
+        const auto add = [&](const auto& self, const Body& body) -> void
         {
-            const auto variable = formalism::ParameterPosition(position);
-            if (head_parameters.contains(variable))
-                continue;
-
-            auto candidate = Projection {};
-            const auto partition = [&](const auto& literals, auto& projected, auto& rest)
-            {
-                for (const auto literal : literals)
-                    (parameters_of(literal).contains(variable) ? projected : rest).push_back(literal);
-            };
-            partition(body.static_literals, candidate.projected.static_literals, candidate.rest.static_literals);
-            partition(body.fluent_literals, candidate.projected.fluent_literals, candidate.rest.fluent_literals);
-            partition(body.derived_literals, candidate.projected.derived_literals, candidate.rest.derived_literals);
-            for (const auto projection : body.projections)
-                (std::ranges::find(m_projections[projection].kept, variable) != m_projections[projection].kept.end() ? candidate.projected : candidate.rest)
-                    .projections.push_back(projection);
-            // A projection of static literals alone would derive the same atoms in every evaluation.
-            if (candidate.projected.has_no_mutable_literals() || candidate.rest.empty())
-                continue;
-
-            const auto covered = parameters_of(candidate.projected);
-            erase_if(candidate.rest.static_literals,
-                     [&](const auto literal)
-                     {
-                         const auto parameters = parameters_of(literal);
-                         const auto inside = !parameters.empty() && std::ranges::all_of(parameters, [&](auto p) { return covered.contains(p); });
-                         if (inside)
-                             candidate.projected.static_literals.push_back(literal);
-                         return inside;
-                     });
-
-            if (candidate.rest.empty())
-                continue;
-            const auto rest_parameters = parameters_of(candidate.rest);
-            if (std::ranges::all_of(rest_parameters, [&](auto p) { return covered.contains(p); }))
-                continue;
-
-            for (const auto p : covered)
-                if (head_parameters.contains(p) || rest_parameters.contains(p))
-                    candidate.kept.push_back(p);
-            std::ranges::sort(candidate.kept);
-            // Both sides keep what restricts a kept variable alone.
-            for (const auto literal : candidate.projected.static_literals)
-                if (const auto parameters = parameters_of(literal);
-                    parameters.size() == 1 && std::ranges::find(candidate.kept, *parameters.begin()) != candidate.kept.end())
-                    candidate.rest.static_literals.push_back(literal);
-            if (candidate.kept.size() > max_kept_variables)
-                continue;
-
-            if (!best || candidate.kept.size() < best->kept.size())
-                best = std::move(candidate);
-        }
-        return best;
-    }
-
-    /// Restricts each kept variable of a projection by the static literals of the rest of the rule: the objects that such a
-    /// literal admits at the variable form a static unary predicate, which the projection rule gets in addition. The rest keeps
-    /// its literals, so this only adds constraints that every binding of the rule satisfies.
-    void restrict_kept_variables(const Body& rest, const urd::Store<urd::sequence<formalism::ParameterPosition>>& kept, Body& projected)
-    {
-        for (const auto variable : kept)
-            for (const auto literal : rest.static_literals)
-                if (const auto parameters = parameters_of(literal);
-                    urd::resolve(literal, m_context->destination()).polarity() && parameters.contains(variable) && parameters.size() > 1)
-                    projected.static_literals.push_back(domain_literal(literal, variable));
-    }
-
-    /// The terms of a static atom, by key.
-    [[nodiscard]] static urd::Store<urd::sequence<formalism::Term>> pattern_of(formalism::AtomView<LiftedTag, formalism::StaticTag> atom)
-    {
-        auto pattern = urd::Store<urd::sequence<formalism::Term>> {};
-        for (const auto term : atom.terms())
-            // ponytail: urd::assign writes std::variants, not a Store's flat variant; the term's key written by hand.
-            std::visit(
-                [&pattern](const auto& alternative)
+            result += estimate(body);
+            for (const auto& literal : body)
+                if (const auto* projection = literal.projection();
+                    projection && std::ranges::none_of(counted, [&](const auto* other) { return *other == *projection; }))
                 {
-                    if constexpr (std::same_as<std::remove_cvref_t<decltype(alternative)>, formalism::ParameterPosition>)
-                        pattern.emplace_back(alternative);
-                    else
-                        pattern.emplace_back(alternative.index());
-                },
-                term);
-        return pattern;
-    }
-
-    /// A literal over the variable alone that admits the objects that the static literal admits at the variable, created on
-    /// demand (its predicate and literal the first time it is asked for, then the same one).
-    StaticLiteral domain_literal(StaticLiteral literal, formalism::ParameterPosition variable)
-    {
-        const auto atom = urd::resolve(literal, m_context->destination()).atom();
-        const auto key = std::pair(atom.index(), variable);
-        if (const auto it = m_domain_literals.find(key); it != m_domain_literals.end())
-            return it->second;
-
-        const auto pattern = pattern_of(atom);
-        const auto atom_parameters = formalism::collect_parameters(atom);
-        const auto sigma = Substitution(urd::Store<urd::sequence<formalism::ParameterPosition>>(atom_parameters.begin(), atom_parameters.end()));
-
-        auto objects = std::set<urd::index<formalism::Object>> {};
-        for (const auto binding : rows(*m_static_facts, atom.predicate()))
-        {
-            auto element = urd::Store<urd::sequence<formalism::Term>> {};
-            for (const auto object : binding.template get<urd::index<formalism::Object>>())
-                element.emplace_back(object);
-            if (const auto match = formalism::unification::match(pattern, element, sigma))
-            {
-                const auto& value = (*match)[variable];
-                URD_ASSUME(value.has_value());  ///< The variable occurs in the matched atom.
-                objects.insert(formalism::unification::object(*value));
-            }
-        }
-
-        auto& domain = m_domain_predicates[objects];
-        if (!domain)
-        {
-            auto predicate = formalism::checkout<formalism::Predicate<formalism::StaticTag>>(m_context->builder());
-            predicate->name = "__tyr_domain_" + std::to_string(m_domain_predicates.size() - 1);
-            predicate->arity = 1;
-            domain = m_context->destination().insert(*predicate, m_context->builder()).first.index();
-            urd::append(m_program->static_predicates, m_context->destination().view(*domain));
-            for (const auto object : objects)
-            {
-                auto domain_binding = formalism::checkout<ygg::Row<formalism::Predicate<formalism::StaticTag>>>(m_context->builder());
-                domain_binding->relation = m_context->destination().view(*domain);
-                domain_binding->values.push_back(object.value);
-                auto ground_atom = formalism::checkout<formalism::Atom<GroundTag, formalism::StaticTag>>(m_context->builder());
-                ground_atom->row = m_context->destination().insert(*domain_binding, m_context->builder()).first;
-                urd::append(m_program->static_atoms, m_context->destination().insert(*ground_atom, m_context->builder()).first);
-            }
-        }
-
-        const auto result = create_literal<formalism::StaticTag>(*domain, { variable });
-        m_domain_literals.emplace(key, result);
+                    counted.push_back(projection);
+                    self(self, projection->body);
+                }
+        };
+        for (const auto& main : splitting)
+            add(add, main.body);
         return result;
     }
 
-    urd::index<formalism::Predicate<formalism::DerivedTag>> create_projection_predicate(size_t arity)
+    /// E(B).
+    [[nodiscard]] double estimate(const Body& body) const
     {
-        auto predicate = formalism::checkout<formalism::Predicate<formalism::DerivedTag>>(m_context->builder());
-        predicate->name = "__tyr_projection_" + std::to_string(m_projection_predicates.size() - 1);
+        auto m = m_first;
+        auto unbound = variables_of(body);
+        auto bound = Variables {};
+        auto result = 1.0;
+        while (!unbound.empty())
+        {
+            const auto x = *std::ranges::min_element(unbound, {}, [&](const auto variable) { return m[variable.value]; });
+            result *= m[x.value];
+            unbound.erase(x);
+            bound.insert(x);
+            for (const auto& literal : body)
+                if (literal.variables.contains(x))
+                    tighten(m, literal, unbound, bound);
+        }
+        return result;
+    }
+
+    /// Lowers m(x) to d(x | literal, bound) for each of the given variables x that the literal has, if it is static and positive.
+    void tighten(std::vector<double>& m, const Literal& literal, const Variables& variables, const Variables& bound) const
+    {
+        const auto* data = literal.static_literal();
+        if (!data || !data->polarity)
+            return;
+        auto Y = Variables {};
+        std::ranges::set_intersection(bound, literal.variables, std::inserter(Y, Y.end()));
+        for (const auto x : literal.variables)
+        {
+            if (!variables.contains(x))
+                continue;
+            auto Yx = Y;
+            Yx.insert(x);
+            const auto num_bindings = m_facts->project(*data, Y).size();
+            const auto d = num_bindings == 0 ? 0.0 : static_cast<double>(m_facts->project(*data, Yx).size()) / static_cast<double>(num_bindings);
+            m[x.value] = std::min(m[x.value], d);
+        }
+    }
+
+    const StaticFacts* m_facts;
+    /// m_1.
+    std::vector<double> m_first;
+};
+
+/// Adds the rules of splittings to a program.
+class Emitter
+{
+public:
+    Emitter(urd::builder<formalism::Program<LiftedTag>, formalism::Repository>& program,
+            RuleSplitting& splitting,
+            formalism::Builder& builder,
+            formalism::Repository& repository,
+            const StaticFacts& facts) :
+        m_program(&program),
+        m_splitting(&splitting),
+        m_builder(&builder),
+        m_repository(&repository),
+        m_facts(&facts)
+    {
+    }
+
+    /// The main rules, without those that another source rule has: its action achieves their heads as well.
+    urd::Store<urd::sequence<Rule>> emit(const Splitting& splitting, const Names& names, formalism::RuleCostView<LiftedTag> cost)
+    {
+        auto bodies = std::vector<EmittedBody> {};
+        for (const auto& main : splitting)
+            bodies.push_back(emit_body(main.body, names));
+        auto result = urd::Store<urd::sequence<Rule>> {};
+        for (size_t i = 0; i < splitting.size(); ++i)
+        {
+            const auto index = emit_rule(bodies[i],
+                                         cost,
+                                         [&](auto& rule)
+                                         {
+                                             for (const auto& head : splitting[i].heads)
+                                                 std::visit([&](const auto& atom) { append_head(rule, renumber(atom, bodies[i])); }, head.atom);
+                                         });
+            if (m_splitting->origins.emplace(index, RuleSplitting::MainOrigin { names.size(), std::move(bodies[i].origin) }).second)
+                result.push_back(index);
+        }
+        return result;
+    }
+
+private:
+    /// A body over its own variables, in the order of the source rule's.
+    struct EmittedBody
+    {
+        urd::index<formalism::ConjunctiveCondition<LiftedTag>> condition;
+        urd::index<formalism::Parameters> parameters;
+        std::map<Variable, Variable> local;
+        RuleSplitting::Origin origin;
+    };
+
+    /// Names the variables as the source rule does, or, without names, by position: then equal bodies of different source rules are the same.
+    EmittedBody emit_body(const Body& body, const Names& names)
+    {
+        auto result = EmittedBody {};
+        auto parameters = formalism::checkout<formalism::Parameters>(*m_builder);
+        auto condition = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(*m_builder);
+        for (const auto variable : variables_of(body))
+        {
+            const auto position = static_cast<ygg::uint_t>(result.local.size());
+            result.local.emplace(variable, Variable(position));
+            result.origin.source_positions.push_back(variable.value);
+            const auto name = m_repository->view(names.empty() ? positional_name(position) : names[variable.value]);
+            urd::append(parameters->variables, name);
+            urd::append(condition->variables, name);
+        }
+        result.parameters = m_repository->insert(*parameters, *m_builder).first.index();
+
+        const auto add = [&]<formalism::FactKind F>(AtomIndex<F> atom, bool polarity)
+        {
+            const auto literal = LiteralData<F>(atom, polarity);
+            if constexpr (std::same_as<F, formalism::StaticTag>)
+                urd::append(urd::builder_of(condition->static_literals, *m_builder).elements, literal);
+            else if constexpr (std::same_as<F, formalism::FluentTag>)
+                urd::append(urd::builder_of(condition->fluent_literals, *m_builder).elements, literal);
+            else
+                urd::append(urd::builder_of(condition->derived_literals, *m_builder).elements, literal);
+        };
+        for (const auto& literal : body)
+        {
+            if (const auto* projection = literal.projection())
+            {
+                auto [predicate, origin] = emit_projection(*projection);
+                const auto atom = create_atom<formalism::DerivedTag>(predicate, literal.variables, result);
+                add(atom, true);
+                result.origin.projections.emplace_back(atom, std::move(origin));
+            }
+            else if (const auto* domain = std::get_if<Domain>(&literal.value))
+                add(create_atom<formalism::StaticTag>(domain_predicate(*domain), literal.variables, result), true);
+            else
+                std::visit(
+                    [&]<typename T>(const T& data)
+                    {
+                        if constexpr (requires { data.polarity; })
+                            add(renumber(data.atom, result), data.polarity);
+                    },
+                    literal.value);
+        }
+        result.condition = m_repository->insert(*condition, *m_builder).first.index();
+        return result;
+    }
+
+    /// The predicate of the projection, and its rule's origin. Adds the rule if no source rule has an equal one yet.
+    std::pair<urd::index<formalism::Predicate<formalism::DerivedTag>>, RuleSplitting::Origin> emit_projection(const Projection& projection)
+    {
+        auto body = emit_body(projection.body, {});
+        auto kept = Variables {};
+        for (const auto variable : projection.kept)
+            kept.insert(body.local.at(variable));
+        const auto [it, inserted] = m_projections.try_emplace(std::pair(body.condition, std::move(kept)));
+        if (inserted)
+        {
+            it->second = create_predicate<formalism::DerivedTag>("__tyr_projection_" + std::to_string(m_projections.size() - 1), projection.kept.size());
+            urd::append(m_program->derived_predicates, m_repository->view(it->second));
+            auto no_cost = formalism::checkout<formalism::RuleCost<LiftedTag>>(*m_builder);
+            const auto head = create_atom<formalism::DerivedTag>(it->second, projection.kept, body);
+            const auto rule = emit_rule(body, m_repository->insert(*no_cost, *m_builder).first, [&](auto& data) { append_head(data, head); });
+            urd::append(m_program->rules, m_repository->view(rule));
+        }
+        return { it->second, std::move(body.origin) };
+    }
+
+    template<typename AddHeads>
+    Rule emit_rule(const EmittedBody& body, formalism::RuleCostView<LiftedTag> cost, AddHeads add_heads)
+    {
+        const auto condition = m_repository->view(body.condition);
+        auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(*m_builder);
+        urd::extend(rule->variables, condition.variables());
+        rule->body = condition;
+        rule->cost = cost;
+        add_heads(*rule);
+        return m_repository->insert(*rule, *m_builder).first.index();
+    }
+
+    template<typename RuleBuilder, formalism::FactKind F>
+    void append_head(RuleBuilder& rule, AtomIndex<F> atom) const
+    {
+        if constexpr (std::same_as<F, formalism::FluentTag>)
+            urd::append(rule.fluent_heads, m_repository->view(atom));
+        else
+            urd::append(rule.derived_heads, m_repository->view(atom));
+    }
+
+    /// The static predicate that holds of the domain's objects; equal domains share it.
+    urd::index<formalism::Predicate<formalism::StaticTag>> domain_predicate(const Domain& domain)
+    {
+        auto objects = std::set<ygg::uint_t> {};
+        for (const auto& tuple : m_facts->project(domain.literal, { domain.variable }))
+            objects.insert(tuple.front());
+        const auto [it, inserted] = m_domains.try_emplace(std::move(objects));
+        if (inserted)
+        {
+            it->second = create_predicate<formalism::StaticTag>("__tyr_domain_" + std::to_string(m_domains.size() - 1), 1);
+            urd::append(m_program->static_predicates, m_repository->view(it->second));
+            for (const auto object : it->first)
+            {
+                auto row = formalism::checkout<ygg::Row<formalism::Predicate<formalism::StaticTag>>>(*m_builder);
+                row->relation = m_repository->view(it->second);
+                row->values.push_back(object);
+                auto atom = formalism::checkout<formalism::Atom<GroundTag, formalism::StaticTag>>(*m_builder);
+                atom->row = m_repository->insert(*row, *m_builder).first;
+                urd::append(m_program->static_atoms, m_repository->insert(*atom, *m_builder).first);
+            }
+        }
+        return it->second;
+    }
+
+    template<formalism::FactKind F>
+    urd::index<formalism::Predicate<F>> create_predicate(std::string name, size_t arity)
+    {
+        auto predicate = formalism::checkout<formalism::Predicate<F>>(*m_builder);
+        predicate->name = std::move(name);
         predicate->arity = arity;
-        const auto result = m_context->destination().insert(*predicate, m_context->builder()).first.index();
-        urd::append(m_program->derived_predicates, m_context->destination().view(result));
-        return result;
+        return m_repository->insert(*predicate, *m_builder).first.index();
     }
 
-    /// The variable of a projection rule at the given position.
-    urd::index<formalism::Variable> projection_variable(size_t position)
+    urd::index<formalism::Variable> positional_name(ygg::uint_t position)
     {
-        auto variable = formalism::checkout<formalism::Variable>(m_context->builder());
+        auto variable = formalism::checkout<formalism::Variable>(*m_builder);
         variable->name = "?__tyr_" + std::to_string(position);
-        return m_context->destination().insert(*variable, m_context->builder()).first.index();
+        return m_repository->insert(*variable, *m_builder).first.index();
     }
 
+    /// The predicate's atom over the given variables of the source rule.
     template<formalism::FactKind F>
-    urd::data<formalism::Literal<LiftedTag, F>> create_literal(urd::index<formalism::Predicate<F>> predicate,
-                                                               const urd::Store<urd::sequence<formalism::ParameterPosition>>& parameters)
+    AtomIndex<F> create_atom(urd::index<formalism::Predicate<F>> predicate, const Variables& variables, const EmittedBody& body)
     {
-        auto atom = formalism::checkout<formalism::Atom<LiftedTag, F>>(m_context->builder());
-        const auto& destination = m_context->destination();
-        atom->parameters = destination.view(m_parameters);
-        atom->predicate = destination.view(predicate);
-        for (const auto parameter : parameters)
-            urd::assign(atom->terms.emplace_back(), formalism::Term(parameter));
-        return urd::data<formalism::Literal<LiftedTag, F>>(m_context->destination().insert(*atom, m_context->builder()).first.index(), true);
+        auto atom = formalism::checkout<formalism::Atom<LiftedTag, F>>(*m_builder);
+        atom->parameters = std::as_const(*m_repository).view(body.parameters);
+        atom->predicate = std::as_const(*m_repository).view(predicate);
+        for (const auto variable : variables)
+            urd::assign(atom->terms.emplace_back(), formalism::Term(body.local.at(variable)));
+        return m_repository->insert(*atom, *m_builder).first.index();
     }
 
-    /// The atom with each parameter renumbered to its position among the emitted rule's variables, its `parameters`.
+    /// The source rule's atom over the body's variables.
     template<formalism::FactKind F>
-    urd::index<formalism::Atom<LiftedTag, F>> renumber(formalism::AtomView<LiftedTag, F> atom,
-                                                       const urd::Store<urd::map<formalism::ParameterPosition, formalism::ParameterPosition>>& local,
-                                                       urd::index<formalism::Parameters> parameters)
+    AtomIndex<F> renumber(AtomIndex<F> source, const EmittedBody& body)
     {
-        auto data = formalism::checkout<formalism::Atom<LiftedTag, F>>(m_context->builder());
-        const auto& destination = m_context->destination();
-        data->parameters = destination.view(parameters);
-        data->predicate = atom.predicate();
-        for (const auto term : atom.terms())
+        const auto view = std::as_const(*m_repository).view(source);
+        auto atom = formalism::checkout<formalism::Atom<LiftedTag, F>>(*m_builder);
+        atom->parameters = std::as_const(*m_repository).view(body.parameters);
+        atom->predicate = view.predicate();
+        for (const auto term : view.terms())
         {
             const auto value = urd::detail::as_member<formalism::Term>(term);
-            urd::assign(data->terms.emplace_back(),
-                        formalism::unification::is_parameter(value) ? formalism::Term(local.at(formalism::unification::parameter(value))) : value);
+            urd::assign(atom->terms.emplace_back(),
+                        formalism::unification::is_parameter(value) ? formalism::Term(body.local.at(formalism::unification::parameter(value))) : value);
         }
-        return m_context->destination().insert(*data, m_context->builder()).first.index();
-    }
-
-    template<formalism::FactKind F>
-    urd::data<formalism::Literal<LiftedTag, F>> renumber(const urd::data<formalism::Literal<LiftedTag, F>>& literal,
-                                                         const urd::Store<urd::map<formalism::ParameterPosition, formalism::ParameterPosition>>& local,
-                                                         urd::index<formalism::Parameters> parameters)
-    { return urd::data<formalism::Literal<LiftedTag, F>>(renumber(m_context->destination().view(literal.atom), local, parameters), literal.polarity); }
-
-    /// The condition over the variables that the body uses, named as in `variables`, or by position if there are none.
-    EmittedCondition emit_condition(const urd::Store<urd::sequence<urd::index<formalism::Variable>>, urd::flat>& variables, const Body& body)
-    {
-        auto result = EmittedCondition {};
-        for (const auto parameter : parameters_of(body))
-            result.positions.push_back(parameter.value);
-        std::ranges::sort(result.positions);
-        for (size_t i = 0; i < result.positions.size(); ++i)
-            result.local.emplace(formalism::ParameterPosition(result.positions[i]), formalism::ParameterPosition(static_cast<ygg::uint_t>(i)));
-
-        auto names = urd::Store<urd::sequence<urd::index<formalism::Variable>>, urd::flat> {};
-        for (size_t i = 0; i < result.positions.size(); ++i)
-            names.push_back(variables.empty() ? projection_variable(i) : variables[result.positions[i]]);
-        auto condition = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(m_context->builder());
-        for (const auto name : names)
-            urd::append(condition->variables, m_context->destination().view(name));
-        auto parameters = formalism::checkout<formalism::Parameters>(m_context->builder());
-        parameters->variables = condition->variables;
-        result.parameters = m_context->destination().insert(*parameters, m_context->builder()).first.index();
-        for (const auto literal : body.static_literals)
-            urd::append(urd::builder_of(condition->static_literals, m_context->builder()).elements, renumber(literal, result.local, result.parameters));
-        for (const auto literal : body.fluent_literals)
-            urd::append(urd::builder_of(condition->fluent_literals, m_context->builder()).elements, renumber(literal, result.local, result.parameters));
-        for (const auto literal : body.derived_literals)
-        {
-            const auto renumbered = renumber(literal, result.local, result.parameters);
-            result.derived_atoms.push_back(renumbered.atom);
-            urd::append(urd::builder_of(condition->derived_literals, m_context->builder()).elements, renumbered);
-        }
-        result.condition = m_context->destination().insert(*condition, m_context->builder()).first.index();
-        return result;
-    }
-
-    urd::index<formalism::Rule<LiftedTag>> emit_rule(const EmittedCondition& condition, const RuleHeads& heads, formalism::RuleCostView<LiftedTag> cost)
-    {
-        const auto body = m_context->destination().view(condition.condition);
-        auto rule = formalism::checkout<formalism::Rule<LiftedTag>>(m_context->builder());
-        urd::extend(rule->variables, body.variables());
-        rule->body = body;
-        for (const auto head : heads.template get<formalism::FluentTag>())
-            urd::append(rule->fluent_heads,
-                        m_context->destination().view(renumber(urd::resolve(head, m_context->destination()), condition.local, condition.parameters)));
-        for (const auto head : heads.template get<formalism::DerivedTag>())
-            urd::append(rule->derived_heads,
-                        m_context->destination().view(renumber(urd::resolve(head, m_context->destination()), condition.local, condition.parameters)));
-        rule->cost = cost;
-        return m_context->destination().insert(*rule, m_context->builder()).first.index();
+        return m_repository->insert(*atom, *m_builder).first.index();
     }
 
     urd::builder<formalism::Program<LiftedTag>, formalism::Repository>* m_program;
     RuleSplitting* m_splitting;
-    formalism::GroundingContext<formalism::Builder, formalism::Repository>* m_context;
-    const TaggedFactSets<formalism::StaticTag>* m_static_facts;
-    /// The predicate that each projection rule derives, by its condition and the variables it keeps.
-    std::map<std::pair<urd::index<formalism::ConjunctiveCondition<LiftedTag>>, std::vector<ygg::uint_t>>,
-             std::optional<urd::index<formalism::Predicate<formalism::DerivedTag>>>>
-        m_projection_predicates;
-    /// The number of objects that the static literals of the rule being split admit at each of its variables.
-    std::vector<double> m_num_objects;
-    /// The projections of the rule being split.
-    urd::Store<urd::sequence<SharedProjection>> m_projections;
-    /// The variables of the rule being split: the parameters of the atoms built for it before they are renumbered.
-    urd::index<formalism::Parameters> m_parameters;
-    urd::Store<urd::map<std::pair<urd::index<formalism::Atom<LiftedTag, formalism::StaticTag>>, formalism::ParameterPosition>, StaticLiteral>>
-        m_domain_literals;
-    /// The predicate that holds of exactly these objects.
-    std::map<std::set<urd::index<formalism::Object>>, std::optional<urd::index<formalism::Predicate<formalism::StaticTag>>>> m_domain_predicates;
+    formalism::Builder* m_builder;
+    formalism::Repository* m_repository;
+    const StaticFacts* m_facts;
+    /// The predicates of the emitted projections, by their bodies and the variables that they keep.
+    std::map<std::pair<urd::index<formalism::ConjunctiveCondition<LiftedTag>>, Variables>, urd::index<formalism::Predicate<formalism::DerivedTag>>>
+        m_projections;
+    std::map<std::set<ygg::uint_t>, urd::index<formalism::Predicate<formalism::StaticTag>>> m_domains;
 };
+
+/// Whether the rule has no numeric constraints, and a cost without variables.
+bool can_split(formalism::RuleView<LiftedTag> rule)
+{
+    // ponytail: a cost term over the rule's variables keeps the rule whole; renumber the terms to split it too.
+    auto cost_parameters = urd::Store<urd::set<Variable>> {};
+    for (const auto term : rule.cost().terms())
+        formalism::collect_parameters(term, cost_parameters);
+    return rule.body().numeric_constraints().empty() && cost_parameters.empty();
+}
+
+Heads heads_of(formalism::RuleView<LiftedTag> rule)
+{
+    auto result = Heads {};
+    boost::mp11::mp_for_each<MutableTags>(
+        [&]<typename F>(F)
+        {
+            for (const auto head : rule.template heads<F>())
+                result.push_back({ head.index(), variables_of_view(head) });
+        });
+    return result;
+}
+
+Body body_of(formalism::RuleView<LiftedTag> rule)
+{
+    auto result = Body {};
+    const auto add = [&](auto literals)
+    {
+        for (const auto literal : literals)
+            result.push_back({ urd::record(literal), variables_of_view(literal) });
+    };
+    add(rule.body().template literals<formalism::StaticTag>());
+    add(rule.body().template literals<formalism::FluentTag>());
+    add(rule.body().template literals<formalism::DerivedTag>());
+    return result;
+}
 
 }
 
 formalism::ProgramView<LiftedTag> split_rules(formalism::ProgramView<LiftedTag> program, formalism::Repository& repository, RuleSplitting& splitting)
 {
     auto builder = formalism::Builder {};
-    auto context = formalism::GroundingContext { builder, repository };
     auto result = formalism::checkout<formalism::Program<LiftedTag>>(builder);
     formalism::list_except_rules(program, *result);
     // The static predicates come first in the repository, as the fact sets require.
@@ -763,19 +676,23 @@ formalism::ProgramView<LiftedTag> split_rules(formalism::ProgramView<LiftedTag> 
     auto static_facts = TaggedFactSets<formalism::StaticTag>(program.template predicates<formalism::StaticTag>(), repository);
     for (const auto atom : program.template atoms<formalism::StaticTag>())
         insert(static_facts, atom.row().index());
-    auto splitter = Splitter(*result, splitting, context, static_facts);
+    const auto facts = StaticFacts(static_facts, repository);
+    auto emitter = Emitter(*result, splitting, builder, repository, facts);
     // Only rules of the program are inserted: rule workspaces are indexed by rule.
     for (const auto rule : program.rules())
     {
-        auto heads = Splitter::RuleHeads {};
-        boost::mp11::mp_for_each<MutableTags>(
-            [&]<typename F>(F)
-            {
-                for (const auto head : rule.template heads<F>())
-                    heads.template get<F>().push_back(head.index());
-            });
         // A rule that is not split stays as it is: the output's layer stands on the source's.
-        auto rules = splitter.split(rule, heads).value_or(urd::Store<urd::sequence<RuleSplitting::Rule>> { rule.index() });
+        auto rules = urd::Store<urd::sequence<Rule>> { rule.index() };
+        if (const auto heads = heads_of(rule); !heads.empty() && can_split(rule))
+        {
+            const auto body = body_of(rule);
+            auto names = Names {};
+            for (const auto variable : rule.body().variables())
+                names.push_back(variable.index());
+            const auto chosen = GreedySplitting(body, names.size(), repository.template size<formalism::Object>(), facts).split(heads, body);
+            if (std::ranges::any_of(chosen, [](const auto& main) { return std::ranges::any_of(main.body, &Literal::projection); }))
+                rules = emitter.emit(chosen, names, rule.cost());
+        }
         for (const auto output_rule : rules)
             urd::append(result->rules, repository.view(output_rule));
         splitting.rules.emplace(rule.index(), std::move(rules));
