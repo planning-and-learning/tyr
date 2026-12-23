@@ -58,8 +58,8 @@ class SuccessorGenerator;
 
 /// The actions of a node's state as a successor generator evaluated them (SuccessorGenerator::applicable_actions): the
 /// node, the filter it evaluated them with (its action, or all actions), and, in the lifted generator, the facts its
-/// applicable-action program derived (the applicable bindings and the bindings in which their effects fire), which only
-/// this handle reads. The generator's worker holds one evaluation at a time: it is the generator's until the handle goes
+/// applicable-action program derives when they are first enumerated (the applicable bindings), which only this handle
+/// reads. The generator's worker holds one evaluation at a time: it is the generator's until the handle goes
 /// (a second evaluation while one is held throws std::logic_error). The node must outlive it, and its state must not
 /// change while it is held.
 template<TaskKind Kind>

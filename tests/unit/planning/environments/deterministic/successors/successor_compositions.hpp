@@ -202,15 +202,11 @@ void register_state(planning::StateRepository<Kind>& repository, planning::Axiom
 
 /// The successor of `node` by `binding`, as a node builder: registered in a repository, or closed under the axioms and not
 /// registered.
-/// The applicable actions of `binding`'s schema in `node`'s state, to check and apply it alone.
+/// The applicable actions of `binding`'s schema in `node`'s state, evaluated for it alone.
 template<TaskKind Kind, typename Binding>
 planning::ApplicableActions<Kind>
 actions_for(planning::SuccessorGenerator<Kind>& generator, const std::type_identity_t<planning::NodeBuilderView<Kind>>& node, Binding binding)
-{
-    return generator.applicable_actions(
-        node,
-        planning::ActionBindingFilter<Kind> { .action = formalism::action_of(binding), .accept = {}, .stop = {}, .enumerable = false });
-}
+{ return generator.applicable_actions(node, planning::ActionBindingFilter<Kind> { .action = formalism::action_of(binding), .accept = {}, .stop = {} }); }
 
 /// Calls `callback` with each binding of `actions` that has a successor: the generator reports those whose effects are
 /// invalid too.

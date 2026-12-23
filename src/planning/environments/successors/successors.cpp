@@ -302,8 +302,7 @@ bool write_action(const NodeBuilderView<Kind>& node,
                   SuccessorBuilder<E, Kind>& out,
                   Recorder&... recorder)
 {
-    const auto actions =
-        generator.applicable_actions(node, ActionBindingFilter<Kind> { .action = formalism::action_of(binding), .accept = {}, .stop = {}, .enumerable = false });
+    const auto actions = generator.applicable_actions(node, ActionBindingFilter<Kind> { .action = formalism::action_of(binding), .accept = {}, .stop = {} });
     return write_action<E>(actions, binding, generator, repository, out, recorder...);
 }
 

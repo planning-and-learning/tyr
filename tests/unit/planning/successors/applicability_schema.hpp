@@ -407,14 +407,25 @@ void expect_schema_queries_match_filtered_successors()
             EXPECT_TRUE(std::ranges::equal(callback_successors, successors, same_successor));
             callback_successors.clear();
             {
-                // Single bindings are checked and applied without the other applicable ones, which cannot be enumerated.
-                const auto single = generator->applicable_actions(initial_node, { .action = action, .accept = {}, .stop = {}, .enumerable = false });
+                // The applicable bindings are computed when they are first enumerated: checking and applying single ones before does not change them.
+                const auto single = generator->applicable_actions(initial_node, { .action = action, .accept = {}, .stop = {} });
                 for (const auto binding : bindings)
                 {
                     EXPECT_EQ(generator->check_action_binding(single, binding), tyr::planning::ActionBindingStatus::APPLICABLE);
                     callback_successors.push_back(tyr::tests::get_labeled_successor_node(*generator, single, binding, next_storage(), *axiom_evaluator));
                 }
-                EXPECT_THROW(generator->for_each_applicable_action_binding(single, [](auto) { return true; }), std::invalid_argument);
+                for (size_t repetition = 0; repetition < 2; ++repetition)
+                {
+                    callback_bindings.clear();
+                    EXPECT_TRUE(tyr::tests::for_each_valid_binding(*generator,
+                                                                   single,
+                                                                   [&](tyr::planning::ActionBindingView<Kind> borrowed)
+                                                                   {
+                                                                       callback_bindings.push_back(tyr::tests::interned_binding<Kind>(*generator, borrowed));
+                                                                       return true;
+                                                                   }));
+                    EXPECT_EQ(callback_bindings, bindings);
+                }
             }
             EXPECT_TRUE(std::ranges::equal(callback_successors, successors, same_successor));
             callback_bindings.clear();

@@ -92,7 +92,7 @@ public:
     bool generate_updates(CostBuckets& cost_buckets, PendingPredicateAchieverFamily<LiftedTag>& pending_achievers)
     {
         auto& ctx = stratum();
-        begin_goal_cutoff_iteration(ctx);
+        begin_iteration(ctx);
         run_active_rules(ctx);
         // The rules consumed the facts committed since they last ran; the commit phase collects the next ones.
         clear(ctx.out().program().facts().delta_fact_sets);
@@ -103,6 +103,9 @@ public:
     Scheduler<LiftedTag>& scheduler() { return stratum().out().scheduler(); }
 
 private:
+    /// Whether no binding can update a committed fact: otherwise it still receives achievers.
+    static constexpr bool committed_heads_are_final = !AP::records_propositional_achievers;
+
     /// The goal atoms of kind F, by their position among all goal atoms.
     template<typename F>
     using GoalPositions = urd::Store<urd::map<formalism::PredicateRowKey<F>, size_t>>;
@@ -175,7 +178,7 @@ private:
             m_goal_cutoff_stopped = true;
     }
 
-    void begin_goal_cutoff_iteration(StratumExecutionContext<AP, TP, CP>& ctx)
+    void begin_iteration(StratumExecutionContext<AP, TP, CP>& ctx)
     {
         m_goal_cutoff_stopped = false;
         if (!m_goal_cutoff_enabled)
@@ -324,7 +327,7 @@ private:
     /// predicate's facts (it has at most one), a head of one or two terms from the assignment sets, which are exact
     /// there. False for other heads, whose assignments do not tell.
     template<formalism::FactKind F>
-    bool is_committed_head(formalism::AtomView<LiftedTag, F> head, const formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
+    bool is_known_committed_head(formalism::AtomView<LiftedTag, F> head, const formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
     {
         const auto terms = head.terms();
         if (terms.empty())
@@ -361,12 +364,10 @@ private:
     /// Whether no binding of the rule can update a head: each is a committed fact without terms, which are final.
     bool has_only_committed_nullary_heads(formalism::RuleView<LiftedTag> rule)
     {
-        auto result = !AP::records_propositional_achievers;
+        auto result = committed_heads_are_final;
         boost::mp11::mp_for_each<MutableTags>(
             [&]<typename F>(F)
-            {
-                result = result && std::ranges::all_of(rule.template heads<F>(), [&](auto head) { return is_committed_nullary_head(head); });
-            });
+            { result = result && std::ranges::all_of(rule.template heads<F>(), [&](auto head) { return is_committed_nullary_head(head); }); });
         return result;
     }
 
@@ -384,10 +385,10 @@ private:
             {
                 for (const auto head_atom : in.cws_rule().rule().template heads<F>())
                 {
-                    if (!AP::records_propositional_achievers && is_committed_head(head_atom, ground_context))
+                    if (committed_heads_are_final && is_known_committed_head(head_atom, ground_context))
                         continue;
                     const auto head = formalism::ground_row(head_atom, ground_context).first;
-                    if (!AP::records_propositional_achievers && contains(in.fact_sets().template get<F>(), head))
+                    if (committed_heads_are_final && contains(in.fact_sets().template get<F>(), head))
                         continue;
                     heads.template get<F>().push_back(head);
                 }

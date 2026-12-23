@@ -185,7 +185,6 @@ enum class RuleUpdateStatus : std::uint8_t
 {
     Unavailable,
     Pruned,
-    QueueLabelChanged,
     Completed,
 };
 
@@ -398,14 +397,7 @@ auto evaluate_propositional_candidate(const Heads& heads,
                                       const RuleEvaluationInput<Kind>& input,
                                       const DeltaAnnotations& delta_annotations,
                                       Cost min_support)
-{
-    return evaluate_propositional_candidate(rule_instance,
-                                            annotation_policy,
-                                            cost_policy,
-                                            input,
-                                            best_head_cost(heads, input, delta_annotations),
-                                            min_support);
-}
+{ return evaluate_propositional_candidate(rule_instance, annotation_policy, cost_policy, input, best_head_cost(heads, input, delta_annotations), min_support); }
 
 template<TaskKind Kind, typename Candidate>
 WitnessAnnotation<Kind> materialize_witness(RuleInstance<Kind>& instance, const Candidate& candidate)
@@ -462,8 +454,7 @@ RuleUpdateResult apply_propositional_candidate(const Heads& heads,
                                                PredicateHeadUpdateFamily<Kind>& head_updates,
                                                DeltaAnnotations& delta_annotations,
                                                const std::optional<PredicateCandidate>& candidate,
-                                               bool pruned,
-                                               std::optional<Cost> required_queue_label)
+                                               bool pruned)
 {
     if (!candidate)
     {
@@ -479,9 +470,6 @@ RuleUpdateResult apply_propositional_candidate(const Heads& heads,
             });
         return { RuleUpdateStatus::Pruned, std::nullopt };
     }
-
-    if (required_queue_label && candidate->queue_label != *required_queue_label)
-        return { RuleUpdateStatus::QueueLabelChanged, candidate->queue_label };
 
     boost::mp11::mp_for_each<MutableTags>(
         [&]<typename F>(F)
@@ -506,7 +494,7 @@ RuleUpdateResult insert_propositional_update(const Heads& heads,
                                                                       input.evaluation,
                                                                       delta_annotations,
                                                                       min_support);
-    return apply_propositional_candidate(heads, input, head_updates, delta_annotations, candidate, pruned, std::nullopt);
+    return apply_propositional_candidate(heads, input, head_updates, delta_annotations, candidate, pruned);
 }
 
 /// Fires a rule instance whose conditions are all committed: its cost is `support`, the aggregate of their costs, plus
@@ -522,7 +510,7 @@ RuleUpdateResult fire_propositional_update(const Heads& heads,
     assert(!has_no_heads(heads));
     if constexpr (!AP::stores_annotations)
     {
-        return apply_propositional_candidate(heads, input, head_updates, delta_annotations, PredicateCandidate { 0, 0 }, false, std::nullopt);
+        return apply_propositional_candidate(heads, input, head_updates, delta_annotations, PredicateCandidate { 0, 0 }, false);
     }
     else
     {
@@ -531,9 +519,9 @@ RuleUpdateResult fire_propositional_update(const Heads& heads,
         if constexpr (!AP::records_propositional_achievers && std::same_as<CP, RuleCostPolicy>)
             pruned = support + edge >= best_head_cost(heads, input.evaluation, delta_annotations);
         if (pruned)
-            return apply_propositional_candidate(heads, input, head_updates, delta_annotations, std::nullopt, true, std::nullopt);
+            return apply_propositional_candidate(heads, input, head_updates, delta_annotations, std::nullopt, true);
         const auto cost = support + reduce_cost(edge, rule_evaluation_detail::rule_credit(*input.cost_policy, input.rule_instance));
-        return apply_propositional_candidate(heads, input, head_updates, delta_annotations, PredicateCandidate { cost, cost }, false, std::nullopt);
+        return apply_propositional_candidate(heads, input, head_updates, delta_annotations, PredicateCandidate { cost, cost }, false);
     }
 }
 
