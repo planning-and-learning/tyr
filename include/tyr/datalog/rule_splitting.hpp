@@ -44,12 +44,54 @@ struct RuleSplitting
     urd::Store<urd::map<urd::index<formalism::Predicate<formalism::DerivedTag>>, Rule>> projection_rules;
 };
 
-/// Writes the program into `repository`, a layer over the program's (adding only its new records), and splits its predicate rules where that lowers the number
-/// of bindings that the static facts suggest, those of the new rules included. A variable that occurs in no head and only in some preconditions is projected
-/// away: the preconditions that use it are replaced by an atom over their variables that the rest of the rule needs, which a projection rule of cost 0 derives.
-/// The heads of a rule that use the same variables get a rule of their own, so that more variables can be projected. Rules with numeric constraints are kept as
-/// they are. The minimal sum and max costs of every atom are preserved, and a witness of a rule, with those of its projections, binds every variable of the
-/// source rule.
+/// Writes the program into `repository`, a layer over the program's (adding only its new records), and splits its predicate rules to lower the number of
+/// bindings that an evaluation enumerates. Rules with numeric constraints, or whose cost depends on their variables, are kept as they are.
+///
+/// Splittings. Let r = (H <- B, cost c) be a rule with heads H and body B = S + M, the static literals S and the others M, and V(X) the variables of X.
+/// Projecting a variable v not in V(H) replaces r by a projection rule and a rest, for a new predicate p:
+///
+///     p(K) <- P,  cost 0        P = the literals of B with v, and the literals of S whose variables all occur in those
+///     H <- R + {p(K)},  cost c  R = B \ P,   K = V(P) & (V(H) | V(R))
+///
+/// A splitting of r partitions H into groups, and projects a sequence of variables from (H_g <- B, cost c) for each group H_g. It results in a set of rules:
+/// one main rule for each group, and the projection rules, equal ones once. Every splitting is sound:
+/// - The minimal sum and max costs of every atom stay the same: the variables of P outside K occur neither in R nor in H, so that for each binding of K the
+///   cheapest instance of P does not depend on the rest, and each literal of M is in exactly one of P and R.
+/// - The witness of a main rule and those of its projections together bind every variable of r, to an instance whose preconditions all hold.
+/// Hence the choice of a splitting affects only the time of an evaluation.
+///
+/// Objective. An evaluation that derives the facts F enumerates N(r', F) bindings of each rule r', those whose body holds in F. The optimal splitting for F
+/// minimizes the sum of N(r', F) over its rules r'. F differs from state to state, but the splitting is chosen once, so all of M is assumed to hold. This
+/// leaves U(B), the number of bindings that satisfy S, an upper bound on N. Computing U takes the join of S, so it is estimated by E(B), which binds the
+/// variables x_1, ..., x_n of B one by one:
+///
+///     E(B) = m_1(x_1) * ... * m_n(x_n)            x_k = the unbound variable with the smallest m_k
+///     m_k(x) = the minimum over the positive literals l of S with x, and over i <= k, of d(x | l, {x_1, ..., x_(i-1)})
+///     d(x | l, Y) = |l projected to (Y & V(l)) + {x}| / |l projected to Y & V(l)|
+///
+/// where d is the average number of objects that l leaves for x once Y is bound, and m_1 is at most the number of objects, and at most what the literals of
+/// the source rule leave for x. E is neither an upper nor a lower bound on U: it takes the averages over the tuples of one literal, not over those of the join.
+/// The objective is then
+///
+///     minimize  E(s) = the sum of E(B') over the rules (H' <- B') of s  over all splittings s of r.
+///
+/// Without static literals, E(B) = |objects|^|V(B)|. For a single group and many objects, the largest rule then dominates E(s), and an optimal splitting is one
+/// whose largest rule has as few variables as possible: a tree decomposition of minimal width of the graph that connects the variables that occur in the same
+/// literal, and those of the heads. Finding one is NP-hard in general.
+///
+/// Greedy choice. split_rules restricts the splittings, and does not search all of the remaining ones:
+/// 1. It projects v only if P has a literal of M, V(R) is not a subset of V(P), and |K| <= 2.
+/// 2. For each group, it projects the variable with the smallest |K| until there is none, which yields the bodies B = B_0, B_1, ..., B_n of the main rule and
+///    P_1, ..., P_n of the projection rules. It keeps the first i that minimizes E(B_i) + E(P_1) + ... + E(P_i).
+/// 3. It compares two partitions of H only: a single group, and a group for each set of variables of a head, without the heads that are preconditions (they
+///    derive nothing) and with a group merged into another one whose main rule keeps all of its variables. It takes the second one if its E is lower.
+///
+/// Since step 2 includes i = 0, the result g satisfies
+///
+///     min over all s of E(s)  <=  E(g)  <=  E(r),
+///
+/// so that by the estimate splitting never makes a rule worse, but there is no bound on E(g) relative to the optimum. It can miss the optimum by the order of
+/// the variables (2), the bound on |K| (1), and the partitions (3), and the optimum of E can differ from that of N by the estimate and by F.
 formalism::ProgramView<LiftedTag> split_rules(formalism::ProgramView<LiftedTag> program, formalism::Repository& repository, RuleSplitting& splitting);
 
 }
