@@ -84,8 +84,8 @@ struct SuccessorGenerator<LiftedTag>::Evaluation
     datalog::ProgramWorkspace<LiftedTag> workspace;
     /// The schedulers of the program of all action rules (the effect rules are not evaluated).
     urd::Store<urd::sequence<datalog::Scheduler<LiftedTag>>> schedulers;
-    /// The schedulers that compute the applicable bindings, which only enumerating them reads: none once they are computed.
-    urd::Store<urd::sequence<datalog::Scheduler<LiftedTag>>>* pending_schedulers = nullptr;
+    /// Computes the applicable bindings, which only enumerating them reads: none once they are computed.
+    std::optional<datalog::ProgramExecutionContext<LiftedTag>> pending;
     /// Queries the effect rules over the facts, per applicable binding.
     datalog::Stepper<LiftedTag> stepper;
 
@@ -315,7 +315,9 @@ void SuccessorGenerator<LiftedTag>::Impl::evaluate(Evaluation& evaluation, const
                           schema ? *schema->inputs : definition->action_program.applicability_program().inputs,
                           workspace);
 
-    evaluation.pending_schedulers = schema ? &schema->schedulers : &evaluation.schedulers;
+    // Creating the context indexes the facts, which the stepper reads for single bindings, too.
+    evaluation.pending.emplace(
+        datalog::ProgramExecutionContext<LiftedTag>::from_reset_workspace(workspace, schema ? schema->schedulers : evaluation.schedulers));
 }
 
 bool SuccessorGenerator<LiftedTag>::Impl::condition_holds(const Source& node, ActionBindingView<LiftedTag> binding)
@@ -338,10 +340,10 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(Eva
     if (stop())
         return false;
 
-    if (auto* schedulers = std::exchange(evaluation.pending_schedulers, nullptr))
+    if (evaluation.pending)
     {
-        auto ctx = datalog::ProgramExecutionContext<LiftedTag>::from_reset_workspace(evaluation.workspace, *schedulers);
-        datalog::compute_model(ctx);
+        datalog::compute_model(*evaluation.pending);
+        evaluation.pending.reset();
     }
 
     // The binding the callback receives: drawn per enumeration (an enumeration nested in a callback draws its own).

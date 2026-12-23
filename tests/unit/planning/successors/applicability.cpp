@@ -146,6 +146,26 @@ void expect_pairwise_conditional_effect_successor(const tyr::planning::TaskPtr<K
     EXPECT_TRUE(has_marked_object(tyr::tests::built_state(successor), "b"));
     EXPECT_FALSE(has_marked_object(tyr::tests::built_state(successor), "c"));
 }
+
+/// Links a to b, and then marks what a is linked to. A new worker applies each single binding: nothing was enumerated with it.
+template<TaskKind Kind>
+void expect_conditional_effect_reads_the_current_state(const tyr::planning::TaskPtr<Kind>& task)
+{
+    auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
+    auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
+    auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
+    const auto apply_only_binding = [&](const auto& node)
+    {
+        const auto bindings = tyr::tests::get_applicable_action_bindings(*successor_generator, node, {});
+        EXPECT_EQ(bindings.size(), 1);
+        auto worker = successor_generator->make_worker();
+        return tyr::tests::get_successor_node(*worker, node, bindings.front(), *state_repository, *axiom_evaluator);
+    };
+    const auto linked = apply_only_binding(tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator));
+    const auto marked = apply_only_binding(linked);
+    EXPECT_TRUE(has_marked_object(tyr::tests::built_state(marked), "b"));
+    EXPECT_FALSE(has_marked_object(tyr::tests::built_state(marked), "c"));
+}
 }
 
 TEST(TyrPlanningApplicabilityTest, EffectFamiliesUseGroundedTargetsAndNeverShrink)
@@ -327,5 +347,13 @@ TEST(TyrPlanningApplicabilityTest, PairwiseStaticCompatibilityRestrictsQuantifie
     ASSERT_EQ(ground_result.status, tyr::planning::GroundTaskInstantiationStatus::SUCCESS);
     ASSERT_TRUE(ground_result.task);
     expect_pairwise_conditional_effect_successor(ground_result.task);
+}
+
+TEST(TyrPlanningApplicabilityTest, ConditionalEffectsOfASingleBindingReadTheCurrentState)
+{
+    auto lifted_task = tyr::planning::Task<LiftedTag>::create(
+        tyr::formalism::Parser(task_fixture("fluent-conditional-effect/domain.pddl")).parse_task(task_fixture("fluent-conditional-effect/problem.pddl")));
+    expect_conditional_effect_reads_the_current_state(lifted_task);
+    expect_conditional_effect_reads_the_current_state(lifted_task->instantiate_ground_task().task);
 }
 }
