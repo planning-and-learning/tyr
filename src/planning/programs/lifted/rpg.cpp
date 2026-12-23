@@ -11,6 +11,7 @@
 #include "tyr/formalism/planning/planning_task.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <algorithm>
 #include <utility>
 
 namespace tyr::planning
@@ -33,31 +34,29 @@ auto create_rpg_datalog_program(const formalism::PlanningTask<LiftedTag>& planni
     if (split_rules)
     {
         // Each transform maps the rules of its source to its output: the actions follow their rules.
-        const auto map_rules = [&](const datalog::RuleMapping& rules)
+        const auto map_rules = [&](const auto& for_each_output)
         {
             for (auto* mapping : { &rule_to_action, &rule_to_end })
             {
                 auto mapped = RPGProgram<LiftedTag>::RuleToActionMapping {};
                 for (const auto& [rule, actions] : *mapping)
-                {
-                    auto& mapped_actions = mapped[rules.at(rule)];
-                    mapped_actions.insert(mapped_actions.end(), actions.begin(), actions.end());
-                }
+                    for_each_output(rule,
+                                    [&](const auto output)
+                                    {
+                                        auto& mapped_actions = mapped[output];
+                                        mapped_actions.insert(mapped_actions.end(), actions.begin(), actions.end());
+                                    });
                 *mapping = std::move(mapped);
             }
         };
         auto rules = datalog::RuleMapping {};
         result = transform(result, rules, decompose_static_literals_pass());
-        map_rules(rules);
+        map_rules([&](const auto rule, const auto& add) { add(rules.at(rule)); });
         result = transform(result,
                            rules,
-                           [&](formalism::ProgramView<LiftedTag> source, formalism::Repository& destination, datalog::RuleMapping& output_rules)
-                           {
-                               const auto output = datalog::split_rules(source, destination, rule_splitting);
-                               output_rules = rule_splitting.rules;
-                               return output;
-                           });
-        map_rules(rules);
+                           [&](formalism::ProgramView<LiftedTag> source, formalism::Repository& destination, datalog::RuleMapping&)
+                           { return datalog::split_rules(source, destination, rule_splitting); });
+        map_rules([&](const auto rule, const auto& add) { std::ranges::for_each(rule_splitting.rules.at(rule), add); });
     }
 
     return datalog::Program<LiftedTag>(result.program, std::move(result.repository));

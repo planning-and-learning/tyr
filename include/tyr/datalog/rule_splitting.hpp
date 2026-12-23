@@ -36,8 +36,8 @@ struct RuleSplitting
         urd::Store<urd::sequence<ygg::uint_t>> source_positions;
     };
 
-    /// The rule that replaces each source rule: the main rule of a split one, or the rule itself.
-    RuleMapping rules;
+    /// The rules that replace each source rule: the main rules of a split one, each deriving some of its heads, or the rule itself.
+    urd::Store<urd::map<Rule, urd::Store<urd::sequence<Rule>>>> rules;
     /// The origin of every rule that splitting created, main rules and projection rules alike.
     urd::Store<urd::map<Rule, Origin>> origins;
     /// The projection rule that derives each projection predicate.
@@ -46,8 +46,9 @@ struct RuleSplitting
 
 /// Writes the program into `repository`, a layer over the program's (adding only its new records), and projects the variables of its predicate rules that occur
 /// in no head and only in some preconditions: the preconditions that use such a variable are replaced by an atom over their variables that the rest of the rule
-/// needs, which a projection rule of cost 0 derives. Rules with numeric constraints are kept as they are. The minimal sum and max costs of every atom are
-/// preserved.
+/// needs, which a projection rule of cost 0 derives. Where the static facts suggest that it lowers the number of bindings, the heads of a rule that use the same
+/// variables get a rule of their own, so that more variables can be projected. Rules with numeric constraints are kept as they are. The minimal sum and max
+/// costs of every atom are preserved, and a witness of a rule, with those of its projections, binds every variable of the source rule.
 formalism::ProgramView<LiftedTag> split_rules(formalism::ProgramView<LiftedTag> program, formalism::Repository& repository, RuleSplitting& splitting);
 
 }

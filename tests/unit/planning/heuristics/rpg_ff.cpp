@@ -4,6 +4,11 @@
 #include "tyr/planning/heuristics/rpg_ff.hpp"
 
 #include "heuristic.hpp"
+#include "tyr/planning/heuristics/rpg_max.hpp"
+#include "tyr/planning/programs/rpg.hpp"
+
+#include <fmt/format.h>
+#include <set>
 
 namespace tyr::tests
 {
@@ -66,5 +71,51 @@ INSTANTIATE_TEST_SUITE_P(TyrPlanningLiftedHeuristicFixture,
                          LiftedHeuristicFixtureTest,
                          ::testing::ValuesIn(load_cases("tests/support/data/planning/heuristics/lifted/rpg_ff.json")),
                          [](const testing::TestParamInfo<HeuristicCase>& param_info) { return param_info.param.name; });
+}
+}
+
+namespace tyr::tests
+{
+/// The largest number of variables of a rule of the relaxed task's program.
+size_t max_rule_arity(const tyr::planning::Task<LiftedTag>& task, bool split_rules)
+{
+    const auto program = tyr::planning::RPGProgram<LiftedTag>(task.formalism_task(), CostMode::UNIT, split_rules);
+    auto result = size_t { 0 };
+    for (const auto rule : program.datalog_program().program().rules())
+        result = std::max(result, static_cast<size_t>(rule.body().variables().size()));
+    return result;
+}
+
+/// Effects that use different variables get rules of their own, which leaves every cost as it is and still recovers whole actions.
+TEST(TyrPlanningLiftedFFRPGHeuristicTest, SplitsEffectsWithDifferentVariables)
+{
+    auto context = create_heuristic_context<LiftedTag>(task_fixture("rule-splitting/domain.pddl"), task_fixture("rule-splitting/problem.pddl"));
+    EXPECT_EQ(max_rule_arity(*context.task, false), 3);
+    EXPECT_EQ(max_rule_arity(*context.task, true), 2);
+
+    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
+    const auto expect_same_costs = [&](const auto& node)
+    {
+        const auto state = tyr::tests::built_state(node);
+        EXPECT_EQ(tyr::planning::AddRPGHeuristic<LiftedTag>::create(context.task, CostMode::UNIT, true)->evaluate(state),
+                  tyr::planning::AddRPGHeuristic<LiftedTag>::create(context.task, CostMode::UNIT, false)->evaluate(state));
+        EXPECT_EQ(tyr::planning::MaxRPGHeuristic<LiftedTag>::create(context.task, CostMode::UNIT, true)->evaluate(state),
+                  tyr::planning::MaxRPGHeuristic<LiftedTag>::create(context.task, CostMode::UNIT, false)->evaluate(state));
+    };
+    expect_same_costs(initial_node);
+    for (const auto& successor :
+         tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator))
+        expect_same_costs(successor.node());
+
+    // clear(b3) takes b2 away, and clear(b2) takes b1 away: to which block does not matter to either.
+    auto heuristic = tyr::planning::FFRPGHeuristic<LiftedTag>::create(context.task);
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 3);
+    auto plan = std::set<std::string> {};
+    for (const auto action : *heuristic->relaxed_plan())
+        plan.insert(fmt::format("{}", action));
+    ASSERT_EQ(plan.size(), 3);
+    EXPECT_TRUE(plan.contains("(move b3 base b1)"));
+    EXPECT_TRUE(std::ranges::any_of(plan, [](const auto& action) { return action.starts_with("(move b1 b2 "); }));
+    EXPECT_TRUE(std::ranges::any_of(plan, [](const auto& action) { return action.starts_with("(move b2 b3 "); }));
 }
 }
