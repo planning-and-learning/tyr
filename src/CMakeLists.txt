@@ -29,6 +29,9 @@ add_library(
     formalism/grounder.cpp
     formalism/repository.cpp
     formalism/repository_builder.cpp
+    formalism/relational/free_relations.cpp
+    formalism/relational/plan_construction.cpp
+    formalism/relational/plan_data.cpp
     formalism/repository_terms.cpp
     formalism/repository_expressions.cpp
     formalism/repository_actions_lifted.cpp
@@ -174,6 +177,7 @@ endif()
 set_source_files_properties(
     formalism/repository.cpp
     formalism/repository_builder.cpp
+    formalism/relational/free_relations.cpp
     formalism/repository_terms.cpp
     formalism/repository_expressions.cpp
     formalism/repository_actions_lifted.cpp
