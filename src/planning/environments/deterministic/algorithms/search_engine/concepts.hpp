@@ -21,7 +21,6 @@
 #include <optional>
 #include <span>
 #include <type_traits>
-#include <urd/repr/sequences/segmented.hpp>
 #include <urd/store.hpp>
 #include <utility>
 #include <vector>
@@ -54,6 +53,14 @@ using EventHandlerPtrT = typename Policy::EventHandlerPtr;
 template<typename Policy>
 using WorkerEventHandlerPtrT = typename Policy::WorkerEventHandlerPtr;
 
+/// Where a successor was generated.
+template<TaskKind Kind>
+struct ParentMetadata
+{
+    WorkerStateIndex<Kind> parent;
+    ygg::float_t source_g_value;
+};
+
 /// A successor delivered to the worker that owns its state: its node (its state registered there, its metric its g
 /// value), its search policy's metadata, and whether it satisfies the goal.
 template<TaskKind Kind, typename Metadata>
@@ -69,26 +76,24 @@ using DeliveryT = typename Engine::Delivery;
 
 template<typename T, typename Kind>
 concept SearchPolicyConcept =
-    TaskKind<Kind>
-    && requires {
-           typename std::bool_constant<T::supports_priority_layer_synchronization>;
-           requires SearchKind<SearchTagT<T>>;
-       } && std::constructible_from<T, Heuristic<Kind>&, const OptionsT<T>&> && requires(T& policy, const T& const_policy, urd::index<Worker> worker, urd::index<State<Kind>> state, ygg::float_t value, const SearchNodeT<T>& const_search_node, const NodeBuilderView<Kind>& node, const typename T::PoppedEntry& entry, const TransitionLabel<Kind>& action, formalism::Builder& builder, const EventHandlerPtrT<T>& event_handler) {
-           { T::terminate_on_goal } -> std::convertible_to<bool>;
-           { policy.initialize_start(state, value, value) } -> std::same_as<SearchNodeT<T>&>;
-           { const_policy.start_priority() } -> std::same_as<ygg::float_t>;
-           { policy.open_start(state, const_search_node) } -> std::same_as<void>;
-           { const_policy.empty() } -> std::convertible_to<bool>;
-           { policy.pop() } -> std::same_as<typename T::PoppedEntry>;
-           { const_policy.should_discard(entry, value) } -> std::convertible_to<bool>;
-           { policy.search_node(state) } -> std::same_as<SearchNodeT<T>&>;
-           { const_policy.make_successor_metadata(worker, node, action, builder) } -> std::same_as<SuccessorMetadataT<T>>;
-           { const_policy.search_nodes() } -> std::same_as<const urd::Store<urd::sequence<SearchNodeT<T>>, urd::stable_refs>&>;
-       } && (!T::supports_priority_layer_synchronization || requires(const T& policy, const OptionsT<T>& options) {
-           { T::synchronize_priority_layers(options) } -> std::convertible_to<bool>;
-           { policy.min_priority() } -> std::same_as<ygg::float_t>;
-           { policy.num_open_entries() } -> std::same_as<size_t>;
-       });
+    TaskKind<Kind> && requires {
+        typename std::bool_constant<T::supports_priority_layer_synchronization>;
+        requires SearchKind<SearchTagT<T>>;
+        requires std::default_initializable<SearchNodeT<T>>;
+    } && std::constructible_from<T, Heuristic<Kind>&, const OptionsT<T>&> && requires(T& policy, const T& const_policy, urd::index<Worker> worker, urd::index<State<Kind>> state, ygg::float_t value, SearchNodeT<T>& search_node, const SearchNodeT<T>& const_search_node, const NodeBuilderView<Kind>& node, const typename T::PoppedEntry& entry, const TransitionLabel<Kind>& action, formalism::Builder& builder, const EventHandlerPtrT<T>& event_handler) {
+        { T::terminate_on_goal } -> std::convertible_to<bool>;
+        { policy.initialize_start(search_node, value, value) } -> std::same_as<void>;
+        { const_policy.start_priority() } -> std::same_as<ygg::float_t>;
+        { policy.open_start(state, const_search_node) } -> std::same_as<void>;
+        { const_policy.empty() } -> std::convertible_to<bool>;
+        { policy.pop() } -> std::same_as<typename T::PoppedEntry>;
+        { const_policy.should_discard(entry, value) } -> std::convertible_to<bool>;
+        { const_policy.make_successor_metadata(worker, node, action, builder) } -> std::same_as<SuccessorMetadataT<T>>;
+    } && (!T::supports_priority_layer_synchronization || requires(const T& policy, const OptionsT<T>& options) {
+        { T::synchronize_priority_layers(options) } -> std::convertible_to<bool>;
+        { policy.min_priority() } -> std::same_as<ygg::float_t>;
+        { policy.num_open_entries() } -> std::same_as<size_t>;
+    });
 
 template<typename T, typename Kind>
 concept StateRoutingPolicyConcept = TaskKind<Kind> && std::constructible_from<T, uint64_t> && requires {

@@ -78,18 +78,14 @@ public:
 
     struct SearchNode
     {
-        ygg::uint_t g_value {};
-        ParentState parent_state;
-        SearchNodeStatus status {};
+        ygg::uint_t g_value { std::numeric_limits<ygg::uint_t>::max() };
+        ParentState parent_state { ParentPolicy::no_parent() };
+        SearchNodeStatus status { SearchNodeStatus::NEW };
         /// What its path accumulated (total-cost, total-time): what its successors continue.
         Accumulators accumulators;
     };
 
-    struct SuccessorMetadata
-    {
-        WorkerStateIndex<Kind> parent;
-        ygg::float_t source_g_value;
-    };
+    using SuccessorMetadata = ParentMetadata<Kind>;
 
     struct PoppedEntry
     {
@@ -99,12 +95,10 @@ public:
 
     BreadthFirstPolicy(Heuristic<Kind>&, const Options&) {}
 
-    SearchNode& initialize_start(urd::index<State<Kind>> state, ygg::float_t, ygg::float_t)
+    void initialize_start(SearchNode& start, ygg::float_t, ygg::float_t)
     {
-        auto& start = search_node(state);
         start.g_value = 0;
         start.status = SearchNodeStatus::OPEN;
-        return start;
     }
 
     static constexpr ygg::float_t start_priority() noexcept { return 0; }
@@ -127,13 +121,6 @@ public:
 
     static constexpr bool should_discard(const PoppedEntry&, ygg::float_t) noexcept { return false; }
 
-    SearchNode& search_node(urd::index<State<Kind>> state)
-    {
-        static const auto default_node =
-            SearchNode { std::numeric_limits<ygg::uint_t>::max(), ParentPolicy::no_parent(), SearchNodeStatus::NEW, Accumulators {} };
-        return detail::search_node(state, m_search_nodes, default_node);
-    }
-
     template<typename EvaluateUnlocked, typename ImproveBestH, typename EmitEvent, typename FinishPriorityLayer>
     ExpansionResult prepare_expansion(const PoppedEntry& entry,
                                       const NodeBuilderView<Kind>& node,
@@ -155,9 +142,6 @@ public:
     make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>&, formalism::Builder&)
     { return SuccessorMetadata { WorkerStateIndex<Kind> { worker, node.state().index() }, node.metric() }; }
 
-    void open_successor(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t, SearchNodeStatus, bool)
-    { m_openlist.push(PoppedEntry { static_cast<ygg::uint_t>(g_value), state }); }
-
     template<typename Engine, typename WorkerData, typename EvaluateHeuristic, typename EmitTransition>
     AcceptanceResult accept_successor(Engine& engine,
                                       WorkerData& worker,
@@ -169,40 +153,14 @@ public:
                                       EvaluateHeuristic&&,
                                       EmitTransition emit_transition)
     {
-        if (!is_new)
-        {
-            emit_transition(TransitionOutcome::DUPLICATE);
-            return AcceptanceResult::DISCARDED;
-        }
-
-        const auto successor_state = successor_node.state().unpack();
-        const auto g_value = successor_node.metric();
-        successor_search_node.status = SearchNodeStatus::OPEN;
-        successor_search_node.g_value = static_cast<ygg::uint_t>(g_value);
-        successor_search_node.accumulators = successor_node.accumulators();
-        successor_search_node.parent_state = ParentPolicy::make_parent(delivery.metadata.parent);
-
-        const auto is_goal = engine.m_execution.is_generated_goal(engine, worker, delivery, successor_state);
-        if (!is_goal && worker.pruning_strategy->should_prune_successor_state(successor_state, delta, engine.parent_is_start(delivery), true))
-        {
-            successor_search_node.status = SearchNodeStatus::CLOSED;
-            worker.statistics.increment_num_pruned();
-            emit_transition(TransitionOutcome::PRUNED);
-            return AcceptanceResult::DISCARDED;
-        }
-
-        worker.statistics.increment_num_generated_successors();
-        if (is_goal)
-        {
-            successor_search_node.status = SearchNodeStatus::GOAL;
-            emit_transition(TransitionOutcome::GOAL);
-            engine.solve(worker, successor_node);
-            return AcceptanceResult::TERMINAL;
-        }
-
-        open_successor(successor_state.pack().index(), g_value, 0, SearchNodeStatus::OPEN, false);
-        emit_transition(TransitionOutcome::OPENED);
-        return AcceptanceResult::QUEUED;
+        return engine.accept_new_successor(worker,
+                                           delivery,
+                                           successor_node,
+                                           delta,
+                                           successor_search_node,
+                                           is_new,
+                                           emit_transition,
+                                           [&](urd::index<State<Kind>> state) { m_openlist.push(PoppedEntry { successor_search_node.g_value, state }); });
     }
 
     static constexpr bool synchronize_priority_layers(const Options& options) noexcept { return ModePolicy::synchronize_priority_layers(options); }
@@ -215,11 +173,8 @@ public:
     static void on_finish_priority_layer(Handler& handler, ygg::float_t priority, const Statistics& statistics)
     { handler.on_finish_layer(static_cast<ygg::uint_t>(priority), statistics); }
 
-    [[nodiscard]] const urd::Store<urd::sequence<SearchNode>, urd::stable_refs>& search_nodes() const noexcept { return m_search_nodes; }
-
 private:
     ygg::uint_t m_current_layer { 0 };
-    urd::Store<urd::sequence<SearchNode>, urd::stable_refs> m_search_nodes;
     urd::Store<urd::queue<PoppedEntry>, urd::fifo> m_openlist;
 };
 

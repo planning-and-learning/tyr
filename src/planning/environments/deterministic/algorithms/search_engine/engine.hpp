@@ -6,6 +6,7 @@
 
 #include "../repository_statistics.hpp"
 #include "concepts.hpp"
+#include "parent_state.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/planning/requirements.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
@@ -60,18 +61,6 @@ enum class ExpansionResult : uint8_t
     EXPAND,
     GOAL,
 };
-
-/// The search node of a state, created on demand (`search_nodes` grows to hold it, new nodes copies of `default_node`).
-template<TaskKind Kind, typename SearchNode>
-SearchNode&
-search_node(urd::index<State<Kind>> state_index, urd::Store<urd::sequence<SearchNode>, urd::stable_refs>& search_nodes, const SearchNode& default_node)
-{
-    const auto i = static_cast<ygg::uint_t>(state_index.value);
-    if (i >= search_nodes.size())
-        search_nodes.resize(i + 1, default_node);
-
-    return search_nodes[i];
-}
 
 /// The steps for a successor state `state` in `repository`: the lookup, the axiom step and, in a temporal task, the
 /// over-all check unless a state of its identity is registered already, registering. Whether the transition can happen
@@ -145,10 +134,14 @@ public:
         urd::index<State<Kind>> search_node_index(urd::index<State<Kind>> state) const noexcept
         { return ExecutionPolicy::search_node_index(state, index, num_state_owners); }
 
-        SearchNode& initialize_start(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t h_value)
-        { return search.initialize_start(search_node_index(state), g_value, h_value); }
-
-        SearchNode& search_node(urd::index<State<Kind>> state) { return search.search_node(search_node_index(state)); }
+        /// The search node of a state, created on demand.
+        SearchNode& search_node(urd::index<State<Kind>> state)
+        {
+            const auto i = static_cast<ygg::uint_t>(search_node_index(state).value);
+            if (i >= search_nodes.size())
+                search_nodes.resize(i + 1);
+            return search_nodes[i];
+        }
 
         urd::index<Worker> index;
         size_t num_state_owners { 1 };
@@ -160,6 +153,7 @@ public:
         Environment<DeterministicTag, Kind> environment;
         HeuristicPtr<Kind> heuristic;
         SearchPolicy search;
+        urd::Store<urd::sequence<SearchNode>, urd::stable_refs> search_nodes;
         WorkerExecutionState execution;
         std::mt19937_64 rng;
         PruningStrategyPtr<Kind> pruning_strategy;
@@ -347,7 +341,8 @@ private:
         if (timed_out())
             return SearchStatus::OUT_OF_TIME;
         m_execution.initialize_best_h(start_h_value);
-        auto& start_search_node = start_worker.initialize_start(start_state_index, start_g_value, start_h_value);
+        auto& start_search_node = start_worker.search_node(start_state_index);
+        start_worker.search.initialize_start(start_search_node, start_g_value, start_h_value);
         start_search_node.accumulators = Accumulators { m_start_node.total_cost, m_start_node.total_time };
         call_root_event([&](auto& handler) { SearchPolicy::on_start_search(handler, start_node(), start_worker.search.start_priority()); });
 
@@ -416,6 +411,7 @@ private:
 
                 claimed = true;
                 const auto entry = worker.search.pop();
+                worker.statistics.increment_num_queue_pops();
                 if (worker.search.should_discard(entry, m_execution.incumbent_cost()))
                     return;
 
@@ -489,6 +485,52 @@ private:
                                               std::forward<EvaluateHeuristic>(evaluate_heuristic),
                                               [&](TransitionOutcome outcome)
                                               { call_worker_event(worker, [&](auto& handler) { handler.on_accept_successor(successor_node, outcome); }); });
+    }
+
+    /// Accepts a successor for a search that keeps the first path to a state: `open` queues the state.
+    template<typename EmitTransition, typename Open>
+    AcceptanceResult accept_new_successor(WorkerData& worker,
+                                          const Delivery& delivery,
+                                          const NodeBuilderView<Kind>& successor_node,
+                                          const StateDelta& delta,
+                                          SearchNode& successor_search_node,
+                                          bool is_new,
+                                          EmitTransition emit_transition,
+                                          Open open)
+    {
+        if (!is_new)
+        {
+            emit_transition(TransitionOutcome::DUPLICATE);
+            return AcceptanceResult::DISCARDED;
+        }
+
+        const auto successor_state = successor_node.state().unpack();
+        successor_search_node.status = SearchNodeStatus::OPEN;
+        successor_search_node.parent_state = ParentStatePolicy<Kind, SearchTag>::make_parent(delivery.metadata.parent);
+        successor_search_node.g_value = static_cast<decltype(successor_search_node.g_value)>(successor_node.metric());
+        successor_search_node.accumulators = successor_node.accumulators();
+
+        if (m_execution.is_generated_goal(*this, worker, delivery, successor_state))
+        {
+            worker.statistics.increment_num_generated_successors();
+            successor_search_node.status = SearchNodeStatus::GOAL;
+            emit_transition(TransitionOutcome::GOAL);
+            solve(worker, successor_node);
+            return AcceptanceResult::TERMINAL;
+        }
+
+        if (worker.pruning_strategy->should_prune_successor_state(successor_state, delta, parent_is_start(delivery), is_new))
+        {
+            successor_search_node.status = SearchNodeStatus::CLOSED;
+            worker.statistics.increment_num_pruned();
+            emit_transition(TransitionOutcome::PRUNED);
+            return AcceptanceResult::DISCARDED;
+        }
+
+        worker.statistics.increment_num_generated_successors();
+        open(successor_state.pack().index());
+        emit_transition(TransitionOutcome::OPENED);
+        return AcceptanceResult::QUEUED;
     }
 
     /// Reports the transition from `source` by `label` to `successor` to `worker`'s event handler.

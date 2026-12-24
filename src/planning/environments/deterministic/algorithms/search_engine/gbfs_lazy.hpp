@@ -4,6 +4,7 @@
 #ifndef TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_GBFS_LAZY_HPP_
 #define TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_GBFS_LAZY_HPP_
 
+#include "alternating_open_list.hpp"
 #include "engine.hpp"
 #include "parent_state.hpp"
 #include "tyr/formalism/declarations.hpp"
@@ -12,16 +13,11 @@
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy/event_handler.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 
-#include <algorithm>
-#include <array>
-#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <limits>
-#include <ranges>
 #include <stdexcept>
 #include <tuple>
-#include <urd/repr/queues/queue.hpp>
 #include <urd/store.hpp>
 #include <utility>
 
@@ -46,9 +42,9 @@ public:
 
     struct SearchNode
     {
-        ygg::float_t g_value {};
-        ParentState parent_state;
-        SearchNodeStatus status {};
+        ygg::float_t g_value { std::numeric_limits<ygg::float_t>::infinity() };
+        ParentState parent_state { ParentPolicy::no_parent() };
+        SearchNodeStatus status { SearchNodeStatus::NEW };
         /// What its path accumulated (total-cost, total-time): what its successors continue.
         Accumulators accumulators;
     };
@@ -80,51 +76,23 @@ public:
 
     LazyGBFSPolicy(Heuristic<Kind>& heuristic, const Options& options) : m_heuristic(&heuristic), m_options(&options) {}
 
-    SearchNode& initialize_start(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t h_value)
+    void initialize_start(SearchNode& start, ygg::float_t g_value, ygg::float_t h_value)
     {
         m_start_h_value = h_value;
-        auto& start = search_node(state);
         start.status = h_value == std::numeric_limits<ygg::float_t>::infinity() ? SearchNodeStatus::DEAD_END : SearchNodeStatus::OPEN;
         start.g_value = g_value;
-        return start;
     }
 
     [[nodiscard]] ygg::float_t start_priority() const noexcept { return m_start_h_value; }
 
     void open_start(urd::index<State<Kind>> state, const SearchNode& search_node)
-    { m_openlists[standard_list].push(QueueEntry { search_node.g_value, m_start_h_value, state, m_step++ }); }
+    { m_openlist.push(QueueEntry { search_node.g_value, m_start_h_value, state, m_step++ }, false); }
 
-    [[nodiscard]] bool empty() const { return m_openlists[preferred_list].empty() && m_openlists[standard_list].empty(); }
+    [[nodiscard]] bool empty() const { return m_openlist.empty(); }
 
-    /// Alternates between the preferred and the standard open list: m_weights[i] pops from list i before switching.
-    PoppedEntry pop()
-    {
-        m_weights[preferred_list] += m_pending_preferred_boost.exchange(0, std::memory_order_relaxed);
-        if (m_openlists[m_current].empty() || m_num_current_pops >= m_weights[m_current])
-        {
-            m_current = 1 - m_current;
-            while (m_openlists[m_current].empty())
-                m_current = 1 - m_current;
-            m_num_current_pops = 0;
-        }
-        const auto state = m_openlists[m_current].top().state;
-        m_openlists[m_current].pop();
-        ++m_num_current_pops;
-        m_weights[preferred_list] = std::max(m_weights[preferred_list] - 1, size_t { 1 });
-        return PoppedEntry { state };
-    }
-
-    // Best-h progress is detected while another worker may own this queue, so defer the local weight update without nesting worker locks.
-    void queue_preferred_boost(size_t boost) noexcept { m_pending_preferred_boost.fetch_add(boost, std::memory_order_relaxed); }
+    PoppedEntry pop() { return PoppedEntry { m_openlist.pop().state }; }
 
     [[nodiscard]] bool should_discard(const PoppedEntry&, ygg::float_t) const noexcept { return false; }
-
-    SearchNode& search_node(urd::index<State<Kind>> state)
-    {
-        static const auto default_node =
-            SearchNode { std::numeric_limits<ygg::float_t>::infinity(), ParentPolicy::no_parent(), SearchNodeStatus::NEW, Accumulators {} };
-        return detail::search_node(state, m_search_nodes, default_node);
-    }
 
     template<typename EvaluateUnlocked, typename ImproveBestH, typename EmitEvent, typename FinishPriorityLayer>
     ExpansionResult prepare_expansion(const PoppedEntry&,
@@ -192,9 +160,6 @@ public:
         return SuccessorMetadata { WorkerStateIndex<Kind> { worker, node.state().index() }, node.metric(), m_state_h_value, preferred };
     }
 
-    void open_successor(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t h_value, SearchNodeStatus, bool is_preferred)
-    { m_openlists[is_preferred ? preferred_list : standard_list].push(QueueEntry { g_value, h_value, state, m_step++ }); }
-
     template<typename Engine, typename WorkerData, typename EvaluateHeuristic, typename EmitTransition>
     AcceptanceResult accept_successor(Engine& engine,
                                       WorkerData& worker,
@@ -206,42 +171,17 @@ public:
                                       EvaluateHeuristic&&,
                                       EmitTransition emit_transition)
     {
-        if (!is_new)
-        {
-            emit_transition(TransitionOutcome::DUPLICATE);
-            return AcceptanceResult::DISCARDED;
-        }
-
-        const auto successor_state = successor_node.state().unpack();
-        const auto g_value = successor_node.metric();
-        successor_search_node.status = SearchNodeStatus::OPEN;
-        successor_search_node.parent_state = ParentPolicy::make_parent(delivery.metadata.parent);
-        successor_search_node.g_value = g_value;
-        successor_search_node.accumulators = successor_node.accumulators();
-        if (engine.m_execution.is_generated_goal(engine, worker, delivery, successor_state))
-        {
-            worker.statistics.increment_num_generated_successors();
-            successor_search_node.status = SearchNodeStatus::GOAL;
-            emit_transition(TransitionOutcome::GOAL);
-            engine.solve(worker, successor_node);
-            return AcceptanceResult::TERMINAL;
-        }
-
-        if (worker.pruning_strategy->should_prune_successor_state(successor_state, delta, engine.parent_is_start(delivery), is_new))
-        {
-            successor_search_node.status = SearchNodeStatus::CLOSED;
-            worker.statistics.increment_num_pruned();
-            emit_transition(TransitionOutcome::PRUNED);
-            return AcceptanceResult::DISCARDED;
-        }
-
-        worker.statistics.increment_num_generated_successors();
-        open_successor(successor_state.pack().index(), g_value, delivery.metadata.inherited_h_value, successor_search_node.status, delivery.metadata.preferred);
-        emit_transition(TransitionOutcome::OPENED);
-        return AcceptanceResult::QUEUED;
+        return engine.accept_new_successor(
+            worker,
+            delivery,
+            successor_node,
+            delta,
+            successor_search_node,
+            is_new,
+            emit_transition,
+            [&](urd::index<State<Kind>> state)
+            { m_openlist.push(QueueEntry { successor_node.metric(), delivery.metadata.inherited_h_value, state, m_step++ }, delivery.metadata.preferred); });
     }
-
-    [[nodiscard]] const urd::Store<urd::sequence<SearchNode>, urd::stable_refs>& search_nodes() const noexcept { return m_search_nodes; }
 
     template<typename Handler>
     static void on_start_search(Handler& handler, const NodeBuilderView<Kind>& node, ygg::float_t priority)
@@ -261,27 +201,18 @@ public:
         const auto num_workers = engine.num_workers();
         for (size_t i = 0; i < num_workers; ++i)
         {
-            engine.worker(urd::index<Worker>(static_cast<ygg::uint_t>(i))).search.queue_preferred_boost(engine.m_options->boost_preferred_queue);
+            engine.worker(urd::index<Worker>(static_cast<ygg::uint_t>(i))).search.m_openlist.boost_preferred(engine.m_options->boost_preferred_queue);
         }
     }
 
 private:
-    using Queue = urd::Store<urd::queue<QueueEntry>, urd::by_priority, urd::order_by<urd::by<&QueueEntry::key>>>;
-    static constexpr size_t preferred_list = 0;
-    static constexpr size_t standard_list = 1;
-
     Heuristic<Kind>* m_heuristic;
     const Options* m_options;
-    ygg::uint_t m_step { 0 };
     ygg::float_t m_start_h_value { 0 };
     ygg::float_t m_state_h_value { 0 };
     const urd::Store<urd::set<formalism::ActionRowView>>* m_relaxed_plan { nullptr };
-    urd::Store<urd::sequence<SearchNode>, urd::stable_refs> m_search_nodes;
-    std::array<Queue, 2> m_openlists;
-    std::array<size_t, 2> m_weights { 1, 1 };
-    size_t m_current { preferred_list };
-    size_t m_num_current_pops { 0 };
-    std::atomic<size_t> m_pending_preferred_boost { 0 };
+    AlternatingOpenList<QueueEntry> m_openlist;
+    ygg::uint_t m_step { 0 };
 };
 
 // Search nodes and queue entries are dense in hot loops; these sizes guard their layout.

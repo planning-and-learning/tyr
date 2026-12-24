@@ -230,6 +230,7 @@ SEARCH_PATTERNS: tuple[tuple[str, str, type[float | int | str]], ...] = (
     ("idle_time_ns", r"\[Search\] Idle worker time: \d+ ms \((\d+) ns\)", int),
     ("worker_utilization", rf"\[Search\] Worker utilization: {FLOAT}", float),
     ("num_expanded", r"\[Search\] Number of expanded states: (\d+)", int),
+    ("num_queue_pops", r"\[Search\] Number of queue pops: (\d+)", int),
     ("num_generated_successors", r"\[Search\] Number of generated successors: (\d+)", int),
     ("num_deadends", r"\[Search\] Number of dead-end states: (\d+)", int),
     ("num_pruned", r"\[Search\] Number of pruned states: (\d+)", int),

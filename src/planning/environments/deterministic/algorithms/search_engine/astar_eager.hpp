@@ -6,6 +6,7 @@
 
 #include "engine.hpp"
 #include "parent_state.hpp"
+#include "priority_open_list.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/astar_eager.hpp"
@@ -15,8 +16,6 @@
 #include <limits>
 #include <stdexcept>
 #include <tuple>
-#include <urd/repr/queues/queue.hpp>
-#include <urd/store.hpp>
 #include <utility>
 
 namespace tyr::planning::detail
@@ -87,19 +86,15 @@ public:
 
     struct SearchNode
     {
-        ygg::float_t g_value {};
-        ygg::float_t h_value {};
-        ParentState parent_state;
-        SearchNodeStatus status {};
+        ygg::float_t g_value { std::numeric_limits<ygg::float_t>::infinity() };
+        ygg::float_t h_value { std::numeric_limits<ygg::float_t>::quiet_NaN() };
+        ParentState parent_state { ParentPolicy::no_parent() };
+        SearchNodeStatus status { SearchNodeStatus::NEW };
         /// What its path accumulated (total-cost, total-time): what its successors continue.
         Accumulators accumulators;
     };
 
-    struct SuccessorMetadata
-    {
-        WorkerStateIndex<Kind> parent;
-        ygg::float_t source_g_value;
-    };
+    using SuccessorMetadata = ParentMetadata<Kind>;
 
     struct QueueEntry
     {
@@ -121,16 +116,14 @@ public:
 
     EagerAStarPolicy(Heuristic<Kind>&, const Options&) {}
 
-    SearchNode& initialize_start(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t h_value)
+    void initialize_start(SearchNode& start, ygg::float_t g_value, ygg::float_t h_value)
     {
         m_f_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(g_value + h_value);
         if (std::isnan(m_f_value))
             throw std::runtime_error("A* start f-value is NaN.");
-        auto& start = search_node(state);
         start.status = h_value == std::numeric_limits<ygg::float_t>::infinity() ? SearchNodeStatus::DEAD_END : SearchNodeStatus::OPEN;
         start.g_value = g_value;
         start.h_value = h_value;
-        return start;
     }
 
     [[nodiscard]] ygg::float_t start_priority() const noexcept { return m_f_value; }
@@ -147,23 +140,12 @@ public:
 
     PoppedEntry pop()
     {
-        const auto entry = m_openlist.top();
-        m_openlist.pop();
+        const auto entry = m_openlist.pop();
         return PoppedEntry { entry.f_value, entry.state };
     }
 
     [[nodiscard]] bool should_discard(const PoppedEntry& entry, ygg::float_t incumbent_cost) const noexcept
     { return ModePolicy::should_discard(entry.f_value, incumbent_cost); }
-
-    SearchNode& search_node(urd::index<State<Kind>> state)
-    {
-        static const auto default_node = SearchNode { std::numeric_limits<ygg::float_t>::infinity(),
-                                                      std::numeric_limits<ygg::float_t>::quiet_NaN(),
-                                                      ParentPolicy::no_parent(),
-                                                      SearchNodeStatus::NEW,
-                                                      Accumulators {} };
-        return detail::search_node(state, m_search_nodes, default_node);
-    }
 
     template<typename EvaluateUnlocked, typename ImproveBestH, typename EmitEvent, typename FinishPriorityLayer>
     ExpansionResult prepare_expansion(const PoppedEntry& entry,
@@ -191,7 +173,7 @@ public:
     make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>&, formalism::Builder&) const
     { return SuccessorMetadata { WorkerStateIndex<Kind> { worker, node.state().index() }, node.metric() }; }
 
-    void open_successor(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t h_value, SearchNodeStatus status, bool)
+    void open_successor(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t h_value, SearchNodeStatus status)
     {
         const auto f_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(g_value + h_value);
         if (std::isnan(f_value))
@@ -236,7 +218,7 @@ public:
                 return *result;
 
             successor_search_node.status = SearchNodeStatus::GOAL;
-            open_successor(successor_state.pack().index(), g_value, 0, successor_search_node.status, false);
+            open_successor(successor_state.pack().index(), g_value, 0, successor_search_node.status);
             emit_transition(TransitionOutcome::GOAL);
             return AcceptanceResult::QUEUED;
         }
@@ -274,7 +256,7 @@ public:
         }
 
         successor_search_node.status = SearchNodeStatus::OPEN;
-        open_successor(successor_state.pack().index(), successor_search_node.g_value, h_value, successor_search_node.status, false);
+        open_successor(successor_state.pack().index(), successor_search_node.g_value, h_value, successor_search_node.status);
 
         emit_transition(is_new ? TransitionOutcome::OPENED : TransitionOutcome::RELAXED);
         return AcceptanceResult::QUEUED;
@@ -290,13 +272,10 @@ public:
     static void on_finish_priority_layer(Handler& handler, ygg::float_t priority, const Statistics& statistics)
     { handler.on_finish_f_layer(priority, statistics); }
 
-    [[nodiscard]] const urd::Store<urd::sequence<SearchNode>, urd::stable_refs>& search_nodes() const noexcept { return m_search_nodes; }
-
 private:
     ygg::uint_t m_step { 0 };
     ygg::float_t m_f_value { 0 };
-    urd::Store<urd::sequence<SearchNode>, urd::stable_refs> m_search_nodes;
-    urd::Store<urd::queue<QueueEntry>, urd::by_priority, urd::order_by<urd::by<&QueueEntry::key>>> m_openlist;
+    PriorityOpenList<QueueEntry> m_openlist;
 };
 
 // Search nodes and queue entries are dense in hot loops; these sizes guard their layout.

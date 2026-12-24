@@ -162,6 +162,7 @@ fmt::format_context::iterator fmt::formatter<tyr::planning::Statistics>::format(
                           "[Search] Search time: {} ms ({} ns)\n"
                           "[Search] Idle worker time: {} ms ({} ns)\n"
                           "[Search] Number of expanded states: {}\n"
+                          "[Search] Number of queue pops: {}\n"
                           "[Search] Number of generated successors: {}\n"
                           "[Search] Number of generated candidates: {}\n"
                           "[Search] Number of transferred candidates: {}\n"
@@ -179,6 +180,7 @@ fmt::format_context::iterator fmt::formatter<tyr::planning::Statistics>::format(
                           ygg::to_ms(value.idle_time()),
                           ygg::to_ns(value.idle_time()),
                           value.num_expanded(),
+                          value.num_queue_pops(),
                           value.num_generated_successors(),
                           value.num_generated_candidates(),
                           value.num_transferred_candidates(),

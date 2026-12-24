@@ -142,7 +142,7 @@ public:
             {
                 views.push_back(WorkerSearchSpaceView<Kind, SearchNodeT<SearchPolicy>> {
                     worker.environment,
-                    worker.search.search_nodes(),
+                    worker.search_nodes,
                     state_index_divisor,
                 });
             });

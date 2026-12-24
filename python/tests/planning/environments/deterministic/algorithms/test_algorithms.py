@@ -131,6 +131,7 @@ def test_planning_statistics_bindings_expose_counters_and_progress_snapshots() -
 
     assert statistics.num_generated_successors() == 0
     assert statistics.num_expanded() == 0
+    assert statistics.num_queue_pops() == 0
     assert statistics.num_deadends() == 0
     assert statistics.num_pruned() == 0
     assert statistics.num_generated_candidates() == 0
@@ -148,12 +149,14 @@ def test_planning_statistics_bindings_expose_counters_and_progress_snapshots() -
         assert getattr(statistics, getter)() == 0
     statistics.increment_num_generated_successors()
     statistics.increment_num_expanded()
+    statistics.increment_num_queue_pops()
     statistics.increment_num_deadends()
     statistics.increment_num_pruned()
     statistics.increment_num_generated_candidates(transferred=False)
     statistics.increment_num_generated_candidates(transferred=True)
     assert statistics.num_generated_successors() == 1
     assert statistics.num_expanded() == 1
+    assert statistics.num_queue_pops() == 1
     assert statistics.num_deadends() == 1
     assert statistics.num_pruned() == 1
     assert statistics.num_generated_candidates() == 2
@@ -162,6 +165,7 @@ def test_planning_statistics_bindings_expose_counters_and_progress_snapshots() -
     statistics.clear()
     assert statistics.num_generated_successors() == 0
     assert statistics.num_expanded() == 0
+    assert statistics.num_queue_pops() == 0
     assert statistics.num_deadends() == 0
     assert statistics.num_pruned() == 0
     assert statistics.num_generated_candidates() == 0

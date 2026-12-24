@@ -1066,23 +1066,25 @@ TEST(TyrPlanningSearchEngineTest, HashDistributedPolicyUsesOwnerRepositoriesWith
     EXPECT_EQ(result.plan.value().length(), 1);
 }
 
-TEST(TyrPlanningSearchEngineTest, QueuedPreferredBoostAffectsTheNextPop)
+TEST(TyrPlanningAlternatingOpenListTest, BoostAffectsTheNextPop)
 {
-    auto heuristic = tyr::planning::BlindHeuristic<GroundTag> {};
-    auto options = tyr::planning::gbfs_lazy::Options<GroundTag> {};
-    auto policy = tyr::planning::detail::LazyGBFSPolicy<GroundTag, tyr::planning::SequentialSearch>(heuristic, options);
-    const auto first_preferred = urd::index<tyr::planning::State<GroundTag>>(0);
-    const auto second_preferred = urd::index<tyr::planning::State<GroundTag>>(1);
-    const auto standard = urd::index<tyr::planning::State<GroundTag>>(2);
+    struct Entry
+    {
+        int value;
 
-    policy.open_successor(first_preferred, 0, 0, tyr::planning::SearchNodeStatus::OPEN, true);
-    policy.open_successor(second_preferred, 0, 0, tyr::planning::SearchNodeStatus::OPEN, true);
-    policy.open_successor(standard, 0, 0, tyr::planning::SearchNodeStatus::OPEN, false);
-    policy.queue_preferred_boost(2);
+        [[nodiscard]] int key() const { return value; }
+    };
 
-    EXPECT_EQ(policy.pop().state, first_preferred);
-    EXPECT_EQ(policy.pop().state, second_preferred);
-    EXPECT_EQ(policy.pop().state, standard);
+    auto openlist = tyr::planning::detail::AlternatingOpenList<Entry> {};
+    openlist.push(Entry { 2 }, true);
+    openlist.push(Entry { 1 }, true);
+    openlist.push(Entry { 0 }, false);
+    openlist.boost_preferred(2);
+
+    EXPECT_EQ(openlist.pop().value, 1);
+    EXPECT_EQ(openlist.pop().value, 2);
+    EXPECT_EQ(openlist.pop().value, 0);
+    EXPECT_TRUE(openlist.empty());
 }
 
 TEST(TyrPlanningSearchEngineTest, ParallelAStarSnapshotExcludesTimedOutWaitersButCallbackDoesNot)
@@ -1212,7 +1214,8 @@ TEST(TyrPlanningSearchEngineTest, LazyGbfsBestHCallbackReleasesTheWorkerLock)
     auto policy = Policy(heuristic, options);
     auto execution = Execution(0);
     execution.initialize_best_h(1);
-    auto& search_node = policy.initialize_start(tyr::tests::built_state(start).pack().index(), start.metric(), 1);
+    auto search_node = Policy::SearchNode {};
+    policy.initialize_start(search_node, start.metric(), 1);
     auto statistics = tyr::planning::Statistics {};
 
     const auto result =

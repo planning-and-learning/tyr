@@ -257,7 +257,7 @@ public:
         auto plan = PlanReconstructionPolicy<SequentialSearch>::extract_total_ordered_plan(worker.environment,
                                                                                            search_node,
                                                                                            node,
-                                                                                           worker.search.search_nodes(),
+                                                                                           worker.search_nodes,
                                                                                            options.cost_mode);
         auto owned = OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), worker.state_repository.get());
         auto goal_node = OwnedNodeBuilderView<Kind>(keyed_node<Kind>(owned.goal_node()), worker.state_repository.get());

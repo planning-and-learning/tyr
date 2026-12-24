@@ -23,6 +23,7 @@ private:
     uint64_t m_num_generated_candidates {};
     uint64_t m_num_generated_successors {};
     uint64_t m_num_expanded {};
+    uint64_t m_num_queue_pops {};
     uint64_t m_num_deadends {};
     uint64_t m_num_pruned {};
     uint64_t m_num_transferred_candidates {};
@@ -52,7 +53,11 @@ public:
     /// Generated successors have passed duplicate/dominance rejection and pruning.
     void increment_num_generated_successors() noexcept { ++m_num_generated_successors; }
 
+    /// Each expanded state counts once, unless a better path reopens it.
     void increment_num_expanded() { ++m_num_expanded; }
+
+    /// Entries popped from the open lists, stale ones included.
+    void increment_num_queue_pops() noexcept { ++m_num_queue_pops; }
 
     void increment_num_deadends() { ++m_num_deadends; }
 
@@ -87,6 +92,7 @@ public:
         m_num_generated_candidates += other.m_num_generated_candidates;
         m_num_generated_successors += other.m_num_generated_successors;
         m_num_expanded += other.m_num_expanded;
+        m_num_queue_pops += other.m_num_queue_pops;
         m_num_deadends += other.m_num_deadends;
         m_num_pruned += other.m_num_pruned;
         m_num_transferred_candidates += other.m_num_transferred_candidates;
@@ -112,6 +118,8 @@ public:
     [[nodiscard]] uint64_t num_generated_successors() const noexcept { return m_num_generated_successors; }
 
     [[nodiscard]] uint64_t num_expanded() const { return m_num_expanded; }
+
+    [[nodiscard]] uint64_t num_queue_pops() const noexcept { return m_num_queue_pops; }
 
     [[nodiscard]] uint64_t num_deadends() const { return m_num_deadends; }
 
