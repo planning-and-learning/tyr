@@ -435,6 +435,7 @@ CMake options:
 | `TYR_ENABLE_SEMI_NAIVE` | `ON` | Enable semi-naive lifted Datalog evaluation. |
 | `TYR_USE_LLD` | `ON` | Use LLVM `lld` with Clang when available. |
 | `TYR_ENABLE_LTO` | `ON` | Enable link-time optimization for Release builds. |
+| `TYR_PGO` | `OFF` | Profile-guided optimization of Release builds with GCC: `GENERATE` a profile in `TYR_PGO_DIR`, or `USE` it. |
 | `TYR_STATE_STORAGE_POLICY` | `TreeBitset` | State storage backend; accepted values are `TreeVector`, `TreeBitset`, and `Hashset`. `TreeBitset` stores fluent facts and derived atoms as position-stable bitset trees and inserts successors as deltas to their parent. `TreeVector` and `Hashset` store them as vectors, as trees with shared structure or whole in hash tables. |
 
 `Repository(parent_repository=None)` makes a repository layer over `parent_repository` (none: a root).

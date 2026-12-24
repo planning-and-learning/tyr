@@ -29,6 +29,9 @@ include(GNUInstallDirs)
 
 option(TYR_USE_LLD "Use LLVM lld with Clang when available." ON)
 option(TYR_ENABLE_LTO "Enable link-time optimization for Release builds." ON)
+set(TYR_PGO "OFF" CACHE STRING "Profile-guided optimization of Release builds with GCC: GENERATE a profile, or USE it.")
+set_property(CACHE TYR_PGO PROPERTY STRINGS OFF GENERATE USE)
+set(TYR_PGO_DIR "" CACHE PATH "Where TYR_PGO writes and reads the profile.")
 option(
     TYR_HEADER_INSTANTIATION
     "Instantiate templates in in-tree translation units at higher compile time cost."
@@ -133,6 +136,25 @@ else()
             set(CMAKE_MODULE_LINKER_FLAGS_RELEASE "${CMAKE_MODULE_LINKER_FLAGS_RELEASE} -Wl,--thinlto-jobs=2")
         endif()
     endif()
+endif()
+
+if(NOT TYR_PGO MATCHES "^(OFF|GENERATE|USE)$")
+    message(FATAL_ERROR "TYR_PGO is OFF, GENERATE or USE, not ${TYR_PGO}")
+elseif(TYR_PGO)
+    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        message(FATAL_ERROR "TYR_PGO needs GCC")
+    elseif(NOT TYR_PGO_DIR)
+        message(FATAL_ERROR "TYR_PGO needs TYR_PGO_DIR")
+    endif()
+    # The profile names each object file by its path below the build directory, so that another build directory can use it.
+    set(TYR_PGO_FLAGS "-fprofile-prefix-path=${CMAKE_BINARY_DIR}")
+    if(TYR_PGO STREQUAL "GENERATE")
+        string(APPEND TYR_PGO_FLAGS " -fprofile-generate=${TYR_PGO_DIR}")
+    else()
+        # What the training does not run is optimized as without a profile, not for size.
+        string(APPEND TYR_PGO_FLAGS " -fprofile-use=${TYR_PGO_DIR} -fprofile-partial-training -Wno-missing-profile")
+    endif()
+    string(APPEND CMAKE_CXX_FLAGS_RELEASE " ${TYR_PGO_FLAGS}")
 endif()
 
 if(CMAKE_CONFIGURATION_TYPES)

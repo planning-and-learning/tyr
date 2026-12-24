@@ -73,6 +73,16 @@ The Python wheel build uses the same dependency providers through ``pyproject.to
    uv pip install .[test]
    python -m pytest python/tests
 
+With GCC, a profile of typical searches makes tyr about 1.3 times as fast on top of link-time optimization. Build it
+with counters, run the training searches, and build it again with their profile:
+
+.. code:: console
+
+   export TYR_ENABLE_LTO=ON TYR_PGO_DIR=${PWD}/build/profile
+   TYR_PGO=GENERATE python -m pip install .[test]
+   python tools/train_pgo.py
+   TYR_PGO=USE python -m pip install --force-reinstall --no-deps .
+
 The installed ``pytyr`` package exposes its native CMake prefix:
 
 .. code:: python

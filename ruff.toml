@@ -40,9 +40,9 @@ ban-relative-imports = "all"
 # be loaded first, so the subpackage imports follow those calls.
 "python/src/pytyr/__init__.py" = ["E402"]
 # Command-line entry points and scripts print their output.
-"{python/src/pytyr/__main__.py,benchmarks/**,experiments/**,python/examples/**,tests/support/generators/**}" = ["T201"]
+"{python/src/pytyr/__main__.py,benchmarks/**,experiments/**,python/examples/**,tests/support/generators/**,tools/**}" = ["T201"]
 # Standalone scripts, run by path or by the build frontend, not packages.
-"{benchmarks/**,experiments/**,python/examples/**,python/pytyr_build_backend.py}" = ["INP001"]
+"{benchmarks/**,experiments/**,python/examples/**,python/pytyr_build_backend.py,tools/**}" = ["INP001"]
 
 # Re-exports (`Name as Name`) of one module stay one import statement.
 [lint.isort]
