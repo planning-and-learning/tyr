@@ -31,38 +31,34 @@ namespace urd
 template<::tyr::TaskKind T, ::tyr::EnvironmentTag E, typename V>
 struct view_mixin<::tyr::formalism::Action<T, E>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
     const auto& name() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
-    { return self().template member<&urd::record_of<V>::name>(); }
+    { return member<&record_of<V>::name>(*this); }
 
     const auto& original_name() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
-    { return self().template member<&urd::record_of<V>::original_name>(); }
+    { return member<&record_of<V>::original_name>(*this); }
 
     auto original_arity() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
-    { return self().template member<&urd::record_of<V>::original_arity>(); }
+    { return member<&record_of<V>::original_arity>(*this); }
 
     auto variables() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
-    { return self().template member<&urd::record_of<V>::variables>(); }
+    { return member<&record_of<V>::variables>(*this); }
 
     auto row() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::row>(); }
+    { return member<&record_of<V>::row>(*this); }
 
-    auto condition() const noexcept { return self().template member<&urd::record_of<V>::condition>(); }
+    auto condition() const noexcept { return member<&record_of<V>::condition>(*this); }
 
-    auto effects() const noexcept { return self().template member<&urd::record_of<V>::effects>(); }
+    auto effects() const noexcept { return member<&record_of<V>::effects>(*this); }
 
     /// Its choices of nature: OneOfEffect, ProbabilisticEffect, or (general) a ChoiceVariant of either.
     auto choices() const noexcept
         requires ::tyr::NatureEnvironment<E>
-    { return self().template member<&urd::record_of<V>::choices>(); }
+    { return member<&record_of<V>::choices>(*this); }
 
     auto arity() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>

@@ -28,21 +28,17 @@ namespace urd
 template<::tyr::TaskKind T, typename V>
 struct view_mixin<::tyr::formalism::Axiom<T>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
     auto variables() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
-    { return self().template member<&urd::record_of<V>::variables>(); }
+    { return member<&record_of<V>::variables>(*this); }
 
     auto row() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::row>(); }
+    { return member<&record_of<V>::row>(*this); }
 
-    auto body() const noexcept { return self().template member<&urd::record_of<V>::body>(); }
+    auto body() const noexcept { return member<&record_of<V>::body>(*this); }
 
-    auto head() const noexcept { return self().template member<&urd::record_of<V>::head>(); }
+    auto head() const noexcept { return member<&record_of<V>::head>(*this); }
 
     /// Its rows' column types (a key of row pools): one object column per argument, computed.
     [[nodiscard]] ygg::UniformColumnTypes column_types() const

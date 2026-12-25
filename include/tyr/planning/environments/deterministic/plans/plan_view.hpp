@@ -26,21 +26,17 @@
 template<::tyr::TaskKind Kind, typename V>
 struct urd::view_mixin<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    [[nodiscard]] auto start_node() const noexcept { return member<&record_of<V>::start_node>(*this); }
 
-public:
-    [[nodiscard]] auto start_node() const noexcept { return self().template member<&urd::record_of<V>::start_node>(); }
-
-    [[nodiscard]] auto successors() const noexcept { return self().template member<&urd::record_of<V>::successors>(); }
+    [[nodiscard]] auto successors() const noexcept { return member<&record_of<V>::successors>(*this); }
 
     [[nodiscard]] std::size_t length() const noexcept { return std::ranges::size(successors()); }
 
     /// Of a temporal plan, its schedule (schedule_plan): each step's happening's time, and each step's duration (a
     /// start's: its action's duration; NaN for the others). Empty for a plan of a task without durative actions.
-    [[nodiscard]] auto times() const noexcept { return self().template member<&urd::record_of<V>::times>(); }
+    [[nodiscard]] auto times() const noexcept { return member<&record_of<V>::times>(*this); }
 
-    [[nodiscard]] auto durations() const noexcept { return self().template member<&urd::record_of<V>::durations>(); }
+    [[nodiscard]] auto durations() const noexcept { return member<&record_of<V>::durations>(*this); }
 
     [[nodiscard]] bool empty() const noexcept { return length() == 0; }
 
@@ -57,7 +53,7 @@ public:
     {
         if (std::ranges::empty(times()))
             return goal_node().metric();
-        return self().template member<&urd::record_of<V>::schedule_metric>();
+        return member<&record_of<V>::schedule_metric>(*this);
     }
 
     /// Its cost to minimize: its metric under minimize, its negation under maximize; 0 where it has no step.

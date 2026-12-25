@@ -75,7 +75,7 @@ namespace
 {
 using Source = NodeBuilderView<GroundTag>;
 using Builder = StateBuilder<GroundTag>;
-using Bindings = urd::Store<urd::sequence<formalism::ActionRowView>>;
+using Bindings = urd::Sequence<formalism::ActionRowView>;
 }
 
 /// The applicable actions of a node's state (Impl::evaluate).
@@ -91,8 +91,8 @@ struct SuccessorGenerator<GroundTag>::Evaluation
 template<>
 struct SuccessorGenerator<GroundTag>::Impl
 {
-    using ActionBindingMap = urd::Store<urd::map<formalism::ActionRowView, formalism::ActionVariantView<GroundTag>>>;
-    using ActionMatchTrees = urd::Store<urd::map<formalism::ActionVariantView<LiftedTag>, match_tree::MatchTreePtr<formalism::ActionVariant<GroundTag>>>>;
+    using ActionBindingMap = urd::Map<formalism::ActionRowView, formalism::ActionVariantView<GroundTag>>;
+    using ActionMatchTrees = urd::Map<formalism::ActionVariantView<LiftedTag>, match_tree::MatchTreePtr<formalism::ActionVariant<GroundTag>>>;
     using MatchTree = match_tree::MatchTree<formalism::ActionVariant<GroundTag>>;
 
     struct Definition
@@ -121,7 +121,7 @@ struct SuccessorGenerator<GroundTag>::Impl
 
         match_tree::MatchTreePtr<formalism::ActionVariant<GroundTag>> action_match_tree;
         ActionMatchTrees schema_match_trees;
-        urd::Store<urd::slots<Evaluation>> evaluations;
+        urd::Slots<Evaluation> evaluations;
         /// What it generates transitions in (transitions.hpp), shared with the lifted generator.
         TransitionWorkspace<GroundTag> transitions;
     };
@@ -239,7 +239,7 @@ SuccessorGenerator<GroundTag>::Impl::Definition::Definition(TaskPtr<GroundTag> t
     temporal(formalism::is_temporal(task->task())),
     added(added_facts_of(task->task()))
 {
-    auto schema_actions = urd::Store<urd::map<formalism::ActionVariantView<LiftedTag>, formalism::ActionVariantViewList<GroundTag>>> {};
+    auto schema_actions = urd::Map<formalism::ActionVariantView<LiftedTag>, formalism::ActionVariantViewList<GroundTag>> {};
     for (const auto action : task->task().domain().actions())
         schema_actions.try_emplace(action);
     for (const auto action : task->task().ground_actions())

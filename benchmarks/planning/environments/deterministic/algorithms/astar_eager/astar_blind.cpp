@@ -40,7 +40,7 @@ constexpr ygg::uint_t default_max_states = 1'000'000;
 
 struct Options
 {
-    urd::Store<urd::sequence<ygg::uint_t>> cores = urd::Store<urd::sequence<ygg::uint_t>>(default_cores.begin(), default_cores.end());
+    urd::Sequence<ygg::uint_t> cores = urd::Sequence<ygg::uint_t>(default_cores.begin(), default_cores.end());
     double search_timeout = default_search_timeout_seconds;
     ygg::uint_t max_states = default_max_states;
     tyr::planning::astar_eager::LayerSynchronization search_mode = tyr::planning::astar_eager::LayerSynchronization::BARRIER;

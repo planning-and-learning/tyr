@@ -26,9 +26,9 @@ struct GroundRuleHeads
     formalism::RuleView<GroundTag> rule;
 
     template<formalism::FactKind F>
-    [[nodiscard]] auto get() const noexcept
+    [[nodiscard]] auto get(F /*kind*/) const noexcept
     {
-        return rule.template heads<F>() | std::views::transform([](auto head) { return head.row().index(); });
+        return rule.heads(F {}) | std::views::transform([](auto head) { return head.row().index(); });
     }
 };
 }

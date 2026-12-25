@@ -54,9 +54,9 @@ using DagV = boost::graph_traits<Dag>::vertex_descriptor;
 using DagE = boost::graph_traits<Dag>::edge_descriptor;
 
 // Run SCCs, check stratifiability, return component id per vertex and #components
-inline std::pair<urd::Store<urd::sequence<ygg::uint_t>>, ygg::uint_t> compute_scc_and_check(const DepGraph& g)
+inline std::pair<urd::Sequence<ygg::uint_t>, ygg::uint_t> compute_scc_and_check(const DepGraph& g)
 {
-    auto comp = urd::Store<urd::sequence<ygg::uint_t>>(boost::num_vertices(g), std::numeric_limits<ygg::uint_t>::max());
+    auto comp = urd::Sequence<ygg::uint_t>(boost::num_vertices(g), std::numeric_limits<ygg::uint_t>::max());
     const auto num = boost::strong_components(g, boost::make_iterator_property_map(comp.begin(), boost::get(boost::vertex_index, g)));
 
     // Stratifiable iff no STRICT edge stays within the same SCC
@@ -76,11 +76,11 @@ inline std::pair<urd::Store<urd::sequence<ygg::uint_t>>, ygg::uint_t> compute_sc
 }
 
 // Build condensed DAG of SCCs, with edge weight inc=1 if any strict edge exists between SCCs
-inline Dag build_condensation_dag(const DepGraph& g, const urd::Store<urd::sequence<ygg::uint_t>>& comp, ygg::uint_t num_comps)
+inline Dag build_condensation_dag(const DepGraph& g, const urd::Sequence<ygg::uint_t>& comp, ygg::uint_t num_comps)
 {
     Dag dag(num_comps);
 
-    using EdgeMap = urd::Store<urd::map<std::pair<ygg::uint_t, ygg::uint_t>, EdgeKind>>;
+    using EdgeMap = urd::Map<std::pair<ygg::uint_t, ygg::uint_t>, EdgeKind>;
     auto best = EdgeMap {};
     best.reserve(boost::num_edges(g));
 
@@ -114,15 +114,15 @@ inline Dag build_condensation_dag(const DepGraph& g, const urd::Store<urd::seque
 }
 
 // Compute minimal strata on SCC DAG: s[dst] = max(s[dst], s[src] + inc)
-inline urd::Store<urd::sequence<ygg::uint_t>> compute_component_strata(const Dag& dag)
+inline urd::Sequence<ygg::uint_t> compute_component_strata(const Dag& dag)
 {
-    auto topo = urd::Store<urd::sequence<DagV>> {};
+    auto topo = urd::Sequence<DagV> {};
     topo.reserve(boost::num_vertices(dag));
     boost::topological_sort(dag, std::back_inserter(topo));  // reverse topological order
 
     std::reverse(topo.begin(), topo.end());
 
-    auto s = urd::Store<urd::sequence<ygg::uint_t>>(boost::num_vertices(dag), 0);
+    auto s = urd::Sequence<ygg::uint_t>(boost::num_vertices(dag), 0);
 
     for (const auto u : topo)
     {

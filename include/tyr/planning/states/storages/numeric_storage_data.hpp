@@ -27,11 +27,11 @@ template<::tyr::TaskKind Kind>
 struct data<::tyr::planning::NumericStorage<Kind>>
 {
     urd::key<::tyr::planning::NumericStorage<Kind>> index;
-    urd::Store<urd::sequence<ygg::float_t>, urd::flat> values;
+    urd::Sequence<ygg::float_t, urd::flat> values;
 
     data() = default;
 
-    explicit data(urd::Store<urd::sequence<ygg::float_t>, urd::flat> values_) : index(), values(std::move(values_)) {}
+    explicit data(urd::Sequence<ygg::float_t, urd::flat> values_) : index(), values(std::move(values_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;

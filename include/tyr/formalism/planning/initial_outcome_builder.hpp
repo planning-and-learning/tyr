@@ -27,8 +27,8 @@ struct builder<::tyr::formalism::InitialOutcome, C>
     urd::key<::tyr::formalism::InitialOutcome> index;
     ygg::uint_t choice {};
     ygg::float_t probability {};
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>> literals;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> fterm_values;
+    urd::Sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> literals;
+    urd::Sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fterm_values;
 
     using fields = urd::Fields<urd::field<"choice", &builder::choice>,
                                urd::field<"probability", &builder::probability>,

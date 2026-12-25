@@ -37,16 +37,16 @@ ground(ConjunctiveConditionView<LiftedTag> element, GroundingContext<Builder, Re
 {
     auto conj_cond = checkout<ConjunctiveCondition<GroundTag>>(context.builder());
 
-    for (const auto literal : element.template literals<StaticTag>())
+    for (const auto literal : element.literals(StaticTag {}))
         urd::append(urd::builder_of(conj_cond->static_literals, context.builder()).elements, ground(literal, context));
-    for (const auto literal : element.template literals<FluentTag>())
+    for (const auto literal : element.literals(FluentTag {}))
     {
         if (literal.polarity())
             urd::append(urd::builder_of(conj_cond->positive_facts, context.builder()).elements, ground(literal.atom(), context, fdr));
         else
             urd::append(urd::builder_of(conj_cond->negative_facts, context.builder()).elements, ground(literal.atom(), context, fdr));
     }
-    for (const auto literal : element.template literals<DerivedTag>())
+    for (const auto literal : element.literals(DerivedTag {}))
         urd::append(urd::builder_of(conj_cond->derived_literals, context.builder()).elements, ground(literal, context));
     for (const auto numeric_constraint : element.numeric_constraints())
         urd::append(urd::builder_of(conj_cond->numeric_constraints, context.builder()).elements, ground(numeric_constraint, context).first);
@@ -60,7 +60,7 @@ bool ground_into(ConjunctiveEffectView<LiftedTag> element,
                  urd::builder<ConjunctiveEffect<GroundTag>, Repository>& out)
 {
     // Adds first: a delete of a variable the effect assigns is overridden (deletes are applied before adds), so it goes.
-    auto assigned = urd::Store<urd::sequence<urd::index<FDRVariable<FluentTag>>>> {};
+    auto assigned = urd::Sequence<urd::index<FDRVariable<FluentTag>>> {};
     for (const auto polarity : { true, false })
         for (const auto literal : element.literals())
         {

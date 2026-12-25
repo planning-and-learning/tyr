@@ -90,17 +90,17 @@ void expect_effect_validity_successors(const tyr::planning::TaskPtr<Kind>& task)
     for (size_t i = 0; i < successors.size(); ++i)
         EXPECT_EQ(successor_nodes[i], urd::built_view(successors[i].node()));
 
-    auto action_names = urd::Store<urd::sequence<std::string>> {};
+    auto action_names = urd::Sequence<std::string> {};
     for (const auto& successor : successors)
         action_names.push_back(tyr::tests::label_binding(successor.label()).relation().name().str());
 
     std::ranges::sort(action_names);
-    EXPECT_EQ(action_names, (urd::Store<urd::sequence<std::string>> { "quantified", "valid" }));
+    EXPECT_EQ(action_names, (urd::Sequence<std::string> { "quantified", "valid" }));
 
     // An enumeration reports the bindings whose condition holds: those with invalid effects have no successor.
     const auto actions = successor_generator->applicable_actions(initial_node);
     auto num_valid = size_t { 0 };
-    auto invalid_names = urd::Store<urd::sequence<std::string>> {};
+    auto invalid_names = urd::Sequence<std::string> {};
     EXPECT_TRUE(successor_generator->for_each_applicable_action_binding(
         actions,
         [&](tyr::planning::ActionBindingView<Kind> binding)
@@ -189,7 +189,7 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaProgramsPreserveGlobalIndices)
     ASSERT_EQ(schemas.size(), task->task().domain().actions().size());
 
     // Each schema program has its action rule; the action program's other rules are those of conditional effects.
-    auto expected_rules = urd::Store<urd::map<formalism::ActionVariantView<LiftedTag>, urd::Store<urd::sequence<formalism::RuleView<LiftedTag>>>>> {};
+    auto expected_rules = urd::Map<formalism::ActionVariantView<LiftedTag>, urd::Sequence<formalism::RuleView<LiftedTag>>> {};
     auto num_effect_rules = size_t { 0 };
     for (const auto& [action, mapped] : action_program.actions())
     {
@@ -206,10 +206,10 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaProgramsPreserveGlobalIndices)
         const auto& program = schema.program;
         // Each schema program is a record of the action program's layer (the global program's may sit in a layer below it).
         EXPECT_EQ(&program.context(), &action_program.datalog_program().program_repository());
-        EXPECT_TRUE(std::ranges::equal(program.template predicates<formalism::StaticTag>(), global_program.template predicates<formalism::StaticTag>()));
-        EXPECT_TRUE(std::ranges::equal(program.template predicates<formalism::FluentTag>(), global_program.template predicates<formalism::FluentTag>()));
-        EXPECT_TRUE(std::ranges::equal(program.template functions<formalism::StaticTag>(), global_program.template functions<formalism::StaticTag>()));
-        EXPECT_TRUE(std::ranges::equal(program.template functions<formalism::FluentTag>(), global_program.template functions<formalism::FluentTag>()));
+        EXPECT_TRUE(std::ranges::equal(program.predicates(formalism::StaticTag {}), global_program.predicates(formalism::StaticTag {})));
+        EXPECT_TRUE(std::ranges::equal(program.predicates(formalism::FluentTag {}), global_program.predicates(formalism::FluentTag {})));
+        EXPECT_TRUE(std::ranges::equal(program.functions(formalism::StaticTag {}), global_program.functions(formalism::StaticTag {})));
+        EXPECT_TRUE(std::ranges::equal(program.functions(formalism::FluentTag {}), global_program.functions(formalism::FluentTag {})));
         EXPECT_TRUE(std::ranges::equal(program.objects(), global_program.objects()));
         const auto schema_rules = schema.program.rules();
         ASSERT_EQ(schema_rules.size(), rules.size());
@@ -232,7 +232,7 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesRefreshDerivedPredicatesAc
     auto source = tyr::planning::SuccessorGenerator<LiftedTag>::create(task);
     auto worker = source->make_worker();
     const auto action_program = tyr::planning::ApplicableActionProgram(task->formalism_task());
-    EXPECT_EQ(action_program.datalog_program().program().functions<tyr::formalism::FluentTag>().size(), 4);
+    EXPECT_EQ(action_program.datalog_program().program().functions(tyr::formalism::FluentTag {}).size(), 4);
     for (const auto& [action, schema] : action_program.schema_programs())
     {
         const auto enabling = action.name().str() == "enable";
@@ -271,7 +271,7 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesRefreshDerivedPredicatesAc
                 {
                     EXPECT_EQ(tyr::tests::label_binding(successor.label()).relation(), action);
                     auto saw_effect_only = false;
-                    for (const auto& [term, value] : tyr::tests::built_state(successor.node()).template fterm_values<formalism::FluentTag>())
+                    for (const auto& [term, value] : tyr::tests::built_state(successor.node()).fterm_values(formalism::FluentTag {}))
                         if (term.function().name().str() == "effect-only")
                         {
                             saw_effect_only = true;
@@ -313,10 +313,10 @@ TEST(TyrPlanningApplicabilityTest, StaticApplicabilityUsesCopiedAtomIndices)
         tyr::formalism::Parser(task_fixture("static-copy/domain.pddl")).parse_task(task_fixture("static-copy/static-copy-problem.pddl")));
     auto destination = std::make_shared<tyr::formalism::Repository>(source->domain().repository().get());
     auto builder = tyr::formalism::Builder {};
-    ASSERT_EQ(source->task().atoms<formalism::StaticTag>().size(), 1);
-    ASSERT_EQ(source->task().goal().literals<formalism::StaticTag>().size(), 1);
-    const auto source_present = source->task().atoms<formalism::StaticTag>()[0];
-    const auto source_absent = source->task().goal().literals<formalism::StaticTag>()[0];
+    ASSERT_EQ(source->task().atoms(formalism::StaticTag {}).size(), 1);
+    ASSERT_EQ(source->task().goal().literals(formalism::StaticTag {}).size(), 1);
+    const auto source_present = source->task().atoms(formalism::StaticTag {})[0];
+    const auto source_absent = source->task().goal().literals(formalism::StaticTag {})[0];
 
     // Reverse insertion order so source and destination atom indices differ.
     const auto absent = tyr::formalism::LiteralView<GroundTag, formalism::StaticTag>(
@@ -324,8 +324,8 @@ TEST(TyrPlanningApplicabilityTest, StaticApplicabilityUsesCopiedAtomIndices)
         destination.get());
     const auto present = destination->view(urd::copy(source_present, *destination, builder));
     ASSERT_NE(present.index(), source_present.index());
-    auto atoms = urd::Store<urd::sequence<urd::index<tyr::formalism::Atom<GroundTag, formalism::StaticTag>>>, urd::flat> { present.index() };
-    auto fterm_values = urd::Store<urd::sequence<urd::index<tyr::formalism::FunctionTermValue<GroundTag, formalism::StaticTag>>>, urd::flat> {};
+    auto atoms = urd::Sequence<urd::index<tyr::formalism::Atom<GroundTag, formalism::StaticTag>>, urd::flat> { present.index() };
+    auto fterm_values = urd::Sequence<urd::index<tyr::formalism::FunctionTermValue<GroundTag, formalism::StaticTag>>, urd::flat> {};
     const auto static_state = tyr::planning::StaticState(urd::resolve(atoms, *destination), urd::resolve(fterm_values, *destination));
     const auto literal = urd::data<tyr::formalism::Literal<GroundTag, formalism::StaticTag>>(present.index(), true);
 

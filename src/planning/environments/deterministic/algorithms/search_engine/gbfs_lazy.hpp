@@ -210,7 +210,7 @@ private:
     const Options* m_options;
     ygg::float_t m_start_h_value { 0 };
     ygg::float_t m_state_h_value { 0 };
-    const urd::Store<urd::set<formalism::ActionRowView>>* m_relaxed_plan { nullptr };
+    const urd::Set<formalism::ActionRowView>* m_relaxed_plan { nullptr };
     AlternatingOpenList<QueueEntry> m_openlist;
     ygg::uint_t m_step { 0 };
 };

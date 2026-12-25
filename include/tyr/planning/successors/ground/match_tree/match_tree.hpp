@@ -41,7 +41,7 @@ private:
     };
 
     /// The nodes a generation has still to visit.
-    using Stack = urd::Store<urd::queue<NodeBuilderView>, urd::lifo>;
+    using Stack = urd::Queue<NodeBuilderView, urd::lifo>;
 
     explicit MatchTree(std::shared_ptr<const Definition> definition);
 
@@ -50,11 +50,10 @@ private:
     ygg::Buffers<Stack> m_stacks;
 
 public:
-    MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalism::Repository>>> elements, std::shared_ptr<const formalism::Repository> context);
+    MatchTree(urd::Sequence<urd::index_view<Tag, formalism::Repository>> elements, std::shared_ptr<const formalism::Repository> context);
     ~MatchTree();
 
-    static MatchTreePtr<Tag> create(urd::Store<urd::sequence<urd::index_view<Tag, formalism::Repository>>> elements,
-                                    std::shared_ptr<const formalism::Repository> context);
+    static MatchTreePtr<Tag> create(urd::Sequence<urd::index_view<Tag, formalism::Repository>> elements, std::shared_ptr<const formalism::Repository> context);
 
     [[nodiscard]] MatchTreePtr<Tag> make_worker() const;
 

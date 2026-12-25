@@ -57,8 +57,8 @@ template<::tyr::TaskKind T, ::tyr::NatureEnvironment E, typename C>
 struct builder<::tyr::formalism::Outcome<T, E>, C>
 {
     urd::key<::tyr::formalism::Outcome<T, E>> index;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::ConditionalEffect<T>, C>>> effects;
-    urd::Store<urd::sequence<::tyr::formalism::ChoiceChild<T, E, C>>> choices;
+    urd::Sequence<urd::child<::tyr::formalism::ConditionalEffect<T>, C>> effects;
+    urd::Sequence<::tyr::formalism::ChoiceChild<T, E, C>> choices;
 
     using fields = urd::Fields<urd::field<"effects", &builder::effects>, urd::field<"choices", &builder::choices>>;
 };

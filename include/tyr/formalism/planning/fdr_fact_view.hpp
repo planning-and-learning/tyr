@@ -27,9 +27,9 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    auto variable() const noexcept { return self().template member<&urd::record_of<V>::variable>(); }
+    auto variable() const noexcept { return member<&record_of<V>::variable>(*this); }
 
-    auto value() const noexcept { return self().template member<&urd::record_of<V>::value>(); }
+    auto value() const noexcept { return member<&record_of<V>::value>(*this); }
 
     auto has_value() const noexcept { return value() != ::tyr::formalism::FDRValue::none(); }
 

@@ -25,15 +25,15 @@ struct data<::tyr::planning::match_tree::VariableSelectorNode<Tag>>
     urd::key<::tyr::planning::match_tree::VariableSelectorNode<Tag>> index;
     urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>> variable;
     /// The values with a child, ascending, and the child of each: most values of a large domain have none.
-    urd::Store<urd::sequence<::tyr::formalism::FDRValue>, urd::flat> values;
-    urd::Store<urd::sequence<::tyr::planning::match_tree::Node<Tag>>, urd::flat> value_children;
+    urd::Sequence<::tyr::formalism::FDRValue, urd::flat> values;
+    urd::Sequence<::tyr::planning::match_tree::Node<Tag>, urd::flat> value_children;
     urd::flat_optional<::tyr::planning::match_tree::Node<Tag>> dontcare_child;
 
     data() = default;
 
     data(urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>> variable_,
-         urd::Store<urd::sequence<::tyr::formalism::FDRValue>, urd::flat> values_,
-         urd::Store<urd::sequence<::tyr::planning::match_tree::Node<Tag>>, urd::flat> value_children_,
+         urd::Sequence<::tyr::formalism::FDRValue, urd::flat> values_,
+         urd::Sequence<::tyr::planning::match_tree::Node<Tag>, urd::flat> value_children_,
          urd::flat_optional<::tyr::planning::match_tree::Node<Tag>> dontcare_child_) :
         index(),
         variable(variable_),

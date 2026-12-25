@@ -55,7 +55,7 @@ public:
     [[nodiscard]] bool contains(Key /*key*/) const noexcept { return true; }
 
     /// A stored storage's values, in their built form (StoredStorage's fields).
-    [[nodiscard]] urd::Store<urd::sequence<ygg::float_t>> unpack(Key key) const;
+    [[nodiscard]] urd::Sequence<ygg::float_t> unpack(Key key) const;
 
     /// The storages in its pool: its set's rows, none below it (not layered: urd::count_at's size and base).
     [[nodiscard]] std::size_t size() const noexcept { return m_float_vectors->size(); }
@@ -94,7 +94,7 @@ private:
     typename Context::FloatVectorSet* m_float_vectors;
 
     /// Its buffer of writes, reused by inserts and lookups alike.
-    mutable urd::Store<urd::sequence<urd::Write<ygg::float_t>>> m_writes;
+    mutable urd::Sequence<urd::Write<ygg::float_t>> m_writes;
 };
 
 }

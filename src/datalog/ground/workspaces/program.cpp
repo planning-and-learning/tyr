@@ -32,10 +32,9 @@ void initialize_dependencies(formalism::ProgramView<GroundTag> program, GroundRu
         boost::mp11::mp_for_each<MutableTags>(
             [&]<typename F>(F)
             {
-                for (const auto literal : body.template literals<F>())
+                for (const auto literal : body.literals(F {}))
                     if (literal.polarity())
-                        dependencies.precondition_to_rules.template get<F>().update(literal.atom().row().index(),
-                                                                                    [&](auto& rules, bool) { rules.push_back(rule); });
+                        dependencies.precondition_to_rules.get(F {}).update(literal.atom().row().index(), [&](auto& rules, bool) { rules.push_back(rule); });
             });
     }
 }
@@ -43,10 +42,10 @@ void initialize_dependencies(formalism::ProgramView<GroundTag> program, GroundRu
 
 ConstProgramWorkspace<GroundTag>::ConstProgramWorkspace(formalism::ProgramView<GroundTag> program_) :
     program(program_),
-    facts(program.template predicates<formalism::StaticTag>(),
-          program.template functions<formalism::StaticTag>(),
-          program.template atoms<formalism::StaticTag>(),
-          program.template fterm_values<formalism::StaticTag>(),
+    facts(program.predicates(formalism::StaticTag {}),
+          program.functions(formalism::StaticTag {}),
+          program.atoms(formalism::StaticTag {}),
+          program.fterm_values(formalism::StaticTag {}),
           program.context()),
     dependencies(program),
     strata(formalism::analysis::compute_rule_stratification(program))

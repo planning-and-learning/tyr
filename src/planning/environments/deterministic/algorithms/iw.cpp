@@ -81,7 +81,7 @@ SearchResult<Kind> find_solution(brfs::Solver<Kind>& brfs_solver, ygg::uint_t ma
     const auto event_handler = options.event_handler ? options.event_handler : DefaultEventHandler<Kind>::create();
 
     auto statistics = tyr::planning::Statistics {};
-    auto worker_statistics = urd::Store<urd::sequence<tyr::planning::Statistics>> {};
+    auto worker_statistics = urd::Sequence<tyr::planning::Statistics> {};
     auto result = SearchResult<Kind> {};
     result.status = SearchStatus::EXHAUSTED;
     const auto search_start = std::chrono::steady_clock::now();

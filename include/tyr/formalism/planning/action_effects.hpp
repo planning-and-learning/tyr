@@ -47,7 +47,7 @@ concept OutcomePathCallback = TaskKind<T> && std::invocable<F&, ConditionalEffec
 namespace detail
 {
 template<TaskKind T, typename F>
-void call(F& f, ConditionalEffectView<T> effect, const urd::Store<urd::sequence<OutcomeStep>>& path)
+void call(F& f, ConditionalEffectView<T> effect, const urd::Sequence<OutcomeStep>& path)
 {
     if constexpr (OutcomePathCallback<F, T>)
         f(effect, OutcomePath(path));
@@ -56,7 +56,7 @@ void call(F& f, ConditionalEffectView<T> effect, const urd::Store<urd::sequence<
 }
 
 template<TaskKind T, typename Choices, typename F>
-void for_each_choice_effect(Choices choices, urd::Store<urd::sequence<OutcomeStep>>& path, F& f)
+void for_each_choice_effect(Choices choices, urd::Sequence<OutcomeStep>& path, F& f)
 {
     for (std::size_t c = 0; c < choices.size(); ++c)
         urd::visit_view(choices[static_cast<std::ptrdiff_t>(c)],
@@ -83,7 +83,7 @@ void for_each_choice_effect(Choices choices, urd::Store<urd::sequence<OutcomeSte
 template<TaskKind T, NatureEnvironment E, typename F>
 void for_each_effect(OutcomeView<T, E> outcome, F f)
 {
-    auto path = urd::Store<urd::sequence<OutcomeStep>> {};
+    auto path = urd::Sequence<OutcomeStep> {};
     for (const auto effect : outcome.effects())
         detail::call<T>(f, effect, path);
     detail::for_each_choice_effect<T>(outcome.choices(), path, f);
@@ -95,7 +95,7 @@ void for_each_effect(OutcomeView<T, E> outcome, F f)
 template<TaskKind T, EnvironmentTag E, typename F>
 void for_each_effect(ActionView<T, E> action, F f)
 {
-    auto path = urd::Store<urd::sequence<OutcomeStep>> {};
+    auto path = urd::Sequence<OutcomeStep> {};
     for (const auto effect : action.effects())
         detail::call<T>(f, effect, path);
     if constexpr (NatureEnvironment<E>)
@@ -109,7 +109,7 @@ template<TaskKind T, EnvironmentTag E, typename F>
 void for_each_effect(DurativeActionView<T, E> durative_action, F f)
 {
     for_each_effect(durative_action.end(), f);
-    auto path = urd::Store<urd::sequence<OutcomeStep>> {};
+    auto path = urd::Sequence<OutcomeStep> {};
     for (const auto timed : durative_action.timed_effects())
         detail::call<T>(f, timed.effect(), path);
 }

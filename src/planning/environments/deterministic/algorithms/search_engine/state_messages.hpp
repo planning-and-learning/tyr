@@ -95,7 +95,7 @@ void encode_state(Bytes& bytes, const V& state)
     {
         encode_sequence(bytes, state.fluent_fact_index_values(), [&](const auto& fact) { encode_fact(bytes, fact.variable, fact.value); });
         encode_sequence(bytes,
-                        state.template fterm_index_values<formalism::FluentTag>(),
+                        state.fterm_index_values(formalism::FluentTag {}),
                         [&](const auto& fterm_value)
                         {
                             const auto& [fterm, value] = fterm_value;
@@ -104,7 +104,7 @@ void encode_state(Bytes& bytes, const V& state)
                         });
     }
     else
-        encode_sequence(bytes, state.template atoms<formalism::FluentTag>(), [&](const auto atom) { encode_atom(bytes, atom); });
+        encode_sequence(bytes, state.atoms(formalism::FluentTag {}), [&](const auto atom) { encode_atom(bytes, atom); });
 }
 
 /// Sets the state an encoding describes in `state`, a builder of `repository`; a lifted state's atoms are interned in
@@ -175,7 +175,7 @@ template<typename V>
 ygg::hash_t lifted_state_hash(const V& state, uint64_t seed)
 {
     auto result = static_cast<ygg::hash_t>(seed);
-    for (const auto atom : state.template atoms<formalism::FluentTag>())
+    for (const auto atom : state.atoms(formalism::FluentTag {}))
     {
         const auto row = atom.row();
         auto atom_hash = boost::hash2::xxhash_64(seed);
@@ -195,9 +195,9 @@ ygg::hash_t lifted_state_hash(const V& state, uint64_t seed)
 /// and fluent function terms, a lifted task's fluent predicates and objects. Processes agree on it, or their messages
 /// mean different states.
 template<TaskKind Kind>
-urd::Store<urd::sequence<std::string>> message_vocabulary(const Task<Kind>& task)
+urd::Sequence<std::string> message_vocabulary(const Task<Kind>& task)
 {
-    auto lines = urd::Store<urd::sequence<std::string>> {};
+    auto lines = urd::Sequence<std::string> {};
     const auto view = task.task();
     if constexpr (std::same_as<Kind, GroundTag>)
     {

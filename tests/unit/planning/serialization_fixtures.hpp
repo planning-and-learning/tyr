@@ -137,8 +137,8 @@ void check_runtime_serialization()
     const auto& formalism_task = task->formalism_task();
 
     auto task_dictionaries = ygg::serialization::Dictionaries {};
-    task_dictionaries.template register_table<tyr::formalism::TaskView<Kind>>("tasks", "t", urd::Store<urd::sequence<std::string>> { "name" });
-    task_dictionaries.template register_table<tyr::formalism::DomainView>("domains", "d", urd::Store<urd::sequence<std::string>> {});
+    task_dictionaries.template register_table<tyr::formalism::TaskView<Kind>>("tasks", "t", urd::Sequence<std::string> { "name" });
+    task_dictionaries.template register_table<tyr::formalism::DomainView>("domains", "d", urd::Sequence<std::string> {});
     EXPECT_EQ(task_dictionaries.serialize(formalism_task.task()).as_string(), "t0");
     EXPECT_EQ(task_dictionaries.serialize(formalism_task.domain().domain()).as_string(), "d0");
     EXPECT_EQ(task_dictionaries.template table<tyr::formalism::TaskView<Kind>>()[0].as_object().at("name").as_string(), "serialization-1");
@@ -147,8 +147,8 @@ void check_runtime_serialization()
     const auto check_rejected_owner = [](const auto& owner)
     {
         auto owner_dictionaries = ygg::serialization::Dictionaries {};
-        owner_dictionaries.template register_table<tyr::formalism::TaskView<Kind>>("tasks", "t", urd::Store<urd::sequence<std::string>> { "name" });
-        owner_dictionaries.template register_table<tyr::formalism::DomainView>("domains", "d", urd::Store<urd::sequence<std::string>> {});
+        owner_dictionaries.template register_table<tyr::formalism::TaskView<Kind>>("tasks", "t", urd::Sequence<std::string> { "name" });
+        owner_dictionaries.template register_table<tyr::formalism::DomainView>("domains", "d", urd::Sequence<std::string> {});
         EXPECT_THROW(owner_dictionaries.serialize(owner), std::invalid_argument);
         EXPECT_THROW(owner_dictionaries.tables(), std::logic_error);
     };

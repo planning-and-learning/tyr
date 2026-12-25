@@ -26,73 +26,53 @@ namespace urd
 template<typename Tag, typename V>
 struct view_mixin<::tyr::planning::match_tree::AtomSelectorNode<Tag>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto atom() const noexcept { return member<&record_of<V>::atom>(*this); }
 
-public:
-    auto atom() const noexcept { return self().template member<&urd::record_of<V>::atom>(); }
+    auto true_child() const noexcept { return member<&record_of<V>::true_child>(*this); }
 
-    auto true_child() const noexcept { return self().template member<&urd::record_of<V>::true_child>(); }
+    auto false_child() const noexcept { return member<&record_of<V>::false_child>(*this); }
 
-    auto false_child() const noexcept { return self().template member<&urd::record_of<V>::false_child>(); }
-
-    auto dontcare_child() const noexcept { return self().template member<&urd::record_of<V>::dontcare_child>(); }
+    auto dontcare_child() const noexcept { return member<&record_of<V>::dontcare_child>(*this); }
 };
 
 template<typename Tag, typename V>
 struct view_mixin<::tyr::planning::match_tree::NumericConstraintSelectorNode<Tag>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto constraint() const noexcept { return member<&record_of<V>::constraint>(*this); }
 
-public:
-    auto constraint() const noexcept { return self().template member<&urd::record_of<V>::constraint>(); }
+    auto true_child() const noexcept { return member<&record_of<V>::true_child>(*this); }
 
-    auto true_child() const noexcept { return self().template member<&urd::record_of<V>::true_child>(); }
-
-    auto dontcare_child() const noexcept { return self().template member<&urd::record_of<V>::dontcare_child>(); }
+    auto dontcare_child() const noexcept { return member<&record_of<V>::dontcare_child>(*this); }
 };
 
 template<typename Tag, typename V>
 struct view_mixin<::tyr::planning::match_tree::ElementGeneratorNode<Tag>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
-    auto elements() const noexcept { return self().template member<&urd::record_of<V>::elements>(); }
+    auto elements() const noexcept { return member<&record_of<V>::elements>(*this); }
 };
 
 template<typename Tag, typename V>
 struct view_mixin<::tyr::planning::match_tree::VariableSelectorNode<Tag>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto variable() const noexcept { return member<&record_of<V>::variable>(*this); }
 
-public:
-    auto variable() const noexcept { return self().template member<&urd::record_of<V>::variable>(); }
+    auto values() const noexcept { return member<&record_of<V>::values>(*this); }
 
-    auto values() const noexcept { return self().template member<&urd::record_of<V>::values>(); }
+    auto value_children() const noexcept { return member<&record_of<V>::value_children>(*this); }
 
-    auto value_children() const noexcept { return self().template member<&urd::record_of<V>::value_children>(); }
-
-    auto dontcare_child() const noexcept { return self().template member<&urd::record_of<V>::dontcare_child>(); }
+    auto dontcare_child() const noexcept { return member<&record_of<V>::dontcare_child>(*this); }
 };
 
 template<typename Tag, typename V>
 struct view_mixin<::tyr::planning::match_tree::NegativeFactSelectorNode<Tag>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto variable() const noexcept { return member<&record_of<V>::variable>(*this); }
 
-public:
-    auto variable() const noexcept { return self().template member<&urd::record_of<V>::variable>(); }
+    auto value() const noexcept { return member<&record_of<V>::value>(*this); }
 
-    auto value() const noexcept { return self().template member<&urd::record_of<V>::value>(); }
+    auto true_child() const noexcept { return member<&record_of<V>::true_child>(*this); }
 
-    auto true_child() const noexcept { return self().template member<&urd::record_of<V>::true_child>(); }
-
-    auto dontcare_child() const noexcept { return self().template member<&urd::record_of<V>::dontcare_child>(); }
+    auto dontcare_child() const noexcept { return member<&record_of<V>::dontcare_child>(*this); }
 };
 }  // namespace urd
 

@@ -39,18 +39,18 @@ namespace
 /// or entailed.
 struct Conjunction
 {
-    urd::Store<urd::sequence<std::pair<AtomBuilder<StaticTag>, bool>>> static_literals;
-    urd::Store<urd::sequence<std::pair<AtomBuilder<FluentTag>, bool>>> fluent_literals;
-    urd::Store<urd::sequence<std::pair<AtomBuilder<DerivedTag>, bool>>> derived_literals;
+    urd::Sequence<std::pair<AtomBuilder<StaticTag>, bool>> static_literals;
+    urd::Sequence<std::pair<AtomBuilder<FluentTag>, bool>> fluent_literals;
+    urd::Sequence<std::pair<AtomBuilder<DerivedTag>, bool>> derived_literals;
 };
 
 /// The literals of `condition` appended, each atom renamed by `sigma` where one is given.
 template<FactKind T>
-void append_literals(urd::Store<urd::sequence<std::pair<AtomBuilder<T>, bool>>>& out,
+void append_literals(urd::Sequence<std::pair<AtomBuilder<T>, bool>>& out,
                      ConjunctiveConditionView<LiftedTag> condition,
                      const unification::SubstitutionFunction<Term>* sigma)
 {
-    for (const auto literal : condition.template literals<T>())
+    for (const auto literal : condition.literals(T {}))
     {
         auto atom = atom_builder(literal.atom());
         if (sigma != nullptr)
@@ -111,16 +111,15 @@ bool happens_with(OutcomePath path, OutcomePath other) { return path.size() <= o
 struct EffectAtomRef
 {
     ConditionalEffectView<LiftedTag> effect;
-    urd::Store<urd::sequence<OutcomeStep>> path;  ///< where the effect is in the action (empty: one of the action's own effects)
+    urd::Sequence<OutcomeStep> path;  ///< where the effect is in the action (empty: one of the action's own effects)
     AtomBuilder<FluentTag> atom;
 };
 
 /// The atoms of the candidate's predicates that the action adds (or deletes: an overridden delete deletes nothing).
 template<EnvironmentTag E>
-urd::Store<urd::sequence<EffectAtomRef>>
-collect_relevant_effect_atoms(ActionView<LiftedTag, E> op, const urd::builder<Invariant, Repository>& inv, bool polarity)
+urd::Sequence<EffectAtomRef> collect_relevant_effect_atoms(ActionView<LiftedTag, E> op, const urd::builder<Invariant, Repository>& inv, bool polarity)
 {
-    auto result = urd::Store<urd::sequence<EffectAtomRef>>();
+    auto result = urd::Sequence<EffectAtomRef>();
 
     const auto visit_effect = [&](ConditionalEffectView<LiftedTag> effect, OutcomePath path)
     {
@@ -131,7 +130,7 @@ collect_relevant_effect_atoms(ActionView<LiftedTag, E> op, const urd::builder<In
 
             auto atom = atom_builder(literal.atom());
             if (has_predicate(inv, predicate_of(atom)))
-                result.push_back(EffectAtomRef { effect, urd::Store<urd::sequence<OutcomeStep>>(path.begin(), path.end()), std::move(atom) });
+                result.push_back(EffectAtomRef { effect, urd::Sequence<OutcomeStep>(path.begin(), path.end()), std::move(atom) });
         }
     };
     for_each_effect(op, visit_effect);
@@ -181,19 +180,19 @@ Conjunction build_add_effect_produced(ActionView<LiftedTag, E> op,
 /// has no candidate.
 template<FactKind T>
 bool add_entailment(ConstraintSystem& system,
-                    const urd::Store<urd::sequence<std::pair<AtomBuilder<T>, bool>>>& required,
-                    const urd::Store<urd::sequence<std::pair<AtomBuilder<T>, bool>>>& produced)
+                    const urd::Sequence<std::pair<AtomBuilder<T>, bool>>& required,
+                    const urd::Sequence<std::pair<AtomBuilder<T>, bool>>& produced)
 {
     for (const auto& [lit_atom, lit_polarity] : required)
     {
-        urd::Store<urd::sequence<EqualityConjunction>> possibilities;
+        urd::Sequence<EqualityConjunction> possibilities;
 
         for (const auto& [match_atom, match_polarity] : produced)
         {
             if (match_polarity != lit_polarity || predicate_of(match_atom) != predicate_of(lit_atom))
                 continue;
 
-            urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> eqs;
+            urd::Sequence<std::pair<ConstraintTerm, ConstraintTerm>> eqs;
             eqs.reserve(lit_atom.terms.size());
 
             for (size_t i = 0; i < lit_atom.terms.size(); ++i)
@@ -223,7 +222,7 @@ ConstraintSystem make_param_system(ActionView<LiftedTag, E> op, ConditionalEffec
         return (it != representative.end()) ? it->second : term;
     };
 
-    urd::Store<urd::sequence<ParameterPosition>> params;
+    urd::Sequence<ParameterPosition> params;
     const std::size_t num_op_variables = op.arity();
     params.reserve(num_op_variables + add_effect.arity());
 
@@ -534,7 +533,7 @@ std::optional<ProofResult> check_snap_actions(std::size_t op_index, V action, co
 
 }  // namespace
 
-ProofResult prove_invariant(const urd::builder<Invariant, Repository>& inv, const urd::Store<urd::sequence<ActionVariantView<LiftedTag>>>& ops)
+ProofResult prove_invariant(const urd::builder<Invariant, Repository>& inv, const urd::Sequence<ActionVariantView<LiftedTag>>& ops)
 {
     // An instantaneous action is checked whole, a durative action as its start and then its end (snap actions): an end
     // applies with its over-all condition holding, and is balanced by its start's deletes too (is_add_effect_unbalanced).

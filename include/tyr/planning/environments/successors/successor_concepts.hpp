@@ -20,7 +20,7 @@ namespace tyr::planning
 
 /// A list of successors of environment E (builders only: stored nowhere).
 template<EnvironmentTag E, TaskKind Kind>
-using SuccessorList = urd::Store<urd::sequence<SuccessorBuilder<E, Kind>>>;
+using SuccessorList = urd::Sequence<SuccessorBuilder<E, Kind>>;
 
 }
 

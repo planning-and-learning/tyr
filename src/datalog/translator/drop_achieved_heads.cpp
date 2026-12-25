@@ -14,8 +14,7 @@ namespace
 template<formalism::FactKind F>
 bool is_achieved(RuleView rule, formalism::AtomView<LiftedTag, F> head)
 {
-    return std::ranges::any_of(rule.body().template literals<F>(),
-                               [&](const auto literal) { return literal.polarity() && literal.atom().index() == head.index(); });
+    return std::ranges::any_of(rule.body().literals(F {}), [&](const auto literal) { return literal.polarity() && literal.atom().index() == head.index(); });
 }
 }
 

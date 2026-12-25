@@ -83,13 +83,12 @@ private:
     /* Computed in prepare step */
 
     // For type analysis of predicates.
-    urd::Store<urd::set<std::string>, urd::stable_refs> m_fluent_predicates;   ///< Fluent predicates that appear in an effect
-    urd::Store<urd::set<std::string>, urd::stable_refs> m_derived_predicates;  ///< Derived predicates
+    urd::Set<std::string, urd::stable_refs> m_fluent_predicates;   ///< Fluent predicates that appear in an effect
+    urd::Set<std::string, urd::stable_refs> m_derived_predicates;  ///< Derived predicates
 
     // For type analysis of functions.
-    urd::Store<urd::set<std::string>, urd::stable_refs>
-        m_fexpr_functions;  ///< Functions that appear in a lifted function expression, i.e., numeric effect or constraint
-    urd::Store<urd::set<std::string>, urd::stable_refs> m_effect_function_skeletons;  ///< Functions that appear in an effect
+    urd::Set<std::string, urd::stable_refs> m_fexpr_functions;  ///< Functions that appear in a lifted function expression, i.e., numeric effect or constraint
+    urd::Set<std::string, urd::stable_refs> m_effect_function_skeletons;  ///< Functions that appear in an effect
 
     template<std::ranges::input_range Range>
     void prepare(const Range& range)
@@ -143,13 +142,13 @@ private:
     {
         ParameterPositionMapping() = default;
 
-        urd::Store<urd::map<urd::index<Variable>, ParameterPosition>> map;
+        urd::Map<urd::index<Variable>, ParameterPosition> map;
         /// The variables in scope, by parameter index: the parameters of the lifted atoms and function terms built now.
-        urd::Store<urd::sequence<urd::index<Variable>>, urd::flat> variables;
+        urd::Sequence<urd::index<Variable>, urd::flat> variables;
 
-        void push_parameters(const urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>& parameters);
+        void push_parameters(const urd::Sequence<urd::index<Variable>, urd::flat>& parameters);
 
-        void pop_parameters(const urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>& parameters);
+        void pop_parameters(const urd::Sequence<urd::index<Variable>, urd::flat>& parameters);
 
         ParameterPosition lookup_parameter_position(urd::index<Variable> variable);
     };
@@ -232,7 +231,7 @@ private:
     /// outside a durative action, where a timed part is rejected). ?duration in it is rejected: it is read before the
     /// duration is known.
     urd::index<ConjunctiveCondition<LiftedTag>> translate_lifted(loki::formalism::ConditionView element,
-                                                                 const urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>& parameters,
+                                                                 const urd::Sequence<urd::index<Variable>, urd::flat>& parameters,
                                                                  Builder& builder,
                                                                  Repository& context,
                                                                  std::optional<loki::formalism::TimeSpecifier> time);
@@ -252,7 +251,7 @@ private:
     template<NatureEnvironment E>
     struct choice_list_of<E>
     {
-        using type = urd::Store<urd::sequence<Choice<LiftedTag, E>>, urd::flat>;
+        using type = urd::Sequence<Choice<LiftedTag, E>, urd::flat>;
     };
 
     /// Where an effect of an action of environment E is translated: its action's arity (the leading `parameters` are the
@@ -262,7 +261,7 @@ private:
     struct ChoiceScope
     {
         std::size_t action_arity {};
-        urd::Store<urd::sequence<urd::index<ConjunctiveCondition<LiftedTag>>>> conditions;
+        urd::Sequence<urd::index<ConjunctiveCondition<LiftedTag>>> conditions;
         typename choice_list_of<E>::type* choices;
     };
 
@@ -273,13 +272,13 @@ private:
     /// effect reads ?duration (then the action's start must fix it).
     template<EnvironmentTag E>
     bool translate_lifted(loki::formalism::EffectView element,
-                          const urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>& parameters,
+                          const urd::Sequence<urd::index<Variable>, urd::flat>& parameters,
                           Builder& builder,
                           Repository& context,
-                          urd::Store<urd::sequence<urd::index<ConditionalEffect<LiftedTag>>>, urd::flat>& output,
+                          urd::Sequence<urd::index<ConditionalEffect<LiftedTag>>, urd::flat>& output,
                           const ChoiceScope<E>& scope,
                           std::optional<loki::formalism::TimeSpecifier> time,
-                          urd::Store<urd::sequence<urd::data<TimedEffect<LiftedTag>>>, urd::flat>* timed_effects);
+                          urd::Sequence<urd::data<TimedEffect<LiftedTag>>, urd::flat>* timed_effects);
 
     /// An action as the Action<LiftedTag, E> of the environment its effects need (with_environment_of), interned as an
     /// ActionVariant (what its bindings name).
@@ -391,8 +390,7 @@ private:
 
     /// The outcomes of a task's probabilistic initial effects (PPDDL), each effect's (`choice`) in turn, an outcome that sets
     /// nothing for the mass its outcomes leave; their values computed in the task's initial state.
-    urd::Store<urd::sequence<urd::index<InitialOutcome>>>
-    translate_initial_outcomes(const loki::formalism::TaskView& element, Builder& builder, Repository& context);
+    urd::Sequence<urd::index<InitialOutcome>> translate_initial_outcomes(const loki::formalism::TaskView& element, Builder& builder, Repository& context);
 
 public:
     LokiToTyrTranslator() = default;

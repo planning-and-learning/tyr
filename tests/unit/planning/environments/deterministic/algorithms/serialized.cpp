@@ -113,8 +113,8 @@ class TrackingGoalStrategy : public NeverSatisfiedGoalStrategy
 {
 public:
     size_t num_static_calls = 0;
-    urd::Store<urd::sequence<const tyr::planning::StateRepository<GroundTag>*>> seed_repositories;
-    urd::Store<urd::sequence<urd::index<tyr::planning::State<GroundTag>>>> seed_indices;
+    urd::Sequence<const tyr::planning::StateRepository<GroundTag>*> seed_repositories;
+    urd::Sequence<urd::index<tyr::planning::State<GroundTag>>> seed_indices;
 
     bool is_static_goal_satisfied(const tyr::planning::Task<GroundTag>&) override
     {
@@ -142,9 +142,9 @@ public:
 
 /// The results a scripted solver returns in turn (moved in: a result owns its plan).
 template<typename... Results>
-urd::Store<urd::queue<tyr::planning::SearchResult<GroundTag>>, urd::fifo> results_of(Results&&... results)
+urd::Queue<tyr::planning::SearchResult<GroundTag>, urd::fifo> results_of(Results&&... results)
 {
-    auto scripted = urd::Store<urd::queue<tyr::planning::SearchResult<GroundTag>>, urd::fifo> {};
+    auto scripted = urd::Queue<tyr::planning::SearchResult<GroundTag>, urd::fifo> {};
     (scripted.push(std::forward<Results>(results)), ...);
     return scripted;
 }
@@ -159,7 +159,7 @@ struct ScriptedSolver
         tyr::planning::SearchBudget search_budget;
     };
 
-    std::shared_ptr<urd::Store<urd::queue<tyr::planning::SearchResult<GroundTag>>, urd::fifo>> results;
+    std::shared_ptr<urd::Queue<tyr::planning::SearchResult<GroundTag>, urd::fifo>> results;
     std::shared_ptr<tyr::planning::Environment<tyr::DeterministicTag, GroundTag>> environment;
     Options own_options;
 
@@ -170,9 +170,9 @@ struct ScriptedSolver
 
     [[nodiscard]] static bool is_distributed() noexcept { return false; }
 
-    explicit ScriptedSolver(urd::Store<urd::queue<tyr::planning::SearchResult<GroundTag>>, urd::fifo> results_,
+    explicit ScriptedSolver(urd::Queue<tyr::planning::SearchResult<GroundTag>, urd::fifo> results_,
                             std::shared_ptr<tyr::planning::Environment<tyr::DeterministicTag, GroundTag>> environment_ = nullptr) :
-        results(std::make_shared<urd::Store<urd::queue<tyr::planning::SearchResult<GroundTag>>, urd::fifo>>(std::move(results_))),
+        results(std::make_shared<urd::Queue<tyr::planning::SearchResult<GroundTag>, urd::fifo>>(std::move(results_))),
         environment(std::move(environment_))
     {
     }

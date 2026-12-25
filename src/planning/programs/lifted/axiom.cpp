@@ -72,11 +72,11 @@ auto create_axiom_rule(formalism::AxiomView<LiftedTag> axiom, formalism::Groundi
 
     const auto body = axiom.body();
     urd::extend(conj_cond.variables, axiom.variables());
-    for (const auto literal : body.literals<formalism::StaticTag>())
+    for (const auto literal : body.literals(formalism::StaticTag {}))
         urd::append(urd::builder_of(conj_cond.static_literals, context.builder()).elements, urd::record(literal));
-    for (const auto literal : body.literals<formalism::FluentTag>())
+    for (const auto literal : body.literals(formalism::FluentTag {}))
         urd::append(urd::builder_of(conj_cond.fluent_literals, context.builder()).elements, urd::record(literal));
-    for (const auto literal : body.literals<formalism::DerivedTag>())
+    for (const auto literal : body.literals(formalism::DerivedTag {}))
         urd::append(urd::builder_of(conj_cond.derived_literals, context.builder()).elements, urd::record(literal));
     urd::extend(urd::builder_of(conj_cond.numeric_constraints, context.builder()).elements, body.numeric_constraints());
 

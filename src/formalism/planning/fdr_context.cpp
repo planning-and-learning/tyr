@@ -33,7 +33,7 @@ namespace tyr::formalism
 {
 FDRContext::FDRContext(RepositoryPtr context) : m_context(std::move(context)), m_facts(), m_registration_mutex(), m_builder(), m_variables() {}
 
-FDRContext::FDRContext(const urd::Store<urd::sequence<AtomViewList<GroundTag, FluentTag>>>& mutexes, RepositoryPtr context) :
+FDRContext::FDRContext(const urd::Sequence<AtomViewList<GroundTag, FluentTag>>& mutexes, RepositoryPtr context) :
     m_context(std::move(context)),
     m_facts(),
     m_registration_mutex(),

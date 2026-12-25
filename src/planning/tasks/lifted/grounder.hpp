@@ -22,8 +22,8 @@ namespace tyr::planning
 
 /// The grounding of a lifted task's records against its relaxed reachable model: the parts that no reachable atom can
 /// satisfy are dropped (pruned).
-using FluentAtoms = urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>;
-using DerivedAtoms = urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::DerivedTag>>>;
+using FluentAtoms = urd::Set<formalism::AtomView<GroundTag, formalism::FluentTag>>;
+using DerivedAtoms = urd::Set<formalism::AtomView<GroundTag, formalism::DerivedTag>>;
 
 /// The FDR condition of a ground condition (the goal); none where no reachable atom satisfies it.
 std::optional<formalism::ConjunctiveConditionView<GroundTag>>

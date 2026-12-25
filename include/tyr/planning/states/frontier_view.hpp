@@ -13,15 +13,11 @@
 template<typename V>
 struct urd::view_mixin<::tyr::planning::Frontier, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    [[nodiscard]] decltype(auto) variables() const noexcept { return member<&record_of<V>::variables>(*this); }
 
-public:
-    [[nodiscard]] decltype(auto) variables() const noexcept { return self().template member<&urd::record_of<V>::variables>(); }
+    [[nodiscard]] decltype(auto) terms() const noexcept { return member<&record_of<V>::terms>(*this); }
 
-    [[nodiscard]] decltype(auto) terms() const noexcept { return self().template member<&urd::record_of<V>::terms>(); }
-
-    [[nodiscard]] decltype(auto) every_readers() const noexcept { return self().template member<&urd::record_of<V>::every_readers>(); }
+    [[nodiscard]] decltype(auto) every_readers() const noexcept { return member<&record_of<V>::every_readers>(*this); }
 };
 
 #endif

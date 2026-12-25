@@ -28,7 +28,7 @@ template<typename C>
 struct builder<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>> index;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Variable, C>>> variables;
+    urd::Sequence<urd::child<::tyr::formalism::Variable, C>> variables;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
     urd::child<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>, C> effect;
 

@@ -33,17 +33,17 @@ struct builder<::tyr::formalism::Domain, C>
 {
     urd::key<::tyr::formalism::Domain> index;
     urd::flat_string name;
-    urd::Store<urd::sequence<::tyr::formalism::RequirementKind>> requirements;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>, C>>> static_predicates;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>, C>>> fluent_predicates;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>>> derived_predicates;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Function<::tyr::formalism::StaticTag>, C>>> static_functions;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Function<::tyr::formalism::FluentTag>, C>>> fluent_functions;
+    urd::Sequence<::tyr::formalism::RequirementKind> requirements;
+    urd::Sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>, C>> static_predicates;
+    urd::Sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>, C>> fluent_predicates;
+    urd::Sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>> derived_predicates;
+    urd::Sequence<urd::child<::tyr::formalism::Function<::tyr::formalism::StaticTag>, C>> static_functions;
+    urd::Sequence<urd::child<::tyr::formalism::Function<::tyr::formalism::FluentTag>, C>> fluent_functions;
     std::optional<urd::child<::tyr::formalism::Function<::tyr::formalism::TotalCostTag>, C>> total_cost_function;
     std::optional<urd::child<::tyr::formalism::Function<::tyr::formalism::TotalTimeTag>, C>> total_time_function;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Object, C>>> constants;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, C>>> actions;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>>> axioms;
+    urd::Sequence<urd::child<::tyr::formalism::Object, C>> constants;
+    urd::Sequence<urd::child<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, C>> actions;
+    urd::Sequence<urd::child<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>> axioms;
 
     using fields = urd::Fields<urd::field<"name", &builder::name>,
                                urd::field<"requirements", &builder::requirements>,

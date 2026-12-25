@@ -23,22 +23,18 @@ namespace urd
 template<::tyr::TaskKind T, typename V>
 struct view_mixin<::tyr::formalism::ConditionalEffect<T>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
     /// The variables it binds beyond its action's: none for a ground one.
     auto variables() const noexcept
     {
         if constexpr (std::same_as<T, ::tyr::GroundTag>)
             return std::span<const ::tyr::formalism::VariableView> {};
         else
-            return self().template member<&urd::record_of<V>::variables>();
+            return member<&record_of<V>::variables>(*this);
     }
 
-    auto condition() const noexcept { return self().template member<&urd::record_of<V>::condition>(); }
+    auto condition() const noexcept { return member<&record_of<V>::condition>(*this); }
 
-    auto effect() const noexcept { return self().template member<&urd::record_of<V>::effect>(); }
+    auto effect() const noexcept { return member<&record_of<V>::effect>(*this); }
 
     auto arity() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>

@@ -19,7 +19,7 @@ namespace tyr::formalism::analysis
 
 /// The objects a variable can take (variable_domain.hpp).
 struct VariableDomain;
-using VariableDomainList = urd::Store<urd::sequence<VariableDomain>>;
+using VariableDomainList = urd::Sequence<VariableDomain>;
 
 /**
  * urd::index based internal representation of variable domains.
@@ -40,10 +40,10 @@ template<typename Element>
 using SimpleScopedDomain = Scoped<Element, VariableDomainList>;
 
 template<typename Element>
-using SimpleScopedDomainMap = urd::Store<urd::map<urd::index<Element>, VariableDomainList>>;
+using SimpleScopedDomainMap = urd::Map<urd::index<Element>, VariableDomainList>;
 
 template<typename Element>
-using ScopedDomainMap = urd::Store<urd::map<urd::index<Element>, SimpleScopedDomain<Element>>>;
+using ScopedDomainMap = urd::Map<urd::index<Element>, SimpleScopedDomain<Element>>;
 
 template<formalism::FactKind T>
 using PredicateDomainMap = SimpleScopedDomainMap<formalism::Predicate<T>>;
@@ -69,7 +69,7 @@ struct ScopedView
 template<typename C>
 struct VariableDomainView
 {
-    urd::Store<urd::sequence<urd::index_view<formalism::Object, C>>> objects;
+    urd::Sequence<urd::index_view<formalism::Object, C>> objects;
 
     auto begin() noexcept { return objects.begin(); }
 
@@ -93,16 +93,16 @@ struct VariableDomainView
 };
 
 template<typename C>
-using VariableDomainViewList = urd::Store<urd::sequence<VariableDomainView<C>>>;
+using VariableDomainViewList = urd::Sequence<VariableDomainView<C>>;
 
 template<typename Element, typename C>
 using SimpleScopedDomainView = ScopedView<Element, VariableDomainViewList<C>, C>;
 
 template<typename Element, typename C>
-using SimpleScopedDomainViewMap = urd::Store<urd::map<urd::index_view<Element, C>, VariableDomainViewList<C>>>;
+using SimpleScopedDomainViewMap = urd::Map<urd::index_view<Element, C>, VariableDomainViewList<C>>;
 
 template<typename Element, typename C>
-using ScopedDomainViewMap = urd::Store<urd::map<urd::index_view<Element, C>, SimpleScopedDomainView<Element, C>>>;
+using ScopedDomainViewMap = urd::Map<urd::index_view<Element, C>, SimpleScopedDomainView<Element, C>>;
 
 template<formalism::FactKind T, typename C>
 using PredicateDomainViewMap = SimpleScopedDomainViewMap<formalism::Predicate<T>, C>;

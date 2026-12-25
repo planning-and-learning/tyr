@@ -84,7 +84,7 @@ void bind_deterministic_environment(nb::module_& m)
                const nb::typed<nb::callable, std::optional<bool>(S&)>& visit,
                std::optional<formalism::ActionVariantView<LiftedTag>> action,
                const std::optional<nb::typed<nb::callable, bool(ActionBindingView<Kind>)>>& accept,
-               const std::optional<nb::typed<nb::callable, urd::Store<urd::sequence<std::size_t>>(urd::Store<urd::sequence<TransitionLabel<Kind>>>)>>& arrange,
+               const std::optional<nb::typed<nb::callable, urd::Sequence<std::size_t>(urd::Sequence<TransitionLabel<Kind>>)>>& arrange,
                const std::optional<nb::typed<nb::callable, bool()>>& stop)
             {
                 return self.for_each_successor(
@@ -121,7 +121,7 @@ void bind_deterministic_environment(nb::module_& m)
             "The successor of one known transition (a plan replayed, a chosen action applied), or None where it cannot happen.")
         .def(
             "replay_transitions",
-            [](E& self, const NodeForm<Kind>& node, const urd::Store<urd::sequence<TransitionVariantChildView<Kind>>>& transitions)
+            [](E& self, const NodeForm<Kind>& node, const urd::Sequence<TransitionVariantChildView<Kind>>& transitions)
             {
                 auto plan =
                     replay_transitions(self, NodeBuilderView<Kind>(urd::unpacked(node)), std::span<const TransitionVariantChildView<Kind>>(transitions));

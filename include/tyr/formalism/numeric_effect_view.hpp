@@ -18,15 +18,11 @@ namespace urd
 template<::tyr::TaskKind T, ::tyr::formalism::NumericEffectFactKind F, typename V>
 struct view_mixin<::tyr::formalism::NumericEffect<T, F>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto operation() const noexcept { return member<&record_of<V>::operation>(*this); }
 
-public:
-    auto operation() const noexcept { return self().template member<&urd::record_of<V>::operation>(); }
+    auto fterm() const noexcept { return member<&record_of<V>::fterm>(*this); }
 
-    auto fterm() const noexcept { return self().template member<&urd::record_of<V>::fterm>(); }
-
-    auto fexpr() const noexcept { return self().template member<&urd::record_of<V>::fexpr>(); }
+    auto fexpr() const noexcept { return member<&record_of<V>::fexpr>(*this); }
 };
 }  // namespace urd
 

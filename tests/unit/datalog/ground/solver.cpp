@@ -20,15 +20,15 @@ namespace tyr::tests
 {
 namespace
 {
-using GroundAtomViews = urd::Store<urd::sequence<tyr::formalism::AtomView<GroundTag, tyr::formalism::FluentTag>>>;
-using StaticGroundAtomViews = urd::Store<urd::sequence<tyr::formalism::AtomView<GroundTag, tyr::formalism::StaticTag>>>;
-using PredicateRowViews = urd::Store<urd::sequence<tyr::formalism::PredicateRowView<tyr::formalism::FluentTag>>>;
+using GroundAtomViews = urd::Sequence<tyr::formalism::AtomView<GroundTag, tyr::formalism::FluentTag>>;
+using StaticGroundAtomViews = urd::Sequence<tyr::formalism::AtomView<GroundTag, tyr::formalism::StaticTag>>;
+using PredicateRowViews = urd::Sequence<tyr::formalism::PredicateRowView<tyr::formalism::FluentTag>>;
 
 template<typename Context>
 PredicateRowViews binding_views(const Context& ctx)
 {
     auto result = PredicateRowViews {};
-    const auto& fact_sets = ctx.out().facts().fact_sets.template get<tyr::formalism::FluentTag>();
+    const auto& fact_sets = ctx.out().facts().fact_sets.get(tyr::formalism::FluentTag {});
     for (const auto binding : tyr::datalog::rows(fact_sets))
         result.push_back(binding);
     return result;
@@ -45,13 +45,13 @@ PredicateRowViews binding_views(std::initializer_list<tyr::formalism::AtomView<G
 struct GroundQueueFixture
 {
     tyr::formalism::Repository repository = tyr::formalism::Repository();
-    urd::Store<urd::sequence<urd::index<tyr::formalism::Predicate<tyr::formalism::StaticTag>>>> static_predicates;
-    urd::Store<urd::sequence<urd::index<tyr::formalism::Predicate<tyr::formalism::FluentTag>>>> fluent_predicates;
-    urd::Store<urd::sequence<urd::index<tyr::formalism::Function<tyr::formalism::FluentTag>>>> fluent_functions;
+    urd::Sequence<urd::index<tyr::formalism::Predicate<tyr::formalism::StaticTag>>> static_predicates;
+    urd::Sequence<urd::index<tyr::formalism::Predicate<tyr::formalism::FluentTag>>> fluent_predicates;
+    urd::Sequence<urd::index<tyr::formalism::Function<tyr::formalism::FluentTag>>> fluent_functions;
     StaticGroundAtomViews initial_static_atoms;
     GroundAtomViews initial_fluent_atoms;
-    urd::Store<urd::sequence<urd::index<tyr::formalism::FunctionTermValue<GroundTag, tyr::formalism::FluentTag>>>> initial_fluent_fterm_values;
-    urd::Store<urd::sequence<urd::index<tyr::formalism::Rule<GroundTag>>>> ground_rules;
+    urd::Sequence<urd::index<tyr::formalism::FunctionTermValue<GroundTag, tyr::formalism::FluentTag>>> initial_fluent_fterm_values;
+    urd::Sequence<urd::index<tyr::formalism::Rule<GroundTag>>> ground_rules;
 
     tyr::formalism::AtomView<GroundTag, tyr::formalism::FluentTag> fluent_atom(const std::string& name)
     {
@@ -188,9 +188,9 @@ struct GroundQueueFixture
     }
 };
 
-urd::Store<urd::sequence<urd::index<tyr::formalism::Rule<GroundTag>>>> rule_indices(const urd::Store<urd::sequence<tyr::formalism::RuleView<GroundTag>>>& rules)
+urd::Sequence<urd::index<tyr::formalism::Rule<GroundTag>>> rule_indices(const urd::Sequence<tyr::formalism::RuleView<GroundTag>>& rules)
 {
-    auto indices = urd::Store<urd::sequence<urd::index<tyr::formalism::Rule<GroundTag>>>> {};
+    auto indices = urd::Sequence<urd::index<tyr::formalism::Rule<GroundTag>>> {};
     for (const auto rule : rules)
         indices.push_back(rule.index());
     return indices;
@@ -336,9 +336,8 @@ TEST(TyrDatalogGroundQueueTest, PositiveFluentPreconditionIndexMapsFactToWaiting
 
     ASSERT_NE(a_rules, nullptr);
     ASSERT_NE(d_rules, nullptr);
-    EXPECT_EQ(rule_indices(*a_rules),
-              (urd::Store<urd::sequence<urd::index<tyr::formalism::Rule<GroundTag>>>>({ fixture.ground_rules[0], fixture.ground_rules[1] })));
-    EXPECT_EQ(rule_indices(*d_rules), (urd::Store<urd::sequence<urd::index<tyr::formalism::Rule<GroundTag>>>>({ fixture.ground_rules[2] })));
+    EXPECT_EQ(rule_indices(*a_rules), (urd::Sequence<urd::index<tyr::formalism::Rule<GroundTag>>>({ fixture.ground_rules[0], fixture.ground_rules[1] })));
+    EXPECT_EQ(rule_indices(*d_rules), (urd::Sequence<urd::index<tyr::formalism::Rule<GroundTag>>>({ fixture.ground_rules[2] })));
 }
 
 TEST(TyrDatalogGroundQueueTest, InitialFluentFactsSatisfyDynamicUnsatisfiedCounts)
@@ -357,7 +356,7 @@ TEST(TyrDatalogGroundQueueTest, InitialFluentFactsSatisfyDynamicUnsatisfiedCount
     const auto* a_rules = dependencies.find(a.row().index());
 
     ASSERT_NE(a_rules, nullptr);
-    EXPECT_EQ(rule_indices(*a_rules), (urd::Store<urd::sequence<urd::index<tyr::formalism::Rule<GroundTag>>>>({ fixture.ground_rules[0] })));
+    EXPECT_EQ(rule_indices(*a_rules), (urd::Sequence<urd::index<tyr::formalism::Rule<GroundTag>>>({ fixture.ground_rules[0] })));
 
     ctx.initialize(fixture.initial_fluent_atoms);
     EXPECT_EQ(ctx.out().scheduler().states()[fixture.ground_rules[0].value].unsatisfied_count, 0);
@@ -685,11 +684,11 @@ TEST(TyrDatalogGroundQueueTest, ExplicitFluentAtomsRestoreDeclaredInitialFunctio
     const auto const_workspace = datalog::ConstProgramWorkspace<GroundTag>(fixture.program());
     auto workspace = datalog::ProgramWorkspace<GroundTag>(const_workspace);
     auto ctx = datalog::ProgramExecutionContext(workspace);
-    tyr::datalog::insert(ctx.out().facts().fact_sets.get<tyr::formalism::FluentTag>(), term.row().index(), ygg::ClosedInterval<ygg::float_t>(9, 9));
+    tyr::datalog::insert(ctx.out().facts().fact_sets.get(tyr::formalism::FluentTag {}), term.row().index(), ygg::ClosedInterval<ygg::float_t>(9, 9));
 
     ctx.initialize(fixture.initial_fluent_atoms);
 
-    EXPECT_EQ(tyr::datalog::value(ctx.out().facts().fact_sets.get<tyr::formalism::FluentTag>(), term.row().index()), ygg::ClosedInterval<ygg::float_t>(3, 3));
+    EXPECT_EQ(tyr::datalog::value(ctx.out().facts().fact_sets.get(tyr::formalism::FluentTag {}), term.row().index()), ygg::ClosedInterval<ygg::float_t>(3, 3));
 }
 
 TEST(TyrDatalogGroundQueueTest, NegativeLiteralHoldsWhereItsAtomIsAbsent)

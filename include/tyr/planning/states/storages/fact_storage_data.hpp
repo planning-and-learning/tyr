@@ -28,11 +28,11 @@ template<>
 struct data<::tyr::planning::FactStorage<::tyr::GroundTag>>
 {
     urd::key<::tyr::planning::FactStorage<::tyr::GroundTag>> index;
-    urd::Store<urd::sequence<ygg::uint_t>, urd::flat> values;
+    urd::Sequence<ygg::uint_t, urd::flat> values;
 
     data() = default;
 
-    explicit data(urd::Store<urd::sequence<ygg::uint_t>, urd::flat> values_) : index(), values(std::move(values_)) {}
+    explicit data(urd::Sequence<ygg::uint_t, urd::flat> values_) : index(), values(std::move(values_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;

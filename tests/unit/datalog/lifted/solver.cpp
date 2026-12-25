@@ -60,10 +60,10 @@ TEST(TyrDatalogLiftedBottomUpTest, PreparedContextMatchesOrdinaryContextAfterWor
 
     const auto insert_inputs = [&]
     {
-        for (const auto atom : fixture.program.program().atoms<tyr::formalism::FluentTag>())
+        for (const auto atom : fixture.program.program().atoms(tyr::formalism::FluentTag {}))
             tyr::datalog::insert(workspace.facts.fact_sets, atom.row().index());
-        for (const auto fterm_value : fixture.program.program().fterm_values<tyr::formalism::FluentTag>())
-            tyr::datalog::insert(workspace.facts.fact_sets.get<tyr::formalism::FluentTag>(),
+        for (const auto fterm_value : fixture.program.program().fterm_values(tyr::formalism::FluentTag {}))
+            tyr::datalog::insert(workspace.facts.fact_sets.get(tyr::formalism::FluentTag {}),
                                  fterm_value.fterm().row().index(),
                                  ygg::ClosedInterval<ygg::float_t>(fterm_value.value(), fterm_value.value()));
     };
@@ -97,10 +97,10 @@ TEST(TyrDatalogLiftedBottomUpTest, PreparedBindingSurvivesNestedGrounding)
     auto fixture = make_lifted_predicate_program();
     auto builder = tyr::formalism::Builder {};
     const auto program = fixture.program.program();
-    const auto atom = program.rules()[0].body().literals<tyr::formalism::FluentTag>()[0].atom();
+    const auto atom = program.rules()[0].body().literals(tyr::formalism::FluentTag {})[0].atom();
     const auto objects = program.objects();
     ASSERT_EQ(objects.size(), 2);
-    auto indices = urd::Store<urd::sequence<urd::index<tyr::formalism::Object>>, urd::flat> { objects[0].index() };
+    auto indices = urd::Sequence<urd::index<tyr::formalism::Object>, urd::flat> { objects[0].index() };
     auto context = tyr::formalism::GroundingContext { builder, *fixture.repository, indices };
     auto prepared = tyr::formalism::checkout<ygg::Row<tyr::formalism::Predicate<tyr::formalism::FluentTag>>>(builder);
     prepared->relation = atom.predicate();
@@ -173,8 +173,8 @@ TEST_P(BottomUpFixtureTest, InitialStateAtomsMatchFixture)
                             tyr::datalog::insert(action_workspace.facts.fact_sets,
                                                  urd::copy(binding, *action_workspace.workspace_repository, action_workspace.datalog_builder));
                     };
-                    copy_facts(axiom_workspace.facts.fact_sets.get<tyr::formalism::FluentTag>());
-                    copy_facts(axiom_workspace.facts.fact_sets.get<tyr::formalism::DerivedTag>());
+                    copy_facts(axiom_workspace.facts.fact_sets.get(tyr::formalism::FluentTag {}));
+                    copy_facts(axiom_workspace.facts.fact_sets.get(tyr::formalism::DerivedTag {}));
                 }
 
                 solve_workspace(action_workspace);

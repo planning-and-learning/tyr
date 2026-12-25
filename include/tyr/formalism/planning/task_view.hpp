@@ -34,76 +34,72 @@ namespace urd
 template<::tyr::TaskKind Kind, typename V>
 struct view_mixin<::tyr::formalism::Task<Kind>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
-    decltype(auto) name() const noexcept { return self().template member<&urd::record_of<V>::name>(); }
+    decltype(auto) name() const noexcept { return member<&record_of<V>::name>(*this); }
 
     /// What it requires of a planner, as its parser set them from what it uses.
-    decltype(auto) requirements() const noexcept { return self().template member<&urd::record_of<V>::requirements>(); }
+    decltype(auto) requirements() const noexcept { return member<&record_of<V>::requirements>(*this); }
 
-    auto domain() const noexcept { return self().template member<&urd::record_of<V>::domain>(); }
+    auto domain() const noexcept { return member<&record_of<V>::domain>(*this); }
 
-    auto derived_predicates() const noexcept { return self().template member<&urd::record_of<V>::derived_predicates>(); }
+    auto derived_predicates() const noexcept { return member<&record_of<V>::derived_predicates>(*this); }
 
-    auto objects() const noexcept { return self().template member<&urd::record_of<V>::objects>(); }
+    auto objects() const noexcept { return member<&record_of<V>::objects>(*this); }
 
-    auto static_atoms() const noexcept { return self().template member<&urd::record_of<V>::static_atoms>(); }
+    auto static_atoms() const noexcept { return member<&record_of<V>::static_atoms>(*this); }
 
-    auto fluent_atoms() const noexcept { return self().template member<&urd::record_of<V>::fluent_atoms>(); }
+    auto fluent_atoms() const noexcept { return member<&record_of<V>::fluent_atoms>(*this); }
 
     auto derived_atoms() const noexcept
         requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::derived_atoms>(); }
+    { return member<&record_of<V>::derived_atoms>(*this); }
 
-    auto static_fterm_values() const noexcept { return self().template member<&urd::record_of<V>::static_fterm_values>(); }
+    auto static_fterm_values() const noexcept { return member<&record_of<V>::static_fterm_values>(*this); }
 
-    auto fluent_fterm_values() const noexcept { return self().template member<&urd::record_of<V>::fluent_fterm_values>(); }
+    auto fluent_fterm_values() const noexcept { return member<&record_of<V>::fluent_fterm_values>(*this); }
 
-    auto total_cost_fterm_value() const noexcept { return self().template member<&urd::record_of<V>::total_cost_fterm_value>(); }
+    auto total_cost_fterm_value() const noexcept { return member<&record_of<V>::total_cost_fterm_value>(*this); }
 
-    auto goal() const noexcept { return self().template member<&urd::record_of<V>::goal>(); }
+    auto goal() const noexcept { return member<&record_of<V>::goal>(*this); }
 
-    auto metric() const noexcept { return self().template member<&urd::record_of<V>::metric>(); }
+    auto metric() const noexcept { return member<&record_of<V>::metric>(*this); }
 
-    auto axioms() const noexcept { return self().template member<&urd::record_of<V>::axioms>(); }
+    auto axioms() const noexcept { return member<&record_of<V>::axioms>(*this); }
 
     /// Timed initial literals (PDDL 2.2), by time.
-    auto timed_literals() const noexcept { return self().template member<&urd::record_of<V>::timed_literals>(); }
+    auto timed_literals() const noexcept { return member<&record_of<V>::timed_literals>(*this); }
 
     /// The outcomes of its probabilistic initial effects (PPDDL), by effect.
-    auto initial_outcomes() const noexcept { return self().template member<&urd::record_of<V>::initial_outcomes>(); }
+    auto initial_outcomes() const noexcept { return member<&record_of<V>::initial_outcomes>(*this); }
 
     /// The reward of reaching its goal (PPDDL), where it has one.
-    auto goal_reward() const noexcept { return self().template member<&urd::record_of<V>::goal_reward>(); }
+    auto goal_reward() const noexcept { return member<&record_of<V>::goal_reward>(*this); }
 
     auto fluent_variables() const noexcept
         requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::fluent_variables>(); }
+    { return member<&record_of<V>::fluent_variables>(*this); }
 
     auto fluent_facts() const noexcept
         requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::fluent_facts>(); }
+    { return member<&record_of<V>::fluent_facts>(*this); }
 
     /// Its ground actions and ground durative actions of every environment, as their ActionVariants.
     auto ground_actions() const noexcept
         requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::ground_actions>(); }
+    { return member<&record_of<V>::ground_actions>(*this); }
 
     auto ground_axioms() const noexcept
         requires std::same_as<Kind, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::ground_axioms>(); }
+    { return member<&record_of<V>::ground_axioms>(*this); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind T>
-    auto atoms() const noexcept
-    { return self().template member<::tyr::formalism::task_atoms_of<urd::record_of<V>, T, Kind>>(); }
+    auto atoms(T /*kind*/) const noexcept
+    { return member<::tyr::formalism::task_atoms_of<record_of<V>, T, Kind>>(*this); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind T>
-    auto fterm_values() const noexcept
-    { return self().template member<::tyr::formalism::task_fterm_values_of<urd::record_of<V>, T>>(); }
+    auto fterm_values(T /*kind*/) const noexcept
+    { return member<::tyr::formalism::task_fterm_values_of<record_of<V>, T>>(*this); }
 
     [[nodiscard]] size_t num_objects() const noexcept { return domain().constants().size() + objects().size(); }
 

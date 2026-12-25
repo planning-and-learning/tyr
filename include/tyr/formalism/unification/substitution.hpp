@@ -38,7 +38,7 @@ public:
 
     SubstitutionFunction() = default;
 
-    explicit SubstitutionFunction(const urd::Store<urd::sequence<ParameterPosition>>& parameters)
+    explicit SubstitutionFunction(const urd::Sequence<ParameterPosition>& parameters)
     {
         m_bindings.reserve(parameters.size());
         for (const auto parameter : parameters)
@@ -50,7 +50,7 @@ public:
 
     static SubstitutionFunction from_range(ParameterPosition offset, size_t size)
     {
-        auto parameters = urd::Store<urd::sequence<ParameterPosition>> {};
+        auto parameters = urd::Sequence<ParameterPosition> {};
         parameters.reserve(size);
 
         for (size_t i = 0; i < size; ++i)
@@ -133,7 +133,7 @@ private:
     [[nodiscard]] std::span<const std::optional<T>> slots() const noexcept { return m_bindings.values(); }
 
     /// Each parameter of the domain with its value, unbound where it has none, in the order the parameters were given.
-    urd::Store<urd::map<ParameterPosition, std::optional<T>>, urd::insertion_ordered> m_bindings;
+    urd::Map<ParameterPosition, std::optional<T>, urd::insertion_ordered> m_bindings;
 
 public:
     using identifying_members = urd::Members<&SubstitutionFunction::parameters, &SubstitutionFunction::slots>;

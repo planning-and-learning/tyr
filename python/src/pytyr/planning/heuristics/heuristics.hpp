@@ -45,13 +45,13 @@ public:
     HeuristicPtr<Kind> make_worker() const override { NB_OVERRIDE_PURE(make_worker); }
 
     /// A Python override returns None or a set; the set is kept here so the returned pointer stays valid until the next call.
-    const urd::Store<urd::set<formalism::ActionRowView>>* relaxed_plan() const override
+    const urd::Set<formalism::ActionRowView>* relaxed_plan() const override
     {
         constexpr uint64_t nb_hash = nanobind::detail::str_hash("relaxed_plan");
         nanobind::detail::ticket nb_ticket(nb_trampoline, "relaxed_plan", nb_hash, false);
         if (!nb_ticket.key.is_valid())
             return Base::relaxed_plan();
-        m_relaxed_plan = nb::cast<std::optional<urd::Store<urd::set<formalism::ActionRowView>>>>(nb_trampoline.base().attr(nb_ticket.key)());
+        m_relaxed_plan = nb::cast<std::optional<urd::Set<formalism::ActionRowView>>>(nb_trampoline.base().attr(nb_ticket.key)());
         return m_relaxed_plan ? &*m_relaxed_plan : nullptr;
     }
 
@@ -59,7 +59,7 @@ private:
     // The inherited constructors keep the access of the base constructors.
     NB_TRAMPOLINE(Base);
 
-    mutable std::optional<urd::Store<urd::set<formalism::ActionRowView>>> m_relaxed_plan;
+    mutable std::optional<urd::Set<formalism::ActionRowView>> m_relaxed_plan;
 };
 
 template<TaskKind Kind>
@@ -80,7 +80,7 @@ void bind_heuristic(nb::module_& m, const std::string& name)
              nb::call_guard<nb::gil_scoped_release>())
         // An optional, not the pointer: nanobind writes `| None` into the signature only for std::optional.
         .def("relaxed_plan",
-             [](const T& self) -> std::optional<urd::Store<urd::set<formalism::ActionRowView>>>
+             [](const T& self) -> std::optional<urd::Set<formalism::ActionRowView>>
              {
                  const auto* plan = self.relaxed_plan();
                  return plan ? std::optional(*plan) : std::nullopt;

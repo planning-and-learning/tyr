@@ -17,7 +17,7 @@ struct ParameterPosition : ygg::UnsignedInteger<ParameterPosition>
     using UnsignedInteger::UnsignedInteger;
 };
 
-using ParameterList = urd::Store<urd::sequence<ParameterPosition>>;
+using ParameterList = urd::Sequence<ParameterPosition>;
 
 }
 

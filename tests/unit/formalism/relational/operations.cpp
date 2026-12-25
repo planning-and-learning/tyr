@@ -99,7 +99,7 @@ private:
 
 ygg::FreeRelationBuilderView borrow(const Relation& relation) { return relation.view(); }
 
-using Layouts = urd::Store<urd::sequence<ygg::ColumnLayout>>;
+using Layouts = urd::Sequence<ygg::ColumnLayout>;
 
 /// Columns of type T labeled `labels`.
 template<ygg::ColumnValueType T = ygg::uint_t>
@@ -172,7 +172,7 @@ auto cells(Args... values)
 template<typename T>
 auto packed(std::span<const T> values)
 {
-    urd::Store<urd::sequence<ygg::Value>> result(values.size());
+    urd::Sequence<ygg::Value> result(values.size());
     for (size_t i = 0; i < values.size(); ++i)
         result[i] = ygg::encode_value(values[i]);
     return result;
@@ -192,21 +192,21 @@ void expect_relation(const Relation& relation,
                      std::initializer_list<ColumnIndex> columns,
                      std::initializer_list<std::initializer_list<std::type_identity_t<T>>> rows)
 {
-    urd::Store<urd::sequence<ColumnIndex>> labels;
+    urd::Sequence<ColumnIndex> labels;
     for (const auto column : relation.columns())
         labels.push_back(column.label);
-    EXPECT_EQ(labels, urd::Store<urd::sequence<ColumnIndex>>(columns));
+    EXPECT_EQ(labels, urd::Sequence<ColumnIndex>(columns));
     ASSERT_EQ(relation.size(), rows.size());
     for (const auto row : rows)
         EXPECT_TRUE(relation.contains(packed(std::span<const T>(row.begin(), row.size()))));
 }
 
-urd::Store<urd::set<urd::Store<urd::sequence<ygg::uint_t>>>, urd::sorted> reference_join(const Relation& left_builder, const Relation& right_builder)
+urd::Set<urd::Sequence<ygg::uint_t>, urd::sorted> reference_join(const Relation& left_builder, const Relation& right_builder)
 {
     const auto left_relation = borrow(left_builder);
     const auto right_relation = borrow(right_builder);
-    urd::Store<urd::sequence<std::pair<size_t, size_t>>> keys;
-    urd::Store<urd::sequence<size_t>> extra;
+    urd::Sequence<std::pair<size_t, size_t>> keys;
+    urd::Sequence<size_t> extra;
     for (size_t right = 0; right < right_relation.columns().size(); ++right)
     {
         bool shared = false;
@@ -222,7 +222,7 @@ urd::Store<urd::set<urd::Store<urd::sequence<ygg::uint_t>>>, urd::sorted> refere
         if (!shared)
             extra.push_back(right);
     }
-    urd::Store<urd::set<urd::Store<urd::sequence<ygg::uint_t>>>, urd::sorted> result;
+    urd::Set<urd::Sequence<ygg::uint_t>, urd::sorted> result;
     for (size_t left = 0; left < left_relation.rows().size(); ++left)
     {
         for (size_t right = 0; right < right_relation.rows().size(); ++right)
@@ -234,7 +234,7 @@ urd::Store<urd::set<urd::Store<urd::sequence<ygg::uint_t>>>, urd::sorted> refere
                                  == ygg::decode_value<ygg::uint_t>(value_of(right_relation.row(right), r));
             if (!matches)
                 continue;
-            auto row = urd::Store<urd::sequence<ygg::uint_t>>();
+            auto row = urd::Sequence<ygg::uint_t>();
             for (size_t column = 0; column < left_relation.columns().size(); ++column)
                 row.push_back(ygg::decode_value<ygg::uint_t>(value_of(left_relation.row(left), column)));
             for (const auto column : extra)
@@ -322,27 +322,27 @@ TEST(TyrFormalismRelational, PlansSurviveCistaRelocation)
     const auto* joining = cista::deserialize<urd::data<relational::JoinPlan>>(join_bytes);
     const auto values = [](const auto& range)
     {
-        urd::Store<urd::sequence<ColumnIndex>> labels;
+        urd::Sequence<ColumnIndex> labels;
         for (const auto column : range)
             labels.push_back(column.label);
         return labels;
     };
     const auto offsets = [](const auto& range)
     {
-        urd::Store<urd::sequence<size_t>> result;
+        urd::Sequence<size_t> result;
         for (const auto column : range)
             result.push_back(column.value);
         return result;
     };
-    EXPECT_EQ(values(projection->input_columns), (urd::Store<urd::sequence<ColumnIndex>> { ColumnIndex(3), ColumnIndex(1), ColumnIndex(2), ColumnIndex(4) }));
-    EXPECT_EQ(values(projection->output_columns), (urd::Store<urd::sequence<ColumnIndex>> { ColumnIndex(4), ColumnIndex(3) }));
-    EXPECT_EQ(offsets(projection->positions), (urd::Store<urd::sequence<size_t>> { 3, 0 }));
-    EXPECT_EQ(values(joining->left_columns), (urd::Store<urd::sequence<ColumnIndex>> { ColumnIndex(3), ColumnIndex(1), ColumnIndex(2) }));
-    EXPECT_EQ(values(joining->right_columns), (urd::Store<urd::sequence<ColumnIndex>> { ColumnIndex(2), ColumnIndex(4), ColumnIndex(1) }));
-    EXPECT_EQ(values(joining->output_columns), (urd::Store<urd::sequence<ColumnIndex>> { ColumnIndex(3), ColumnIndex(1), ColumnIndex(2), ColumnIndex(4) }));
-    EXPECT_EQ(offsets(joining->left_keys), (urd::Store<urd::sequence<size_t>> { 2, 1 }));
-    EXPECT_EQ(offsets(joining->right_keys), (urd::Store<urd::sequence<size_t>> { 0, 2 }));
-    EXPECT_EQ(offsets(joining->right_payload), (urd::Store<urd::sequence<size_t>> { 1 }));
+    EXPECT_EQ(values(projection->input_columns), (urd::Sequence<ColumnIndex> { ColumnIndex(3), ColumnIndex(1), ColumnIndex(2), ColumnIndex(4) }));
+    EXPECT_EQ(values(projection->output_columns), (urd::Sequence<ColumnIndex> { ColumnIndex(4), ColumnIndex(3) }));
+    EXPECT_EQ(offsets(projection->positions), (urd::Sequence<size_t> { 3, 0 }));
+    EXPECT_EQ(values(joining->left_columns), (urd::Sequence<ColumnIndex> { ColumnIndex(3), ColumnIndex(1), ColumnIndex(2) }));
+    EXPECT_EQ(values(joining->right_columns), (urd::Sequence<ColumnIndex> { ColumnIndex(2), ColumnIndex(4), ColumnIndex(1) }));
+    EXPECT_EQ(values(joining->output_columns), (urd::Sequence<ColumnIndex> { ColumnIndex(3), ColumnIndex(1), ColumnIndex(2), ColumnIndex(4) }));
+    EXPECT_EQ(offsets(joining->left_keys), (urd::Sequence<size_t> { 2, 1 }));
+    EXPECT_EQ(offsets(joining->right_keys), (urd::Sequence<size_t> { 0, 2 }));
+    EXPECT_EQ(offsets(joining->right_payload), (urd::Sequence<size_t> { 1 }));
 
     // Keep the relocated buffers unchanged and alive while using decoded plans.
     Relation left_operand(joining->left_columns);
@@ -627,7 +627,7 @@ TEST(TyrFormalismRelational, OperatorsRespectCanonicalEquality)
 TEST(TyrFormalismRelational, NaturalJoinMatchesSmallReferenceAcrossSchemas)
 {
     const ygg::FreeRelationRepository builders;
-    using SchemaPair = std::pair<urd::Store<urd::sequence<ColumnIndex>>, urd::Store<urd::sequence<ColumnIndex>>>;
+    using SchemaPair = std::pair<urd::Sequence<ColumnIndex>, urd::Sequence<ColumnIndex>>;
     const std::array<SchemaPair, 6> schemas = { {
         { { ColumnIndex(1), ColumnIndex(2), ColumnIndex(3) }, { ColumnIndex(3), ColumnIndex(4), ColumnIndex(1) } },
         { { ColumnIndex(1), ColumnIndex(2) }, { ColumnIndex(2), ColumnIndex(1) } },
@@ -651,7 +651,7 @@ TEST(TyrFormalismRelational, NaturalJoinMatchesSmallReferenceAcrossSchemas)
             for (auto* relation : { &*left_operand, &*right_operand })
             {
                 const auto count = random() % 9;
-                urd::Store<urd::sequence<ygg::uint_t>> row(relation->columns().size());
+                urd::Sequence<ygg::uint_t> row(relation->columns().size());
                 for (size_t i = 0; i < count; ++i)
                 {
                     for (auto& value : row)
@@ -667,13 +667,13 @@ TEST(TyrFormalismRelational, NaturalJoinMatchesSmallReferenceAcrossSchemas)
                 EXPECT_TRUE(result.contains(packed(std::span<const ygg::uint_t>(row))));
             Relation projected(columns_of(left_columns));
             relational::project(borrow(result), project_plan, projected, workspace);
-            urd::Store<urd::set<urd::Store<urd::sequence<ygg::uint_t>>>, urd::sorted> expected_projection;
+            urd::Set<urd::Sequence<ygg::uint_t>, urd::sorted> expected_projection;
             for (const auto& row : expected)
                 expected_projection.emplace(row.begin(), row.begin() + static_cast<std::ptrdiff_t>(left_columns.size()));
             ASSERT_EQ(projected.size(), expected_projection.size());
             for (const auto& row : expected_projection)
                 EXPECT_TRUE(projected.contains(packed(std::span<const ygg::uint_t>(row))));
-            urd::Store<urd::sequence<ColumnIndex>> expected_columns = left_columns;
+            urd::Sequence<ColumnIndex> expected_columns = left_columns;
             for (const auto column : right_columns)
             {
                 bool shared = false;
@@ -682,7 +682,7 @@ TEST(TyrFormalismRelational, NaturalJoinMatchesSmallReferenceAcrossSchemas)
                 if (!shared)
                     expected_columns.push_back(column);
             }
-            urd::Store<urd::sequence<ColumnIndex>> actual_columns;
+            urd::Sequence<ColumnIndex> actual_columns;
             for (const auto column : result.columns())
                 actual_columns.push_back(column.label);
             EXPECT_EQ(actual_columns, expected_columns);

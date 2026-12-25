@@ -16,13 +16,9 @@
 template<::tyr::TaskKind Kind, typename V>
 struct urd::view_mixin<::tyr::planning::Successor<::tyr::GeneralTag, Kind>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    [[nodiscard]] auto label() const noexcept { return member<&record_of<V>::label>(*this); }
 
-public:
-    [[nodiscard]] auto label() const noexcept { return self().template member<&urd::record_of<V>::label>(); }
-
-    [[nodiscard]] auto distributions() const noexcept { return self().template member<&urd::record_of<V>::distributions>(); }
+    [[nodiscard]] auto distributions() const noexcept { return member<&record_of<V>::distributions>(*this); }
 };
 
 #endif

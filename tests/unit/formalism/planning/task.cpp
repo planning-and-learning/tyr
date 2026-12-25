@@ -33,9 +33,8 @@ static_assert(std::totally_ordered<TaskIndex>);
 static_assert(std::totally_ordered<TaskData>);
 static_assert(std::totally_ordered<TaskView>);
 static_assert(std::same_as<TaskView, tyr::formalism::TaskView<::tyr::LiftedTag>>);
-static_assert(
-    std::same_as<tyr::formalism::TaskListView<::tyr::LiftedTag>,
-                 urd::resolved_range<urd::Store<urd::sequence<urd::index<tyr::formalism::Task<::tyr::LiftedTag>>>, urd::flat>, tyr::formalism::Repository>>);
+static_assert(std::same_as<tyr::formalism::TaskListView<::tyr::LiftedTag>,
+                           urd::resolved_range<urd::Sequence<urd::index<tyr::formalism::Task<::tyr::LiftedTag>>, urd::flat>, tyr::formalism::Repository>>);
 static_assert(requires(TaskData& data) {
     data.index;
     data.name;
@@ -59,10 +58,10 @@ static_assert(requires(const TaskView& view) {
     view.derived_predicates();
     view.objects();
     { view.num_objects() } -> std::same_as<size_t>;
-    view.template atoms<tyr::formalism::StaticTag>();
-    view.template atoms<tyr::formalism::FluentTag>();
-    view.template fterm_values<tyr::formalism::StaticTag>();
-    view.template fterm_values<tyr::formalism::FluentTag>();
+    view.atoms(tyr::formalism::StaticTag {});
+    view.atoms(tyr::formalism::FluentTag {});
+    view.fterm_values(tyr::formalism::StaticTag {});
+    view.fterm_values(tyr::formalism::FluentTag {});
     view.total_cost_fterm_value();
     view.goal();
     view.metric();
@@ -85,9 +84,8 @@ static_assert(std::totally_ordered<TaskIndex>);
 static_assert(std::totally_ordered<TaskData>);
 static_assert(std::totally_ordered<TaskView>);
 static_assert(std::same_as<TaskView, tyr::formalism::TaskView<::tyr::GroundTag>>);
-static_assert(
-    std::same_as<tyr::formalism::TaskListView<::tyr::GroundTag>,
-                 urd::resolved_range<urd::Store<urd::sequence<urd::index<tyr::formalism::Task<::tyr::GroundTag>>>, urd::flat>, tyr::formalism::Repository>>);
+static_assert(std::same_as<tyr::formalism::TaskListView<::tyr::GroundTag>,
+                           urd::resolved_range<urd::Sequence<urd::index<tyr::formalism::Task<::tyr::GroundTag>>, urd::flat>, tyr::formalism::Repository>>);
 static_assert(requires(TaskData& data) {
     data.index;
     data.name;
@@ -116,11 +114,11 @@ static_assert(requires(const TaskView& view) {
     view.derived_predicates();
     view.objects();
     { view.num_objects() } -> std::same_as<size_t>;
-    view.template atoms<tyr::formalism::StaticTag>();
-    view.template atoms<tyr::formalism::FluentTag>();
-    view.template atoms<tyr::formalism::DerivedTag>();
-    view.template fterm_values<tyr::formalism::StaticTag>();
-    view.template fterm_values<tyr::formalism::FluentTag>();
+    view.atoms(tyr::formalism::StaticTag {});
+    view.atoms(tyr::formalism::FluentTag {});
+    view.atoms(tyr::formalism::DerivedTag {});
+    view.fterm_values(tyr::formalism::StaticTag {});
+    view.fterm_values(tyr::formalism::FluentTag {});
     view.total_cost_fterm_value();
     view.goal();
     view.metric();

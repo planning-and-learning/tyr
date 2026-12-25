@@ -21,7 +21,7 @@ using MainSourceBinding = RuleSplitting::MainSourceBinding;
 using formalism::unification::apply_substitution;
 using Renumbering = formalism::unification::SubstitutionFunction<formalism::Term>;
 
-auto predicate_of(RuleView projection) { return projection.template heads<formalism::DerivedTag>().front().predicate(); }
+auto predicate_of(RuleView projection) { return projection.heads(formalism::DerivedTag {}).front().predicate(); }
 
 /// The new predicate of a projection, and where its rule binds the source rule's variables.
 struct Projection
@@ -31,7 +31,7 @@ struct Projection
 };
 
 /// The projections of a split by their old predicates.
-using Projections = urd::Store<urd::map<urd::index<formalism::Predicate<formalism::DerivedTag>>, Projection>>;
+using Projections = urd::Map<urd::index<formalism::Predicate<formalism::DerivedTag>>, Projection>;
 
 /// A body over its own variables, with the numbers that replace those of the source rule.
 struct Body
@@ -71,8 +71,8 @@ private:
     Body renumber_body(RuleView rule, const Projections& projections)
     {
         const auto old_variables = variables_of(rule.body());
-        auto variables = urd::Store<urd::sequence<formalism::VariableView>> {};
-        auto body = Body { rule.body(), Renumbering(urd::Store<urd::sequence<Variable>>(old_variables.begin(), old_variables.end())), {} };
+        auto variables = urd::Sequence<formalism::VariableView> {};
+        auto body = Body { rule.body(), Renumbering(urd::Sequence<Variable>(old_variables.begin(), old_variables.end())), {} };
         for (const auto variable : old_variables)
         {
             body.renumbering[variable] = formalism::Term(Variable(variables.size()));
@@ -125,8 +125,7 @@ private:
 };
 }
 
-RenumberedProgram
-renumber_variables(formalism::ProgramView<LiftedTag> program, const urd::Store<urd::sequence<RuleSplit>>& splits, formalism::Repository& repository)
+RenumberedProgram renumber_variables(formalism::ProgramView<LiftedTag> program, const urd::Sequence<RuleSplit>& splits, formalism::Repository& repository)
 {
     assert(splits.size() == program.rules().size());
     auto builder = formalism::Builder {};
@@ -150,7 +149,7 @@ renumber_variables(formalism::ProgramView<LiftedTag> program, const urd::Store<u
             }
         }
 
-        auto rules = urd::Store<urd::sequence<Rule>> {};
+        auto rules = urd::Sequence<Rule> {};
         if (split.projections.empty())
             rules.push_back(source.index());
         else

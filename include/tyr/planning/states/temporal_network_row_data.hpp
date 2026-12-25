@@ -26,11 +26,11 @@ template<>
 struct data<::tyr::planning::TemporalNetworkRow>
 {
     urd::key<::tyr::planning::TemporalNetworkRow> index;
-    urd::Store<urd::sequence<::tyr::formalism::Bound>, urd::flat> bounds;
+    urd::Sequence<::tyr::formalism::Bound, urd::flat> bounds;
 
     data() = default;
 
-    explicit data(urd::Store<urd::sequence<::tyr::formalism::Bound>, urd::flat> bounds_) : index(), bounds(std::move(bounds_)) {}
+    explicit data(urd::Sequence<::tyr::formalism::Bound, urd::flat> bounds_) : index(), bounds(std::move(bounds_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;

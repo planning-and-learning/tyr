@@ -12,11 +12,11 @@ std::pair<RuleBodyView<GroundTag>, bool> ground(RuleBodyView<LiftedTag> element,
 {
     auto conj_cond = checkout<RuleBody<GroundTag>>(context.builder());
 
-    for (const auto literal : element.template literals<StaticTag>())
+    for (const auto literal : element.literals(StaticTag {}))
         urd::append(conj_cond->static_literals, ground(literal, context));
-    for (const auto literal : element.template literals<FluentTag>())
+    for (const auto literal : element.literals(FluentTag {}))
         urd::append(conj_cond->fluent_literals, ground(literal, context));
-    for (const auto literal : element.template literals<DerivedTag>())
+    for (const auto literal : element.literals(DerivedTag {}))
         urd::append(conj_cond->derived_literals, ground(literal, context));
     for (const auto numeric_constraint : element.numeric_constraints())
         urd::append(conj_cond->numeric_constraints, ground(numeric_constraint, context).first);

@@ -99,7 +99,7 @@ private:
     /// A record's bits, as the dense set its pool takes (its buffer kept: the generic insert's only copy).
     StateBits m_bits;
 
-    mutable urd::Store<urd::sequence<tree_bitset::Flip>> m_flips;
+    mutable urd::Sequence<tree_bitset::Flip> m_flips;
 };
 
 }

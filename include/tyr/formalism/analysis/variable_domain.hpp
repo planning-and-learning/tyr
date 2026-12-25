@@ -19,7 +19,7 @@ namespace tyr::formalism::analysis
 
 struct VariableDomain
 {
-    urd::Store<urd::sequence<urd::index<formalism::Object>>> objects;
+    urd::Sequence<urd::index<formalism::Object>> objects;
 
     static constexpr std::string_view name = "VariableDomain";
 

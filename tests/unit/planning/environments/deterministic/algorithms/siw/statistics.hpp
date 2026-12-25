@@ -32,7 +32,7 @@ struct SiwCase
     std::filesystem::path domain_file;
     std::filesystem::path task_file;
     ygg::uint_t max_arity;
-    urd::Store<urd::sequence<std::pair<std::string, SiwExpectation>>> configs;
+    urd::Sequence<std::pair<std::string, SiwExpectation>> configs;
 };
 
 inline void PrintTo(const SiwCase& test_case, std::ostream* os) { *os << test_case.name << " (" << test_case.task_file << ")"; }
@@ -61,11 +61,11 @@ inline SiwCase parse_case(const boost::json::object& suite, const boost::json::o
     return result;
 }
 
-inline urd::Store<urd::sequence<SiwCase>> load_cases(const std::filesystem::path& fixture)
+inline urd::Sequence<SiwCase> load_cases(const std::filesystem::path& fixture)
 {
     const auto suite = ygg::common::load_json_file(ygg::common::root_path() / fixture);
     const auto& suite_object = ygg::common::as_object(suite, "suite");
-    auto result = urd::Store<urd::sequence<SiwCase>> {};
+    auto result = urd::Sequence<SiwCase> {};
     for (const auto& case_value : ygg::common::as_array(suite_object, "cases", "suite"))
         result.push_back(parse_case(suite_object, ygg::common::as_object(case_value, "case")));
     return result;

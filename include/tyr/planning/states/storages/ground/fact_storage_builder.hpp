@@ -31,7 +31,7 @@ template<typename C>
 struct builder<::tyr::planning::FactStorage<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::planning::FactStorage<::tyr::GroundTag>> index;
-    urd::Store<urd::sequence<ygg::uint_t>> values;
+    urd::Sequence<ygg::uint_t> values;
 
     void set(urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>> fact)
     {

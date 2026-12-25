@@ -30,8 +30,8 @@ namespace
 template<typename ArraySet>
 void flips_to_writes(const ArraySet& set,
                      typename ArraySet::handle_type parent,
-                     const urd::Store<urd::sequence<tree_bitset::Flip>>& flips,
-                     urd::Store<urd::sequence<urd::Write<ygg::uint_t>>>& writes)
+                     const urd::Sequence<tree_bitset::Flip>& flips,
+                     urd::Sequence<urd::Write<ygg::uint_t>>& writes)
 {
     const auto blocks = set.at(parent);
     writes.clear();
@@ -50,7 +50,7 @@ StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::
 
 template<typename... Tags, bool ThreadSafe>
 void StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::pack(std::span<const ygg::uint_t> values,
-                                                                                          urd::Store<urd::sequence<ygg::uint_t>>& blocks) const
+                                                                                          urd::Sequence<ygg::uint_t>& blocks) const
 {
     const auto& infos = m_layout->fluent_infos;
 
@@ -79,7 +79,7 @@ auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSa
 template<typename... Tags, bool ThreadSafe>
 auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::find(const urd::data<FactStorage<GroundTag>>& record) const -> Key
 {
-    auto blocks = urd::Store<urd::sequence<ygg::uint_t>>(m_layout->fluent_num_blocks);
+    auto blocks = urd::Sequence<ygg::uint_t>(m_layout->fluent_num_blocks);
     pack(std::span<const ygg::uint_t>(record.values.data(), record.values.size()), blocks);
     return Key(m_array_set->find(blocks));
 }
@@ -124,8 +124,7 @@ auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSa
 }
 
 template<typename... Tags, bool ThreadSafe>
-void StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::read(const Handle& packed,
-                                                                                          urd::Store<urd::sequence<ygg::uint_t>>& values) const
+void StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::read(const Handle& packed, urd::Sequence<ygg::uint_t>& values) const
 {
     const auto& infos = m_layout->fluent_infos;
     const auto view = m_array_set->at(packed);
@@ -141,9 +140,9 @@ void StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSa
 { read(packed, unpacked.values); }
 
 template<typename... Tags, bool ThreadSafe>
-urd::Store<urd::sequence<ygg::uint_t>> StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::unpack(Key key) const
+urd::Sequence<ygg::uint_t> StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::unpack(Key key) const
 {
-    auto values = urd::Store<urd::sequence<ygg::uint_t>>();
+    auto values = urd::Sequence<ygg::uint_t>();
     read(key.value, values);
     return values;
 }
@@ -157,7 +156,7 @@ StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::
 
 template<typename... Tags, bool ThreadSafe>
 void StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::pack(std::span<const urd::word_t> words,
-                                                                                          urd::Store<urd::sequence<ygg::uint_t>>& blocks)
+                                                                                          urd::Sequence<ygg::uint_t>& blocks)
 {
     for (std::size_t i = 0; i < blocks.size(); ++i)
         blocks[i] = block_of(words, i);
@@ -183,7 +182,7 @@ auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSa
 template<typename... Tags, bool ThreadSafe>
 auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Tags...>, ThreadSafe>::find(const urd::data<AtomStorage<GroundTag>>& record) const -> Key
 {
-    auto blocks = urd::Store<urd::sequence<ygg::uint_t>>(m_buffer.size());
+    auto blocks = urd::Sequence<ygg::uint_t>(m_buffer.size());
     pack(std::span<const urd::word_t>(record.indices.words.data(), record.indices.words.size()), blocks);
     return Key(m_array_set->find(blocks));
 }

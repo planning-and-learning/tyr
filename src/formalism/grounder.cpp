@@ -14,7 +14,7 @@
 
 namespace tyr::formalism
 {
-void ground(TermListView terms, const GroundingContext<Builder, Repository>& context, urd::Store<urd::sequence<ygg::Value>>& values)
+void ground(TermListView terms, const GroundingContext<Builder, Repository>& context, urd::Sequence<ygg::Value>& values)
 {
     values.clear();
     for (const auto term : terms)

@@ -15,17 +15,13 @@ namespace urd
 template<typename V>
 struct view_mixin<::tyr::formalism::InitialOutcome, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto choice() const noexcept { return member<&record_of<V>::choice>(*this); }
 
-public:
-    auto choice() const noexcept { return self().template member<&urd::record_of<V>::choice>(); }
+    auto probability() const noexcept { return member<&record_of<V>::probability>(*this); }
 
-    auto probability() const noexcept { return self().template member<&urd::record_of<V>::probability>(); }
+    auto literals() const noexcept { return member<&record_of<V>::literals>(*this); }
 
-    auto literals() const noexcept { return self().template member<&urd::record_of<V>::literals>(); }
-
-    auto fterm_values() const noexcept { return self().template member<&urd::record_of<V>::fterm_values>(); }
+    auto fterm_values() const noexcept { return member<&record_of<V>::fterm_values>(*this); }
 };
 }  // namespace urd
 

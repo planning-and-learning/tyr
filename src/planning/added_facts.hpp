@@ -39,7 +39,7 @@ class AddedFacts<GroundTag>
 public:
     void insert(formalism::ConditionalEffectView<GroundTag> effect)
     {
-        for (const auto fact : effect.effect().template facts<formalism::PositiveTag>())
+        for (const auto fact : effect.effect().facts(formalism::PositiveTag {}))
             if (const auto atom = fact.atom())
                 m_atoms.insert(atom->index());
     }
@@ -61,7 +61,7 @@ public:
     void clear() { m_atoms.clear(); }
 
 private:
-    urd::Store<urd::set<urd::index<formalism::Atom<GroundTag, formalism::FluentTag>>>> m_atoms;
+    urd::Set<urd::index<formalism::Atom<GroundTag, formalism::FluentTag>>> m_atoms;
 };
 
 template<>
@@ -88,7 +88,7 @@ public:
     void clear() { m_predicates.clear(); }
 
 private:
-    urd::Store<urd::set<urd::index<formalism::Predicate<formalism::FluentTag>>>> m_predicates;
+    urd::Set<urd::index<formalism::Predicate<formalism::FluentTag>>> m_predicates;
 };
 
 /// What the effects of `task`'s actions and its timed initial literals may make true.

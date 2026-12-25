@@ -35,7 +35,7 @@ struct builder<::tyr::formalism::DurativeAction<T, E>, C>
     urd::builder<::tyr::formalism::DurationBounds<T>, C> start_bounds;
     urd::builder<::tyr::formalism::DurationBounds<T>, C> end_bounds;
     urd::child<::tyr::formalism::ConjunctiveCondition<T>, C> over_all;
-    urd::Store<urd::sequence<urd::builder<::tyr::formalism::TimedEffect<T>, C>>> timed_effects;
+    urd::Sequence<urd::builder<::tyr::formalism::TimedEffect<T>, C>> timed_effects;
 
     using fields = urd::Fields<urd::field<"start", &builder::start>,
                                urd::field<"end", &builder::end>,

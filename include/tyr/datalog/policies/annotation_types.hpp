@@ -89,8 +89,7 @@ struct PredicateAchieverKey : urd::compared_by_identity<PredicateAchieverKey<Kin
 
 /// The achievers by cost, least first; erased buckets keep their vectors for the next costs (retains).
 template<TaskKind Kind, formalism::FactKind F>
-using PendingPredicateAchieverBuckets =
-    urd::Store<urd::map<Cost, urd::Store<urd::sequence<PredicateAchieverKey<Kind, F>>>>, urd::sorted, urd::retains, urd::stable_refs>;
+using PendingPredicateAchieverBuckets = urd::Map<Cost, urd::Sequence<PredicateAchieverKey<Kind, F>>, urd::sorted, urd::retains, urd::stable_refs>;
 
 /// The achievers of the heads of kind F not published yet. Owned by the program workspace and reused across solves:
 /// clear() keeps the capacity of by_key and of the bucket vectors.
@@ -100,10 +99,9 @@ struct PendingPredicateAchievers
     using Buckets = PendingPredicateAchieverBuckets<Kind, F>;
 
     Buckets buckets;
-    urd::Store<urd::map<PredicateAchieverKey<Kind, F>, PredicateAchiever<Kind, F>>>
-        by_key;  ///< Cheapest unpublished achiever per rule and head; erased once published.
+    urd::Map<PredicateAchieverKey<Kind, F>, PredicateAchiever<Kind, F>> by_key;  ///< Cheapest unpublished achiever per rule and head; erased once published.
 
-    urd::Store<urd::sequence<PredicateAchieverKey<Kind, F>>>& bucket(Cost cost) { return buckets[cost]; }
+    urd::Sequence<PredicateAchieverKey<Kind, F>>& bucket(Cost cost) { return buckets[cost]; }
 
     /// Erases the buckets before `end`, cheapest first.
     void erase_buckets(typename Buckets::const_iterator end)
@@ -135,7 +133,7 @@ struct PendingPredicateAchieverFamily : MutableFamily<PendingPredicateAchieversO
 template<TaskKind Kind, formalism::FactKind F>
 void insert_pending_achiever(PendingPredicateAchieverFamily<Kind>& pending_family, PredicateAchiever<Kind, F> achiever)
 {
-    auto& pending = pending_family.template get<F>();
+    auto& pending = pending_family.get(F {});
     const auto cost = achiever.witness.cost();
     const auto key = PredicateAchieverKey<Kind, F>(achiever.witness.rule_key(), achiever.head);
     const auto it = pending.by_key.find(key);
@@ -159,7 +157,7 @@ void publish_pending_achievers(PendingPredicateAchieverFamily<Kind>& pending_fam
     boost::mp11::mp_for_each<MutableTags>(
         [&]<typename F>(F)
         {
-            auto& pending = pending_family.template get<F>();
+            auto& pending = pending_family.get(F {});
             const auto end = pending.buckets.upper_bound(max_cost);
             if constexpr (AnnotationPolicy::records_propositional_achievers)
                 for (auto bucket = pending.buckets.begin(); bucket != end; ++bucket)
@@ -259,7 +257,7 @@ public:
     DenseRelationMap& operator=(DenseRelationMap&&) noexcept = default;
     ~DenseRelationMap() = default;
 
-    void initialize(size_t num_relations) { m_lanes = urd::Store<urd::sequence<Lane>>(num_relations); }
+    void initialize(size_t num_relations) { m_lanes = urd::Sequence<Lane>(num_relations); }
 
     void clear() noexcept
     {
@@ -306,9 +304,9 @@ public:
     { return const_cast<Value*>(std::as_const(*this).find(relation, row)); }
 
 private:
-    using Lane = urd::Store<urd::map<Row, Value>, urd::dense, urd::constant_clear, std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
+    using Lane = urd::Map<Row, Value, urd::dense, urd::constant_clear, std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
 
-    urd::Store<urd::sequence<Lane>> m_lanes;
+    urd::Sequence<Lane> m_lanes;
 };
 
 /// The annotations of the predicate facts of each mutable fact kind, each kind's reached by its keys.
@@ -329,7 +327,7 @@ public:
     /// Sized for the predicates of each mutable kind of the program.
     explicit PredicateAnnotationMap(formalism::ProgramView<Kind> program)
     {
-        boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { m_annotations.template get<F>().initialize(program.template predicates<F>().size()); });
+        boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { m_annotations.get(F {}).initialize(program.predicates(F {}).size()); });
     }
 
     /// Resetting bumps the generation rather than touching the dense row span. Slots of older
@@ -339,34 +337,34 @@ public:
     template<formalism::FactKind F>
     void insert_or_assign(formalism::PredicateRowKey<F> key, Annotation annotation)
     {
-        m_annotations.template get<F>().update(key, [&](auto& incumbent, bool) { incumbent = std::move(annotation); });
+        m_annotations.get(F {}).update(key, [&](auto& incumbent, bool) { incumbent = std::move(annotation); });
     }
 
     template<formalism::FactKind F>
     [[nodiscard]] Cost fetch_cost(formalism::PredicateRowKey<F> key) const noexcept
     {
-        return m_annotations.template get<F>().read(key, [](const auto& annotation) { return cost(annotation); }, std::numeric_limits<Cost>::max());
+        return m_annotations.get(F {}).read(key, [](const auto& annotation) { return cost(annotation); }, std::numeric_limits<Cost>::max());
     }
 
     template<formalism::FactKind F>
     std::optional<CostUpdate> insert_if_better(formalism::PredicateRowKey<F> key, Annotation annotation)
     {
-        return m_annotations.template get<F>().update(key,
-                                                      [&](auto& incumbent, bool initialized)
-                                                      {
-                                                          const auto new_cost = cost(annotation);
-                                                          const auto old_cost = initialized ? std::optional<Cost>(cost(incumbent)) : std::nullopt;
-                                                          if (old_cost && *old_cost <= new_cost)
-                                                              return std::optional<CostUpdate> {};
+        return m_annotations.get(F {}).update(key,
+                                              [&](auto& incumbent, bool initialized)
+                                              {
+                                                  const auto new_cost = cost(annotation);
+                                                  const auto old_cost = initialized ? std::optional<Cost>(cost(incumbent)) : std::nullopt;
+                                                  if (old_cost && *old_cost <= new_cost)
+                                                      return std::optional<CostUpdate> {};
 
-                                                          incumbent = std::move(annotation);
-                                                          return std::optional<CostUpdate>(std::in_place, old_cost, new_cost);
-                                                      });
+                                                  incumbent = std::move(annotation);
+                                                  return std::optional<CostUpdate>(std::in_place, old_cost, new_cost);
+                                              });
     }
 
     template<formalism::FactKind F>
     [[nodiscard]] const Annotation* find(formalism::PredicateRowKey<F> key) const noexcept
-    { return m_annotations.template get<F>().find(key); }
+    { return m_annotations.get(F {}).find(key); }
 
     template<formalism::FactKind F>
     Annotation* find(formalism::PredicateRowKey<F> key) noexcept
@@ -421,7 +419,7 @@ public:
     template<formalism::FactKind F>
     [[nodiscard]] const Annotation* find(formalism::PredicateRowKey<F> key) const noexcept
     {
-        const auto& entries = m_entries.template get<F>();
+        const auto& entries = m_entries.get(F {});
         const auto it = std::find_if(entries.begin(), entries.end(), [&](const auto& entry) { return entry.first == key; });
         return it != entries.end() ? &it->second : nullptr;
     }
@@ -429,7 +427,7 @@ public:
     template<formalism::FactKind F>
     std::optional<CostUpdate> insert_if_better(formalism::PredicateRowKey<F> key, Annotation annotation)
     {
-        auto& entries = m_entries.template get<F>();
+        auto& entries = m_entries.get(F {});
         const auto new_cost = cost(annotation);
         const auto it = std::find_if(entries.begin(), entries.end(), [&](const auto& entry) { return entry.first == key; });
         if (it == entries.end())
@@ -448,7 +446,7 @@ public:
 
 private:
     template<typename F>
-    using Entries = urd::Store<urd::sequence<std::pair<formalism::PredicateRowKey<F>, Annotation>>>;
+    using Entries = urd::Sequence<std::pair<formalism::PredicateRowKey<F>, Annotation>>;
 
     MutableFamily<Entries> m_entries;
 };

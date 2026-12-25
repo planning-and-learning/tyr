@@ -77,13 +77,13 @@ struct StateLayout
 /// A state's bits by position (derived atoms; a lifted state's binary fluent variables): a dense set, equal and hashed
 /// by its keys however many words it keeps. The rows of the TreeBitset pool are these, so they go in and come back by
 /// their words.
-using StateBits = urd::Store<urd::set<ygg::uint_t>, urd::dense, urd::sorted>;
+using StateBits = urd::Set<ygg::uint_t, urd::dense, urd::sorted>;
 
 /// A state's bits as its storage's record holds them, flat: the words of their dense set (StateBits), which is their
 /// built form.
 struct StateBitWords
 {
-    urd::Store<urd::sequence<urd::word_t>, urd::flat> words;
+    urd::Sequence<urd::word_t, urd::flat> words;
 
     /// The words of built bits (a builder's, written into its record: urd's AssignsBuilt).
     StateBitWords& operator=(const StateBits& bits)

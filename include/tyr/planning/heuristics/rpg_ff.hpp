@@ -41,7 +41,7 @@ public:
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) override;
     ygg::float_t evaluate(const V& state) override;
     [[nodiscard]] HeuristicPtr<Kind, V> make_worker() const override;
-    [[nodiscard]] const urd::Store<urd::set<formalism::ActionRowView>>* relaxed_plan() const override;
+    [[nodiscard]] const urd::Set<formalism::ActionRowView>* relaxed_plan() const override;
     void print_summary(size_t verbosity) const override;
     void absorb_statistics(const Heuristic<Kind, V>& worker) override;
 

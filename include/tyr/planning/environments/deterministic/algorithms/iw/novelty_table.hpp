@@ -34,7 +34,7 @@
 namespace tyr::planning::iw
 {
 
-using AtomIndexList = urd::Store<urd::sequence<ygg::uint_t>>;
+using AtomIndexList = urd::Sequence<ygg::uint_t>;
 using TupleIndex = uint64_t;
 
 namespace detail
@@ -46,7 +46,7 @@ struct NoveltyTableStorage
     // Justification: protects all novelty bits while one state is tested and inserted, so concurrent workers cannot both report the same tuple as novel.
     // A lock is required across every arity lane to preserve exact state-level novelty; shard only if profiling justifies a different algorithm.
     mutable std::mutex mutex;
-    std::array<urd::Store<urd::set<TupleIndex>, urd::dense>, Arity + 1> seen_by_arity;  ///< the ranks seen, per tuple size
+    std::array<urd::Set<TupleIndex, urd::dense>, Arity + 1> seen_by_arity;  ///< the ranks seen, per tuple size
 };
 
 }

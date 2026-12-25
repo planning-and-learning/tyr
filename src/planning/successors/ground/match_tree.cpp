@@ -85,7 +85,7 @@ template<typename Tag>
 using ElementView = urd::index_view<Tag, formalism::Repository>;
 
 template<typename Tag>
-using ElementViews = urd::Store<urd::sequence<ElementView<Tag>>>;
+using ElementViews = urd::Sequence<ElementView<Tag>>;
 
 template<typename Tag>
 using ElementSpan = std::span<ElementView<Tag>>;
@@ -94,10 +94,10 @@ template<typename Tag>
 using Builder = std::conditional_t<std::same_as<Tag, formalism::ActionVariant<GroundTag>>, GroundActionBuilder, GroundAxiomBuilder>;
 
 template<typename Tag>
-using SortedPreconditions = urd::Store<urd::sequence<std::pair<PreconditionVariant, ElementViews<Tag>>>>;
+using SortedPreconditions = urd::Sequence<std::pair<PreconditionVariant, ElementViews<Tag>>>;
 
 template<typename Tag>
-using PreconditionOccurrences = urd::Store<urd::map<PreconditionVariant, ElementViews<Tag>>>;
+using PreconditionOccurrences = urd::Map<PreconditionVariant, ElementViews<Tag>>;
 
 using PreconditionValue = std::variant<std::monostate, bool, formalism::FDRValue>;
 
@@ -109,13 +109,13 @@ struct DepthValue
 };
 
 /// An element's preconditions, sorted by depth: shared by the elements of one condition.
-using DepthValues = urd::Store<urd::sequence<DepthValue>>;
+using DepthValues = urd::Sequence<DepthValue>;
 
 /// The preconditions of each element, at its index (the elements' indices are dense: they are of one table).
 template<typename Tag>
 struct PreconditionDetails
 {
-    urd::Store<urd::sequence<const DepthValues*>> of_index;
+    urd::Sequence<const DepthValues*> of_index;
 
     [[nodiscard]] const DepthValues& at(ElementView<Tag> element) const { return *of_index[element.index().value]; }
 };
@@ -206,7 +206,7 @@ struct VariableStackEntry
     BaseEntry<Tag> base;
 
     /// The elements of each value some element requires (the result's values).
-    urd::Store<urd::sequence<ElementSpan<Tag>>> value_elements;
+    urd::Sequence<ElementSpan<Tag>> value_elements;
     ElementSpan<Tag> dontcare_elements;
 
     urd::handle<urd::builder<VariableSelectorNode<Tag>, Repository<Tag>>> result;
@@ -214,8 +214,8 @@ struct VariableStackEntry
     VariableStackEntry(Builder<Tag>& builder,
                        BaseEntry<Tag> base_,
                        formalism::FDRVariableView<formalism::FluentTag> variable,
-                       urd::Store<urd::sequence<ElementSpan<Tag>>> value_elements_,
-                       const urd::Store<urd::sequence<formalism::FDRValue>>& values,
+                       urd::Sequence<ElementSpan<Tag>> value_elements_,
+                       const urd::Sequence<formalism::FDRValue>& values,
                        ElementSpan<Tag> dontcare_elements_) :
         base(base_),
         value_elements(std::move(value_elements_)),
@@ -470,19 +470,19 @@ void for_each_untouched_over_all_fact(V /*action*/, F& /*f*/)
 template<formalism::DurativeActionRecordView V, typename F>
 void for_each_untouched_over_all_fact(V action, F& f)
 {
-    auto touched = urd::Store<urd::set<urd::index<formalism::FDRVariable<formalism::FluentTag>>>> {};
+    auto touched = urd::Set<urd::index<formalism::FDRVariable<formalism::FluentTag>>> {};
     formalism::for_each_effect(action.start(),
                                [&](formalism::ConditionalEffectView<GroundTag> effect, formalism::OutcomePath /*path*/)
                                {
-                                   for (const auto fact : effect.effect().template facts<formalism::PositiveTag>())
+                                   for (const auto fact : effect.effect().facts(formalism::PositiveTag {}))
                                        touched.insert(fact.variable().index());
-                                   for (const auto fact : effect.effect().template facts<formalism::NegativeTag>())
+                                   for (const auto fact : effect.effect().facts(formalism::NegativeTag {}))
                                        touched.insert(fact.variable().index());
                                });
-    for (const auto fact : action.over_all().template facts<formalism::PositiveTag>())
+    for (const auto fact : action.over_all().facts(formalism::PositiveTag {}))
         if (!touched.contains(fact.variable().index()))
             f(fact, true);
-    for (const auto fact : action.over_all().template facts<formalism::NegativeTag>())
+    for (const auto fact : action.over_all().facts(formalism::NegativeTag {}))
         if (!touched.contains(fact.variable().index()))
             f(fact, false);
 }
@@ -513,19 +513,19 @@ enum class RequiredCategory : std::uint8_t
 /// stably, so each part stays sorted by element: the order sorting by (category, element) gives. Returns each part's
 /// size, or nothing, leaving `elements` as they are, if every element is dontcare.
 template<typename Tag, typename Category>
-static std::optional<urd::Store<urd::sequence<std::size_t>>> partition_by(ElementSpan<Tag> elements, std::size_t num_categories, Category category)
+static std::optional<urd::Sequence<std::size_t>> partition_by(ElementSpan<Tag> elements, std::size_t num_categories, Category category)
 {
     const auto dontcare = num_categories - 1;
-    auto categories = urd::Store<urd::sequence<std::size_t>> {};
+    auto categories = urd::Sequence<std::size_t> {};
     categories.reserve(elements.size());
-    auto sizes = urd::Store<urd::sequence<std::size_t>> {};
+    auto sizes = urd::Sequence<std::size_t> {};
     sizes.resize(num_categories, 0);
     for (const auto e : elements)
         ++sizes[categories.emplace_back(static_cast<std::size_t>(category(e)))];
     if (sizes[dontcare] == elements.size())
         return std::nullopt;
 
-    auto offsets = urd::Store<urd::sequence<std::size_t>> {};
+    auto offsets = urd::Sequence<std::size_t> {};
     offsets.resize(num_categories, 0);
     std::exclusive_scan(sizes.begin(), sizes.end(), offsets.begin(), std::size_t { 0 });
 
@@ -587,8 +587,8 @@ static std::optional<StackEntry<Tag>> try_create_variable_stack_entry(formalism:
     if (!sizes)
         return std::nullopt;  ///< no element cares about the variable
 
-    auto value_elements = urd::Store<urd::sequence<ElementSpan<Tag>>> {};
-    auto values = urd::Store<urd::sequence<formalism::FDRValue>> {};
+    auto value_elements = urd::Sequence<ElementSpan<Tag>> {};
+    auto values = urd::Sequence<formalism::FDRValue> {};
     auto offset = std::size_t { 0 };
     for (ygg::uint_t i = 0; i < domain_size; ++i)
     {
@@ -711,21 +711,20 @@ static std::optional<StackEntry<Tag>> try_create_stack_entry(BaseEntry<Tag> base
 // NOLINTEND(misc-use-internal-linkage)
 
 template<typename Tag>
-MatchTree<Tag>::MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalism::Repository>>> elements_,
-                          std::shared_ptr<const formalism::Repository> context_) :
+MatchTree<Tag>::MatchTree(urd::Sequence<urd::index_view<Tag, formalism::Repository>> elements_, std::shared_ptr<const formalism::Repository> context_) :
     m_definition()
 {
     using namespace match_tree_details;  // its steps, in this function only
     auto definition = std::make_shared<Definition>(std::move(context_));
     m_definition = definition;
 
-    using Preconditions = urd::Store<urd::sequence<std::pair<PreconditionVariant, PreconditionValue>>>;
+    using Preconditions = urd::Sequence<std::pair<PreconditionVariant, PreconditionValue>>;
     using ConditionView = decltype(condition(std::declval<ElementView<Tag>>()));
 
     auto occurrences = PreconditionOccurrences<Tag> {};
     // The preconditions of each condition, and of each element whose untouched over-all facts add to its condition's.
-    auto of_condition = urd::Store<urd::map<ConditionView, Preconditions>> {};
-    auto of_element = urd::Store<urd::map<ElementView<Tag>, Preconditions>> {};
+    auto of_condition = urd::Map<ConditionView, Preconditions> {};
+    auto of_element = urd::Map<ElementView<Tag>, Preconditions> {};
 
     for (const auto element : elements_)
     {
@@ -734,12 +733,12 @@ MatchTree<Tag>::MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalis
         auto& preconditions = it->second;
         if (inserted)
         {
-            for (const auto fact : element_condition.template facts<formalism::PositiveTag>())
+            for (const auto fact : element_condition.facts(formalism::PositiveTag {}))
                 preconditions.emplace_back(PreconditionVariant(fact.variable()), PreconditionValue(fact.value()));
-            for (const auto fact : element_condition.template facts<formalism::NegativeTag>())
+            for (const auto fact : element_condition.facts(formalism::NegativeTag {}))
                 preconditions.emplace_back(PreconditionVariant(urd::data<formalism::FDRFact<formalism::FluentTag>>(fact.variable().index(), fact.value())),
                                            PreconditionValue(std::monostate {}));
-            for (const auto literal : element_condition.template literals<formalism::DerivedTag>())
+            for (const auto literal : element_condition.literals(formalism::DerivedTag {}))
                 preconditions.emplace_back(PreconditionVariant(literal.atom().index()), PreconditionValue(literal.polarity()));
             for (const auto constraint : element_condition.numeric_constraints())
                 preconditions.emplace_back(PreconditionVariant(constraint.index()), PreconditionValue(std::monostate {}));
@@ -794,7 +793,7 @@ MatchTree<Tag>::MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalis
                   return precondition_less(a.first, b.first);
               });
 
-    auto depth_of = urd::Store<urd::map<PreconditionVariant, std::size_t>> {};
+    auto depth_of = urd::Map<PreconditionVariant, std::size_t> {};
     for (std::size_t depth = 0; depth < sorted_preconditions.size(); ++depth)
         depth_of.emplace(sorted_preconditions[depth].first, depth);
     const auto by_depth = [&](const Preconditions& preconditions)
@@ -806,10 +805,10 @@ MatchTree<Tag>::MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalis
         std::ranges::sort(values, std::less {}, &DepthValue::depth);
         return values;
     };
-    auto condition_values = urd::Store<urd::map<ConditionView, DepthValues>> {};
+    auto condition_values = urd::Map<ConditionView, DepthValues> {};
     for (const auto& [element_condition, preconditions] : of_condition)
         condition_values.emplace(element_condition, by_depth(preconditions));
-    auto element_values = urd::Store<urd::map<ElementView<Tag>, DepthValues>> {};
+    auto element_values = urd::Map<ElementView<Tag>, DepthValues> {};
     for (const auto& [element, preconditions] : of_element)
         element_values.emplace(element, by_depth(preconditions));
     auto details = PreconditionDetails<Tag> {};
@@ -823,7 +822,7 @@ MatchTree<Tag>::MatchTree(urd::Store<urd::sequence<urd::index_view<Tag, formalis
 
     auto builder = Builder<Tag> {};
     const auto& repository = definition->repository;
-    auto stack = urd::Store<urd::queue<StackEntry<Tag>>, urd::lifo> {};
+    auto stack = urd::Queue<StackEntry<Tag>, urd::lifo> {};
     // Each selector partitions its elements stably, so they stay sorted by element below the root (sorted where a
     // selector is tried).
     if (!sorted_preconditions.empty())
@@ -889,7 +888,7 @@ MatchTree<Tag>::MatchTree(std::shared_ptr<const Definition> definition) : m_defi
 }
 
 template<typename Tag>
-MatchTreePtr<Tag> MatchTree<Tag>::create(urd::Store<urd::sequence<urd::index_view<Tag, formalism::Repository>>> elements,
+MatchTreePtr<Tag> MatchTree<Tag>::create(urd::Sequence<urd::index_view<Tag, formalism::Repository>> elements,
                                          std::shared_ptr<const formalism::Repository> context)
 { return std::make_unique<MatchTree<Tag>>(std::move(elements), std::move(context)); }
 

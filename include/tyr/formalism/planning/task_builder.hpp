@@ -40,20 +40,20 @@ struct builder<::tyr::formalism::Task<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::formalism::Task<::tyr::LiftedTag>> index;
     urd::flat_string name;
-    urd::Store<urd::sequence<::tyr::formalism::RequirementKind>> requirements;
+    urd::Sequence<::tyr::formalism::RequirementKind> requirements;
     urd::child<::tyr::formalism::Domain, C> domain;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>>> derived_predicates;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Object, C>>> objects;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>>> static_atoms;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> fluent_atoms;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>>> static_fterm_values;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> fluent_fterm_values;
+    urd::Sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>> derived_predicates;
+    urd::Sequence<urd::child<::tyr::formalism::Object, C>> objects;
+    urd::Sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_atoms;
+    urd::Sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_atoms;
+    urd::Sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_fterm_values;
+    urd::Sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_fterm_values;
     std::optional<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>, C>> total_cost_fterm_value;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> goal;
     std::optional<urd::child<::tyr::formalism::Metric, C>> metric;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>>> axioms;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::TimedLiteral, C>>> timed_literals;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::InitialOutcome, C>>> initial_outcomes;
+    urd::Sequence<urd::child<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>> axioms;
+    urd::Sequence<urd::child<::tyr::formalism::TimedLiteral, C>> timed_literals;
+    urd::Sequence<urd::child<::tyr::formalism::InitialOutcome, C>> initial_outcomes;
     std::optional<ygg::float_t> goal_reward;
 
     using fields = urd::Fields<urd::field<"name", &builder::name>,
@@ -80,26 +80,26 @@ struct builder<::tyr::formalism::Task<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::formalism::Task<::tyr::GroundTag>> index;
     urd::flat_string name;
-    urd::Store<urd::sequence<::tyr::formalism::RequirementKind>> requirements;
+    urd::Sequence<::tyr::formalism::RequirementKind> requirements;
     urd::child<::tyr::formalism::Domain, C> domain;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>>> derived_predicates;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Object, C>>> objects;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>>> static_atoms;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> fluent_atoms;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>>> derived_atoms;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>>> static_fterm_values;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> fluent_fterm_values;
+    urd::Sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>> derived_predicates;
+    urd::Sequence<urd::child<::tyr::formalism::Object, C>> objects;
+    urd::Sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_atoms;
+    urd::Sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_atoms;
+    urd::Sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>> derived_atoms;
+    urd::Sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_fterm_values;
+    urd::Sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_fterm_values;
     std::optional<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::TotalCostTag>, C>> total_cost_fterm_value;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> goal;
     std::optional<urd::child<::tyr::formalism::Metric, C>> metric;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>>> axioms;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::TimedLiteral, C>>> timed_literals;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::InitialOutcome, C>>> initial_outcomes;
+    urd::Sequence<urd::child<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>> axioms;
+    urd::Sequence<urd::child<::tyr::formalism::TimedLiteral, C>> timed_literals;
+    urd::Sequence<urd::child<::tyr::formalism::InitialOutcome, C>> initial_outcomes;
     std::optional<ygg::float_t> goal_reward;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>, C>>> fluent_variables;
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>> fluent_facts;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::ActionVariant<::tyr::GroundTag>, C>>> ground_actions;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Axiom<::tyr::GroundTag>, C>>> ground_axioms;
+    urd::Sequence<urd::child<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>, C>> fluent_variables;
+    urd::Sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> fluent_facts;
+    urd::Sequence<urd::child<::tyr::formalism::ActionVariant<::tyr::GroundTag>, C>> ground_actions;
+    urd::Sequence<urd::child<::tyr::formalism::Axiom<::tyr::GroundTag>, C>> ground_axioms;
 
     using fields = urd::Fields<urd::field<"name", &builder::name>,
                                urd::field<"requirements", &builder::requirements>,

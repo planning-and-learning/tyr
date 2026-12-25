@@ -32,12 +32,12 @@ namespace tyr::formalism::invariant
 namespace
 {
 
-using PositionMapping = urd::Store<urd::sequence<std::pair<size_t, std::optional<ParameterPosition>>>>;
+using PositionMapping = urd::Sequence<std::pair<size_t, std::optional<ParameterPosition>>>;
 
-urd::Store<urd::map<ParameterPosition, Term>, urd::sorted>
+urd::Map<ParameterPosition, Term, urd::sorted>
 parameters_from_part(const AtomBuilder<FluentTag>& part, const AtomBuilder<FluentTag>& literal, size_t num_rigid_variables)
 {
-    urd::Store<urd::map<ParameterPosition, Term>, urd::sorted> result;
+    urd::Map<ParameterPosition, Term, urd::sorted> result;
 
     for (size_t pos = 0; pos < part.terms.size(); ++pos)
     {
@@ -67,11 +67,10 @@ bool optional_parameter_less(const std::optional<ParameterPosition>& a, const st
     return *a < *b;
 }
 
-void instantiate_factored_mapping_rec(
-    const urd::Store<urd::sequence<std::pair<urd::Store<urd::sequence<size_t>>, urd::Store<urd::sequence<std::optional<ParameterPosition>>>>>>& groups,
-    size_t group_index,
-    PositionMapping& current,
-    urd::Store<urd::sequence<PositionMapping>>& out)
+void instantiate_factored_mapping_rec(const urd::Sequence<std::pair<urd::Sequence<size_t>, urd::Sequence<std::optional<ParameterPosition>>>>& groups,
+                                      size_t group_index,
+                                      PositionMapping& current,
+                                      urd::Sequence<PositionMapping>& out)
 {
     if (group_index == groups.size())
     {
@@ -97,19 +96,19 @@ void instantiate_factored_mapping_rec(
     }
 }
 
-urd::Store<urd::sequence<PositionMapping>> instantiate_factored_mapping(
-    const urd::Store<urd::sequence<std::pair<urd::Store<urd::sequence<size_t>>, urd::Store<urd::sequence<std::optional<ParameterPosition>>>>>>& groups)
+urd::Sequence<PositionMapping>
+instantiate_factored_mapping(const urd::Sequence<std::pair<urd::Sequence<size_t>, urd::Sequence<std::optional<ParameterPosition>>>>& groups)
 {
-    urd::Store<urd::sequence<PositionMapping>> result;
+    urd::Sequence<PositionMapping> result;
     PositionMapping current;
     instantiate_factored_mapping_rec(groups, 0, current, result);
     return result;
 }
 
-urd::Store<urd::sequence<PositionMapping>> possible_mappings(const AtomBuilder<FluentTag>& part,
-                                                             const AtomBuilder<FluentTag>& own_literal,
-                                                             const AtomBuilder<FluentTag>& other_literal,
-                                                             size_t num_rigid_variables)
+urd::Sequence<PositionMapping> possible_mappings(const AtomBuilder<FluentTag>& part,
+                                                 const AtomBuilder<FluentTag>& own_literal,
+                                                 const AtomBuilder<FluentTag>& other_literal,
+                                                 size_t num_rigid_variables)
 {
     size_t allowed_omissions = other_literal.terms.size() - part_arity(part, num_rigid_variables);
     if (allowed_omissions > 1)
@@ -117,15 +116,15 @@ urd::Store<urd::sequence<PositionMapping>> possible_mappings(const AtomBuilder<F
 
     const auto own_parameters = parameters_from_part(part, own_literal, num_rigid_variables);
 
-    urd::Store<urd::map<Term, urd::Store<urd::sequence<ParameterPosition>>>, urd::sorted> ownarg_to_invariant_parameters;
+    urd::Map<Term, urd::Sequence<ParameterPosition>, urd::sorted> ownarg_to_invariant_parameters;
     for (const auto& [inv_param, term] : own_parameters)
         ownarg_to_invariant_parameters[term].push_back(inv_param);
 
-    urd::Store<urd::map<Term, urd::Store<urd::sequence<size_t>>>, urd::sorted> other_arg_to_positions;
+    urd::Map<Term, urd::Sequence<size_t>, urd::sorted> other_arg_to_positions;
     for (size_t pos = 0; pos < other_literal.terms.size(); ++pos)
         other_arg_to_positions[term_of(other_literal.terms[pos])].push_back(pos);
 
-    urd::Store<urd::sequence<std::pair<urd::Store<urd::sequence<size_t>>, urd::Store<urd::sequence<std::optional<ParameterPosition>>>>>> factored_mapping;
+    urd::Sequence<std::pair<urd::Sequence<size_t>, urd::Sequence<std::optional<ParameterPosition>>>> factored_mapping;
 
     for (const auto& [term, other_positions] : other_arg_to_positions)
     {
@@ -135,7 +134,7 @@ urd::Store<urd::sequence<PositionMapping>> possible_mappings(const AtomBuilder<F
         if (len_diff >= 1 || len_diff <= -2 || (len_diff == -1 && !allowed_omissions))
             return {};
 
-        urd::Store<urd::sequence<std::optional<ParameterPosition>>> images;
+        urd::Sequence<std::optional<ParameterPosition>> images;
         images.reserve(inv_params.size() + (len_diff != 0 ? 1 : 0));
 
         for (const auto& p : inv_params)
@@ -153,12 +152,12 @@ urd::Store<urd::sequence<PositionMapping>> possible_mappings(const AtomBuilder<F
     return instantiate_factored_mapping(factored_mapping);
 }
 
-urd::Store<urd::sequence<AtomBuilder<FluentTag>>> possible_matches(const AtomBuilder<FluentTag>& part,
-                                                                   const AtomBuilder<FluentTag>& own_literal,
-                                                                   const AtomBuilder<FluentTag>& other_literal,
-                                                                   size_t num_rigid_variables)
+urd::Sequence<AtomBuilder<FluentTag>> possible_matches(const AtomBuilder<FluentTag>& part,
+                                                       const AtomBuilder<FluentTag>& own_literal,
+                                                       const AtomBuilder<FluentTag>& other_literal,
+                                                       size_t num_rigid_variables)
 {
-    auto result = urd::Store<urd::sequence<AtomBuilder<FluentTag>>>();
+    auto result = urd::Sequence<AtomBuilder<FluentTag>>();
 
     for (const auto& mapping : possible_mappings(part, own_literal, other_literal, num_rigid_variables))
     {
@@ -176,12 +175,12 @@ urd::Store<urd::sequence<AtomBuilder<FluentTag>>> possible_matches(const AtomBui
 }
 }  // namespace
 
-urd::Store<urd::sequence<urd::builder<Invariant, Repository>>> refine_candidate(const urd::builder<Invariant, Repository>& inv,
-                                                                                const Threat& threat,
-                                                                                const urd::Store<urd::sequence<ActionVariantView<LiftedTag>>>& ops,
-                                                                                CandidateStorage& storage)
+urd::Sequence<urd::builder<Invariant, Repository>> refine_candidate(const urd::builder<Invariant, Repository>& inv,
+                                                                    const Threat& threat,
+                                                                    const urd::Sequence<ActionVariantView<LiftedTag>>& ops,
+                                                                    CandidateStorage& storage)
 {
-    auto result = urd::Store<urd::sequence<urd::builder<Invariant, Repository>>>();
+    auto result = urd::Sequence<urd::builder<Invariant, Repository>>();
 
     const auto op = ops[threat.op_index];
     const auto add_literal = threat.effect.effect().literals()[static_cast<std::ptrdiff_t>(threat.add_index)];
@@ -213,7 +212,7 @@ urd::Store<urd::sequence<urd::builder<Invariant, Repository>>> refine_candidate(
                     std::max(static_cast<std::size_t>(inv.num_counted_variables),
                              atom_uses_counted(phi_prime, inv.num_rigid_variables) ? static_cast<std::size_t>(1) : static_cast<std::size_t>(0));
 
-                auto atoms = urd::Store<urd::sequence<AtomBuilder<FluentTag>>>();
+                auto atoms = urd::Sequence<AtomBuilder<FluentTag>>();
                 for (const auto& existing : inv.atoms)
                     atoms.push_back(urd::clone(atom_of(existing)));
                 atoms.push_back(std::move(phi_prime));
@@ -232,21 +231,21 @@ urd::Store<urd::sequence<urd::builder<Invariant, Repository>>> refine_candidate(
     return result;
 }
 
-urd::Store<urd::sequence<urd::builder<Invariant, Repository>>> make_initial_candidates(PredicateListView<FluentTag> predicates, CandidateStorage& storage)
+urd::Sequence<urd::builder<Invariant, Repository>> make_initial_candidates(PredicateListView<FluentTag> predicates, CandidateStorage& storage)
 {
-    auto result = urd::Store<urd::sequence<urd::builder<Invariant, Repository>>>();
+    auto result = urd::Sequence<urd::builder<Invariant, Repository>>();
 
     for (const auto predicate : predicates)
     {
         const auto arity = static_cast<std::size_t>(predicate.arity());
 
-        auto atoms = urd::Store<urd::sequence<AtomBuilder<FluentTag>>>();
+        auto atoms = urd::Sequence<AtomBuilder<FluentTag>>();
         atoms.push_back(make_initial_atom(predicate, arity));
         result.push_back(make_candidate(arity, 0, std::move(atoms), storage));
 
         for (std::size_t counted_position = 0; counted_position < arity; ++counted_position)
         {
-            auto counted_atoms = urd::Store<urd::sequence<AtomBuilder<FluentTag>>>();
+            auto counted_atoms = urd::Sequence<AtomBuilder<FluentTag>>();
             counted_atoms.push_back(make_initial_atom(predicate, counted_position));
             result.push_back(make_candidate(arity - 1, 1, std::move(counted_atoms), storage));
         }

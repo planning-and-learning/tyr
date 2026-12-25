@@ -70,10 +70,8 @@ using StateRepositoryBuilderStorage = ygg::formalism::BasicBuilderStorage<StateR
 /// schedule) and what an arranged enumeration keeps: the transitions it offers (copies of its labels), their views, and
 /// the order they are generated in.
 template<TaskKind Kind>
-using StateRepositoryBuffers = ygg::Buffers<ScheduleRecorder,
-                                            urd::Store<urd::sequence<TransitionVariantBuilder<Kind>>>,
-                                            urd::Store<urd::sequence<TransitionLabel<Kind>>>,
-                                            urd::Store<urd::sequence<std::size_t>>>;
+using StateRepositoryBuffers =
+    ygg::Buffers<ScheduleRecorder, urd::Sequence<TransitionVariantBuilder<Kind>>, urd::Sequence<TransitionLabel<Kind>>, urd::Sequence<std::size_t>>;
 
 /// The stores of records of kinds Ts that workers share (yggdrasil's SymbolStores, thread-safe).
 template<typename... Ts>
@@ -185,13 +183,13 @@ public:
     /// A state of the given fluent facts and function term values, registered.
     StateBuilderHandle<Kind>
     create_state(AxiomEvaluator<Kind>& axiom_evaluator,
-                 const urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>>& fluent_facts,
-                 const urd::Store<urd::sequence<std::pair<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>, ygg::float_t>>>& fterm_values);
+                 const urd::Sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>& fluent_facts,
+                 const urd::Sequence<std::pair<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>, ygg::float_t>>& fterm_values);
     /// The facts as views: borrowed (stored facts, FDRFactView) or owned (a state's, computed on the fly).
     template<urd::ViewOf<formalism::FDRFact<formalism::FluentTag>> FactView>
     StateBuilderHandle<Kind> create_state(AxiomEvaluator<Kind>& axiom_evaluator,
-                                          const urd::Store<urd::sequence<FactView>>& fluent_facts,
-                                          const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>& fterm_values);
+                                          const urd::Sequence<FactView>& fluent_facts,
+                                          const urd::Sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>& fterm_values);
 
     /// An already extended state of this repository's task, copied into a builder of it and registered; the source is
     /// read only.

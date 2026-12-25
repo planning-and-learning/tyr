@@ -93,7 +93,7 @@ enum class RemapStatus : std::uint8_t
 };
 
 template<formalism::FactKind T>
-RemapStatus classify_literal(formalism::AtomView<GroundTag, T> atom, bool polarity, const urd::Store<urd::set<formalism::AtomView<GroundTag, T>>>& atoms)
+RemapStatus classify_literal(formalism::AtomView<GroundTag, T> atom, bool polarity, const urd::Set<formalism::AtomView<GroundTag, T>>& atoms)
 {
     const bool present = atoms.contains(atom);
 
@@ -104,7 +104,7 @@ RemapStatus classify_literal(formalism::AtomView<GroundTag, T> atom, bool polari
 }
 
 template<formalism::FactKind T>
-RemapStatus classify_literal(formalism::LiteralView<GroundTag, T> literal, const urd::Store<urd::set<formalism::AtomView<GroundTag, T>>>& atoms)
+RemapStatus classify_literal(formalism::LiteralView<GroundTag, T> literal, const urd::Set<formalism::AtomView<GroundTag, T>>& atoms)
 { return classify_literal(literal.atom(), literal.polarity(), atoms); }
 
 struct RemappedFDRFact
@@ -115,7 +115,7 @@ struct RemappedFDRFact
 
 RemappedFDRFact remap_fdr_fact(formalism::FDRFactView<formalism::FluentTag> fact,
                                bool polarity,
-                               const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>& fluent_atoms,
+                               const urd::Set<formalism::AtomView<GroundTag, formalism::FluentTag>>& fluent_atoms,
                                const formalism::FDRContext& fdr_context,
                                formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
@@ -155,7 +155,7 @@ formalism::LiteralView<GroundTag, T> copy_literal(formalism::LiteralView<GroundT
 template<formalism::FactKind T>
 RemappedLiteral<T> remap_literal(formalism::LiteralView<GroundTag, T> literal,
                                  formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
-                                 const urd::Store<urd::set<formalism::AtomView<GroundTag, T>>>& atoms)
+                                 const urd::Set<formalism::AtomView<GroundTag, T>>& atoms)
 {
     const auto new_literal = copy_literal(literal, context);
     const auto status = classify_literal(new_literal, atoms);
@@ -167,7 +167,7 @@ RemappedLiteral<T> remap_literal(formalism::LiteralView<GroundTag, T> literal,
 }
 
 template<formalism::FactKind T>
-RemappedLiteral<T> remap_literal(formalism::LiteralView<GroundTag, T> literal, const urd::Store<urd::set<formalism::AtomView<GroundTag, T>>>& atoms)
+RemappedLiteral<T> remap_literal(formalism::LiteralView<GroundTag, T> literal, const urd::Set<formalism::AtomView<GroundTag, T>>& atoms)
 {
     const auto status = classify_literal(literal, atoms);
 
@@ -177,11 +177,10 @@ RemappedLiteral<T> remap_literal(formalism::LiteralView<GroundTag, T> literal, c
     return { RemapStatus::mapped, literal };
 }
 
-std::optional<formalism::ConjunctiveEffectView<GroundTag>>
-ground_pruned(formalism::ConjunctiveEffectView<LiftedTag> element,
-              const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>& fluent_atoms,
-              formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
-              const formalism::FDRContext& fdr)
+std::optional<formalism::ConjunctiveEffectView<GroundTag>> ground_pruned(formalism::ConjunctiveEffectView<LiftedTag> element,
+                                                                         const urd::Set<formalism::AtomView<GroundTag, formalism::FluentTag>>& fluent_atoms,
+                                                                         formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
+                                                                         const formalism::FDRContext& fdr)
 {
     auto conj_eff = formalism::checkout<formalism::ConjunctiveEffect<GroundTag>>(context.builder());
 
@@ -207,7 +206,7 @@ ground_pruned(formalism::ConjunctiveEffectView<LiftedTag> element,
 }
 
 using Context = formalism::GroundingContext<formalism::Builder, formalism::Repository>;
-using Objects = urd::Store<urd::sequence<urd::index<formalism::Object>>>;
+using Objects = urd::Sequence<urd::index<formalism::Object>>;
 
 /// The ground choice record of a choice node in environment E; none where E has no such choices.
 template<typename Choice, EnvironmentTag E>
@@ -269,11 +268,11 @@ void for_each_firing_binding(const MappingOutcome& outcome, EffectFiring fire, F
 /// The bindings of the variables of `choice` (the enclosing choices' included), extending the context's, in which an effect
 /// of its outcomes (or of their nested choices) fires, in the order of their objects.
 template<typename Choice>
-urd::Store<urd::set<Objects>, urd::sorted> firing_bindings(const Choice& choice, std::size_t action_arity, const Context& context, EffectFiring fire)
+urd::Set<Objects, urd::sorted> firing_bindings(const Choice& choice, std::size_t action_arity, const Context& context, EffectFiring fire)
 {
     const auto& binding = context.binding();
     const auto arity = action_arity + choice.arity;
-    auto result = urd::Store<urd::set<Objects>, urd::sorted> {};
+    auto result = urd::Set<Objects, urd::sorted> {};
     auto add = [&]
     {
         const auto objects = std::span(binding).first(arity);
@@ -290,7 +289,7 @@ urd::Store<urd::set<Objects>, urd::sorted> firing_bindings(const Choice& choice,
 }
 
 template<NatureEnvironment E, typename Out>
-void ground_choices(const urd::Store<urd::sequence<MappingChoice>>& choices,
+void ground_choices(const urd::Sequence<MappingChoice>& choices,
                     std::size_t action_arity,
                     Context& context,
                     ConditionGrounder ground_condition,
@@ -337,7 +336,7 @@ void ground_choice(const Choice& choice,
 /// choice to `out`. A ground choice whose condition is pruned or whose outcomes are all empty changes nothing and is
 /// dropped; empty outcomes of the others are kept (nature may pick them).
 template<NatureEnvironment E, typename Out>
-void ground_choices(const urd::Store<urd::sequence<MappingChoice>>& choices,
+void ground_choices(const urd::Sequence<MappingChoice>& choices,
                     std::size_t action_arity,
                     Context& context,
                     ConditionGrounder ground_condition,
@@ -452,22 +451,22 @@ std::optional<formalism::DurativeActionView<GroundTag, E>> ground_snap_actions(f
 
 std::optional<formalism::ConjunctiveConditionView<GroundTag>>
 create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<GroundTag> element,
-                                        const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>& fluent_atoms,
-                                        const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::DerivedTag>>>& derived_atoms,
+                                        const urd::Set<formalism::AtomView<GroundTag, formalism::FluentTag>>& fluent_atoms,
+                                        const urd::Set<formalism::AtomView<GroundTag, formalism::DerivedTag>>& derived_atoms,
                                         const StaticState& static_state,
                                         const formalism::FDRContext& fdr_context,
                                         formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
     auto fdr_conj_cond = formalism::checkout<formalism::ConjunctiveCondition<GroundTag>>(context.builder());
 
-    for (const auto literal : element.literals<formalism::StaticTag>())
+    for (const auto literal : element.literals(formalism::StaticTag {}))
     {
         const auto new_literal = copy_literal(literal, context);
         if (!is_statically_applicable(new_literal, static_state))
             return std::nullopt;
     }
 
-    for (const auto literal : element.literals<formalism::DerivedTag>())
+    for (const auto literal : element.literals(formalism::DerivedTag {}))
     {
         const auto remapped = remap_literal(literal, context, derived_atoms);
 
@@ -482,7 +481,7 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
         urd::append(urd::builder_of(fdr_conj_cond->derived_literals, context.builder()).elements, urd::record(*remapped.literal));
     }
 
-    for (const auto fact : element.facts<formalism::PositiveTag>())
+    for (const auto fact : element.facts(formalism::PositiveTag {}))
     {
         const auto remapped_fdr_fact = remap_fdr_fact(fact, true, fluent_atoms, fdr_context, context);
 
@@ -498,7 +497,7 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
                     urd::data<formalism::FDRFact<formalism::FluentTag>>(remapped_fdr_fact.fact->variable().index(), remapped_fdr_fact.fact->value()));
     }
 
-    for (const auto fact : element.facts<formalism::NegativeTag>())
+    for (const auto fact : element.facts(formalism::NegativeTag {}))
     {
         const auto remapped_fdr_fact = remap_fdr_fact(fact, false, fluent_atoms, fdr_context, context);
 
@@ -523,22 +522,22 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
 
 std::optional<formalism::ConjunctiveConditionView<GroundTag>>
 ground_pruned(formalism::ConjunctiveConditionView<LiftedTag> element,
-              const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>& fluent_atoms,
-              const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::DerivedTag>>>& derived_atoms,
+              const urd::Set<formalism::AtomView<GroundTag, formalism::FluentTag>>& fluent_atoms,
+              const urd::Set<formalism::AtomView<GroundTag, formalism::DerivedTag>>& derived_atoms,
               const StaticState& static_state,
               formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
               const formalism::FDRContext& fdr_context)
 {
     auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<GroundTag>>(context.builder());
 
-    for (const auto literal : element.template literals<formalism::StaticTag>())
+    for (const auto literal : element.literals(formalism::StaticTag {}))
     {
         const auto new_literal = formalism::LiteralView<GroundTag, formalism::StaticTag>(ground(literal, context), &context.destination());
         if (!is_statically_applicable(new_literal, static_state))
             return std::nullopt;
     }
 
-    for (const auto literal : element.template literals<formalism::FluentTag>())
+    for (const auto literal : element.literals(formalism::FluentTag {}))
     {
         const auto new_literal = formalism::LiteralView<GroundTag, formalism::FluentTag>(ground(literal, context), &context.destination());
         const auto remapped = remap_literal(new_literal, fluent_atoms);
@@ -563,7 +562,7 @@ ground_pruned(formalism::ConjunctiveConditionView<LiftedTag> element,
                         urd::data<formalism::FDRFact<formalism::FluentTag>>(new_fact->variable().index(), new_fact->value()));
     }
 
-    for (const auto literal : element.template literals<formalism::DerivedTag>())
+    for (const auto literal : element.literals(formalism::DerivedTag {}))
     {
         const auto new_literal = formalism::LiteralView<GroundTag, formalism::DerivedTag>(ground(literal, context), &context.destination());
         const auto remapped = remap_literal(new_literal, derived_atoms);
@@ -585,13 +584,12 @@ ground_pruned(formalism::ConjunctiveConditionView<LiftedTag> element,
     return context.destination().insert(*conj_cond, context.builder()).first;
 }
 
-std::optional<formalism::ConditionalEffectView<GroundTag>>
-ground_pruned(formalism::ConditionalEffectView<LiftedTag> element,
-              const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>& fluent_atoms,
-              const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::DerivedTag>>>& derived_atoms,
-              const StaticState& static_state,
-              formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
-              const formalism::FDRContext& fdr_context)
+std::optional<formalism::ConditionalEffectView<GroundTag>> ground_pruned(formalism::ConditionalEffectView<LiftedTag> element,
+                                                                         const urd::Set<formalism::AtomView<GroundTag, formalism::FluentTag>>& fluent_atoms,
+                                                                         const urd::Set<formalism::AtomView<GroundTag, formalism::DerivedTag>>& derived_atoms,
+                                                                         const StaticState& static_state,
+                                                                         formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
+                                                                         const formalism::FDRContext& fdr_context)
 {
     auto cond_effect = formalism::checkout<formalism::ConditionalEffect<GroundTag>>(context.builder());
 
@@ -611,8 +609,8 @@ ground_pruned(formalism::ConditionalEffectView<LiftedTag> element,
 }
 
 std::optional<formalism::AxiomView<GroundTag>> ground_pruned(formalism::AxiomView<LiftedTag> element,
-                                                             const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>& fluent_atoms,
-                                                             const urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::DerivedTag>>>& derived_atoms,
+                                                             const urd::Set<formalism::AtomView<GroundTag, formalism::FluentTag>>& fluent_atoms,
+                                                             const urd::Set<formalism::AtomView<GroundTag, formalism::DerivedTag>>& derived_atoms,
                                                              const StaticState& static_state,
                                                              formalism::GroundingContext<formalism::Builder, formalism::Repository>& context,
                                                              const formalism::FDRContext& fdr_context)

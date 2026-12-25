@@ -18,7 +18,7 @@ namespace tyr::datalog
 {
 
 /// The goal facts an evaluation adds beside a rule body's.
-using AddedGoals = urd::Store<urd::sequence<formalism::PredicateRowKey<formalism::FluentTag>>>;
+using AddedGoals = urd::Sequence<formalism::PredicateRowKey<formalism::FluentTag>>;
 
 /// When an evaluation stops: set_goals() gives its goals (a rule body and added facts), should_terminate() whether to
 /// stop now, goal() and added_goals() what it was given (none, where it keeps none), clear() forgets them.

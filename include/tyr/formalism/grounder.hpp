@@ -43,7 +43,7 @@ namespace tyr::formalism
 
 /// Substitutes the context's binding into the terms: each term's object, as the value a row holds (without interning a
 /// row).
-void ground(TermListView terms, const GroundingContext<Builder, Repository>& context, urd::Store<urd::sequence<ygg::Value>>& values);
+void ground(TermListView terms, const GroundingContext<Builder, Repository>& context, urd::Sequence<ygg::Value>& values);
 
 /// The row of the atom's predicate the context's binding grounds it to.
 template<FactKind F>

@@ -23,7 +23,7 @@ struct builder<::tyr::planning::TemporalNetworkRow, C>
 {
     // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): its record's members.
     urd::key<::tyr::planning::TemporalNetworkRow> index;
-    urd::Store<urd::sequence<::tyr::formalism::Bound>> bounds;
+    urd::Sequence<::tyr::formalism::Bound> bounds;
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 

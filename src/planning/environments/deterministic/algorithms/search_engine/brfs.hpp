@@ -175,7 +175,7 @@ public:
 
 private:
     ygg::uint_t m_current_layer { 0 };
-    urd::Store<urd::queue<PoppedEntry>, urd::fifo> m_openlist;
+    urd::Queue<PoppedEntry, urd::fifo> m_openlist;
 };
 
 // Search nodes are dense in hot loops; these sizes guard their layout.

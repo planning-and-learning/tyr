@@ -18,8 +18,8 @@ namespace tyr::datalog
 struct RuleSplit
 {
     /// The source rule itself if there are no projections.
-    urd::Store<urd::sequence<formalism::RuleView<LiftedTag>>> main_rules;
-    urd::Store<urd::sequence<formalism::RuleView<LiftedTag>>> projections;
+    urd::Sequence<formalism::RuleView<LiftedTag>> main_rules;
+    urd::Sequence<formalism::RuleView<LiftedTag>> projections;
 };
 
 /// Splits the program's predicate rules to lower the number of bindings that an evaluation enumerates, and returns one split for each of its rules, in their
@@ -52,7 +52,7 @@ struct RuleSplit
 /// literal, and those of the heads. Finding one is NP-hard in general, so the choice is greedy: E(s) <= E(r), but s need not be optimal.
 ///
 /// Requires that the terms of each positive static literal with variables are different variables, as decompose_static_literals ensures.
-[[nodiscard]] urd::Store<urd::sequence<RuleSplit>> split_rules(formalism::ProgramView<LiftedTag> program, formalism::Repository& repository);
+[[nodiscard]] urd::Sequence<RuleSplit> split_rules(formalism::ProgramView<LiftedTag> program, formalism::Repository& repository);
 
 }
 

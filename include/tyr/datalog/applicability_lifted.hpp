@@ -84,7 +84,7 @@ ygg::ClosedInterval<ygg::float_t> evaluate(formalism::FunctionTermView<LiftedTag
     if (!binding)
         return {};
 
-    return value(context.fact_sets().template get<T>(), (*binding).index());
+    return value(context.fact_sets().get(T {}), (*binding).index());
 }
 
 inline ygg::ClosedInterval<ygg::float_t> evaluate(formalism::FunctionExpressionView<LiftedTag> element, const ApplicabilityContext& context)
@@ -114,7 +114,7 @@ bool is_applicable(formalism::LiteralView<LiftedTag, T> element, const Applicabi
     if (!binding)
         return !element.polarity();
 
-    return contains(context.fact_sets().template get<T>(), (*binding).index()) == element.polarity();
+    return contains(context.fact_sets().get(T {}), (*binding).index()) == element.polarity();
 }
 
 template<formalism::FactKind T>
@@ -132,16 +132,16 @@ inline bool is_applicable(formalism::BooleanOperatorListView<LiftedTag> elements
 
 inline bool is_applicable(formalism::RuleBodyView<LiftedTag> element, const ApplicabilityContext& context)
 {
-    return is_applicable(element.template literals<formalism::StaticTag>(), context)      //
-           && is_applicable(element.template literals<formalism::FluentTag>(), context)   //
-           && is_applicable(element.template literals<formalism::DerivedTag>(), context)  //
+    return is_applicable(element.literals(formalism::StaticTag {}), context)      //
+           && is_applicable(element.literals(formalism::FluentTag {}), context)   //
+           && is_applicable(element.literals(formalism::DerivedTag {}), context)  //
            && is_applicable(element.numeric_constraints(), context);
 }
 
 inline bool is_dynamically_applicable(formalism::RuleBodyView<LiftedTag> element, const ApplicabilityContext& context)
 {
-    return is_applicable(element.template literals<formalism::FluentTag>(), context)
-           && is_applicable(element.template literals<formalism::DerivedTag>(), context) && is_applicable(element.numeric_constraints(), context);
+    return is_applicable(element.literals(formalism::FluentTag {}), context) && is_applicable(element.literals(formalism::DerivedTag {}), context)
+           && is_applicable(element.numeric_constraints(), context);
 }
 
 inline bool is_applicable(formalism::RuleView<LiftedTag> element, const ApplicabilityContext& context) { return is_applicable(element.body(), context); }

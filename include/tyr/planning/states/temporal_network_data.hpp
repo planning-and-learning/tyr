@@ -29,11 +29,11 @@ template<>
 struct data<::tyr::planning::TemporalNetwork>
 {
     /// Its timepoints' rows, by position.
-    urd::Store<urd::sequence<urd::key<::tyr::planning::TemporalNetworkRow>>, urd::flat> rows;
+    urd::Sequence<urd::key<::tyr::planning::TemporalNetworkRow>, urd::flat> rows;
 
     data() = default;
 
-    explicit data(urd::Store<urd::sequence<urd::key<::tyr::planning::TemporalNetworkRow>>, urd::flat> rows_) : rows(std::move(rows_)) {}
+    explicit data(urd::Sequence<urd::key<::tyr::planning::TemporalNetworkRow>, urd::flat> rows_) : rows(std::move(rows_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;

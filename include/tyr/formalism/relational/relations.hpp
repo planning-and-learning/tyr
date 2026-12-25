@@ -37,9 +37,9 @@ inline bool has_label(const Relation& relation, Label label)
 inline size_t size(const Relation& relation) { return std::ranges::size(relation->view().rows()); }
 
 /// All values of the relation, row by row.
-inline urd::Store<urd::sequence<ygg::uint_t>> values(const Relation& relation)
+inline urd::Sequence<ygg::uint_t> values(const Relation& relation)
 {
-    auto result = urd::Store<urd::sequence<ygg::uint_t>> {};
+    auto result = urd::Sequence<ygg::uint_t> {};
     for (const auto& row : relation->view().rows())
         ygg::with_values(row,
                          [&](const auto& objects)
@@ -51,7 +51,7 @@ inline urd::Store<urd::sequence<ygg::uint_t>> values(const Relation& relation)
 template<std::ranges::input_range Labels, std::ranges::view Rows>
 Relation create(const Labels& labels, Rows rows, ygg::FreeScratchRelations& scratch)
 {
-    auto columns = urd::Store<urd::sequence<ygg::ColumnLayout>> {};
+    auto columns = urd::Sequence<ygg::ColumnLayout> {};
     for (const auto label : labels)
         columns.emplace_back(label, ygg::type_id<urd::index<Object>>);
     auto result = scratch.draw(columns);
@@ -63,7 +63,7 @@ Relation create(const Labels& labels, Rows rows, ygg::FreeScratchRelations& scra
 template<std::ranges::input_range Labels>
 Relation project(const Relation& relation, const Labels& labels, ygg::FreeScratchRelations& scratch)
 {
-    const auto plan = make_projection_plan(relation->view().columns(), urd::Store<urd::sequence<Label>>(std::ranges::begin(labels), std::ranges::end(labels)));
+    const auto plan = make_projection_plan(relation->view().columns(), urd::Sequence<Label>(std::ranges::begin(labels), std::ranges::end(labels)));
     auto result = scratch.draw(plan.output_columns);
     auto workspace = Workspace {};
     project(relation->view(), plan, *result, workspace);

@@ -40,8 +40,8 @@ static_assert(requires(Data& data, const View& view) {
     data.numeric_constraints;
     view.index();
     view.variables();
-    view.template literals<tyr::formalism::StaticTag>();
-    view.template literals<tyr::formalism::FluentTag>();
+    view.literals(tyr::formalism::StaticTag {});
+    view.literals(tyr::formalism::FluentTag {});
     view.numeric_constraints();
     view.arity();
 });
@@ -68,8 +68,8 @@ static_assert(requires(Data& data, const View& view) {
     data.derived_literals;
     data.numeric_constraints;
     view.index();
-    view.template literals<tyr::formalism::StaticTag>();
-    view.template literals<tyr::formalism::FluentTag>();
+    view.literals(tyr::formalism::StaticTag {});
+    view.literals(tyr::formalism::FluentTag {});
     view.numeric_constraints();
 });
 

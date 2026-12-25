@@ -32,7 +32,7 @@ namespace tyr::datalog
 struct GroundRuleDependencies
 {
 private:
-    using Rules = urd::Store<urd::sequence<formalism::RuleView<GroundTag>>>;
+    using Rules = urd::Sequence<formalism::RuleView<GroundTag>>;
 
     template<typename F>
     using PreconditionToRules = DenseRelationMap<formalism::PredicateTag, F, Rules>;
@@ -43,14 +43,13 @@ public:
     /// Sized for the predicates of each mutable kind of the program.
     explicit GroundRuleDependencies(formalism::ProgramView<GroundTag> program)
     {
-        boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F)
-                                              { precondition_to_rules.template get<F>().initialize(program.template predicates<F>().size()); });
+        boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { precondition_to_rules.get(F {}).initialize(program.predicates(F {}).size()); });
     }
 
     /// The rules that wait on the fact, if any.
     template<formalism::FactKind F>
     [[nodiscard]] const Rules* find(formalism::PredicateRowKey<F> fact) const noexcept
-    { return precondition_to_rules.template get<F>().find(fact); }
+    { return precondition_to_rules.get(F {}).find(fact); }
 };
 
 template<>

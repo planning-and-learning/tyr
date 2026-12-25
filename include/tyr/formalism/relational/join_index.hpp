@@ -46,7 +46,7 @@ bool join_keys_equal(const L& left, std::span<const ColumnSlice> left_keys, cons
 }
 
 template<ygg::RelationViewConcept<ygg::Schema> V>
-void build_join_index(const V& build, std::span<const ColumnSlice> keys, urd::Store<urd::map<ygg::hash_t, size_t>, urd::multi, urd::retains>& index)
+void build_join_index(const V& build, std::span<const ColumnSlice> keys, urd::Map<ygg::hash_t, size_t, urd::multi, urd::retains>& index)
 {
     index.clear();
     index.reserve(build.rows().size());

@@ -14,8 +14,8 @@ namespace
 /// The objects that the static literals over several variables admit at each variable.
 auto domains_of(RuleView rule, const TaggedFactSets<formalism::StaticTag>& static_facts, ygg::FreeScratchRelations& scratch)
 {
-    auto result = urd::Store<urd::map<Variable, relational::Relation>, urd::sorted> {};
-    for (const auto literal : rule.body().template literals<formalism::StaticTag>())
+    auto result = urd::Map<Variable, relational::Relation, urd::sorted> {};
+    for (const auto literal : rule.body().literals(formalism::StaticTag {}))
         if (const auto variables = variables_of(literal); literal.polarity() && variables.size() > 1)
         {
             const auto relation = relation_of(literal, static_facts, scratch);
@@ -38,7 +38,7 @@ RewrittenProgram restrict_variables(formalism::ProgramView<LiftedTag> program, f
     const auto static_facts = static_facts_of(program, repository);
     auto scratch = ygg::FreeScratchRelations {};
     // Equal sets of objects share a predicate, so that equal projections stay equal.
-    auto predicates = urd::Store<urd::map<urd::Store<urd::sequence<ygg::uint_t>>, urd::index<formalism::Predicate<formalism::StaticTag>>>, urd::sorted> {};
+    auto predicates = urd::Map<urd::Sequence<ygg::uint_t>, urd::index<formalism::Predicate<formalism::StaticTag>>, urd::sorted> {};
 
     return rewrite_rules(program,
                          repository,

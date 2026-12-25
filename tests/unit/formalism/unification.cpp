@@ -195,8 +195,8 @@ TEST(TyrTests, TyrFormalismUnificationMatchExReportsStructureMismatch)
     auto sigma = TermSubstitution::from_range(tyr::formalism::ParameterPosition(0), 1);
     tyr::formalism::unification::TermMatchState state { std::move(sigma), TermSubstitution {} };
 
-    const auto result = tyr::formalism::unification::match_ex(urd::Store<urd::sequence<tyr::formalism::Term>> { parameter(0) },
-                                                              urd::Store<urd::sequence<tyr::formalism::Term>> { object(8), object(9) },
+    const auto result = tyr::formalism::unification::match_ex(urd::Sequence<tyr::formalism::Term> { parameter(0) },
+                                                              urd::Sequence<tyr::formalism::Term> { object(8), object(9) },
                                                               std::move(state));
 
     EXPECT_FALSE(result.has_value());

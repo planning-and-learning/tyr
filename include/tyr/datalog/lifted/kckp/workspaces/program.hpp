@@ -24,9 +24,9 @@ namespace tyr::datalog
 {
 
 /// The workspaces of the rules of relation kind R, by rule index (none for a rule without one).
-using RuleWorkspaces = urd::Store<urd::sequence<std::unique_ptr<RuleWorkspace<LiftedTag>>>>;
+using RuleWorkspaces = urd::Sequence<std::unique_ptr<RuleWorkspace<LiftedTag>>>;
 
-using ConstRuleWorkspaces = urd::Store<urd::sequence<std::optional<ConstRuleWorkspace<LiftedTag>>>>;
+using ConstRuleWorkspaces = urd::Sequence<std::optional<ConstRuleWorkspace<LiftedTag>>>;
 
 /// The KCKP engine's part of a program that every evaluation shares: the static facts' assignment sets and each
 /// rule's const workspace (by rule index; none for rules the program does not evaluate).
@@ -59,7 +59,7 @@ struct KCKPWorkspace
 
 /// Prints the aggregated statistics of the rules and of their workers, each rule's summed over `copies`, the rule
 /// workspaces of copies of the same program.
-void print_rule_statistics(const urd::Store<urd::sequence<const RuleWorkspaces*>>& copies);
+void print_rule_statistics(const urd::Sequence<const RuleWorkspaces*>& copies);
 
 /// Adds the statistics of `from`, the rule workspaces of a copy of the same program (a parallel search worker's),
 /// rule by rule into `into`.

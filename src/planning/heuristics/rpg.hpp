@@ -99,7 +99,7 @@ materialize_goal(RPGDefinition<Kind>& definition, Workspace& workspace, formalis
     auto grounding_context = formalism::GroundingContext { workspace.datalog_builder, destination };
     auto condition = formalism::checkout<formalism::RuleBody<GroundTag>>(grounding_context.builder());
 
-    for (const auto fact : source_goal.template facts<formalism::PositiveTag>())
+    for (const auto fact : source_goal.facts(formalism::PositiveTag {}))
     {
         const auto atom = fact.atom();
         if (!atom)
@@ -241,7 +241,7 @@ protected:
             boost::mp11::mp_for_each<datalog::MutableTags>(
                 [&]<typename F>(F)
                 {
-                    for (const auto literal : m_goal->template literals<F>())
+                    for (const auto literal : m_goal->literals(F {}))
                         if (reachable)
                             add(literal.atom().row().index());
                 });
@@ -310,7 +310,7 @@ protected:
                                                 boost::mp11::mp_for_each<datalog::MutableTags>(
                                                     [&]<typename F>(F)
                                                     {
-                                                        for (const auto literal : instance.body().template literals<F>())
+                                                        for (const auto literal : instance.body().literals(F {}))
                                                             if (literal.polarity())
                                                                 callback(instance.resolve(literal.atom()));
                                                     });

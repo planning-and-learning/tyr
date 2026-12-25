@@ -77,21 +77,21 @@ struct StateFormattingView
     const State* state;
 
     template<tyr::formalism::FactKind F>
-    [[nodiscard]] auto atoms() const
-    { return state->template atoms<F>(); }
+    [[nodiscard]] auto atoms(F /*kind*/) const
+    { return state->atoms(F {}); }
 
     [[nodiscard]] auto fluent_facts() const { return state->fluent_facts(); }
 
     template<tyr::formalism::FactKind F>
-    [[nodiscard]] auto fterm_values() const
-    { return state->template fterm_values<F>(); }
+    [[nodiscard]] auto fterm_values(F /*kind*/) const
+    { return state->fterm_values(F {}); }
 };
 
 struct StateWithMutableAtoms : StateWithoutMetadata<tyr::planning::SharedStateBuilderView<tyr::GroundTag>>
 {
     template<tyr::formalism::FactKind F>
-    auto atom_indices()
-    { return tyr::planning::SharedStateBuilderView<tyr::GroundTag>::atom_indices<F>(); }
+    auto atom_indices(F /*kind*/)
+    { return tyr::planning::SharedStateBuilderView<tyr::GroundTag>::atom_indices(F {}); }
 };
 
 }  // namespace
@@ -303,8 +303,8 @@ void expect_state_builder_lifecycle(const tyr::planning::TaskPtr<Kind>& task)
 template<typename V>
 auto derived_names(const V& state)
 {
-    auto result = urd::Store<urd::sequence<std::string>> {};
-    for (const auto atom : state.template atoms<formalism::DerivedTag>())
+    auto result = urd::Sequence<std::string> {};
+    for (const auto atom : state.atoms(formalism::DerivedTag {}))
         result.push_back(atom.predicate().name().str());
     std::ranges::sort(result);
     return result;
@@ -320,15 +320,15 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
     auto owned = repository.state_builder();
     owned->assign(registered);
     const auto state = urd::resolve(*owned, registered.context());
-    EXPECT_TRUE(std::ranges::equal(state.template atoms<formalism::FluentTag>(), registered.template atoms<formalism::FluentTag>()));
-    EXPECT_TRUE(std::ranges::equal(state.template atoms<formalism::DerivedTag>(), registered.template atoms<formalism::DerivedTag>()));
-    EXPECT_TRUE(std::ranges::equal(state.template fterm_values<formalism::FluentTag>(), registered.template fterm_values<formalism::FluentTag>()));
+    EXPECT_TRUE(std::ranges::equal(state.atoms(formalism::FluentTag {}), registered.atoms(formalism::FluentTag {})));
+    EXPECT_TRUE(std::ranges::equal(state.atoms(formalism::DerivedTag {}), registered.atoms(formalism::DerivedTag {})));
+    EXPECT_TRUE(std::ranges::equal(state.fterm_values(formalism::FluentTag {}), registered.fterm_values(formalism::FluentTag {})));
     static_assert(std::same_as<decltype(state), const tyr::planning::StateBuilderView<Kind>>);
     const auto formatting_view = StateFormattingView<tyr::planning::StateBuilderView<Kind>> { &state };
     static_assert(tyr::planning::IterableViewStateConcept<decltype(formatting_view)>);
     static_assert(!tyr::planning::StateBuilderViewConcept<decltype(formatting_view), Kind>);
     const auto markerless_state = StateWithoutMetadata(state);
-    EXPECT_TRUE(std::ranges::equal(markerless_state.template atoms<formalism::FluentTag>(), state.template atoms<formalism::FluentTag>()));
+    EXPECT_TRUE(std::ranges::equal(markerless_state.atoms(formalism::FluentTag {}), state.atoms(formalism::FluentTag {})));
     const auto node = tyr::tests::node_of_state<Kind>(state, 3);
     auto labeled_state = registered.context().state_builder();
     labeled_state->assign(state);
@@ -357,24 +357,20 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
     EXPECT_EQ(&state.context(), &registered.context());
     EXPECT_EQ(&*state.context().task(), &*registered.context().task());
     EXPECT_EQ(state.context().task()->repository(), registered.context().task()->repository());
-    EXPECT_TRUE(
-        std::ranges::equal(state.template atom_indices<::tyr::formalism::StaticTag>(), registered.template atom_indices<::tyr::formalism::StaticTag>()));
+    EXPECT_TRUE(std::ranges::equal(state.atom_indices(::tyr::formalism::StaticTag {}), registered.atom_indices(::tyr::formalism::StaticTag {})));
     EXPECT_TRUE(std::ranges::equal(state.fluent_fact_index_values(), registered.fluent_fact_index_values()));
-    EXPECT_TRUE(
-        std::ranges::equal(state.template atom_indices<::tyr::formalism::DerivedTag>(), registered.template atom_indices<::tyr::formalism::DerivedTag>()));
-    EXPECT_TRUE(std::ranges::equal(state.template fterm_index_values<::tyr::formalism::StaticTag>(),
-                                   registered.template fterm_index_values<::tyr::formalism::StaticTag>()));
-    EXPECT_TRUE(std::ranges::equal(state.template fterm_index_values<::tyr::formalism::FluentTag>(),
-                                   registered.template fterm_index_values<::tyr::formalism::FluentTag>()));
-    EXPECT_TRUE(std::ranges::equal(state.template atoms<formalism::StaticTag>(), registered.template atoms<formalism::StaticTag>()));
+    EXPECT_TRUE(std::ranges::equal(state.atom_indices(::tyr::formalism::DerivedTag {}), registered.atom_indices(::tyr::formalism::DerivedTag {})));
+    EXPECT_TRUE(std::ranges::equal(state.fterm_index_values(::tyr::formalism::StaticTag {}), registered.fterm_index_values(::tyr::formalism::StaticTag {})));
+    EXPECT_TRUE(std::ranges::equal(state.fterm_index_values(::tyr::formalism::FluentTag {}), registered.fterm_index_values(::tyr::formalism::FluentTag {})));
+    EXPECT_TRUE(std::ranges::equal(state.atoms(formalism::StaticTag {}), registered.atoms(formalism::StaticTag {})));
     EXPECT_TRUE(std::ranges::equal(state.fluent_facts(), registered.fluent_facts()));
-    EXPECT_TRUE(std::ranges::equal(state.template atoms<formalism::FluentTag>(), registered.template atoms<formalism::FluentTag>()));
-    EXPECT_TRUE(std::ranges::equal(state.template atoms<formalism::DerivedTag>(), registered.template atoms<formalism::DerivedTag>()));
+    EXPECT_TRUE(std::ranges::equal(state.atoms(formalism::FluentTag {}), registered.atoms(formalism::FluentTag {})));
+    EXPECT_TRUE(std::ranges::equal(state.atoms(formalism::DerivedTag {}), registered.atoms(formalism::DerivedTag {})));
     const auto check_filtered = [&]<formalism::FactKind F>()
     {
-        auto indices = registered.template atoms<F>() | std::views::transform([](auto atom) { return atom.index(); });
-        EXPECT_TRUE(std::ranges::equal(registered.template atom_indices<F>(), indices));
-        EXPECT_TRUE(std::ranges::equal(state.template atom_indices<F>(), indices));
+        auto indices = registered.atoms(F {}) | std::views::transform([](auto atom) { return atom.index(); });
+        EXPECT_TRUE(std::ranges::equal(registered.atom_indices(F {}), indices));
+        EXPECT_TRUE(std::ranges::equal(state.atom_indices(F {}), indices));
         if constexpr (!std::same_as<F, formalism::StaticTag>)
         {
             if constexpr (std::same_as<F, formalism::FluentTag>)
@@ -382,10 +378,10 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
             else
                 EXPECT_TRUE(std::ranges::equal(urd::resolve(urd::built(owned->atom_storage), registered.context()).atoms(), indices));
         }
-        for (const auto atom : registered.template atoms<F>())
+        for (const auto atom : registered.atoms(F {}))
         {
-            auto expected = urd::Store<urd::sequence<tyr::formalism::AtomView<GroundTag, F>>> {};
-            for (const auto candidate : registered.template atoms<F>())
+            auto expected = urd::Sequence<tyr::formalism::AtomView<GroundTag, F>> {};
+            for (const auto candidate : registered.atoms(F {}))
                 if (candidate.predicate() == atom.predicate())
                     expected.emplace_back(candidate);
             // The temporary state and predicate wrappers expire before traversal.
@@ -403,11 +399,9 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
     check_filtered.template operator()<formalism::StaticTag>();
     check_filtered.template operator()<formalism::FluentTag>();
     check_filtered.template operator()<formalism::DerivedTag>();
-    EXPECT_TRUE(
-        std::ranges::equal(state.template fterm_values<::tyr::formalism::StaticTag>(), registered.template fterm_values<::tyr::formalism::StaticTag>()));
-    EXPECT_TRUE(
-        std::ranges::equal(state.template fterm_values<::tyr::formalism::FluentTag>(), registered.template fterm_values<::tyr::formalism::FluentTag>()));
-    for (const auto atom : registered.template atoms<formalism::StaticTag>())
+    EXPECT_TRUE(std::ranges::equal(state.fterm_values(::tyr::formalism::StaticTag {}), registered.fterm_values(::tyr::formalism::StaticTag {})));
+    EXPECT_TRUE(std::ranges::equal(state.fterm_values(::tyr::formalism::FluentTag {}), registered.fterm_values(::tyr::formalism::FluentTag {})));
+    for (const auto atom : registered.atoms(formalism::StaticTag {}))
     {
         EXPECT_EQ(state.test(atom.index()), registered.test(atom));
         EXPECT_EQ(state.test(atom), registered.test(atom));
@@ -424,17 +418,17 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
         EXPECT_FALSE(unassigned.atom_index());
         EXPECT_FALSE(unassigned.atom());
     }
-    for (const auto atom : registered.template atoms<formalism::DerivedTag>())
+    for (const auto atom : registered.atoms(formalism::DerivedTag {}))
     {
         EXPECT_EQ(state.test(atom.index()), registered.test(atom));
         EXPECT_EQ(state.test(atom), registered.test(atom));
     }
-    for (const auto& [fterm, value] : registered.template fterm_values<::tyr::formalism::StaticTag>())
+    for (const auto& [fterm, value] : registered.fterm_values(::tyr::formalism::StaticTag {}))
     {
         EXPECT_EQ(state.value(fterm.index()), value);
         EXPECT_EQ(state.value(fterm), value);
     }
-    for (const auto& [fterm, value] : registered.template fterm_values<::tyr::formalism::FluentTag>())
+    for (const auto& [fterm, value] : registered.fterm_values(::tyr::formalism::FluentTag {}))
     {
         EXPECT_EQ(state.value(fterm.index()), value);
         EXPECT_EQ(state.value(fterm), value);
@@ -453,7 +447,7 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
     auto moved = std::move(owned);
     EXPECT_FALSE(owned);
     EXPECT_EQ(&state.numeric_storage().values(), &urd::built(moved->numeric_storage).values);
-    auto numeric = registered.template fterm_values<::tyr::formalism::FluentTag>();
+    auto numeric = registered.fterm_values(::tyr::formalism::FluentTag {});
     ASSERT_NE(numeric.begin(), numeric.end());
     const auto [fterm, value] = *numeric.begin();
     moved->set(fterm, value + 1);
@@ -468,7 +462,7 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
     else
         urd::built(moved->fact_storage).indices.clear();
     EXPECT_TRUE(std::ranges::empty(urd::resolve(urd::built(moved->fact_storage), registered.context()).atoms()));
-    for (const auto atom : registered.template atoms<formalism::FluentTag>())
+    for (const auto atom : registered.atoms(formalism::FluentTag {}))
     {
         auto filtered = state.atoms(atom.predicate());
         EXPECT_TRUE(filtered.begin() == filtered.end());
@@ -548,8 +542,8 @@ void expect_generated_successor_deltas(tyr::planning::SuccessorGenerator<Kind>& 
         const auto without_parent = register_generated(false);
         EXPECT_EQ(with_parent, without_parent);
         EXPECT_TRUE(std::ranges::equal(with_parent.fluent_fact_index_values(), without_parent.fluent_fact_index_values()));
-        EXPECT_TRUE(std::ranges::equal(with_parent.template fterm_index_values<tyr::formalism::FluentTag>(),
-                                       without_parent.template fterm_index_values<tyr::formalism::FluentTag>()));
+        EXPECT_TRUE(
+            std::ranges::equal(with_parent.fterm_index_values(tyr::formalism::FluentTag {}), without_parent.fterm_index_values(tyr::formalism::FluentTag {})));
     }
 }
 
@@ -595,7 +589,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
     EXPECT_EQ(kept.node().metric(), cheap->node().metric());
 
     EXPECT_EQ(repository->template size<::tyr::planning::State<Kind>>(), 2);
-    EXPECT_EQ(derived_names(tyr::tests::built_state(cheap->node())), (urd::Store<urd::sequence<std::string>> { "live" }));
+    EXPECT_EQ(derived_names(tyr::tests::built_state(cheap->node())), (urd::Sequence<std::string> { "live" }));
     EXPECT_EQ(derived_names(tyr::tests::built_state(expensive->node())), derived_names(tyr::tests::built_state(cheap->node())));
     expect_borrowed_builder_view(task, *repository, tyr::tests::built_state(cheap->node()), tyr::tests::label_binding(cheap->label()));
 
@@ -609,8 +603,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         EXPECT_EQ(unpacked.pack(), packed_state);
         EXPECT_TRUE(std::ranges::equal(unpacked.fluent_fact_index_values(), state.fluent_fact_index_values()));
         EXPECT_EQ(derived_names(unpacked), derived_names(state));
-        EXPECT_TRUE(std::ranges::equal(unpacked.template fterm_index_values<::tyr::formalism::FluentTag>(),
-                                       state.template fterm_index_values<::tyr::formalism::FluentTag>()));
+        EXPECT_TRUE(std::ranges::equal(unpacked.fterm_index_values(::tyr::formalism::FluentTag {}), state.fterm_index_values(::tyr::formalism::FluentTag {})));
 
         auto builder = repository->state_builder();
         builder->assign_unextended_part(state);
@@ -648,7 +641,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
     const auto expect_delta_registration = [&](const auto& parent)
     {
         auto fluent_facts = parent.fluent_fact_index_values();
-        auto facts = urd::Store<urd::sequence<std::ranges::range_value_t<decltype(fluent_facts)>>>();
+        auto facts = urd::Sequence<std::ranges::range_value_t<decltype(fluent_facts)>>();
         std::ranges::copy(fluent_facts, std::back_inserter(facts));
         ASSERT_FALSE(facts.empty());
         const auto deleted = [](auto fact)
@@ -696,7 +689,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
                     builder.set(deleted(fact));
             });
 
-        auto fterm_values = parent.template fterm_index_values<formalism::FluentTag>();
+        auto fterm_values = parent.fterm_index_values(formalism::FluentTag {});
         if (fterm_values.begin() != fterm_values.end())
         {
             const auto [fterm, value] = *fterm_values.begin();
@@ -751,7 +744,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         return first_node;
     }();
     EXPECT_NE(tyr::tests::built_state(raised), tyr::tests::built_state(cheap->node()));
-    EXPECT_EQ(derived_names(tyr::tests::built_state(raised)), (urd::Store<urd::sequence<std::string>> { "live", "ready" }));
+    EXPECT_EQ(derived_names(tyr::tests::built_state(raised)), (urd::Sequence<std::string> { "live", "ready" }));
     EXPECT_EQ(repository->template size<::tyr::planning::State<Kind>>(), 3);
     {
         auto owned = repository->state_builder();
@@ -764,10 +757,10 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
             EXPECT_EQ(actual.metric(), expected.metric());
             EXPECT_TRUE(
                 std::ranges::equal(tyr::tests::built_state(actual).fluent_fact_index_values(), tyr::tests::built_state(expected).fluent_fact_index_values()));
-            EXPECT_TRUE(std::ranges::equal(tyr::tests::built_state(actual).template atom_indices<::tyr::formalism::DerivedTag>(),
-                                           tyr::tests::built_state(expected).template atom_indices<::tyr::formalism::DerivedTag>()));
-            EXPECT_TRUE(std::ranges::equal(tyr::tests::built_state(actual).template fterm_index_values<::tyr::formalism::FluentTag>(),
-                                           tyr::tests::built_state(expected).template fterm_index_values<::tyr::formalism::FluentTag>()));
+            EXPECT_TRUE(std::ranges::equal(tyr::tests::built_state(actual).atom_indices(::tyr::formalism::DerivedTag {}),
+                                           tyr::tests::built_state(expected).atom_indices(::tyr::formalism::DerivedTag {})));
+            EXPECT_TRUE(std::ranges::equal(tyr::tests::built_state(actual).fterm_index_values(::tyr::formalism::FluentTag {}),
+                                           tyr::tests::built_state(expected).fterm_index_values(::tyr::formalism::FluentTag {})));
         };
         auto unregistered = tyr::tests::Unregistered<Kind> { repository.get() };
         const auto successor = tyr::tests::get_successor_node(*generator, borrowed, *raise, unregistered, *axioms);
@@ -860,10 +853,10 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         axioms->extend(*generated, *repository);
         const auto generated_view = urd::resolve(*generated, *repository);
         EXPECT_TRUE(std::ranges::equal(generated_view.fluent_fact_index_values(), tyr::tests::built_state(raised).fluent_fact_index_values()));
-        EXPECT_TRUE(std::ranges::equal(generated_view.template atom_indices<::tyr::formalism::DerivedTag>(),
-                                       tyr::tests::built_state(raised).template atom_indices<::tyr::formalism::DerivedTag>()));
-        EXPECT_TRUE(std::ranges::equal(generated_view.template fterm_index_values<::tyr::formalism::FluentTag>(),
-                                       tyr::tests::built_state(raised).template fterm_index_values<::tyr::formalism::FluentTag>()));
+        EXPECT_TRUE(std::ranges::equal(generated_view.atom_indices(::tyr::formalism::DerivedTag {}),
+                                       tyr::tests::built_state(raised).atom_indices(::tyr::formalism::DerivedTag {})));
+        EXPECT_TRUE(std::ranges::equal(generated_view.fterm_index_values(::tyr::formalism::FluentTag {}),
+                                       tyr::tests::built_state(raised).fterm_index_values(::tyr::formalism::FluentTag {})));
         EXPECT_TRUE(owned->index.is_none());
         EXPECT_EQ(repository->template size<::tyr::planning::State<Kind>>(), 3);
     }
@@ -909,11 +902,11 @@ void expect_exact_successor_deltas(const tyr::planning::TaskPtr<Kind>& task)
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
 
-    auto layer = urd::Store<urd::sequence<tyr::planning::OwnedNodeBuilderView<Kind>>> {};
+    auto layer = urd::Sequence<tyr::planning::OwnedNodeBuilderView<Kind>> {};
     layer.push_back(tyr::tests::owned_initial_node(*repository, *axioms));
     for (int depth = 0; depth < 3; ++depth)
     {
-        auto next = urd::Store<urd::sequence<tyr::planning::OwnedNodeBuilderView<Kind>>> {};
+        auto next = urd::Sequence<tyr::planning::OwnedNodeBuilderView<Kind>> {};
         for (const auto& node : layer)
         {
             expect_generated_successor_deltas(*generator, *repository, *axioms, node);

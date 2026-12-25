@@ -292,7 +292,7 @@ fmt::format_context::iterator fmt::formatter<urd::index_view<tf::Axiom<T>, tf::R
     if constexpr (std::same_as<T, LiftedTag>)
     {
         // The head binds the variables it names; the others are bound by an exists around the body.
-        auto in_head = urd::Store<urd::sequence<bool>>(value.variables().size(), false);
+        auto in_head = urd::Sequence<bool>(value.variables().size(), false);
         for (auto term : value.head().terms())
         {
             if (const auto* parameter = std::get_if<tf::ParameterPosition>(&term))

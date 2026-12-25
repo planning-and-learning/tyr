@@ -57,10 +57,10 @@ struct InitialSuccessorsCase
     boost::json::value ground;
 };
 
-urd::Store<urd::sequence<InitialSuccessorsCase>> load_cases()
+urd::Sequence<InitialSuccessorsCase> load_cases()
 {
     const auto suite = ygg::common::load_json_file(ygg::common::root_path() / "tests/support/data/planning/successors/initial_successors.json");
-    auto result = urd::Store<urd::sequence<InitialSuccessorsCase>> {};
+    auto result = urd::Sequence<InitialSuccessorsCase> {};
     for (const auto& value : ygg::common::as_array(ygg::common::as_object(suite, "suite"), "cases", "suite"))
     {
         const auto& object = ygg::common::as_object(value, "case");
@@ -143,7 +143,7 @@ boost::json::value serialized_initial_successors(const planning::TaskPtr<Kind>& 
                               planning::OwnedSuccessorBuilderView<tyr::NondeterministicTag, Kind>,
                               planning::OwnedSuccessorBuilderView<tyr::ProbabilisticTag, Kind>,
                               planning::OwnedSuccessorBuilderView<tyr::GeneralTag, Kind>>;
-    auto successors = urd::Store<urd::sequence<Kept>> {};
+    auto successors = urd::Sequence<Kept> {};
     const auto keep = [&]<typename S>(S& successor)
     {
         // The axiom step, without interning: a transition whose outcomes all fail there is not applicable.

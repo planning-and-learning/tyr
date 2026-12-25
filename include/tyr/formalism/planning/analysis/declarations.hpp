@@ -33,11 +33,11 @@ struct TaskVariableDomains;
 
 using ConditionalEffectDomain = Scoped<formalism::ConditionalEffect<LiftedTag>, ConditionalEffectDomainData>;
 
-using ConditionalEffectDomainMap = urd::Store<urd::map<urd::index<formalism::ConditionalEffect<LiftedTag>>, ConditionalEffectDomain>>;
+using ConditionalEffectDomainMap = urd::Map<urd::index<formalism::ConditionalEffect<LiftedTag>>, ConditionalEffectDomain>;
 
 using ActionDomain = Scoped<formalism::ActionVariant<LiftedTag>, ActionDomainData>;
 
-using ActionDomainMap = urd::Store<urd::map<urd::index<formalism::ActionVariant<LiftedTag>>, ActionDomain>>;
+using ActionDomainMap = urd::Map<urd::index<formalism::ActionVariant<LiftedTag>>, ActionDomain>;
 
 /**
  * View based external representation of variable domains.
@@ -68,7 +68,7 @@ template<typename C>
 using ConditionalEffectDomainView = ScopedView<formalism::ConditionalEffect<LiftedTag>, ConditionalEffectDomainViewData<C>, C>;
 
 template<typename C>
-using ConditionalEffectDomainViewMap = urd::Store<urd::map<urd::index_view<formalism::ConditionalEffect<LiftedTag>, C>, ConditionalEffectDomainView<C>>>;
+using ConditionalEffectDomainViewMap = urd::Map<urd::index_view<formalism::ConditionalEffect<LiftedTag>, C>, ConditionalEffectDomainView<C>>;
 
 template<typename C>
 struct ActionDomainViewData
@@ -86,7 +86,7 @@ template<typename C>
 using ActionDomainView = ScopedView<formalism::ActionVariant<LiftedTag>, ActionDomainViewData<C>, C>;
 
 template<typename C>
-using ActionDomainViewMap = urd::Store<urd::map<urd::index_view<formalism::ActionVariant<LiftedTag>, C>, ActionDomainView<C>>>;
+using ActionDomainViewMap = urd::Map<urd::index_view<formalism::ActionVariant<LiftedTag>, C>, ActionDomainView<C>>;
 
 }
 

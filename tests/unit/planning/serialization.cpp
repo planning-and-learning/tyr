@@ -36,15 +36,13 @@ namespace
 {
 TEST(TyrSerialization, DefaultFieldsAndSelectionDoNotEvaluateAccessors)
 {
-    EXPECT_EQ(ygg::serialization::fields<tyr::formalism::PredicateRowView<tyr::formalism::FluentTag>>(),
-              (urd::Store<urd::sequence<std::string>> { "relation", "values" }));
+    EXPECT_EQ(ygg::serialization::fields<tyr::formalism::PredicateRowView<tyr::formalism::FluentTag>>(), (urd::Sequence<std::string> { "relation", "values" }));
     EXPECT_EQ((ygg::serialization::fields<tyr::formalism::AtomView<LiftedTag, tyr::formalism::FluentTag>>()),
-              (urd::Store<urd::sequence<std::string>> { "parameters", "predicate", "terms" }));
-    EXPECT_EQ((ygg::serialization::fields<tyr::formalism::AtomView<GroundTag, tyr::formalism::FluentTag>>()),
-              (urd::Store<urd::sequence<std::string>> { "row" }));
+              (urd::Sequence<std::string> { "parameters", "predicate", "terms" }));
+    EXPECT_EQ((ygg::serialization::fields<tyr::formalism::AtomView<GroundTag, tyr::formalism::FluentTag>>()), (urd::Sequence<std::string> { "row" }));
 
     auto dictionaries = ygg::serialization::Dictionaries {};
-    const auto selected_fields = std::optional<urd::Store<urd::sequence<std::string>>>(std::in_place);
+    const auto selected_fields = std::optional<urd::Sequence<std::string>>(std::in_place);
     auto archive = ygg::serialization::Dictionaries::Archive(dictionaries, selected_fields);
     const auto dummy = 0;
     auto writer = ygg::serialization::FieldWriter { &archive, &dummy };
@@ -55,46 +53,46 @@ TEST(TyrSerialization, DefaultFieldsAndSelectionDoNotEvaluateAccessors)
 TEST(TyrSerialization, TaskTagsPreserveSerializationFields)
 {
     EXPECT_EQ(ygg::serialization::fields<tyr::formalism::TaskView<LiftedTag>>(),
-              (urd::Store<urd::sequence<std::string>> { "name",
-                                                        "requirements",
-                                                        "domain",
-                                                        "derived_predicates",
-                                                        "objects",
-                                                        "static_atoms",
-                                                        "fluent_atoms",
-                                                        "static_fterm_values",
-                                                        "fluent_fterm_values",
-                                                        "total_cost_fterm_value",
-                                                        "goal",
-                                                        "metric",
-                                                        "axioms",
-                                                        "timed_literals",
-                                                        "initial_outcomes",
-                                                        "goal_reward" }));
+              (urd::Sequence<std::string> { "name",
+                                            "requirements",
+                                            "domain",
+                                            "derived_predicates",
+                                            "objects",
+                                            "static_atoms",
+                                            "fluent_atoms",
+                                            "static_fterm_values",
+                                            "fluent_fterm_values",
+                                            "total_cost_fterm_value",
+                                            "goal",
+                                            "metric",
+                                            "axioms",
+                                            "timed_literals",
+                                            "initial_outcomes",
+                                            "goal_reward" }));
     EXPECT_EQ(ygg::serialization::fields<tyr::formalism::TaskView<GroundTag>>(),
-              (urd::Store<urd::sequence<std::string>> { "name",
-                                                        "requirements",
-                                                        "domain",
-                                                        "derived_predicates",
-                                                        "objects",
-                                                        "static_atoms",
-                                                        "fluent_atoms",
-                                                        "derived_atoms",
-                                                        "static_fterm_values",
-                                                        "fluent_fterm_values",
-                                                        "total_cost_fterm_value",
-                                                        "goal",
-                                                        "metric",
-                                                        "axioms",
-                                                        "timed_literals",
-                                                        "initial_outcomes",
-                                                        "goal_reward",
-                                                        "fluent_variables",
-                                                        "fluent_facts",
-                                                        "ground_actions",
-                                                        "ground_axioms" }));
-    EXPECT_EQ(ygg::serialization::fields<tyr::formalism::PlanningTask<LiftedTag>>(), (urd::Store<urd::sequence<std::string>> { "task", "domain", "path" }));
-    EXPECT_EQ(ygg::serialization::fields<tyr::formalism::PlanningTask<GroundTag>>(), (urd::Store<urd::sequence<std::string>> { "task", "domain", "path" }));
+              (urd::Sequence<std::string> { "name",
+                                            "requirements",
+                                            "domain",
+                                            "derived_predicates",
+                                            "objects",
+                                            "static_atoms",
+                                            "fluent_atoms",
+                                            "derived_atoms",
+                                            "static_fterm_values",
+                                            "fluent_fterm_values",
+                                            "total_cost_fterm_value",
+                                            "goal",
+                                            "metric",
+                                            "axioms",
+                                            "timed_literals",
+                                            "initial_outcomes",
+                                            "goal_reward",
+                                            "fluent_variables",
+                                            "fluent_facts",
+                                            "ground_actions",
+                                            "ground_axioms" }));
+    EXPECT_EQ(ygg::serialization::fields<tyr::formalism::PlanningTask<LiftedTag>>(), (urd::Sequence<std::string> { "task", "domain", "path" }));
+    EXPECT_EQ(ygg::serialization::fields<tyr::formalism::PlanningTask<GroundTag>>(), (urd::Sequence<std::string> { "task", "domain", "path" }));
 }
 
 TEST(TyrSerialization, RegisteredDescendantsAreCollectedOnceAndSnapshotsAreIndependent)
@@ -115,7 +113,7 @@ TEST(TyrSerialization, RegisteredDescendantsAreCollectedOnceAndSnapshotsAreIndep
     const auto binding = dictionaries.table<tyr::formalism::PredicateRowView<tyr::formalism::FluentTag>>()[0].as_object();
     EXPECT_EQ(binding.at("relation").as_string(), "p0");
     EXPECT_EQ(binding.at("values").as_array()[0].as_string(), "o0");
-    auto binding_fields = urd::Store<urd::sequence<std::string>> {};
+    auto binding_fields = urd::Sequence<std::string> {};
     for (const auto& field : binding)
         binding_fields.emplace_back(field.key().data(), field.key().size());
     EXPECT_EQ(ygg::serialization::fields<tyr::formalism::PredicateRowView<tyr::formalism::FluentTag>>(), binding_fields);
@@ -134,7 +132,7 @@ TEST(TyrSerialization, FieldSelectionSkipsDescendantsBeforeSerialization)
 {
     auto repository = tyr::formalism::Repository();
     const auto binding = make_atom(repository, "truck").row();
-    for (const auto& fields : { urd::Store<urd::sequence<std::string>> { "values" }, urd::Store<urd::sequence<std::string>> {} })
+    for (const auto& fields : { urd::Sequence<std::string> { "values" }, urd::Sequence<std::string> {} })
     {
         auto dictionaries = ygg::serialization::Dictionaries {};
         dictionaries.register_table<tyr::formalism::PredicateRowView<tyr::formalism::FluentTag>>("bindings", "b", fields);
@@ -213,7 +211,7 @@ TEST(TyrSerialization, UnregisteredEntitiesFailAndNativeViewIdentityIsPreserved)
     }
 
     auto dictionaries = ygg::serialization::Dictionaries {};
-    dictionaries.register_table<tyr::formalism::AtomView<GroundTag, tyr::formalism::FluentTag>>("atoms", "a", urd::Store<urd::sequence<std::string>> {});
+    dictionaries.register_table<tyr::formalism::AtomView<GroundTag, tyr::formalism::FluentTag>>("atoms", "a", urd::Sequence<std::string> {});
     EXPECT_EQ(dictionaries.serialize(first).as_string(), "a0");
     EXPECT_EQ(dictionaries.serialize(second).as_string(), "a1");
     EXPECT_EQ((dictionaries.table<tyr::formalism::AtomView<GroundTag, tyr::formalism::FluentTag>>().size()), 2);
@@ -232,7 +230,7 @@ TEST(TyrSerialization, FdrNoneRetainsItsVariableAndZeroValue)
     auto dictionaries = ygg::serialization::Dictionaries {};
     dictionaries.register_table<tyr::formalism::FDRFactView<tyr::formalism::FluentTag>>("facts", "f");
     dictionaries.register_table<tyr::formalism::FDRVariableView<tyr::formalism::FluentTag>>("variables", "v");
-    dictionaries.register_table<tyr::formalism::AtomView<GroundTag, tyr::formalism::FluentTag>>("atoms", "a", urd::Store<urd::sequence<std::string>> {});
+    dictionaries.register_table<tyr::formalism::AtomView<GroundTag, tyr::formalism::FluentTag>>("atoms", "a", urd::Sequence<std::string> {});
     EXPECT_EQ(dictionaries.serialize(fact).as_string(), "f0");
     const auto row = dictionaries.table<tyr::formalism::FDRFactView<tyr::formalism::FluentTag>>()[0].as_object();
     EXPECT_EQ(row.at("variable").as_string(), "v0");

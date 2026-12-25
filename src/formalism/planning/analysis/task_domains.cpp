@@ -115,7 +115,7 @@ struct TmpConditionalEffectDomain
     TmpConjunctiveEffectDomain effect_domain;
 };
 
-using TmpConditionalEffectDomainMap = urd::Store<urd::map<urd::index<formalism::ConditionalEffect<LiftedTag>>, TmpConditionalEffectDomain>>;
+using TmpConditionalEffectDomainMap = urd::Map<urd::index<formalism::ConditionalEffect<LiftedTag>>, TmpConditionalEffectDomain>;
 
 struct TmpActionDomain
 {
@@ -123,7 +123,7 @@ struct TmpActionDomain
     TmpConditionalEffectDomainMap effect_domains;
 };
 
-using TmpActionDomainMap = urd::Store<urd::map<urd::index<formalism::ActionVariant<LiftedTag>>, TmpActionDomain>>;
+using TmpActionDomainMap = urd::Map<urd::index<formalism::ActionVariant<LiftedTag>>, TmpActionDomain>;
 
 /**
  * Conversion helpers to public representation.
@@ -199,7 +199,7 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
     using namespace domain_steps;  // the shared steps and this formalism's own, in this function only
     using namespace planning_domains;
 
-    auto universe = urd::Store<urd::set<urd::index<formalism::Object>>> {};
+    auto universe = urd::Set<urd::index<formalism::Object>> {};
     for (const auto object : task.domain().constants())
         universe.insert(object.index());
     for (const auto object : task.objects())
@@ -207,11 +207,11 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
 
     ///--- Step 1: Initialize static, fluent, and derived predicate parameter domains
 
-    auto static_predicate_domain_sets = initialize_predicate_domain_sets(task.domain().predicates<formalism::StaticTag>());
-    auto fluent_predicate_domain_sets = initialize_predicate_domain_sets(task.domain().predicates<formalism::FluentTag>());
+    auto static_predicate_domain_sets = initialize_predicate_domain_sets(task.domain().predicates(formalism::StaticTag {}));
+    auto fluent_predicate_domain_sets = initialize_predicate_domain_sets(task.domain().predicates(formalism::FluentTag {}));
 
-    auto derived_predicate_indices = urd::Store<urd::sequence<urd::index<formalism::Predicate<formalism::DerivedTag>>>, urd::flat> {};
-    for (const auto predicate : task.domain().predicates<formalism::DerivedTag>())
+    auto derived_predicate_indices = urd::Sequence<urd::index<formalism::Predicate<formalism::DerivedTag>>, urd::flat> {};
+    for (const auto predicate : task.domain().predicates(formalism::DerivedTag {}))
         derived_predicate_indices.push_back(predicate.index());
     for (const auto predicate : task.derived_predicates())
         derived_predicate_indices.push_back(predicate.index());
@@ -219,16 +219,16 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
     const auto derived_predicates = urd::resolve(derived_predicate_indices, task.context());
     auto derived_predicate_domain_sets = initialize_predicate_domain_sets(derived_predicates);
 
-    insert_into_predicate_domain_sets(task.atoms<formalism::StaticTag>(), static_predicate_domain_sets);
-    insert_into_predicate_domain_sets(task.atoms<formalism::FluentTag>(), fluent_predicate_domain_sets);
+    insert_into_predicate_domain_sets(task.atoms(formalism::StaticTag {}), static_predicate_domain_sets);
+    insert_into_predicate_domain_sets(task.atoms(formalism::FluentTag {}), fluent_predicate_domain_sets);
 
     ///--- Step 2: Initialize static and fluent function parameter domains
 
-    auto static_function_domain_sets = initialize_function_domain_sets(task.domain().functions<formalism::StaticTag>());
-    auto fluent_function_domain_sets = initialize_function_domain_sets(task.domain().functions<formalism::FluentTag>());
+    auto static_function_domain_sets = initialize_function_domain_sets(task.domain().functions(formalism::StaticTag {}));
+    auto fluent_function_domain_sets = initialize_function_domain_sets(task.domain().functions(formalism::FluentTag {}));
 
-    insert_into_function_domain_sets(task.fterm_values<formalism::StaticTag>(), static_function_domain_sets);
-    insert_into_function_domain_sets(task.fterm_values<formalism::FluentTag>(), fluent_function_domain_sets);
+    insert_into_function_domain_sets(task.fterm_values(formalism::StaticTag {}), static_function_domain_sets);
+    insert_into_function_domain_sets(task.fterm_values(formalism::FluentTag {}), fluent_function_domain_sets);
 
     ///--- Step 2.25: What the task makes true besides its initial state: its timed initial literals' atoms and its initial
     /// outcomes' atoms and values (a domain must hold every atom that can ever be true).
@@ -257,7 +257,7 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
 
         for (const auto action : task.domain().actions())
         {
-            for (const auto literal : formalism::condition_of(action).literals<formalism::StaticTag>())
+            for (const auto literal : formalism::condition_of(action).literals(formalism::StaticTag {}))
                 apply_policy(literal.atom(), insert_policy);
 
             for (const auto op : formalism::condition_of(action).numeric_constraints())
@@ -265,10 +265,10 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
 
             const auto visit_effect = [&](formalism::ConditionalEffectView<LiftedTag> c_effect)
             {
-                for (const auto literal : c_effect.condition().literals<formalism::StaticTag>())
+                for (const auto literal : c_effect.condition().literals(formalism::StaticTag {}))
                     apply_policy(literal.atom(), insert_policy);
 
-                for (const auto literal : c_effect.condition().literals<formalism::FluentTag>())
+                for (const auto literal : c_effect.condition().literals(formalism::FluentTag {}))
                     apply_policy(literal.atom(), insert_policy);
 
                 for (const auto op : c_effect.condition().numeric_constraints())
@@ -279,7 +279,7 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
 
         for (const auto axiom : task.domain().axioms())
         {
-            for (const auto literal : axiom.body().literals<formalism::StaticTag>())
+            for (const auto literal : axiom.body().literals(formalism::StaticTag {}))
                 apply_policy(literal.atom(), insert_policy);
 
             for (const auto op : axiom.body().numeric_constraints())
@@ -288,7 +288,7 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
 
         for (const auto axiom : task.axioms())
         {
-            for (const auto literal : axiom.body().literals<formalism::StaticTag>())
+            for (const auto literal : axiom.body().literals(formalism::StaticTag {}))
                 apply_policy(literal.atom(), insert_policy);
 
             for (const auto op : axiom.body().numeric_constraints())
@@ -311,15 +311,15 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
             &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
         };
 
-        for (const auto literal : formalism::condition_of(action).literals<formalism::StaticTag>())
+        for (const auto literal : formalism::condition_of(action).literals(formalism::StaticTag {}))
             apply_policy(literal, restrict_policy);
 
         for (const auto op : formalism::condition_of(action).numeric_constraints())
             apply_policy(op, restrict_policy);
 
         const auto action_variable_domains = to_variable_domain_list(parameter_domains);
-        const auto action_static_compatibility = detail::StaticLiteralCompatibility(formalism::condition_of(action).template literals<formalism::StaticTag>(),
-                                                                                    task.atoms<formalism::StaticTag>(),
+        const auto action_static_compatibility = detail::StaticLiteralCompatibility(formalism::condition_of(action).literals(formalism::StaticTag {}),
+                                                                                    task.atoms(formalism::StaticTag {}),
                                                                                     action_variable_domains,
                                                                                     task.context().template size<formalism::Object>());
         const auto action_compatibility = detail::create_pairwise_compatibility_graph(action_variable_domains,
@@ -342,15 +342,15 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
                 &static_function_domain_sets,  &fluent_function_domain_sets,  &c_parameter_domains,
             };
 
-            for (const auto literal : c_effect.condition().literals<formalism::StaticTag>())
+            for (const auto literal : c_effect.condition().literals(formalism::StaticTag {}))
                 apply_policy(literal, c_restrict_policy);
 
             for (const auto op : c_effect.condition().numeric_constraints())
                 apply_policy(op, c_restrict_policy);
 
             const auto effect_variable_domains = to_variable_domain_list(c_parameter_domains);
-            const auto effect_static_compatibility = detail::StaticLiteralCompatibility(c_effect.condition().template literals<formalism::StaticTag>(),
-                                                                                        task.atoms<formalism::StaticTag>(),
+            const auto effect_static_compatibility = detail::StaticLiteralCompatibility(c_effect.condition().literals(formalism::StaticTag {}),
+                                                                                        task.atoms(formalism::StaticTag {}),
                                                                                         effect_variable_domains,
                                                                                         task.context().template size<formalism::Object>());
             const auto compatibility = detail::create_pairwise_compatibility_graph(effect_variable_domains,
@@ -379,8 +379,8 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
     const auto refine_condition_domains = [&](auto condition, TmpVariableDomainList& parameter_domains)
     {
         const auto domains = to_variable_domain_list(parameter_domains);
-        const auto static_compatibility = detail::StaticLiteralCompatibility(condition.template literals<formalism::StaticTag>(),
-                                                                             task.atoms<formalism::StaticTag>(),
+        const auto static_compatibility = detail::StaticLiteralCompatibility(condition.literals(formalism::StaticTag {}),
+                                                                             task.atoms(formalism::StaticTag {}),
                                                                              domains,
                                                                              task.context().template size<formalism::Object>());
         const auto compatibility =
@@ -399,7 +399,7 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
             &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
         };
 
-        for (const auto literal : axiom.body().literals<formalism::StaticTag>())
+        for (const auto literal : axiom.body().literals(formalism::StaticTag {}))
             apply_policy(literal, restrict_policy);
 
         for (const auto op : axiom.body().numeric_constraints())
@@ -421,7 +421,7 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
             &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
         };
 
-        for (const auto literal : axiom.body().literals<formalism::StaticTag>())
+        for (const auto literal : axiom.body().literals(formalism::StaticTag {}))
             apply_policy(literal, restrict_policy);
 
         for (const auto op : axiom.body().numeric_constraints())
@@ -444,13 +444,13 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
             &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
         };
 
-        for (const auto literal : formalism::condition_of(action).literals<formalism::StaticTag>())
+        for (const auto literal : formalism::condition_of(action).literals(formalism::StaticTag {}))
             apply_policy(literal, lift_policy);
 
-        for (const auto literal : formalism::condition_of(action).literals<formalism::FluentTag>())
+        for (const auto literal : formalism::condition_of(action).literals(formalism::FluentTag {}))
             apply_policy(literal, lift_policy);
 
-        for (const auto literal : formalism::condition_of(action).literals<formalism::DerivedTag>())
+        for (const auto literal : formalism::condition_of(action).literals(formalism::DerivedTag {}))
             apply_policy(literal, lift_policy);
 
         for (const auto op : formalism::condition_of(action).numeric_constraints())
@@ -466,10 +466,10 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
                 &static_function_domain_sets,  &fluent_function_domain_sets,  &c_parameter_domains,
             };
 
-            for (const auto literal : c_effect.condition().literals<formalism::StaticTag>())
+            for (const auto literal : c_effect.condition().literals(formalism::StaticTag {}))
                 apply_policy(literal, c_lift_policy);
 
-            for (const auto literal : c_effect.condition().literals<formalism::FluentTag>())
+            for (const auto literal : c_effect.condition().literals(formalism::FluentTag {}))
                 apply_policy(literal, c_lift_policy);
 
             for (const auto op : c_effect.condition().numeric_constraints())
@@ -496,13 +496,13 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
             &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
         };
 
-        for (const auto literal : axiom.body().literals<formalism::StaticTag>())
+        for (const auto literal : axiom.body().literals(formalism::StaticTag {}))
             apply_policy(literal, lift_policy);
 
-        for (const auto literal : axiom.body().literals<formalism::FluentTag>())
+        for (const auto literal : axiom.body().literals(formalism::FluentTag {}))
             apply_policy(literal, lift_policy);
 
-        for (const auto literal : axiom.body().literals<formalism::DerivedTag>())
+        for (const auto literal : axiom.body().literals(formalism::DerivedTag {}))
             apply_policy(literal, lift_policy);
 
         for (const auto op : axiom.body().numeric_constraints())
@@ -520,13 +520,13 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
             &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
         };
 
-        for (const auto literal : axiom.body().literals<formalism::StaticTag>())
+        for (const auto literal : axiom.body().literals(formalism::StaticTag {}))
             apply_policy(literal, lift_policy);
 
-        for (const auto literal : axiom.body().literals<formalism::FluentTag>())
+        for (const auto literal : axiom.body().literals(formalism::FluentTag {}))
             apply_policy(literal, lift_policy);
 
-        for (const auto literal : axiom.body().literals<formalism::DerivedTag>())
+        for (const auto literal : axiom.body().literals(formalism::DerivedTag {}))
             apply_policy(literal, lift_policy);
 
         for (const auto op : axiom.body().numeric_constraints())

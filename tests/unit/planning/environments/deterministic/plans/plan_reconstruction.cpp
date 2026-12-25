@@ -213,8 +213,8 @@ public:
     }
 
     std::array<tyr::planning::Statistics, 2> worker_statistics;
-    urd::Store<urd::sequence<ygg::uint_t>> finished_layers;
-    urd::Store<urd::sequence<tyr::planning::Statistics>> layer_statistics;
+    urd::Sequence<ygg::uint_t> finished_layers;
+    urd::Sequence<tyr::planning::Statistics> layer_statistics;
     size_t num_starts = 0;
     size_t num_workers_created = 0;
     size_t solved_plan_length = 0;
@@ -501,7 +501,7 @@ public:
     { return std::make_unique<LayeredAStarWorkerEventHandler<Kind>>(gate); }
 
     AStarLayerGate gate;
-    urd::Store<urd::sequence<ygg::float_t>> finished_f_layers;
+    urd::Sequence<ygg::float_t> finished_f_layers;
 };
 
 template<TaskKind Kind>
@@ -527,7 +527,7 @@ public:
 
 /// The search node at `index`, created on demand.
 template<typename SearchNode>
-SearchNode& search_node(ygg::uint_t index, urd::Store<urd::sequence<SearchNode>, urd::stable_refs>& search_nodes, const SearchNode& default_node)
+SearchNode& search_node(ygg::uint_t index, urd::Sequence<SearchNode, urd::stable_refs>& search_nodes, const SearchNode& default_node)
 {
     while (search_nodes.size() <= index)
         search_nodes.push_back(default_node);
@@ -577,7 +577,7 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
                      std::invalid_argument);
 
         auto node = tyr::tests::owned_node(*repository, start);
-        auto actions = urd::Store<urd::sequence<formalism::ActionRowView>> {};
+        auto actions = urd::Sequence<formalism::ActionRowView> {};
         for (const auto name : { "first", "second" })
         {
             const auto applicable = tyr::tests::get_applicable_action_bindings(*generator, node, {});
@@ -587,7 +587,7 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
             node = tyr::tests::get_successor_node(*generator, node, actions.back(), *repository, *axioms);
         }
         // Its first action alone does not reach the goal either.
-        auto first = urd::Store<urd::sequence<formalism::ActionRowView>> {};
+        auto first = urd::Sequence<formalism::ActionRowView> {};
         first.push_back(actions.front());
         EXPECT_THROW(
             static_cast<void>(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start_node, first)),
@@ -628,7 +628,7 @@ void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
     const auto final_node = tyr::tests::node_of_state<Kind>(tyr::tests::built_state(selected->node()), g_value + 1);
     const auto default_node =
         SequentialSearchNode<Kind> { std::numeric_limits<ygg::float_t>::infinity(), urd::index<tyr::planning::State<Kind>>(), tyr::planning::Accumulators {} };
-    auto search_nodes = urd::Store<urd::sequence<SequentialSearchNode<Kind>>, urd::stable_refs> {};
+    auto search_nodes = urd::Sequence<SequentialSearchNode<Kind>, urd::stable_refs> {};
     search_node(static_cast<ygg::uint_t>(tyr::tests::built_state(start).pack().index().value), search_nodes, default_node) =
         SequentialSearchNode<Kind> { start.metric(), urd::index<tyr::planning::State<Kind>>(), tyr::planning::Accumulators { start.metric(), 0 } };
     auto& final_search_node = search_node(static_cast<ygg::uint_t>(tyr::tests::built_state(final_node).pack().index().value), search_nodes, default_node);
@@ -696,8 +696,8 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
         const auto final = tyr::planning::WorkerStateIndex<Kind> { urd::index<tyr::planning::Worker>(0), final_state.pack().index() };
         const auto no_parent = tyr::planning::WorkerStateIndex<Kind> { urd::index<tyr::planning::Worker>(), urd::index<tyr::planning::State<Kind>>() };
         const auto default_node = ParallelSearchNode<Kind> { std::numeric_limits<ygg::float_t>::infinity(), no_parent, tyr::planning::Accumulators {} };
-        auto first_search_nodes = urd::Store<urd::sequence<ParallelSearchNode<Kind>>, urd::stable_refs> {};
-        auto second_search_nodes = urd::Store<urd::sequence<ParallelSearchNode<Kind>>, urd::stable_refs> {};
+        auto first_search_nodes = urd::Sequence<ParallelSearchNode<Kind>, urd::stable_refs> {};
+        auto second_search_nodes = urd::Sequence<ParallelSearchNode<Kind>, urd::stable_refs> {};
         search_node(static_cast<ygg::uint_t>(root.state.value), first_search_nodes, default_node) =
             ParallelSearchNode<Kind> { start.metric(), no_parent, tyr::planning::Accumulators { start.metric(), 0 } };
         search_node(static_cast<ygg::uint_t>(final.state.value), first_search_nodes, default_node) =
@@ -708,7 +708,7 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
 
         auto first_environment = tyr::planning::Environment<tyr::DeterministicTag, Kind>(first_generator, first_repository_owner, first_axiom_evaluator);
         auto second_environment = tyr::planning::Environment<tyr::DeterministicTag, Kind>(second_generator, second_repository_owner, second_axiom_evaluator);
-        const auto workers = urd::Store<urd::sequence<tyr::planning::WorkerSearchSpaceView<Kind, ParallelSearchNode<Kind>>>> {
+        const auto workers = urd::Sequence<tyr::planning::WorkerSearchSpaceView<Kind, ParallelSearchNode<Kind>>> {
             { first_environment, first_search_nodes },
             { second_environment, second_search_nodes },
         };
@@ -1206,7 +1206,7 @@ void expect_parallel_astar_coordinates_f_layers(const tyr::planning::TaskPtr<Kin
     EXPECT_EQ(event_handler->gate.higher_expanded.load(std::memory_order_relaxed), expect_higher_expansion);
     EXPECT_EQ(result.statistics.num_expanded(), expect_higher_expansion ? 4 : 3);
     if (mode == tyr::planning::astar_eager::LayerSynchronization::BARRIER)
-        EXPECT_EQ(event_handler->finished_f_layers, (urd::Store<urd::sequence<ygg::float_t>> { 0, 1, 2 }));
+        EXPECT_EQ(event_handler->finished_f_layers, (urd::Sequence<ygg::float_t> { 0, 1, 2 }));
     else
         EXPECT_TRUE(event_handler->finished_f_layers.empty());
 }

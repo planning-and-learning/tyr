@@ -20,7 +20,7 @@ template<formalism::FactKind F>
 const typename MinCostAnnotationWithAchieversPolicy<Kind, AggregationFunction>::Achievers*
 MinCostAnnotationWithAchieversPolicy<Kind, AggregationFunction>::find_achievers(formalism::PredicateRowKey<F> head) const noexcept
 {
-    const auto* entry = m_achievers.template get<F>().find(head);
+    const auto* entry = m_achievers.get(F {}).find(head);
     return entry ? &entry->achievers : nullptr;
 }
 
@@ -28,21 +28,21 @@ template<TaskKind Kind, AggregationFunctionConcept AggregationFunction>
 template<formalism::FactKind F>
 void MinCostAnnotationWithAchieversPolicy<Kind, AggregationFunction>::record_achiever(formalism::PredicateRowKey<F> head, PredicateWitness witness)
 {
-    m_achievers.template get<F>().update(head,
-                                         [&](auto& entry, bool initialized)
-                                         {
-                                             if (!initialized)
-                                             {
-                                                 entry.achievers.clear();
-                                                 entry.indices.clear();
-                                             }
+    m_achievers.get(F {}).update(head,
+                                 [&](auto& entry, bool initialized)
+                                 {
+                                     if (!initialized)
+                                     {
+                                         entry.achievers.clear();
+                                         entry.indices.clear();
+                                     }
 
-                                             const auto [it, inserted] = entry.indices.try_emplace(witness.rule_key(), entry.achievers.size());
-                                             if (inserted)
-                                                 entry.achievers.push_back(std::move(witness));
-                                             else if (witness.cost() < entry.achievers[it->second].cost())
-                                                 entry.achievers[it->second] = std::move(witness);
-                                         });
+                                     const auto [it, inserted] = entry.indices.try_emplace(witness.rule_key(), entry.achievers.size());
+                                     if (inserted)
+                                         entry.achievers.push_back(std::move(witness));
+                                     else if (witness.cost() < entry.achievers[it->second].cost())
+                                         entry.achievers[it->second] = std::move(witness);
+                                 });
 }
 
 static_assert(AnnotationPolicyConcept<NoAnnotationPolicy>);

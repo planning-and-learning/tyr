@@ -35,12 +35,12 @@ namespace tyr::formalism::invariant
 {
 namespace
 {
-using Predicates = urd::Store<urd::set<PredicateView<FluentTag>>>;
+using Predicates = urd::Set<PredicateView<FluentTag>>;
 
 /// The predicates of an invariant's residual, the atoms whose predicate is not taken yet.
 struct Residual
 {
-    urd::Store<urd::sequence<PredicateView<FluentTag>>> predicates;
+    urd::Sequence<PredicateView<FluentTag>> predicates;
     std::size_t atoms = 0;
     bool informative = false;  ///< more than one atom, or one atom with a counted variable
 };
@@ -72,8 +72,7 @@ Residual compute_residual(InvariantView invariant, const Predicates& taken)
 }
 
 /// The residual predicates of candidate `i` that the residual of another candidate also contains.
-std::size_t
-count_stolen_predicates(std::size_t i, const urd::Store<urd::sequence<std::size_t>>& candidates, const urd::Store<urd::sequence<Residual>>& residuals)
+std::size_t count_stolen_predicates(std::size_t i, const urd::Sequence<std::size_t>& candidates, const urd::Sequence<Residual>& residuals)
 {
     auto stolen = std::size_t { 0 };
     for (const auto predicate : residuals[i].predicates)
@@ -87,12 +86,12 @@ count_stolen_predicates(std::size_t i, const urd::Store<urd::sequence<std::size_
 }
 
 template<typename Key>
-urd::Store<urd::sequence<std::size_t>> keep_minimal(const urd::Store<urd::sequence<std::size_t>>& candidates, Key key)
+urd::Sequence<std::size_t> keep_minimal(const urd::Sequence<std::size_t>& candidates, Key key)
 {
     auto best = key(candidates.front());
     for (const auto i : candidates)
         best = std::min(best, key(i));
-    auto kept = urd::Store<urd::sequence<std::size_t>> {};
+    auto kept = urd::Sequence<std::size_t> {};
     for (const auto i : candidates)
         if (key(i) == best)
             kept.push_back(i);
@@ -106,20 +105,20 @@ InvariantViewList compute_invariant_order_greedy(const InvariantViewList& invari
     for (const auto invariant : invariants)
         if (std::ranges::find(unique, invariant) == unique.end())
             unique.push_back(invariant);
-    auto texts = urd::Store<urd::sequence<std::string>> {};
+    auto texts = urd::Sequence<std::string> {};
     for (const auto invariant : unique)
         texts.push_back(fmt::format("{}", invariant));
 
     auto rng = std::mt19937_64(options.random_seed);
     auto taken = Predicates {};
-    auto used = urd::Store<urd::set<std::size_t>, urd::dense> {};
-    auto residuals = urd::Store<urd::sequence<Residual>>(unique.size());
+    auto used = urd::Set<std::size_t, urd::dense> {};
+    auto residuals = urd::Sequence<Residual>(unique.size());
     auto order = InvariantViewList {};
 
     while (true)
     {
-        auto candidates = urd::Store<urd::sequence<std::size_t>> {};
-        auto rest = urd::Store<urd::sequence<std::size_t>> {};
+        auto candidates = urd::Sequence<std::size_t> {};
+        auto rest = urd::Sequence<std::size_t> {};
         for (std::size_t i = 0; i < unique.size(); ++i)
         {
             if (used.contains(i))
@@ -166,10 +165,10 @@ InvariantViewList compute_invariant_order_greedy(const InvariantViewList& invari
 // interned below it and shares the indices of invariants interned there.
 void validate_invariant_order(const InvariantViewList& invariant_order, const InvariantViewList& synthesized, const Repository& domain_repository)
 {
-    auto known = urd::Store<urd::set<urd::index<Invariant>>> {};
+    auto known = urd::Set<urd::index<Invariant>> {};
     for (const auto invariant : synthesized)
         known.insert(invariant.index());
-    auto seen = urd::Store<urd::set<urd::index<Invariant>>> {};
+    auto seen = urd::Set<urd::index<Invariant>> {};
     for (const auto invariant : invariant_order)
     {
         if (&invariant.context() != &domain_repository || !known.contains(invariant.index()))

@@ -19,30 +19,26 @@ namespace urd
 template<::tyr::TaskKind T, ::tyr::EnvironmentTag E, typename V>
 struct view_mixin<::tyr::formalism::DurativeAction<T, E>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
     /// Its start: the instantaneous action a start applies (its condition, effects and choices at the start).
-    auto start() const noexcept { return self().template member<&urd::record_of<V>::start>(); }
+    auto start() const noexcept { return member<&record_of<V>::start>(*this); }
 
     /// Its end: the instantaneous action its end applies (its condition, effects and choices at the end), its variables
     /// the start's.
-    auto end() const noexcept { return self().template member<&urd::record_of<V>::end>(); }
+    auto end() const noexcept { return member<&record_of<V>::end>(*this); }
 
     /// The bounds on its duration evaluated when it starts.
-    auto start_bounds() const noexcept { return self().template member<&urd::record_of<V>::start_bounds>(); }
+    auto start_bounds() const noexcept { return member<&record_of<V>::start_bounds>(*this); }
 
     /// The bounds on its duration evaluated when it ends (a duration constraint timed at its end).
-    auto end_bounds() const noexcept { return self().template member<&urd::record_of<V>::end_bounds>(); }
+    auto end_bounds() const noexcept { return member<&record_of<V>::end_bounds>(*this); }
 
     /// The condition that holds while it runs.
-    auto over_all() const noexcept { return self().template member<&urd::record_of<V>::over_all>(); }
+    auto over_all() const noexcept { return member<&record_of<V>::over_all>(*this); }
 
     /// Its conditional effects at its end whose condition is timed earlier too (TimedEffect): a start records the ones whose
     /// start part holds (an open action's enabled effects); one whose over-all part fails while it runs is disabled; the end
     /// applies those still enabled whose end part holds.
-    auto timed_effects() const noexcept { return self().template member<&urd::record_of<V>::timed_effects>(); }
+    auto timed_effects() const noexcept { return member<&record_of<V>::timed_effects>(*this); }
 };
 }  // namespace urd
 

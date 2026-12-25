@@ -30,11 +30,11 @@
 #include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
 #include <optional>
-#include <tyr/planning/environments/deterministic/algorithms/interrupt.hpp>
 #include <urd/python/bindings.hpp>
 #include <urd/python/ranges.hpp>
 #include <urd/python/sequences/sequence.hpp>
 #include <yggdrasil/python/bindings.hpp>
+#include <yggdrasil/python/interrupt.hpp>
 #include <yggdrasil/python/serialization.hpp>
 
 namespace tyr::planning
@@ -140,13 +140,7 @@ void bind_module_definitions(nb::module_& m)
     using namespace nb::literals;
     urd::python::bind_index<Worker>(m);
 
-    set_interrupt_check(
-        []
-        {
-            const auto gil = nb::gil_scoped_acquire();
-            if (PyErr_CheckSignals() != 0)
-                throw nb::python_error();
-        });
+    ygg::interrupt_on_python_signals();
 
     bind_options<SearchBudget>(m, "SearchBudget");
 

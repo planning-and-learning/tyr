@@ -23,7 +23,7 @@
 /// neither an upper nor a lower bound in general: the averages are over the rows of one relation, not over those of the join.
 namespace tyr::formalism::analysis::detail
 {
-using Columns = urd::Store<urd::set<relational::Label>, urd::dense, urd::canonical>;
+using Columns = urd::Set<relational::Label, urd::dense, urd::canonical>;
 
 /// d(x | relation, Y), for the columns Y of the relation that are bound.
 inline double degree(relational::Label x, const relational::Relation& relation, const Columns& bound, ygg::FreeScratchRelations& scratch)
@@ -40,7 +40,7 @@ template<std::ranges::forward_range Relations>
 double estimate_cardinality(const Columns& columns, const Relations& relations, size_t num_objects, ygg::FreeScratchRelations& scratch)
 {
     // The smallest degree so far of each column that is not bound.
-    auto num_left = urd::Store<urd::map<relational::Label, double>, urd::sorted> {};
+    auto num_left = urd::Map<relational::Label, double, urd::sorted> {};
     for (const auto x : columns)
         num_left.emplace(x, static_cast<double>(num_objects));
     auto bound = Columns {};

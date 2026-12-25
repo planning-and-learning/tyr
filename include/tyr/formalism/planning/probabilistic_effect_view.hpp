@@ -23,19 +23,15 @@ namespace urd
 template<::tyr::TaskKind T, ::tyr::ChanceEnvironment E, typename V>
 struct view_mixin<::tyr::formalism::ProbabilisticEffect<T, E>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
     auto variables() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
-    { return self().template member<&urd::record_of<V>::variables>(); }
+    { return member<&record_of<V>::variables>(*this); }
 
-    auto condition() const noexcept { return self().template member<&urd::record_of<V>::condition>(); }
+    auto condition() const noexcept { return member<&record_of<V>::condition>(*this); }
 
-    auto outcomes() const noexcept { return self().template member<&urd::record_of<V>::outcomes>(); }
+    auto outcomes() const noexcept { return member<&record_of<V>::outcomes>(*this); }
 
-    auto probabilities() const noexcept { return self().template member<&urd::record_of<V>::probabilities>(); }
+    auto probabilities() const noexcept { return member<&record_of<V>::probabilities>(*this); }
 
     auto arity() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>

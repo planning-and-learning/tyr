@@ -37,8 +37,8 @@ ConstKCKPWorkspace::ConstKCKPWorkspace(formalism::ProgramView<LiftedTag> program
                                        formalism::Repository& program_repository,
                                        formalism::analysis::ProgramAnalysis& analysis,
                                        const TaggedFactSets<formalism::StaticTag>& static_fact_sets) :
-    assignment_sets(program.predicates<formalism::StaticTag>(),
-                    program.functions<formalism::StaticTag>(),
+    assignment_sets(program.predicates(formalism::StaticTag {}),
+                    program.functions(formalism::StaticTag {}),
                     analysis.domains.static_predicate_domains,
                     analysis.domains.static_function_domains,
                     program.objects().size(),
@@ -61,12 +61,12 @@ void KCKPWorkspace::clear()
             rule->clear();
 }
 
-void print_rule_statistics(const urd::Store<urd::sequence<const RuleWorkspaces*>>& copies)
+void print_rule_statistics(const urd::Sequence<const RuleWorkspaces*>& copies)
 {
     assert(!copies.empty());
-    auto rule_statistics = urd::Store<urd::sequence<RuleStatistics>> {};
+    auto rule_statistics = urd::Sequence<RuleStatistics> {};
     rule_statistics.resize(copies.front()->size());
-    auto rule_worker_statistics = urd::Store<urd::sequence<RuleWorkerStatistics>> {};
+    auto rule_worker_statistics = urd::Sequence<RuleWorkerStatistics> {};
     for (const auto* rules : copies)
     {
         assert(rules->size() == rule_statistics.size());

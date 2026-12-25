@@ -109,7 +109,7 @@ template<TaskKind Kind>
 void interned_bindings(planning::SuccessorGenerator<Kind>& generator,
                        const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
                        const planning::ActionBindingFilter<Kind>& filter,
-                       urd::Store<urd::sequence<formalism::ActionRowView>>& out_bindings)
+                       urd::Sequence<formalism::ActionRowView>& out_bindings)
 {
     out_bindings.clear();
     const auto actions = generator.applicable_actions(node, filter);

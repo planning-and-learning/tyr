@@ -58,8 +58,8 @@ static_assert(requires(Data& data, const View& view) {
     view.body();
     view.fluent_heads();
     view.derived_heads();
-    view.template heads<tyr::formalism::FluentTag>();
-    view.template heads<tyr::formalism::DerivedTag>();
+    view.heads(tyr::formalism::FluentTag {});
+    view.heads(tyr::formalism::DerivedTag {});
     view.cost();
 });
 
@@ -88,8 +88,8 @@ static_assert(requires(Data& data, const View& view) {
     view.body();
     view.fluent_heads();
     view.derived_heads();
-    view.template heads<tyr::formalism::FluentTag>();
-    view.template heads<tyr::formalism::DerivedTag>();
+    view.heads(tyr::formalism::FluentTag {});
+    view.heads(tyr::formalism::DerivedTag {});
     view.cost();
 });
 
@@ -122,7 +122,7 @@ TEST(TyrFormalismDatalogLiftedRule, PrintsAsDatalog)
     const auto visited_y = insert(urd::data<tf::Atom<::tyr::LiftedTag, tf::FluentTag>>(parameters.index(), visited.index(), only_y));
     const auto reached_y = insert(urd::data<tf::Atom<::tyr::LiftedTag, tf::FluentTag>>(parameters.index(), reached.index(), only_y));
 
-    auto variables = urd::Store<urd::sequence<urd::index<tf::Variable>>, urd::flat> {};
+    auto variables = urd::Sequence<urd::index<tf::Variable>, urd::flat> {};
     variables.push_back(x.index());
     variables.push_back(y.index());
     /// Sets `field` to the list of `elements`.

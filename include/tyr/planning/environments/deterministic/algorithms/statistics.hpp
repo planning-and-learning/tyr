@@ -165,7 +165,7 @@ public:
     [[nodiscard]] const auto& snapshots() const { return m_snapshots; }
 
 private:
-    urd::Store<urd::sequence<Statistics>> m_snapshots;
+    urd::Sequence<Statistics> m_snapshots;
 };
 
 }

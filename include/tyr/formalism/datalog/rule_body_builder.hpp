@@ -27,10 +27,10 @@ template<typename C>
 struct builder<::tyr::formalism::RuleBody<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::formalism::RuleBody<::tyr::GroundTag>> index;
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>> static_literals;
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>> fluent_literals;
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>> derived_literals;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>, C>>> numeric_constraints;
+    urd::Sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>> static_literals;
+    urd::Sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>> fluent_literals;
+    urd::Sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>> derived_literals;
+    urd::Sequence<urd::child<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>, C>> numeric_constraints;
 
     using fields = urd::Fields<urd::field<"static_literals", &builder::static_literals>,
                                urd::field<"fluent_literals", &builder::fluent_literals>,

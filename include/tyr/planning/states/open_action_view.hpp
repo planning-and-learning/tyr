@@ -15,21 +15,17 @@
 template<typename V>
 struct urd::view_mixin<::tyr::planning::OpenAction, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    [[nodiscard]] decltype(auto) action() const noexcept { return member<&record_of<V>::action>(*this); }
 
-public:
-    [[nodiscard]] decltype(auto) action() const noexcept { return self().template member<&urd::record_of<V>::action>(); }
+    [[nodiscard]] decltype(auto) start() const noexcept { return member<&record_of<V>::start>(*this); }
 
-    [[nodiscard]] decltype(auto) start() const noexcept { return self().template member<&urd::record_of<V>::start>(); }
+    [[nodiscard]] decltype(auto) duration() const noexcept { return member<&record_of<V>::duration>(*this); }
 
-    [[nodiscard]] decltype(auto) duration() const noexcept { return self().template member<&urd::record_of<V>::duration>(); }
+    [[nodiscard]] decltype(auto) enabled() const noexcept { return member<&record_of<V>::enabled>(*this); }
 
-    [[nodiscard]] decltype(auto) enabled() const noexcept { return self().template member<&urd::record_of<V>::enabled>(); }
+    [[nodiscard]] decltype(auto) over_all() const noexcept { return member<&record_of<V>::over_all>(*this); }
 
-    [[nodiscard]] decltype(auto) over_all() const noexcept { return self().template member<&urd::record_of<V>::over_all>(); }
-
-    [[nodiscard]] decltype(auto) protects_every() const noexcept { return self().template member<&urd::record_of<V>::protects_every>(); }
+    [[nodiscard]] decltype(auto) protects_every() const noexcept { return member<&record_of<V>::protects_every>(*this); }
 };
 
 #endif

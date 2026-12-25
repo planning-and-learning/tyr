@@ -26,7 +26,7 @@ template<::tyr::formalism::FactKind T, typename C>
 struct builder<::tyr::formalism::FDRVariable<T>, C>
 {
     urd::key<::tyr::formalism::FDRVariable<T>> index;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, T>, C>>> atoms;
+    urd::Sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, T>, C>> atoms;
 
     using fields = urd::Fields<urd::field<"atoms", &builder::atoms>>;
 };

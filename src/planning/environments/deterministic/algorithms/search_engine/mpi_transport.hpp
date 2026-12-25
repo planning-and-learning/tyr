@@ -15,7 +15,7 @@
 namespace tyr::planning::detail
 {
 
-using Bytes = urd::Store<urd::sequence<std::byte>>;
+using Bytes = urd::Sequence<std::byte>;
 
 template<typename T>
     requires std::is_trivially_copyable_v<T>

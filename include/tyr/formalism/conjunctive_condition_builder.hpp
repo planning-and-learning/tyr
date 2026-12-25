@@ -29,7 +29,7 @@ template<typename C>
 struct builder<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> index;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Variable, C>>> variables;
+    urd::Sequence<urd::child<::tyr::formalism::Variable, C>> variables;
     urd::child<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::StaticTag>>, C> static_literals;
     urd::child<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>, C> fluent_literals;
     urd::child<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>>, C> derived_literals;

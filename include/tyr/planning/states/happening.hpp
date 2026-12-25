@@ -22,8 +22,8 @@ namespace tyr::planning
 /// derived atoms follow from any fluent). Pooled: clear() keeps the buffers.
 struct Reads
 {
-    urd::Store<urd::set<urd::index<formalism::FDRVariable<formalism::FluentTag>>>, urd::sorted, urd::retains> variables;
-    urd::Store<urd::set<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>>, urd::sorted, urd::retains> terms;
+    urd::Set<urd::index<formalism::FDRVariable<formalism::FluentTag>>, urd::sorted, urd::retains> variables;
+    urd::Set<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>, urd::sorted, urd::retains> terms;
     bool every_variable = false;
 
     void clear() noexcept

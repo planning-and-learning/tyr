@@ -16,15 +16,11 @@
 template<::tyr::TaskKind T, typename V>
 struct urd::view_mixin<::tyr::formalism::TimedEffect<T>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto start_condition() const noexcept { return member<&record_of<V>::start_condition>(*this); }
 
-public:
-    auto start_condition() const noexcept { return self().template member<&urd::record_of<V>::start_condition>(); }
+    auto over_all_condition() const noexcept { return member<&record_of<V>::over_all_condition>(*this); }
 
-    auto over_all_condition() const noexcept { return self().template member<&urd::record_of<V>::over_all_condition>(); }
-
-    auto effect() const noexcept { return self().template member<&urd::record_of<V>::effect>(); }
+    auto effect() const noexcept { return member<&record_of<V>::effect>(*this); }
 };
 
 #endif

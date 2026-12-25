@@ -29,7 +29,7 @@ struct builder<::tyr::formalism::Invariant, C>
     urd::key<::tyr::formalism::Invariant> index;
     ygg::uint_t num_rigid_variables {};
     ygg::uint_t num_counted_variables {};
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>>> atoms;
+    urd::Sequence<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>> atoms;
 
     using fields = urd::Fields<urd::field<"num_rigid_variables", &builder::num_rigid_variables>,
                                urd::field<"num_counted_variables", &builder::num_counted_variables>,

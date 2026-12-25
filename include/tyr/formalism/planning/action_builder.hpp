@@ -39,9 +39,9 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTa
     urd::flat_string name;
     urd::flat_string original_name;
     ygg::uint_t original_arity {};
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Variable, C>>> variables;
+    urd::Sequence<urd::child<::tyr::formalism::Variable, C>> variables;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>>> effects;
+    urd::Sequence<urd::child<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>> effects;
 
     using fields = urd::Fields<urd::field<"name", &builder::name>,
                                urd::field<"original_name", &builder::original_name>,
@@ -61,10 +61,10 @@ struct builder<::tyr::formalism::Action<::tyr::LiftedTag, E>, C>
     urd::flat_string name;
     urd::flat_string original_name;
     ygg::uint_t original_arity {};
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Variable, C>>> variables;
+    urd::Sequence<urd::child<::tyr::formalism::Variable, C>> variables;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>>> effects;
-    urd::Store<urd::sequence<::tyr::formalism::ChoiceChild<::tyr::LiftedTag, E, C>>> choices;
+    urd::Sequence<urd::child<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>, C>> effects;
+    urd::Sequence<::tyr::formalism::ChoiceChild<::tyr::LiftedTag, E, C>> choices;
 
     using fields = urd::Fields<urd::field<"name", &builder::name>,
                                urd::field<"original_name", &builder::original_name>,
@@ -85,7 +85,7 @@ struct builder<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTa
     urd::key<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>> index;
     urd::child<ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>, C> row;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> condition;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>, C>>> effects;
+    urd::Sequence<urd::child<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>, C>> effects;
 
     using fields = urd::Fields<urd::field<"row", &builder::row>, urd::field<"condition", &builder::condition>, urd::field<"effects", &builder::effects>>;
 };
@@ -97,8 +97,8 @@ struct builder<::tyr::formalism::Action<::tyr::GroundTag, E>, C>
     urd::key<::tyr::formalism::Action<::tyr::GroundTag, E>> index;
     urd::child<ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>, C> row;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> condition;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>, C>>> effects;
-    urd::Store<urd::sequence<::tyr::formalism::ChoiceChild<::tyr::GroundTag, E, C>>> choices;
+    urd::Sequence<urd::child<::tyr::formalism::ConditionalEffect<::tyr::GroundTag>, C>> effects;
+    urd::Sequence<::tyr::formalism::ChoiceChild<::tyr::GroundTag, E, C>> choices;
 
     using fields = urd::Fields<urd::field<"row", &builder::row>,
                                urd::field<"condition", &builder::condition>,

@@ -17,15 +17,11 @@ namespace urd
 template<::tyr::TaskKind T, ::tyr::formalism::OperatorKind O, typename V>
 struct view_mixin<::tyr::formalism::BinaryOperator<T, O>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto operation() const noexcept { return member<&record_of<V>::operation>(*this); }
 
-public:
-    auto operation() const noexcept { return self().template member<&urd::record_of<V>::operation>(); }
+    auto left_operand() const noexcept { return member<&record_of<V>::left_operand>(*this); }
 
-    auto left_operand() const noexcept { return self().template member<&urd::record_of<V>::left_operand>(); }
-
-    auto right_operand() const noexcept { return self().template member<&urd::record_of<V>::right_operand>(); }
+    auto right_operand() const noexcept { return member<&record_of<V>::right_operand>(*this); }
 };
 }  // namespace urd
 

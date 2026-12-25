@@ -79,7 +79,7 @@ try
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     const auto initial_node = state_repository->initial_node(*axiom_evaluator);
-    auto bindings = urd::Store<urd::sequence<tyr::formalism::ActionRowView>>();
+    auto bindings = urd::Sequence<tyr::formalism::ActionRowView>();
 
     for ([[maybe_unused]] auto _ : state)
     {

@@ -36,9 +36,9 @@ struct RuleSplitting
     struct SourceBinding
     {
         /// The position of each of the rule's variables among the source rule's variables.
-        urd::Store<urd::sequence<ygg::uint_t>> source_positions;
+        urd::Sequence<ygg::uint_t> source_positions;
         /// The projections in the rule's body.
-        urd::Store<urd::sequence<UsedProjection>> projections;
+        urd::Sequence<UsedProjection> projections;
     };
 
     /// The atom of a projection in a rule's body, and the source binding of the projection rule that derives it.
@@ -57,9 +57,9 @@ struct RuleSplitting
 
     /// The rules that replace each source rule: the main rules of a split one, each deriving some of its heads, without those that
     /// already replace another source rule, or the rule itself.
-    urd::Store<urd::map<Rule, urd::Store<urd::sequence<Rule>>>> rules;
+    urd::Map<Rule, urd::Sequence<Rule>> rules;
     /// For every main rule of a split rule.
-    urd::Store<urd::map<Rule, MainSourceBinding>> source_bindings;
+    urd::Map<Rule, MainSourceBinding> source_bindings;
 };
 
 struct RenumberedProgram
@@ -72,7 +72,7 @@ struct RenumberedProgram
 /// variables of its own, those of its body, since an evaluation also enumerates the unused ones. This makes equal rules of
 /// different source rules the same rule, which can only lower the number of bindings.
 [[nodiscard]] RenumberedProgram
-renumber_variables(formalism::ProgramView<LiftedTag> program, const urd::Store<urd::sequence<RuleSplit>>& splits, formalism::Repository& repository);
+renumber_variables(formalism::ProgramView<LiftedTag> program, const urd::Sequence<RuleSplit>& splits, formalism::Repository& repository);
 
 }
 

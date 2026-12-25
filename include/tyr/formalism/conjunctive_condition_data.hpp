@@ -29,7 +29,7 @@ template<>
 struct data<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>
 {
     urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> index;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables;
+    urd::Sequence<urd::index<::tyr::formalism::Variable>, urd::flat> variables;
     urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::StaticTag>>> static_literals;
     urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> fluent_literals;
     urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>>> derived_literals;
@@ -37,7 +37,7 @@ struct data<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>
 
     data() = default;
 
-    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables_,
+    data(urd::Sequence<urd::index<::tyr::formalism::Variable>, urd::flat> variables_,
          urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::StaticTag>>> static_literals_,
          urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::FluentTag>>> fluent_literals_,
          urd::index<urd::List<::tyr::formalism::Literal<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>>> derived_literals_,

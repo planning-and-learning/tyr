@@ -131,7 +131,7 @@ private:
                                                   [&](auto& condition)
                                                   {
                                                       m_factory.append_literals(condition, rule.body(), stays);
-                                                      m_factory.append_literal(condition, projection.template heads<formalism::DerivedTag>().front().index());
+                                                      m_factory.append_literal(condition, projection.heads(formalism::DerivedTag {}).front().index());
                                                   });
         return { m_factory.replace_condition(rule, R), projection };
     }
@@ -169,8 +169,8 @@ private:
     /// One main rule for each set of variables of a head, or for those of a main rule that keeps all of its variables.
     RuleSplit split_heads(RuleView rule)
     {
-        auto groups = urd::Store<urd::sequence<RuleSplit>> {};
-        auto seen = urd::Store<urd::set<Variables>> {};
+        auto groups = urd::Sequence<RuleSplit> {};
+        auto seen = urd::Set<Variables> {};
         formalism::for_each_head(rule,
                                  [&](const auto head)
                                  {
@@ -203,13 +203,13 @@ private:
     template<formalism::FactKind F>
     static bool has_head(RuleView rule, urd::index<formalism::Atom<LiftedTag, F>> atom)
     {
-        return std::ranges::any_of(rule.template heads<F>(), [&](const auto head) { return head.index() == atom; });
+        return std::ranges::any_of(rule.heads(F {}), [&](const auto head) { return head.index() == atom; });
     }
 
     /// E(s): equal projections count once.
     [[nodiscard]] double estimate(const RuleSplit& splitting) const
     {
-        auto counted = urd::Store<urd::set<ygg::uint_t>, urd::sorted> {};
+        auto counted = urd::Set<ygg::uint_t, urd::sorted> {};
         auto result = 0.0;
         for (const auto rule : splitting.main_rules)
             result += estimate(rule);
@@ -223,21 +223,21 @@ private:
     [[nodiscard]] double estimate(RuleView rule) const
     { return estimate_cardinality(labels_of(variables_of(rule.body())), relations_of(rule), m_num_objects, *m_scratch); }
 
-    using Relations = urd::Store<urd::map<urd::index<formalism::Atom<LiftedTag, formalism::StaticTag>>, relational::Relation>, urd::sorted>;
+    using Relations = urd::Map<urd::index<formalism::Atom<LiftedTag, formalism::StaticTag>>, relational::Relation, urd::sorted>;
 
     static Relations match_literals(RuleView rule, const TaggedFactSets<formalism::StaticTag>& static_facts, ygg::FreeScratchRelations& scratch)
     {
         auto result = Relations {};
-        for (const auto literal : rule.body().template literals<formalism::StaticTag>())
+        for (const auto literal : rule.body().literals(formalism::StaticTag {}))
             if (is_relation(literal))
                 result.emplace(literal.atom().index(), relation_of(literal, static_facts, scratch));
         return result;
     }
 
-    [[nodiscard]] urd::Store<urd::sequence<std::reference_wrapper<const relational::Relation>>> relations_of(RuleView rule) const
+    [[nodiscard]] urd::Sequence<std::reference_wrapper<const relational::Relation>> relations_of(RuleView rule) const
     {
-        auto result = urd::Store<urd::sequence<std::reference_wrapper<const relational::Relation>>> {};
-        for (const auto literal : rule.body().template literals<formalism::StaticTag>())
+        auto result = urd::Sequence<std::reference_wrapper<const relational::Relation>> {};
+        for (const auto literal : rule.body().literals(formalism::StaticTag {}))
             if (is_relation(literal))
                 result.emplace_back(m_relations.at(literal.atom().index()));
         return result;
@@ -252,9 +252,9 @@ private:
 
 }
 
-urd::Store<urd::sequence<RuleSplit>> split_rules(formalism::ProgramView<LiftedTag> program, formalism::Repository& repository)
+urd::Sequence<RuleSplit> split_rules(formalism::ProgramView<LiftedTag> program, formalism::Repository& repository)
 {
-    auto result = urd::Store<urd::sequence<RuleSplit>> {};
+    auto result = urd::Sequence<RuleSplit> {};
     auto scratch = ygg::FreeScratchRelations {};
     const auto static_facts = static_facts_of(program, repository);
     for (const auto rule : program.rules())

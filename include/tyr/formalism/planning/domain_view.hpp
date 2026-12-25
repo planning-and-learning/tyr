@@ -23,45 +23,41 @@ namespace urd
 template<typename V>
 struct view_mixin<::tyr::formalism::Domain, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
-    decltype(auto) name() const noexcept { return self().template member<&urd::record_of<V>::name>(); }
+    decltype(auto) name() const noexcept { return member<&record_of<V>::name>(*this); }
 
     /// What it requires of a planner, as its parser set them from what it uses.
-    decltype(auto) requirements() const noexcept { return self().template member<&urd::record_of<V>::requirements>(); }
+    decltype(auto) requirements() const noexcept { return member<&record_of<V>::requirements>(*this); }
 
-    auto static_predicates() const noexcept { return self().template member<&urd::record_of<V>::static_predicates>(); }
+    auto static_predicates() const noexcept { return member<&record_of<V>::static_predicates>(*this); }
 
-    auto fluent_predicates() const noexcept { return self().template member<&urd::record_of<V>::fluent_predicates>(); }
+    auto fluent_predicates() const noexcept { return member<&record_of<V>::fluent_predicates>(*this); }
 
-    auto derived_predicates() const noexcept { return self().template member<&urd::record_of<V>::derived_predicates>(); }
+    auto derived_predicates() const noexcept { return member<&record_of<V>::derived_predicates>(*this); }
 
-    auto static_functions() const noexcept { return self().template member<&urd::record_of<V>::static_functions>(); }
+    auto static_functions() const noexcept { return member<&record_of<V>::static_functions>(*this); }
 
-    auto fluent_functions() const noexcept { return self().template member<&urd::record_of<V>::fluent_functions>(); }
+    auto fluent_functions() const noexcept { return member<&record_of<V>::fluent_functions>(*this); }
 
-    auto total_cost_function() const noexcept { return self().template member<&urd::record_of<V>::total_cost_function>(); }
+    auto total_cost_function() const noexcept { return member<&record_of<V>::total_cost_function>(*this); }
 
-    auto total_time_function() const noexcept { return self().template member<&urd::record_of<V>::total_time_function>(); }
+    auto total_time_function() const noexcept { return member<&record_of<V>::total_time_function>(*this); }
 
-    auto constants() const noexcept { return self().template member<&urd::record_of<V>::constants>(); }
+    auto constants() const noexcept { return member<&record_of<V>::constants>(*this); }
 
     /// Its actions and durative actions of every environment, as their ActionVariants.
-    auto actions() const noexcept { return self().template member<&urd::record_of<V>::actions>(); }
+    auto actions() const noexcept { return member<&record_of<V>::actions>(*this); }
 
-    auto axioms() const noexcept { return self().template member<&urd::record_of<V>::axioms>(); }
-
-    // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
-    template<::tyr::formalism::FactKind T>
-    auto predicates() const noexcept
-    { return self().template member<::tyr::formalism::domain_predicates_of<urd::record_of<V>, T>>(); }
+    auto axioms() const noexcept { return member<&record_of<V>::axioms>(*this); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind T>
-    auto functions() const noexcept
-    { return self().template member<::tyr::formalism::domain_functions_of<urd::record_of<V>, T>>(); }
+    auto predicates(T /*kind*/) const noexcept
+    { return member<::tyr::formalism::domain_predicates_of<record_of<V>, T>>(*this); }
+
+    // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
+    template<::tyr::formalism::FactKind T>
+    auto functions(T /*kind*/) const noexcept
+    { return member<::tyr::formalism::domain_functions_of<record_of<V>, T>>(*this); }
 };
 }  // namespace urd
 

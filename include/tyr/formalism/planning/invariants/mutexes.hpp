@@ -30,22 +30,22 @@ struct MutexGroup
 
 /// Greedy cover: repeatedly takes the invariant instance with the most uncovered atoms. Only instances with exactly
 /// one true initial atom are candidates. Each returned group becomes one FDR variable.
-urd::Store<urd::sequence<MutexGroup>> compute_mutex_groups(const AtomViewList<GroundTag, FluentTag>& initial_atoms,
-                                                           const AtomViewList<GroundTag, FluentTag>& all_atoms,
-                                                           const InvariantViewList& invariants);
+urd::Sequence<MutexGroup> compute_mutex_groups(const AtomViewList<GroundTag, FluentTag>& initial_atoms,
+                                               const AtomViewList<GroundTag, FluentTag>& all_atoms,
+                                               const InvariantViewList& invariants);
 
 /// Cover in a fixed invariant order: every atom joins the first invariant in the order that contains it, and atoms of
 /// no listed invariant stay single. An instance with more than one true initial atom violates its invariant; its
 /// atoms stay single. So the variable structure is determined by the order rather than by the task.
-urd::Store<urd::sequence<MutexGroup>> compute_mutex_groups_in_order(const AtomViewList<GroundTag, FluentTag>& initial_atoms,
-                                                                    const AtomViewList<GroundTag, FluentTag>& all_atoms,
-                                                                    const InvariantViewList& invariant_order);
+urd::Sequence<MutexGroup> compute_mutex_groups_in_order(const AtomViewList<GroundTag, FluentTag>& initial_atoms,
+                                                        const AtomViewList<GroundTag, FluentTag>& all_atoms,
+                                                        const InvariantViewList& invariant_order);
 
 /// Every instance of the invariants with at least two reachable atoms and at most one true initial atom: all mutex groups
 /// the invariants prove for the task, overlapping in general. Deterministic order.
-urd::Store<urd::sequence<MutexGroup>> compute_all_mutex_groups(const AtomViewList<GroundTag, FluentTag>& initial_atoms,
-                                                               const AtomViewList<GroundTag, FluentTag>& all_atoms,
-                                                               const InvariantViewList& invariants);
+urd::Sequence<MutexGroup> compute_all_mutex_groups(const AtomViewList<GroundTag, FluentTag>& initial_atoms,
+                                                   const AtomViewList<GroundTag, FluentTag>& all_atoms,
+                                                   const InvariantViewList& invariants);
 
 /// The FDR variables' atoms. Synthesis interns into `repository`, the ground task's new layer below the domain's
 /// repository: invariants already interned in the domain's repository are found there, others are added to the layer. A
@@ -53,12 +53,12 @@ urd::Store<urd::sequence<MutexGroup>> compute_all_mutex_groups(const AtomViewLis
 /// invariant's balance) is no invariant: its atoms are one variable each.
 /// `invariant_order`, if given, is validated and covered in order (compute_mutex_groups_in_order); otherwise the
 /// synthesized invariants are covered greedily (compute_mutex_groups).
-urd::Store<urd::sequence<AtomViewList<GroundTag, FluentTag>>> choose_mutex_groups(const PlanningDomain& planning_domain,
-                                                                                  Repository& repository,
-                                                                                  const AtomViewList<GroundTag, FluentTag>& initial_atoms,
-                                                                                  const AtomViewList<GroundTag, FluentTag>& fluent_atoms,
-                                                                                  const std::optional<InvariantViewList>& invariant_order,
-                                                                                  const urd::Store<urd::set<AtomView<GroundTag, FluentTag>>>& added);
+urd::Sequence<AtomViewList<GroundTag, FluentTag>> choose_mutex_groups(const PlanningDomain& planning_domain,
+                                                                      Repository& repository,
+                                                                      const AtomViewList<GroundTag, FluentTag>& initial_atoms,
+                                                                      const AtomViewList<GroundTag, FluentTag>& fluent_atoms,
+                                                                      const std::optional<InvariantViewList>& invariant_order,
+                                                                      const urd::Set<AtomView<GroundTag, FluentTag>>& added);
 }
 
 #endif

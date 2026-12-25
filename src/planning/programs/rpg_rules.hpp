@@ -81,7 +81,7 @@ inline void append_delete_free(formalism::ConjunctiveConditionView<LiftedTag> co
                                urd::builder<formalism::ConjunctiveCondition<LiftedTag>, formalism::Repository>& body,
                                GroundingContext& context)
 {
-    for (const auto literal : condition.template literals<formalism::StaticTag>())
+    for (const auto literal : condition.literals(formalism::StaticTag {}))
         urd::append(urd::builder_of(body.static_literals, context.builder()).elements, urd::record(literal));
     if (fluent)
         for (const auto literal : positive_facts(condition))
@@ -189,8 +189,8 @@ inline formalism::ActionVariantView<LiftedTag> schema_of(formalism::ActionVarian
 /// Lists the atoms of a ground task's fluent facts in `program` too, each once; a lifted program lists none.
 inline void list_fact_atoms(formalism::TaskView<GroundTag> task, urd::builder<formalism::Program<GroundTag>, formalism::Repository>& program)
 {
-    auto fluent_atoms = urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>> {};
-    for (const auto atom : task.atoms<formalism::FluentTag>())
+    auto fluent_atoms = urd::Set<formalism::AtomView<GroundTag, formalism::FluentTag>> {};
+    for (const auto atom : task.atoms(formalism::FluentTag {}))
         fluent_atoms.insert(atom);
     for (const auto fact : task.fluent_facts())
         if (const auto atom = fact.atom(); atom && fluent_atoms.insert(*atom).second)
@@ -262,7 +262,7 @@ void add_effect_rules(Translation<Kind>& translation,
                       CostOf cost_of,
                       typename RPGProgram<Kind>::RuleToActionMapping* mapping)
 {
-    auto seen = urd::Store<urd::set<formalism::ConditionalEffectView<Kind>>> {};
+    auto seen = urd::Set<formalism::ConditionalEffectView<Kind>> {};
     formalism::for_each_effect(root,
                                [&](formalism::ConditionalEffectView<Kind> effect, formalism::OutcomePath /*path*/)
                                {

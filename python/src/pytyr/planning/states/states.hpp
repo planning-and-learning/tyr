@@ -123,8 +123,8 @@ void bind_state_repository(nb::module_& m, const std::string& name)
             "create_state",
             [](T& self,
                AxiomEvaluator<Kind>& axiom_evaluator,
-               const urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>>& fluent_facts,
-               const urd::Store<urd::sequence<std::pair<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>, ygg::float_t>>>& fterm_values)
+               const urd::Sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>& fluent_facts,
+               const urd::Sequence<std::pair<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>, ygg::float_t>>& fterm_values)
             { return self.share(self.create_state(axiom_evaluator, fluent_facts, fterm_values)); },
             "axiom_evaluator"_a,
             "fluent_facts"_a,
@@ -133,8 +133,8 @@ void bind_state_repository(nb::module_& m, const std::string& name)
             "create_state",
             [](T& self,
                AxiomEvaluator<Kind>& axiom_evaluator,
-               const urd::Store<urd::sequence<formalism::FDRFactView<formalism::FluentTag>>>& fluent_facts,
-               const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>& fterm_values)
+               const urd::Sequence<formalism::FDRFactView<formalism::FluentTag>>& fluent_facts,
+               const urd::Sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>& fterm_values)
             { return self.share(self.create_state(axiom_evaluator, fluent_facts, fterm_values)); },
             "axiom_evaluator"_a,
             "fluent_facts"_a,
@@ -143,8 +143,8 @@ void bind_state_repository(nb::module_& m, const std::string& name)
             "create_state",
             [](T& self,
                AxiomEvaluator<Kind>& axiom_evaluator,
-               const urd::Store<urd::sequence<urd::owning_view<formalism::FDRFact<formalism::FluentTag>, formalism::Repository>>>& fluent_facts,
-               const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>& fterm_values)
+               const urd::Sequence<urd::owning_view<formalism::FDRFact<formalism::FluentTag>, formalism::Repository>>& fluent_facts,
+               const urd::Sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>& fterm_values)
             { return self.share(self.create_state(axiom_evaluator, fluent_facts, fterm_values)); },
             "axiom_evaluator"_a,
             "fluent_facts"_a,

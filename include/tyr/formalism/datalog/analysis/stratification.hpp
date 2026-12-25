@@ -23,13 +23,13 @@ namespace tyr::formalism::analysis
 
 /// The rules of a stratum: those whose heads it holds.
 template<TaskKind Kind>
-using RuleStratum = urd::Store<urd::sequence<urd::index<formalism::Rule<Kind>>>, urd::flat>;
+using RuleStratum = urd::Sequence<urd::index<formalism::Rule<Kind>>, urd::flat>;
 
 /// A program's rules by stratum, lowest first: a rule's negative literals read relations of lower strata only.
 template<TaskKind Kind>
 struct RuleStrata
 {
-    urd::Store<urd::sequence<RuleStratum<Kind>>> data;
+    urd::Sequence<RuleStratum<Kind>> data;
 };
 
 /// The least strata of the program's rules, over its relations (predicates and fluent functions); throws if a relation

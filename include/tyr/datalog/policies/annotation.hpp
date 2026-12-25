@@ -97,14 +97,14 @@ class MinCostAnnotationWithAchieversPolicy : public MinCostAnnotationPolicy<Aggr
     using PredicateWitness = WitnessAnnotation<Kind>;
 
 public:
-    using Achievers = urd::Store<urd::sequence<PredicateWitness>>;
+    using Achievers = urd::Sequence<PredicateWitness>;
 
     static constexpr bool records_propositional_achievers = true;
 
     /// Sized for the predicates of each mutable kind of the program.
     void initialize(formalism::ProgramView<Kind> program)
     {
-        boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { m_achievers.template get<F>().initialize(program.template predicates<F>().size()); });
+        boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { m_achievers.get(F {}).initialize(program.predicates(F {}).size()); });
     }
 
     void clear_achievers() noexcept;
@@ -119,7 +119,7 @@ private:
     struct IndexedAchievers
     {
         Achievers achievers;
-        urd::Store<urd::map<RuleKey<Kind>, size_t>> indices;
+        urd::Map<RuleKey<Kind>, size_t> indices;
     };
 
     template<typename F>

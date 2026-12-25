@@ -46,8 +46,8 @@ public:
     /// the order they were recorded, its network read through `symbols`. std::invalid_argument where none exists.
     struct Schedule
     {
-        urd::Store<urd::sequence<ygg::float_t>> times;
-        urd::Store<urd::sequence<ygg::float_t>> durations;
+        urd::Sequence<ygg::float_t> times;
+        urd::Sequence<ygg::float_t> durations;
     };
 
     [[nodiscard]] Schedule solve(const StateSymbolRepository& symbols);
@@ -58,18 +58,18 @@ private:
     void include(const TemporalNetworkBuilderView& step, ygg::float_t origin);
 
     /// Its network's rows: declared first, so that they outlive the network that holds them.
-    urd::Store<urd::slots<TemporalNetworkRowBuilder>> m_rows;
+    urd::Slots<TemporalNetworkRowBuilder> m_rows;
     TemporalNetworkBuilder m_network;
-    urd::Store<urd::sequence<Timepoint>> m_global;
-    urd::Store<urd::sequence<Timepoint>> m_happenings;
-    urd::Store<urd::sequence<RecordedDuration>> m_durations;
+    urd::Sequence<Timepoint> m_global;
+    urd::Sequence<Timepoint> m_happenings;
+    urd::Sequence<RecordedDuration> m_durations;
     bool m_consistent = true;
 
     /// Scratch, kept with the recorder (a pooled one keeps its capacity): the kept timepoints' global ones while they are
     /// projected; every timepoint's earliest time, and each start's duration, while the schedule is solved.
-    urd::Store<urd::sequence<Timepoint>> m_projected;
-    urd::Store<urd::sequence<ygg::float_t>> m_times;
-    urd::Store<urd::sequence<ygg::float_t>> m_by_start;
+    urd::Sequence<Timepoint> m_projected;
+    urd::Sequence<ygg::float_t> m_times;
+    urd::Sequence<ygg::float_t> m_by_start;
 
 public:
     /// What emptying a drawn recorder clears (urd::clear_fields).

@@ -24,7 +24,7 @@ struct builder<::tyr::planning::EnabledEffect, C>
     // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): its record's members.
     urd::key<::tyr::planning::EnabledEffect> index;
     ::tyr::planning::TimedEffectPosition effect;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Object, C>>> objects;
+    urd::Sequence<urd::child<::tyr::formalism::Object, C>> objects;
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 

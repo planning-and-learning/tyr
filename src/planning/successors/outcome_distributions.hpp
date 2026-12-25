@@ -204,7 +204,7 @@ public:
 
 private:
     template<typename T>
-    static std::span<const T> slice(const urd::Store<urd::sequence<T>>& values, OutcomeRange range) noexcept
+    static std::span<const T> slice(const urd::Sequence<T>& values, OutcomeRange range) noexcept
     { return std::span<const T>(values).subspan(range.begin, range.end - range.begin); }
 
     [[nodiscard]] static std::uint32_t size(std::size_t value) noexcept { return static_cast<std::uint32_t>(value); }
@@ -228,11 +228,11 @@ private:
         return Set { distribution, distribution + 1 };
     }
 
-    urd::Store<urd::sequence<Pick>> m_picks;
-    urd::Store<urd::sequence<Joint>> m_joints;
-    urd::Store<urd::sequence<Distribution>> m_distributions;
-    urd::Store<urd::sequence<Set>> m_operands;
-    urd::Store<urd::sequence<std::uint32_t>> m_strategy;
+    urd::Sequence<Pick> m_picks;
+    urd::Sequence<Joint> m_joints;
+    urd::Sequence<Distribution> m_distributions;
+    urd::Sequence<Set> m_operands;
+    urd::Sequence<std::uint32_t> m_strategy;
 };
 
 /// Writes into `out` (of `repository`'s states) the successor in environment E labeled `label` of the set of distributions

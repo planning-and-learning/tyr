@@ -23,11 +23,11 @@ template<>
 struct data<::tyr::formalism::Parameters>
 {
     urd::key<::tyr::formalism::Parameters> index;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables;
+    urd::Sequence<urd::index<::tyr::formalism::Variable>, urd::flat> variables;
 
     data() = default;
 
-    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables_) : index(), variables(std::move(variables_)) {}
+    data(urd::Sequence<urd::index<::tyr::formalism::Variable>, urd::flat> variables_) : index(), variables(std::move(variables_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;

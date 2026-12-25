@@ -65,13 +65,13 @@ void append_from_condition(formalism::ConjunctiveConditionView<LiftedTag> cond,
                            formalism::Builder& builder)
 {
     // Keep negated static atoms because they are monotonic
-    for (const auto literal : cond.template literals<formalism::StaticTag>())
+    for (const auto literal : cond.literals(formalism::StaticTag {}))
         urd::append(urd::builder_of(conj_cond.static_literals, builder).elements, urd::record(literal));
-    for (const auto literal : cond.template literals<formalism::FluentTag>())
+    for (const auto literal : cond.literals(formalism::FluentTag {}))
         if (literal.polarity())
             urd::append(urd::builder_of(conj_cond.fluent_literals, builder).elements, urd::record(literal));
 
-    for (const auto literal : cond.template literals<formalism::DerivedTag>())
+    for (const auto literal : cond.literals(formalism::DerivedTag {}))
         if (literal.polarity())
             urd::append(urd::builder_of(conj_cond.derived_literals, builder).elements, urd::record(literal));
 };
@@ -132,7 +132,7 @@ auto create_ground_cond_effect_rule(formalism::ActionVariantView<LiftedTag> acti
     auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(context.builder());
 
     urd::extend(conj_cond->variables, formalism::variables_of(action));
-    for (const auto literal : formalism::condition_of(action).literals<formalism::StaticTag>())
+    for (const auto literal : formalism::condition_of(action).literals(formalism::StaticTag {}))
         urd::append(urd::builder_of(conj_cond->static_literals, context.builder()).elements, urd::record(literal));
     urd::append(urd::builder_of(conj_cond->derived_literals, context.builder()).elements, create_applicability_literal(action, context));
 
@@ -160,7 +160,7 @@ auto create_effect_rule(formalism::AxiomView<LiftedTag> axiom,
     auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(context.builder());
 
     urd::extend(conj_cond->variables, axiom.variables());
-    for (const auto literal : axiom.body().literals<formalism::StaticTag>())
+    for (const auto literal : axiom.body().literals(formalism::StaticTag {}))
         urd::append(urd::builder_of(conj_cond->static_literals, context.builder()).elements, urd::record(literal));
     urd::append(urd::builder_of(conj_cond->derived_literals, context.builder()).elements, create_applicability_literal(axiom, context));
 
@@ -189,7 +189,7 @@ void translate_action_to_ground_rules(formalism::ActionVariantView<LiftedTag> ac
     // A rule per effect the action may apply, those of every outcome of its choices too (reachability over all outcomes),
     // each once (outcomes may share an effect): one with variables or a condition, or a timed one, is mapped, the others
     // derive their adds only.
-    auto rules = urd::Store<urd::map<formalism::ConditionalEffectView<LiftedTag>, formalism::RuleView<LiftedTag>>> {};
+    auto rules = urd::Map<formalism::ConditionalEffectView<LiftedTag>, formalism::RuleView<LiftedTag>> {};
     const auto rule_of = [&](formalism::ConditionalEffectView<LiftedTag> cond_eff) -> formalism::RuleView<LiftedTag>
     {
         if (const auto it = rules.find(cond_eff); it != rules.end())

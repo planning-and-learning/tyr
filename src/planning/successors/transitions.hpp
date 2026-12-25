@@ -74,7 +74,7 @@ void add_reads(formalism::ConjunctiveConditionView<Kind> condition, formalism::B
     for_each_fact(condition,
                   binder,
                   [&](urd::data<formalism::FDRFact<formalism::FluentTag>> fact, bool /*positive*/) { reads.variables.insert(fact.variable); });
-    if (!condition.template literals<formalism::DerivedTag>().empty())
+    if (!condition.literals(formalism::DerivedTag {}).empty())
         reads.every_variable = true;
     for (const auto constraint : condition.numeric_constraints())
     {
@@ -161,8 +161,7 @@ bool can_end(const AddedFacts<Kind>& added, AddedFacts<Kind>& start_added, forma
 {
     const auto& context = context_of(state, binder);
     const auto end = part.end().condition();
-    if (!is_applicable(part.over_all().template literals<formalism::StaticTag>(), context)
-        || !is_applicable(end.template literals<formalism::StaticTag>(), context))
+    if (!is_applicable(part.over_all().literals(formalism::StaticTag {}), context) || !is_applicable(end.literals(formalism::StaticTag {}), context))
         return false;
     auto over_all = true;
     for_each_over_all_fact_held_before<Kind>(part, start_added, [&](const auto fact) { over_all = over_all && holds_now(fact, context); });
@@ -764,7 +763,7 @@ void initial_transition(const NodeBuilderView<Kind>& node, const StateRepository
     const auto label = [&](auto& transition) { build_initial_transition(transition, repository.builders()); };
 
     // The outcomes of each probabilistic initial effect, by effect.
-    auto choices = urd::Store<urd::sequence<urd::Store<urd::sequence<formalism::InitialOutcomeView>>>>();
+    auto choices = urd::Sequence<urd::Sequence<formalism::InitialOutcomeView>>();
     for (const auto outcome : task.task().initial_outcomes())
     {
         if (choices.size() <= outcome.choice())
@@ -773,7 +772,7 @@ void initial_transition(const NodeBuilderView<Kind>& node, const StateRepository
     }
     // ponytail: the distributions built per call (a task has one initial distribution: no workspace kept for it).
     auto distributions = OutcomeDistributions<formalism::InitialOutcomeView> {};
-    auto probabilities = urd::Store<urd::sequence<ygg::float_t>>();
+    auto probabilities = urd::Sequence<ygg::float_t>();
     auto set = distributions.unit();
     for (const auto& outcomes : choices)
     {

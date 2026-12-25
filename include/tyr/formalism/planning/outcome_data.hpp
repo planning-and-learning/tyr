@@ -25,13 +25,13 @@ template<::tyr::TaskKind T, ::tyr::NatureEnvironment E>
 struct data<::tyr::formalism::Outcome<T, E>>
 {
     urd::key<::tyr::formalism::Outcome<T, E>> index;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::ConditionalEffect<T>>>, urd::flat> effects;
-    urd::Store<urd::sequence<::tyr::formalism::Choice<T, E>>, urd::flat> choices;
+    urd::Sequence<urd::index<::tyr::formalism::ConditionalEffect<T>>, urd::flat> effects;
+    urd::Sequence<::tyr::formalism::Choice<T, E>, urd::flat> choices;
 
     data() = default;
 
-    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::ConditionalEffect<T>>>, urd::flat> effects_,
-         urd::Store<urd::sequence<::tyr::formalism::Choice<T, E>>, urd::flat> choices_) :
+    data(urd::Sequence<urd::index<::tyr::formalism::ConditionalEffect<T>>, urd::flat> effects_,
+         urd::Sequence<::tyr::formalism::Choice<T, E>, urd::flat> choices_) :
         index(),
         effects(std::move(effects_)),
         choices(std::move(choices_))

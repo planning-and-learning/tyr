@@ -15,7 +15,6 @@
 #include "tyr/planning/environments/deterministic/algorithms/brfs/event_handler.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy/event_handler.hpp"
-#include "tyr/planning/environments/deterministic/algorithms/interrupt.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw/event_handler.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/siw.hpp"
@@ -71,6 +70,7 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <vector>
+#include <yggdrasil/execution/interrupt.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
 
 namespace tyr::tests
@@ -236,11 +236,11 @@ template<TaskKind Kind>
 class RecordingAStarLayerEventHandler final : public tyr::planning::astar_eager::EventHandler<Kind>
 {
 public:
-    urd::Store<urd::sequence<std::pair<ygg::float_t, tyr::planning::Statistics>>> snapshots;
+    urd::Sequence<std::pair<ygg::float_t, tyr::planning::Statistics>> snapshots;
     std::optional<tyr::planning::SearchStatus> end_status;
     std::optional<ygg::float_t> solved_metric;
-    urd::Store<urd::sequence<ygg::float_t>> times;
-    urd::Store<urd::sequence<ygg::float_t>> durations;
+    urd::Sequence<ygg::float_t> times;
+    urd::Sequence<ygg::float_t> durations;
 
     void on_start_search(const tyr::planning::NodeBuilderView<Kind>&, ygg::float_t) override {}
 
@@ -375,7 +375,7 @@ public:
 
     bool is_dynamic_goal_satisfied(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateBuilderView<Kind>&) override
     {
-        std::this_thread::sleep_for(tyr::planning::interrupt_interval + std::chrono::milliseconds(50));
+        std::this_thread::sleep_for(ygg::interrupt_interval + std::chrono::milliseconds(50));
         return false;
     }
 };
@@ -522,9 +522,9 @@ void expect_sequential_astar_root_layer_statistics(const tyr::planning::TaskPtr<
     EXPECT_EQ(result.plan.value().length(), 3);
     ASSERT_EQ(event_handler->snapshots.size(), 3);
 
-    const auto expanded = urd::Store<urd::sequence<uint64_t>> { 1, 3, 4 };
-    const auto generated_successors = urd::Store<urd::sequence<uint64_t>> { 2, 3, 4 };
-    const auto generated_candidates = urd::Store<urd::sequence<uint64_t>> { 2, 4, 5 };
+    const auto expanded = urd::Sequence<uint64_t> { 1, 3, 4 };
+    const auto generated_successors = urd::Sequence<uint64_t> { 2, 3, 4 };
+    const auto generated_candidates = urd::Sequence<uint64_t> { 2, 4, 5 };
     for (size_t i = 0; i < event_handler->snapshots.size(); ++i)
     {
         const auto& [f_value, statistics] = event_handler->snapshots[i];
@@ -791,9 +791,9 @@ void expect_interrupt_ends_search(const tyr::planning::TaskPtr<Kind>& task)
         auto options = tyr::planning::astar_eager::Options<Kind> {};
         options.num_shared_search_workers = num_workers;
         options.goal_strategy = std::make_shared<SlowNeverGoalStrategy<Kind>>();
-        tyr::planning::set_interrupt_check([] { throw std::runtime_error("interrupted"); });
+        ygg::set_interrupt_check([] { throw std::runtime_error("interrupted"); });
         EXPECT_THROW(tyr::planning::astar_eager::find_solution(environment, heuristic, options), std::runtime_error);
-        tyr::planning::set_interrupt_check(nullptr);
+        ygg::set_interrupt_check(nullptr);
     }
 }
 
@@ -1207,7 +1207,7 @@ TEST(TyrPlanningSearchEngineTest, ParallelAStarSnapshotExcludesTimedOutWaitersBu
     execution.start(deadline, 0, options);
     execution.retain_successor();
 
-    auto threads = urd::Store<urd::sequence<std::jthread>> {};
+    auto threads = urd::Sequence<std::jthread> {};
     for (auto& worker : engine.workers)
     {
         threads.emplace_back(
@@ -1235,7 +1235,9 @@ TEST(TyrPlanningSearchEngineTest, LazyGbfsBestHCallbackReleasesTheWorkerLock)
     using Execution = tyr::planning::detail::ParallelExecutionPolicy<GroundTag, Policy, tyr::planning::detail::SharedStatePolicy<GroundTag>>;
 
     struct Worker
-    { Execution::WorkerState execution; } worker;
+    {
+        Execution::WorkerState execution;
+    } worker;
 
     struct Handler
     {
@@ -1529,7 +1531,7 @@ TEST(TyrPlanningSearchEngineTest, SearchAndReplayRespectTimedLiteralsThroughPlan
                 EXPECT_NEAR(result.plan->times().back(), 6, 1e-9);
 
                 using Label = tyr::planning::TransitionVariantChildView<Kind>;
-                auto labels = urd::Store<urd::sequence<Label>> {};
+                auto labels = urd::Sequence<Label> {};
                 for (const auto& step : result.plan->successors())
                     labels.push_back(step.label());
                 const auto start = urd::built_view(result.plan->start_node());

@@ -129,7 +129,7 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
         EXPECT_EQ(urd::resolve(trailing_zero_facts->fact_storage, *repository).get(low_variable), tyr::formalism::FDRValue { 1 });
         EXPECT_EQ(dist_hash.hash(urd::resolve(*canonical_facts, *repository)), dist_hash.hash(urd::resolve(*trailing_zero_facts, *repository)));
 
-        auto owners = urd::Store<urd::set<ygg::uint_t>> {};
+        auto owners = urd::Set<ygg::uint_t> {};
         for (ygg::uint_t mask = 0; mask < 256; ++mask)
         {
             auto state = repository->state_builder();

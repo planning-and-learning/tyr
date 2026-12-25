@@ -28,9 +28,9 @@ namespace tyr::planning
 /// the task's own records.
 struct StateInputs
 {
-    urd::Store<urd::set<formalism::PredicateView<formalism::FluentTag>>> fluent_predicates;
-    urd::Store<urd::set<formalism::PredicateView<formalism::DerivedTag>>> derived_predicates;
-    urd::Store<urd::set<formalism::FunctionView<formalism::FluentTag>>> fluent_functions;
+    urd::Set<formalism::PredicateView<formalism::FluentTag>> fluent_predicates;
+    urd::Set<formalism::PredicateView<formalism::DerivedTag>> derived_predicates;
+    urd::Set<formalism::FunctionView<formalism::FluentTag>> fluent_functions;
 
     [[nodiscard]] bool reads(formalism::PredicateView<formalism::FluentTag> predicate) const { return fluent_predicates.contains(predicate); }
 

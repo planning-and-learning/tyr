@@ -176,9 +176,9 @@ planning::StateRepository<Kind>& repository_of(const Unregistered<Kind>& storage
 { return *storage.repository; }
 
 template<TaskKind Kind>
-using OwnedNodeBuilderViewList = urd::Store<urd::sequence<planning::OwnedNodeBuilderView<Kind>>>;
+using OwnedNodeBuilderViewList = urd::Sequence<planning::OwnedNodeBuilderView<Kind>>;
 template<TaskKind Kind>
-using OwnedSuccessorBuilderViewList = urd::Store<urd::sequence<planning::OwnedSuccessorBuilderView<tyr::DeterministicTag, Kind>>>;
+using OwnedSuccessorBuilderViewList = urd::Sequence<planning::OwnedSuccessorBuilderView<tyr::DeterministicTag, Kind>>;
 
 template<TaskKind Kind, typename Storage>
 void validate_storage(planning::SuccessorGenerator<Kind>& generator, Storage& storage, planning::AxiomEvaluator<Kind>& axiom_evaluator)
@@ -246,7 +246,7 @@ formalism::ConjunctiveConditionView<GroundTag> ground_condition(const planning::
     else
     {
         auto builder = formalism::Builder {};
-        auto objects = urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> {};
+        auto objects = urd::Sequence<urd::index<formalism::Object>, urd::flat> {};
         for (const auto object : binding.template get<urd::index<formalism::Object>>())
             objects.push_back(object);
         auto grounder = formalism::GroundingContext { builder, *task->repository(), objects };
@@ -505,7 +505,7 @@ formalism::ActionRowView interned_binding(planning::SuccessorGenerator<Kind>& ge
 }
 
 /// The applicable bindings `filter` reports, interned.
-using ActionBindings = urd::Store<urd::sequence<formalism::ActionRowView>>;
+using ActionBindings = urd::Sequence<formalism::ActionRowView>;
 
 template<TaskKind Kind, typename Callback>
 bool for_each_applicable_action_binding(planning::SuccessorGenerator<Kind>& generator,

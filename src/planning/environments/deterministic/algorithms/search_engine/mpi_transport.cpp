@@ -75,7 +75,7 @@ struct MpiTransport::Impl
 
     std::size_t rank {};
     std::size_t size {};
-    urd::Store<urd::sequence<std::unique_ptr<PendingSend>>> sends;
+    urd::Sequence<std::unique_ptr<PendingSend>> sends;
     Bytes round_entry;
     Bytes round_entries;
     MPI_Request round_request = MPI_REQUEST_NULL;

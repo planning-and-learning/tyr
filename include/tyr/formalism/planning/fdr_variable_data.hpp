@@ -23,11 +23,11 @@ template<::tyr::formalism::FactKind T>
 struct data<::tyr::formalism::FDRVariable<T>>
 {
     urd::key<::tyr::formalism::FDRVariable<T>> index;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, T>>>, urd::flat> atoms;
+    urd::Sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, T>>, urd::flat> atoms;
 
     data() = default;
 
-    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, T>>>, urd::flat> atoms_) : index(), atoms(std::move(atoms_)) {}
+    data(urd::Sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, T>>, urd::flat> atoms_) : index(), atoms(std::move(atoms_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;

@@ -73,13 +73,13 @@ private:
 
 public:
     // Its parts as their builders' views: a state builder holds each part built (StateRepository::state_builder).
-    [[nodiscard]] auto fact_storage() const { return urd::built_view(self().template member<&urd::record_of<V>::fact_storage>()); }
+    [[nodiscard]] auto fact_storage() const { return urd::built_view(member<&record_of<V>::fact_storage>(*this)); }
 
-    [[nodiscard]] auto atom_storage() const { return urd::built_view(self().template member<&urd::record_of<V>::atom_storage>()); }
+    [[nodiscard]] auto atom_storage() const { return urd::built_view(member<&record_of<V>::atom_storage>(*this)); }
 
-    [[nodiscard]] auto numeric_storage() const { return urd::built_view(self().template member<&urd::record_of<V>::numeric_storage>()); }
+    [[nodiscard]] auto numeric_storage() const { return urd::built_view(member<&record_of<V>::numeric_storage>(*this)); }
 
-    [[nodiscard]] auto timeline() const { return urd::built_view(self().template member<&urd::record_of<V>::timeline>()); }
+    [[nodiscard]] auto timeline() const { return urd::built_view(member<&record_of<V>::timeline>(*this)); }
 
     [[nodiscard]] bool test(urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>> index) const
     { return self().context().task()->static_state().test(index); }
@@ -119,7 +119,7 @@ public:
 
     /// The indices of its atoms of kind F: static ones its task's, fluent ones those of its facts, derived ones its atom storage's.
     template<::tyr::formalism::FactKind F>
-    [[nodiscard]] auto atom_indices() const noexcept
+    [[nodiscard]] auto atom_indices(F /*kind*/) const noexcept
     {
         if constexpr (std::same_as<F, ::tyr::formalism::StaticTag>)
             return self().context().task()->static_state().atoms();
@@ -133,7 +133,7 @@ public:
 
     /// Its function term values of kind F: static ones its task's, fluent ones its numeric storage's.
     template<::tyr::formalism::FactKind F>
-    [[nodiscard]] auto fterm_index_values() const noexcept
+    [[nodiscard]] auto fterm_index_values(F /*kind*/) const noexcept
     {
         if constexpr (std::same_as<F, ::tyr::formalism::StaticTag>)
             return self().context().task()->static_state().fterm_index_values();
@@ -144,16 +144,16 @@ public:
     }
 
     template<::tyr::formalism::FactKind F>
-    [[nodiscard]] auto atoms() const noexcept
+    [[nodiscard]] auto atoms(F /*kind*/) const noexcept
     {
-        return atom_indices<F>()
+        return atom_indices(F {})
                | std::views::transform([repository = self().context().task()->repository().get()](auto id) { return urd::resolve(id, *repository); });
     }
 
     template<::tyr::formalism::FactKind F>
     [[nodiscard]] auto atoms(::tyr::formalism::PredicateView<F> predicate) const
     {
-        return atoms<F>() | std::views::filter([predicate](auto atom) { return atom.predicate() == predicate; });
+        return atoms(F {}) | std::views::filter([predicate](auto atom) { return atom.predicate() == predicate; });
     }
 
     /// The facts, computed on the fly: each view owns its fact.
@@ -165,18 +165,28 @@ public:
     }
 
     template<::tyr::formalism::FactKind F>
-    [[nodiscard]] auto fterm_values() const noexcept
+    [[nodiscard]] auto fterm_values(F /*kind*/) const noexcept
     {
-        return fterm_index_values<F>()
+        return fterm_index_values(F {})
                | std::views::transform([repository = self().context().task()->repository().get()](auto&& pair)
                                        { return std::make_pair(urd::resolve(pair.first, *repository), pair.second); });
     }
+
+    [[nodiscard]] auto static_atoms() const noexcept { return atoms(::tyr::formalism::StaticTag {}); }
+
+    [[nodiscard]] auto fluent_atoms() const noexcept { return atoms(::tyr::formalism::FluentTag {}); }
+
+    [[nodiscard]] auto derived_atoms() const noexcept { return atoms(::tyr::formalism::DerivedTag {}); }
+
+    [[nodiscard]] auto static_fterm_values() const noexcept { return fterm_values(::tyr::formalism::StaticTag {}); }
+
+    [[nodiscard]] auto fluent_fterm_values() const noexcept { return fterm_values(::tyr::formalism::FluentTag {}); }
 
     /// Its packed form, the view of its builder's index, resolved through its repository (StateRepository::view): a
     /// registered state's; a state being built has none (its index is none).
     [[nodiscard]] ::tyr::planning::StateView<Kind> pack() const noexcept
         requires urd::Builder<urd::record_of<V>>
-    { return self().template member<&urd::record_of<V>::index>(); }
+    { return member<&record_of<V>::index>(*this); }
 
     /// The state unpacked: its builder itself, shared without an owner (urd::unpacked: valid while the builder is;
     /// nothing is checked out).
@@ -232,35 +242,25 @@ public:
                           urd::arg<"view">>,
             urd::function<"fluent_fact_index_values", &view_mixin::fluent_fact_index_values>,
             urd::function<"fluent_facts", &view_mixin::fluent_facts>,
-            urd::function<"static_atoms",
-                          static_cast<decltype(std::declval<Self>().template atoms<::tyr::formalism::StaticTag>()) (view_mixin::*)() const noexcept>(
-                              &view_mixin::template atoms<::tyr::formalism::StaticTag>)>,
-            urd::function<"fluent_atoms",
-                          static_cast<decltype(std::declval<Self>().template atoms<::tyr::formalism::FluentTag>()) (view_mixin::*)() const noexcept>(
-                              &view_mixin::template atoms<::tyr::formalism::FluentTag>)>,
-            urd::function<"derived_atoms",
-                          static_cast<decltype(std::declval<Self>().template atoms<::tyr::formalism::DerivedTag>()) (view_mixin::*)() const noexcept>(
-                              &view_mixin::template atoms<::tyr::formalism::DerivedTag>)>,
-            urd::function<"static_fterm_values",
-                          static_cast<decltype(std::declval<Self>().template fterm_values<::tyr::formalism::StaticTag>()) (view_mixin::*)() const noexcept>(
-                              &view_mixin::template fterm_values<::tyr::formalism::StaticTag>)>,
-            urd::function<"fluent_fterm_values",
-                          static_cast<decltype(std::declval<Self>().template fterm_values<::tyr::formalism::FluentTag>()) (view_mixin::*)() const noexcept>(
-                              &view_mixin::template fterm_values<::tyr::formalism::FluentTag>)>,
+            urd::function<"static_atoms", &view_mixin::static_atoms>,
+            urd::function<"fluent_atoms", &view_mixin::fluent_atoms>,
+            urd::function<"derived_atoms", &view_mixin::derived_atoms>,
+            urd::function<"static_fterm_values", &view_mixin::static_fterm_values>,
+            urd::function<"fluent_fterm_values", &view_mixin::fluent_fterm_values>,
             urd::function<"atoms",
-                          static_cast<decltype(std::declval<Self>().template atoms<::tyr::formalism::StaticTag>(
-                              std::declval<::tyr::formalism::PredicateView<::tyr::formalism::StaticTag>>())) (view_mixin::*)(
-                              ::tyr::formalism::PredicateView<::tyr::formalism::StaticTag>) const>(&view_mixin::template atoms<::tyr::formalism::StaticTag>),
+                          static_cast<decltype(std::declval<Self>().atoms(std::declval<::tyr::formalism::PredicateView<::tyr::formalism::StaticTag>>())) (
+                              view_mixin::*)(::tyr::formalism::PredicateView<::tyr::formalism::StaticTag>) const>(
+                              &view_mixin::template atoms<::tyr::formalism::StaticTag>),
                           urd::arg<"predicate">>,
             urd::function<"atoms",
-                          static_cast<decltype(std::declval<Self>().template atoms<::tyr::formalism::FluentTag>(
-                              std::declval<::tyr::formalism::PredicateView<::tyr::formalism::FluentTag>>())) (view_mixin::*)(
-                              ::tyr::formalism::PredicateView<::tyr::formalism::FluentTag>) const>(&view_mixin::template atoms<::tyr::formalism::FluentTag>),
+                          static_cast<decltype(std::declval<Self>().atoms(std::declval<::tyr::formalism::PredicateView<::tyr::formalism::FluentTag>>())) (
+                              view_mixin::*)(::tyr::formalism::PredicateView<::tyr::formalism::FluentTag>) const>(
+                              &view_mixin::template atoms<::tyr::formalism::FluentTag>),
                           urd::arg<"predicate">>,
             urd::function<"atoms",
-                          static_cast<decltype(std::declval<Self>().template atoms<::tyr::formalism::DerivedTag>(
-                              std::declval<::tyr::formalism::PredicateView<::tyr::formalism::DerivedTag>>())) (view_mixin::*)(
-                              ::tyr::formalism::PredicateView<::tyr::formalism::DerivedTag>) const>(&view_mixin::template atoms<::tyr::formalism::DerivedTag>),
+                          static_cast<decltype(std::declval<Self>().atoms(std::declval<::tyr::formalism::PredicateView<::tyr::formalism::DerivedTag>>())) (
+                              view_mixin::*)(::tyr::formalism::PredicateView<::tyr::formalism::DerivedTag>) const>(
+                              &view_mixin::template atoms<::tyr::formalism::DerivedTag>),
                           urd::arg<"predicate">>> {};
         // pack() and unpack(), where it has them (a builder's view).
         if constexpr (urd::Builder<urd::record_of<V>>)
@@ -281,13 +281,13 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] auto fact_storage() const noexcept { return self().template member<&urd::record_of<V>::fact_storage>(); }
+    [[nodiscard]] auto fact_storage() const noexcept { return member<&record_of<V>::fact_storage>(*this); }
 
-    [[nodiscard]] auto atom_storage() const noexcept { return self().template member<&urd::record_of<V>::atom_storage>(); }
+    [[nodiscard]] auto atom_storage() const noexcept { return member<&record_of<V>::atom_storage>(*this); }
 
-    [[nodiscard]] auto numeric_storage() const noexcept { return self().template member<&urd::record_of<V>::numeric_storage>(); }
+    [[nodiscard]] auto numeric_storage() const noexcept { return member<&record_of<V>::numeric_storage>(*this); }
 
-    [[nodiscard]] auto timeline() const noexcept { return self().template member<&urd::record_of<V>::timeline>(); }
+    [[nodiscard]] auto timeline() const noexcept { return member<&record_of<V>::timeline>(*this); }
 
     /// The state unpacked (urd::unpacked): a child by the form it holds; a registered state by its key (its index kept)
     /// and a record held outside its repository, each as its repository unpacks it.

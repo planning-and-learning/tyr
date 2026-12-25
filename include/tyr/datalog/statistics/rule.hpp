@@ -73,7 +73,7 @@ struct AggregatedRuleWorkerStatistics
 };
 
 /// The median of nonempty samples (the mean of the middle two for an even count); reorders them.
-inline std::chrono::nanoseconds median(urd::Store<urd::sequence<std::chrono::nanoseconds>>& samples)
+inline std::chrono::nanoseconds median(urd::Sequence<std::chrono::nanoseconds>& samples)
 {
     const auto middle = samples.begin() + static_cast<std::ptrdiff_t>(samples.size() / 2);
     std::nth_element(samples.begin(), middle, samples.end());
@@ -82,13 +82,13 @@ inline std::chrono::nanoseconds median(urd::Store<urd::sequence<std::chrono::nan
     return (*std::max_element(samples.begin(), middle) + *middle) / 2;
 }
 
-inline AggregatedRuleStatistics compute_aggregated_rule_statistics(const urd::Store<urd::sequence<datalog::RuleStatistics>>& statistics)
+inline AggregatedRuleStatistics compute_aggregated_rule_statistics(const urd::Sequence<datalog::RuleStatistics>& statistics)
 {
     AggregatedRuleStatistics result {};
 
-    urd::Store<urd::sequence<std::chrono::nanoseconds>> samples;
+    urd::Sequence<std::chrono::nanoseconds> samples;
     samples.reserve(statistics.size());
-    urd::Store<urd::sequence<std::chrono::nanoseconds>> avg_samples;
+    urd::Sequence<std::chrono::nanoseconds> avg_samples;
     avg_samples.reserve(statistics.size());
 
     for (const auto& rs : statistics)
@@ -120,7 +120,7 @@ inline AggregatedRuleStatistics compute_aggregated_rule_statistics(const urd::St
     return result;
 }
 
-inline AggregatedRuleWorkerStatistics compute_aggregated_rule_worker_statistics(const urd::Store<urd::sequence<RuleWorkerStatistics>>& statistics)
+inline AggregatedRuleWorkerStatistics compute_aggregated_rule_worker_statistics(const urd::Sequence<RuleWorkerStatistics>& statistics)
 {
     auto result = AggregatedRuleWorkerStatistics {};
 

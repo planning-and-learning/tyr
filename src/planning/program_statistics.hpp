@@ -30,10 +30,10 @@ void print_statistics(const datalog::ProgramWorkspace<GroundTag, AP, TP, CP>& /*
 
 /// Prints the statistics that `copies`, lifted workspaces of one program, kept, summed, under `title`.
 template<datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
-void print_statistics(const urd::Store<urd::sequence<const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>*>>& copies, std::string_view title)
+void print_statistics(const urd::Sequence<const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>*>& copies, std::string_view title)
 {
     auto statistics = datalog::ProgramStatistics {};
-    auto rules = urd::Store<urd::sequence<const datalog::RuleWorkspaces*>> {};
+    auto rules = urd::Sequence<const datalog::RuleWorkspaces*> {};
     for (const auto* workspace : copies)
     {
         statistics += workspace->statistics;
@@ -47,7 +47,7 @@ void print_statistics(const urd::Store<urd::sequence<const datalog::ProgramWorks
 template<datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
 void print_statistics(const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>& workspace, std::string_view title)
 {
-    auto one = urd::Store<urd::sequence<const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>*>> {};
+    auto one = urd::Sequence<const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>*> {};
     one.push_back(&workspace);
     print_statistics(one, title);
 }

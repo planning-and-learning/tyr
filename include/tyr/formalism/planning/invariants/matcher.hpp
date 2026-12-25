@@ -22,12 +22,12 @@
 namespace tyr::formalism::invariant
 {
 /// A set of binding indices.
-using BindingSet = urd::Store<urd::set<std::size_t>, urd::dense>;
+using BindingSet = urd::Set<std::size_t, urd::dense>;
 
 struct InvariantMatchData
 {
 public:
-    InvariantMatchData(InvariantView invariant, urd::Store<urd::sequence<unification::SubstitutionFunction<urd::index<Object>>>> rigid_variable_bindings);
+    InvariantMatchData(InvariantView invariant, urd::Sequence<unification::SubstitutionFunction<urd::index<Object>>> rigid_variable_bindings);
 
     [[nodiscard]] auto invariant() const noexcept { return m_invariant; }
 
@@ -40,13 +40,13 @@ private:
 
 private:
     InvariantView m_invariant;
-    urd::Store<urd::sequence<unification::SubstitutionFunction<urd::index<Object>>>> m_rigid_variable_bindings;
+    urd::Sequence<unification::SubstitutionFunction<urd::index<Object>>> m_rigid_variable_bindings;
 
     /// postings[p][o] holds b iff the b-th binding binds object o to rigid parameter p.
-    urd::Store<urd::sequence<urd::Store<urd::map<urd::index<Object>, BindingSet>>>> m_postings;
+    urd::Sequence<urd::Map<urd::index<Object>, BindingSet>> m_postings;
 };
 
-using InvariantMatchDataList = urd::Store<urd::sequence<InvariantMatchData>>;
+using InvariantMatchDataList = urd::Sequence<InvariantMatchData>;
 
 struct QueryResult
 {
@@ -56,7 +56,7 @@ struct QueryResult
         size_t binding_index;
     };
 
-    urd::Store<urd::sequence<Match>> matches;
+    urd::Sequence<Match> matches;
 };
 
 struct QueryWorkspace

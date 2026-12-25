@@ -17,13 +17,9 @@
 template<::tyr::planning::OutcomeEnvironment E, ::tyr::TaskKind Kind, typename V>
 struct urd::view_mixin<::tyr::planning::Successor<E, Kind>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    [[nodiscard]] auto label() const noexcept { return member<&record_of<V>::label>(*this); }
 
-public:
-    [[nodiscard]] auto label() const noexcept { return self().template member<&urd::record_of<V>::label>(); }
-
-    [[nodiscard]] auto outcomes() const noexcept { return self().template member<&urd::record_of<V>::outcomes>(); }
+    [[nodiscard]] auto outcomes() const noexcept { return member<&record_of<V>::outcomes>(*this); }
 };
 
 #endif

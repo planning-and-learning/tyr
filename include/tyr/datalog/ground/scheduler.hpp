@@ -86,7 +86,7 @@ public:
             const auto body = rule.body();
             const auto numeric_constraints = body.numeric_constraints().size();
             auto num_literals = size_t { 0 };
-            boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { num_literals += body.template literals<F>().size(); });
+            boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { num_literals += body.literals(F {}).size(); });
             m_conditions[rule_index] = static_cast<ygg::uint_t>(num_literals + numeric_constraints);
             if (numeric_constraints != 0)
                 m_numeric_rules.push_back(rule);
@@ -102,7 +102,7 @@ public:
                 boost::mp11::mp_for_each<MutableTags>(
                     [&]<typename F>(F)
                     {
-                        for (const auto literal : rule.body().template literals<F>())
+                        for (const auto literal : rule.body().literals(F {}))
                             has_negative_literal = has_negative_literal || !literal.polarity();
                     });
                 if (has_negative_literal)
@@ -193,19 +193,19 @@ private:
     template<formalism::FactKind F, AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
     void notify_predicate_generated_for(formalism::PredicateRowKey<F> fact, ProgramExecutionContext<GroundTag, AP, TP, CP>& ctx);
 
-    using Rules = urd::Store<urd::sequence<formalism::RuleView<GroundTag>>>;
+    using Rules = urd::Sequence<formalism::RuleView<GroundTag>>;
     /// Rule indices, iterated in their order (a dense set, cleared by the words it touched).
-    using RuleIndices = urd::Store<urd::set<urd::index<formalism::Rule<GroundTag>>>, urd::dense, urd::sorted, urd::proportional_clear>;
+    using RuleIndices = urd::Set<urd::index<formalism::Rule<GroundTag>>, urd::dense, urd::sorted, urd::proportional_clear>;
 
     formalism::ProgramView<GroundTag> m_program;
     RuleStates m_states;
     /// By rule: the number of its conditions, fluent and derived literals and numeric constraints.
-    urd::Store<urd::sequence<ygg::uint_t>> m_conditions;
+    urd::Sequence<ygg::uint_t> m_conditions;
     Rules m_unconditional_rules;
     Rules m_numeric_rules;
     /// By stratum: its rules with negative literals. A negative literal reads a relation of a lower stratum, final when
     /// the stratum begins: it is satisfied then or never.
-    urd::Store<urd::sequence<Rules>> m_negative_rules;
+    urd::Sequence<Rules> m_negative_rules;
     std::size_t m_stratum = 0;
     std::size_t m_next_stratum = 0;
     /// By rule index: its rule.

@@ -18,7 +18,7 @@
 namespace tyr::formalism
 {
 
-using EffectFamilyList = urd::Store<urd::sequence<EffectFamily>>;
+using EffectFamilyList = urd::Sequence<EffectFamily>;
 
 inline bool is_compatible_effect_family(EffectFamily lhs, EffectFamily rhs)
 {
@@ -50,12 +50,12 @@ using ActionView = urd::index_view<Action<T, E>, Repository>;
 template<TaskKind T>
 using ActionVariantView = urd::index_view<ActionVariant<T>, Repository>;
 template<TaskKind T>
-using ActionVariantViewList = urd::Store<urd::sequence<ActionVariantView<T>>>;
+using ActionVariantViewList = urd::Sequence<ActionVariantView<T>>;
 
 template<TaskKind T>
 using AxiomView = urd::index_view<Axiom<T>, Repository>;
 template<TaskKind T>
-using AxiomViewList = urd::Store<urd::sequence<AxiomView<T>>>;
+using AxiomViewList = urd::Sequence<AxiomView<T>>;
 
 using ActionRowView = ygg::RowView<ActionVariant<LiftedTag>, Repository>;
 using ActionRowBuilderView = urd::borrowed_view<ygg::Row<ActionVariant<LiftedTag>>, Repository, urd::builder<ygg::Row<ActionVariant<LiftedTag>>, Repository>>;
@@ -67,9 +67,9 @@ using AxiomRowView = ygg::RowView<Axiom<LiftedTag>, Repository>;
 template<TaskKind T>
 using ConditionalEffectView = urd::index_view<ConditionalEffect<T>, Repository>;
 template<TaskKind T>
-using ConditionalEffectListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<ConditionalEffect<T>>>, urd::flat>, Repository>;
+using ConditionalEffectListView = urd::resolved_range<urd::Sequence<urd::index<ConditionalEffect<T>>, urd::flat>, Repository>;
 template<TaskKind T>
-using ConditionalEffectViewList = urd::Store<urd::sequence<urd::index_view<ConditionalEffect<T>, Repository>>>;
+using ConditionalEffectViewList = urd::Sequence<urd::index_view<ConditionalEffect<T>, Repository>>;
 
 template<TaskKind T>
 using ConjunctiveEffectView = urd::index_view<ConjunctiveEffect<T>, Repository>;
@@ -79,7 +79,7 @@ using OutcomeView = urd::index_view<Outcome<T, E>, Repository>;
 
 /// The choices of an action or an outcome of environment E.
 template<TaskKind T, NatureEnvironment E>
-using ChoiceListView = urd::resolved_range<urd::Store<urd::sequence<Choice<T, E>>, urd::flat>, Repository>;
+using ChoiceListView = urd::resolved_range<urd::Sequence<Choice<T, E>, urd::flat>, Repository>;
 
 template<TaskKind T, OneOfEnvironment E>
 using OneOfEffectView = urd::index_view<OneOfEffect<T, E>, Repository>;
@@ -105,9 +105,9 @@ using DomainView = urd::index_view<Domain, Repository>;
 template<FactKind T>
 using FDRFactView = urd::owning_view<FDRFact<T>, Repository>;
 template<FactKind T>
-using FDRFactListView = urd::resolved_range<urd::Store<urd::sequence<urd::data<FDRFact<T>>>, urd::flat>, Repository>;
+using FDRFactListView = urd::resolved_range<urd::Sequence<urd::data<FDRFact<T>>, urd::flat>, Repository>;
 template<FactKind T>
-using FDRFactViewList = urd::Store<urd::sequence<FDRFactView<T>>>;
+using FDRFactViewList = urd::Sequence<FDRFactView<T>>;
 
 template<TaskKind T>
 using DurationBoundsView = urd::borrowed_view<DurationBounds<T>, Repository>;
@@ -115,22 +115,22 @@ using DurationBoundsView = urd::borrowed_view<DurationBounds<T>, Repository>;
 template<TaskKind T>
 using TimedEffectView = urd::borrowed_view<TimedEffect<T>, Repository>;
 template<TaskKind T>
-using TimedEffectListView = urd::resolved_range<urd::Store<urd::sequence<urd::data<TimedEffect<T>>>, urd::flat>, Repository>;
+using TimedEffectListView = urd::resolved_range<urd::Sequence<urd::data<TimedEffect<T>>, urd::flat>, Repository>;
 
 template<FactKind T>
 using FDRVariableView = urd::index_view<FDRVariable<T>, Repository>;
 template<FactKind T>
-using FDRVariableViewList = urd::Store<urd::sequence<FDRVariableView<T>>>;
+using FDRVariableViewList = urd::Sequence<FDRVariableView<T>>;
 
 using InvariantView = urd::index_view<Invariant, Repository>;
-using InvariantViewList = urd::Store<urd::sequence<InvariantView>>;
+using InvariantViewList = urd::Sequence<InvariantView>;
 
 using MetricView = urd::index_view<Metric, Repository>;
 
 template<TaskKind T>
 using TaskView = urd::index_view<Task<T>, Repository>;
 template<TaskKind T>
-using TaskListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<Task<T>>>, urd::flat>, Repository>;
+using TaskListView = urd::resolved_range<urd::Sequence<urd::index<Task<T>>, urd::flat>, Repository>;
 
 class FDRContext;
 using FDRContextPtr = std::shared_ptr<FDRContext>;

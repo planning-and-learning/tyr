@@ -61,13 +61,13 @@ struct FFRPGHeuristic<Kind, V>::Impl : detail::RPGEvaluator<Impl, Kind, datalog:
         boost::mp11::mp_for_each<datalog::MutableTags>(
             [&]<typename F>(F)
             {
-                for (auto& markings : m_predicate_markings.template get<F>())
+                for (auto& markings : m_predicate_markings.get(F {}))
                     markings.clear();
             });
 
         if (const auto& goal = this->goal())
         {
-            for (const auto literal : goal->template literals<formalism::FluentTag>())
+            for (const auto literal : goal->literals(formalism::FluentTag {}))
             {
                 assert(literal.polarity());
                 extract_relaxed_plan(literal.atom().row());
@@ -94,14 +94,14 @@ private:
     void initialize_markings()
     {
         boost::mp11::mp_for_each<datalog::MutableTags>(
-            [&]<typename F>(F) { m_predicate_markings.template get<F>().resize(this->workspace().facts.fact_sets.template get<F>().predicate.size()); });
+            [&]<typename F>(F) { m_predicate_markings.get(F {}).resize(this->workspace().facts.fact_sets.get(F {}).predicate.size()); });
     }
 
     /// Marks `head` and extracts what achieves it; false if it was marked already.
     template<formalism::FactKind F>
     bool extract_relaxed_plan(formalism::PredicateRowView<F> head)
     {
-        auto& markings = m_predicate_markings.template get<F>();
+        auto& markings = m_predicate_markings.get(F {});
         assert(static_cast<ygg::uint_t>(head.index().template get<formalism::Predicate<F>>().value) < markings.size());
         if (!markings[static_cast<ygg::uint_t>(head.index().template get<formalism::Predicate<F>>().value)]
                  .insert(head.index().template get<ygg::Row<formalism::Predicate<F>>>())
@@ -134,12 +134,11 @@ private:
 
     /// The marked atoms of each predicate of kind F.
     template<typename F>
-    using PredicateMarkings =
-        urd::Store<urd::sequence<urd::Store<urd::set<urd::index<ygg::Row<formalism::Predicate<F>>>>, urd::dense, urd::proportional_clear>>>;
+    using PredicateMarkings = urd::Sequence<urd::Set<urd::index<ygg::Row<formalism::Predicate<F>>>, urd::dense, urd::proportional_clear>>;
 
     datalog::MutableFamily<PredicateMarkings> m_predicate_markings;
-    urd::Store<urd::set<formalism::ActionRowView>> m_relaxed_plan;
-    urd::Store<urd::set<formalism::ActionRowView>> m_relaxed_ends;  ///< The durative actions whose end it applies.
+    urd::Set<formalism::ActionRowView> m_relaxed_plan;
+    urd::Set<formalism::ActionRowView> m_relaxed_ends;  ///< The durative actions whose end it applies.
 };
 
 template<TaskKind Kind, typename V>
@@ -183,7 +182,7 @@ HeuristicPtr<Kind, V> FFRPGHeuristic<Kind, V>::make_worker() const
 { return HeuristicPtr<Kind, V>(new FFRPGHeuristic(std::make_unique<Impl>(*m_impl))); }
 
 template<TaskKind Kind, typename V>
-const urd::Store<urd::set<formalism::ActionRowView>>* FFRPGHeuristic<Kind, V>::relaxed_plan() const
+const urd::Set<formalism::ActionRowView>* FFRPGHeuristic<Kind, V>::relaxed_plan() const
 { return &m_impl->relaxed_plan(); }
 
 template<TaskKind Kind, typename V>

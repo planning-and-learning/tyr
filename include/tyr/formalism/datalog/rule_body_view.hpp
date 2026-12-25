@@ -23,22 +23,18 @@ namespace urd
 template<typename V>
 struct view_mixin<::tyr::formalism::RuleBody<::tyr::GroundTag>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto static_literals() const noexcept { return member<&record_of<V>::static_literals>(*this); }
 
-public:
-    auto static_literals() const noexcept { return self().template member<&urd::record_of<V>::static_literals>(); }
+    auto fluent_literals() const noexcept { return member<&record_of<V>::fluent_literals>(*this); }
 
-    auto fluent_literals() const noexcept { return self().template member<&urd::record_of<V>::fluent_literals>(); }
+    auto derived_literals() const noexcept { return member<&record_of<V>::derived_literals>(*this); }
 
-    auto derived_literals() const noexcept { return self().template member<&urd::record_of<V>::derived_literals>(); }
-
-    auto numeric_constraints() const noexcept { return self().template member<&urd::record_of<V>::numeric_constraints>(); }
+    auto numeric_constraints() const noexcept { return member<&record_of<V>::numeric_constraints>(*this); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
-    auto literals() const noexcept
-    { return self().template member<::tyr::formalism::rule_body_literals_of<urd::record_of<V>, F>>(); }
+    auto literals(F /*kind*/) const noexcept
+    { return member<::tyr::formalism::rule_body_literals_of<record_of<V>, F>>(*this); }
 
     static constexpr auto functions() noexcept { return urd::Functions<> {}; }
 };

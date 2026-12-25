@@ -56,8 +56,7 @@ namespace tyr::planning
 class GroundTaskProgram
 {
 public:
-    using AppPredicateToAxiomMapping =
-        urd::Store<urd::map<formalism::PredicateView<formalism::DerivedTag>, urd::Store<urd::sequence<formalism::AxiomView<LiftedTag>>>>>;
+    using AppPredicateToAxiomMapping = urd::Map<formalism::PredicateView<formalism::DerivedTag>, urd::Sequence<formalism::AxiomView<LiftedTag>>>;
 
     explicit GroundTaskProgram(const formalism::PlanningTask<LiftedTag>& task);
 

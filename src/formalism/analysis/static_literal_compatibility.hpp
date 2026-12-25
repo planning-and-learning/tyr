@@ -49,7 +49,7 @@ class StaticLiteralCompatibility
 private:
     using Object = urd::index<formalism::Object>;
     /// The bits of a parameter's domain: bit i stands for the domain's i-th object.
-    using Bitset = urd::Store<urd::set<size_t>, urd::dense>;
+    using Bitset = urd::Set<size_t, urd::dense>;
 
     class BinaryCompatibility
     {
@@ -124,7 +124,7 @@ private:
 
     private:
         /// m_first_size rows of m_second_size bits once constrained, no rows before.
-        using Rows = urd::Store<urd::sequence<urd::Store<urd::set<size_t>, urd::dense>>, urd::fixed_shape>;
+        using Rows = urd::Sequence<urd::Set<size_t, urd::dense>, urd::fixed_shape>;
 
         size_t m_first_size { 0 };
         size_t m_second_size { 0 };
@@ -140,9 +140,9 @@ private:
         return static_cast<size_t>(first) * (2 * arity - static_cast<size_t>(first) - 1) / 2 + static_cast<size_t>(second - first - 1);
     }
 
-    static urd::Store<urd::sequence<BinaryCompatibility>> make_binary_compatibilities(const VariableDomainList& domains)
+    static urd::Sequence<BinaryCompatibility> make_binary_compatibilities(const VariableDomainList& domains)
     {
-        auto result = urd::Store<urd::sequence<BinaryCompatibility>> {};
+        auto result = urd::Sequence<BinaryCompatibility> {};
         result.reserve(num_pairs(domains.size()));
         for (size_t first = 0; first < domains.size(); ++first)
             for (size_t second = first + 1; second < domains.size(); ++second)
@@ -188,7 +188,7 @@ public:
         for (const auto& literal : literals)
         {
             const auto& terms = literal.atom().terms();
-            auto parameters = urd::Store<urd::sequence<ygg::uint_t>> {};
+            auto parameters = urd::Sequence<ygg::uint_t> {};
             parameters.reserve(terms.size());
             for (const auto term : terms)
                 std::visit(
@@ -206,14 +206,14 @@ public:
             std::sort(parameters.begin(), parameters.end());
             parameters.erase(std::unique(parameters.begin(), parameters.end()), parameters.end());
 
-            auto unary_supports = urd::Store<urd::sequence<Bitset>>(arity);
+            auto unary_supports = urd::Sequence<Bitset>(arity);
             auto binary_supports = make_binary_compatibilities(domains);
             for (size_t first = 0; first < parameters.size(); ++first)
                 for (size_t second = first + 1; second < parameters.size(); ++second)
                     binary_supports[pair_index(arity, parameters[first], parameters[second])].constrain();
 
-            auto assignment = urd::Store<urd::sequence<Object>>(arity);
-            auto assigned = urd::Store<urd::set<ygg::uint_t>, urd::dense> {};
+            auto assignment = urd::Sequence<Object>(arity);
+            auto assigned = urd::Set<ygg::uint_t, urd::dense> {};
             auto has_matching_atom = false;
             const auto predicate = literal.atom().predicate().index();
             for (const auto& atom : atoms)
@@ -362,9 +362,9 @@ public:
 private:
     bool m_satisfiable = true;
     VariableDomainList m_domains;
-    urd::Store<urd::sequence<urd::Store<urd::map<Object, size_t>, urd::dense>>> m_object_to_bit;
-    urd::Store<urd::sequence<Bitset>> m_unary_compatible;
-    urd::Store<urd::sequence<BinaryCompatibility>> m_binary_compatible;
+    urd::Sequence<urd::Map<Object, size_t, urd::dense>> m_object_to_bit;
+    urd::Sequence<Bitset> m_unary_compatible;
+    urd::Sequence<BinaryCompatibility> m_binary_compatible;
 };
 
 struct PairwiseCompatibilityResult
@@ -383,9 +383,9 @@ inline PairwiseCompatibilityResult create_pairwise_compatibility_graph(const Var
             if (std::ranges::all_of(compatibilities, [&](const auto* compatibility) { return compatibility->unary_compatible(partition, object); }))
                 domains[partition].objects.push_back(object);
 
-    auto partition_sizes = urd::Store<urd::sequence<size_t>> {};
+    auto partition_sizes = urd::Sequence<size_t> {};
     partition_sizes.reserve(domains.size());
-    auto vertex_labels = urd::Store<urd::sequence<ygg::uint_t>> {};
+    auto vertex_labels = urd::Sequence<ygg::uint_t> {};
     for (const auto& domain : domains)
     {
         partition_sizes.push_back(domain.objects.size());
@@ -396,11 +396,11 @@ inline PairwiseCompatibilityResult create_pairwise_compatibility_graph(const Var
     const auto num_partitions = static_cast<ygg::uint_t>(domains.size());
     auto adjacency = vefr::kckp::CompatibilityMatrix(
         urd::graph_data<std::pair<urd::data<vefr::kckp::Vertex>, urd::data<vefr::kckp::Vertex>>> { vertex_labels.size(), {}, partition_sizes });
-    auto first_vertex_of = urd::Store<urd::sequence<ygg::uint_t>>(num_partitions + 1, 0);
+    auto first_vertex_of = urd::Sequence<ygg::uint_t>(num_partitions + 1, 0);
     for (ygg::uint_t partition = 0; partition < num_partitions; ++partition)
         first_vertex_of[partition + 1] = first_vertex_of[partition] + static_cast<ygg::uint_t>(partition_sizes[partition]);
     auto universal_partition_pairs = vefr::kckp::PartPairs {};
-    auto object_to_bit = urd::Store<urd::sequence<urd::Store<urd::map<urd::index<formalism::Object>, ygg::uint_t>, urd::dense>>>(num_partitions);
+    auto object_to_bit = urd::Sequence<urd::Map<urd::index<formalism::Object>, ygg::uint_t, urd::dense>>(num_partitions);
     for (ygg::uint_t partition = 0; partition < num_partitions; ++partition)
     {
         object_to_bit[partition].reserve(num_objects);

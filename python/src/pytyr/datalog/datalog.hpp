@@ -79,8 +79,11 @@ inline void bind_fact_sets(nb::module_& m)
     bind_tagged_fact_sets<formalism::FluentTag>(m, "FluentFactSets");
     bind_tagged_fact_sets<formalism::DerivedTag>(m, "DerivedFactSets");
     nb::class_<MutableFactSets>(m, "MutableFactSets")
-        .def_prop_ro("fluent", nb::overload_cast<>(&MutableFactSets::template get<formalism::FluentTag>), nb::rv_policy::reference_internal)
-        .def_prop_ro("derived", nb::overload_cast<>(&MutableFactSets::template get<formalism::DerivedTag>), nb::rv_policy::reference_internal);
+        .def_prop_ro(
+            "fluent",
+            [](MutableFactSets& self) -> auto& { return self.get(formalism::FluentTag {}); },
+            nb::rv_policy::reference_internal)
+        .def_prop_ro("derived", [](MutableFactSets& self) -> auto& { return self.get(formalism::DerivedTag {}); }, nb::rv_policy::reference_internal);
 }
 
 /// The facts of a kind's program workspaces: an evaluation's (fact_sets of the mutable kinds), and those its program
@@ -224,9 +227,7 @@ void bind_configuration(nb::module_& m, const char* prefix)
     if constexpr (std::same_as<Kind, GroundTag>)
     {
         cls.def("initialize", static_cast<void (Context::*)()>(&Context::initialize))
-            .def("initialize",
-                 &Context::template initialize<urd::Store<urd::sequence<formalism::AtomView<GroundTag, formalism::FluentTag>>>>,
-                 "fluent_atoms"_a);
+            .def("initialize", &Context::template initialize<urd::Sequence<formalism::AtomView<GroundTag, formalism::FluentTag>>>, "fluent_atoms"_a);
     }
 
     m.def("compute_model", static_cast<void (*)(Context&)>(&compute_model), "context"_a, nb::call_guard<nb::gil_scoped_release>());

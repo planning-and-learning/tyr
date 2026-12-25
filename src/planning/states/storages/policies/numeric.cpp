@@ -78,9 +78,9 @@ void StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::unpack(con
 }
 
 template<TaskKind Kind, typename Tag, bool ThreadSafe>
-urd::Store<urd::sequence<ygg::float_t>> StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::unpack(Key key) const
+urd::Sequence<ygg::float_t> StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::unpack(Key key) const
 {
-    auto values = urd::Store<urd::sequence<ygg::float_t>>(m_float_vectors->row_size(key.value));
+    auto values = urd::Sequence<ygg::float_t>(m_float_vectors->row_size(key.value));
     m_float_vectors->copy(key.value, values);
     return values;
 }

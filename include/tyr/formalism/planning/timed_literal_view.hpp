@@ -16,15 +16,11 @@ namespace urd
 template<typename V>
 struct view_mixin<::tyr::formalism::TimedLiteral, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto time() const noexcept { return member<&record_of<V>::time>(*this); }
 
-public:
-    auto time() const noexcept { return self().template member<&urd::record_of<V>::time>(); }
+    auto add_facts() const noexcept { return member<&record_of<V>::add_facts>(*this); }
 
-    auto add_facts() const noexcept { return self().template member<&urd::record_of<V>::add_facts>(); }
-
-    auto del_facts() const noexcept { return self().template member<&urd::record_of<V>::del_facts>(); }
+    auto del_facts() const noexcept { return member<&record_of<V>::del_facts>(*this); }
 };
 }  // namespace urd
 

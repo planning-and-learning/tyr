@@ -52,7 +52,7 @@ public:
     [[nodiscard]] bool contains(Key /*key*/) const noexcept { return true; }
 
     /// A stored storage's values, in their built form (StoredStorage's fields).
-    [[nodiscard]] urd::Store<urd::sequence<ygg::uint_t>> unpack(Key key) const;
+    [[nodiscard]] urd::Sequence<ygg::uint_t> unpack(Key key) const;
 
     /// The storages in its pool: its set's rows, none below it (not layered: urd::count_at's size and base).
     [[nodiscard]] std::size_t size() const noexcept { return m_array_set->size(); }
@@ -85,9 +85,9 @@ private:
     /// A record stored: its values packed bitwise (insert's step, beside the record's definition).
     std::pair<Key, bool> store(const urd::data<FactStorage<GroundTag>>& record);
     /// The values, packed bitwise into `blocks` (the task's layout).
-    void pack(std::span<const ygg::uint_t> values, urd::Store<urd::sequence<ygg::uint_t>>& blocks) const;
+    void pack(std::span<const ygg::uint_t> values, urd::Sequence<ygg::uint_t>& blocks) const;
     /// A stored storage's values, read into `values`.
-    void read(const Handle& packed, urd::Store<urd::sequence<ygg::uint_t>>& values) const;
+    void read(const Handle& packed, urd::Sequence<ygg::uint_t>& values) const;
     /// The writes of a successor's changes to its parent's blocks (the hint), into m_writes: what insert_built and
     /// find_built with a hint share.
     void writes_to_parent(const SuccessorHint<GroundTag>& hint) const;
@@ -96,9 +96,9 @@ private:
     const StateLayout<GroundTag>* m_layout;
 
     /// Its buffers, reused by inserts and lookups alike.
-    mutable urd::Store<urd::sequence<ygg::uint_t>> m_buffer;
-    mutable urd::Store<urd::sequence<tree_bitset::Flip>> m_flips;
-    mutable urd::Store<urd::sequence<urd::Write<ygg::uint_t>>> m_writes;
+    mutable urd::Sequence<ygg::uint_t> m_buffer;
+    mutable urd::Sequence<tree_bitset::Flip> m_flips;
+    mutable urd::Sequence<urd::Write<ygg::uint_t>> m_writes;
 };
 
 template<typename... Tags, bool ThreadSafe>
@@ -159,7 +159,7 @@ private:
     /// A record stored: its words as blocks (insert's step, beside the record's definition).
     std::pair<Key, bool> store(const urd::data<AtomStorage<GroundTag>>& record);
     /// The bits' words, as blocks.
-    static void pack(std::span<const urd::word_t> words, urd::Store<urd::sequence<ygg::uint_t>>& blocks);
+    static void pack(std::span<const urd::word_t> words, urd::Sequence<ygg::uint_t>& blocks);
     /// A stored storage's bits, read into `bits`.
     void read(const Handle& packed, StateBits& bits) const;
     /// The writes to the blocks in which the builder's atoms differ from its parent's (the hint), into m_writes: what
@@ -169,8 +169,8 @@ private:
     typename Context::ArraySet* m_array_set;
 
     /// Its buffers, reused by inserts and lookups alike.
-    mutable urd::Store<urd::sequence<ygg::uint_t>> m_buffer;
-    mutable urd::Store<urd::sequence<urd::Write<ygg::uint_t>>> m_writes;
+    mutable urd::Sequence<ygg::uint_t> m_buffer;
+    mutable urd::Sequence<urd::Write<ygg::uint_t>> m_writes;
 };
 
 }

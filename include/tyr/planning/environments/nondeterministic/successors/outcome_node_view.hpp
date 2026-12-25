@@ -16,13 +16,9 @@
 template<::tyr::TaskKind Kind, typename V>
 struct urd::view_mixin<::tyr::planning::OutcomeNode<::tyr::NondeterministicTag, Kind>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    [[nodiscard]] auto node() const noexcept { return member<&record_of<V>::node>(*this); }
 
-public:
-    [[nodiscard]] auto node() const noexcept { return self().template member<&urd::record_of<V>::node>(); }
-
-    [[nodiscard]] auto failed() const noexcept { return self().template member<&urd::record_of<V>::failed>(); }
+    [[nodiscard]] auto failed() const noexcept { return member<&record_of<V>::failed>(*this); }
 };
 
 #endif

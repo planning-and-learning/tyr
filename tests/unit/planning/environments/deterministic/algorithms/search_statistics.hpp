@@ -43,7 +43,7 @@ struct PlanStatistics
 {
     ygg::float_t cost;
     uint64_t length;
-    urd::Store<urd::sequence<std::string>> actions;
+    urd::Sequence<std::string> actions;
 };
 
 /// The four event-handler counters a search configuration pins.
@@ -89,7 +89,7 @@ inline std::optional<PlanStatistics> parse_optional_plan(const boost::json::obje
         return std::nullopt;
 
     const auto& plan = value->as_object();
-    auto actions = urd::Store<urd::sequence<std::string>> {};
+    auto actions = urd::Sequence<std::string> {};
     for (const auto& action : ygg::common::as_array(plan, "actions", "plan"))
         actions.push_back(boost::json::value_to<std::string>(action));
 
@@ -108,9 +108,9 @@ inline std::optional<SearchStatistics> parse_optional_statistics(const boost::js
 /// The plan's lines as it prints (its formatter: an action's binding, a durative action's start and end marked): what the
 /// generator records, Python's str(plan).
 template<TaskKind Kind>
-urd::Store<urd::sequence<std::string>> plan_actions(const planning::PlanBuilderView<tyr::DeterministicTag, Kind>& plan)
+urd::Sequence<std::string> plan_actions(const planning::PlanBuilderView<tyr::DeterministicTag, Kind>& plan)
 {
-    auto result = urd::Store<urd::sequence<std::string>> {};
+    auto result = urd::Sequence<std::string> {};
     const auto text = fmt::format("{}", plan);
     for (const auto line : std::views::split(text, '\n'))
         if (!std::ranges::empty(line))
@@ -204,8 +204,8 @@ struct SearchCase
     std::string name;
     std::filesystem::path domain_file;
     std::filesystem::path task_file;
-    urd::Store<urd::sequence<std::pair<std::string, SearchStatistics>>> configs;
-    urd::Store<urd::sequence<std::pair<std::string, ParallelExpectation>>> parallel_configs;
+    urd::Sequence<std::pair<std::string, SearchStatistics>> configs;
+    urd::Sequence<std::pair<std::string, ParallelExpectation>> parallel_configs;
 };
 
 inline void PrintTo(const SearchCase& test_case, std::ostream* os) { *os << test_case.name << " (" << test_case.task_file << ")"; }
@@ -235,11 +235,11 @@ inline SearchCase parse_search_case(const boost::json::object& object)
     return result;
 }
 
-inline urd::Store<urd::sequence<SearchCase>> load_search_cases(const std::filesystem::path& fixture)
+inline urd::Sequence<SearchCase> load_search_cases(const std::filesystem::path& fixture)
 {
     const auto suite = ygg::common::load_json_file(ygg::common::root_path() / fixture);
     const auto& suite_object = ygg::common::as_object(suite, "suite");
-    auto result = urd::Store<urd::sequence<SearchCase>> {};
+    auto result = urd::Sequence<SearchCase> {};
     for (const auto& case_value : ygg::common::as_array(suite_object, "cases", "suite"))
         result.push_back(parse_search_case(ygg::common::as_object(case_value, "case")));
     return result;

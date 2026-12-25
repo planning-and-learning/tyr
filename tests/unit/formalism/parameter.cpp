@@ -11,4 +11,4 @@
 
 static_assert(std::constructible_from<tyr::formalism::ParameterPosition, ygg::uint_t>);
 static_assert(std::totally_ordered<tyr::formalism::ParameterPosition>);
-static_assert(std::same_as<tyr::formalism::ParameterList, urd::Store<urd::sequence<tyr::formalism::ParameterPosition>>>);
+static_assert(std::same_as<tyr::formalism::ParameterList, urd::Sequence<tyr::formalism::ParameterPosition>>);

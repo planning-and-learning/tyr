@@ -369,14 +369,14 @@ namespace formalism = tyr::formalism;
 
 const auto state = root.state().unpack();
 
-for (const auto atom : state.atoms<formalism::StaticTag>())  // also FluentTag and DerivedTag
+for (const auto atom : state.atoms(formalism::StaticTag {}))  // also FluentTag and DerivedTag
 {
     const auto name = atom.predicate().name().str();
     for (const auto object : atom.row().template resolve<formalism::Object>())
         const auto object_name = object.name().str();
 }
 
-for (const auto& [term, value] : state.fterm_values<formalism::FluentTag>())  // also StaticTag
+for (const auto& [term, value] : state.fterm_values(formalism::FluentTag {}))  // also StaticTag
 {
     const auto name = term.function().name().str();
     for (const auto object : term.row().template resolve<formalism::Object>())

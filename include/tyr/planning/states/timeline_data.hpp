@@ -36,14 +36,14 @@ template<>
 struct data<::tyr::planning::Timeline>
 {
     urd::key<::tyr::planning::Timeline> index;
-    urd::Store<urd::sequence<urd::key<::tyr::planning::OpenAction>>, urd::flat> open;
+    urd::Sequence<urd::key<::tyr::planning::OpenAction>, urd::flat> open;
     urd::data<::tyr::planning::Frontier> frontier;
     ::tyr::planning::TimedLiteralPosition next_timed_literal;
     urd::data<::tyr::planning::TemporalNetwork> network;
 
     data() = default;
 
-    explicit data(urd::Store<urd::sequence<urd::key<::tyr::planning::OpenAction>>, urd::flat> open_,
+    explicit data(urd::Sequence<urd::key<::tyr::planning::OpenAction>, urd::flat> open_,
                   urd::data<::tyr::planning::Frontier> frontier_,
                   ::tyr::planning::TimedLiteralPosition next_timed_literal_,
                   urd::data<::tyr::planning::TemporalNetwork> network_) :

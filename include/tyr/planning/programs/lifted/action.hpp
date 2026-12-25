@@ -65,7 +65,7 @@ public:
     };
 
     /// A program per action schema with its action rule, over a state that holds what its effect rules read too.
-    using SchemaPrograms = urd::Store<urd::map<formalism::ActionVariantView<LiftedTag>, SchemaProgram>>;
+    using SchemaPrograms = urd::Map<formalism::ActionVariantView<LiftedTag>, SchemaProgram>;
 
     explicit ApplicableActionProgram(const formalism::PlanningTask<LiftedTag>& task);
 

@@ -23,7 +23,7 @@ class GroundingContext
 public:
     GroundingContext(B& builder, R& destination) noexcept : m_builder(&builder), m_destination(&destination) {}
 
-    GroundingContext(B& builder, R& destination, urd::Store<urd::sequence<urd::index<Object>>, urd::flat>& binding) noexcept :
+    GroundingContext(B& builder, R& destination, urd::Sequence<urd::index<Object>, urd::flat>& binding) noexcept :
         m_builder(&builder),
         m_destination(&destination),
         m_binding(&binding)
@@ -34,7 +34,7 @@ public:
 
     [[nodiscard]] R& destination() const noexcept { return *m_destination; }
 
-    [[nodiscard]] urd::Store<urd::sequence<urd::index<Object>>, urd::flat>& binding() const noexcept
+    [[nodiscard]] urd::Sequence<urd::index<Object>, urd::flat>& binding() const noexcept
     {
         assert(m_binding && "GroundingContext: grounding needs a binding.");
         return *m_binding;
@@ -43,7 +43,7 @@ public:
 private:
     B* m_builder;
     R* m_destination;
-    urd::Store<urd::sequence<urd::index<Object>>, urd::flat>* m_binding = nullptr;
+    urd::Sequence<urd::index<Object>, urd::flat>* m_binding = nullptr;
 };
 
 }

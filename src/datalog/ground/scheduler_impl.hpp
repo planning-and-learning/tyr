@@ -67,7 +67,7 @@ void Scheduler<GroundTag>::begin_stratum(ProgramExecutionContext<GroundTag, AP, 
         boost::mp11::mp_for_each<MutableTags>(
             [&]<typename F>(F)
             {
-                for (const auto literal : rule.body().template literals<F>())
+                for (const auto literal : rule.body().literals(F {}))
                     if (!literal.polarity() && is_applicable(literal, fact_sets))
                         satisfy(rule, support_start<AP>(), aggregate);
             });
@@ -87,7 +87,7 @@ void Scheduler<GroundTag>::notify_generated(const CostBuckets::Bucket& bucket, P
     boost::mp11::mp_for_each<MutableTags>(
         [&]<typename F>(F)
         {
-            for (const auto fact : bucket.predicate.template get<F>())
+            for (const auto fact : bucket.predicate.get(F {}))
                 notify_predicate_generated(fact, ctx);
         });
 }

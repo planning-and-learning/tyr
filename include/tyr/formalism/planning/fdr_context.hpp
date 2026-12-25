@@ -31,7 +31,7 @@ public:
     explicit FDRContext(RepositoryPtr context);
 
     // Construct with ground mutexes.
-    FDRContext(const urd::Store<urd::sequence<AtomViewList<GroundTag, FluentTag>>>& mutexes, RepositoryPtr context);
+    FDRContext(const urd::Sequence<AtomViewList<GroundTag, FluentTag>>& mutexes, RepositoryPtr context);
 
     // Construct with binary ground mutexes.
     FDRContext(const AtomViewList<GroundTag, FluentTag>& all_atoms, RepositoryPtr context);
@@ -69,7 +69,7 @@ private:
     const FDRContext* m_parent = nullptr;
     RepositoryPtr m_context;
     // Facts are append-only and lock-free to read; only first registration serializes the reusable builder and variable list.
-    urd::Store<urd::sequence<FactSlot>, urd::stable_refs, urd::concurrent> m_facts;
+    urd::Sequence<FactSlot, urd::stable_refs, urd::concurrent> m_facts;
     std::mutex m_registration_mutex;
     Builder m_builder;
     FDRVariableViewList<FluentTag> m_variables;

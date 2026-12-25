@@ -25,17 +25,16 @@ namespace tyr::formalism::invariant
 namespace
 {
 /// A ground atom's objects as terms, so that it is matched against the patterns.
-urd::Store<urd::sequence<Term>> ground_terms(AtomView<GroundTag, FluentTag> atom)
+urd::Sequence<Term> ground_terms(AtomView<GroundTag, FluentTag> atom)
 {
-    auto result = urd::Store<urd::sequence<Term>>();
+    auto result = urd::Sequence<Term>();
     for (const auto object : atom.row().template resolve<::tyr::formalism::Object>())
         result.push_back(Term(object.index()));
     return result;
 }
 }
 
-InvariantMatchData::InvariantMatchData(InvariantView invariant,
-                                       urd::Store<urd::sequence<unification::SubstitutionFunction<urd::index<Object>>>> rigid_variable_bindings) :
+InvariantMatchData::InvariantMatchData(InvariantView invariant, urd::Sequence<unification::SubstitutionFunction<urd::index<Object>>> rigid_variable_bindings) :
     m_invariant(invariant),
     m_rigid_variable_bindings(std::move(rigid_variable_bindings)),
     m_postings()

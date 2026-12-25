@@ -26,8 +26,8 @@ struct builder<::tyr::formalism::TimedLiteral, C>
 {
     urd::key<::tyr::formalism::TimedLiteral> index;
     ygg::float_t time {};
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>> add_facts;
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>> del_facts;
+    urd::Sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> add_facts;
+    urd::Sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>> del_facts;
 
     using fields = urd::Fields<urd::field<"time", &builder::time>, urd::field<"add_facts", &builder::add_facts>, urd::field<"del_facts", &builder::del_facts>>;
 };

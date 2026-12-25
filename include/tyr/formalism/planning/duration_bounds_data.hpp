@@ -23,17 +23,17 @@ namespace urd
 template<::tyr::TaskKind T>
 struct data<::tyr::formalism::DurationBounds<T>>
 {
-    urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> min;
-    urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> strict_min;
-    urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> max;
-    urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> strict_max;
+    urd::Sequence<::tyr::formalism::FunctionExpression<T>, urd::flat> min;
+    urd::Sequence<::tyr::formalism::FunctionExpression<T>, urd::flat> strict_min;
+    urd::Sequence<::tyr::formalism::FunctionExpression<T>, urd::flat> max;
+    urd::Sequence<::tyr::formalism::FunctionExpression<T>, urd::flat> strict_max;
 
     data() = default;
 
-    data(urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> min_,
-         urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> strict_min_,
-         urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> max_,
-         urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> strict_max_) :
+    data(urd::Sequence<::tyr::formalism::FunctionExpression<T>, urd::flat> min_,
+         urd::Sequence<::tyr::formalism::FunctionExpression<T>, urd::flat> strict_min_,
+         urd::Sequence<::tyr::formalism::FunctionExpression<T>, urd::flat> max_,
+         urd::Sequence<::tyr::formalism::FunctionExpression<T>, urd::flat> strict_max_) :
         min(std::move(min_)),
         strict_min(std::move(strict_min_)),
         max(std::move(max_)),

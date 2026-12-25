@@ -80,15 +80,15 @@ private:
     using Witness = WitnessAnnotation<Kind>;
 
     /// The rows seen per relation; only membership is queried, so the order of bindings stays that of their first insertion.
-    urd::Store<urd::sequence<urd::Store<urd::set<urd::index<ygg::Row<formalism::Predicate<F>>>>, urd::dense, urd::proportional_clear>>> m_seen_rows;
-    urd::Store<urd::sequence<Binding>> m_bindings;
-    urd::Store<urd::sequence<PredicateAchiever<Kind, F>>> m_achievers;
+    urd::Sequence<urd::Set<urd::index<ygg::Row<formalism::Predicate<F>>>, urd::dense, urd::proportional_clear>> m_seen_rows;
+    urd::Sequence<Binding> m_bindings;
+    urd::Sequence<PredicateAchiever<Kind, F>> m_achievers;
 
 public:
-    [[nodiscard]] const urd::Store<urd::sequence<Binding>>& bindings() const noexcept { return m_bindings; }
+    [[nodiscard]] const urd::Sequence<Binding>& bindings() const noexcept { return m_bindings; }
 
     /// Mutable: reducing the updates moves the achievers out.
-    urd::Store<urd::sequence<PredicateAchiever<Kind, F>>>& achievers() noexcept { return m_achievers; }
+    urd::Sequence<PredicateAchiever<Kind, F>>& achievers() noexcept { return m_achievers; }
 
     void clear() noexcept
     {
@@ -135,8 +135,8 @@ void reduce_predicate_head_updates(PredicateHeadUpdateFamily<Kind>& head_update_
     boost::mp11::mp_for_each<MutableTags>(
         [&]<typename F>(F)
         {
-            auto& head_updates = head_update_family.template get<F>();
-            const auto& fact_sets = facts.template get<F>();
+            auto& head_updates = head_update_family.get(F {});
+            const auto& fact_sets = facts.get(F {});
             if constexpr (AP::records_propositional_achievers)
                 for (auto& achiever : head_updates.achievers())
                     insert_pending_achiever(pending_achievers, achiever);
@@ -246,7 +246,7 @@ evaluate_annotated_rule(RuleInstance<Kind>& instance, const AP&, const RuleEvalu
     boost::mp11::mp_for_each<MutableTags>(
         [&]<typename F>(F)
         {
-            for (const auto literal : instance.body().template literals<F>())
+            for (const auto literal : instance.body().literals(F {}))
             {
                 if (!supported)
                     return;
@@ -351,7 +351,7 @@ concept PredicateRowRange = std::ranges::forward_range<Range> && std::same_as<st
 
 template<typename R, typename F>
 concept PredicateHeadsOf = requires(const R& heads) {
-    { heads.template get<F>() } -> PredicateRowRange<F>;
+    { heads.get(F {}) } -> PredicateRowRange<F>;
 };
 
 template<typename R, typename Tags>
@@ -360,7 +360,7 @@ inline constexpr bool is_predicate_heads_for_all = false;
 template<typename R, typename... Fs>
 inline constexpr bool is_predicate_heads_for_all<R, boost::mp11::mp_list<Fs...>> = (PredicateHeadsOf<R, Fs> && ...);
 
-/// The heads of a rule instance, a range of them for each mutable fact kind (get<F>()).
+/// The heads of a rule instance, a range of them for each mutable fact kind (get(F {})).
 template<typename R>
 concept PredicateHeads = is_predicate_heads_for_all<R, MutableTags>;
 
@@ -369,7 +369,7 @@ template<PredicateHeads Heads>
 bool has_no_heads(const Heads& heads)
 {
     auto result = true;
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { result = result && std::ranges::empty(heads.template get<F>()); });
+    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { result = result && std::ranges::empty(heads.get(F {})); });
     return result;
 }
 
@@ -382,7 +382,7 @@ Cost best_head_cost(const Heads& heads, const RuleEvaluationInput<Kind>& input, 
     boost::mp11::mp_for_each<MutableTags>(
         [&]<typename F>(F)
         {
-            for (const auto head : heads.template get<F>())
+            for (const auto head : heads.get(F {}))
                 best_cost = std::max(best_cost, std::min(input.predicate_annotations().fetch_cost(head), delta_annotations.fetch_cost(head)));
         });
     return best_cost;
@@ -465,15 +465,14 @@ RuleUpdateResult apply_propositional_candidate(const Heads& heads,
         boost::mp11::mp_for_each<MutableTags>(
             [&]<typename F>(F)
             {
-                for (const auto head : heads.template get<F>())
-                    head_updates.template get<F>().insert(head);
+                for (const auto head : heads.get(F {}))
+                    head_updates.get(F {}).insert(head);
             });
         return { RuleUpdateStatus::Pruned, std::nullopt };
     }
 
-    boost::mp11::mp_for_each<MutableTags>(
-        [&]<typename F>(F)
-        { apply_propositional_candidate_to(heads.template get<F>(), input, head_updates.template get<F>(), delta_annotations, *candidate); });
+    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F)
+                                          { apply_propositional_candidate_to(heads.get(F {}), input, head_updates.get(F {}), delta_annotations, *candidate); });
     return { RuleUpdateStatus::Completed, candidate->queue_label };
 }
 

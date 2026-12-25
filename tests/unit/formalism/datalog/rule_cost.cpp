@@ -52,7 +52,7 @@ TEST(TyrFormalismDatalogRuleCost, PrintsAsSum)
     const auto move_card = insert(urd::data<tf::Function<tf::StaticTag>>(urd::flat_string(std::string("move-card")), 0));
     const auto term = insert(urd::data<tf::FunctionTerm<::tyr::LiftedTag, tf::StaticTag>>(parameters.index(), move_card.index(), tf::TermList {}));
 
-    auto terms = urd::Store<urd::sequence<urd::index<tf::FunctionTerm<::tyr::LiftedTag, tf::StaticTag>>>, urd::flat> {};
+    auto terms = urd::Sequence<urd::index<tf::FunctionTerm<::tyr::LiftedTag, tf::StaticTag>>, urd::flat> {};
     terms.push_back(term.index());
     const auto cost = insert(urd::data<tf::RuleCost<::tyr::LiftedTag>>(2, terms));
 

@@ -37,12 +37,9 @@ bool is_object_term(const ConstraintTerm& term) { return std::holds_alternative<
 
 }  // namespace
 
-InequalityDisjunction::InequalityDisjunction(urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> parts_) : parts(std::move(parts_)) {}
+InequalityDisjunction::InequalityDisjunction(urd::Sequence<std::pair<ConstraintTerm, ConstraintTerm>> parts_) : parts(std::move(parts_)) {}
 
-EqualityConjunction::EqualityConjunction(urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> equalities_) :
-    m_equalities(std::move(equalities_))
-{
-}
+EqualityConjunction::EqualityConjunction(urd::Sequence<std::pair<ConstraintTerm, ConstraintTerm>> equalities_) : m_equalities(std::move(equalities_)) {}
 
 void EqualityConjunction::compute() const
 {
@@ -50,8 +47,8 @@ void EqualityConjunction::compute() const
         return;
     m_computed = true;
 
-    urd::Store<urd::map<ConstraintTerm, size_t>, urd::sorted> ids;
-    urd::Store<urd::sequence<ConstraintTerm>> terms;
+    urd::Map<ConstraintTerm, size_t, urd::sorted> ids;
+    urd::Sequence<ConstraintTerm> terms;
 
     auto id_of = [&](const ConstraintTerm& t) -> size_t
     {
@@ -71,14 +68,14 @@ void EqualityConjunction::compute() const
         id_of(b);
     }
 
-    auto dsu = urd::Store<urd::partition<size_t>>();
+    auto dsu = urd::Partition<size_t>();
     if (!terms.empty())
         dsu.insert(terms.size() - 1);  // the terms' ids, 0 to the last, each a class of its own
 
     for (const auto& [a, b] : m_equalities)
         dsu.merge(ids.at(a), ids.at(b));
 
-    urd::Store<urd::map<size_t, urd::Store<urd::sequence<ConstraintTerm>>>, urd::sorted> classes;
+    urd::Map<size_t, urd::Sequence<ConstraintTerm>, urd::sorted> classes;
     for (size_t i = 0; i < terms.size(); ++i)
         classes[dsu.find(i)].push_back(terms[i]);
 
@@ -123,7 +120,7 @@ bool EqualityConjunction::is_consistent() const
     return m_consistent;
 }
 
-const urd::Store<urd::map<ConstraintTerm, ConstraintTerm>, urd::sorted>& EqualityConjunction::representative() const
+const urd::Map<ConstraintTerm, ConstraintTerm, urd::sorted>& EqualityConjunction::representative() const
 {
     compute();
     return m_representative;
@@ -131,7 +128,7 @@ const urd::Store<urd::map<ConstraintTerm, ConstraintTerm>, urd::sorted>& Equalit
 
 void ConstraintSystem::add_equality_conjunction(const EqualityConjunction& eq) { add_equality_DNF({ eq }); }
 
-void ConstraintSystem::add_equality_DNF(urd::Store<urd::sequence<EqualityConjunction>> dnf) { equality_DNFs.push_back(std::move(dnf)); }
+void ConstraintSystem::add_equality_DNF(urd::Sequence<EqualityConjunction> dnf) { equality_DNFs.push_back(std::move(dnf)); }
 
 void ConstraintSystem::add_inequality_disjunction(const InequalityDisjunction& disj) { inequality_disjunctions.push_back(disj); }
 
@@ -144,13 +141,13 @@ void ConstraintSystem::extend(const ConstraintSystem& other)
     not_constant.insert(not_constant.end(), other.not_constant.begin(), other.not_constant.end());
 }
 
-EqualityConjunction ConstraintSystem::combine_equality_conjunctions(const urd::Store<urd::sequence<EqualityConjunction>>& conjunctions)
+EqualityConjunction ConstraintSystem::combine_equality_conjunctions(const urd::Sequence<EqualityConjunction>& conjunctions)
 {
     size_t total = 0;
     for (const auto& c : conjunctions)
         total += c.equalities().size();
 
-    urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> all_equalities;
+    urd::Sequence<std::pair<ConstraintTerm, ConstraintTerm>> all_equalities;
     all_equalities.reserve(total);
 
     for (const auto& c : conjunctions)
@@ -160,7 +157,7 @@ EqualityConjunction ConstraintSystem::combine_equality_conjunctions(const urd::S
 
 bool ConstraintSystem::is_solvable() const
 {
-    auto inequality_disjunction_ok = [](const InequalityDisjunction& disj, const urd::Store<urd::map<ConstraintTerm, ConstraintTerm>, urd::sorted>& rep) -> bool
+    auto inequality_disjunction_ok = [](const InequalityDisjunction& disj, const urd::Map<ConstraintTerm, ConstraintTerm, urd::sorted>& rep) -> bool
     {
         for (const auto& [a, b] : disj.parts)
         {
@@ -193,11 +190,11 @@ bool ConstraintSystem::is_solvable() const
         return true;
     }
 
-    urd::Store<urd::sequence<size_t>> indices(equality_DNFs.size(), 0);
+    urd::Sequence<size_t> indices(equality_DNFs.size(), 0);
 
     while (true)
     {
-        urd::Store<urd::sequence<EqualityConjunction>> chosen;
+        urd::Sequence<EqualityConjunction> chosen;
         chosen.reserve(equality_DNFs.size());
 
         for (size_t i = 0; i < equality_DNFs.size(); ++i)
@@ -281,7 +278,7 @@ make_cover_equality_conjunction(const AtomBuilder<FluentTag>& pattern, const Ato
     assert(predicate_of(pattern) == predicate_of(atom));
     assert(pattern.terms.size() == atom.terms.size());
 
-    urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> equalities;
+    urd::Sequence<std::pair<ConstraintTerm, ConstraintTerm>> equalities;
     equalities.reserve(pattern.terms.size());
 
     for (size_t pos = 0; pos < pattern.terms.size(); ++pos)
@@ -314,7 +311,7 @@ void ensure_inequality(ConstraintSystem& system, const AtomBuilder<FluentTag>& l
     if (predicate_of(lhs) != predicate_of(rhs) || lhs.terms.empty())
         return;
 
-    urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> parts;
+    urd::Sequence<std::pair<ConstraintTerm, ConstraintTerm>> parts;
     parts.reserve(lhs.terms.size());
 
     for (size_t i = 0; i < lhs.terms.size(); ++i)
@@ -324,11 +321,11 @@ void ensure_inequality(ConstraintSystem& system, const AtomBuilder<FluentTag>& l
 }
 
 template<FactKind T>
-void ensure_literals_sat(ConstraintSystem& system, const urd::Store<urd::sequence<std::pair<AtomBuilder<T>, bool>>>& literals, const Repository& repository)
+void ensure_literals_sat(ConstraintSystem& system, const urd::Sequence<std::pair<AtomBuilder<T>, bool>>& literals, const Repository& repository)
 {
     using Entry = std::pair<AtomBuilder<T>, bool>;
-    urd::Store<urd::map<urd::index<Predicate<T>>, urd::Store<urd::sequence<const Entry*>>>> pos;
-    urd::Store<urd::map<urd::index<Predicate<T>>, urd::Store<urd::sequence<const Entry*>>>> neg;
+    urd::Map<urd::index<Predicate<T>>, urd::Sequence<const Entry*>> pos;
+    urd::Map<urd::index<Predicate<T>>, urd::Sequence<const Entry*>> neg;
 
     for (const auto& literal : literals)
     {
@@ -337,7 +334,7 @@ void ensure_literals_sat(ConstraintSystem& system, const urd::Store<urd::sequenc
         {
             if (repository.view(predicate_of(atom)).name().view() == "=")
             {
-                urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> parts;
+                urd::Sequence<std::pair<ConstraintTerm, ConstraintTerm>> parts;
                 if (atom.terms.size() == 2)
                     parts.emplace_back(make_constraint_term(term_of(atom.terms[0])), make_constraint_term(term_of(atom.terms[1])));
 
@@ -363,7 +360,7 @@ void ensure_literals_sat(ConstraintSystem& system, const urd::Store<urd::sequenc
         {
             for (const auto* negative : neg_it->second)
             {
-                urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> parts;
+                urd::Sequence<std::pair<ConstraintTerm, ConstraintTerm>> parts;
                 parts.reserve(positive->first.terms.size());
 
                 for (size_t i = 0; i < positive->first.terms.size(); ++i)
@@ -376,8 +373,8 @@ void ensure_literals_sat(ConstraintSystem& system, const urd::Store<urd::sequenc
     }
 }
 
-template void ensure_literals_sat(ConstraintSystem&, const urd::Store<urd::sequence<std::pair<AtomBuilder<StaticTag>, bool>>>&, const Repository&);
-template void ensure_literals_sat(ConstraintSystem&, const urd::Store<urd::sequence<std::pair<AtomBuilder<FluentTag>, bool>>>&, const Repository&);
-template void ensure_literals_sat(ConstraintSystem&, const urd::Store<urd::sequence<std::pair<AtomBuilder<DerivedTag>, bool>>>&, const Repository&);
+template void ensure_literals_sat(ConstraintSystem&, const urd::Sequence<std::pair<AtomBuilder<StaticTag>, bool>>&, const Repository&);
+template void ensure_literals_sat(ConstraintSystem&, const urd::Sequence<std::pair<AtomBuilder<FluentTag>, bool>>&, const Repository&);
+template void ensure_literals_sat(ConstraintSystem&, const urd::Sequence<std::pair<AtomBuilder<DerivedTag>, bool>>&, const Repository&);
 
 }  // namespace tyr::formalism::invariant

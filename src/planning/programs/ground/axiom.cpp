@@ -66,13 +66,13 @@ std::pair<formalism::RuleView<GroundTag>, bool> create_axiom_rule(formalism::Axi
     const auto condition = axiom.body();
     auto rule = formalism::checkout<formalism::Rule<GroundTag>>(context.builder());
     auto& body = urd::builder_of(rule->body, context.builder());
-    for (const auto literal : condition.literals<formalism::StaticTag>())
+    for (const auto literal : condition.literals(formalism::StaticTag {}))
         urd::append(body.static_literals, urd::record(literal));
-    for (const auto fact : condition.facts<formalism::PositiveTag>())
+    for (const auto fact : condition.facts(formalism::PositiveTag {}))
         urd::append(body.fluent_literals, urd::record(create_condition_literal(fact, true, context)));
-    for (const auto fact : condition.facts<formalism::NegativeTag>())
+    for (const auto fact : condition.facts(formalism::NegativeTag {}))
         urd::append(body.fluent_literals, urd::record(create_condition_literal(fact, false, context)));
-    for (const auto literal : condition.literals<formalism::DerivedTag>())
+    for (const auto literal : condition.literals(formalism::DerivedTag {}))
         urd::append(body.derived_literals, urd::record(literal));
     urd::extend(body.numeric_constraints, condition.numeric_constraints());
 

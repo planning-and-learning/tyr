@@ -14,7 +14,6 @@
 #include "sequential.hpp"
 #include "state_messages.hpp"
 #include "state_ownership.hpp"
-#include "tyr/planning/environments/deterministic/algorithms/interrupt.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_space/parallel.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
@@ -49,6 +48,7 @@
 #include <urd/store.hpp>
 #include <utility>
 #include <vector>
+#include <yggdrasil/execution/interrupt.hpp>
 
 namespace tyr::planning::detail
 {
@@ -78,8 +78,8 @@ public:
         std::mutex mutex;
         std::condition_variable condition;
         /// The deliveries other workers made to it (under `mutex`), and those it is accepting (its own).
-        urd::Store<urd::sequence<PendingDelivery>> pending;
-        urd::Store<urd::sequence<PendingDelivery>> received;
+        urd::Sequence<PendingDelivery> pending;
+        urd::Sequence<PendingDelivery> received;
         /// The deliveries other processes made to it, encoded (under `mutex`), those it is accepting, and its encoding
         /// scratch (its own).
         Bytes remote;
@@ -179,7 +179,7 @@ public:
         auto finished = std::counting_semaphore<> { 0 };
         try
         {
-            auto threads = urd::Store<urd::sequence<std::jthread>> {};
+            auto threads = urd::Sequence<std::jthread> {};
             threads.reserve(engine.num_workers());
             for (size_t i = 0; i < engine.num_workers(); ++i)
             {
@@ -198,7 +198,7 @@ public:
                     });
             }
             for (size_t i = 0; i < engine.num_workers(); ++i)
-                while (!finished.try_acquire_for(interrupt_interval))
+                while (!finished.try_acquire_for(ygg::interrupt_interval))
                     interrupt_workers(engine);
         }
         catch (...)
@@ -216,7 +216,7 @@ public:
     {
         try
         {
-            check_interrupt();
+            ygg::check_interrupt();
         }
         catch (...)
         {

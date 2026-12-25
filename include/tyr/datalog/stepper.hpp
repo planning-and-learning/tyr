@@ -54,7 +54,7 @@ public:
 
         const auto fact_sets = FactSets { const_workspace.facts.fact_sets, workspace.facts.fact_sets };
         const auto nullary_condition = const_rule->nullary_condition();
-        if (!is_applicable(nullary_condition.template literals<formalism::StaticTag>(), fact_sets) || !is_dynamically_applicable(nullary_condition, fact_sets))
+        if (!is_applicable(nullary_condition.literals(formalism::StaticTag {}), fact_sets) || !is_dynamically_applicable(nullary_condition, fact_sets))
             return;
 
         auto& common = rule_workspace->common;
@@ -147,7 +147,7 @@ private:
     }
 
     ProgramWorkspace<LiftedTag, AP, TP, CP>* m_workspace;
-    urd::Store<urd::sequence<urd::data<vefr::kckp::Vertex>>> m_seed;
+    urd::Sequence<urd::data<vefr::kckp::Vertex>> m_seed;
 };
 
 template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>

@@ -47,7 +47,7 @@ bool commit_head_bucket(ProgramExecutionContext<Kind, AP, TP, CP>& ctx, Schedule
 {
     auto& bucket = cost_buckets.at(cost);
     boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F)
-                                          { erase_if(bucket.predicate.template get<F>(), [&](const auto fact) { return !ctx.out().insert(fact); }); });
+                                          { erase_if(bucket.predicate.get(F {}), [&](const auto fact) { return !ctx.out().insert(fact); }); });
 
     // Install the entire bucket before notifying rules. The scheduler controls the representation-specific
     // notification order.

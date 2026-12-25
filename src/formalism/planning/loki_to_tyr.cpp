@@ -542,7 +542,7 @@ void LokiToTyrTranslator::prepare(loki::formalism::TaskView problem)
  * Common translations.
  */
 
-void LokiToTyrTranslator::ParameterPositionMapping::push_parameters(const urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>& parameters)
+void LokiToTyrTranslator::ParameterPositionMapping::push_parameters(const urd::Sequence<urd::index<Variable>, urd::flat>& parameters)
 {
     for (const auto parameter : parameters)
     {
@@ -551,7 +551,7 @@ void LokiToTyrTranslator::ParameterPositionMapping::push_parameters(const urd::S
     }
 }
 
-void LokiToTyrTranslator::ParameterPositionMapping::pop_parameters(const urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>& parameters)
+void LokiToTyrTranslator::ParameterPositionMapping::pop_parameters(const urd::Sequence<urd::index<Variable>, urd::flat>& parameters)
 {
     for (const auto parameter : parameters)
         map.erase(parameter);
@@ -799,7 +799,7 @@ LokiToTyrTranslator::translate_lifted(loki::formalism::EntityView<loki::formalis
 }
 
 urd::index<ConjunctiveCondition<LiftedTag>> LokiToTyrTranslator::translate_lifted(loki::formalism::ConditionView element,
-                                                                                  const urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>& parameters,
+                                                                                  const urd::Sequence<urd::index<Variable>, urd::flat>& parameters,
                                                                                   Builder& builder,
                                                                                   Repository& context,
                                                                                   std::optional<loki::formalism::TimeSpecifier> time)
@@ -967,26 +967,26 @@ decltype(auto) with_environment_of(std::optional<loki::formalism::EffectView> ef
 
 template<EnvironmentTag E>
 bool LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
-                                           const urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>& parameters,
+                                           const urd::Sequence<urd::index<Variable>, urd::flat>& parameters,
                                            Builder& builder,
                                            Repository& context,
-                                           urd::Store<urd::sequence<urd::index<ConditionalEffect<LiftedTag>>>, urd::flat>& output,
+                                           urd::Sequence<urd::index<ConditionalEffect<LiftedTag>>, urd::flat>& output,
                                            const ChoiceScope<E>& scope,
                                            std::optional<loki::formalism::TimeSpecifier> time,
-                                           urd::Store<urd::sequence<urd::data<TimedEffect<LiftedTag>>>, urd::flat>* timed_effects)
+                                           urd::Sequence<urd::data<TimedEffect<LiftedTag>>, urd::flat>* timed_effects)
 {
     // Whether an effect reads ?duration (its numeric effects', its outcomes' effects').
     auto effect_reads_duration = false;
-    using ConditionalEffectData = urd::Store<urd::map<urd::index<ConjunctiveCondition<LiftedTag>>,
-                                                      std::tuple<urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>,
-                                                                 urd::Store<urd::sequence<urd::data<Literal<LiftedTag, FluentTag>>>, urd::flat>,
-                                                                 urd::Store<urd::sequence<urd::index<NumericEffect<LiftedTag, FluentTag>>>, urd::flat>,
-                                                                 urd::flat_optional<urd::index<NumericEffect<LiftedTag, TotalCostTag>>>>>,
-                                             urd::sorted>;
+    using ConditionalEffectData = urd::Map<urd::index<ConjunctiveCondition<LiftedTag>>,
+                                           std::tuple<urd::Sequence<urd::index<Variable>, urd::flat>,
+                                                      urd::Sequence<urd::data<Literal<LiftedTag, FluentTag>>, urd::flat>,
+                                                      urd::Sequence<urd::index<NumericEffect<LiftedTag, FluentTag>>, urd::flat>,
+                                                      urd::flat_optional<urd::index<NumericEffect<LiftedTag, TotalCostTag>>>>,
+                                           urd::sorted>;
 
     /// The conjunction of `parts` over `variables` (each part over a prefix of them).
-    const auto conjunction = [&](const urd::Store<urd::sequence<urd::index<ConjunctiveCondition<LiftedTag>>>>& parts,
-                                 const urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>& variables)
+    const auto conjunction =
+        [&](const urd::Sequence<urd::index<ConjunctiveCondition<LiftedTag>>>& parts, const urd::Sequence<urd::index<Variable>, urd::flat>& variables)
     {
         auto condition = checkout<ConjunctiveCondition<LiftedTag>>(builder);
         for (const auto variable : variables)
@@ -994,11 +994,11 @@ bool LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
         for (const auto part_index : parts)
         {
             const auto part = context.view(part_index);
-            for (const auto literal : part.template literals<StaticTag>())
+            for (const auto literal : part.literals(StaticTag {}))
                 urd::append(urd::builder_of(condition->static_literals, builder).elements, urd::record(literal));
-            for (const auto literal : part.template literals<FluentTag>())
+            for (const auto literal : part.literals(FluentTag {}))
                 urd::append(urd::builder_of(condition->fluent_literals, builder).elements, urd::record(literal));
-            for (const auto literal : part.template literals<DerivedTag>())
+            for (const auto literal : part.literals(DerivedTag {}))
                 urd::append(urd::builder_of(condition->derived_literals, builder).elements, urd::record(literal));
             for (const auto constraint : part.numeric_constraints())
                 urd::builder_of(condition->numeric_constraints, builder).elements.emplace_back(constraint.index());
@@ -1016,9 +1016,9 @@ bool LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
     /// environment without choices); `out`: the choices of the scope.
     const auto translate_choice =
         [&]<typename Shape, bool Probabilistic, NatureEnvironment Env>(const auto& alternatives,
-                                                                       const urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>& choice_variables,
+                                                                       const urd::Sequence<urd::index<Variable>, urd::flat>& choice_variables,
                                                                        urd::index<ConjunctiveCondition<LiftedTag>> choice_condition,
-                                                                       const urd::Store<urd::sequence<ygg::float_t>, urd::flat>& probabilities,
+                                                                       const urd::Sequence<ygg::float_t, urd::flat>& probabilities,
                                                                        auto& out)
     {
         auto variables = parameters;
@@ -1026,10 +1026,10 @@ bool LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
         auto conditions = scope.conditions;
         conditions.push_back(choice_condition);
 
-        auto outcomes = urd::Store<urd::sequence<urd::index<Outcome<LiftedTag, Env>>>, urd::flat>();
+        auto outcomes = urd::Sequence<urd::index<Outcome<LiftedTag, Env>>, urd::flat>();
         for (const auto alternative : alternatives)
         {
-            auto effects = urd::Store<urd::sequence<urd::index<ConditionalEffect<LiftedTag>>>, urd::flat>();
+            auto effects = urd::Sequence<urd::index<ConditionalEffect<LiftedTag>>, urd::flat>();
             auto nested_choices = typename choice_list_of<Env>::type();
             effect_reads_duration = translate_lifted(alternative,
                                                      variables,
@@ -1086,7 +1086,7 @@ bool LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
         EffectParts parts;
     };
 
-    auto timed_effects_data = urd::Store<urd::sequence<TimedEffectData>>();
+    auto timed_effects_data = urd::Sequence<TimedEffectData>();
     const auto timed_effect_data = [&](urd::index<ConjunctiveCondition<LiftedTag>> start,
                                        urd::index<ConjunctiveCondition<LiftedTag>> over_all,
                                        urd::index<ConjunctiveCondition<LiftedTag>> end) -> EffectParts&
@@ -1102,7 +1102,7 @@ bool LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
     {
         auto tmp_effect = effect;
 
-        auto universal_parameters = urd::Store<urd::sequence<urd::index<Variable>>, urd::flat> {};
+        auto universal_parameters = urd::Sequence<urd::index<Variable>, urd::flat> {};
 
         /* 1. Parse universal part. */
 
@@ -1221,15 +1221,15 @@ bool LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
                             translate_choice.template operator()<OneOfEffect<LiftedTag, E>, false, E>(subeffect.effects(),
                                                                                                       universal_parameters,
                                                                                                       conjunctive_condition,
-                                                                                                      urd::Store<urd::sequence<ygg::float_t>, urd::flat>(),
+                                                                                                      urd::Sequence<ygg::float_t, urd::flat>(),
                                                                                                       *scope.choices);
                         else
                             throw std::logic_error("A oneof in an action whose environment has none (with_environment_of).");
                     }
                     else if constexpr (std::is_same_v<SubEffectT, loki::formalism::EntityView<loki::formalism::Effect<loki::formalism::ProbabilisticTag>>>)
                     {
-                        auto alternatives = urd::Store<urd::sequence<loki::formalism::EffectView>>();
-                        auto probabilities = urd::Store<urd::sequence<ygg::float_t>, urd::flat>();
+                        auto alternatives = urd::Sequence<loki::formalism::EffectView>();
+                        auto probabilities = urd::Sequence<ygg::float_t, urd::flat>();
                         for (const auto alternative : subeffect.alternatives())
                         {
                             alternatives.push_back(alternative.effect());
@@ -1352,7 +1352,7 @@ urd::index<Action<LiftedTag, E>> LokiToTyrTranslator::translate_action(loki::for
     action->original_name = std::string(element.original_name());
 
     // 1. Translate conditions (the parameters: a list of indices the scope map reads, written into the builder)
-    auto variables = urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>();
+    auto variables = urd::Sequence<urd::index<Variable>, urd::flat>();
     translate_common(element.parameters(), builder, context, variables);
     urd::assign(action->variables, variables);
 
@@ -1375,7 +1375,7 @@ urd::index<Action<LiftedTag, E>> LokiToTyrTranslator::translate_action(loki::for
         // 2. Translate effects
         if (element.effect().has_value())
         {
-            auto effects = urd::Store<urd::sequence<urd::index<ConditionalEffect<LiftedTag>>>, urd::flat>();
+            auto effects = urd::Sequence<urd::index<ConditionalEffect<LiftedTag>>, urd::flat>();
             auto choices = typename choice_list_of<E>::type();
             static_cast<void>(translate_lifted(element.effect().value(),
                                                variables,
@@ -1412,7 +1412,7 @@ template<EnvironmentTag E>
 urd::index<DurativeAction<LiftedTag, E>>
 LokiToTyrTranslator::translate_durative_action(loki::formalism::DurativeActionView element, Builder& builder, Repository& context)
 {
-    auto variables = urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>();
+    auto variables = urd::Sequence<urd::index<Variable>, urd::flat>();
     translate_common(element.parameters(), builder, context, variables);
 
     // Its duration constraints are bounds of ?duration; whether its start fixes it (an equality, not strict).
@@ -1436,7 +1436,7 @@ LokiToTyrTranslator::translate_durative_action(loki::formalism::DurativeActionVi
     };
     // The instantaneous action at `time`: the action's name and variables, its condition, effects and choices then (at the
     // end, the timed effects go into `timed_effects`).
-    auto timed_effects = urd::Store<urd::sequence<urd::data<TimedEffect<LiftedTag>>>, urd::flat>();
+    auto timed_effects = urd::Sequence<urd::data<TimedEffect<LiftedTag>>, urd::flat>();
     const auto action_at = [&](loki::formalism::TimeSpecifier time)
     {
         auto action = checkout<Action<LiftedTag, E>>(builder);
@@ -1445,7 +1445,7 @@ LokiToTyrTranslator::translate_durative_action(loki::formalism::DurativeActionVi
         action->original_name = std::string(element.original_name());
         urd::assign(action->variables, variables);
         action->condition = condition_at(time);
-        auto effects = urd::Store<urd::sequence<urd::index<ConditionalEffect<LiftedTag>>>, urd::flat>();
+        auto effects = urd::Sequence<urd::index<ConditionalEffect<LiftedTag>>, urd::flat>();
         auto choices = typename choice_list_of<E>::type();
         if (element.effect().has_value())
             effect_reads_duration = translate_lifted(element.effect().value(),
@@ -1496,7 +1496,7 @@ urd::index<Axiom<LiftedTag>> LokiToTyrTranslator::translate_lifted(loki::formali
 {
     auto axiom = checkout<Axiom<LiftedTag>>(builder);
 
-    auto variables = urd::Store<urd::sequence<urd::index<Variable>>, urd::flat>();  // the scope map reads them
+    auto variables = urd::Sequence<urd::index<Variable>, urd::flat>();  // the scope map reads them
     translate_common(element.parameters(), builder, context, variables);
     urd::assign(axiom->variables, variables);
 
@@ -1977,8 +1977,8 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
     /* Domain */
     task->domain = domain.domain();
 
-    auto task_derived_predicates = urd::Store<urd::set<std::string>, urd::stable_refs> {};
-    for (const auto predicate : domain.domain().predicates<DerivedTag>())
+    auto task_derived_predicates = urd::Set<std::string, urd::stable_refs> {};
+    for (const auto predicate : domain.domain().predicates(DerivedTag {}))
         task_derived_predicates.insert(std::string(predicate.name()));
 
     auto insert_task_predicate = [&](const auto& predicate_view_variant)
@@ -2022,7 +2022,7 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
     /* Timed initial literals section: by time. */
     {
         // (time, polarity, fact) of each literal; those of one time become one record.
-        auto timed_literals = urd::Store<urd::sequence<std::tuple<ygg::float_t, bool, urd::data<FDRFact<FluentTag>>>>>();
+        auto timed_literals = urd::Sequence<std::tuple<ygg::float_t, bool, urd::data<FDRFact<FluentTag>>>>();
         for (const auto timed_literal : element.timed_initial_literals())
             std::visit(Overloaded { [&](const std::pair<FDRFactView<FluentTag>, bool>& fact)
                                     {
@@ -2067,10 +2067,10 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
     {
         const auto valued =
             std::ranges::any_of(element.initial_function_values(), [](const auto value) { return value.function().function().name() == "reward"; });
-        auto rewards = urd::Store<urd::sequence<FunctionViewVariant>>();
-        for (const auto function : domain.domain().functions<FluentTag>())
+        auto rewards = urd::Sequence<FunctionViewVariant>();
+        for (const auto function : domain.domain().functions(FluentTag {}))
             rewards.emplace_back(function);
-        for (const auto function : domain.domain().functions<StaticTag>())
+        for (const auto function : domain.domain().functions(StaticTag {}))
             rewards.emplace_back(function);
         if (metric.has_value())
             for_each_leaf(task_context->view(*metric).fexpr(),
@@ -2080,7 +2080,7 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
                                             || std::same_as<Leaf, FunctionTermView<GroundTag, FluentTag>>)
                                   rewards.emplace_back(leaf.function());
                           });
-        auto initialized = urd::Store<urd::sequence<std::string>>();
+        auto initialized = urd::Sequence<std::string>();
         for (const auto& reward : rewards)
             std::visit(
                 [&]<FactKind F>(FunctionView<F> function)
@@ -2125,7 +2125,7 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
 namespace tyr::formalism
 {
 
-urd::Store<urd::sequence<urd::index<InitialOutcome>>>
+urd::Sequence<urd::index<InitialOutcome>>
 LokiToTyrTranslator::translate_initial_outcomes(const loki::formalism::TaskView& element, Builder& builder, Repository& context)
 {
     // A number of the initial state: a constant expression over numbers and initial function values.
@@ -2182,7 +2182,7 @@ LokiToTyrTranslator::translate_initial_outcomes(const loki::formalism::TaskView&
             expression);
     };
 
-    auto result = urd::Store<urd::sequence<urd::index<InitialOutcome>>>();
+    auto result = urd::Sequence<urd::index<InitialOutcome>>();
     auto choice = ygg::uint_t { 0 };
     for (const auto effect : element.initial_effects())
     {

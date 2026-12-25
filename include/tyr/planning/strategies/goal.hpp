@@ -100,13 +100,13 @@ private:
         const auto state_context = StateContext { task, state };
         auto result = ygg::uint_t { 0 };
 
-        for (auto literal : m_goal.template literals<formalism::StaticTag>())
+        for (auto literal : m_goal.literals(formalism::StaticTag {}))
             result += is_applicable(literal, state_context) ? 1 : 0;
-        for (auto literal : m_goal.template literals<formalism::DerivedTag>())
+        for (auto literal : m_goal.literals(formalism::DerivedTag {}))
             result += is_applicable(literal, state_context) ? 1 : 0;
-        for (auto fact : m_goal.template facts<formalism::PositiveTag>())
+        for (auto fact : m_goal.facts(formalism::PositiveTag {}))
             result += is_applicable<formalism::PositiveTag>(fact, state_context) ? 1 : 0;
-        for (auto fact : m_goal.template facts<formalism::NegativeTag>())
+        for (auto fact : m_goal.facts(formalism::NegativeTag {}))
             result += is_applicable<formalism::NegativeTag>(fact, state_context) ? 1 : 0;
         for (auto numeric_constraint : m_goal.numeric_constraints())
             result += is_applicable(numeric_constraint, state_context) ? 1 : 0;

@@ -26,11 +26,11 @@ struct data<::tyr::formalism::MultiOperator<T, O>>
 {
     urd::key<::tyr::formalism::MultiOperator<T, O>> index;
     O operation = O::Add;
-    urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> operands;
+    urd::Sequence<::tyr::formalism::FunctionExpression<T>, urd::flat> operands;
 
     data() = default;
 
-    data(O operation_, urd::Store<urd::sequence<::tyr::formalism::FunctionExpression<T>>, urd::flat> operands_) :
+    data(O operation_, urd::Sequence<::tyr::formalism::FunctionExpression<T>, urd::flat> operands_) :
         index(),
         operation(operation_),
         operands(std::move(operands_))

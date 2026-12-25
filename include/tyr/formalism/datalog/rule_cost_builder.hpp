@@ -28,7 +28,7 @@ struct builder<::tyr::formalism::RuleCost<T>, C>
 {
     urd::key<::tyr::formalism::RuleCost<T>> index;
     ygg::float_t constant {};
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>>> terms;
+    urd::Sequence<urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>> terms;
 
     using fields = urd::Fields<urd::field<"constant", &builder::constant>, urd::field<"terms", &builder::terms>>;
 };

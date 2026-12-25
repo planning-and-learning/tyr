@@ -30,7 +30,7 @@ template<typename C>
 struct builder<::tyr::formalism::Axiom<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::formalism::Axiom<::tyr::LiftedTag>> index;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Variable, C>>> variables;
+    urd::Sequence<urd::child<::tyr::formalism::Variable, C>> variables;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> body;
     urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>, C> head;
 

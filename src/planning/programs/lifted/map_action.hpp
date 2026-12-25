@@ -41,7 +41,7 @@ void map_choices(Choices choices, RuleOf& rule_of, Mapped& mapped)
         urd::visit_view(nature,
                         [&]<typename Choice>(Choice choice)
                         {
-                            auto outcomes = urd::Store<urd::sequence<MappingOutcome>> {};
+                            auto outcomes = urd::Sequence<MappingOutcome> {};
                             for (const auto outcome : choice.outcomes())
                                 map_effects(outcome, rule_of, outcomes.emplace_back());
                             const auto arity = formalism::binding_arity(choice);

@@ -30,9 +30,9 @@ template<typename C>
 struct builder<::tyr::planning::Frontier, C>
 {
     // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): its record's members.
-    urd::Store<urd::sequence<::tyr::planning::VariableEntry>> variables;
-    urd::Store<urd::sequence<::tyr::planning::TermEntry>> terms;
-    urd::Store<urd::sequence<::tyr::planning::Timepoint>> every_readers;
+    urd::Sequence<::tyr::planning::VariableEntry> variables;
+    urd::Sequence<::tyr::planning::TermEntry> terms;
+    urd::Sequence<::tyr::planning::Timepoint> every_readers;
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
 

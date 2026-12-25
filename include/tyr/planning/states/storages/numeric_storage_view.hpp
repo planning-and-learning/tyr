@@ -33,7 +33,7 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] decltype(auto) values() const noexcept { return self().template member<&urd::record_of<V>::values>(); }
+    [[nodiscard]] decltype(auto) values() const noexcept { return member<&record_of<V>::values>(*this); }
 
     [[nodiscard]] ygg::float_t get(urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> index) const
     { return ::tyr::get(static_cast<ygg::uint_t>(index.value), values(), std::numeric_limits<ygg::float_t>::quiet_NaN()); }

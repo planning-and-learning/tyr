@@ -24,11 +24,11 @@ struct data<::tyr::formalism::MetricMultiOperator>
 {
     urd::key<::tyr::formalism::MetricMultiOperator> index;
     ::tyr::formalism::ArithmeticOperatorKind operation = ::tyr::formalism::ArithmeticOperatorKind::Add;
-    urd::Store<urd::sequence<::tyr::formalism::MetricExpression>, urd::flat> operands;
+    urd::Sequence<::tyr::formalism::MetricExpression, urd::flat> operands;
 
     data() = default;
 
-    data(::tyr::formalism::ArithmeticOperatorKind operation_, urd::Store<urd::sequence<::tyr::formalism::MetricExpression>, urd::flat> operands_) :
+    data(::tyr::formalism::ArithmeticOperatorKind operation_, urd::Sequence<::tyr::formalism::MetricExpression, urd::flat> operands_) :
         index(),
         operation(operation_),
         operands(std::move(operands_))

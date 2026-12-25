@@ -29,9 +29,9 @@ constexpr formalism::Bound at_most(ygg::float_t value) { return formalism::Bound
 constexpr formalism::Bound strictly(ygg::float_t value) { return formalism::Bound { value, true }; }
 
 /// Where the networks' rows are drawn from: created before them, so that it outlives them.
-urd::Store<urd::slots<tyr::planning::TemporalNetworkRowBuilder>>& row_pool()
+urd::Slots<tyr::planning::TemporalNetworkRowBuilder>& row_pool()
 {
-    static auto pool = urd::Store<urd::slots<tyr::planning::TemporalNetworkRowBuilder>> {};
+    static auto pool = urd::Slots<tyr::planning::TemporalNetworkRowBuilder> {};
     return pool;
 }
 
@@ -94,8 +94,8 @@ TEST(TyrTests, TemporalNetworkProjectsExactly)
     ASSERT_TRUE(network.constrain_between(a, b, at_most(1), at_most(2)));
     ASSERT_TRUE(network.constrain_between(b, c, at_most(3), at_most(4)));
     const auto kept = std::array<Timepoint, 3> { Timepoint(0), a, c };
-    auto kept_rows = urd::Store<urd::sequence<urd::child<tyr::planning::TemporalNetworkRow, tyr::planning::StateSymbolRepository>>> {};
-    auto gathered = urd::Store<urd::sequence<formalism::Bound>> {};
+    auto kept_rows = urd::Sequence<urd::child<tyr::planning::TemporalNetworkRow, tyr::planning::StateSymbolRepository>> {};
+    auto gathered = urd::Sequence<formalism::Bound> {};
     tyr::planning::project(network, kept, 3, kept_rows, gathered);  // every timepoint kept an anchor: all bounds stay
     ASSERT_EQ(network.rows.size(), 3);
     // c - a in [4, 6], through the projected-out b.

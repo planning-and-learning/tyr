@@ -13,7 +13,7 @@ using namespace translator;
 
 using StaticLiteral = formalism::LiteralView<LiftedTag, formalism::StaticTag>;
 using StaticAtom = urd::index<formalism::Atom<LiftedTag, formalism::StaticTag>>;
-using StaticAtoms = urd::Store<urd::sequence<StaticAtom>>;
+using StaticAtoms = urd::Sequence<StaticAtom>;
 
 /// The bindings of the variables under which the atom is a fact.
 relational::Relation match(formalism::AtomView<LiftedTag, formalism::StaticTag> atom,
@@ -24,7 +24,7 @@ relational::Relation match(formalism::AtomView<LiftedTag, formalism::StaticTag> 
     // The first column of a variable has its label, and each other column one that no variable has.
     const auto terms = atom.terms();
     const auto num_variables = atom.parameters().variables().size();
-    auto labels = urd::Store<urd::sequence<relational::Label>> {};
+    auto labels = urd::Sequence<relational::Label> {};
     for (const auto& term : terms)
     {
         const auto* variable = std::get_if<Variable>(&term);
@@ -109,7 +109,7 @@ private:
     const TaggedFactSets<formalism::StaticTag>* m_static_facts;
     ygg::FreeScratchRelations m_scratch;
     size_t m_num_predicates = 0;
-    urd::Store<urd::map<urd::data<formalism::Literal<LiftedTag, formalism::StaticTag>>, StaticAtoms>> m_decompositions;
+    urd::Map<urd::data<formalism::Literal<LiftedTag, formalism::StaticTag>>, StaticAtoms> m_decompositions;
 };
 
 }
@@ -123,7 +123,7 @@ RewrittenProgram decompose_static_literals(formalism::ProgramView<LiftedTag> pro
                          repository,
                          [&](RuleView rule, ProgramBuilder& output)
                          {
-                             const auto literals = rule.body().template literals<formalism::StaticTag>();
+                             const auto literals = rule.body().literals(formalism::StaticTag {});
                              if (std::ranges::all_of(literals, [&](const auto literal) { return decomposer.decompose(literal, output).empty(); }))
                                  return rule;
 

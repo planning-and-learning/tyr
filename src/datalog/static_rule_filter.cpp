@@ -12,10 +12,10 @@ namespace tyr::datalog
 
 formalism::ProgramView<GroundTag> remove_statically_inapplicable_rules(formalism::ProgramView<GroundTag> program, formalism::Repository& repository)
 {
-    const auto static_fact_sets = TaggedFactSets<formalism::StaticTag>(program.predicates<formalism::StaticTag>(),
-                                                                       program.functions<formalism::StaticTag>(),
-                                                                       program.atoms<formalism::StaticTag>(),
-                                                                       program.fterm_values<formalism::StaticTag>(),
+    const auto static_fact_sets = TaggedFactSets<formalism::StaticTag>(program.predicates(formalism::StaticTag {}),
+                                                                       program.functions(formalism::StaticTag {}),
+                                                                       program.atoms(formalism::StaticTag {}),
+                                                                       program.fterm_values(formalism::StaticTag {}),
                                                                        program.context());
     auto mutable_fact_sets = MutableFactSets(program, program.context());
     insert_program_facts(mutable_fact_sets, program);

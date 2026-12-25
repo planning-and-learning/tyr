@@ -24,7 +24,7 @@ namespace tyr::planning
 /// Sorts `flips` by position and combines flips of the same block, dropping flips that cancel out: what inserting
 /// flips requires.
 template<typename Flip>
-void normalize_flips(urd::Store<urd::sequence<Flip>>& flips)
+void normalize_flips(urd::Sequence<Flip>& flips)
 {
     std::ranges::sort(flips, {}, &Flip::position);
     auto last = std::size_t { 0 };
@@ -42,7 +42,7 @@ void normalize_flips(urd::Store<urd::sequence<Flip>>& flips)
 /// Appends the flips that XOR the `length`-bit integer `value` into the bits starting at bit `offset` of block
 /// `position`, as used for bit-packed integers. The integer may span two blocks.
 template<std::unsigned_integral Block, typename Flip>
-void append_int_flips(std::uint32_t position, std::uint8_t offset, std::uint8_t length, Block value, urd::Store<urd::sequence<Flip>>& flips)
+void append_int_flips(std::uint32_t position, std::uint8_t offset, std::uint8_t length, Block value, urd::Sequence<Flip>& flips)
 {
     auto masks = std::array<Block, 2> {};
     urd::bits::write_int<Block>(masks, value, offset, length);
@@ -58,7 +58,7 @@ inline tree_bitset::Block block_of(std::span<const std::uint64_t> words, std::si
 
 /// Removes trailing zero blocks, as inserting blocks requires a nonzero last block.
 template<std::unsigned_integral Block>
-void trim_trailing_zero_blocks(urd::Store<urd::sequence<Block>>& blocks)
+void trim_trailing_zero_blocks(urd::Sequence<Block>& blocks)
 {
     while (!blocks.empty() && blocks.back() == Block { 0 })
         blocks.pop_back();

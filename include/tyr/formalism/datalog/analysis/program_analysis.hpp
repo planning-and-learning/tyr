@@ -18,7 +18,7 @@
 namespace tyr::formalism::analysis
 {
 
-using RuleCompatibilityGraphMap = urd::Store<urd::map<urd::index<formalism::Rule<LiftedTag>>, vefr::kckp::Graph>>;
+using RuleCompatibilityGraphMap = urd::Map<urd::index<formalism::Rule<LiftedTag>>, vefr::kckp::Graph>;
 
 using ProgramCompatibilityGraphs = RuleCompatibilityGraphMap;
 

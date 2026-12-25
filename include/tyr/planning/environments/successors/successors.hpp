@@ -68,7 +68,7 @@ bool supports(formalism::TaskView<Kind> task)
 template<TaskKind Kind>
 struct SuccessorOptions : ActionBindingFilter<Kind>
 {
-    std::function<void(std::span<const TransitionLabel<Kind>> labels, urd::Store<urd::sequence<std::size_t>>& order)> arrange;
+    std::function<void(std::span<const TransitionLabel<Kind>> labels, urd::Sequence<std::size_t>& order)> arrange;
 };
 
 /// Empties what nature picks from in a successor being built: its outcomes, or in the general environment its

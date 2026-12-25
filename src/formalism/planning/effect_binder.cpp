@@ -35,17 +35,17 @@ void for_each_fact(LiteralListView<LiftedTag, FluentTag> literals, Binder<Lifted
 
 void for_each_fact(ConjunctiveConditionView<GroundTag> condition, Binder<GroundTag> /*binder*/, ForEachFact callback)
 {
-    for_each_fact(condition.template facts<PositiveTag>(), true, callback);
-    for_each_fact(condition.template facts<NegativeTag>(), false, callback);
+    for_each_fact(condition.facts(PositiveTag {}), true, callback);
+    for_each_fact(condition.facts(NegativeTag {}), false, callback);
 }
 
 void for_each_fact(ConjunctiveConditionView<LiftedTag> condition, Binder<LiftedTag> binder, ForEachFact callback)
-{ for_each_fact(condition.template literals<FluentTag>(), binder, callback); }
+{ for_each_fact(condition.literals(FluentTag {}), binder, callback); }
 
 void for_each_fact(ConditionalEffectView<GroundTag> effect, Binder<GroundTag> /*binder*/, ForEachFact callback)
 {
-    for_each_fact(effect.effect().template facts<NegativeTag>(), false, callback);
-    for_each_fact(effect.effect().template facts<PositiveTag>(), true, callback);
+    for_each_fact(effect.effect().facts(NegativeTag {}), false, callback);
+    for_each_fact(effect.effect().facts(PositiveTag {}), true, callback);
 }
 
 void for_each_fact(ConditionalEffectView<LiftedTag> effect, Binder<LiftedTag> binder, ForEachFact callback)

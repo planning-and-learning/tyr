@@ -33,7 +33,7 @@ bool covers(const urd::builder<Invariant, Repository>& inv, const AtomBuilder<Fl
 std::optional<InvariantSubstitution> match_invariant_against_ground_atom(std::size_t num_rigid_variables,
                                                                          std::size_t num_counted_variables,
                                                                          AtomView<LiftedTag, FluentTag> pattern,
-                                                                         const urd::Store<urd::sequence<Term>>& ground_terms);
+                                                                         const urd::Sequence<Term>& ground_terms);
 
 }  // namespace tyr::formalism::invariant
 

@@ -56,8 +56,7 @@ StaticState::StaticState(formalism::AtomListView<GroundTag, formalism::StaticTag
 }
 
 template<TaskKind Kind>
-StaticState::StaticState(formalism::TaskView<Kind> task) :
-    StaticState(task.template atoms<formalism::StaticTag>(), task.template fterm_values<formalism::StaticTag>())
+StaticState::StaticState(formalism::TaskView<Kind> task) : StaticState(task.atoms(formalism::StaticTag {}), task.fterm_values(formalism::StaticTag {}))
 {
 }
 

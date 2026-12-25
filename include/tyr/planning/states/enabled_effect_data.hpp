@@ -27,11 +27,11 @@ struct data<::tyr::planning::EnabledEffect>
 {
     urd::key<::tyr::planning::EnabledEffect> index;
     ::tyr::planning::TimedEffectPosition effect;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> objects;
+    urd::Sequence<urd::index<::tyr::formalism::Object>, urd::flat> objects;
 
     data() = default;
 
-    data(::tyr::planning::TimedEffectPosition effect_, urd::Store<urd::sequence<urd::index<::tyr::formalism::Object>>, urd::flat> objects_) :
+    data(::tyr::planning::TimedEffectPosition effect_, urd::Sequence<urd::index<::tyr::formalism::Object>, urd::flat> objects_) :
         index(),
         effect(effect_),
         objects(std::move(objects_))

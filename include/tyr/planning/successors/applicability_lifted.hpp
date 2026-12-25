@@ -147,9 +147,8 @@ written_term(formalism::NumericEffectView<LiftedTag, formalism::FluentTag> eleme
 
 inline bool is_applicable(formalism::ConjunctiveConditionView<LiftedTag> element, const ApplicabilityContext& context)
 {
-    return is_applicable(element.template literals<formalism::StaticTag>(), context)  //
-           && is_applicable(element.template literals<formalism::FluentTag>(), context)
-           && is_applicable(element.template literals<formalism::DerivedTag>(), context)  //
+    return is_applicable(element.literals(formalism::StaticTag {}), context)                                                                           //
+           && is_applicable(element.literals(formalism::FluentTag {}), context) && is_applicable(element.literals(formalism::DerivedTag {}), context)  //
            && is_applicable(element.numeric_constraints(), context);
 }
 

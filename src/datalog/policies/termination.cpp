@@ -21,7 +21,7 @@ void TerminationPolicy::set_goals(formalism::RuleBodyView<GroundTag> goal, const
     boost::mp11::mp_for_each<MutableTags>(
         [&]<typename F>(F)
         {
-            for (const auto literal : goal.template literals<F>())
+            for (const auto literal : goal.literals(F {}))
                 if (!literal.polarity())
                     throw std::invalid_argument("TerminationPolicy requires positive fluent and derived goals");
         });
@@ -33,7 +33,7 @@ void TerminationPolicy::set_goals(formalism::RuleBodyView<GroundTag> goal, const
 bool goals_hold(formalism::RuleBodyView<GroundTag> goal, const AddedGoals& added_goals, const FactSets& fact_sets)
 {
     return is_applicable(goal, fact_sets)
-           && std::ranges::all_of(added_goals, [&](const auto fact) { return contains(fact_sets.template get<formalism::FluentTag>(), fact); });
+           && std::ranges::all_of(added_goals, [&](const auto fact) { return contains(fact_sets.get(formalism::FluentTag {}), fact); });
 }
 
 bool TerminationPolicy::should_terminate(const FactSets& fact_sets) const { return m_goal && goals_hold(*m_goal, m_added_goals, fact_sets); }

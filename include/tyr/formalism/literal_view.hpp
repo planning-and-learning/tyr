@@ -19,13 +19,9 @@ namespace urd
 template<::tyr::TaskKind T, ::tyr::formalism::FactKind F, typename V>
 struct view_mixin<::tyr::formalism::Literal<T, F>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto atom() const noexcept { return member<&record_of<V>::atom>(*this); }
 
-public:
-    auto atom() const noexcept { return self().template member<&urd::record_of<V>::atom>(); }
-
-    auto polarity() const noexcept { return self().template member<&urd::record_of<V>::polarity>(); }
+    auto polarity() const noexcept { return member<&record_of<V>::polarity>(*this); }
 };
 }  // namespace urd
 

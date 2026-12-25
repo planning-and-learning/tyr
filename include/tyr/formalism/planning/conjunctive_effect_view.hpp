@@ -29,32 +29,32 @@ private:
 public:
     auto literals() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
-    { return self().template member<&urd::record_of<V>::literals>().elements(); }
+    { return member<&record_of<V>::literals>(*this).elements(); }
 
     auto add_facts() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::add_facts>().elements(); }
+    { return member<&record_of<V>::add_facts>(*this).elements(); }
 
     auto del_facts() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::del_facts>().elements(); }
+    { return member<&record_of<V>::del_facts>(*this).elements(); }
 
-    auto numeric_effects() const noexcept { return self().template member<&urd::record_of<V>::numeric_effects>().elements(); }
+    auto numeric_effects() const noexcept { return member<&record_of<V>::numeric_effects>(*this).elements(); }
 
-    auto total_cost_effect() const noexcept { return self().template member<&urd::record_of<V>::total_cost_effect>(); }
+    auto total_cost_effect() const noexcept { return member<&record_of<V>::total_cost_effect>(*this); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::PolarityKind F>
-    auto facts() const noexcept
+    auto facts(F /*kind*/) const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<::tyr::formalism::effect_facts_of<urd::record_of<V>, F>>().elements(); }
+    { return member<::tyr::formalism::effect_facts_of<record_of<V>, F>>(*this).elements(); }
 
     /// The atoms it adds (`polarity`) or deletes, borrowing the repository.
     auto atoms(bool polarity) const
     {
         if constexpr (std::same_as<T, ::tyr::GroundTag>)
         {
-            auto facts = polarity ? self().template facts<::tyr::formalism::PositiveTag>() : self().template facts<::tyr::formalism::NegativeTag>();
+            auto facts = polarity ? self().facts(::tyr::formalism::PositiveTag {}) : self().facts(::tyr::formalism::NegativeTag {});
             return std::move(facts) | std::views::filter([](auto fact) { return fact.has_value(); })
                    | std::views::transform([](auto fact) { return *fact.atom(); });
         }

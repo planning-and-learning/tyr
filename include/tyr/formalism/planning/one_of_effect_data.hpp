@@ -25,15 +25,15 @@ template<::tyr::formalism::OneOfEnvironment E>
 struct data<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>>
 {
     urd::key<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>> index;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables;
+    urd::Sequence<urd::index<::tyr::formalism::Variable>, urd::flat> variables;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag, E>>>, urd::flat> outcomes;
+    urd::Sequence<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag, E>>, urd::flat> outcomes;
 
     data() = default;
 
-    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables_,
+    data(urd::Sequence<urd::index<::tyr::formalism::Variable>, urd::flat> variables_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag, E>>>, urd::flat> outcomes_) :
+         urd::Sequence<urd::index<::tyr::formalism::Outcome<::tyr::LiftedTag, E>>, urd::flat> outcomes_) :
         index(),
         variables(std::move(variables_)),
         condition(condition_),
@@ -59,12 +59,12 @@ struct data<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>>
 {
     urd::key<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>> index;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag, E>>>, urd::flat> outcomes;
+    urd::Sequence<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag, E>>, urd::flat> outcomes;
 
     data() = default;
 
     data(urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag, E>>>, urd::flat> outcomes_) :
+         urd::Sequence<urd::index<::tyr::formalism::Outcome<::tyr::GroundTag, E>>, urd::flat> outcomes_) :
         index(),
         condition(condition_),
         outcomes(std::move(outcomes_))

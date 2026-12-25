@@ -109,25 +109,25 @@ ProgramAnalysis analyze_program(formalism::ProgramView<LiftedTag> program)
     using namespace domain_steps;  // the shared steps and this formalism's own, in this function only
     using namespace datalog_domains;
 
-    auto universe = urd::Store<urd::set<urd::index<formalism::Object>>> {};
+    auto universe = urd::Set<urd::index<formalism::Object>> {};
     for (const auto object : program.objects())
         universe.insert(object.index());
 
     ///--- Step 1: Initialize static and fluent predicate parameter domains
 
-    auto static_predicate_domain_sets = initialize_predicate_domain_sets(program.predicates<formalism::StaticTag>());
-    auto fluent_predicate_domain_sets = initialize_predicate_domain_sets(program.predicates<formalism::FluentTag>());
-    auto derived_predicate_domain_sets = initialize_predicate_domain_sets(program.predicates<formalism::DerivedTag>());
-    insert_into_predicate_domain_sets(program.atoms<formalism::StaticTag>(), static_predicate_domain_sets);
-    insert_into_predicate_domain_sets(program.atoms<formalism::FluentTag>(), fluent_predicate_domain_sets);
-    insert_into_predicate_domain_sets(program.atoms<formalism::DerivedTag>(), derived_predicate_domain_sets);
+    auto static_predicate_domain_sets = initialize_predicate_domain_sets(program.predicates(formalism::StaticTag {}));
+    auto fluent_predicate_domain_sets = initialize_predicate_domain_sets(program.predicates(formalism::FluentTag {}));
+    auto derived_predicate_domain_sets = initialize_predicate_domain_sets(program.predicates(formalism::DerivedTag {}));
+    insert_into_predicate_domain_sets(program.atoms(formalism::StaticTag {}), static_predicate_domain_sets);
+    insert_into_predicate_domain_sets(program.atoms(formalism::FluentTag {}), fluent_predicate_domain_sets);
+    insert_into_predicate_domain_sets(program.atoms(formalism::DerivedTag {}), derived_predicate_domain_sets);
 
     ///--- Step 2: Initialize static and fluent function parameter domains
 
-    auto static_function_domain_sets = initialize_function_domain_sets(program.functions<formalism::StaticTag>());
-    auto fluent_function_domain_sets = initialize_function_domain_sets(program.functions<formalism::FluentTag>());
-    insert_into_function_domain_sets(program.fterm_values<formalism::StaticTag>(), static_function_domain_sets);
-    insert_into_function_domain_sets(program.fterm_values<formalism::FluentTag>(), fluent_function_domain_sets);
+    auto static_function_domain_sets = initialize_function_domain_sets(program.functions(formalism::StaticTag {}));
+    auto fluent_function_domain_sets = initialize_function_domain_sets(program.functions(formalism::FluentTag {}));
+    insert_into_function_domain_sets(program.fterm_values(formalism::StaticTag {}), static_function_domain_sets);
+    insert_into_function_domain_sets(program.fterm_values(formalism::FluentTag {}), fluent_function_domain_sets);
 
     ///--- Step 2.5: Important not to forget constants in schemas
 
@@ -141,16 +141,16 @@ ProgramAnalysis analyze_program(formalism::ProgramView<LiftedTag> program)
         {
             for (const auto rule : program.rules())
             {
-                for (const auto literal : rule.body().template literals<formalism::StaticTag>())
+                for (const auto literal : rule.body().literals(formalism::StaticTag {}))
                     apply_policy(literal.atom(), insert_policy);
 
                 for (const auto op : rule.body().numeric_constraints())
                     apply_policy(op, insert_policy);
 
-                for (const auto head : rule.heads<formalism::FluentTag>())
+                for (const auto head : rule.heads(formalism::FluentTag {}))
                     apply_policy(head, insert_policy);
 
-                for (const auto head : rule.heads<formalism::DerivedTag>())
+                for (const auto head : rule.heads(formalism::DerivedTag {}))
                     apply_policy(head, insert_policy);
             }
         };
@@ -182,15 +182,15 @@ ProgramAnalysis analyze_program(formalism::ProgramView<LiftedTag> program)
                 &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
             };
 
-            for (const auto literal : rule.body().template literals<formalism::StaticTag>())
+            for (const auto literal : rule.body().literals(formalism::StaticTag {}))
                 apply_policy(literal, restrict_policy);
 
             for (const auto op : rule.body().numeric_constraints())
                 apply_policy(op, restrict_policy);
 
             const auto domains = to_variable_domain_list(parameter_domains);
-            const auto static_compatibility = detail::StaticLiteralCompatibility(rule.body().template literals<formalism::StaticTag>(),
-                                                                                 program.atoms<formalism::StaticTag>(),
+            const auto static_compatibility = detail::StaticLiteralCompatibility(rule.body().literals(formalism::StaticTag {}),
+                                                                                 program.atoms(formalism::StaticTag {}),
                                                                                  domains,
                                                                                  program.objects().size());
             auto compatibility = detail::create_pairwise_compatibility_graph(domains, program.objects().size(), { &static_compatibility });
@@ -216,22 +216,22 @@ ProgramAnalysis analyze_program(formalism::ProgramView<LiftedTag> program)
                 &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
             };
 
-            for (const auto literal : rule.body().template literals<formalism::StaticTag>())
+            for (const auto literal : rule.body().literals(formalism::StaticTag {}))
                 apply_policy(literal, lift_policy);
 
-            for (const auto literal : rule.body().template literals<formalism::FluentTag>())
+            for (const auto literal : rule.body().literals(formalism::FluentTag {}))
                 apply_policy(literal, lift_policy);
 
-            for (const auto literal : rule.body().template literals<formalism::DerivedTag>())
+            for (const auto literal : rule.body().literals(formalism::DerivedTag {}))
                 apply_policy(literal, lift_policy);
 
             for (const auto op : rule.body().numeric_constraints())
                 apply_policy(op, lift_policy);
 
-            for (const auto head : rule.heads<formalism::FluentTag>())
+            for (const auto head : rule.heads(formalism::FluentTag {}))
                 apply_policy(head, lift_policy);
 
-            for (const auto head : rule.heads<formalism::DerivedTag>())
+            for (const auto head : rule.heads(formalism::DerivedTag {}))
                 apply_policy(head, lift_policy);
         }
     };

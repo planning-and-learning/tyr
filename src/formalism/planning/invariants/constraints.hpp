@@ -63,38 +63,38 @@ using ConstraintTerm = std::variant<InvariantParameter, VariableTerm, ObjectTerm
 
 struct InequalityDisjunction
 {
-    urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> parts;
+    urd::Sequence<std::pair<ConstraintTerm, ConstraintTerm>> parts;
 
-    explicit InequalityDisjunction(urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> parts_);
+    explicit InequalityDisjunction(urd::Sequence<std::pair<ConstraintTerm, ConstraintTerm>> parts_);
 };
 
 class EqualityConjunction
 {
 public:
-    explicit EqualityConjunction(urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> equalities_);
+    explicit EqualityConjunction(urd::Sequence<std::pair<ConstraintTerm, ConstraintTerm>> equalities_);
 
-    const urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>>& equalities() const noexcept { return m_equalities; }
+    const urd::Sequence<std::pair<ConstraintTerm, ConstraintTerm>>& equalities() const noexcept { return m_equalities; }
 
     bool is_consistent() const;
-    const urd::Store<urd::map<ConstraintTerm, ConstraintTerm>, urd::sorted>& representative() const;
+    const urd::Map<ConstraintTerm, ConstraintTerm, urd::sorted>& representative() const;
 
 private:
-    urd::Store<urd::sequence<std::pair<ConstraintTerm, ConstraintTerm>>> m_equalities;
+    urd::Sequence<std::pair<ConstraintTerm, ConstraintTerm>> m_equalities;
     mutable bool m_computed = false;
     mutable bool m_consistent = true;
-    mutable urd::Store<urd::map<ConstraintTerm, ConstraintTerm>, urd::sorted> m_representative;
+    mutable urd::Map<ConstraintTerm, ConstraintTerm, urd::sorted> m_representative;
 
     void compute() const;
 };
 
 struct ConstraintSystem
 {
-    urd::Store<urd::sequence<urd::Store<urd::sequence<EqualityConjunction>>>> equality_DNFs;
-    urd::Store<urd::sequence<InequalityDisjunction>> inequality_disjunctions;
-    urd::Store<urd::sequence<ConstraintTerm>> not_constant;
+    urd::Sequence<urd::Sequence<EqualityConjunction>> equality_DNFs;
+    urd::Sequence<InequalityDisjunction> inequality_disjunctions;
+    urd::Sequence<ConstraintTerm> not_constant;
 
     void add_equality_conjunction(const EqualityConjunction& eq);
-    void add_equality_DNF(urd::Store<urd::sequence<EqualityConjunction>> dnf);
+    void add_equality_DNF(urd::Sequence<EqualityConjunction> dnf);
     void add_inequality_disjunction(const InequalityDisjunction& disj);
     void add_not_constant(ConstraintTerm term);
     void extend(const ConstraintSystem& other);
@@ -102,7 +102,7 @@ struct ConstraintSystem
     [[nodiscard]] bool is_solvable() const;
 
 private:
-    static EqualityConjunction combine_equality_conjunctions(const urd::Store<urd::sequence<EqualityConjunction>>& conjunctions);
+    static EqualityConjunction combine_equality_conjunctions(const urd::Sequence<EqualityConjunction>& conjunctions);
 };
 
 ConstraintTerm make_constraint_term(ParameterPosition parameter);
@@ -122,7 +122,7 @@ void ensure_inequality(ConstraintSystem& system, const AtomBuilder<FluentTag>& l
 /// (including types and `=`), fluent and derived literals all constrain when an action applies, as in Helmert (2009,
 /// Fig. 7); each kind is required on its own. `repository` names the predicates.
 template<FactKind T>
-void ensure_literals_sat(ConstraintSystem& system, const urd::Store<urd::sequence<std::pair<AtomBuilder<T>, bool>>>& literals, const Repository& repository);
+void ensure_literals_sat(ConstraintSystem& system, const urd::Sequence<std::pair<AtomBuilder<T>, bool>>& literals, const Repository& repository);
 }
 
 #endif

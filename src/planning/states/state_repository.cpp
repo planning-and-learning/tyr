@@ -103,7 +103,7 @@ void insert_initial_fluent_facts(const Task<GroundTag>& task, StateBuilder<Groun
 
 void insert_initial_fluent_facts(const Task<LiftedTag>& task, StateBuilder<LiftedTag>& state)
 {
-    for (const auto atom : task.task().template atoms<formalism::FluentTag>())
+    for (const auto atom : task.task().atoms(formalism::FluentTag {}))
         state.set(task.fdr_context()->fact(atom));
 }
 
@@ -201,7 +201,7 @@ struct StateRepository<Kind>::Impl
         StateRepositoryBuffers<Kind> buffers;
         /// The slots of its shared states' handles (urd::share), their control blocks pooled with them. After
         /// `builders`: a slot's state is a builder of theirs.
-        urd::Store<urd::slots<StateBuilderHandle<Kind>>> shared_states;
+        urd::Slots<StateBuilderHandle<Kind>> shared_states;
     };
 
     Impl(ygg::uint_t index_, TaskPtr<Kind> task_, std::shared_ptr<Storage> storage, std::shared_ptr<std::atomic<ygg::uint_t>> next_index_) :
@@ -441,7 +441,7 @@ StateBuilderHandle<Kind> StateRepository<Kind>::initial_state(AxiomEvaluator<Kin
     const auto& planning_task = *task();
     auto state = state_builder();
     insert_initial_fluent_facts(planning_task, *state);
-    for (const auto fterm_value : planning_task.task().template fterm_values<formalism::FluentTag>())
+    for (const auto fterm_value : planning_task.task().fterm_values(formalism::FluentTag {}))
         state->set(fterm_value.fterm().index(), fterm_value.value());
     register_closed(*this, axiom_evaluator, *state);
     return state;
@@ -450,8 +450,8 @@ StateBuilderHandle<Kind> StateRepository<Kind>::initial_state(AxiomEvaluator<Kin
 template<TaskKind Kind>
 StateBuilderHandle<Kind> StateRepository<Kind>::create_state(
     AxiomEvaluator<Kind>& axiom_evaluator,
-    const urd::Store<urd::sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>>& fluent_facts,
-    const urd::Store<urd::sequence<std::pair<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>, ygg::float_t>>>& fterm_values)
+    const urd::Sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>& fluent_facts,
+    const urd::Sequence<std::pair<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>, ygg::float_t>>& fterm_values)
 {
     auto state = state_builder();
     for (const auto& fact : fluent_facts)
@@ -466,8 +466,8 @@ template<TaskKind Kind>
 template<urd::ViewOf<formalism::FDRFact<formalism::FluentTag>> FactView>
 StateBuilderHandle<Kind>
 StateRepository<Kind>::create_state(AxiomEvaluator<Kind>& axiom_evaluator,
-                                    const urd::Store<urd::sequence<FactView>>& fluent_facts,
-                                    const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>& fterm_values)
+                                    const urd::Sequence<FactView>& fluent_facts,
+                                    const urd::Sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>& fterm_values)
 {
     auto state = state_builder();
     for (const auto& fact : fluent_facts)
@@ -505,13 +505,13 @@ SharedStateBuilderView<Kind> StateRepository<Kind>::share(StateBuilderHandle<Kin
 
 template StateBuilderHandle<GroundTag>
 StateRepository<GroundTag>::create_state(AxiomEvaluator<GroundTag>&,
-                                         const urd::Store<urd::sequence<formalism::FDRFactView<formalism::FluentTag>>>&,
-                                         const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>&);
+                                         const urd::Sequence<formalism::FDRFactView<formalism::FluentTag>>&,
+                                         const urd::Sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>&);
 
 template StateBuilderHandle<LiftedTag>
 StateRepository<LiftedTag>::create_state(AxiomEvaluator<LiftedTag>&,
-                                         const urd::Store<urd::sequence<formalism::FDRFactView<formalism::FluentTag>>>&,
-                                         const urd::Store<urd::sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>>&);
+                                         const urd::Sequence<formalism::FDRFactView<formalism::FluentTag>>&,
+                                         const urd::Sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>&);
 
 template class StateRepository<GroundTag>;
 template class StateRepository<LiftedTag>;

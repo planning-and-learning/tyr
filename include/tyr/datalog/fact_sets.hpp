@@ -40,11 +40,11 @@ namespace tyr::datalog
 /// The facts of one predicate: the ids of their rows in the predicate's pool (a bitset that clears only the words it
 /// set). Read them as row views with ygg::rows_view(predicate, facts, repository).
 template<formalism::FactKind T>
-using PredicateFacts = urd::Store<urd::set<urd::index<ygg::Row<formalism::Predicate<T>>>>, urd::dense, urd::proportional_clear>;
+using PredicateFacts = urd::Set<urd::index<ygg::Row<formalism::Predicate<T>>>, urd::dense, urd::proportional_clear>;
 
 /// The facts of one function: the interval of each of its rows, in insertion order.
 template<formalism::FactKind T>
-using FunctionFacts = urd::Store<urd::map<urd::index<ygg::Row<formalism::Function<T>>>, ygg::ClosedInterval<ygg::float_t>>, urd::dense, urd::insertion_ordered>;
+using FunctionFacts = urd::Map<urd::index<ygg::Row<formalism::Function<T>>>, ygg::ClosedInterval<ygg::float_t>, urd::dense, urd::insertion_ordered>;
 
 /// Whether the facts of kind T include function values: static and fluent ones do; no function is derived, so the
 /// derived facts are those of predicates alone.
@@ -56,8 +56,8 @@ inline constexpr bool has_function_facts = boost::mp11::mp_set_contains<formalis
 template<formalism::FactKind T>
 struct TaggedFactSets
 {
-    urd::Store<urd::sequence<PredicateFacts<T>>> predicate;
-    urd::Store<urd::sequence<FunctionFacts<T>>> function;
+    urd::Sequence<PredicateFacts<T>> predicate;
+    urd::Sequence<FunctionFacts<T>> function;
     const formalism::Repository* repository = nullptr;
 
     /// No predicate, no function and no repository yet: a member of MutableFactSets before it is sized.
@@ -235,22 +235,22 @@ TaggedFactSets<T>::TaggedFactSets(formalism::PredicateListView<T> predicates,
 template<formalism::FactKind T>
 template<TaskKind K>
 TaggedFactSets<T>::TaggedFactSets(formalism::ProgramView<K> program, const formalism::Repository& repository_) :
-    predicate(program.template predicates<T>().size()),
+    predicate(program.predicates(T {}).size()),
     function(),
     repository(&repository_)
 {
     if constexpr (has_function_facts<T>)
-        function.resize(program.template functions<T>().size());
+        function.resize(program.functions(T {}).size());
 }
 
 /// Adds the program's facts of kind T: its atoms, and its function values where the kind has them.
 template<formalism::FactKind T, TaskKind K>
 void insert_program_facts(TaggedFactSets<T>& facts, formalism::ProgramView<K> program)
 {
-    for (const auto atom : program.template atoms<T>())
+    for (const auto atom : program.atoms(T {}))
         insert(facts, atom.row().index());
     if constexpr (has_function_facts<T>)
-        for (const auto fterm_value : program.template fterm_values<T>())
+        for (const auto fterm_value : program.fterm_values(T {}))
             insert(facts, fterm_value.fterm().row().index(), ygg::ClosedInterval<ygg::float_t>(fterm_value.value(), fterm_value.value()));
 }
 
@@ -271,7 +271,7 @@ TaggedFactSets<T>::TaggedFactSets(formalism::PredicateListView<T> predicates,
 template<typename F>
 using MutableTaggedFactSets = TaggedFactSets<F>;
 
-/// The facts of each mutable kind (MutableTags), each reached by get<F>(): the facts that evaluation derives.
+/// The facts of each mutable kind (MutableTags), each reached by get(F {}): the facts that evaluation derives.
 class MutableFactSets : public MutableFamily<MutableTaggedFactSets>
 {
 public:
@@ -281,42 +281,42 @@ public:
     template<TaskKind K>
     MutableFactSets(formalism::ProgramView<K> program, const formalism::Repository& repository)
     {
-        boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { this->template get<F>() = TaggedFactSets<F>(program, repository); });
+        boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { this->get(F {}) = TaggedFactSets<F>(program, repository); });
     }
 };
 
 /// Adds the fact; whether it is new.
 template<formalism::FactKind F>
 bool insert(MutableFactSets& facts, formalism::PredicateRowKey<F> fact)
-{ return insert(facts.template get<F>(), fact); }
+{ return insert(facts.get(F {}), fact); }
 
 template<formalism::FactKind F>
 bool insert(MutableFactSets& facts, formalism::PredicateRowView<F> fact)
-{ return insert(facts.template get<F>(), fact); }
+{ return insert(facts.get(F {}), fact); }
 
 template<formalism::FactKind F>
 [[nodiscard]] bool contains(const MutableFactSets& facts, formalism::PredicateRowKey<F> fact)
-{ return contains(facts.template get<F>(), fact); }
+{ return contains(facts.get(F {}), fact); }
 
 /// Adds the program's facts of each mutable kind.
 template<TaskKind K>
 void insert_program_facts(MutableFactSets& facts, formalism::ProgramView<K> program)
 {
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { insert_program_facts(facts.template get<F>(), program); });
+    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { insert_program_facts(facts.get(F {}), program); });
 }
 
 /// Adds the facts of `other`; whether any fact or interval changed.
 inline bool insert(MutableFactSets& facts, const MutableFactSets& other)
 {
     auto changed = false;
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { changed |= insert(facts.template get<F>(), other.template get<F>()); });
+    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { changed |= insert(facts.get(F {}), other.get(F {})); });
     return changed;
 }
 
 /// Removes every fact, keeping storage.
 inline void clear(MutableFactSets& facts) noexcept
 {
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { clear(facts.template get<F>()); });
+    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { clear(facts.get(F {})); });
 }
 
 /// The facts of every kind: the static ones and those of each mutable kind.
@@ -330,12 +330,12 @@ public:
     }
 
     template<formalism::FactKind T>
-    [[nodiscard]] const TaggedFactSets<T>& get() const noexcept
+    [[nodiscard]] const TaggedFactSets<T>& get(T /*kind*/) const noexcept
     {
         if constexpr (std::same_as<T, formalism::StaticTag>)
             return *m_static_sets;
         else
-            return m_mutable_sets->template get<T>();
+            return m_mutable_sets->get(T {});
     }
 
 private:

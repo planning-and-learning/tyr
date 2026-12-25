@@ -25,7 +25,7 @@ template<::tyr::planning::OutcomeEnvironment E, ::tyr::TaskKind Kind, typename C
 struct builder<::tyr::planning::Successor<E, Kind>, C>
 {
     urd::child<::tyr::planning::TransitionVariant, C> label;
-    urd::Store<urd::sequence<urd::child<::tyr::planning::OutcomeNode<E, Kind>, C>>> outcomes;
+    urd::Sequence<urd::child<::tyr::planning::OutcomeNode<E, Kind>, C>> outcomes;
 
     using fields = urd::Fields<urd::field<"label", &builder::label>, urd::field<"outcomes", &builder::outcomes>>;
 };

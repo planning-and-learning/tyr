@@ -134,15 +134,15 @@ fmt::format_context::iterator write_state(const State& value, fmt::format_contex
     {
         ygg::IndentScope scope(os);
         os << ygg::print_indent;
-        fmt::print(os, "static atoms = [{}]\n", fmt::join(value.template atoms<::tyr::formalism::StaticTag>(), ", "));
+        fmt::print(os, "static atoms = [{}]\n", fmt::join(value.atoms(::tyr::formalism::StaticTag {}), ", "));
         os << ygg::print_indent;
         fmt::print(os, "fluent atoms = [{}]\n", fmt::join(value.fluent_facts() | std::views::filter([](const auto& fact) { return fact.has_value(); }), ", "));
         os << ygg::print_indent;
-        fmt::print(os, "derived atoms = [{}]\n", fmt::join(value.template atoms<::tyr::formalism::DerivedTag>(), ", "));
+        fmt::print(os, "derived atoms = [{}]\n", fmt::join(value.atoms(::tyr::formalism::DerivedTag {}), ", "));
         os << ygg::print_indent;
-        fmt::print(os, "static numeric variables = [{}]\n", fmt::join(value.template fterm_values<::tyr::formalism::StaticTag>(), ", "));
+        fmt::print(os, "static numeric variables = [{}]\n", fmt::join(value.fterm_values(::tyr::formalism::StaticTag {}), ", "));
         os << ygg::print_indent;
-        fmt::print(os, "fluent numeric variables = [{}]\n", fmt::join(value.template fterm_values<::tyr::formalism::FluentTag>(), ", "));
+        fmt::print(os, "fluent numeric variables = [{}]\n", fmt::join(value.fterm_values(::tyr::formalism::FluentTag {}), ", "));
     }
 
     os << ygg::print_indent << ")";

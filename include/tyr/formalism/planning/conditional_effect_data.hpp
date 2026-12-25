@@ -24,13 +24,13 @@ template<>
 struct data<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>
 {
     urd::key<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>> index;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables;
+    urd::Sequence<urd::index<::tyr::formalism::Variable>, urd::flat> variables;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition;
     urd::index<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>> effect;
 
     data() = default;
 
-    data(urd::Store<urd::sequence<urd::index<::tyr::formalism::Variable>>, urd::flat> variables_,
+    data(urd::Sequence<urd::index<::tyr::formalism::Variable>, urd::flat> variables_,
          urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> condition_,
          urd::index<::tyr::formalism::ConjunctiveEffect<::tyr::LiftedTag>> effect_) :
         index(),

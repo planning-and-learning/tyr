@@ -80,7 +80,7 @@ AtomBuilder<F> atom_builder(AtomView<LiftedTag, F> atom)
 struct CandidateStorage
 {
     const Repository* repository = nullptr;
-    urd::Store<urd::slots<AtomBuilder<FluentTag>>> atoms;
+    urd::Slots<AtomBuilder<FluentTag>> atoms;
 };
 
 /// An atom of a candidate: the builder its child holds (a candidate's atoms are always built).
@@ -99,10 +99,8 @@ inline void canonicalize(urd::builder<Invariant, Repository>& inv)
 }
 
 /// A candidate of these atoms, each built in a slot of `storage`, canonical.
-inline urd::builder<Invariant, Repository> make_candidate(std::size_t num_rigid_variables,
-                                                          std::size_t num_counted_variables,
-                                                          urd::Store<urd::sequence<AtomBuilder<FluentTag>>> atoms,
-                                                          CandidateStorage& storage)
+inline urd::builder<Invariant, Repository>
+make_candidate(std::size_t num_rigid_variables, std::size_t num_counted_variables, urd::Sequence<AtomBuilder<FluentTag>> atoms, CandidateStorage& storage)
 {
     auto result = urd::builder<Invariant, Repository>();
     result.num_rigid_variables = static_cast<ygg::uint_t>(num_rigid_variables);

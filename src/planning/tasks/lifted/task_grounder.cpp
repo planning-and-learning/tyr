@@ -105,8 +105,8 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
 
     // The reachable fluent atoms, and the derived ones: the task's derived atoms and the program's applicability and
     // effect atoms.
-    const auto& fluent_fact_sets = workspace.facts.fact_sets.get<formalism::FluentTag>();
-    const auto& derived_fact_sets = workspace.facts.fact_sets.get<formalism::DerivedTag>();
+    const auto& fluent_fact_sets = workspace.facts.fact_sets.get(formalism::FluentTag {});
+    const auto& derived_fact_sets = workspace.facts.fact_sets.get(formalism::DerivedTag {});
     /**
      * Create basic structures of task
      */
@@ -129,7 +129,7 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
         urd::append(ground_task.objects, urd::copy(object, *repository, builder));
 
     auto initial_atoms = formalism::AtomViewList<GroundTag, formalism::FluentTag> {};
-    for (const auto atom : task.atoms<formalism::FluentTag>())
+    for (const auto atom : task.atoms(formalism::FluentTag {}))
         initial_atoms.push_back(repository->view(urd::copy(atom, *repository, builder)));
 
     /**
@@ -160,8 +160,8 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
     std::sort(fluent_atoms.begin(), fluent_atoms.end());
     std::sort(derived_atoms.begin(), derived_atoms.end());
 
-    auto fluent_atoms_set = urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>>(fluent_atoms.begin(), fluent_atoms.end());
-    auto derived_atoms_set = urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::DerivedTag>>>(derived_atoms.begin(), derived_atoms.end());
+    auto fluent_atoms_set = urd::Set<formalism::AtomView<GroundTag, formalism::FluentTag>>(fluent_atoms.begin(), fluent_atoms.end());
+    auto derived_atoms_set = urd::Set<formalism::AtomView<GroundTag, formalism::DerivedTag>>(derived_atoms.begin(), derived_atoms.end());
 
     auto fdr_context = std::shared_ptr<formalism::FDRContext> { nullptr };
 
@@ -171,7 +171,7 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
     }
     else
     {
-        auto added = urd::Store<urd::set<formalism::AtomView<GroundTag, formalism::FluentTag>>> {};
+        auto added = urd::Set<formalism::AtomView<GroundTag, formalism::FluentTag>> {};
         const auto add_literal = [&](const auto& literal)
         {
             if (literal.polarity())
@@ -189,8 +189,8 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
         fdr_context = std::make_shared<formalism::FDRContext>(mutex_groups, repository);
     }
 
-    auto static_atoms = urd::Store<urd::sequence<urd::index<formalism::Atom<GroundTag, formalism::StaticTag>>>, urd::flat>();  // the static state's
-    for (const auto atom : task.atoms<formalism::StaticTag>())
+    auto static_atoms = urd::Sequence<urd::index<formalism::Atom<GroundTag, formalism::StaticTag>>, urd::flat>();  // the static state's
+    for (const auto atom : task.atoms(formalism::StaticTag {}))
     {
         const auto copied = repository->view(urd::copy(atom, *repository, builder));
         urd::append(ground_task.static_atoms, copied);
@@ -200,14 +200,14 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
         urd::append(ground_task.fluent_atoms, urd::copy(atom, *repository, builder));
     for (const auto atom : derived_atoms)
         urd::append(ground_task.derived_atoms, urd::copy(atom, *repository, builder));
-    auto static_fterm_values = urd::Store<urd::sequence<urd::index<formalism::FunctionTermValue<GroundTag, formalism::StaticTag>>>, urd::flat>();
-    for (const auto fterm_value : task.fterm_values<formalism::StaticTag>())
+    auto static_fterm_values = urd::Sequence<urd::index<formalism::FunctionTermValue<GroundTag, formalism::StaticTag>>, urd::flat>();
+    for (const auto fterm_value : task.fterm_values(formalism::StaticTag {}))
     {
         const auto copied = repository->view(urd::copy(fterm_value, *repository, builder));
         urd::append(ground_task.static_fterm_values, copied);
         static_fterm_values.push_back(copied.index());
     }
-    for (const auto fterm_value : task.fterm_values<formalism::FluentTag>())
+    for (const auto fterm_value : task.fterm_values(formalism::FluentTag {}))
         urd::append(ground_task.fluent_fterm_values, urd::copy(fterm_value, *repository, builder));
     if (const auto fterm_value = task.total_cost_fterm_value(); fterm_value.has_value())
         ground_task.total_cost_fterm_value = urd::copy(*fterm_value, *repository, builder);
@@ -240,7 +240,7 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
     urd::extend(ground_task.fluent_variables, fdr_context->variables());
 
     /// --- Create FDR fluent facts
-    for (const auto atom : task.atoms<formalism::FluentTag>())
+    for (const auto atom : task.atoms(formalism::FluentTag {}))
         if (const auto fact = std::as_const(*fdr_context).fact(repository->view(urd::copy(atom, *repository, builder))))
             urd::append(ground_task.fluent_facts, urd::data<formalism::FDRFact<formalism::FluentTag>>(fact->variable().index(), fact->value()));
 
@@ -256,14 +256,14 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
 
     /// --- Create FDR actions and axioms
 
-    auto fluent_assign = urd::Store<urd::map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue>> {};
-    auto derived_assign = urd::Store<urd::map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>> {};
+    auto fluent_assign = urd::Map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue> {};
+    auto derived_assign = urd::Map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool> {};
 
     // The relaxed reachable groundings of a mapped conditional effect for an action binding: its rule's bindings that
     // extend it, queried on the model (the rule's body is delete-free, so the model satisfies it where a reachable state
     // does).
     auto stepper = datalog::Stepper(workspace);
-    auto action_objects = urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> {};
+    auto action_objects = urd::Sequence<urd::index<formalism::Object>, urd::flat> {};
     const auto fire = [&](const MappingConditionalEffect& effect, auto&& apply)
     {
         auto& binding = workspace.binding;

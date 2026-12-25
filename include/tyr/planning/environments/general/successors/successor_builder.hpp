@@ -24,7 +24,7 @@ template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Successor<::tyr::GeneralTag, Kind>, C>
 {
     urd::child<::tyr::planning::TransitionVariant, C> label;
-    urd::Store<urd::sequence<urd::child<::tyr::planning::Distribution<Kind>, C>>> distributions;
+    urd::Sequence<urd::child<::tyr::planning::Distribution<Kind>, C>> distributions;
 
     using fields = urd::Fields<urd::field<"label", &builder::label>, urd::field<"distributions", &builder::distributions>>;
 };

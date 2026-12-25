@@ -78,7 +78,7 @@ auto insert(tyr::formalism::Repository& repository, urd::data<T> data)
 struct Fixture
 {
     tyr::formalism::Repository repository = tyr::formalism::Repository();
-    urd::Store<urd::sequence<tyr::formalism::ObjectView>> objects;
+    urd::Sequence<tyr::formalism::ObjectView> objects;
 
     Fixture()
     {
@@ -101,12 +101,12 @@ TEST(TyrDatalogLiftedAssignmentSets, CompactRanksAreDenseAndReportMissingAssignm
 {
     const auto domains = tyr::formalism::analysis::VariableDomainList { domain({ 0, 2 }), domain({ 1 }), domain({ 0, 3, 4 }) };
     const auto hash = tyr::datalog::PerfectAssignmentHash(domains, 5);
-    const auto coordinates = urd::Store<urd::sequence<urd::Store<urd::sequence<ObjectIndex>>>> {
+    const auto coordinates = urd::Sequence<urd::Sequence<ObjectIndex>> {
         { ObjectIndex(0), ObjectIndex(2) },
         { ObjectIndex(1) },
         { ObjectIndex(0), ObjectIndex(3), ObjectIndex(4) },
     };
-    auto ranks = urd::Store<urd::sequence<size_t>> { tyr::datalog::EmptyAssignment::rank };
+    auto ranks = urd::Sequence<size_t> { tyr::datalog::EmptyAssignment::rank };
 
     for (ygg::uint_t i = 0; i < coordinates.size(); ++i)
         for (const auto object : coordinates[i])
@@ -294,8 +294,8 @@ TEST(TyrDatalogLiftedAssignmentSets, TouchedBlocksAndPreparedRanksMatchScalarRan
         predicates.insert(predicate_binding);
         EXPECT_TRUE(functions.insert(function_binding, interval));
         EXPECT_FALSE(functions.insert(function_binding, interval));
-        auto expected = urd::Store<urd::sequence<bool>>(predicates.size(), false);
-        const auto indices = urd::Store<urd::sequence<ObjectIndex>>(objects);
+        auto expected = urd::Sequence<bool>(predicates.size(), false);
+        const auto indices = urd::Sequence<ObjectIndex>(objects);
         for (ygg::uint_t i = 0; i < arity; ++i)
         {
             const auto vertex = tyr::datalog::VertexAssignment(tyr::formalism::ParameterPosition(i), indices[i]);

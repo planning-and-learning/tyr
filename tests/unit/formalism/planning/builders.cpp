@@ -66,8 +66,8 @@ TEST(TyrFormalismPlanningBuilders, ReadsBuiltAndInternedChildrenAlike)
     const auto [variable, variable_created] = repository.insert(variable_data);
     ASSERT_TRUE(predicate_created && object_created && variable_created);
 
-    auto parameter_pool = urd::Store<urd::slots<ParametersBuilder>> {};
-    auto atom_pool = urd::Store<urd::slots<AtomBuilder>> {};
+    auto parameter_pool = urd::Slots<ParametersBuilder> {};
+    auto atom_pool = urd::Slots<AtomBuilder> {};
     auto parameters = parameter_pool.make_handle();
     parameters->variables.emplace_back(variable.index());
     auto atom = atom_pool.make_handle();

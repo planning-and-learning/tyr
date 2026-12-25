@@ -22,8 +22,8 @@ namespace tyr::planning
 {
 namespace
 {
-using Blocks = urd::Store<urd::sequence<tree_bitset::Block>>;
-using Flips = urd::Store<urd::sequence<tree_bitset::Flip>>;
+using Blocks = urd::Sequence<tree_bitset::Block>;
+using Flips = urd::Sequence<tree_bitset::Flip>;
 
 /// A ground state's values packed bitwise into blocks (the task's layout), trimmed to the last nonzero block.
 void pack_facts(const StateLayout<GroundTag>& layout, std::span<const ygg::uint_t> values, Blocks& blocks)
@@ -55,7 +55,7 @@ template<typename Set>
 void unpack_facts(const Set& bitsets,
                   const StateLayout<GroundTag>& layout,
                   typename Set::handle_type packed,
-                  urd::Store<urd::sequence<ygg::uint_t>>& values,
+                  urd::Sequence<ygg::uint_t>& values,
                   Blocks& blocks)
 {
     const auto& infos = layout.fluent_infos;
@@ -106,7 +106,7 @@ const StateBits& built_facts(const urd::builder<FactStorage<LiftedTag>, C>& unpa
 { return unpacked.indices; }
 
 template<typename C>
-urd::Store<urd::sequence<ygg::uint_t>>& built_facts(urd::builder<FactStorage<GroundTag>, C>& unpacked)
+urd::Sequence<ygg::uint_t>& built_facts(urd::builder<FactStorage<GroundTag>, C>& unpacked)
 { return unpacked.values; }
 
 template<typename C>

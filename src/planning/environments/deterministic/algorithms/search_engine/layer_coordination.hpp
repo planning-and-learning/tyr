@@ -240,7 +240,7 @@ private:
     std::atomic<ygg::float_t> m_active_priority { std::numeric_limits<ygg::float_t>::infinity() };
     std::atomic<size_t> m_layer_generation { 0 };
     /// The workers waiting for the active priority layer to finish.
-    urd::Store<urd::set<urd::index<Worker>>, urd::dense> m_waiting_workers;
+    urd::Set<urd::index<Worker>, urd::dense> m_waiting_workers;
     /// Set while this process of a distributed search is idle (under `m_layer_mutex`).
     std::optional<ProcessIdle> m_idle;
     bool m_synchronize_priority_layers { false };

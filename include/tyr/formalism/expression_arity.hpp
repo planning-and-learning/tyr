@@ -48,25 +48,25 @@ namespace tyr::formalism
  * collect_parameters
  */
 
-void collect_parameters(ygg::float_t element, urd::Store<urd::set<ParameterPosition>>& result);
+void collect_parameters(ygg::float_t element, urd::Set<ParameterPosition>& result);
 
-void collect_parameters(Duration element, urd::Store<urd::set<ParameterPosition>>& result);
+void collect_parameters(Duration element, urd::Set<ParameterPosition>& result);
 
-void collect_parameters(TermView element, urd::Store<urd::set<ParameterPosition>>& result);
-
-template<FactKind F>
-void collect_parameters(AtomView<LiftedTag, F> element, urd::Store<urd::set<ParameterPosition>>& result);
+void collect_parameters(TermView element, urd::Set<ParameterPosition>& result);
 
 template<FactKind F>
-void collect_parameters(LiteralView<LiftedTag, F> element, urd::Store<urd::set<ParameterPosition>>& result);
+void collect_parameters(AtomView<LiftedTag, F> element, urd::Set<ParameterPosition>& result);
 
 template<FactKind F>
-void collect_parameters(FunctionTermView<LiftedTag, F> element, urd::Store<urd::set<ParameterPosition>>& result);
+void collect_parameters(LiteralView<LiftedTag, F> element, urd::Set<ParameterPosition>& result);
 
-void collect_parameters(FunctionExpressionView<LiftedTag> element, urd::Store<urd::set<ParameterPosition>>& result);
+template<FactKind F>
+void collect_parameters(FunctionTermView<LiftedTag, F> element, urd::Set<ParameterPosition>& result);
+
+void collect_parameters(FunctionExpressionView<LiftedTag> element, urd::Set<ParameterPosition>& result);
 
 template<OperatorKind O>
-void collect_parameters(BinaryOperatorView<LiftedTag, O> element, urd::Store<urd::set<ParameterPosition>>& result);
+void collect_parameters(BinaryOperatorView<LiftedTag, O> element, urd::Set<ParameterPosition>& result);
 
 auto collect_parameters(BooleanOperatorView<LiftedTag> element);
 
@@ -78,11 +78,11 @@ auto collect_head_parameters(RuleView<LiftedTag> element);
  * Implementations
  */
 
-inline void collect_parameters(ygg::float_t, urd::Store<urd::set<ParameterPosition>>&) {}
+inline void collect_parameters(ygg::float_t, urd::Set<ParameterPosition>&) {}
 
-inline void collect_parameters(Duration, urd::Store<urd::set<ParameterPosition>>&) {}
+inline void collect_parameters(Duration, urd::Set<ParameterPosition>&) {}
 
-inline void collect_parameters(TermView element, urd::Store<urd::set<ParameterPosition>>& result)
+inline void collect_parameters(TermView element, urd::Set<ParameterPosition>& result)
 {
     visit(
         [&]<typename Alternative>(const Alternative& arg)
@@ -97,30 +97,30 @@ inline void collect_parameters(TermView element, urd::Store<urd::set<ParameterPo
 }
 
 template<FactKind F>
-inline void collect_parameters(AtomView<LiftedTag, F> element, urd::Store<urd::set<ParameterPosition>>& result)
+inline void collect_parameters(AtomView<LiftedTag, F> element, urd::Set<ParameterPosition>& result)
 {
     for (const auto term : element.terms())
         collect_parameters(term, result);
 }
 
 template<FactKind F>
-inline void collect_parameters(LiteralView<LiftedTag, F> element, urd::Store<urd::set<ParameterPosition>>& result)
+inline void collect_parameters(LiteralView<LiftedTag, F> element, urd::Set<ParameterPosition>& result)
 { collect_parameters(element.atom(), result); }
 
 template<FactKind F>
-inline void collect_parameters(FunctionTermView<LiftedTag, F> element, urd::Store<urd::set<ParameterPosition>>& result)
+inline void collect_parameters(FunctionTermView<LiftedTag, F> element, urd::Set<ParameterPosition>& result)
 {
     for (const auto term : element.terms())
         collect_parameters(term, result);
 }
 
-inline void collect_parameters(FunctionExpressionView<LiftedTag> element, urd::Store<urd::set<ParameterPosition>>& result)
+inline void collect_parameters(FunctionExpressionView<LiftedTag> element, urd::Set<ParameterPosition>& result)
 {
     for_each_leaf<LiftedTag>(element, [&](const auto& leaf) { collect_parameters(leaf, result); });
 }
 
 template<OperatorKind O>
-inline void collect_parameters(BinaryOperatorView<LiftedTag, O> element, urd::Store<urd::set<ParameterPosition>>& result)
+inline void collect_parameters(BinaryOperatorView<LiftedTag, O> element, urd::Set<ParameterPosition>& result)
 {
     collect_parameters(element.left_operand(), result);
     collect_parameters(element.right_operand(), result);
@@ -129,7 +129,7 @@ inline void collect_parameters(BinaryOperatorView<LiftedTag, O> element, urd::St
 template<FactKind F>
 inline auto collect_parameters(AtomView<LiftedTag, F> element)
 {
-    auto result = urd::Store<urd::set<ParameterPosition>> {};
+    auto result = urd::Set<ParameterPosition> {};
     collect_parameters(element, result);
     return result;
 }
@@ -137,7 +137,7 @@ inline auto collect_parameters(AtomView<LiftedTag, F> element)
 template<FactKind F>
 inline auto collect_parameters(LiteralView<LiftedTag, F> element)
 {
-    auto result = urd::Store<urd::set<ParameterPosition>> {};
+    auto result = urd::Set<ParameterPosition> {};
     collect_parameters(element, result);
     return result;
 }
@@ -145,21 +145,21 @@ inline auto collect_parameters(LiteralView<LiftedTag, F> element)
 template<FactKind F>
 inline auto collect_parameters(FunctionTermView<LiftedTag, F> element)
 {
-    auto result = urd::Store<urd::set<ParameterPosition>> {};
+    auto result = urd::Set<ParameterPosition> {};
     collect_parameters(element, result);
     return result;
 }
 
 inline auto collect_parameters(BooleanOperatorView<LiftedTag> element)
 {
-    auto result = urd::Store<urd::set<ParameterPosition>> {};
+    auto result = urd::Set<ParameterPosition> {};
     collect_parameters(element, result);
     return result;
 }
 
 inline auto collect_parameters(ConjunctiveConditionView<LiftedTag> element)
 {
-    auto result = urd::Store<urd::set<ParameterPosition>> {};
+    auto result = urd::Set<ParameterPosition> {};
     for_each_literal(element, [&](const auto literal) { collect_parameters(literal, result); });
     for (const auto constraint : element.numeric_constraints())
         collect_parameters(constraint, result);
@@ -168,7 +168,7 @@ inline auto collect_parameters(ConjunctiveConditionView<LiftedTag> element)
 
 inline auto collect_head_parameters(RuleView<LiftedTag> element)
 {
-    auto result = urd::Store<urd::set<ParameterPosition>> {};
+    auto result = urd::Set<ParameterPosition> {};
     for_each_head(element, [&](const auto head) { collect_parameters(head, result); });
     return result;
 }

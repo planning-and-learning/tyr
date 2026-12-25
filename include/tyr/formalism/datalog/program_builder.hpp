@@ -30,19 +30,19 @@ template<::tyr::TaskKind T, typename C>
 struct builder<::tyr::formalism::Program<T>, C>
 {
     urd::key<::tyr::formalism::Program<T>> index;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>, C>>> static_predicates;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>, C>>> fluent_predicates;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>>> derived_predicates;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Function<::tyr::formalism::StaticTag>, C>>> static_functions;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Function<::tyr::formalism::FluentTag>, C>>> fluent_functions;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Object, C>>> objects;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>>> static_atoms;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> fluent_atoms;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>>> derived_atoms;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>>> static_fterm_values;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> fluent_fterm_values;
+    urd::Sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>, C>> static_predicates;
+    urd::Sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::FluentTag>, C>> fluent_predicates;
+    urd::Sequence<urd::child<::tyr::formalism::Predicate<::tyr::formalism::DerivedTag>, C>> derived_predicates;
+    urd::Sequence<urd::child<::tyr::formalism::Function<::tyr::formalism::StaticTag>, C>> static_functions;
+    urd::Sequence<urd::child<::tyr::formalism::Function<::tyr::formalism::FluentTag>, C>> fluent_functions;
+    urd::Sequence<urd::child<::tyr::formalism::Object, C>> objects;
+    urd::Sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_atoms;
+    urd::Sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_atoms;
+    urd::Sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>> derived_atoms;
+    urd::Sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::StaticTag>, C>> static_fterm_values;
+    urd::Sequence<urd::child<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_fterm_values;
     std::optional<urd::child<::tyr::formalism::RuleBody<::tyr::GroundTag>, C>> goal;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Rule<T>, C>>> rules;
+    urd::Sequence<urd::child<::tyr::formalism::Rule<T>, C>> rules;
 
     using fields = urd::Fields<urd::field<"static_predicates", &builder::static_predicates>,
                                urd::field<"fluent_predicates", &builder::fluent_predicates>,
@@ -69,17 +69,17 @@ namespace tyr::formalism
 template<TaskKind T>
 void list_except_rules(ProgramView<T> element, urd::builder<Program<T>, Repository>& result)
 {
-    urd::extend(result.static_predicates, element.template predicates<StaticTag>());
-    urd::extend(result.fluent_predicates, element.template predicates<FluentTag>());
-    urd::extend(result.derived_predicates, element.template predicates<DerivedTag>());
-    urd::extend(result.static_functions, element.template functions<StaticTag>());
-    urd::extend(result.fluent_functions, element.template functions<FluentTag>());
+    urd::extend(result.static_predicates, element.predicates(StaticTag {}));
+    urd::extend(result.fluent_predicates, element.predicates(FluentTag {}));
+    urd::extend(result.derived_predicates, element.predicates(DerivedTag {}));
+    urd::extend(result.static_functions, element.functions(StaticTag {}));
+    urd::extend(result.fluent_functions, element.functions(FluentTag {}));
     urd::extend(result.objects, element.objects());
-    urd::extend(result.static_atoms, element.template atoms<StaticTag>());
-    urd::extend(result.fluent_atoms, element.template atoms<FluentTag>());
-    urd::extend(result.derived_atoms, element.template atoms<DerivedTag>());
-    urd::extend(result.static_fterm_values, element.template fterm_values<StaticTag>());
-    urd::extend(result.fluent_fterm_values, element.template fterm_values<FluentTag>());
+    urd::extend(result.static_atoms, element.atoms(StaticTag {}));
+    urd::extend(result.fluent_atoms, element.atoms(FluentTag {}));
+    urd::extend(result.derived_atoms, element.atoms(DerivedTag {}));
+    urd::extend(result.static_fterm_values, element.fterm_values(StaticTag {}));
+    urd::extend(result.fluent_fterm_values, element.fterm_values(FluentTag {}));
 
     if (const auto goal = element.goal())
         urd::assign(result.goal, *goal);

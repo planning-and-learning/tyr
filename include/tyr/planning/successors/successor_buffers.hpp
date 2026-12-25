@@ -20,8 +20,7 @@ namespace tyr::planning
 /// The buffers a successor generator's worker draws while it writes successors (ygg::Buffers): an action binding's
 /// objects (as the grounder binds its parameters), an action binding's record (to find, or intern, the task's row by its
 /// values).
-using SuccessorBuffers =
-    ygg::Buffers<urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>, urd::data<ygg::Row<formalism::ActionVariant<LiftedTag>>>>;
+using SuccessorBuffers = ygg::Buffers<urd::Sequence<urd::index<formalism::Object>, urd::flat>, urd::data<ygg::Row<formalism::ActionVariant<LiftedTag>>>>;
 
 }
 

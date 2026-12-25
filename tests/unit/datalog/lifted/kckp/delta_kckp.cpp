@@ -42,7 +42,7 @@ namespace
 tyr::datalog::MutableAssignmentSets with_fluent(const tyr::datalog::TaggedAssignmentSets<tyr::formalism::FluentTag>& fluent)
 {
     auto result = tyr::datalog::MutableAssignmentSets {};
-    result.get<tyr::formalism::FluentTag>() = fluent;
+    result.get(tyr::formalism::FluentTag {}) = fluent;
     return result;
 }
 
@@ -68,8 +68,8 @@ TEST(TyrKCKPDelta, DeltaEdgesSupportRoundRobinAnchorReplay)
     const auto* pick_workspace = applicability_workspace(action_program, "pick");
     ASSERT_NE(pick_workspace, nullptr);
 
-    const auto predicates = program_view.predicates<tyr::formalism::FluentTag>();
-    const auto functions = program_view.functions<tyr::formalism::FluentTag>();
+    const auto predicates = program_view.predicates(tyr::formalism::FluentTag {});
+    const auto functions = program_view.functions(tyr::formalism::FluentTag {});
     const auto& domains = program.domains();
     const auto num_objects = program_view.objects().size();
     auto empty_assignments = tyr::datalog::TaggedAssignmentSets<tyr::formalism::FluentTag>(predicates,
@@ -82,7 +82,7 @@ TEST(TyrKCKPDelta, DeltaEdgesSupportRoundRobinAnchorReplay)
                                                                                              domains.fluent_predicate_domains,
                                                                                              domains.fluent_function_domains,
                                                                                              num_objects);
-    for (const auto atom : program_view.atoms<tyr::formalism::FluentTag>())
+    for (const auto atom : program_view.atoms(tyr::formalism::FluentTag {}))
         initial_assignments.predicate.insert(atom);
 
     const auto& static_assignments = program.const_program_workspace().engine.assignment_sets;
@@ -120,7 +120,7 @@ TEST(TyrKCKPDelta, DeltaEdgesSupportRoundRobinAnchorReplay)
     update(tyr::datalog::AssignmentSets(static_assignments, with_fluent(initial_assignments)));
     ASSERT_EQ(kckp.iteration(), 2);
 
-    auto authoritative_edges = urd::Store<urd::sequence<vefr::kckp::Edge>> {};
+    auto authoritative_edges = urd::Sequence<vefr::kckp::Edge> {};
     kckp.delta_graph().matrix.for_each_edge([&](auto&& edge) { authoritative_edges.push_back(edge); });
     ASSERT_FALSE(authoritative_edges.empty());
     const auto& delta_edges = kckp.materialize_delta_edges();
@@ -135,7 +135,7 @@ TEST(TyrKCKPDelta, DeltaEdgesSupportRoundRobinAnchorReplay)
                                         return !static_graph.variable_dependeny_graph().binary().has_dependency(pi, pj);
                                     }));
 
-    using Clique = urd::Store<urd::sequence<ygg::uint_t>>;
+    using Clique = urd::Sequence<ygg::uint_t>;
     const auto collect = [](auto& output)
     {
         return [&output](const auto& clique)
@@ -148,11 +148,11 @@ TEST(TyrKCKPDelta, DeltaEdgesSupportRoundRobinAnchorReplay)
         };
     };
 
-    auto sequential_cliques = urd::Store<urd::sequence<Clique>> {};
+    auto sequential_cliques = urd::Sequence<Clique> {};
     auto sequential_workspace = vefr::kckp::Workspace(layout);
     kckp.for_each_delta_clique(collect(sequential_cliques), sequential_workspace);
 
-    auto striped_cliques = urd::Store<urd::sequence<Clique>> {};
+    auto striped_cliques = urd::Sequence<Clique> {};
     auto even_workspace = vefr::kckp::Workspace(layout);
     auto odd_workspace = vefr::kckp::Workspace(layout);
     for (size_t stripe = 0; stripe < 2; ++stripe)
@@ -182,8 +182,8 @@ TEST(TyrKCKPDelta, StaticOnlyAdjacencyPreservesFullAndClearsDelta)
     const auto* move_workspace = applicability_workspace(action_program, "move");
     ASSERT_NE(move_workspace, nullptr);
 
-    const auto predicates = program_view.predicates<tyr::formalism::FluentTag>();
-    const auto functions = program_view.functions<tyr::formalism::FluentTag>();
+    const auto predicates = program_view.predicates(tyr::formalism::FluentTag {});
+    const auto functions = program_view.functions(tyr::formalism::FluentTag {});
     const auto& domains = program.domains();
     auto assignments = tyr::datalog::TaggedAssignmentSets<tyr::formalism::FluentTag>(predicates,
                                                                                      functions,
@@ -191,7 +191,7 @@ TEST(TyrKCKPDelta, StaticOnlyAdjacencyPreservesFullAndClearsDelta)
                                                                                      domains.fluent_function_domains,
                                                                                      program_view.objects().size());
     auto num_at_robot_atoms = size_t { 0 };
-    for (const auto atom : program_view.atoms<tyr::formalism::FluentTag>())
+    for (const auto atom : program_view.atoms(tyr::formalism::FluentTag {}))
     {
         if (atom.predicate().name() != "at-robot")
             continue;
@@ -213,7 +213,7 @@ TEST(TyrKCKPDelta, StaticOnlyAdjacencyPreservesFullAndClearsDelta)
     using Binding = std::array<std::string, 2>;
     const auto collect_edges = [&](const auto& graph)
     {
-        auto result = urd::Store<urd::sequence<Binding>> {};
+        auto result = urd::Sequence<Binding> {};
         graph.matrix.for_each_edge(
             [&](const vefr::kckp::Edge edge)
             {
@@ -231,7 +231,7 @@ TEST(TyrKCKPDelta, StaticOnlyAdjacencyPreservesFullAndClearsDelta)
         std::ranges::sort(result);
         return result;
     };
-    const auto expected = urd::Store<urd::sequence<Binding>> {
+    const auto expected = urd::Sequence<Binding> {
         { "loc-x0-y1", "loc-x0-y0" },
         { "loc-x0-y1", "loc-x0-y2" },
     };
@@ -259,7 +259,7 @@ TEST(TyrKCKPDelta, StaticOnlyAdjacencyPreservesFullAndClearsDelta)
 
     // Add a source after target vertices already exist; only its static row is new.
     auto additional = tyr::datalog::ProgramWorkspace<LiftedTag>(program);
-    for (const auto atom : program_view.atoms<tyr::formalism::FluentTag>())
+    for (const auto atom : program_view.atoms(tyr::formalism::FluentTag {}))
     {
         if (atom.predicate().name() != "at-robot")
             continue;
@@ -273,7 +273,7 @@ TEST(TyrKCKPDelta, StaticOnlyAdjacencyPreservesFullAndClearsDelta)
         break;
     }
     update();
-    const auto added = urd::Store<urd::sequence<Binding>> {
+    const auto added = urd::Sequence<Binding> {
         { "loc-x0-y0", "loc-x0-y1" },
         { "loc-x0-y0", "loc-x1-y0" },
     };
@@ -297,8 +297,8 @@ TEST(TyrKCKPDelta, MixedAdjacencyMatchesAcrossIterations)
     const auto* drive_workspace = applicability_workspace(action_program, "drive");
     ASSERT_NE(drive_workspace, nullptr);
 
-    const auto predicates = program_view.predicates<tyr::formalism::FluentTag>();
-    const auto functions = program_view.functions<tyr::formalism::FluentTag>();
+    const auto predicates = program_view.predicates(tyr::formalism::FluentTag {});
+    const auto functions = program_view.functions(tyr::formalism::FluentTag {});
     const auto& domains = program.domains();
     const auto make_assignments = [&]
     {
@@ -312,7 +312,7 @@ TEST(TyrKCKPDelta, MixedAdjacencyMatchesAcrossIterations)
     auto second_assignments = make_assignments();
     auto found_truck_1 = false;
     auto found_truck_2 = false;
-    for (const auto atom : program_view.atoms<tyr::formalism::FluentTag>())
+    for (const auto atom : program_view.atoms(tyr::formalism::FluentTag {}))
     {
         if (atom.predicate().name() != "at")
             continue;
@@ -349,7 +349,7 @@ TEST(TyrKCKPDelta, MixedAdjacencyMatchesAcrossIterations)
     auto kckp = vefr::kckp::DeltaKCKP(static_graph.graph(), adjacency_layout);
     const auto collect_cliques = [&](bool delta)
     {
-        auto result = urd::Store<urd::sequence<Binding>> {};
+        auto result = urd::Sequence<Binding> {};
         auto workspace = vefr::kckp::Workspace(layout);
         const auto collect = [&](const auto& clique)
         {
@@ -381,7 +381,7 @@ TEST(TyrKCKPDelta, MixedAdjacencyMatchesAcrossIterations)
         return result;
     };
 
-    const auto first_expected = urd::Store<urd::sequence<Binding>> {
+    const auto first_expected = urd::Sequence<Binding> {
         { "truck-1", "city-loc-3", "city-loc-1" },
         { "truck-1", "city-loc-3", "city-loc-2" },
     };
@@ -407,7 +407,7 @@ TEST(TyrKCKPDelta, MixedAdjacencyMatchesAcrossIterations)
     EXPECT_EQ(count_edges(kckp.full_graph()), 11);
     EXPECT_EQ(count_edges(kckp.delta_graph()), 5);
     EXPECT_EQ(collect_cliques(false), second_expected);
-    EXPECT_EQ(collect_cliques(true), (urd::Store<urd::sequence<Binding>> { { "truck-2", "city-loc-1", "city-loc-3" } }));
+    EXPECT_EQ(collect_cliques(true), (urd::Sequence<Binding> { { "truck-2", "city-loc-1", "city-loc-3" } }));
 
     update(tyr::datalog::AssignmentSets(static_assignments, with_fluent(second_assignments)));
     EXPECT_EQ(count_vertices(kckp.full_graph()), 7);

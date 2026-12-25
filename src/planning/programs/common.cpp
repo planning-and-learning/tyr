@@ -137,19 +137,19 @@ create_fact_literal(formalism::FDRFactView<formalism::FluentTag> fact,
 template<TaskKind Kind>
 void translate_task_symbols(formalism::TaskView<Kind> task, urd::builder<formalism::Program<Kind>, formalism::Repository>& program)
 {
-    urd::extend(program.static_predicates, task.domain().template predicates<formalism::StaticTag>());
-    urd::extend(program.fluent_predicates, task.domain().template predicates<formalism::FluentTag>());
-    urd::extend(program.derived_predicates, task.domain().template predicates<formalism::DerivedTag>());
+    urd::extend(program.static_predicates, task.domain().predicates(formalism::StaticTag {}));
+    urd::extend(program.fluent_predicates, task.domain().predicates(formalism::FluentTag {}));
+    urd::extend(program.derived_predicates, task.domain().predicates(formalism::DerivedTag {}));
     urd::extend(program.derived_predicates, task.derived_predicates());
 
-    urd::extend(program.static_functions, task.domain().template functions<formalism::StaticTag>());
-    urd::extend(program.fluent_functions, task.domain().template functions<formalism::FluentTag>());
+    urd::extend(program.static_functions, task.domain().functions(formalism::StaticTag {}));
+    urd::extend(program.fluent_functions, task.domain().functions(formalism::FluentTag {}));
 
     urd::extend(program.objects, task.domain().constants());
     urd::extend(program.objects, task.objects());
 
-    urd::extend(program.static_atoms, task.template atoms<formalism::StaticTag>());
-    urd::extend(program.fluent_atoms, task.template atoms<formalism::FluentTag>());
+    urd::extend(program.static_atoms, task.atoms(formalism::StaticTag {}));
+    urd::extend(program.fluent_atoms, task.atoms(formalism::FluentTag {}));
     // An atom a timed initial literal adds becomes true at its time, whatever the plan does: reachable as an initial one.
     for (const auto timed_literal : task.timed_literals())
         for (const auto fact : timed_literal.add_facts())
@@ -165,19 +165,19 @@ void translate_task_symbols(formalism::TaskView<Kind> task, urd::builder<formali
     // A function the domain does not declare (PPDDL's (reward), which a task's :rewards provides) only its metric reads.
     const auto declared = [&]<formalism::FactKind F>(formalism::FunctionTermValueView<GroundTag, F> value)
     {
-        const auto functions = task.domain().template functions<F>();
+        const auto functions = task.domain().functions(F {});
         return std::ranges::any_of(functions, [&](const auto function) { return function.index() == value.fterm().function().index(); });
     };
-    for (const auto fterm_value : task.template fterm_values<formalism::StaticTag>())
+    for (const auto fterm_value : task.fterm_values(formalism::StaticTag {}))
         if (declared(fterm_value))
             urd::append(program.static_fterm_values, fterm_value);
-    for (const auto fterm_value : task.template fterm_values<formalism::FluentTag>())
+    for (const auto fterm_value : task.fterm_values(formalism::FluentTag {}))
         if (declared(fterm_value))
             urd::append(program.fluent_fterm_values, fterm_value);
     // A value only an initial outcome gives a function term: defined in some initial state.
     for (const auto outcome : task.initial_outcomes())
         for (const auto fterm_value : outcome.fterm_values())
-            if (std::ranges::none_of(task.template fterm_values<formalism::FluentTag>(),
+            if (std::ranges::none_of(task.fterm_values(formalism::FluentTag {}),
                                      [&](const auto value) { return value.fterm().index() == fterm_value.fterm().index(); }))
                 urd::append(program.fluent_fterm_values, fterm_value);
 }

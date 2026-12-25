@@ -29,7 +29,7 @@ namespace tyr::planning
 {
 
 /// What the rows of a network read through C are drawn from: a builder storage that checks them out (a state
-/// repository's builders()), or a pool of their slots (urd::Store<urd::slots<TemporalNetworkRowBuilder>>).
+/// repository's builders()), or a pool of their slots (urd::Slots<TemporalNetworkRowBuilder>).
 template<typename Pool, typename C>
 concept TemporalNetworkRowSource = urd::ChecksOutBuilders<Pool, TemporalNetworkRow, C> || requires(Pool& pool) {
     { pool.make_handle() } -> std::same_as<urd::built_child<TemporalNetworkRow, C>>;
@@ -49,7 +49,7 @@ template<typename C>
 struct builder<::tyr::planning::TemporalNetwork, C>
 {
     /// Its timepoints' rows, by position (the origin first).
-    urd::Store<urd::sequence<urd::child<::tyr::planning::TemporalNetworkRow, C>>> rows;
+    urd::Sequence<urd::child<::tyr::planning::TemporalNetworkRow, C>> rows;
 
     /// Adds t_j - t_i <= bound (< where strict) and closes the network again (O(n^2)); false, with the network unchanged,
     /// if that is inconsistent: a cycle of negative value, or of value 0 with a strict edge. Its rows expanded.
@@ -208,8 +208,8 @@ template<typename C>
 void project(urd::builder<TemporalNetwork, C>& network,
              std::span<const Timepoint> kept,
              std::uint32_t anchors,
-             urd::Store<urd::sequence<urd::child<TemporalNetworkRow, C>>>& kept_rows,
-             urd::Store<urd::sequence<formalism::Bound>>& gathered)
+             urd::Sequence<urd::child<TemporalNetworkRow, C>>& kept_rows,
+             urd::Sequence<formalism::Bound>& gathered)
 {
     kept_rows.clear();
     for (const auto timepoint : kept)

@@ -54,8 +54,8 @@ public:
     }
 
 private:
-    urd::Store<urd::set<urd::index<formalism::Atom<GroundTag, formalism::StaticTag>>>, urd::dense, urd::sorted> m_atoms;
-    urd::Store<urd::map<urd::index<formalism::FunctionTerm<GroundTag, formalism::StaticTag>>, ygg::float_t>, urd::dense> m_numeric_variables;
+    urd::Set<urd::index<formalism::Atom<GroundTag, formalism::StaticTag>>, urd::dense, urd::sorted> m_atoms;
+    urd::Map<urd::index<formalism::FunctionTerm<GroundTag, formalism::StaticTag>>, ygg::float_t, urd::dense> m_numeric_variables;
 };
 
 }

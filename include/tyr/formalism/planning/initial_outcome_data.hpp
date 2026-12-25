@@ -29,15 +29,15 @@ struct data<::tyr::formalism::InitialOutcome>
     urd::key<::tyr::formalism::InitialOutcome> index;
     ygg::uint_t choice = 0;
     ygg::float_t probability = 1;
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> literals;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fterm_values;
+    urd::Sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>, urd::flat> literals;
+    urd::Sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>, urd::flat> fterm_values;
 
     data() = default;
 
     data(ygg::uint_t choice_,
          ygg::float_t probability_,
-         urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> literals_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fterm_values_) :
+         urd::Sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>, urd::flat> literals_,
+         urd::Sequence<urd::index<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, ::tyr::formalism::FluentTag>>, urd::flat> fterm_values_) :
         index(),
         choice(choice_),
         probability(probability_),

@@ -197,8 +197,8 @@ template<typename Element>
 inline bool consistent_literals(const Element& element, const MutableLiterals& literals, const AssignmentSets& assignment_sets) noexcept
 {
     auto result = true;
-    boost::mp11::mp_for_each<MutableTags>(
-        [&]<typename F>(F) { result = result && consistent_literals(element, literals.template get<F>(), assignment_sets.template get<F>().predicate); });
+    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F)
+                                          { result = result && consistent_literals(element, literals.get(F {}), assignment_sets.get(F {}).predicate); });
     return result;
 }
 
@@ -302,14 +302,14 @@ inline ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::Function
                                                              const GraphStructure& structure,
                                                              const ConstraintTerms& constraint_info,
                                                              const AssignmentSets& assignment_sets)
-{ return consistent_interval(constraint_info.static_terms, element.index(), structure, assignment_sets.template get<formalism::StaticTag>().function); }
+{ return consistent_interval(constraint_info.static_terms, element.index(), structure, assignment_sets.get(formalism::StaticTag {}).function); }
 
 template<typename GraphStructure>
 inline ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::FunctionTermView<LiftedTag, formalism::FluentTag> element,
                                                              const GraphStructure& structure,
                                                              const ConstraintTerms& constraint_info,
                                                              const AssignmentSets& assignment_sets)
-{ return consistent_interval(constraint_info.fluent_terms, element.index(), structure, assignment_sets.template get<formalism::FluentTag>().function); }
+{ return consistent_interval(constraint_info.fluent_terms, element.index(), structure, assignment_sets.get(formalism::FluentTag {}).function); }
 
 template<typename GraphStructure>
 inline ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::FunctionExpressionView<LiftedTag> element,
@@ -335,7 +335,7 @@ inline bool consistent_numeric_constraint(formalism::BooleanOperatorView<LiftedT
 template<typename GraphStructure>
 inline bool consistent_numeric_constraints(const GraphStructure& structure,
                                            formalism::BooleanOperatorListView<LiftedTag> numeric_constraints,
-                                           const urd::Store<urd::sequence<ConstraintTerms>>& constraint_terms,
+                                           const urd::Sequence<ConstraintTerms>& constraint_terms,
                                            const AssignmentSets& assignment_sets)
 {
     assert(numeric_constraints.size() == constraint_terms.size());
@@ -352,9 +352,9 @@ inline bool consistent_numeric_constraints(const GraphStructure& structure,
 
 /// An element's terms (a literal's atom's or a function term's), in position order.
 template<typename Terms>
-static urd::Store<urd::sequence<details::Term>> terms_of(const Terms& terms)
+static urd::Sequence<details::Term> terms_of(const Terms& terms)
 {
-    auto result = urd::Store<urd::sequence<details::Term>>();
+    auto result = urd::Sequence<details::Term>();
     for (ygg::uint_t position = 0; position < terms.size(); ++position)
         visit(
             [&]<typename Alternative>(const Alternative& arg)
@@ -369,7 +369,7 @@ static urd::Store<urd::sequence<details::Term>> terms_of(const Terms& terms)
 }
 
 template<typename T>
-static details::Rows<T> rows_of(const urd::Store<urd::sequence<urd::Store<urd::sequence<T>>>>& rows)
+static details::Rows<T> rows_of(const urd::Sequence<urd::Sequence<T>>& rows)
 { return details::Rows<T>(rows.begin(), rows.end()); }
 
 /// A condition's literals of fact kind T and where a vertex or an edge reads them.
@@ -378,16 +378,16 @@ static details::Literals<T> literals_of(formalism::LiteralListView<LiftedTag, T>
 {
     auto result = details::Literals<T> {};
     result.arity = arity;
-    auto terms = urd::Store<urd::sequence<urd::Store<urd::sequence<details::Term>>>>();
-    auto by_parameter = urd::Store<urd::sequence<urd::Store<urd::sequence<ygg::uint_t>>>>(arity);
-    auto by_pair = urd::Store<urd::sequence<urd::Store<urd::sequence<ygg::uint_t>>>>(arity * arity);
+    auto terms = urd::Sequence<urd::Sequence<details::Term>>();
+    auto by_parameter = urd::Sequence<urd::Sequence<ygg::uint_t>>(arity);
+    auto by_pair = urd::Sequence<urd::Sequence<ygg::uint_t>>(arity * arity);
     for (const auto literal : literals)
     {
         const auto number = static_cast<ygg::uint_t>(terms.size());
         result.heads.push_back({ literal.atom().predicate().index(), literal.polarity() });
         const auto& element = terms.emplace_back(terms_of(literal.atom().terms()));
 
-        auto has = urd::Store<urd::sequence<bool>>(arity);
+        auto has = urd::Sequence<bool>(arity);
         auto constants = false;
         for (const auto& term : element)
         {
@@ -412,10 +412,10 @@ static details::Literals<T> literals_of(formalism::LiteralListView<LiftedTag, T>
 }
 
 template<formalism::FactKind T>
-static details::FunctionTerms<T> function_terms_of(const urd::Store<urd::sequence<formalism::FunctionTermView<LiftedTag, T>>>& fterms)
+static details::FunctionTerms<T> function_terms_of(const urd::Sequence<formalism::FunctionTermView<LiftedTag, T>>& fterms)
 {
     auto result = details::FunctionTerms<T> {};
-    auto terms = urd::Store<urd::sequence<urd::Store<urd::sequence<details::Term>>>>();
+    auto terms = urd::Sequence<urd::Sequence<details::Term>>();
     for (const auto fterm : fterms)
     {
         result.number.emplace(fterm.index(), static_cast<ygg::uint_t>(terms.size()));
@@ -428,7 +428,7 @@ static details::FunctionTerms<T> function_terms_of(const urd::Store<urd::sequenc
 
 static auto constraint_terms_of(formalism::RuleBodyView<LiftedTag> element)
 {
-    auto result = urd::Store<urd::sequence<details::ConstraintTerms>> {};
+    auto result = urd::Sequence<details::ConstraintTerms> {};
     for (const auto constraint : element.numeric_constraints())
         result.push_back({ function_terms_of(formalism::collect_fterms<LiftedTag, formalism::StaticTag>(constraint)),
                            function_terms_of(formalism::collect_fterms<LiftedTag, formalism::FluentTag>(constraint)) });
@@ -438,7 +438,7 @@ static auto constraint_terms_of(formalism::RuleBodyView<LiftedTag> element)
 static details::MutableLiterals literals_of(formalism::RuleBodyView<LiftedTag> element)
 {
     auto result = details::MutableLiterals {};
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { result.template get<F>() = literals_of(element.template literals<F>(), element.arity()); });
+    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { result.get(F {}) = literals_of(element.literals(F {}), element.arity()); });
     return result;
 }
 
@@ -446,7 +446,7 @@ static auto classify_adjacency(const vefr::kckp::Graph& graph, const formalism::
 {
     const auto num_partitions = graph.num_parts();
     assert(num_partitions == dependency_graph.k());
-    auto result = urd::Store<urd::sequence<vefr::kckp::AdjacencyKind>> {};
+    auto result = urd::Sequence<vefr::kckp::AdjacencyKind> {};
     if (num_partitions != 0 && num_partitions > result.max_size() / num_partitions)
         throw std::overflow_error("StaticConsistencyGraph: partition-pair table size overflow");
     result.assign(num_partitions * num_partitions, vefr::kckp::AdjacencyKind::IMPLICIT);
@@ -655,15 +655,15 @@ std::pair<formalism::RuleBodyView<LiftedTag>, bool> create_overapproximation_con
     { return literal.polarity() ? kckp_arity(literal) >= k : kckp_arity(literal) == k; };
     const auto numeric_constraint_belongs_to_k_overapproximation = [k](const auto& numeric_constraint) { return kckp_arity(numeric_constraint) >= k; };
 
-    for (const auto literal : condition.literals<formalism::StaticTag>())
+    for (const auto literal : condition.literals(formalism::StaticTag {}))
         if (literal_belongs_to_k_overapproximation(literal))
             urd::append(urd::builder_of(conj_cond->static_literals, builder).elements, urd::record(literal));
 
-    for (const auto literal : condition.literals<formalism::FluentTag>())
+    for (const auto literal : condition.literals(formalism::FluentTag {}))
         if (literal_belongs_to_k_overapproximation(literal))
             urd::append(urd::builder_of(conj_cond->fluent_literals, builder).elements, urd::record(literal));
 
-    for (const auto literal : condition.literals<formalism::DerivedTag>())
+    for (const auto literal : condition.literals(formalism::DerivedTag {}))
         if (literal_belongs_to_k_overapproximation(literal))
             urd::append(urd::builder_of(conj_cond->derived_literals, builder).elements, urd::record(literal));
 
@@ -689,15 +689,15 @@ std::pair<formalism::RuleBodyView<LiftedTag>, bool> create_overapproximation_con
     const auto requires_exact_numeric_check = [k](const auto& numeric_constraint)
     { return kckp_arity(numeric_constraint) > k || (k == 2 && kckp_arity(numeric_constraint) == 2); };
 
-    for (const auto literal : condition.literals<formalism::StaticTag>())
+    for (const auto literal : condition.literals(formalism::StaticTag {}))
         if (requires_exact_literal_check(literal))
             urd::append(urd::builder_of(conj_cond->static_literals, builder).elements, urd::record(literal));
 
-    for (const auto literal : condition.literals<formalism::FluentTag>())
+    for (const auto literal : condition.literals(formalism::FluentTag {}))
         if (requires_exact_literal_check(literal))
             urd::append(urd::builder_of(conj_cond->fluent_literals, builder).elements, urd::record(literal));
 
-    for (const auto literal : condition.literals<formalism::DerivedTag>())
+    for (const auto literal : condition.literals(formalism::DerivedTag {}))
         if (requires_exact_literal_check(literal))
             urd::append(urd::builder_of(conj_cond->derived_literals, builder).elements, urd::record(literal));
 
@@ -715,11 +715,11 @@ create_hyperedge_conjunctive_condition(formalism::RuleBodyView<LiftedTag> confli
 
     urd::extend(conj_cond->variables, conflicting_condition.variables());
 
-    for (const auto literal : conflicting_condition.literals<formalism::FluentTag>())
+    for (const auto literal : conflicting_condition.literals(formalism::FluentTag {}))
         if (literal.polarity())
             urd::append(urd::builder_of(conj_cond->fluent_literals, builder).elements, urd::record(literal));
 
-    for (const auto literal : conflicting_condition.literals<formalism::DerivedTag>())
+    for (const auto literal : conflicting_condition.literals(formalism::DerivedTag {}))
         if (literal.polarity())
             urd::append(urd::builder_of(conj_cond->derived_literals, builder).elements, urd::record(literal));
 
@@ -731,20 +731,20 @@ create_ground_nullary_conjunctive_condition(formalism::RuleBodyView<LiftedTag> c
 {
     auto conj_cond = formalism::checkout<formalism::RuleBody<GroundTag>>(builder);
 
-    auto binding_empty = urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> {};
+    auto binding_empty = urd::Sequence<urd::index<formalism::Object>, urd::flat> {};
     auto grounder_context = formalism::GroundingContext { builder, context, binding_empty };
 
     const auto is_nullary = [](const auto& element) { return parameter_arity(element) == 0; };
 
-    for (const auto literal : condition.literals<formalism::StaticTag>())
+    for (const auto literal : condition.literals(formalism::StaticTag {}))
         if (is_nullary(literal))
             urd::append(conj_cond->static_literals, ground(literal, grounder_context));
 
-    for (const auto literal : condition.literals<formalism::FluentTag>())
+    for (const auto literal : condition.literals(formalism::FluentTag {}))
         if (is_nullary(literal))
             urd::append(conj_cond->fluent_literals, ground(literal, grounder_context));
 
-    for (const auto literal : condition.literals<formalism::DerivedTag>())
+    for (const auto literal : condition.literals(formalism::DerivedTag {}))
         if (is_nullary(literal))
             urd::append(conj_cond->derived_literals, ground(literal, grounder_context));
 

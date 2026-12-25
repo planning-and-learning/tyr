@@ -29,8 +29,8 @@ struct builder<::tyr::planning::OpenAction, C>
     urd::child<ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>, C> action;
     ::tyr::planning::Timepoint start;
     ::tyr::formalism::Interval duration;
-    urd::Store<urd::sequence<urd::child<::tyr::planning::EnabledEffect, C>>> enabled;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>, C>>> over_all;
+    urd::Sequence<urd::child<::tyr::planning::EnabledEffect, C>> enabled;
+    urd::Sequence<urd::child<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>, C>> over_all;
     bool protects_every {};
 
     // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)

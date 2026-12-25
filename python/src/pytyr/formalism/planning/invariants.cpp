@@ -35,7 +35,7 @@ void bind_substitution_function(nb::module_& m, const std::string& name)
 
     auto cls = nb::class_<V>(m, name.c_str())
                    .def(nb::init<>())
-                   .def(nb::init<urd::Store<urd::sequence<ParameterPosition>>>(), "parameters"_a)
+                   .def(nb::init<urd::Sequence<ParameterPosition>>(), "parameters"_a)
                    .def_static("from_range", &V::from_range, "offset"_a, "size"_a)
                    .def("size", &V::size)
                    .def_prop_ro("parameters", &V::parameters)
@@ -77,7 +77,7 @@ void bind_invariant_match_data(nb::module_& m, const std::string& name)
     using ObjectSubstitution = unification::SubstitutionFunction<urd::index<Object>>;
 
     nb::class_<V>(m, name.c_str())
-        .def(nb::init<InvariantView, urd::Store<urd::sequence<ObjectSubstitution>>>(), "invariant"_a, "rigid_variable_bindings"_a)
+        .def(nb::init<InvariantView, urd::Sequence<ObjectSubstitution>>(), "invariant"_a, "rigid_variable_bindings"_a)
         .def_prop_ro("invariant", &V::invariant)
         .def_prop_ro("rigid_variable_bindings", &V::rigid_variable_bindings);
 }

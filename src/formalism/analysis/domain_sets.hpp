@@ -39,16 +39,16 @@ struct TmpScoped
 
 struct TmpVariableDomain
 {
-    urd::Store<urd::set<urd::index<formalism::Object>>> objects;
+    urd::Set<urd::index<formalism::Object>> objects;
 };
 
-using TmpVariableDomainList = urd::Store<urd::sequence<TmpVariableDomain>>;
+using TmpVariableDomainList = urd::Sequence<TmpVariableDomain>;
 
 template<typename Element>
 using TmpSimpleScopedDomain = TmpScoped<Element, TmpVariableDomainList>;
 
 template<typename Element>
-using TmpSimpleScopedDomainMap = urd::Store<urd::map<urd::index<Element>, TmpVariableDomainList>>;
+using TmpSimpleScopedDomainMap = urd::Map<urd::index<Element>, TmpVariableDomainList>;
 
 template<formalism::FactKind T>
 using TmpPredicateDomainMap = TmpSimpleScopedDomainMap<formalism::Predicate<T>>;
@@ -58,7 +58,7 @@ using TmpFunctionDomainMap = TmpSimpleScopedDomainMap<formalism::Function<T>>;
 
 inline VariableDomain to_variable_domain(const TmpVariableDomain& domain)
 {
-    auto objects = urd::Store<urd::sequence<urd::index<formalism::Object>>>(domain.objects.begin(), domain.objects.end());
+    auto objects = urd::Sequence<urd::index<formalism::Object>>(domain.objects.begin(), domain.objects.end());
     std::sort(objects.begin(), objects.end());
     return VariableDomain { std::move(objects) };
 }

@@ -46,17 +46,17 @@ static_assert(requires(const Data& data, const tyr::planning::StateBuilderView<t
     building.atom_storage().atoms();
     building.numeric_storage().fterm_values();
     view.pack().index();
-    view.template atom_indices<::tyr::formalism::StaticTag>();
+    view.atom_indices(::tyr::formalism::StaticTag {});
     view.fluent_fact_index_values();
-    view.template atom_indices<tyr::formalism::FluentTag>();
-    view.template atom_indices<::tyr::formalism::DerivedTag>();
-    view.template fterm_index_values<tyr::formalism::StaticTag>();
-    view.template fterm_index_values<tyr::formalism::FluentTag>();
-    view.template atoms<::tyr::formalism::StaticTag>();
+    view.atom_indices(tyr::formalism::FluentTag {});
+    view.atom_indices(::tyr::formalism::DerivedTag {});
+    view.fterm_index_values(tyr::formalism::StaticTag {});
+    view.fterm_index_values(tyr::formalism::FluentTag {});
+    view.atoms(::tyr::formalism::StaticTag {});
     view.fluent_facts();
-    view.template atoms<::tyr::formalism::DerivedTag>();
-    view.template fterm_values<tyr::formalism::StaticTag>();
-    view.template fterm_values<tyr::formalism::FluentTag>();
+    view.atoms(::tyr::formalism::DerivedTag {});
+    view.fterm_values(tyr::formalism::StaticTag {});
+    view.fterm_values(tyr::formalism::FluentTag {});
     view.context();
     view.fact_storage();
 });
@@ -91,7 +91,7 @@ TEST(TyrPlanningGroundStateTest, BuilderRegistrationRetainsClosureAndReusesOwned
     auto axioms = tyr::planning::AxiomEvaluator<tyr::GroundTag>::create(task);
     auto source_repository = tyr::planning::StateRepository<tyr::GroundTag>::create(task);
     const auto initial = source_repository->share(source_repository->initial_state(*axioms));
-    const auto derived = initial.template atom_indices<::tyr::formalism::DerivedTag>();
+    const auto derived = initial.atom_indices(::tyr::formalism::DerivedTag {});
     ASSERT_FALSE(derived.begin() == derived.end());
     auto source = tyr::tests::heap_state_builder<tyr::GroundTag>();
     source.assign(initial);
@@ -111,8 +111,8 @@ TEST(TyrPlanningGroundStateTest, BuilderRegistrationRetainsClosureAndReusesOwned
     EXPECT_EQ(retained.numeric_storage().values().capacity(), capacity);
     EXPECT_TRUE(source.index.is_none());
     EXPECT_TRUE(std::ranges::equal(borrowed.fluent_fact_index_values(), initial.fluent_fact_index_values()));
-    EXPECT_TRUE(std::ranges::equal(borrowed.atom_storage().atoms(), initial.template atom_indices<tyr::formalism::DerivedTag>()));
-    EXPECT_TRUE(std::ranges::equal(borrowed.numeric_storage().fterm_values(), initial.template fterm_index_values<tyr::formalism::FluentTag>()));
+    EXPECT_TRUE(std::ranges::equal(borrowed.atom_storage().atoms(), initial.atom_indices(tyr::formalism::DerivedTag {})));
+    EXPECT_TRUE(std::ranges::equal(borrowed.numeric_storage().fterm_values(), initial.fterm_index_values(tyr::formalism::FluentTag {})));
     EXPECT_EQ(target->share(target->insert(borrowed)), retained);
     EXPECT_EQ(target->size<::tyr::planning::State<::tyr::GroundTag>>(), 1);
     auto foreign = tyr::planning::StateRepository<tyr::GroundTag>::create(make_task());
@@ -121,10 +121,8 @@ TEST(TyrPlanningGroundStateTest, BuilderRegistrationRetainsClosureAndReusesOwned
 
     source.clear();
     EXPECT_TRUE(std::ranges::equal(retained.fluent_fact_index_values(), initial.fluent_fact_index_values()));
-    EXPECT_TRUE(
-        std::ranges::equal(retained.template atom_indices<::tyr::formalism::DerivedTag>(), initial.template atom_indices<::tyr::formalism::DerivedTag>()));
-    EXPECT_TRUE(std::ranges::equal(retained.template fterm_index_values<tyr::formalism::FluentTag>(),
-                                   initial.template fterm_index_values<tyr::formalism::FluentTag>()));
+    EXPECT_TRUE(std::ranges::equal(retained.atom_indices(::tyr::formalism::DerivedTag {}), initial.atom_indices(::tyr::formalism::DerivedTag {})));
+    EXPECT_TRUE(std::ranges::equal(retained.fterm_index_values(tyr::formalism::FluentTag {}), initial.fterm_index_values(tyr::formalism::FluentTag {})));
 }
 
 TEST(TyrPlanningGroundStateTest, FluentAtomMembershipDistinguishesMutexValues)
@@ -142,8 +140,8 @@ TEST(TyrPlanningGroundStateTest, FluentAtomMembershipDistinguishesMutexValues)
         tyr::tests::get_labeled_successor_nodes(*generator, tyr::tests::node_of_state<tyr::GroundTag>(initial, 0), {}, *repository, *axioms);
     ASSERT_EQ(successors.size(), 1);
     const auto target = tyr::tests::built_state(successors[0].node());
-    const auto source_atom = *initial.atoms<tyr::formalism::FluentTag>().begin();
-    const auto target_atom = *target.atoms<tyr::formalism::FluentTag>().begin();
+    const auto source_atom = *initial.atoms(tyr::formalism::FluentTag {}).begin();
+    const auto target_atom = *target.atoms(tyr::formalism::FluentTag {}).begin();
     const auto source_fact = std::as_const(*task->fdr_context()).fact(source_atom);
     const auto target_fact = std::as_const(*task->fdr_context()).fact(target_atom);
     ASSERT_TRUE(source_fact && target_fact);

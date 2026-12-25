@@ -27,19 +27,17 @@ template<>
 struct data<::tyr::formalism::RuleBody<::tyr::GroundTag>>
 {
     urd::key<::tyr::formalism::RuleBody<::tyr::GroundTag>> index;
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_literals;
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_literals;
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>
-        numeric_constraints;
+    urd::Sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>, urd::flat> static_literals;
+    urd::Sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>, urd::flat> fluent_literals;
+    urd::Sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>, urd::flat> derived_literals;
+    urd::Sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>, urd::flat> numeric_constraints;
 
     data() = default;
 
-    data(urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>>, urd::flat> static_literals_,
-         urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>>, urd::flat> fluent_literals_,
-         urd::Store<urd::sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>>, urd::flat> derived_literals_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>
-             numeric_constraints_) :
+    data(urd::Sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>, urd::flat> static_literals_,
+         urd::Sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::FluentTag>>, urd::flat> fluent_literals_,
+         urd::Sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::DerivedTag>>, urd::flat> derived_literals_,
+         urd::Sequence<urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>>, urd::flat> numeric_constraints_) :
         index(),
         static_literals(std::move(static_literals_)),
         fluent_literals(std::move(fluent_literals_)),

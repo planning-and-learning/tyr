@@ -70,10 +70,10 @@ public:
     using Action = std::conditional_t<std::same_as<Kind, GroundTag>, formalism::ActionVariantView<GroundTag>, formalism::ActionVariantView<LiftedTag>>;
     using Rule = urd::index<formalism::Rule<Kind>>;
     /// Rules are hash-consed, so actions with identical relaxed rules share one rule.
-    using Actions = urd::Store<urd::sequence<Action>>;
-    using RuleToActionMapping = urd::Store<urd::map<Rule, Actions>>;
+    using Actions = urd::Sequence<Action>;
+    using RuleToActionMapping = urd::Map<Rule, Actions>;
     /// Each durative action's run: the predicates of its started and of its ended bindings.
-    using RunPredicatesMapping = urd::Store<urd::map<urd::index<formalism::ActionVariant<LiftedTag>>, RunPredicates>>;
+    using RunPredicatesMapping = urd::Map<urd::index<formalism::ActionVariant<LiftedTag>>, RunPredicates>;
 
     struct Parts
     {

@@ -147,14 +147,14 @@ public:
         urd::index<Worker> index;
         size_t num_state_owners { 1 };
         StateRepositoryPtr<Kind> state_repository;
-        urd::Store<urd::sequence<StateRepositoryPtr<Kind>>> registration_repositories;
+        urd::Sequence<StateRepositoryPtr<Kind>> registration_repositories;
         AxiomEvaluatorPtr<Kind> axiom_evaluator;
         SuccessorGeneratorPtr<Kind> successor_generator;
         /// The worker's deterministic environment over its services: what generates its nodes' successors.
         Environment<DeterministicTag, Kind> environment;
         HeuristicPtr<Kind> heuristic;
         SearchPolicy search;
-        urd::Store<urd::sequence<SearchNode>, urd::stable_refs> search_nodes;
+        urd::Sequence<SearchNode, urd::stable_refs> search_nodes;
         WorkerExecutionState execution;
         std::mt19937_64 rng;
         PruningStrategyPtr<Kind> pruning_strategy;
@@ -550,7 +550,7 @@ private:
         auto options = SuccessorOptions<Kind> {};
         options.stop = [this] { return !m_execution.running(); };
         if (m_options->shuffle_successors)
-            options.arrange = [&worker](std::span<const TransitionLabel<Kind>> /*labels*/, urd::Store<urd::sequence<std::size_t>>& order)
+            options.arrange = [&worker](std::span<const TransitionLabel<Kind>> /*labels*/, urd::Sequence<std::size_t>& order)
             { ygg::portable_shuffle(order.begin(), order.end(), worker.rng); };
 
         // Passed by reference (std::ref): a std::function of the lambda itself would allocate for its captures.

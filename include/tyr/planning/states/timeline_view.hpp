@@ -16,17 +16,13 @@
 template<typename V>
 struct urd::view_mixin<::tyr::planning::Timeline, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    [[nodiscard]] decltype(auto) open() const noexcept { return member<&record_of<V>::open>(*this); }
 
-public:
-    [[nodiscard]] decltype(auto) open() const noexcept { return self().template member<&urd::record_of<V>::open>(); }
+    [[nodiscard]] decltype(auto) frontier() const noexcept { return member<&record_of<V>::frontier>(*this); }
 
-    [[nodiscard]] decltype(auto) frontier() const noexcept { return self().template member<&urd::record_of<V>::frontier>(); }
+    [[nodiscard]] decltype(auto) next_timed_literal() const noexcept { return member<&record_of<V>::next_timed_literal>(*this); }
 
-    [[nodiscard]] decltype(auto) next_timed_literal() const noexcept { return self().template member<&urd::record_of<V>::next_timed_literal>(); }
-
-    [[nodiscard]] decltype(auto) network() const noexcept { return self().template member<&urd::record_of<V>::network>(); }
+    [[nodiscard]] decltype(auto) network() const noexcept { return member<&record_of<V>::network>(*this); }
 };
 
 #endif

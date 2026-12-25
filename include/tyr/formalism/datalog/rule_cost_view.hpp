@@ -20,13 +20,9 @@ namespace urd
 template<::tyr::TaskKind T, typename V>
 struct view_mixin<::tyr::formalism::RuleCost<T>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto constant() const noexcept { return member<&record_of<V>::constant>(*this); }
 
-public:
-    auto constant() const noexcept { return self().template member<&urd::record_of<V>::constant>(); }
-
-    auto terms() const noexcept { return self().template member<&urd::record_of<V>::terms>(); }
+    auto terms() const noexcept { return member<&record_of<V>::terms>(*this); }
 
     static constexpr auto functions() noexcept { return urd::Functions<> {}; }
 };

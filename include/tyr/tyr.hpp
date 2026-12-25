@@ -220,7 +220,6 @@
 #include "tyr/planning/environments/deterministic/algorithms/declarations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy/event_handler.hpp"
-#include "tyr/planning/environments/deterministic/algorithms/interrupt.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw/event_handler.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw/novelty_table.hpp"

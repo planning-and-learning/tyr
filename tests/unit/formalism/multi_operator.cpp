@@ -61,7 +61,7 @@ static_assert(std::same_as<urd::index_view<Ground, tyr::formalism::Repository>,
 
 TEST(TyrFormalismPlanningMultiOperator, RejectsNonMultiOperator)
 {
-    using Args = urd::Store<urd::sequence<tyr::formalism::FunctionExpression<::tyr::LiftedTag>>, urd::flat>;
+    using Args = urd::Sequence<tyr::formalism::FunctionExpression<::tyr::LiftedTag>, urd::flat>;
     EXPECT_THROW((urd::data<Lifted>(tyr::formalism::ArithmeticOperatorKind::Sub, Args {})), std::invalid_argument);
 }
 

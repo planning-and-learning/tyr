@@ -43,76 +43,76 @@ namespace tyr::formalism
  */
 
 template<TaskKind T, FactKind F>
-void collect_fterms(ygg::float_t element, urd::Store<urd::set<FunctionTermView<T, F>>>& result);
+void collect_fterms(ygg::float_t element, urd::Set<FunctionTermView<T, F>>& result);
 
 template<TaskKind T, FactKind F>
-void collect_fterms(Duration element, urd::Store<urd::set<FunctionTermView<T, F>>>& result);
+void collect_fterms(Duration element, urd::Set<FunctionTermView<T, F>>& result);
 
 template<TaskKind T, FactKind F1, FactKind F2>
-void collect_fterms(FunctionTermView<T, F1> element, urd::Store<urd::set<FunctionTermView<T, F2>>>& result);
+void collect_fterms(FunctionTermView<T, F1> element, urd::Set<FunctionTermView<T, F2>>& result);
 
 template<TaskKind T, FactKind F, typename... Vs>
-void collect_fterms(const std::variant<Vs...>& element, urd::Store<urd::set<FunctionTermView<T, F>>>& result);
+void collect_fterms(const std::variant<Vs...>& element, urd::Set<FunctionTermView<T, F>>& result);
 
 template<TaskKind T, FactKind F>
-void collect_fterms(UnaryOperatorView<T, ::tyr::formalism::ArithmeticOperatorKind> element, urd::Store<urd::set<FunctionTermView<T, F>>>& result);
+void collect_fterms(UnaryOperatorView<T, ::tyr::formalism::ArithmeticOperatorKind> element, urd::Set<FunctionTermView<T, F>>& result);
 
 template<TaskKind T, FactKind F, OperatorKind O>
-void collect_fterms(BinaryOperatorView<T, O> element, urd::Store<urd::set<FunctionTermView<T, F>>>& result);
+void collect_fterms(BinaryOperatorView<T, O> element, urd::Set<FunctionTermView<T, F>>& result);
 
 template<TaskKind T, FactKind F>
-void collect_fterms(MultiOperatorView<T, ::tyr::formalism::ArithmeticOperatorKind> element, urd::Store<urd::set<FunctionTermView<T, F>>>& result);
+void collect_fterms(MultiOperatorView<T, ::tyr::formalism::ArithmeticOperatorKind> element, urd::Set<FunctionTermView<T, F>>& result);
 
 template<TaskKind T, FactKind F1, FactKind F2>
-void collect_fterms(NumericEffectView<T, F1> element, urd::Store<urd::set<FunctionTermView<T, F2>>>& result);
+void collect_fterms(NumericEffectView<T, F1> element, urd::Set<FunctionTermView<T, F2>>& result);
 
 /**
  * Implementations
  */
 
 template<TaskKind T, FactKind F>
-inline void collect_fterms(ygg::float_t, urd::Store<urd::set<FunctionTermView<T, F>>>&)
+inline void collect_fterms(ygg::float_t, urd::Set<FunctionTermView<T, F>>&)
 {
 }
 
 template<TaskKind T, FactKind F>
-inline void collect_fterms(Duration, urd::Store<urd::set<FunctionTermView<T, F>>>&)
+inline void collect_fterms(Duration, urd::Set<FunctionTermView<T, F>>&)
 {
 }
 
 template<TaskKind T, FactKind F1, FactKind F2>
-inline void collect_fterms(FunctionTermView<T, F1> element, urd::Store<urd::set<FunctionTermView<T, F2>>>& result)
+inline void collect_fterms(FunctionTermView<T, F1> element, urd::Set<FunctionTermView<T, F2>>& result)
 {
     if constexpr (std::same_as<F1, F2>)
         result.insert(element);
 }
 
 template<TaskKind T, FactKind F, typename... Vs>
-inline void collect_fterms(const std::variant<Vs...>& element, urd::Store<urd::set<FunctionTermView<T, F>>>& result)
+inline void collect_fterms(const std::variant<Vs...>& element, urd::Set<FunctionTermView<T, F>>& result)
 {
     visit([&](auto&& arg) { collect_fterms(arg, result); }, element);
 }
 
 template<TaskKind T, FactKind F>
-inline void collect_fterms(UnaryOperatorView<T, ::tyr::formalism::ArithmeticOperatorKind> element, urd::Store<urd::set<FunctionTermView<T, F>>>& result)
+inline void collect_fterms(UnaryOperatorView<T, ::tyr::formalism::ArithmeticOperatorKind> element, urd::Set<FunctionTermView<T, F>>& result)
 { collect_fterms(element.operand(), result); }
 
 template<TaskKind T, FactKind F, OperatorKind O>
-inline void collect_fterms(BinaryOperatorView<T, O> element, urd::Store<urd::set<FunctionTermView<T, F>>>& result)
+inline void collect_fterms(BinaryOperatorView<T, O> element, urd::Set<FunctionTermView<T, F>>& result)
 {
     collect_fterms(element.left_operand(), result);
     collect_fterms(element.right_operand(), result);
 }
 
 template<TaskKind T, FactKind F>
-inline void collect_fterms(MultiOperatorView<T, ::tyr::formalism::ArithmeticOperatorKind> element, urd::Store<urd::set<FunctionTermView<T, F>>>& result)
+inline void collect_fterms(MultiOperatorView<T, ::tyr::formalism::ArithmeticOperatorKind> element, urd::Set<FunctionTermView<T, F>>& result)
 {
     for (const auto& arg : element.operands())
         collect_fterms(arg, result);
 }
 
 template<TaskKind T, FactKind F1, FactKind F2>
-inline void collect_fterms(NumericEffectView<T, F1> element, urd::Store<urd::set<FunctionTermView<T, F2>>>& result)
+inline void collect_fterms(NumericEffectView<T, F1> element, urd::Set<FunctionTermView<T, F2>>& result)
 {
     collect_fterms(element.fterm(), result);
     collect_fterms(element.fexpr(), result);
@@ -138,9 +138,9 @@ void collect_reads(ConjunctiveConditionView<T> condition, Result& result)
 template<TaskKind T, FactKind F>
 inline auto collect_fterms(BooleanOperatorView<T> element)
 {
-    auto result = urd::Store<urd::set<FunctionTermView<T, F>>> {};
+    auto result = urd::Set<FunctionTermView<T, F>> {};
     collect_fterms(element, result);
-    auto result_vec = urd::Store<urd::sequence<FunctionTermView<T, F>>>(result.begin(), result.end());
+    auto result_vec = urd::Sequence<FunctionTermView<T, F>>(result.begin(), result.end());
     std::sort(result_vec.begin(), result_vec.end());
     return result_vec;
 }

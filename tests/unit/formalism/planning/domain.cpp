@@ -41,11 +41,11 @@ static_assert(requires(DomainData& data) {
 static_assert(requires(const DomainView& view) {
     view.index();
     view.name();
-    view.template predicates<tyr::formalism::StaticTag>();
-    view.template predicates<tyr::formalism::FluentTag>();
-    view.template predicates<tyr::formalism::DerivedTag>();
-    view.template functions<tyr::formalism::StaticTag>();
-    view.template functions<tyr::formalism::FluentTag>();
+    view.predicates(tyr::formalism::StaticTag {});
+    view.predicates(tyr::formalism::FluentTag {});
+    view.predicates(tyr::formalism::DerivedTag {});
+    view.functions(tyr::formalism::StaticTag {});
+    view.functions(tyr::formalism::FluentTag {});
     view.total_cost_function();
     view.constants();
     view.actions();

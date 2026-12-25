@@ -21,13 +21,9 @@ namespace urd
 template<::tyr::formalism::FactKind T, typename V>
 struct view_mixin<::tyr::formalism::Function<T>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    const auto& name() const noexcept { return member<&record_of<V>::name>(*this); }
 
-public:
-    const auto& name() const noexcept { return self().template member<&urd::record_of<V>::name>(); }
-
-    auto arity() const noexcept { return self().template member<&urd::record_of<V>::arity>(); }
+    auto arity() const noexcept { return member<&record_of<V>::arity>(*this); }
 
     /// Its rows' column types (a key of row pools): one object column per argument, computed.
     [[nodiscard]] ygg::UniformColumnTypes column_types() const

@@ -38,7 +38,7 @@ public:
     }
 
 private:
-    urd::Store<urd::queue<Entry>, urd::by_priority, urd::order_by<urd::by<&Entry::key>>> m_queue;
+    urd::Queue<Entry, urd::by_priority, urd::order_by<urd::by<&Entry::key>>> m_queue;
 };
 
 }

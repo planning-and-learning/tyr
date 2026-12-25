@@ -21,9 +21,8 @@
 namespace tyr::formalism
 {
 template<FactKind F, PolarityKind P>
-static void insert_literal_dependencies(const urd::Store<urd::sequence<ParameterPosition>>& parameters,
-                                        details::UnaryDependencies& unary,
-                                        details::BinaryDependencies& binary)
+static void
+insert_literal_dependencies(const urd::Sequence<ParameterPosition>& parameters, details::UnaryDependencies& unary, details::BinaryDependencies& binary)
 {
     auto& unary_dep = details::select_literal_dependency<F, P>(unary);
     auto& binary_dep = details::select_literal_dependency<F, P>(binary);
@@ -40,7 +39,7 @@ template<FactKind F>
 static void insert_literal(LiteralView<LiftedTag, F> literal, details::UnaryDependencies& unary, details::BinaryDependencies& binary)
 {
     const auto parameters_set = collect_parameters(literal);
-    auto parameters = urd::Store<urd::sequence<ParameterPosition>>(parameters_set.begin(), parameters_set.end());
+    auto parameters = urd::Sequence<ParameterPosition>(parameters_set.begin(), parameters_set.end());
     std::sort(parameters.begin(), parameters.end());
 
     if (literal.polarity())
@@ -52,7 +51,7 @@ static void insert_literal(LiteralView<LiftedTag, F> literal, details::UnaryDepe
 static void insert_numeric_constraint(BooleanOperatorView<LiftedTag> numeric_constraint, details::UnaryDependencies& unary, details::BinaryDependencies& binary)
 {
     const auto parameters_set = collect_parameters(numeric_constraint);
-    auto parameters = urd::Store<urd::sequence<ParameterPosition>>(parameters_set.begin(), parameters_set.end());
+    auto parameters = urd::Sequence<ParameterPosition>(parameters_set.begin(), parameters_set.end());
     std::sort(parameters.begin(), parameters.end());
 
     auto& unary_dep = unary.numeric_constraint;
@@ -71,13 +70,13 @@ VariableDependencyGraph::VariableDependencyGraph(ConjunctiveConditionView<Lifted
     m_unary_dependencies(m_k),
     m_binary_dependencies(m_k)
 {
-    for (const auto literal : condition.literals<StaticTag>())
+    for (const auto literal : condition.literals(StaticTag {}))
         insert_literal(literal, m_unary_dependencies, m_binary_dependencies);
 
-    for (const auto literal : condition.literals<FluentTag>())
+    for (const auto literal : condition.literals(FluentTag {}))
         insert_literal(literal, m_unary_dependencies, m_binary_dependencies);
 
-    for (const auto literal : condition.literals<DerivedTag>())
+    for (const auto literal : condition.literals(DerivedTag {}))
         insert_literal(literal, m_unary_dependencies, m_binary_dependencies);
 
     for (const auto numeric_constraint : condition.numeric_constraints())

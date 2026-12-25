@@ -52,7 +52,7 @@ bool uses_parameter(const urd::builder<Invariant, Repository>& inv, ParameterPos
 
 void remove_covered_atoms(urd::builder<Invariant, Repository>& inv)
 {
-    auto covered = urd::Store<urd::sequence<bool>>(inv.atoms.size(), false);
+    auto covered = urd::Sequence<bool>(inv.atoms.size(), false);
 
     for (std::size_t i = 0; i < inv.atoms.size(); ++i)
     {
@@ -66,7 +66,7 @@ void remove_covered_atoms(urd::builder<Invariant, Repository>& inv)
         }
     }
 
-    auto kept = urd::Store<urd::sequence<urd::child<Atom<LiftedTag, FluentTag>, Repository>>>();
+    auto kept = urd::Sequence<urd::child<Atom<LiftedTag, FluentTag>, Repository>>();
     kept.reserve(inv.atoms.size());
     for (std::size_t i = 0; i < inv.atoms.size(); ++i)
         if (!covered[i])
@@ -78,7 +78,7 @@ void remove_covered_atoms(urd::builder<Invariant, Repository>& inv)
 void remove_unused_parameters(urd::builder<Invariant, Repository>& inv)
 {
     const std::size_t total = inv.num_rigid_variables + inv.num_counted_variables;
-    urd::Store<urd::sequence<std::optional<ParameterPosition>>> remap(total, std::nullopt);
+    urd::Sequence<std::optional<ParameterPosition>> remap(total, std::nullopt);
     std::size_t next = 0;
     std::size_t new_num_rigid = 0;
 

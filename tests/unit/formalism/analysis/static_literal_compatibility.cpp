@@ -42,7 +42,7 @@ using FakeTermView = std::variant<FakeObjectView, ygg::uint_t>;
 struct FakeAtomView
 {
     FakePredicateView predicate_;
-    urd::Store<urd::sequence<FakeTermView>> terms_;
+    urd::Sequence<FakeTermView> terms_;
 
     [[nodiscard]] FakePredicateView predicate() const noexcept { return predicate_; }
 
@@ -61,7 +61,7 @@ struct FakeLiteralView
 
 struct FakeRow
 {
-    urd::Store<urd::sequence<FakeObjectView>> objects;
+    urd::Sequence<FakeObjectView> objects;
 
     /// Its objects, as a row's view resolves them (resolve<Object>()).
     template<typename T>
@@ -209,8 +209,8 @@ TEST(TyrAnalysisStaticLiteralCompatibility, ProjectsSupportedStaticTuplesExactly
     }
 
     {
-        const auto compatibility = Compatibility(urd::Store<urd::sequence<FakeLiteralView>> {},
-                                                 urd::Store<urd::sequence<FakeGroundAtomView>> {},
+        const auto compatibility = Compatibility(urd::Sequence<FakeLiteralView> {},
+                                                 urd::Sequence<FakeGroundAtomView> {},
                                                  tyr::formalism::analysis::VariableDomainList { domain({}) },
                                                  0);
         EXPECT_TRUE(compatibility.is_satisfiable());

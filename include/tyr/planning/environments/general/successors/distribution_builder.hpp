@@ -20,7 +20,7 @@ namespace urd
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Distribution<Kind>, C>
 {
-    urd::Store<urd::sequence<urd::child<::tyr::planning::OutcomeNode<::tyr::GeneralTag, Kind>, C>>> outcomes;
+    urd::Sequence<urd::child<::tyr::planning::OutcomeNode<::tyr::GeneralTag, Kind>, C>> outcomes;
 
     using fields = urd::Fields<urd::field<"outcomes", &builder::outcomes>>;
 };

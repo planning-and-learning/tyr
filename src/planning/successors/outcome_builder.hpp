@@ -146,9 +146,9 @@ private:
 
     /// The objects of the bindings handed out (the action binding and the choices' instances): only appended during a
     /// build, so that ranges stay valid.
-    urd::Store<urd::sequence<urd::index<formalism::Object>>> m_objects;
+    urd::Sequence<urd::index<formalism::Object>> m_objects;
     /// The instances of the choices being built, a stack (nested choices push and pop theirs above).
-    urd::Store<urd::sequence<OutcomeRange>> m_instances;
+    urd::Sequence<OutcomeRange> m_instances;
 };
 
 }

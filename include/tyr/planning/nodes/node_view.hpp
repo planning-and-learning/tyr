@@ -27,13 +27,13 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] auto state() const noexcept { return self().template member<&urd::record_of<V>::state>(); }
+    [[nodiscard]] auto state() const noexcept { return member<&record_of<V>::state>(*this); }
 
-    [[nodiscard]] auto metric() const noexcept { return self().template member<&urd::record_of<V>::metric>(); }
+    [[nodiscard]] auto metric() const noexcept { return member<&record_of<V>::metric>(*this); }
 
-    [[nodiscard]] auto total_cost() const noexcept { return self().template member<&urd::record_of<V>::total_cost>(); }
+    [[nodiscard]] auto total_cost() const noexcept { return member<&record_of<V>::total_cost>(*this); }
 
-    [[nodiscard]] auto total_time() const noexcept { return self().template member<&urd::record_of<V>::total_time>(); }
+    [[nodiscard]] auto total_time() const noexcept { return member<&record_of<V>::total_time>(*this); }
 
     /// What its plan accumulated (total-cost, total-time), which its successors continue.
     [[nodiscard]] ::tyr::planning::Accumulators accumulators() const noexcept { return ::tyr::planning::Accumulators { total_cost(), total_time() }; }

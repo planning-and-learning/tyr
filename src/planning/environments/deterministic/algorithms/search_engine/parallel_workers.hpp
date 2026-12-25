@@ -125,7 +125,7 @@ public:
     std::pair<OwnedPlanBuilderView<DeterministicTag, Kind>, OwnedNodeBuilderView<Kind>> reconstruct_solution(WorkerStateIndex<Kind> goal,
                                                                                                              const OptionsT<SearchPolicy>& options)
     {
-        auto views = urd::Store<urd::sequence<WorkerSearchSpaceView<Kind, SearchNodeT<SearchPolicy>>>> {};
+        auto views = urd::Sequence<WorkerSearchSpaceView<Kind, SearchNodeT<SearchPolicy>>> {};
         views.reserve(size());
         const auto state_index_divisor = ExecutionPolicy::search_node_divisor(options);
         for_each(
@@ -150,8 +150,8 @@ public:
 
 private:
     StateRepository<Kind>* m_caller_state_repository;
-    urd::Store<urd::sequence<StateRepositoryPtr<Kind>>> m_owner_state_repositories;
-    urd::Store<urd::sequence<std::unique_ptr<WorkerData>>> m_workers;
+    urd::Sequence<StateRepositoryPtr<Kind>> m_owner_state_repositories;
+    urd::Sequence<std::unique_ptr<WorkerData>> m_workers;
 };
 
 }

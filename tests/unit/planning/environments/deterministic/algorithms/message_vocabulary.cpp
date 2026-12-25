@@ -36,10 +36,10 @@ struct MessageVocabularyCase
     boost::json::value ground;
 };
 
-urd::Store<urd::sequence<MessageVocabularyCase>> load_cases()
+urd::Sequence<MessageVocabularyCase> load_cases()
 {
     const auto suite = ygg::common::load_json_file(ygg::common::root_path() / "tests/support/data/planning/algorithms/message_vocabulary.json");
-    auto result = urd::Store<urd::sequence<MessageVocabularyCase>> {};
+    auto result = urd::Sequence<MessageVocabularyCase> {};
     for (const auto& value : ygg::common::as_array(ygg::common::as_object(suite, "suite"), "cases", "suite"))
     {
         const auto& object = ygg::common::as_object(value, "case");

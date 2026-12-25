@@ -49,12 +49,12 @@ struct ApplicabilityCache
 struct StaticExtensionWorkspace
 {
     vefr::kckp::Workspace kckp;
-    urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> extension;
+    urd::Sequence<urd::index<formalism::Object>, urd::flat> extension;
 };
 
 /// The heads of kind F of a rule's binding.
 template<typename F>
-using HeadBindings = urd::Store<urd::sequence<formalism::PredicateRowKey<F>>>;
+using HeadBindings = urd::Sequence<formalism::PredicateRowKey<F>>;
 
 template<>
 struct RuleWorkspace<LiftedTag>
@@ -93,7 +93,7 @@ struct RuleWorkspace<LiftedTag>
         vefr::kckp::Workspace kckp_workspace;
 
         /// Hyperedge anchors
-        urd::Store<urd::sequence<urd::data<vefr::kckp::Vertex>>> anchor_vertices;
+        urd::Sequence<urd::data<vefr::kckp::Vertex>> anchor_vertices;
 
         /// Heads of the current binding that the rule updates, of each mutable fact kind
         MutableFamily<HeadBindings> head_bindings;
@@ -107,7 +107,7 @@ struct RuleWorkspace<LiftedTag>
 
 #ifndef NDEBUG
         /// In debug mode, we accumulate all bindings to verify the correctness of delta-kckp
-        urd::Store<urd::set<urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat>>> seen_bindings;
+        urd::Set<urd::Sequence<urd::index<formalism::Object>, urd::flat>> seen_bindings;
 #endif
 
         ApplicabilityCache applicability_cache;
@@ -123,7 +123,7 @@ struct RuleWorkspace<LiftedTag>
         void clear() noexcept;
 
         formalism::Builder builder;
-        urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> binding;
+        urd::Sequence<urd::index<formalism::Object>, urd::flat> binding;
 
         Iteration iteration;
         Solve solve;

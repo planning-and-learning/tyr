@@ -40,12 +40,12 @@ concept FunctionTermValueRangeConcept =
 
 template<typename T>
 concept IterableStateConcept = requires(const std::remove_cvref_t<T>& cs) {
-    { cs.template atom_indices<formalism::StaticTag>() } -> AtomRangeConcept<formalism::StaticTag>;
+    { cs.atom_indices(formalism::StaticTag {}) } -> AtomRangeConcept<formalism::StaticTag>;
     { cs.fluent_fact_index_values() } -> FactRangeConcept<formalism::FluentTag>;
-    { cs.template atom_indices<formalism::FluentTag>() } -> AtomRangeConcept<formalism::FluentTag>;
-    { cs.template atom_indices<formalism::DerivedTag>() } -> AtomRangeConcept<formalism::DerivedTag>;
-    { cs.template fterm_index_values<formalism::StaticTag>() } -> FunctionTermValueRangeConcept<formalism::StaticTag>;
-    { cs.template fterm_index_values<formalism::FluentTag>() } -> FunctionTermValueRangeConcept<formalism::FluentTag>;
+    { cs.atom_indices(formalism::FluentTag {}) } -> AtomRangeConcept<formalism::FluentTag>;
+    { cs.atom_indices(formalism::DerivedTag {}) } -> AtomRangeConcept<formalism::DerivedTag>;
+    { cs.fterm_index_values(formalism::StaticTag {}) } -> FunctionTermValueRangeConcept<formalism::StaticTag>;
+    { cs.fterm_index_values(formalism::FluentTag {}) } -> FunctionTermValueRangeConcept<formalism::FluentTag>;
 };
 
 /**
@@ -67,12 +67,12 @@ concept FunctionTermViewValueRangeConcept =
 
 template<typename T>
 concept IterableViewStateConcept = requires(const std::remove_cvref_t<T>& cs) {
-    { cs.template atoms<formalism::StaticTag>() } -> AtomViewRangeConcept<formalism::StaticTag>;
+    { cs.atoms(formalism::StaticTag {}) } -> AtomViewRangeConcept<formalism::StaticTag>;
     { cs.fluent_facts() } -> FactViewRangeConcept<formalism::FluentTag>;
-    { cs.template atoms<formalism::FluentTag>() } -> AtomViewRangeConcept<formalism::FluentTag>;
-    { cs.template atoms<formalism::DerivedTag>() } -> AtomViewRangeConcept<formalism::DerivedTag>;
-    { cs.template fterm_values<formalism::StaticTag>() } -> FunctionTermViewValueRangeConcept<formalism::StaticTag>;
-    { cs.template fterm_values<formalism::FluentTag>() } -> FunctionTermViewValueRangeConcept<formalism::FluentTag>;
+    { cs.atoms(formalism::FluentTag {}) } -> AtomViewRangeConcept<formalism::FluentTag>;
+    { cs.atoms(formalism::DerivedTag {}) } -> AtomViewRangeConcept<formalism::DerivedTag>;
+    { cs.fterm_values(formalism::StaticTag {}) } -> FunctionTermViewValueRangeConcept<formalism::StaticTag>;
+    { cs.fterm_values(formalism::FluentTag {}) } -> FunctionTermViewValueRangeConcept<formalism::FluentTag>;
 };
 
 /// State contents and task context, accepting values and references without requiring repository identity; compared

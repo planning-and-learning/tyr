@@ -21,7 +21,7 @@ bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> el
                                AxiomEvaluator<Kind>& axioms)
 {
     const auto& repository = context.fact_storage().context();
-    if (!std::ranges::empty(element.literals<formalism::DerivedTag>()))
+    if (!std::ranges::empty(element.literals(formalism::DerivedTag {})))
     {
         state.clear_extended_part();
         axioms.extend(state, repository);

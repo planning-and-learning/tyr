@@ -23,11 +23,11 @@ struct RuleState
     /// the rule fires with, without reading its body.
     Cost support = 0;
     /// The positions of the rule's numeric constraints that hold.
-    urd::Store<urd::set<ygg::uint_t>, urd::dense> numeric_constraint_satisfied;
+    urd::Set<ygg::uint_t, urd::dense> numeric_constraint_satisfied;
 };
 
 /// The states of the ground rules of relation kind R, by rule index (an ygg::Family member).
-using RuleStates = urd::Store<urd::sequence<RuleState>>;
+using RuleStates = urd::Sequence<RuleState>;
 
 }
 

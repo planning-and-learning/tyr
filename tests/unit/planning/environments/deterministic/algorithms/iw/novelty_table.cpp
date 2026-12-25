@@ -108,7 +108,7 @@ TEST(TyrTests, TyrPlanningIwDynamicNoveltyTableClaimsTupleOnceConcurrently)
     auto table = planning::iw::DynamicNoveltyTable<2>();
     const auto tuple = std::array<ygg::uint_t, 2> { 1, 3 };
     auto num_novel = std::atomic<size_t> { 0 };
-    auto threads = urd::Store<urd::sequence<std::thread>> {};
+    auto threads = urd::Sequence<std::thread> {};
     for (auto i = size_t { 0 }; i < 8; ++i)
     {
         threads.emplace_back([worker = table.make_worker(), tuple, &num_novel]() mutable
@@ -124,11 +124,11 @@ TEST(TyrTests, TyrPlanningIwForEachTupleGeneratesCanonicalTuplesUpToArity)
 {
     const auto atoms = planning::iw::AtomIndexList { 1, 3, 5 };
     auto tuple = std::array<ygg::uint_t, 2> {};
-    auto generated = urd::Store<urd::sequence<planning::iw::AtomIndexList>> {};
+    auto generated = urd::Sequence<planning::iw::AtomIndexList> {};
 
     planning::iw::for_each_tuple<2>(atoms, 2, tuple, [&](std::span<const ygg::uint_t> item) { generated.emplace_back(item.begin(), item.end()); });
 
-    const auto expected = urd::Store<urd::sequence<planning::iw::AtomIndexList>> {
+    const auto expected = urd::Sequence<planning::iw::AtomIndexList> {
         { 1 }, { 3 }, { 5 }, { 1, 3 }, { 1, 5 }, { 3, 5 },
     };
 
@@ -139,11 +139,11 @@ TEST(TyrTests, TyrPlanningIwForEachTupleRespectsRuntimeArity)
 {
     const auto atoms = planning::iw::AtomIndexList { 1, 3, 5 };
     auto tuple = std::array<ygg::uint_t, 3> {};
-    auto generated = urd::Store<urd::sequence<planning::iw::AtomIndexList>> {};
+    auto generated = urd::Sequence<planning::iw::AtomIndexList> {};
 
     planning::iw::for_each_tuple<3>(atoms, 2, tuple, [&](std::span<const ygg::uint_t> item) { generated.emplace_back(item.begin(), item.end()); });
 
-    const auto expected = urd::Store<urd::sequence<planning::iw::AtomIndexList>> {
+    const auto expected = urd::Sequence<planning::iw::AtomIndexList> {
         { 1 }, { 3 }, { 5 }, { 1, 3 }, { 1, 5 }, { 3, 5 },
     };
 
@@ -157,7 +157,7 @@ TEST(TyrTests, TyrPlanningIwForEachTupleWithAddedAtomsGeneratesOnlyTuplesContain
     auto added_tuple = std::array<ygg::uint_t, 2> {};
     auto kept_tuple = std::array<ygg::uint_t, 2> {};
     auto tuple = std::array<ygg::uint_t, 2> {};
-    auto generated = urd::Store<urd::sequence<planning::iw::AtomIndexList>> {};
+    auto generated = urd::Sequence<planning::iw::AtomIndexList> {};
 
     planning::iw::for_each_tuple_with_added_atoms<2>(added,
                                                      kept,
@@ -167,7 +167,7 @@ TEST(TyrTests, TyrPlanningIwForEachTupleWithAddedAtomsGeneratesOnlyTuplesContain
                                                      tuple,
                                                      [&](std::span<const ygg::uint_t> item) { generated.emplace_back(item.begin(), item.end()); });
 
-    const auto expected = urd::Store<urd::sequence<planning::iw::AtomIndexList>> {
+    const auto expected = urd::Sequence<planning::iw::AtomIndexList> {
         { 2 }, { 5 }, { 1, 2 }, { 2, 4 }, { 1, 5 }, { 4, 5 }, { 2, 5 },
     };
 
@@ -181,7 +181,7 @@ TEST(TyrTests, TyrPlanningIwForEachTupleWithAddedAtomsRespectsRuntimeArity)
     auto added_tuple = std::array<ygg::uint_t, 3> {};
     auto kept_tuple = std::array<ygg::uint_t, 3> {};
     auto tuple = std::array<ygg::uint_t, 3> {};
-    auto generated = urd::Store<urd::sequence<planning::iw::AtomIndexList>> {};
+    auto generated = urd::Sequence<planning::iw::AtomIndexList> {};
 
     planning::iw::for_each_tuple_with_added_atoms<3>(added,
                                                      kept,
@@ -191,7 +191,7 @@ TEST(TyrTests, TyrPlanningIwForEachTupleWithAddedAtomsRespectsRuntimeArity)
                                                      tuple,
                                                      [&](std::span<const ygg::uint_t> item) { generated.emplace_back(item.begin(), item.end()); });
 
-    const auto expected = urd::Store<urd::sequence<planning::iw::AtomIndexList>> {
+    const auto expected = urd::Sequence<planning::iw::AtomIndexList> {
         { 2 }, { 5 }, { 1, 2 }, { 2, 4 }, { 1, 5 }, { 4, 5 }, { 2, 5 },
     };
 

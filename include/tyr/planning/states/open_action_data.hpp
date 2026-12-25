@@ -31,8 +31,8 @@ struct data<::tyr::planning::OpenAction>
     ::tyr::planning::ActionRowKey action;
     ::tyr::planning::Timepoint start;
     ::tyr::formalism::Interval duration;
-    urd::Store<urd::sequence<urd::key<::tyr::planning::EnabledEffect>>, urd::flat> enabled;
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>>, urd::flat> over_all;
+    urd::Sequence<urd::key<::tyr::planning::EnabledEffect>, urd::flat> enabled;
+    urd::Sequence<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>, urd::flat> over_all;
     bool protects_every = false;
 
     data() = default;
@@ -40,8 +40,8 @@ struct data<::tyr::planning::OpenAction>
     data(::tyr::planning::ActionRowKey action_,
          ::tyr::planning::Timepoint start_,
          ::tyr::formalism::Interval duration_,
-         urd::Store<urd::sequence<urd::key<::tyr::planning::EnabledEffect>>, urd::flat> enabled_,
-         urd::Store<urd::sequence<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>>, urd::flat> over_all_,
+         urd::Sequence<urd::key<::tyr::planning::EnabledEffect>, urd::flat> enabled_,
+         urd::Sequence<urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>>, urd::flat> over_all_,
          bool protects_every_) :
         index(),
         action(action_),

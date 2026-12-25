@@ -8,7 +8,6 @@
 #include "concepts.hpp"
 #include "engine.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
-#include "tyr/planning/environments/deterministic/algorithms/interrupt.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_space/sequential.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/states/state_builder.hpp"
@@ -27,6 +26,7 @@
 #include <optional>
 #include <stdexcept>
 #include <utility>
+#include <yggdrasil/execution/interrupt.hpp>
 
 namespace tyr::planning::detail
 {
@@ -89,7 +89,7 @@ public:
     {
         if (!running())
             return false;
-        check_interrupt();
+        ygg::check_interrupt();
         if (!worker.search.empty())
             return true;
         set_terminal(SearchStatus::EXHAUSTED);

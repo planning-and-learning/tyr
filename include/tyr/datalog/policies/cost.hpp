@@ -56,7 +56,7 @@ public:
 template<TaskKind Kind>
 class RuleCostOverrideStorage
 {
-    using CostMap = urd::Store<urd::map<RuleKey<Kind>, Cost>>;
+    using CostMap = urd::Map<RuleKey<Kind>, Cost>;
 
 public:
     RuleCostOverrideStorage() = default;
@@ -91,7 +91,7 @@ public:
     using Action = std::conditional_t<std::same_as<Kind, GroundTag>, formalism::ActionVariantView<GroundTag>, formalism::ActionVariantView<LiftedTag>>;
 
 private:
-    using RuleToActionMapping = urd::Store<urd::map<Rule, urd::Store<urd::sequence<Action>>>>;
+    using RuleToActionMapping = urd::Map<Rule, urd::Sequence<Action>>;
 
 public:
     RuleCostOverridePolicy() = default;

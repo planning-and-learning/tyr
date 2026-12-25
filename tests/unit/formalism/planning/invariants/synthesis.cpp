@@ -49,16 +49,16 @@ namespace tyr::tests
 
 namespace
 {
-urd::Store<urd::sequence<int>> parse_parameters(const boost::json::object& atom_object)
+urd::Sequence<int> parse_parameters(const boost::json::object& atom_object)
 {
-    auto result = urd::Store<urd::sequence<int>> {};
+    auto result = urd::Sequence<int> {};
     for (const auto& parameter : ygg::common::as_array(atom_object, "parameters", "atom"))
         result.push_back(static_cast<int>(ygg::common::as_size(parameter, "atom.parameters entry")));
     return result;
 }
 
 /// An atom of the predicate (interned, of the parameters' arity) over these parameters, as a record.
-auto atom(tyr::formalism::Repository& repo, std::string_view predicate_name, const urd::Store<urd::sequence<int>>& parameters)
+auto atom(tyr::formalism::Repository& repo, std::string_view predicate_name, const urd::Sequence<int>& parameters)
 {
     auto predicate_builder =
         urd::data<tyr::formalism::Predicate<tyr::formalism::FluentTag>> { std::string(predicate_name), static_cast<ygg::uint_t>(parameters.size()) };
@@ -96,7 +96,7 @@ auto intern_invariant(tyr::formalism::Repository& repository, std::size_t num_ri
 
 /// The atoms in text form, sorted. Both sides live in different repositories, so atoms are compared by text rather than
 /// by index.
-std::string invariant_text(size_t num_rigid_variables, size_t num_counted_variables, urd::Store<urd::sequence<std::string>> atoms)
+std::string invariant_text(size_t num_rigid_variables, size_t num_counted_variables, urd::Sequence<std::string> atoms)
 {
     std::ranges::sort(atoms);
     return fmt::format("{} {} {{{}}}", num_rigid_variables, num_counted_variables, fmt::join(atoms, ", "));
@@ -111,11 +111,11 @@ std::string atom_text(std::string_view predicate_name, const Terms& terms)
 /// as text.
 std::string invariant_text(const boost::json::object& invariant_object)
 {
-    auto atoms = urd::Store<urd::sequence<std::string>> {};
+    auto atoms = urd::Sequence<std::string> {};
     for (const auto& atom_value : ygg::common::as_array(invariant_object, "atoms", "invariant"))
     {
         const auto& atom_object = ygg::common::as_object(atom_value, "atom");
-        auto terms = urd::Store<urd::sequence<tyr::formalism::Term>> {};
+        auto terms = urd::Sequence<tyr::formalism::Term> {};
         for (const auto i : parse_parameters(atom_object))
             terms.emplace_back(tyr::formalism::ParameterPosition(i));
         atoms.push_back(atom_text(ygg::common::as_string(atom_object, "predicate", "atom"), terms));
@@ -126,9 +126,9 @@ std::string invariant_text(const boost::json::object& invariant_object)
 }
 
 /// The expected invariants listed under `key`, as text.
-urd::Store<urd::sequence<std::string>> parse_invariant_texts(const boost::json::object& case_object, const char* key)
+urd::Sequence<std::string> parse_invariant_texts(const boost::json::object& case_object, const char* key)
 {
-    auto result = urd::Store<urd::sequence<std::string>> {};
+    auto result = urd::Sequence<std::string> {};
     for (const auto& invariant_value : ygg::common::as_array(case_object, key, "case"))
         result.push_back(invariant_text(ygg::common::as_object(invariant_value, "invariant")));
     return result;
@@ -137,10 +137,10 @@ urd::Store<urd::sequence<std::string>> parse_invariant_texts(const boost::json::
 /// An interned invariant as text, its atoms formatted as the fixtures' are.
 std::string invariant_text(tyr::formalism::InvariantView invariant)
 {
-    auto atoms = urd::Store<urd::sequence<std::string>> {};
+    auto atoms = urd::Sequence<std::string> {};
     for (const auto atom : invariant.atoms())
     {
-        auto terms = urd::Store<urd::sequence<tyr::formalism::Term>> {};
+        auto terms = urd::Sequence<tyr::formalism::Term> {};
         for (const auto term : atom.terms())
             terms.push_back(urd::detail::as_member<tyr::formalism::Term>(term));
         atoms.push_back(atom_text(atom.predicate().name().view(), terms));
@@ -149,9 +149,9 @@ std::string invariant_text(tyr::formalism::InvariantView invariant)
 }
 
 template<typename Invariants>
-urd::Store<urd::set<std::string>, urd::sorted> invariant_texts(const Invariants& invariants)
+urd::Set<std::string, urd::sorted> invariant_texts(const Invariants& invariants)
 {
-    auto result = urd::Store<urd::set<std::string>, urd::sorted> {};
+    auto result = urd::Set<std::string, urd::sorted> {};
     for (const auto& invariant : invariants)
         result.insert(invariant_text(invariant));
     return result;
@@ -159,12 +159,12 @@ urd::Store<urd::set<std::string>, urd::sorted> invariant_texts(const Invariants&
 
 /// The expected invariants of the classical and IPC cases are tyr's own, each proven by Fast Downward's balance check
 /// (fixture_generation.py).
-void expect_invariant_sets_equal(const tyr::formalism::InvariantViewList& actual, const urd::Store<urd::sequence<std::string>>& expected)
+void expect_invariant_sets_equal(const tyr::formalism::InvariantViewList& actual, const urd::Sequence<std::string>& expected)
 {
     const auto actual_texts = invariant_texts(actual);
-    const auto expected_texts = urd::Store<urd::set<std::string>, urd::sorted>(expected.begin(), expected.end());
-    auto only_actual = urd::Store<urd::sequence<std::string>> {};
-    auto only_expected = urd::Store<urd::sequence<std::string>> {};
+    const auto expected_texts = urd::Set<std::string, urd::sorted>(expected.begin(), expected.end());
+    auto only_actual = urd::Sequence<std::string> {};
+    auto only_expected = urd::Sequence<std::string> {};
     std::ranges::set_difference(actual_texts, expected_texts, std::back_inserter(only_actual));
     std::ranges::set_difference(expected_texts, actual_texts, std::back_inserter(only_expected));
     EXPECT_TRUE(only_actual.empty() && only_expected.empty())
@@ -198,7 +198,7 @@ void check_orders(const std::filesystem::path& fixture)
 {
     namespace invariant = tyr::formalism::invariant;
     using Criterion = invariant::InvariantOrderCriterion;
-    const auto criteria = urd::Store<urd::sequence<std::pair<const char*, invariant::InvariantOrderOptions>>> {
+    const auto criteria = urd::Sequence<std::pair<const char*, invariant::InvariantOrderOptions>> {
         { "min_stolen_predicates",
           invariant::InvariantOrderOptions { { Criterion::MinStolenPredicates, Criterion::MaxResidualAtoms, Criterion::Lexicographic } } },
         { "lexicographic", invariant::InvariantOrderOptions { { Criterion::Lexicographic } } },
@@ -224,7 +224,7 @@ void check_orders(const std::filesystem::path& fixture)
             // The order depends on the set of invariants, not on their order.
             EXPECT_EQ(invariant::compute_invariant_order_greedy(tyr::formalism::InvariantViewList(invariants.rbegin(), invariants.rend()), criterion),
                       invariant::compute_invariant_order_greedy(invariants, criterion));
-            auto actual = urd::Store<urd::sequence<std::string>> {};
+            auto actual = urd::Sequence<std::string> {};
             for (const auto inv : invariant::compute_invariant_order_greedy(invariants, criterion))
                 actual.push_back(invariant_text(inv));
             EXPECT_EQ(actual, parse_invariant_texts(orders, key));

@@ -42,9 +42,9 @@ enum class InvariantOrderCriterion : std::uint8_t
 struct InvariantOrderOptions
 {
     /// Applied in this order at each greedy step.
-    urd::Store<urd::sequence<InvariantOrderCriterion>> criteria = { InvariantOrderCriterion::MinStolenPredicates,
-                                                                    InvariantOrderCriterion::MaxResidualAtoms,
-                                                                    InvariantOrderCriterion::Lexicographic };
+    urd::Sequence<InvariantOrderCriterion> criteria = { InvariantOrderCriterion::MinStolenPredicates,
+                                                        InvariantOrderCriterion::MaxResidualAtoms,
+                                                        InvariantOrderCriterion::Lexicographic };
     std::uint64_t random_seed = 0;
 
     using fields = urd::Fields<urd::field<"criteria", &InvariantOrderOptions::criteria>, urd::field<"random_seed", &InvariantOrderOptions::random_seed>>;

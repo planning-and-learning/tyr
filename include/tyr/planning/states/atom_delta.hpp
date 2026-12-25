@@ -22,8 +22,8 @@ struct AtomDelta
 {
     struct Atoms
     {
-        urd::Store<urd::sequence<formalism::AtomView<GroundTag, formalism::FluentTag>>> fluent_atoms;
-        urd::Store<urd::sequence<formalism::AtomView<GroundTag, formalism::DerivedTag>>> derived_atoms;
+        urd::Sequence<formalism::AtomView<GroundTag, formalism::FluentTag>> fluent_atoms;
+        urd::Sequence<formalism::AtomView<GroundTag, formalism::DerivedTag>> derived_atoms;
 
         void clear() noexcept
         {
@@ -44,9 +44,9 @@ struct AtomDelta
 
 /// Appends the atoms of kind F true in `lhs` but not in `rhs`.
 template<formalism::FactKind F, TaskKind Kind, StateBuilderViewConcept<Kind> Lhs, StateBuilderViewConcept<Kind> Rhs>
-void append_atoms_only_in(const Lhs& lhs, const Rhs& rhs, urd::Store<urd::sequence<formalism::AtomView<GroundTag, F>>>& atoms)
+void append_atoms_only_in(const Lhs& lhs, const Rhs& rhs, urd::Sequence<formalism::AtomView<GroundTag, F>>& atoms)
 {
-    for (const auto atom : lhs.template atoms<F>())
+    for (const auto atom : lhs.atoms(F {}))
         if (!rhs.test(atom))
             atoms.push_back(atom);
 }

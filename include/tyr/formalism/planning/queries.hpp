@@ -34,25 +34,25 @@ inline auto actions_of(TaskView<LiftedTag> task) { return task.domain().actions(
 /// The number of the task's derived predicates: a program's own follow them (dense indices).
 template<TaskKind Kind>
 std::size_t num_task_derived_predicates(TaskView<Kind> task)
-{ return task.domain().template predicates<DerivedTag>().size() + task.derived_predicates().size(); }
+{ return task.domain().predicates(DerivedTag {}).size() + task.derived_predicates().size(); }
 
 /// The positive fluent facts of a condition: a ground one's positive FDR facts, a lifted one's positive fluent literals.
-inline auto positive_facts(ConjunctiveConditionView<GroundTag> condition) { return condition.template facts<PositiveTag>(); }
+inline auto positive_facts(ConjunctiveConditionView<GroundTag> condition) { return condition.facts(PositiveTag {}); }
 
 inline auto positive_facts(ConjunctiveConditionView<LiftedTag> condition)
 {
-    return condition.template literals<FluentTag>() | std::views::filter([](const auto literal) { return literal.polarity(); });
+    return condition.literals(FluentTag {}) | std::views::filter([](const auto literal) { return literal.polarity(); });
 }
 
 /// Whether a condition reads nothing of the state: static literals at most.
 inline bool reads_no_state(ConjunctiveConditionView<GroundTag> condition)
 {
-    return condition.template facts<PositiveTag>().empty() && condition.template facts<NegativeTag>().empty()
-           && condition.template literals<DerivedTag>().empty() && condition.numeric_constraints().empty();
+    return condition.facts(PositiveTag {}).empty() && condition.facts(NegativeTag {}).empty() && condition.literals(DerivedTag {}).empty()
+           && condition.numeric_constraints().empty();
 }
 
 inline bool reads_no_state(ConjunctiveConditionView<LiftedTag> condition)
-{ return condition.template literals<FluentTag>().empty() && condition.template literals<DerivedTag>().empty() && condition.numeric_constraints().empty(); }
+{ return condition.literals(FluentTag {}).empty() && condition.literals(DerivedTag {}).empty() && condition.numeric_constraints().empty(); }
 
 }  // namespace tyr::formalism
 

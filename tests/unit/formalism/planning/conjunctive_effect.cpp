@@ -68,8 +68,8 @@ static_assert(requires(GroundConjunctiveEffectData& data) {
 });
 static_assert(requires(const GroundConjunctiveEffectView& view) {
     view.index();
-    view.template facts<tyr::formalism::PositiveTag>();
-    view.template facts<tyr::formalism::NegativeTag>();
+    view.facts(tyr::formalism::PositiveTag {});
+    view.facts(tyr::formalism::NegativeTag {});
     view.numeric_effects();
     view.total_cost_effect();
     { view == view } -> std::same_as<bool>;

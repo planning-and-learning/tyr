@@ -19,35 +19,23 @@
 template<typename V>
 struct urd::view_mixin<::tyr::planning::ActionTransition, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
-    [[nodiscard]] auto binding() const noexcept { return self().template member<&urd::record_of<V>::binding>(); }
+    [[nodiscard]] auto binding() const noexcept { return member<&record_of<V>::binding>(*this); }
 };
 
 /// An end's transition: its action binding and its open action's position.
 template<typename V>
 struct urd::view_mixin<::tyr::planning::EndTransition, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    [[nodiscard]] auto binding() const noexcept { return member<&record_of<V>::binding>(*this); }
 
-public:
-    [[nodiscard]] auto binding() const noexcept { return self().template member<&urd::record_of<V>::binding>(); }
-
-    [[nodiscard]] auto open() const noexcept { return self().template member<&urd::record_of<V>::open>(); }
+    [[nodiscard]] auto open() const noexcept { return member<&record_of<V>::open>(*this); }
 };
 
 /// A transition: the one of its kinds it is (a view of its record: std::visit reads it).
 template<typename V>
 struct urd::view_mixin<::tyr::planning::TransitionVariant, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
-    [[nodiscard]] auto variant() const noexcept { return self().template member<&urd::record_of<V>::variant>(); }
+    [[nodiscard]] auto variant() const noexcept { return member<&record_of<V>::variant>(*this); }
 };
 
 namespace tyr::planning

@@ -41,8 +41,8 @@ struct StateDelta
         { return lhs.fterm == rhs.fterm && urd::EqualTo<ygg::float_t> {}(lhs.from, rhs.from) && urd::EqualTo<ygg::float_t> {}(lhs.to, rhs.to); }
     };
 
-    urd::Store<urd::sequence<FluentChange>> fluents;    ///< Sorted by variable, unique.
-    urd::Store<urd::sequence<NumericChange>> numerics;  ///< Sorted by function term, unique.
+    urd::Sequence<FluentChange> fluents;    ///< Sorted by variable, unique.
+    urd::Sequence<NumericChange> numerics;  ///< Sorted by function term, unique.
 
     void clear() noexcept
     {

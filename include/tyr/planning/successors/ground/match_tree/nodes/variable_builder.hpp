@@ -26,8 +26,8 @@ struct builder<::tyr::planning::match_tree::VariableSelectorNode<Tag>, C>
 {
     urd::key<::tyr::planning::match_tree::VariableSelectorNode<Tag>> index;
     urd::child<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>, ::tyr::formalism::Repository> variable;
-    urd::Store<urd::sequence<::tyr::formalism::FDRValue>> values;
-    urd::Store<urd::sequence<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>>> value_children;
+    urd::Sequence<::tyr::formalism::FDRValue> values;
+    urd::Sequence<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> value_children;
     std::optional<urd::child_variant<::tyr::planning::match_tree::NodeTypes<Tag>, C>> dontcare_child;
 
     using fields = urd::Fields<urd::field<"variable", &builder::variable>,

@@ -118,7 +118,7 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
         worker_fdr_variable_count = variables.size();
         EXPECT_GT(worker_fdr_variable_count, initial_fdr_variable_count);
 
-        auto indices = urd::Store<urd::set<ygg::uint_t>> {};
+        auto indices = urd::Set<ygg::uint_t> {};
         for (const auto variable : variables)
             indices.insert(ygg::uint_t(variable.index().value));
         EXPECT_EQ(indices.size(), variables.size());
@@ -208,7 +208,7 @@ void expect_independent_repository_identity(const tyr::planning::TaskPtr<Kind>& 
     EXPECT_NE(first_state, second_state);
     EXPECT_NE(first_state.pack(), second_state.pack());
 
-    auto states = urd::Store<urd::set<tyr::planning::SharedStateBuilderView<Kind>>> {};
+    auto states = urd::Set<tyr::planning::SharedStateBuilderView<Kind>> {};
     states.insert(first_state);
     states.insert(second_state);
     EXPECT_EQ(states.size(), 2);

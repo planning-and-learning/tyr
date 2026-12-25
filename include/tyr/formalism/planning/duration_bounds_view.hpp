@@ -14,17 +14,13 @@
 template<::tyr::TaskKind T, typename V>
 struct urd::view_mixin<::tyr::formalism::DurationBounds<T>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto min() const noexcept { return member<&record_of<V>::min>(*this); }
 
-public:
-    auto min() const noexcept { return self().template member<&urd::record_of<V>::min>(); }
+    auto strict_min() const noexcept { return member<&record_of<V>::strict_min>(*this); }
 
-    auto strict_min() const noexcept { return self().template member<&urd::record_of<V>::strict_min>(); }
+    auto max() const noexcept { return member<&record_of<V>::max>(*this); }
 
-    auto max() const noexcept { return self().template member<&urd::record_of<V>::max>(); }
-
-    auto strict_max() const noexcept { return self().template member<&urd::record_of<V>::strict_max>(); }
+    auto strict_max() const noexcept { return member<&record_of<V>::strict_max>(*this); }
 };
 
 #endif

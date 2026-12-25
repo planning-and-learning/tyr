@@ -16,13 +16,9 @@ namespace urd
 template<::tyr::formalism::FactKind F, typename V>
 struct view_mixin<::tyr::formalism::FunctionTermValue<::tyr::GroundTag, F>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto fterm() const noexcept { return member<&record_of<V>::fterm>(*this); }
 
-public:
-    auto fterm() const noexcept { return self().template member<&urd::record_of<V>::fterm>(); }
-
-    auto value() const noexcept { return self().template member<&urd::record_of<V>::value>(); }
+    auto value() const noexcept { return member<&record_of<V>::value>(*this); }
 };
 }  // namespace urd
 

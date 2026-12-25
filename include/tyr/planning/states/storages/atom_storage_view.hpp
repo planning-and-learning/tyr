@@ -28,11 +28,7 @@
 template<::tyr::TaskKind Kind, typename V>
 struct urd::view_mixin<::tyr::planning::AtomStorage<Kind>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
-    [[nodiscard]] decltype(auto) indices() const noexcept { return self().template member<&urd::record_of<V>::indices>(); }
+    [[nodiscard]] decltype(auto) indices() const noexcept { return member<&record_of<V>::indices>(*this); }
 
     [[nodiscard]] bool test(urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>> index) const
     { return indices().contains(static_cast<ygg::uint_t>(index.value)); }

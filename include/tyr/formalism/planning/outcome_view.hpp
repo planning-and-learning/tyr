@@ -18,13 +18,9 @@ namespace urd
 template<::tyr::TaskKind T, ::tyr::NatureEnvironment E, typename V>
 struct view_mixin<::tyr::formalism::Outcome<T, E>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto effects() const noexcept { return member<&record_of<V>::effects>(*this); }
 
-public:
-    auto effects() const noexcept { return self().template member<&urd::record_of<V>::effects>(); }
-
-    auto choices() const noexcept { return self().template member<&urd::record_of<V>::choices>(); }
+    auto choices() const noexcept { return member<&record_of<V>::choices>(*this); }
 };
 }  // namespace urd
 

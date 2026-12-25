@@ -121,7 +121,6 @@ add_library(
     planning/environments/deterministic/algorithms/brfs/event_handler.cpp
     planning/environments/deterministic/algorithms/gbfs_lazy.cpp
     planning/environments/deterministic/algorithms/gbfs_lazy/event_handler.cpp
-    planning/environments/deterministic/algorithms/interrupt.cpp
     planning/environments/deterministic/algorithms/iw.cpp
     planning/environments/deterministic/algorithms/utils.cpp
     planning/environments/deterministic/algorithms/search_engine/mpi_transport.cpp

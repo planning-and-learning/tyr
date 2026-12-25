@@ -78,12 +78,12 @@ struct PredicateAtoms
 {
     std::string predicate;
     ygg::uint_t arity;
-    urd::Store<urd::sequence<AtomBinding>> bindings;
+    urd::Sequence<AtomBinding> bindings;
 
     friend bool operator==(const PredicateAtoms&, const PredicateAtoms&) = default;
 };
 
-using AtomsByPredicate = urd::Store<urd::sequence<PredicateAtoms>>;
+using AtomsByPredicate = urd::Sequence<PredicateAtoms>;
 
 [[maybe_unused]] void PrintTo(const PredicateAtoms& atoms, std::ostream* os)
 {
@@ -107,7 +107,7 @@ AtomBinding parse_atom_binding(const boost::json::object& object) { return AtomB
 
 PredicateAtoms parse_predicate_atoms(const boost::json::object& object)
 {
-    auto bindings = urd::Store<urd::sequence<AtomBinding>> {};
+    auto bindings = urd::Sequence<AtomBinding> {};
     for (const auto& value : ygg::common::as_array(object, "bindings", "predicate atoms"))
         bindings.push_back(parse_atom_binding(ygg::common::as_object(value, "atom binding")));
     std::ranges::sort(bindings, {}, &AtomBinding::objects);
@@ -159,7 +159,7 @@ BottomUpCase parse_case(const boost::json::object& object)
     return result;
 }
 
-[[maybe_unused]] urd::Store<urd::sequence<BottomUpCase>> load_cases()
+[[maybe_unused]] urd::Sequence<BottomUpCase> load_cases()
 {
     const auto fixture_path = ygg::common::root_path() / kBottomUpFixture;
     auto file = std::ifstream(fixture_path, std::ios::binary);
@@ -181,7 +181,7 @@ BottomUpCase parse_case(const boost::json::object& object)
     if (fixture_cases.size() != benchmark_cases.size())
         throw std::runtime_error("bottom-up fixture does not cover the benchmark manifest");
 
-    auto result = urd::Store<urd::sequence<BottomUpCase>> {};
+    auto result = urd::Sequence<BottomUpCase> {};
     for (size_t i = 0; i < fixture_cases.size(); ++i)
     {
         const auto& fixture_case = ygg::common::as_object(fixture_cases[i], "case");
@@ -199,7 +199,7 @@ void append_atoms_by_predicate(const tyr::datalog::TaggedFactSets<F>& fact_sets,
 {
     for (const auto predicate : tyr::datalog::predicates(fact_sets))
     {
-        auto bindings = urd::Store<urd::sequence<AtomBinding>> {};
+        auto bindings = urd::Sequence<AtomBinding> {};
         for (const auto binding : tyr::datalog::rows(fact_sets, predicate))
         {
             const auto objects = binding.template resolve<tyr::formalism::Object>();
@@ -215,8 +215,8 @@ template<typename Workspace>
 AtomsByPredicate collect_atoms_by_predicate(const Workspace& workspace)
 {
     auto result = AtomsByPredicate {};
-    append_atoms_by_predicate(workspace.facts.fact_sets.template get<tyr::formalism::FluentTag>(), result);
-    append_atoms_by_predicate(workspace.facts.fact_sets.template get<tyr::formalism::DerivedTag>(), result);
+    append_atoms_by_predicate(workspace.facts.fact_sets.get(tyr::formalism::FluentTag {}), result);
+    append_atoms_by_predicate(workspace.facts.fact_sets.get(tyr::formalism::DerivedTag {}), result);
     return result;
 }
 

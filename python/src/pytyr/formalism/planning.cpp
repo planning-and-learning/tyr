@@ -88,7 +88,7 @@ void bind_planning_module_definitions(nb::module_& m)
 
     nb::class_<FDRContext>(m, "FDRContext")  //
         .def(nb::init<RepositoryPtr>(), "repository"_a)
-        .def(nb::init<const urd::Store<urd::sequence<AtomViewList<GroundTag, FluentTag>>>&, RepositoryPtr>(), "ground_mutex_groups"_a, "repository"_a)
+        .def(nb::init<const urd::Sequence<AtomViewList<GroundTag, FluentTag>>&, RepositoryPtr>(), "ground_mutex_groups"_a, "repository"_a)
         .def("fact", nb::overload_cast<AtomView<GroundTag, FluentTag>>(&FDRContext::fact), "atom"_a, nb::keep_alive<0, 1>())
         .def("variables", &FDRContext::variables);
 

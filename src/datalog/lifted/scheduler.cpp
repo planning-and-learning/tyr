@@ -37,9 +37,9 @@ namespace tyr::datalog
 namespace
 {
 template<typename Relation>
-void collect_active_rules(const urd::Store<urd::set<urd::index<Relation>>, urd::dense>& relations,
-                          const urd::Store<urd::map<urd::index<Relation>, formalism::analysis::RuleIndexSet>>& listeners,
-                          urd::Store<urd::set<urd::index<formalism::Rule<LiftedTag>>>, urd::dense>& active_rules)
+void collect_active_rules(const urd::Set<urd::index<Relation>, urd::dense>& relations,
+                          const urd::Map<urd::index<Relation>, formalism::analysis::RuleIndexSet>& listeners,
+                          urd::Set<urd::index<formalism::Rule<LiftedTag>>, urd::dense>& active_rules)
 {
     for (const auto relation : relations)
         if (const auto it = listeners.find(relation); it != listeners.end())
@@ -57,8 +57,8 @@ TypedRuleSchedulerStratum::TypedRuleSchedulerStratum(const formalism::analysis::
     m_active_rules(),
     m_full_enumeration_rules()
 {
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { m_active_predicates.template get<F>().reserve(program.predicates<F>().size()); });
-    m_active_functions.reserve(program.functions<formalism::FluentTag>().size());
+    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { m_active_predicates.get(F {}).reserve(program.predicates(F {}).size()); });
+    m_active_functions.reserve(program.functions(formalism::FluentTag {}).size());
 }
 
 void TypedRuleSchedulerStratum::activate_all()
@@ -84,8 +84,8 @@ void TypedRuleSchedulerStratum::on_finish_iteration()
 {
     m_active_rules.clear();
     m_full_enumeration_rules.clear();
-    boost::mp11::mp_for_each<MutableTags>(
-        [&]<typename F>(F) { collect_active_rules(m_active_predicates.template get<F>(), m_listeners->template predicates<F>(), m_active_rules); });
+    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F)
+                                          { collect_active_rules(m_active_predicates.get(F {}), m_listeners->predicates(F {}), m_active_rules); });
     collect_active_rules(m_active_functions, m_listeners->functions, m_full_enumeration_rules);
     m_active_rules.insert(m_full_enumeration_rules.begin(), m_full_enumeration_rules.end());
     rebuild_sorted_active_rules();
@@ -105,14 +105,14 @@ void Scheduler<LiftedTag>::on_start_iteration() noexcept { predicate_rules.on_st
 
 void Scheduler<LiftedTag>::on_finish_iteration() { predicate_rules.on_finish_iteration(); }
 
-urd::Store<urd::sequence<Scheduler<LiftedTag>>> create_schedulers(const formalism::analysis::RuleStrata<LiftedTag>& rules,
-                                                                  const formalism::analysis::ListenerStrata& listeners,
-                                                                  const formalism::Repository& context,
-                                                                  formalism::ProgramView<LiftedTag> program)
+urd::Sequence<Scheduler<LiftedTag>> create_schedulers(const formalism::analysis::RuleStrata<LiftedTag>& rules,
+                                                      const formalism::analysis::ListenerStrata& listeners,
+                                                      const formalism::Repository& context,
+                                                      formalism::ProgramView<LiftedTag> program)
 {
     assert(rules.data.size() == listeners.data.size());
 
-    auto result = urd::Store<urd::sequence<Scheduler<LiftedTag>>> {};
+    auto result = urd::Sequence<Scheduler<LiftedTag>> {};
     for (ygg::uint_t i = 0; i < rules.data.size(); ++i)
         result.emplace_back(rules.data[i], listeners.data[i], context, program);
 

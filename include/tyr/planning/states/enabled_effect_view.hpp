@@ -13,13 +13,9 @@
 template<typename V>
 struct urd::view_mixin<::tyr::planning::EnabledEffect, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    [[nodiscard]] decltype(auto) effect() const noexcept { return member<&record_of<V>::effect>(*this); }
 
-public:
-    [[nodiscard]] decltype(auto) effect() const noexcept { return self().template member<&urd::record_of<V>::effect>(); }
-
-    [[nodiscard]] decltype(auto) objects() const noexcept { return self().template member<&urd::record_of<V>::objects>(); }
+    [[nodiscard]] decltype(auto) objects() const noexcept { return member<&record_of<V>::objects>(*this); }
 };
 
 #endif

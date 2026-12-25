@@ -37,7 +37,7 @@ BitPositionsRepository<U, Context>::BitPositionsRepository(Context& ctx) : m_uin
 }
 
 template<typename U, typename Context>
-void BitPositionsRepository<U, Context>::positions(std::span<const urd::word_t> words, urd::Store<urd::sequence<ygg::uint_t>>& result)
+void BitPositionsRepository<U, Context>::positions(std::span<const urd::word_t> words, urd::Sequence<ygg::uint_t>& result)
 {
     result.clear();
     for (std::size_t w = 0; w < words.size(); ++w)
@@ -56,7 +56,7 @@ auto BitPositionsRepository<U, Context>::insert_built(const Unpacked& unpacked) 
 template<typename U, typename Context>
 auto BitPositionsRepository<U, Context>::find(const urd::data<U>& record) const -> Key
 {
-    auto buffer = urd::Store<urd::sequence<ygg::uint_t>>();
+    auto buffer = urd::Sequence<ygg::uint_t>();
     positions(std::span<const urd::word_t>(record.indices.words.data(), record.indices.words.size()), buffer);
     return Key(m_uint_vectors->find(buffer));
 }
@@ -123,7 +123,7 @@ StateBits BitPositionsRepository<U, Context>::unpack(Key key) const
 template<typename U, typename Context>
 void BitPositionsRepository<U, Context>::read(const Handle& packed, StateBits& bits) const
 {
-    auto positions = urd::Store<urd::sequence<ygg::uint_t>>(m_uint_vectors->row_size(packed));
+    auto positions = urd::Sequence<ygg::uint_t>(m_uint_vectors->row_size(packed));
     m_uint_vectors->copy(packed, positions);
 
     bits.clear();

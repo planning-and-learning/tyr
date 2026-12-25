@@ -35,15 +35,15 @@ void add_stratum_listeners(const RuleStratum<LiftedTag>& stratum, const formalis
     {
         const auto rule_view = urd::resolve(rule, context);
 
-        for (const auto literal : rule_view.body().template literals<formalism::FluentTag>())
+        for (const auto literal : rule_view.body().literals(formalism::FluentTag {}))
             if (literal.polarity())
                 listeners.fluent_predicates[literal.atom().predicate().index()].insert(rule);
 
-        for (const auto literal : rule_view.body().template literals<formalism::DerivedTag>())
+        for (const auto literal : rule_view.body().literals(formalism::DerivedTag {}))
             if (literal.polarity())
                 listeners.derived_predicates[literal.atom().predicate().index()].insert(rule);
 
-        auto reads = urd::Store<urd::set<formalism::FunctionTermView<LiftedTag, formalism::FluentTag>>> {};
+        auto reads = urd::Set<formalism::FunctionTermView<LiftedTag, formalism::FluentTag>> {};
         formalism::collect_reads(rule_view.body(), reads);
         for (const auto term : reads)
             listeners.functions[term.function().index()].insert(rule);

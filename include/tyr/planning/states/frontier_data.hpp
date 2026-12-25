@@ -27,16 +27,16 @@ namespace urd
 template<>
 struct data<::tyr::planning::Frontier>
 {
-    urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> variables;
-    urd::Store<urd::sequence<::tyr::planning::TermEntry>, urd::flat> terms;
+    urd::Sequence<::tyr::planning::VariableEntry, urd::flat> variables;
+    urd::Sequence<::tyr::planning::TermEntry, urd::flat> terms;
     /// The happenings that read every variable (a derived condition).
-    urd::Store<urd::sequence<::tyr::planning::Timepoint>, urd::flat> every_readers;
+    urd::Sequence<::tyr::planning::Timepoint, urd::flat> every_readers;
 
     data() = default;
 
-    data(urd::Store<urd::sequence<::tyr::planning::VariableEntry>, urd::flat> variables_,
-         urd::Store<urd::sequence<::tyr::planning::TermEntry>, urd::flat> terms_,
-         urd::Store<urd::sequence<::tyr::planning::Timepoint>, urd::flat> every_readers_) :
+    data(urd::Sequence<::tyr::planning::VariableEntry, urd::flat> variables_,
+         urd::Sequence<::tyr::planning::TermEntry, urd::flat> terms_,
+         urd::Sequence<::tyr::planning::Timepoint, urd::flat> every_readers_) :
         variables(std::move(variables_)),
         terms(std::move(terms_)),
         every_readers(std::move(every_readers_))

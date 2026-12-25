@@ -34,26 +34,22 @@ namespace urd
 template<::tyr::TaskKind T, typename V>
 struct view_mixin<::tyr::formalism::Rule<T>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
     auto variables() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
-    { return self().template member<&urd::record_of<V>::variables>(); }
+    { return member<&record_of<V>::variables>(*this); }
 
-    auto body() const noexcept { return self().template member<&urd::record_of<V>::body>(); }
+    auto body() const noexcept { return member<&record_of<V>::body>(*this); }
 
-    auto fluent_heads() const noexcept { return self().template member<&urd::record_of<V>::fluent_heads>(); }
+    auto fluent_heads() const noexcept { return member<&record_of<V>::fluent_heads>(*this); }
 
-    auto derived_heads() const noexcept { return self().template member<&urd::record_of<V>::derived_heads>(); }
+    auto derived_heads() const noexcept { return member<&record_of<V>::derived_heads>(*this); }
 
-    auto cost() const noexcept { return self().template member<&urd::record_of<V>::cost>(); }
+    auto cost() const noexcept { return member<&record_of<V>::cost>(*this); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
-    auto heads() const noexcept
-    { return self().template member<::tyr::formalism::heads_of<urd::record_of<V>, F>>(); }
+    auto heads(F /*kind*/) const noexcept
+    { return member<::tyr::formalism::heads_of<record_of<V>, F>>(*this); }
 
     /// Its rows' column types (a key of row pools): one object column per argument, computed.
     [[nodiscard]] ygg::UniformColumnTypes column_types() const
@@ -79,8 +75,8 @@ namespace tyr::formalism
 template<TaskKind T, typename C, typename Callback>
 void for_each_head(urd::index_view<Rule<T>, C> rule, Callback callback)
 {
-    std::ranges::for_each(rule.template heads<FluentTag>(), std::ref(callback));
-    std::ranges::for_each(rule.template heads<DerivedTag>(), std::ref(callback));
+    std::ranges::for_each(rule.heads(FluentTag {}), std::ref(callback));
+    std::ranges::for_each(rule.heads(DerivedTag {}), std::ref(callback));
 }
 }  // namespace tyr::formalism
 

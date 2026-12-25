@@ -24,9 +24,9 @@ template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, C>
 {
     urd::child<::tyr::planning::Node<Kind>, C> start_node;
-    urd::Store<urd::sequence<urd::child<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>, C>>> successors;
-    urd::Store<urd::sequence<ygg::float_t>> times;
-    urd::Store<urd::sequence<ygg::float_t>> durations;
+    urd::Sequence<urd::child<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>, C>> successors;
+    urd::Sequence<ygg::float_t> times;
+    urd::Sequence<ygg::float_t> durations;
     ygg::float_t schedule_metric {};
 
     using fields = urd::Fields<urd::field<"start_node", &builder::start_node>,

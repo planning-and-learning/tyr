@@ -132,7 +132,7 @@ using Object = ::ygg::formalism::Object;
 /// repository (urd::resolve) as std::variant<ObjectView, ParameterPosition>; printed as the alternative it
 /// holds (yggdrasil/formatting/cista_formatters.hpp, included by the formatters).
 using Term = urd::flat_variant<urd::index<Object>, ParameterPosition>;
-using TermList = urd::Store<urd::sequence<Term>, urd::flat>;
+using TermList = urd::Sequence<Term, urd::flat>;
 
 template<FactKind T>
 struct Predicate
@@ -230,7 +230,7 @@ using FunctionExpression = urd::flat_variant<ygg::float_t,
                                              urd::index<FunctionTerm<T, FluentTag>>,
                                              Duration>;
 template<TaskKind T>
-using FunctionExpressionList = urd::Store<urd::sequence<FunctionExpression<T>>, urd::flat>;
+using FunctionExpressionList = urd::Sequence<FunctionExpression<T>, urd::flat>;
 
 /// The arithmetic operators of a metric's expression, as UnaryOperator, BinaryOperator and MultiOperator are an action's:
 /// their operands are metric expressions.
@@ -263,7 +263,7 @@ using MetricExpression = urd::flat_variant<ygg::float_t,
                                            urd::index<FunctionTerm<GroundTag, FluentTag>>,
                                            urd::index<FunctionTerm<GroundTag, TotalCostTag>>,
                                            urd::index<FunctionTerm<GroundTag, TotalTimeTag>>>;
-using MetricExpressionList = urd::Store<urd::sequence<MetricExpression>, urd::flat>;
+using MetricExpressionList = urd::Sequence<MetricExpression, urd::flat>;
 
 struct PositiveTag
 {
@@ -661,9 +661,9 @@ using RepositoryPtr = std::shared_ptr<Repository>;
 template<TaskKind T, FactKind F>
 using AtomView = urd::index_view<Atom<T, F>, Repository>;
 template<TaskKind T, FactKind F>
-using AtomListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<Atom<T, F>>>, urd::flat>, Repository>;
+using AtomListView = urd::resolved_range<urd::Sequence<urd::index<Atom<T, F>>, urd::flat>, Repository>;
 template<TaskKind T, FactKind F>
-using AtomViewList = urd::Store<urd::sequence<AtomView<T, F>>>;
+using AtomViewList = urd::Sequence<AtomView<T, F>>;
 
 template<TaskKind T, OperatorKind O>
 using BinaryOperatorView = urd::index_view<BinaryOperator<T, O>, Repository>;
@@ -678,16 +678,15 @@ template<FactKind F>
 using FunctionRowKey = urd::key<Function<F>, ygg::Row<Function<F>>>;
 /// Predicate rows read from a sequence of their indices.
 template<FactKind F>
-using PredicateRowsView = ygg::RowsView<Predicate<F>, urd::Store<urd::sequence<urd::index<ygg::Row<Predicate<F>>>>>, Repository>;
+using PredicateRowsView = ygg::RowsView<Predicate<F>, urd::Sequence<urd::index<ygg::Row<Predicate<F>>>>, Repository>;
 
 template<TaskKind T>
 using BooleanOperatorView = urd::index_view<BinaryOperator<T, ::tyr::formalism::BooleanOperatorKind>, Repository>;
 
 template<TaskKind T>
-using BooleanOperatorListView =
-    urd::resolved_range<urd::Store<urd::sequence<urd::index<BinaryOperator<T, ::tyr::formalism::BooleanOperatorKind>>>, urd::flat>, Repository>;
+using BooleanOperatorListView = urd::resolved_range<urd::Sequence<urd::index<BinaryOperator<T, ::tyr::formalism::BooleanOperatorKind>>, urd::flat>, Repository>;
 template<TaskKind T>
-using BooleanOperatorViewList = urd::Store<urd::sequence<BooleanOperatorView<T>>>;
+using BooleanOperatorViewList = urd::Sequence<BooleanOperatorView<T>>;
 
 template<TaskKind T>
 using ConjunctiveConditionView = urd::index_view<ConjunctiveCondition<T>, Repository>;
@@ -695,30 +694,30 @@ using ConjunctiveConditionView = urd::index_view<ConjunctiveCondition<T>, Reposi
 template<TaskKind T, FactKind F>
 using FunctionTermView = urd::index_view<FunctionTerm<T, F>, Repository>;
 template<TaskKind T, FactKind F>
-using FunctionTermListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<FunctionTerm<T, F>>>, urd::flat>, Repository>;
+using FunctionTermListView = urd::resolved_range<urd::Sequence<urd::index<FunctionTerm<T, F>>, urd::flat>, Repository>;
 
 template<FactKind T>
 using FunctionView = urd::index_view<Function<T>, Repository>;
 template<FactKind T>
-using FunctionListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<Function<T>>>, urd::flat>, Repository>;
+using FunctionListView = urd::resolved_range<urd::Sequence<urd::index<Function<T>>, urd::flat>, Repository>;
 template<FactKind T>
-using FunctionViewList = urd::Store<urd::sequence<FunctionView<T>>>;
+using FunctionViewList = urd::Sequence<FunctionView<T>>;
 
 template<TaskKind T, FactKind F>
 using FunctionTermValueView = urd::index_view<FunctionTermValue<T, F>, Repository>;
 template<TaskKind T, FactKind F>
-using FunctionTermValueListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<FunctionTermValue<T, F>>>, urd::flat>, Repository>;
+using FunctionTermValueListView = urd::resolved_range<urd::Sequence<urd::index<FunctionTermValue<T, F>>, urd::flat>, Repository>;
 template<TaskKind T, FactKind F>
-using FunctionTermValueViewList = urd::Store<urd::sequence<FunctionTermValueView<T, F>>>;
+using FunctionTermValueViewList = urd::Sequence<FunctionTermValueView<T, F>>;
 
 template<TaskKind T, FactKind F>
 using FunctionTermViewValuePair = std::pair<urd::index_view<FunctionTerm<T, F>, Repository>, ygg::float_t>;
 template<TaskKind T, FactKind F>
 using LiteralView = urd::owning_view<Literal<T, F>, Repository>;
 template<TaskKind T, FactKind F>
-using LiteralListView = urd::resolved_range<urd::Store<urd::sequence<urd::data<Literal<T, F>>>, urd::flat>, Repository>;
+using LiteralListView = urd::resolved_range<urd::Sequence<urd::data<Literal<T, F>>, urd::flat>, Repository>;
 template<TaskKind T, FactKind F>
-using LiteralViewList = urd::Store<urd::sequence<LiteralView<T, F>>>;
+using LiteralViewList = urd::Sequence<LiteralView<T, F>>;
 
 template<TaskKind T, OperatorKind O>
 using MultiOperatorView = urd::index_view<MultiOperator<T, O>, Repository>;
@@ -726,34 +725,34 @@ using MultiOperatorView = urd::index_view<MultiOperator<T, O>, Repository>;
 template<TaskKind T, FactKind F>
 using NumericEffectOperatorView = urd::index_view<NumericEffect<T, F>, Repository>;
 template<TaskKind T, FactKind F>
-using NumericEffectOperatorListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<NumericEffect<T, F>>>, urd::flat>, Repository>;
+using NumericEffectOperatorListView = urd::resolved_range<urd::Sequence<urd::index<NumericEffect<T, F>>, urd::flat>, Repository>;
 template<TaskKind T, FactKind F>
-using NumericEffectOperatorViewList = urd::Store<urd::sequence<NumericEffectOperatorView<T, F>>>;
+using NumericEffectOperatorViewList = urd::Sequence<NumericEffectOperatorView<T, F>>;
 
 template<TaskKind T, FactKind F>
 using NumericEffectView = urd::index_view<NumericEffect<T, F>, Repository>;
 
 using ObjectView = urd::index_view<Object, Repository>;
-using ObjectViewList = urd::Store<urd::sequence<ObjectView>>;
+using ObjectViewList = urd::Sequence<ObjectView>;
 
 template<FactKind T>
 using PredicateView = urd::index_view<Predicate<T>, Repository>;
 template<FactKind T>
-using PredicateListView = urd::resolved_range<urd::Store<urd::sequence<urd::index<Predicate<T>>>, urd::flat>, Repository>;
+using PredicateListView = urd::resolved_range<urd::Sequence<urd::index<Predicate<T>>, urd::flat>, Repository>;
 template<FactKind T>
-using PredicateViewList = urd::Store<urd::sequence<PredicateView<T>>>;
+using PredicateViewList = urd::Sequence<PredicateView<T>>;
 
 /// A term read through the repository: its object's view, or the parameter (formalism/declarations.hpp).
 using TermView = std::variant<ObjectView, ParameterPosition>;
 using TermListView = urd::resolved_range<TermList, Repository>;
-using TermViewList = urd::Store<urd::sequence<TermView>>;
+using TermViewList = urd::Sequence<TermView>;
 
 template<TaskKind T, OperatorKind O>
 using UnaryOperatorView = urd::index_view<UnaryOperator<T, O>, Repository>;
 
 using VariableView = urd::index_view<Variable, Repository>;
 using ParametersView = urd::index_view<Parameters, Repository>;
-using VariableViewList = urd::Store<urd::sequence<VariableView>>;
+using VariableViewList = urd::Sequence<VariableView>;
 
 /// A function expression read through the repository: the number, ?duration, or the view of the record, it holds.
 template<TaskKind T>

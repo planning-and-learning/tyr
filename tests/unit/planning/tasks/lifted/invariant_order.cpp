@@ -40,15 +40,15 @@ std::filesystem::path ferry_domain() { return std::filesystem::path(BENCHMARKS_D
 
 std::filesystem::path ferry_task() { return std::filesystem::path(BENCHMARKS_DIR) / "classical/tests/ferry/test-1.pddl"; }
 
-urd::Store<urd::set<std::string>, urd::sorted> predicate_names(InvariantView invariant)
+urd::Set<std::string, urd::sorted> predicate_names(InvariantView invariant)
 {
-    auto result = urd::Store<urd::set<std::string>, urd::sorted> {};
+    auto result = urd::Set<std::string, urd::sorted> {};
     for (const auto atom : invariant.atoms())
         result.insert(fmt::format("{}", atom.predicate().name()));
     return result;
 }
 
-InvariantView find_invariant(const InvariantViewList& invariants, const urd::Store<urd::set<std::string>, urd::sorted>& names)
+InvariantView find_invariant(const InvariantViewList& invariants, const urd::Set<std::string, urd::sorted>& names)
 {
     const auto it = std::ranges::find_if(invariants, [&](InvariantView invariant) { return predicate_names(invariant) == names; });
     if (it == invariants.end())
@@ -62,10 +62,10 @@ std::multiset<std::string> variable_texts(const planning::GroundTaskInstantiatio
     auto texts = std::multiset<std::string> {};
     for (const auto variable : result.task->fdr_context()->variables())
     {
-        auto names = urd::Store<urd::sequence<std::string>> {};
+        auto names = urd::Sequence<std::string> {};
         for (const auto atom : variable.atoms())
         {
-            auto objects = urd::Store<urd::sequence<std::string>> {};
+            auto objects = urd::Sequence<std::string> {};
             for (const auto object : atom.row().template resolve<tyr::formalism::Object>())
                 objects.push_back(fmt::format("{}", object.name()));
             names.push_back(fmt::format("{}({})", atom.predicate().name(), fmt::join(objects, ",")));

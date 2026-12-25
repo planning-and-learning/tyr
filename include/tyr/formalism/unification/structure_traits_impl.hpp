@@ -17,10 +17,10 @@ namespace tyr::formalism::unification
 {
 
 template<typename T>
-struct structure_traits<urd::Store<urd::sequence<T>>>
+struct structure_traits<urd::Sequence<T>>
 {
     template<typename F>
-    static bool zip_terms(const urd::Store<urd::sequence<T>>& lhs, const urd::Store<urd::sequence<T>>& rhs, F f)
+    static bool zip_terms(const urd::Sequence<T>& lhs, const urd::Sequence<T>& rhs, F f)
     {
         if (lhs.size() != rhs.size())
             return false;
@@ -35,9 +35,9 @@ struct structure_traits<urd::Store<urd::sequence<T>>>
     }
 
     template<typename F>
-    static urd::Store<urd::sequence<T>> transform_terms(const urd::Store<urd::sequence<T>>& values, F f)
+    static urd::Sequence<T> transform_terms(const urd::Sequence<T>& values, F f)
     {
-        urd::Store<urd::sequence<T>> result;
+        urd::Sequence<T> result;
         result.reserve(values.size());
 
         for (const auto& value : values)

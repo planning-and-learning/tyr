@@ -218,20 +218,20 @@ bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag> goal, const Sta
 // GroundConjunctiveCondition
 
 bool is_consistent(formalism::ConjunctiveConditionView<GroundTag> element,
-                   urd::Store<urd::map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue>>& fluent_assign,
-                   urd::Store<urd::map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>>& derived_assign);
+                   urd::Map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue>& fluent_assign,
+                   urd::Map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>& derived_assign);
 
 // GroundAction
 
 bool is_consistent(formalism::ActionVariantView<GroundTag> element,
-                   urd::Store<urd::map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue>>& out_fluent_assign,
-                   urd::Store<urd::map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>>& out_derived_assign);
+                   urd::Map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue>& out_fluent_assign,
+                   urd::Map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>& out_derived_assign);
 
 // GroundAxiom
 
 bool is_consistent(formalism::AxiomView<GroundTag> element,
-                   urd::Store<urd::map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue>>& out_fluent_assign,
-                   urd::Store<urd::map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>>& out_derived_assign);
+                   urd::Map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue>& out_fluent_assign,
+                   urd::Map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>& out_derived_assign);
 
 /**
  * evaluate
@@ -448,10 +448,10 @@ bool is_applicable(formalism::NumericEffectView<element_kind_t<C>, formalism::To
 template<TaskKind Kind>
 bool is_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const StateContext<Kind>& context)
 {
-    return is_applicable(element.template literals<formalism::StaticTag>(), context)                            //
-           && is_applicable<formalism::PositiveTag>(element.template facts<formalism::PositiveTag>(), context)  //
-           && is_applicable<formalism::NegativeTag>(element.template facts<formalism::NegativeTag>(), context)  //
-           && is_applicable(element.template literals<formalism::DerivedTag>(), context)                        //
+    return is_applicable(element.literals(formalism::StaticTag {}), context)                            //
+           && is_applicable<formalism::PositiveTag>(element.facts(formalism::PositiveTag {}), context)  //
+           && is_applicable<formalism::NegativeTag>(element.facts(formalism::NegativeTag {}), context)  //
+           && is_applicable(element.literals(formalism::DerivedTag {}), context)                        //
            && is_applicable(element.numeric_constraints(), context);
 }
 
@@ -494,7 +494,7 @@ inline bool is_statically_applicable(formalism::LiteralListView<GroundTag, forma
 // GroundConjunctiveCondition
 
 inline bool is_statically_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const StaticState& static_state)
-{ return is_statically_applicable(element.template literals<formalism::StaticTag>(), static_state); }
+{ return is_statically_applicable(element.literals(formalism::StaticTag {}), static_state); }
 
 // GroundAction
 
@@ -515,9 +515,9 @@ inline bool is_statically_applicable(formalism::AxiomView<GroundTag> element, co
 template<TaskKind Kind>
 bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const StateContext<Kind>& context)
 {
-    return is_applicable<formalism::PositiveTag>(element.template facts<formalism::PositiveTag>(), context)     //
-           && is_applicable<formalism::NegativeTag>(element.template facts<formalism::NegativeTag>(), context)  //
-           && is_applicable(element.template literals<formalism::DerivedTag>(), context)                        //
+    return is_applicable<formalism::PositiveTag>(element.facts(formalism::PositiveTag {}), context)     //
+           && is_applicable<formalism::NegativeTag>(element.facts(formalism::NegativeTag {}), context)  //
+           && is_applicable(element.literals(formalism::DerivedTag {}), context)                        //
            && is_applicable(element.numeric_constraints(), context);
 }
 
@@ -528,10 +528,10 @@ bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> el
 // GroundConjunctiveCondition
 
 inline bool is_consistent(formalism::ConjunctiveConditionView<GroundTag> element,
-                          urd::Store<urd::map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue>>& fluent_assign,
-                          urd::Store<urd::map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>>& derived_assign)
+                          urd::Map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue>& fluent_assign,
+                          urd::Map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>& derived_assign)
 {
-    for (const auto fact : element.template facts<formalism::PositiveTag>())
+    for (const auto fact : element.facts(formalism::PositiveTag {}))
     {
         const auto var = fact.variable().index();
         const auto val = fact.value();
@@ -547,7 +547,7 @@ inline bool is_consistent(formalism::ConjunctiveConditionView<GroundTag> element
         }
     }
 
-    for (const auto fact : element.template facts<formalism::NegativeTag>())
+    for (const auto fact : element.facts(formalism::NegativeTag {}))
     {
         const auto var = fact.variable().index();
         const auto val = fact.value();
@@ -559,7 +559,7 @@ inline bool is_consistent(formalism::ConjunctiveConditionView<GroundTag> element
         }
     }
 
-    for (const auto literal : element.template literals<formalism::DerivedTag>())
+    for (const auto literal : element.literals(formalism::DerivedTag {}))
     {
         const auto atom = literal.atom().index();
         const auto pol = literal.polarity();
@@ -581,8 +581,8 @@ inline bool is_consistent(formalism::ConjunctiveConditionView<GroundTag> element
 // GroundAction
 
 inline bool is_consistent(formalism::ActionVariantView<GroundTag> element,
-                          urd::Store<urd::map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue>>& out_fluent_assign,
-                          urd::Store<urd::map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>>& out_derived_assign)
+                          urd::Map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue>& out_fluent_assign,
+                          urd::Map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>& out_derived_assign)
 {
     out_fluent_assign.clear();
     out_derived_assign.clear();
@@ -592,8 +592,8 @@ inline bool is_consistent(formalism::ActionVariantView<GroundTag> element,
 // GroundAxiom
 
 inline bool is_consistent(formalism::AxiomView<GroundTag> element,
-                          urd::Store<urd::map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue>>& out_fluent_assign,
-                          urd::Store<urd::map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>>& out_derived_assign)
+                          urd::Map<urd::index<formalism::FDRVariable<formalism::FluentTag>>, formalism::FDRValue>& out_fluent_assign,
+                          urd::Map<urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>>, bool>& out_derived_assign)
 {
     out_fluent_assign.clear();
     out_derived_assign.clear();

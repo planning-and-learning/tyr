@@ -244,7 +244,7 @@ private:
     void project(TimelineBuilder& timeline, const TemporalNetworkBuilderView& network, Recording& recording)
     {
         // A timepoint's window: its latest time only where it is an anchor (the origin, an open action's start).
-        auto windows = m_buffers.draw<urd::Store<urd::sequence<formalism::Interval>>>();
+        auto windows = m_buffers.draw<urd::Sequence<formalism::Interval>>();
         windows->clear();
         for (std::uint32_t t = 0; t < network.timepoints(); ++t)
             windows->push_back(formalism::Interval { network.earliest(Timepoint(t)), formalism::unbounded });
@@ -258,8 +258,8 @@ private:
         static_cast<void>(keep(*kept, Timepoint(0)));
         timeline.renumber_timepoints(*kept);
         const auto old_timepoints = kept->keys();
-        auto kept_rows = m_buffers.draw<urd::Store<urd::sequence<urd::child<TemporalNetworkRow, StateSymbolRepository>>>>();
-        auto gathered = m_buffers.draw<urd::Store<urd::sequence<formalism::Bound>>>();
+        auto kept_rows = m_buffers.draw<urd::Sequence<urd::child<TemporalNetworkRow, StateSymbolRepository>>>();
+        auto gathered = m_buffers.draw<urd::Sequence<formalism::Bound>>();
         // Renumbered, the anchors are the first timepoints: the origin, then the open actions' starts, in their order.
         for (std::uint32_t i = 0; i < timeline.open.size(); ++i)
             assert(urd::built(timeline.open[i]).start == Timepoint(i + 1));
@@ -269,9 +269,9 @@ private:
 
     /// The lists a projection works on.
     using ProjectionBuffers = ygg::Buffers<KeptTimepoints,
-                                           urd::Store<urd::sequence<urd::child<TemporalNetworkRow, StateSymbolRepository>>>,
-                                           urd::Store<urd::sequence<formalism::Bound>>,
-                                           urd::Store<urd::sequence<formalism::Interval>>>;
+                                           urd::Sequence<urd::child<TemporalNetworkRow, StateSymbolRepository>>,
+                                           urd::Sequence<formalism::Bound>,
+                                           urd::Sequence<formalism::Interval>>;
 
     ProjectionBuffers m_buffers;
 };

@@ -34,7 +34,7 @@ struct FactsWorkspace<LiftedTag>
     }
 
     bool insert(formalism::FunctionRowKey<formalism::FluentTag> binding, const ygg::ClosedInterval<ygg::float_t>& interval)
-    { return tyr::datalog::insert(fact_sets.get<formalism::FluentTag>(), binding, interval); }
+    { return tyr::datalog::insert(fact_sets.get(formalism::FluentTag {}), binding, interval); }
 
     void reset();
 

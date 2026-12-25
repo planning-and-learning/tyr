@@ -30,8 +30,8 @@ namespace tyr::formalism::relational
 /// slots Store); never share it between concurrent or reentrant calls. All buffers retain their capacity.
 struct Workspace
 {
-    urd::Store<urd::sequence<ygg::Value>> row;  ///< An output row's values, built field by field.
-    urd::Store<urd::map<ygg::hash_t, size_t>, urd::multi, urd::retains> join_index;
+    urd::Sequence<ygg::Value> row;  ///< An output row's values, built field by field.
+    urd::Map<ygg::hash_t, size_t, urd::multi, urd::retains> join_index;
 
     Workspace() = default;
     ~Workspace() = default;
@@ -109,7 +109,7 @@ namespace detail
 {
 /// Appends the input's fields to the output row's values.
 template<ygg::RowValues R>
-void copy_fields(urd::Store<urd::sequence<ygg::Value>>& output, const R& input, std::span<const ColumnSlice> fields)
+void copy_fields(urd::Sequence<ygg::Value>& output, const R& input, std::span<const ColumnSlice> fields)
 {
     for (const auto field : fields)
         output.push_back(field_value(input, field.value));
@@ -199,7 +199,7 @@ void join_rows(const L& left_operand,
                const R& right_operand,
                const urd::data<JoinPlan>& plan,
                bool build_left,
-               const Index& index,  ///< urd::Store<urd::map<hash_t, entry>, urd::multi, urd::retains>
+               const Index& index,  ///< urd::Map<hash_t, entry, urd::multi, urd::retains>
                const RowAt& row_at,
                ygg::FreeScratchRelation& out,
                Workspace& workspace)

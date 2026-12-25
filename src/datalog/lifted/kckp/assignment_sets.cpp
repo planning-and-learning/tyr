@@ -45,7 +45,7 @@ template<typename Objects, std::invocable<size_t> Emit>
     requires std::ranges::forward_range<const Objects> && std::ranges::sized_range<const Objects>
              && std::same_as<std::ranges::range_value_t<const Objects>, urd::index<formalism::Object>>
              && std::convertible_to<std::ranges::range_reference_t<const Objects>, const urd::index<formalism::Object>&>
-void for_each_assignment_rank(const PerfectAssignmentHash& hash, const Objects& objects, urd::Store<urd::sequence<ygg::uint_t>>& remapped, Emit emit)
+void for_each_assignment_rank(const PerfectAssignmentHash& hash, const Objects& objects, urd::Sequence<ygg::uint_t>& remapped, Emit emit)
 {
     const auto arity = objects.size();
     assert(remapped.size() == arity);
@@ -251,7 +251,7 @@ const PerfectAssignmentHash& PredicateAssignmentSet<T>::hash() const noexcept
 { return m_hash; }
 
 template<formalism::FactKind T>
-const urd::Store<urd::set<size_t>, urd::dense, urd::proportional_clear>& PredicateAssignmentSet<T>::set() const noexcept
+const urd::Set<size_t, urd::dense, urd::proportional_clear>& PredicateAssignmentSet<T>::set() const noexcept
 { return m_ranks; }
 
 template class PredicateAssignmentSet<formalism::StaticTag>;
@@ -313,7 +313,7 @@ size_t PredicateAssignmentSets<T>::size() const noexcept
 }
 
 template<formalism::FactKind T>
-const urd::Store<urd::sequence<PredicateAssignmentSet<T>>>& PredicateAssignmentSets<T>::sets() const noexcept
+const urd::Sequence<PredicateAssignmentSet<T>>& PredicateAssignmentSets<T>::sets() const noexcept
 { return m_sets; }
 
 template class PredicateAssignmentSets<formalism::StaticTag>;
@@ -441,7 +441,7 @@ bool FunctionAssignmentSets<T>::insert(formalism::FunctionTermView<GroundTag, T>
 { return m_sets[function_term.function().index().value].insert(function_term.row(), std::move(interval)); }
 
 template<formalism::FactKind T>
-void FunctionAssignmentSets<T>::insert(formalism::FunctionTermListView<GroundTag, T> function_terms, const urd::Store<urd::sequence<ygg::float_t>>& values)
+void FunctionAssignmentSets<T>::insert(formalism::FunctionTermListView<GroundTag, T> function_terms, const urd::Sequence<ygg::float_t>& values)
 {
     assert(function_terms.size() == values.size());
 
@@ -461,11 +461,11 @@ const FunctionAssignmentSet<T>& FunctionAssignmentSets<T>::set(urd::index<formal
 { return m_sets[index.value]; }
 
 template<formalism::FactKind T>
-urd::Store<urd::sequence<FunctionAssignmentSet<T>>>& FunctionAssignmentSets<T>::sets() noexcept
+urd::Sequence<FunctionAssignmentSet<T>>& FunctionAssignmentSets<T>::sets() noexcept
 { return m_sets; }
 
 template<formalism::FactKind T>
-const urd::Store<urd::sequence<FunctionAssignmentSet<T>>>& FunctionAssignmentSets<T>::sets() const noexcept
+const urd::Sequence<FunctionAssignmentSet<T>>& FunctionAssignmentSets<T>::sets() const noexcept
 { return m_sets; }
 
 template<formalism::FactKind T>
@@ -506,11 +506,11 @@ template<formalism::FactKind T>
 TaggedAssignmentSets<T>::TaggedAssignmentSets(formalism::ProgramView<LiftedTag> program,
                                               const formalism::analysis::ProgramVariableDomains& domains,
                                               const TaggedFactSets<T>& fact_sets) :
-    predicate(program.template predicates<T>(), formalism::analysis::predicate_domains<T>(domains), program.objects().size()),
+    predicate(program.predicates(T {}), formalism::analysis::predicate_domains<T>(domains), program.objects().size()),
     function()
 {
     if constexpr (has_function_facts<T>)
-        function = FunctionAssignmentSets<T>(program.template functions<T>(), formalism::analysis::function_domains<T>(domains), program.objects().size());
+        function = FunctionAssignmentSets<T>(program.functions(T {}), formalism::analysis::function_domains<T>(domains), program.objects().size());
     insert(fact_sets);
 }
 
@@ -551,13 +551,12 @@ MutableAssignmentSets::MutableAssignmentSets(formalism::ProgramView<LiftedTag> p
                                              const formalism::analysis::ProgramVariableDomains& domains,
                                              const MutableFactSets& fact_sets)
 {
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F)
-                                          { this->template get<F>() = TaggedAssignmentSets<F>(program, domains, fact_sets.template get<F>()); });
+    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { this->get(F {}) = TaggedAssignmentSets<F>(program, domains, fact_sets.get(F {})); });
 }
 
 void MutableAssignmentSets::reset() noexcept
 {
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { this->template get<F>().reset(); });
+    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { this->get(F {}).reset(); });
 }
 
 /**

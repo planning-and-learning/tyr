@@ -26,13 +26,13 @@ struct builder<::tyr::formalism::MultiOperator<T, O>, C>
 {
     urd::key<::tyr::formalism::MultiOperator<T, O>> index;
     O operation;
-    urd::Store<urd::sequence<std::variant<ygg::float_t,
-                                          urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>,
-                                          urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>,
-                                          urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>,
-                                          urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>,
-                                          urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>,
-                                          ::tyr::formalism::Duration>>>
+    urd::Sequence<std::variant<ygg::float_t,
+                               urd::child<::tyr::formalism::UnaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>,
+                               urd::child<::tyr::formalism::BinaryOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>,
+                               urd::child<::tyr::formalism::MultiOperator<T, ::tyr::formalism::ArithmeticOperatorKind>, C>,
+                               urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>, C>,
+                               urd::child<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::FluentTag>, C>,
+                               ::tyr::formalism::Duration>>
         operands;
 
     using fields = urd::Fields<urd::field<"operation", &builder::operation>, urd::field<"operands", &builder::operands>>;

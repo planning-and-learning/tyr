@@ -84,7 +84,7 @@ public:
 
 private:
     /// The true positions of bits given by their words, ascending.
-    static void positions(std::span<const urd::word_t> words, urd::Store<urd::sequence<ygg::uint_t>>& result);
+    static void positions(std::span<const urd::word_t> words, urd::Sequence<ygg::uint_t>& result);
     /// A stored storage's bits, read into `bits`.
     void read(const Handle& packed, StateBits& bits) const;
     /// The writes that turn the parent's true positions (the hint) into the builder's, into m_writes, where it has as
@@ -95,9 +95,9 @@ private:
     typename Context::UintVectorSet* m_uint_vectors;
 
     /// Its buffers, reused by inserts and lookups alike.
-    mutable urd::Store<urd::sequence<ygg::uint_t>> m_buffer;
-    mutable urd::Store<urd::sequence<ygg::uint_t>> m_parent;
-    mutable urd::Store<urd::sequence<urd::Write<ygg::uint_t>>> m_writes;
+    mutable urd::Sequence<ygg::uint_t> m_buffer;
+    mutable urd::Sequence<ygg::uint_t> m_parent;
+    mutable urd::Sequence<urd::Write<ygg::uint_t>> m_writes;
 };
 
 template<typename... Tags, bool ThreadSafe>

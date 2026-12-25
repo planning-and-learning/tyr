@@ -52,16 +52,16 @@ InvariantView insert(urd::builder<Invariant, Repository>& invariant, Builder& bu
 }
 
 /// The invariants of the domain, as candidates held in `storage`.
-urd::Store<urd::sequence<urd::builder<Invariant, Repository>>> synthesize_candidates(DomainView domain, CandidateStorage& storage)
+urd::Sequence<urd::builder<Invariant, Repository>> synthesize_candidates(DomainView domain, CandidateStorage& storage)
 {
-    auto ops = urd::Store<urd::sequence<ActionVariantView<LiftedTag>>>();
+    auto ops = urd::Sequence<ActionVariantView<LiftedTag>>();
     for (const auto action : domain.actions())
         ops.push_back(action);
 
     // Breadth-first search with a closed list (Helmert 2009, Section 5). A candidate is refined on the first unbalanced
     // add effect in domain order, so its successors depend only on the candidate, and the result is deterministic.
-    auto queue = urd::Store<urd::queue<urd::builder<Invariant, Repository>>, urd::fifo> {};
-    auto seen = urd::Store<urd::set<urd::builder<Invariant, Repository>>> {};
+    auto queue = urd::Queue<urd::builder<Invariant, Repository>, urd::fifo> {};
+    auto seen = urd::Set<urd::builder<Invariant, Repository>> {};
 
     const auto enqueue = [&](urd::builder<Invariant, Repository> candidate)
     {
@@ -72,10 +72,10 @@ urd::Store<urd::sequence<urd::builder<Invariant, Repository>>> synthesize_candid
             queue.push(std::move(candidate));
     };
 
-    for (auto& candidate : make_initial_candidates(domain.predicates<FluentTag>(), storage))
+    for (auto& candidate : make_initial_candidates(domain.predicates(FluentTag {}), storage))
         enqueue(std::move(candidate));
 
-    auto accepted = urd::Store<urd::sequence<urd::builder<Invariant, Repository>>>();
+    auto accepted = urd::Sequence<urd::builder<Invariant, Repository>>();
 
     while (!queue.empty())
     {

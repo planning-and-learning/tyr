@@ -45,10 +45,10 @@ using GeneralSuccessorRef = std::variant<SuccessorBuilder<DeterministicTag, Kind
 template<TaskKind Kind>
 struct GeneralSuccessors
 {
-    urd::Store<urd::sequence<OwnedSuccessorBuilderView<DeterministicTag, Kind>>> deterministic;
-    urd::Store<urd::sequence<OwnedSuccessorBuilderView<NondeterministicTag, Kind>>> nondeterministic;
-    urd::Store<urd::sequence<OwnedSuccessorBuilderView<ProbabilisticTag, Kind>>> probabilistic;
-    urd::Store<urd::sequence<OwnedSuccessorBuilderView<GeneralTag, Kind>>> general;
+    urd::Sequence<OwnedSuccessorBuilderView<DeterministicTag, Kind>> deterministic;
+    urd::Sequence<OwnedSuccessorBuilderView<NondeterministicTag, Kind>> nondeterministic;
+    urd::Sequence<OwnedSuccessorBuilderView<ProbabilisticTag, Kind>> probabilistic;
+    urd::Sequence<OwnedSuccessorBuilderView<GeneralTag, Kind>> general;
 };
 
 /// A callback over the general environment's successors: a SuccessorVisitor of each kind.

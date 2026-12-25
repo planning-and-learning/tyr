@@ -105,7 +105,7 @@ struct AxiomEvaluator<Kind>::Impl
 
         std::unique_ptr<datalog::ProgramWorkspace<Kind>> workspace;
         formalism::Builder builder;
-        urd::Store<urd::sequence<formalism::PredicateRowView<formalism::DerivedTag>>> derived_bindings;
+        urd::Sequence<formalism::PredicateRowView<formalism::DerivedTag>> derived_bindings;
     };
 
     Impl(std::shared_ptr<const Definition> definition_) : definition(std::move(definition_)), evaluator(*definition) {}

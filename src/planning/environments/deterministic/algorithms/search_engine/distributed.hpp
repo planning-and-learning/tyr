@@ -136,11 +136,11 @@ public:
     /// The goal's trajectory, in every process: each state broadcast by the process owning it (its search node's parent,
     /// g value and accumulators with it) and registered in this process's first worker.
     template<typename Engine>
-    urd::Store<urd::sequence<TrajectoryNode<Kind>>> collect_trajectory(Engine& engine, WorkerStateIndex<Kind> goal)
+    urd::Sequence<TrajectoryNode<Kind>> collect_trajectory(Engine& engine, WorkerStateIndex<Kind> goal)
     {
         auto& root = engine.worker(urd::index<Worker>(0));
         auto& repository = *root.state_repository;
-        auto trajectory = urd::Store<urd::sequence<TrajectoryNode<Kind>>> {};
+        auto trajectory = urd::Sequence<TrajectoryNode<Kind>> {};
         auto bytes = Bytes {};
         for (auto current = goal; !current.is_max();)
         {
@@ -309,7 +309,7 @@ private:
     bool decide(Execution& execution, Engine& engine)
     {
         const auto round = m_transport.round();
-        auto entries = urd::Store<urd::sequence<RoundEntry>> {};
+        auto entries = urd::Sequence<RoundEntry> {};
         entries.resize(round.size() / sizeof(RoundEntry));
         std::memcpy(std::to_address(entries.begin()), std::to_address(round.begin()), round.size());
 
@@ -378,7 +378,7 @@ private:
 
     MpiTransport m_transport;
     size_t m_num_local_workers;
-    urd::Store<urd::sequence<std::unique_ptr<Outbox>>> m_outboxes;
+    urd::Sequence<std::unique_ptr<Outbox>> m_outboxes;
     // Justification: MPI is used by one worker at a time; guards the transport and what follows.
     std::mutex m_mutex;
     bool m_finished { false };

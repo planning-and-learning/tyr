@@ -78,19 +78,19 @@ struct UnaryDependencies
 
     ygg::uint_t k;
 
-    urd::Store<urd::set<ParameterPosition>, urd::dense> static_positive_literal;
-    urd::Store<urd::set<ParameterPosition>, urd::dense> static_negative_literal;
-    urd::Store<urd::set<ParameterPosition>, urd::dense> fluent_positive_literal;
-    urd::Store<urd::set<ParameterPosition>, urd::dense> fluent_negative_literal;
-    urd::Store<urd::set<ParameterPosition>, urd::dense> derived_positive_literal;
-    urd::Store<urd::set<ParameterPosition>, urd::dense> derived_negative_literal;
-    urd::Store<urd::set<ParameterPosition>, urd::dense> numeric_constraint;
+    urd::Set<ParameterPosition, urd::dense> static_positive_literal;
+    urd::Set<ParameterPosition, urd::dense> static_negative_literal;
+    urd::Set<ParameterPosition, urd::dense> fluent_positive_literal;
+    urd::Set<ParameterPosition, urd::dense> fluent_negative_literal;
+    urd::Set<ParameterPosition, urd::dense> derived_positive_literal;
+    urd::Set<ParameterPosition, urd::dense> derived_negative_literal;
+    urd::Set<ParameterPosition, urd::dense> numeric_constraint;
 };
 
 struct BinaryDependencies
 {
     /// The k parameters of a condition, adjacent where they occur together in a literal (or constraint) of one kind.
-    using Pairs = urd::Store<urd::graph<ParameterPosition>, urd::monotone, urd::undirected, urd::constant_adjacency>;
+    using Pairs = urd::Graph<ParameterPosition, urd::monotone, urd::undirected, urd::constant_adjacency>;
 
     /// Every member starts as the k parameters without edges: the first is built so, the others are copies of it.
     explicit BinaryDependencies(ygg::uint_t k_) :

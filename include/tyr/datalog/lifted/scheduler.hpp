@@ -48,7 +48,7 @@ public:
 
     template<formalism::FactKind F>
     void on_generate(urd::index<formalism::Predicate<F>> predicate)
-    { m_active_predicates.template get<F>().insert(predicate); }
+    { m_active_predicates.get(F {}).insert(predicate); }
 
     void on_generate(urd::index<formalism::Function<formalism::FluentTag>> function);
 
@@ -56,13 +56,12 @@ public:
 
     [[nodiscard]] const formalism::Repository& context() const noexcept { return *m_context; }
 
-    [[nodiscard]] const urd::Store<urd::sequence<urd::index<formalism::Rule<LiftedTag>>>, urd::flat>& rules() const noexcept { return *m_rules; }
+    [[nodiscard]] const urd::Sequence<urd::index<formalism::Rule<LiftedTag>>, urd::flat>& rules() const noexcept { return *m_rules; }
 
     /// Active rules in index order (the dense set iterates in it): the rule processing order assigns
     /// program-repository rows (first-derivation order) that delta bitsets are indexed by, so it must
     /// be identical on every platform.
-    [[nodiscard]] const urd::Store<urd::sequence<urd::index<formalism::Rule<LiftedTag>>>, urd::flat>& active_rules() const noexcept
-    { return m_sorted_active_rules; }
+    [[nodiscard]] const urd::Sequence<urd::index<formalism::Rule<LiftedTag>>, urd::flat>& active_rules() const noexcept { return m_sorted_active_rules; }
 
     [[nodiscard]] bool requires_full_enumeration(urd::index<formalism::Rule<LiftedTag>> rule) const noexcept { return m_full_enumeration_rules.contains(rule); }
 
@@ -75,13 +74,13 @@ private:
 
     /// The predicates of kind F with a fact committed in the iteration.
     template<typename F>
-    using ActivePredicates = urd::Store<urd::set<urd::index<formalism::Predicate<F>>>, urd::dense>;
+    using ActivePredicates = urd::Set<urd::index<formalism::Predicate<F>>, urd::dense>;
 
     MutableFamily<ActivePredicates> m_active_predicates;
-    urd::Store<urd::set<urd::index<formalism::Function<formalism::FluentTag>>>, urd::dense> m_active_functions;
-    urd::Store<urd::set<urd::index<formalism::Rule<LiftedTag>>>, urd::dense> m_active_rules;
-    urd::Store<urd::set<urd::index<formalism::Rule<LiftedTag>>>, urd::dense> m_full_enumeration_rules;
-    urd::Store<urd::sequence<urd::index<formalism::Rule<LiftedTag>>>, urd::flat> m_sorted_active_rules;
+    urd::Set<urd::index<formalism::Function<formalism::FluentTag>>, urd::dense> m_active_functions;
+    urd::Set<urd::index<formalism::Rule<LiftedTag>>, urd::dense> m_active_rules;
+    urd::Set<urd::index<formalism::Rule<LiftedTag>>, urd::dense> m_full_enumeration_rules;
+    urd::Sequence<urd::index<formalism::Rule<LiftedTag>>, urd::flat> m_sorted_active_rules;
 };
 
 template<>
@@ -114,7 +113,7 @@ public:
         boost::mp11::mp_for_each<MutableTags>(
             [&]<typename F>(F)
             {
-                for (const auto fact : bucket.predicate.template get<F>())
+                for (const auto fact : bucket.predicate.get(F {}))
                     activate(fact.template get<formalism::Predicate<F>>());
             });
     }
@@ -144,10 +143,10 @@ private:
     TypedRuleSchedulerStratum predicate_rules;
 };
 
-urd::Store<urd::sequence<Scheduler<LiftedTag>>> create_schedulers(const formalism::analysis::RuleStrata<LiftedTag>& rules,
-                                                                  const formalism::analysis::ListenerStrata& listeners,
-                                                                  const formalism::Repository& context,
-                                                                  formalism::ProgramView<LiftedTag> program);
+urd::Sequence<Scheduler<LiftedTag>> create_schedulers(const formalism::analysis::RuleStrata<LiftedTag>& rules,
+                                                      const formalism::analysis::ListenerStrata& listeners,
+                                                      const formalism::Repository& context,
+                                                      formalism::ProgramView<LiftedTag> program);
 
 }
 

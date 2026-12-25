@@ -37,7 +37,7 @@ TEST(TyrPlanningTaskTest, TasksOfOneFormalismTaskWriteIntoTheirOwnLayers)
     EXPECT_EQ(first->fdr_context()->variables().size(), frozen_variables);
 
     // The frozen task's facts, found through a layer.
-    for (const auto atom : formalism_task.task().atoms<formalism::FluentTag>())
+    for (const auto atom : formalism_task.task().atoms(formalism::FluentTag {}))
         EXPECT_EQ(std::as_const(*first->fdr_context()).fact(atom), formalism_task.fdr_context()->fact(atom));
 
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(first);

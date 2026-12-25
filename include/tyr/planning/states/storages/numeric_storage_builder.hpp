@@ -29,7 +29,7 @@ template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::NumericStorage<Kind>, C>
 {
     urd::key<::tyr::planning::NumericStorage<Kind>> index;
-    urd::Store<urd::sequence<ygg::float_t>> values;
+    urd::Sequence<ygg::float_t> values;
 
     void set(urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> term, ygg::float_t value)
     {

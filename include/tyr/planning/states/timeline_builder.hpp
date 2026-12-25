@@ -40,7 +40,7 @@ struct builder<::tyr::planning::Timeline, C>
 {
     // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): its record's members.
     urd::key<::tyr::planning::Timeline> index;
-    urd::Store<urd::sequence<urd::child<::tyr::planning::OpenAction, C>>> open;
+    urd::Sequence<urd::child<::tyr::planning::OpenAction, C>> open;
     urd::builder<::tyr::planning::Frontier, C> frontier;
     ::tyr::planning::TimedLiteralPosition next_timed_literal;
     urd::builder<::tyr::planning::TemporalNetwork, C> network;

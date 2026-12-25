@@ -61,9 +61,9 @@ using RuleView = formalism::RuleView<LiftedTag>;
 using ConditionView = formalism::ConjunctiveConditionView<LiftedTag>;
 using Variable = formalism::ParameterPosition;
 /// Variables in ascending order.
-using Variables = urd::Store<urd::set<Variable>, urd::dense, urd::canonical>;
+using Variables = urd::Set<Variable, urd::dense, urd::canonical>;
 
-inline Variables ordered(const urd::Store<urd::set<Variable>>& parameters) { return Variables(parameters.begin(), parameters.end()); }
+inline Variables ordered(const urd::Set<Variable>& parameters) { return Variables(parameters.begin(), parameters.end()); }
 
 template<typename View>
 Variables variables_of(View view)
@@ -231,7 +231,7 @@ private:
 inline bool can_split(RuleView rule)
 {
     // ponytail: a cost term over the rule's variables keeps the rule whole; renumber the terms to split it too.
-    auto cost_parameters = urd::Store<urd::set<Variable>> {};
+    auto cost_parameters = urd::Set<Variable> {};
     for (const auto term : rule.cost().terms())
         formalism::collect_parameters(term, cost_parameters);
     return !(rule.fluent_heads().empty() && rule.derived_heads().empty()) && rule.body().numeric_constraints().empty() && cost_parameters.empty();

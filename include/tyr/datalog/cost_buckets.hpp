@@ -30,7 +30,7 @@ class CostBuckets
 public:
     /// The heads of kind F at one cost.
     template<typename F>
-    using PredicateBucket = urd::Store<urd::set<formalism::PredicateRowKey<F>>>;
+    using PredicateBucket = urd::Set<formalism::PredicateRowKey<F>>;
 
     struct Bucket
     {
@@ -55,7 +55,7 @@ public:
 
     template<formalism::FactKind F>
     bool insert(Cost cost, formalism::PredicateRowKey<F> key)
-    { return m_buckets[cost].predicate.template get<F>().insert(key).second; }
+    { return m_buckets[cost].predicate.get(F {}).insert(key).second; }
 
     template<formalism::FactKind F>
     bool erase(Cost cost, formalism::PredicateRowKey<F> key)
@@ -64,7 +64,7 @@ public:
         if (it == m_buckets.end())
             return false;
 
-        const auto erased = it->second.predicate.template get<F>().erase(key) > 0;
+        const auto erased = it->second.predicate.get(F {}).erase(key) > 0;
         if (it->second.empty())
             m_buckets.erase(it);
         return erased;
@@ -85,7 +85,7 @@ public:
 private:
     /// The buckets by cost, least first; an erased bucket is kept, emptied, for the next cost (retains), and a bucket
     /// stays where it is while others come and go (stable_refs).
-    urd::Store<urd::map<Cost, Bucket>, urd::sorted, urd::retains, urd::stable_refs> m_buckets;
+    urd::Map<Cost, Bucket, urd::sorted, urd::retains, urd::stable_refs> m_buckets;
 };
 
 }

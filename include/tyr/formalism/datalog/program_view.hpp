@@ -22,55 +22,51 @@ namespace urd
 template<::tyr::TaskKind T, typename V>
 struct view_mixin<::tyr::formalism::Program<T>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto static_predicates() const noexcept { return member<&record_of<V>::static_predicates>(*this); }
 
-public:
-    auto static_predicates() const noexcept { return self().template member<&urd::record_of<V>::static_predicates>(); }
+    auto fluent_predicates() const noexcept { return member<&record_of<V>::fluent_predicates>(*this); }
 
-    auto fluent_predicates() const noexcept { return self().template member<&urd::record_of<V>::fluent_predicates>(); }
+    auto derived_predicates() const noexcept { return member<&record_of<V>::derived_predicates>(*this); }
 
-    auto derived_predicates() const noexcept { return self().template member<&urd::record_of<V>::derived_predicates>(); }
+    auto static_functions() const noexcept { return member<&record_of<V>::static_functions>(*this); }
 
-    auto static_functions() const noexcept { return self().template member<&urd::record_of<V>::static_functions>(); }
+    auto fluent_functions() const noexcept { return member<&record_of<V>::fluent_functions>(*this); }
 
-    auto fluent_functions() const noexcept { return self().template member<&urd::record_of<V>::fluent_functions>(); }
+    auto objects() const noexcept { return member<&record_of<V>::objects>(*this); }
 
-    auto objects() const noexcept { return self().template member<&urd::record_of<V>::objects>(); }
+    auto static_atoms() const noexcept { return member<&record_of<V>::static_atoms>(*this); }
 
-    auto static_atoms() const noexcept { return self().template member<&urd::record_of<V>::static_atoms>(); }
+    auto fluent_atoms() const noexcept { return member<&record_of<V>::fluent_atoms>(*this); }
 
-    auto fluent_atoms() const noexcept { return self().template member<&urd::record_of<V>::fluent_atoms>(); }
+    auto derived_atoms() const noexcept { return member<&record_of<V>::derived_atoms>(*this); }
 
-    auto derived_atoms() const noexcept { return self().template member<&urd::record_of<V>::derived_atoms>(); }
+    auto static_fterm_values() const noexcept { return member<&record_of<V>::static_fterm_values>(*this); }
 
-    auto static_fterm_values() const noexcept { return self().template member<&urd::record_of<V>::static_fterm_values>(); }
+    auto fluent_fterm_values() const noexcept { return member<&record_of<V>::fluent_fterm_values>(*this); }
 
-    auto fluent_fterm_values() const noexcept { return self().template member<&urd::record_of<V>::fluent_fterm_values>(); }
+    auto goal() const noexcept { return member<&record_of<V>::goal>(*this); }
 
-    auto goal() const noexcept { return self().template member<&urd::record_of<V>::goal>(); }
-
-    auto rules() const noexcept { return self().template member<&urd::record_of<V>::rules>(); }
+    auto rules() const noexcept { return member<&record_of<V>::rules>(*this); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
-    auto predicates() const noexcept
-    { return self().template member<::tyr::formalism::program_predicates_of<urd::record_of<V>, F>>(); }
+    auto predicates(F /*kind*/) const noexcept
+    { return member<::tyr::formalism::program_predicates_of<record_of<V>, F>>(*this); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
-    auto functions() const noexcept
-    { return self().template member<::tyr::formalism::program_functions_of<urd::record_of<V>, F>>(); }
+    auto functions(F /*kind*/) const noexcept
+    { return member<::tyr::formalism::program_functions_of<record_of<V>, F>>(*this); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
-    auto atoms() const noexcept
-    { return self().template member<::tyr::formalism::program_atoms_of<urd::record_of<V>, F>>(); }
+    auto atoms(F /*kind*/) const noexcept
+    { return member<::tyr::formalism::program_atoms_of<record_of<V>, F>>(*this); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
-    auto fterm_values() const noexcept
-    { return self().template member<::tyr::formalism::program_fterm_values_of<urd::record_of<V>, F>>(); }
+    auto fterm_values(F /*kind*/) const noexcept
+    { return member<::tyr::formalism::program_fterm_values_of<record_of<V>, F>>(*this); }
 };
 }  // namespace urd
 

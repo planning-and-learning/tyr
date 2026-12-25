@@ -27,14 +27,14 @@ struct data<::tyr::formalism::TimedLiteral>
 {
     urd::key<::tyr::formalism::TimedLiteral> index;
     ygg::float_t time = 0;
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> add_facts;
-    urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> del_facts;
+    urd::Sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>, urd::flat> add_facts;
+    urd::Sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>, urd::flat> del_facts;
 
     data() = default;
 
     data(ygg::float_t time_,
-         urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> add_facts_,
-         urd::Store<urd::sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>>, urd::flat> del_facts_) :
+         urd::Sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>, urd::flat> add_facts_,
+         urd::Sequence<urd::data<::tyr::formalism::FDRFact<::tyr::formalism::FluentTag>>, urd::flat> del_facts_) :
         index(),
         time(time_),
         add_facts(std::move(add_facts_)),

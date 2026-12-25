@@ -15,11 +15,7 @@ namespace urd
 template<::tyr::formalism::FactKind T, typename V>
 struct view_mixin<::tyr::formalism::FDRVariable<T>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
-    auto atoms() const noexcept { return self().template member<&urd::record_of<V>::atoms>(); }
+    auto atoms() const noexcept { return member<&record_of<V>::atoms>(*this); }
 
     auto domain_size() const noexcept { return atoms().size() + 1; }
 

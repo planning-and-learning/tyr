@@ -22,8 +22,8 @@ public:
     [[nodiscard]] auto body() const noexcept { return m_rule.body(); }
 
     template<formalism::FactKind F>
-    [[nodiscard]] auto heads() const noexcept
-    { return m_rule.template heads<F>(); }
+    [[nodiscard]] auto heads(F /*kind*/) const noexcept
+    { return m_rule.heads(F {}); }
 
     template<formalism::FactKind F>
     [[nodiscard]] auto resolve(formalism::AtomView<GroundTag, F> atom) const noexcept

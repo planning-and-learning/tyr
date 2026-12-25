@@ -68,10 +68,10 @@ template struct ProgramWorkspace<LiftedTag,
                                  RuleCostOverridePolicy<LiftedTag>>;
 
 ConstProgramWorkspace<LiftedTag>::ConstProgramWorkspace(Program<LiftedTag>& program) :
-    facts(program.program().predicates<formalism::StaticTag>(),
-          program.program().functions<formalism::StaticTag>(),
-          program.program().atoms<formalism::StaticTag>(),
-          program.program().fterm_values<formalism::StaticTag>(),
+    facts(program.program().predicates(formalism::StaticTag {}),
+          program.program().functions(formalism::StaticTag {}),
+          program.program().atoms(formalism::StaticTag {}),
+          program.program().fterm_values(formalism::StaticTag {}),
           *program.m_program_repository),
     engine(program.program(), *program.m_program_repository, program.m_analysis, facts.fact_sets)
 {

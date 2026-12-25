@@ -50,7 +50,7 @@ struct MappingOneOf
 {
     formalism::ConjunctiveConditionView<LiftedTag> condition;
     std::size_t arity = 0;
-    urd::Store<urd::sequence<MappingOutcome>> outcomes;
+    urd::Sequence<MappingOutcome> outcomes;
 };
 
 /// A probabilistic effect: its condition, the number of its variables, its outcomes and their probabilities, in their order.
@@ -58,8 +58,8 @@ struct MappingProbabilistic
 {
     formalism::ConjunctiveConditionView<LiftedTag> condition;
     std::size_t arity = 0;
-    urd::Store<urd::sequence<MappingOutcome>> outcomes;
-    urd::Store<urd::sequence<ygg::float_t>> probabilities;
+    urd::Sequence<MappingOutcome> outcomes;
+    urd::Sequence<ygg::float_t> probabilities;
 };
 
 /// A choice of nature.
@@ -67,18 +67,18 @@ using MappingChoice = std::variant<MappingOneOf, MappingProbabilistic>;
 
 struct MappingOutcome
 {
-    urd::Store<urd::sequence<formalism::ConditionalEffectView<LiftedTag>>> unconditional;
-    urd::Store<urd::sequence<MappingConditionalEffect>> conditional;
-    urd::Store<urd::sequence<MappingChoice>> choices;
+    urd::Sequence<formalism::ConditionalEffectView<LiftedTag>> unconditional;
+    urd::Sequence<MappingConditionalEffect> conditional;
+    urd::Sequence<MappingChoice> choices;
 };
 
 /// An instantaneous action (an action, or a durative action's start or end): its unconditional effects (they fire with
 /// its binding), its other conditional effects and its choices, each in their order.
 struct MappingAction
 {
-    urd::Store<urd::sequence<formalism::ConditionalEffectView<LiftedTag>>> unconditional;
-    urd::Store<urd::sequence<MappingConditionalEffect>> conditional;
-    urd::Store<urd::sequence<MappingChoice>> choices;
+    urd::Sequence<formalism::ConditionalEffectView<LiftedTag>> unconditional;
+    urd::Sequence<MappingConditionalEffect> conditional;
+    urd::Sequence<MappingChoice> choices;
 };
 
 /// A durative action: its start, its end, and its timed effects, in their order.
@@ -86,7 +86,7 @@ struct MappingDurativeAction
 {
     MappingAction start;
     MappingAction end;
-    urd::Store<urd::sequence<MappingTimedEffect>> timed_effects;
+    urd::Sequence<MappingTimedEffect> timed_effects;
 };
 
 /// An action of the program: the predicate of its applicability atoms (its bindings where it is applicable), the rule
@@ -99,7 +99,7 @@ struct MappingActionVariant
 };
 
 /// The actions of a program (action and ground task programs), in the order of their rules.
-using MappingActions = urd::Store<urd::map<formalism::ActionVariantView<LiftedTag>, MappingActionVariant>, urd::insertion_ordered>;
+using MappingActions = urd::Map<formalism::ActionVariantView<LiftedTag>, MappingActionVariant, urd::insertion_ordered>;
 
 }
 

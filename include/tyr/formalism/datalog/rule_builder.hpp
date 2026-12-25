@@ -30,10 +30,10 @@ template<typename C>
 struct builder<::tyr::formalism::Rule<::tyr::LiftedTag>, C>
 {
     urd::key<::tyr::formalism::Rule<::tyr::LiftedTag>> index;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Variable, C>>> variables;
+    urd::Sequence<urd::child<::tyr::formalism::Variable, C>> variables;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> body;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>>> fluent_heads;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>, C>>> derived_heads;
+    urd::Sequence<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::FluentTag>, C>> fluent_heads;
+    urd::Sequence<urd::child<::tyr::formalism::Atom<::tyr::LiftedTag, ::tyr::formalism::DerivedTag>, C>> derived_heads;
     urd::child<::tyr::formalism::RuleCost<::tyr::LiftedTag>, C> cost;  ///< The edge cost of deriving a head.
 
     using fields = urd::Fields<urd::field<"variables", &builder::variables>,
@@ -49,8 +49,8 @@ struct builder<::tyr::formalism::Rule<::tyr::GroundTag>, C>
 {
     urd::key<::tyr::formalism::Rule<::tyr::GroundTag>> index;
     urd::child<::tyr::formalism::RuleBody<::tyr::GroundTag>, C> body;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>>> fluent_heads;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>>> derived_heads;
+    urd::Sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::FluentTag>, C>> fluent_heads;
+    urd::Sequence<urd::child<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>, C>> derived_heads;
     urd::child<::tyr::formalism::RuleCost<::tyr::GroundTag>, C> cost;  ///< The edge cost of deriving a head.
 
     using fields = urd::Fields<urd::field<"body", &builder::body>,

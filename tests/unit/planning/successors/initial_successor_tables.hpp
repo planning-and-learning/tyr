@@ -33,7 +33,7 @@ template<TaskKind Kind>
 void register_initial_successor_tables(ygg::serialization::Dictionaries& dictionaries)
 {
     using Repository = planning::StateRepository<Kind>;
-    using Indices = urd::Store<urd::sequence<std::string>>;
+    using Indices = urd::Sequence<std::string>;
     dictionaries.template register_table<planning::SuccessorBuilderView<tyr::GeneralTag, Kind>>("successors", "S");
     dictionaries.template register_table<planning::SuccessorBuilderView<tyr::DeterministicTag, Kind>>("deterministic_successors", "Z");
     dictionaries.template register_table<planning::SuccessorBuilderView<tyr::NondeterministicTag, Kind>>("nondeterministic_successors", "Y");

@@ -52,7 +52,7 @@ public:
     [[nodiscard]] bool contains(Key /*key*/) const noexcept { return true; }
 
     /// The built form of a storage: a ground state's values, a lifted state's bits.
-    using Built = std::conditional_t<std::same_as<Kind, GroundTag>, urd::Store<urd::sequence<ygg::uint_t>>, StateBits>;
+    using Built = std::conditional_t<std::same_as<Kind, GroundTag>, urd::Sequence<ygg::uint_t>, StateBits>;
 
     /// A stored storage's values or bits, in their built form.
     [[nodiscard]] Built unpack(Key key) const;
@@ -100,8 +100,8 @@ private:
     /// A lifted record's bits, as the dense set its pool takes (its buffer kept: the generic insert's only copy).
     StateBits m_bits;
 
-    mutable urd::Store<urd::sequence<tree_bitset::Block>> m_blocks;
-    mutable urd::Store<urd::sequence<tree_bitset::Flip>> m_flips;
+    mutable urd::Sequence<tree_bitset::Block> m_blocks;
+    mutable urd::Sequence<tree_bitset::Flip> m_flips;
 };
 
 }

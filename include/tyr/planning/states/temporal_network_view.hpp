@@ -21,11 +21,7 @@
 template<typename V>
 struct urd::view_mixin<::tyr::planning::TemporalNetwork, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
-    [[nodiscard]] decltype(auto) rows() const noexcept { return self().template member<&urd::record_of<V>::rows>(); }
+    [[nodiscard]] decltype(auto) rows() const noexcept { return member<&record_of<V>::rows>(*this); }
 
     [[nodiscard]] std::uint32_t timepoints() const noexcept { return static_cast<std::uint32_t>(rows().size()); }
 

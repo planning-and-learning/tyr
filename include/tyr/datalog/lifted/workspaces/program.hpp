@@ -57,9 +57,9 @@ struct ProgramWorkspace<LiftedTag, AP, TP, CP>
     formalism::Builder planning_builder;
     formalism::Builder datalog_builder;
 
-    urd::Store<urd::sequence<urd::index<formalism::Object>>, urd::flat> binding;
+    urd::Sequence<urd::index<formalism::Object>, urd::flat> binding;
 
-    urd::Store<urd::sequence<Scheduler<LiftedTag>>> schedulers;
+    urd::Sequence<Scheduler<LiftedTag>> schedulers;
 
     ProgramStatistics statistics;
 

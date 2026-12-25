@@ -46,7 +46,7 @@ void insert_unextended_state(const StateContext<GroundTag>& state,
                              const R& inputs,
                              datalog::ProgramWorkspace<GroundTag, AP, TP, CP>& workspace)
 {
-    auto& fact_sets = workspace.facts.fact_sets.template get<formalism::FluentTag>();
+    auto& fact_sets = workspace.facts.fact_sets.get(formalism::FluentTag {});
     for (const auto atom_index : state.fact_storage().atoms())
     {
         const auto atom = urd::resolve(atom_index, repository);
@@ -70,7 +70,7 @@ void insert_unextended_state(const StateContext<LiftedTag>& state,
                              const R& inputs,
                              datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>& workspace)
 {
-    auto& fact_sets = workspace.facts.fact_sets.template get<formalism::FluentTag>();
+    auto& fact_sets = workspace.facts.fact_sets.get(formalism::FluentTag {});
     auto& workspace_repository = *workspace.workspace_repository;
     for (const auto atom_index : state.fact_storage().atoms())
     {
@@ -96,7 +96,7 @@ void insert_extended_state(const StateContext<LiftedTag>& state,
                            datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>& workspace)
 {
     insert_unextended_state(state, repository, inputs, workspace);
-    auto& fact_sets = workspace.facts.fact_sets.template get<formalism::DerivedTag>();
+    auto& fact_sets = workspace.facts.fact_sets.get(formalism::DerivedTag {});
     auto& workspace_repository = *workspace.workspace_repository;
     for (const auto atom_index : state.atom_storage().atoms())
     {
@@ -119,7 +119,7 @@ void insert_relaxed_future(const StateContext<Kind>& state,
                            datalog::ProgramWorkspace<Kind, AP, TP, CP>& workspace,
                            datalog::AddedGoals& added_goals)
 {
-    auto& fact_sets = workspace.facts.fact_sets.template get<formalism::FluentTag>();
+    auto& fact_sets = workspace.facts.fact_sets.get(formalism::FluentTag {});
     for (const auto open : state.timeline().open())
     {
         const auto action = urd::held_key(open.action());
@@ -144,9 +144,9 @@ void read_derived_atoms_from_fact_set(StateBuilder<Kind>& state,
                                       std::size_t num_task_derived_predicates,
                                       const datalog::ProgramWorkspace<Kind, AP, TP, CP>& workspace,
                                       formalism::Builder& builder,
-                                      urd::Store<urd::sequence<formalism::PredicateRowView<formalism::DerivedTag>>>& derived_bindings)
+                                      urd::Sequence<formalism::PredicateRowView<formalism::DerivedTag>>& derived_bindings)
 {
-    const auto& fact_sets = workspace.facts.fact_sets.template get<formalism::DerivedTag>();
+    const auto& fact_sets = workspace.facts.fact_sets.get(formalism::DerivedTag {});
     derived_bindings.clear();
     for (const auto predicate : datalog::predicates(fact_sets) | std::views::take(num_task_derived_predicates))
         for (const auto binding : datalog::rows(fact_sets, predicate))

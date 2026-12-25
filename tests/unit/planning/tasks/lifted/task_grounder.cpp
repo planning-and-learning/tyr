@@ -146,11 +146,11 @@ TEST(TyrTests, TaskGrounderSplitsGroupsTimedLiteralsAddTo)
     const auto lifted = tyr::planning::Task<tyr::LiftedTag>::create(parser.parse_task(task_fixture("timed-mutex/timed-mutex-1.pddl")));
     const auto ground = lifted->instantiate_ground_task().task;
     ASSERT_TRUE(ground);
-    auto sizes = urd::Store<urd::sequence<std::size_t>> {};
+    auto sizes = urd::Sequence<std::size_t> {};
     for (const auto variable : std::as_const(*ground->fdr_context()).variables())
         sizes.push_back(variable.atoms().size());
     std::ranges::sort(sizes);
-    EXPECT_EQ(sizes, (urd::Store<urd::sequence<std::size_t>> { 1, 1, 2 }));
+    EXPECT_EQ(sizes, (urd::Sequence<std::size_t> { 1, 1, 2 }));
 }
 }  // namespace
 }  // namespace tyr::tests::planning_task_grounder

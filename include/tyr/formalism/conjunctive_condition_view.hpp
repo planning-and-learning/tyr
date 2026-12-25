@@ -38,43 +38,38 @@ namespace urd
 template<::tyr::TaskKind T, typename V>
 struct view_mixin<::tyr::formalism::ConjunctiveCondition<T>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
     auto variables() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
-    { return self().template member<&urd::record_of<V>::variables>(); }
+    { return member<&record_of<V>::variables>(*this); }
 
-    auto static_literals() const noexcept { return self().template member<&urd::record_of<V>::static_literals>().elements(); }
+    auto static_literals() const noexcept { return member<&record_of<V>::static_literals>(*this).elements(); }
 
     auto fluent_literals() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
-    { return self().template member<&urd::record_of<V>::fluent_literals>().elements(); }
+    { return member<&record_of<V>::fluent_literals>(*this).elements(); }
 
-    auto derived_literals() const noexcept { return self().template member<&urd::record_of<V>::derived_literals>().elements(); }
+    auto derived_literals() const noexcept { return member<&record_of<V>::derived_literals>(*this).elements(); }
 
     auto positive_facts() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::positive_facts>().elements(); }
+    { return member<&record_of<V>::positive_facts>(*this).elements(); }
 
     auto negative_facts() const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<&urd::record_of<V>::negative_facts>().elements(); }
+    { return member<&record_of<V>::negative_facts>(*this).elements(); }
 
-    auto numeric_constraints() const noexcept(std::same_as<T, ::tyr::GroundTag>)
-    { return self().template member<&urd::record_of<V>::numeric_constraints>().elements(); }
+    auto numeric_constraints() const noexcept(std::same_as<T, ::tyr::GroundTag>) { return member<&record_of<V>::numeric_constraints>(*this).elements(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::FactKind F>
-    auto literals() const noexcept
-    { return self().template member<::tyr::formalism::condition_literals_of<urd::record_of<V>, F, T>>().elements(); }
+    auto literals(F /*kind*/) const noexcept
+    { return member<::tyr::formalism::condition_literals_of<record_of<V>, F, T>>(*this).elements(); }
 
     // user: one getter templated on the tag over the fields it chooses (next to the record), besides the plain getters.
     template<::tyr::formalism::PolarityKind F>
-    auto facts() const noexcept
+    auto facts(F /*kind*/) const noexcept
         requires std::same_as<T, ::tyr::GroundTag>
-    { return self().template member<::tyr::formalism::condition_facts_of<urd::record_of<V>, F>>().elements(); }
+    { return member<::tyr::formalism::condition_facts_of<record_of<V>, F>>(*this).elements(); }
 
     auto arity() const noexcept
         requires std::same_as<T, ::tyr::LiftedTag>
@@ -83,26 +78,27 @@ public:
     /// Whether the condition has no literals, facts and numeric constraints, i.e., holds in every state.
     [[nodiscard]] bool empty() const
     {
-        const auto empty = literals<::tyr::formalism::StaticTag>().empty() && literals<::tyr::formalism::DerivedTag>().empty() && numeric_constraints().empty();
+        const auto empty =
+            literals(::tyr::formalism::StaticTag {}).empty() && literals(::tyr::formalism::DerivedTag {}).empty() && numeric_constraints().empty();
         if constexpr (std::same_as<T, ::tyr::GroundTag>)
-            return empty && facts<::tyr::formalism::PositiveTag>().empty() && facts<::tyr::formalism::NegativeTag>().empty();
+            return empty && facts(::tyr::formalism::PositiveTag {}).empty() && facts(::tyr::formalism::NegativeTag {}).empty();
         else
-            return empty && literals<::tyr::formalism::FluentTag>().empty();
+            return empty && literals(::tyr::formalism::FluentTag {}).empty();
     }
 
     /// Projects represented atoms of the requested polarity, borrowing the repository.
     template<::tyr::formalism::FactKind F>
-    auto atoms(bool polarity) const
+    auto atoms(F /*kind*/, bool polarity) const
     {
         if constexpr (std::same_as<T, ::tyr::GroundTag> && std::same_as<F, ::tyr::formalism::FluentTag>)
         {
-            auto facts = polarity ? self().template facts<::tyr::formalism::PositiveTag>() : self().template facts<::tyr::formalism::NegativeTag>();
+            auto facts = polarity ? this->facts(::tyr::formalism::PositiveTag {}) : this->facts(::tyr::formalism::NegativeTag {});
             return std::move(facts) | std::views::filter([](auto fact) { return fact.has_value(); })
                    | std::views::transform([](auto fact) { return *fact.atom(); });
         }
         else
         {
-            return literals<F>() | std::views::filter([polarity](auto literal) { return literal.polarity() == polarity; })
+            return literals(F {}) | std::views::filter([polarity](auto literal) { return literal.polarity() == polarity; })
                    | std::views::transform([](auto literal) { return literal.atom(); });
         }
     }
@@ -110,37 +106,34 @@ public:
     template<::tyr::formalism::FactKind F>
     auto atoms(bool polarity, ::tyr::formalism::detail::PredicateViewOf<V, F> predicate) const
     {
-        return atoms<F>(polarity) | std::views::filter([predicate](auto atom) { return atom.predicate() == predicate; });
+        return atoms(F {}, polarity) | std::views::filter([predicate](auto atom) { return atom.predicate() == predicate; });
     }
 
     static constexpr auto functions() noexcept
     {
         using Self = const view_mixin&;
-        const auto atoms =
-            urd::Functions<urd::function<"atoms",
-                                         static_cast<decltype(std::declval<Self>().template atoms<::tyr::formalism::StaticTag>(
-                                             true,
-                                             std::declval<::tyr::formalism::detail::PredicateViewOf<V, ::tyr::formalism::StaticTag>>())) (
-                                             view_mixin::*)(bool, ::tyr::formalism::detail::PredicateViewOf<V, ::tyr::formalism::StaticTag>) const>(
-                                             &view_mixin::template atoms<::tyr::formalism::StaticTag>),
-                                         urd::arg<"polarity">,
-                                         urd::arg<"predicate">>,
-                           urd::function<"atoms",
-                                         static_cast<decltype(std::declval<Self>().template atoms<::tyr::formalism::FluentTag>(
-                                             true,
-                                             std::declval<::tyr::formalism::detail::PredicateViewOf<V, ::tyr::formalism::FluentTag>>())) (
-                                             view_mixin::*)(bool, ::tyr::formalism::detail::PredicateViewOf<V, ::tyr::formalism::FluentTag>) const>(
-                                             &view_mixin::template atoms<::tyr::formalism::FluentTag>),
-                                         urd::arg<"polarity">,
-                                         urd::arg<"predicate">>,
-                           urd::function<"atoms",
-                                         static_cast<decltype(std::declval<Self>().template atoms<::tyr::formalism::DerivedTag>(
-                                             true,
-                                             std::declval<::tyr::formalism::detail::PredicateViewOf<V, ::tyr::formalism::DerivedTag>>())) (
-                                             view_mixin::*)(bool, ::tyr::formalism::detail::PredicateViewOf<V, ::tyr::formalism::DerivedTag>) const>(
-                                             &view_mixin::template atoms<::tyr::formalism::DerivedTag>),
-                                         urd::arg<"polarity">,
-                                         urd::arg<"predicate">>> {};
+        const auto atoms = urd::Functions<
+            urd::function<"atoms",
+                          static_cast<decltype(std::declval<Self>()
+                                                   .atoms(true, std::declval<::tyr::formalism::detail::PredicateViewOf<V, ::tyr::formalism::StaticTag>>())) (
+                              view_mixin::*)(bool, ::tyr::formalism::detail::PredicateViewOf<V, ::tyr::formalism::StaticTag>) const>(
+                              &view_mixin::template atoms<::tyr::formalism::StaticTag>),
+                          urd::arg<"polarity">,
+                          urd::arg<"predicate">>,
+            urd::function<"atoms",
+                          static_cast<decltype(std::declval<Self>()
+                                                   .atoms(true, std::declval<::tyr::formalism::detail::PredicateViewOf<V, ::tyr::formalism::FluentTag>>())) (
+                              view_mixin::*)(bool, ::tyr::formalism::detail::PredicateViewOf<V, ::tyr::formalism::FluentTag>) const>(
+                              &view_mixin::template atoms<::tyr::formalism::FluentTag>),
+                          urd::arg<"polarity">,
+                          urd::arg<"predicate">>,
+            urd::function<"atoms",
+                          static_cast<decltype(std::declval<Self>()
+                                                   .atoms(true, std::declval<::tyr::formalism::detail::PredicateViewOf<V, ::tyr::formalism::DerivedTag>>())) (
+                              view_mixin::*)(bool, ::tyr::formalism::detail::PredicateViewOf<V, ::tyr::formalism::DerivedTag>) const>(
+                              &view_mixin::template atoms<::tyr::formalism::DerivedTag>),
+                          urd::arg<"polarity">,
+                          urd::arg<"predicate">>> {};
         if constexpr (std::same_as<T, ::tyr::GroundTag>)
             return atoms + urd::Functions<urd::function<"empty", &view_mixin::empty>> {};
         else
@@ -155,9 +148,9 @@ namespace tyr::formalism
 template<typename C, typename Callback>
 void for_each_literal(urd::index_view<ConjunctiveCondition<LiftedTag>, C> condition, Callback callback)
 {
-    std::ranges::for_each(condition.template literals<StaticTag>(), std::ref(callback));
-    std::ranges::for_each(condition.template literals<FluentTag>(), std::ref(callback));
-    std::ranges::for_each(condition.template literals<DerivedTag>(), std::ref(callback));
+    std::ranges::for_each(condition.literals(StaticTag {}), std::ref(callback));
+    std::ranges::for_each(condition.literals(FluentTag {}), std::ref(callback));
+    std::ranges::for_each(condition.literals(DerivedTag {}), std::ref(callback));
 }
 }  // namespace tyr::formalism
 

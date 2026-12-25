@@ -25,11 +25,11 @@ struct data<::tyr::formalism::RuleCost<T>>
 {
     urd::key<::tyr::formalism::RuleCost<T>> index;
     ygg::float_t constant { 0 };
-    urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>>>, urd::flat> terms;
+    urd::Sequence<urd::index<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>>, urd::flat> terms;
 
     data() = default;
 
-    data(ygg::float_t constant_, urd::Store<urd::sequence<urd::index<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>>>, urd::flat> terms_) :
+    data(ygg::float_t constant_, urd::Sequence<urd::index<::tyr::formalism::FunctionTerm<T, ::tyr::formalism::StaticTag>>, urd::flat> terms_) :
         index(),
         constant(constant_),
         terms(std::move(terms_))

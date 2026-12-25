@@ -28,22 +28,22 @@
 namespace tyr::formalism::analysis
 {
 
-using RuleIndexSet = urd::Store<urd::set<urd::index<formalism::Rule<LiftedTag>>>>;
+using RuleIndexSet = urd::Set<urd::index<formalism::Rule<LiftedTag>>>;
 
 /// The rules of a stratum that read the predicates of kind F, by predicate.
 template<formalism::FactKind F>
-using PredicateListeners = urd::Store<urd::map<urd::index<formalism::Predicate<F>>, RuleIndexSet>>;
+using PredicateListeners = urd::Map<urd::index<formalism::Predicate<F>>, RuleIndexSet>;
 
 /// The rules of a stratum that read each fluent and derived predicate (a positive literal) and each fluent function.
 struct TypedListenerStratum
 {
     PredicateListeners<formalism::FluentTag> fluent_predicates;
     PredicateListeners<formalism::DerivedTag> derived_predicates;
-    urd::Store<urd::map<urd::index<formalism::Function<formalism::FluentTag>>, RuleIndexSet>> functions;
+    urd::Map<urd::index<formalism::Function<formalism::FluentTag>>, RuleIndexSet> functions;
 
     /// The listeners of the predicates of kind F, fluent or derived.
     template<formalism::FactKind F>
-    [[nodiscard]] const PredicateListeners<F>& predicates() const noexcept
+    [[nodiscard]] const PredicateListeners<F>& predicates(F /*kind*/) const noexcept
     {
         if constexpr (std::same_as<F, formalism::FluentTag>)
             return fluent_predicates;
@@ -52,7 +52,7 @@ struct TypedListenerStratum
     }
 
     template<formalism::FactKind F>
-    PredicateListeners<F>& predicates() noexcept
+    PredicateListeners<F>& predicates(F /*kind*/) noexcept
     {
         if constexpr (std::same_as<F, formalism::FluentTag>)
             return fluent_predicates;
@@ -65,7 +65,7 @@ using ListenerStratum = TypedListenerStratum;
 
 struct ListenerStrata
 {
-    urd::Store<urd::sequence<ListenerStratum>> data;
+    urd::Sequence<ListenerStratum> data;
 };
 
 ListenerStrata compute_listeners(const RuleStrata<LiftedTag>& strata, const formalism::Repository& context);

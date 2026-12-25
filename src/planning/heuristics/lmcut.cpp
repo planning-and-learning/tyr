@@ -76,9 +76,9 @@ struct LMCutImplementation :
     template<typename F>
     using Fact = formalism::PredicateRowView<F>;
     template<typename F>
-    using FactSet = urd::Store<urd::set<Fact<F>>>;
+    using FactSet = urd::Set<Fact<F>>;
     template<typename F>
-    using FactStack = urd::Store<urd::sequence<Fact<F>>>;
+    using FactStack = urd::Sequence<Fact<F>>;
     template<typename F>
     using OptionalFact = std::optional<Fact<F>>;
     static constexpr std::size_t num_kinds = boost::mp11::mp_size<datalog::MutableTags>::value;
@@ -92,10 +92,10 @@ struct LMCutImplementation :
         return result;
     }();
     template<typename F>
-    using FirstDependentMap = urd::Store<urd::map<Fact<F>, FirstDependents>>;
+    using FirstDependentMap = urd::Map<Fact<F>, FirstDependents>;
     /// The dependents of kind F, each with the next one of its fact in this list (the last names itself).
     template<typename F>
-    using Dependents = urd::Store<urd::sequence<std::pair<Fact<F>, std::size_t>>>;
+    using Dependents = urd::Sequence<std::pair<Fact<F>, std::size_t>>;
     using Witness = datalog::WitnessAnnotation<Kind>;
 
     /// The arc of an achiever: its residual cost and its source, a fact of one kind, none for a rule without preconditions.
@@ -158,7 +158,7 @@ private:
     static bool pop(datalog::MutableFamily<FactStack>& stacks, Callback callback);
 
     /// The costs the cuts of this evaluation charged so far.
-    urd::Store<urd::map<ActionBinding, datalog::Cost>> m_action_credits;
+    urd::Map<ActionBinding, datalog::Cost> m_action_credits;
     /// The zones of the current round. The dependents of a fact are the explored facts with an arc from it, a list per kind:
     /// the fact's first dependent of each kind, and with each dependent the next one of that fact.
     datalog::MutableFamily<FactSet> m_goal_zone;
@@ -170,7 +170,7 @@ private:
     datalog::MutableFamily<FactStack> m_base;
     /// The cut of the current round and its least residual cost.
     datalog::Cost m_cut_cost;
-    urd::Store<urd::set<ActionBinding>> m_cut;
+    urd::Set<ActionBinding> m_cut;
     Statistics m_statistics;
 };
 
@@ -238,7 +238,7 @@ typename LMCutImplementation<Kind>::Arc LMCutImplementation<Kind>::arc(const Wit
                                             {
                                                 body_cost = cost;
                                                 arc.source.for_each([](auto& fact) { fact.reset(); });
-                                                arc.source.template get<F>() = precondition;
+                                                arc.source.get(F {}) = precondition;
                                             }
                                         });
     arc.cost = witness.cost() > body_cost ? witness.cost() - body_cost : static_cast<datalog::Cost>(0);
@@ -262,7 +262,7 @@ bool LMCutImplementation<Kind>::pop(datalog::MutableFamily<FactStack>& stacks, C
     boost::mp11::mp_for_each<datalog::MutableTags>(
         [&]<typename F>(F)
         {
-            auto& stack = stacks.template get<F>();
+            auto& stack = stacks.get(F {});
             if (popped || stack.empty())
                 return;
             const auto fact = stack.back();
@@ -285,11 +285,11 @@ void LMCutImplementation<Kind>::mark_goal_zone()
         boost::mp11::mp_for_each<datalog::MutableTags>(
             [&]<typename F>(F)
             {
-                for (const auto literal : goal->template literals<F>())
+                for (const auto literal : goal->literals(F {}))
                     if (const auto head = literal.atom().row(); !seeded && literal.polarity() && this->predicate_cost(head) == goal_cost)
                     {
-                        m_goal_zone.template get<F>().insert(head);
-                        m_stack.template get<F>().push_back(head);
+                        m_goal_zone.get(F {}).insert(head);
+                        m_stack.get(F {}).push_back(head);
                         seeded = true;
                     }
             });
@@ -307,8 +307,8 @@ void LMCutImplementation<Kind>::mark_goal_zone()
                                                witness_arc.visit_source(
                                                    [&]<formalism::FactKind G>(const Fact<G> source)
                                                    {
-                                                       if (m_goal_zone.template get<G>().insert(source).second)
-                                                           m_stack.template get<G>().push_back(source);
+                                                       if (m_goal_zone.get(G {}).insert(source).second)
+                                                           m_stack.get(G {}).push_back(source);
                                                    });
                                            });
                }))
@@ -325,7 +325,7 @@ void LMCutImplementation<Kind>::mark_before_goal_zone()
     boost::mp11::mp_for_each<datalog::MutableTags>(
         [&]<typename F>(F)
         {
-            for (const auto head : m_goal_zone.template get<F>())
+            for (const auto head : m_goal_zone.get(F {}))
                 this->for_each_achiever(head,
                                         [&](const Witness& witness)
                                         {
@@ -337,8 +337,8 @@ void LMCutImplementation<Kind>::mark_before_goal_zone()
                                             witness_arc.visit_source(
                                                 [&]<formalism::FactKind G>(const Fact<G> source)
                                                 {
-                                                    if (!m_goal_zone.template get<G>().contains(source))
-                                                        m_stack.template get<G>().push_back(source);
+                                                    if (!m_goal_zone.get(G {}).contains(source))
+                                                        m_stack.get(G {}).push_back(source);
                                                 });
                                         });
         });
@@ -346,11 +346,11 @@ void LMCutImplementation<Kind>::mark_before_goal_zone()
     while (pop(m_stack,
                [&]<formalism::FactKind F>(const Fact<F> fact)
                {
-                   if (!m_explored.template get<F>().insert(fact).second)
+                   if (!m_explored.get(F {}).insert(fact).second)
                        return;
                    if (is_state_node(fact))
                    {
-                       m_base.template get<F>().push_back(fact);
+                       m_base.get(F {}).push_back(fact);
                        return;
                    }
 
@@ -362,25 +362,25 @@ void LMCutImplementation<Kind>::mark_before_goal_zone()
                                                const auto witness_arc = arc(witness);
                                                if (!witness_arc.has_source())
                                                {
-                                                   m_base.template get<F>().push_back(fact);
+                                                   m_base.get(F {}).push_back(fact);
                                                    return;
                                                }
                                                witness_arc.visit_source(
                                                    [&]<formalism::FactKind G>(const Fact<G> source)
                                                    {
-                                                       if (m_goal_zone.template get<G>().contains(source))
+                                                       if (m_goal_zone.get(G {}).contains(source))
                                                            return;
-                                                       auto& dependents = m_dependents.template get<F>();
-                                                       auto& firsts = m_first_dependent.template get<G>().try_emplace(source, no_dependents).first->second;
+                                                       auto& dependents = m_dependents.get(F {});
+                                                       auto& firsts = m_first_dependent.get(G {}).try_emplace(source, no_dependents).first->second;
                                                        auto& first = firsts[boost::mp11::mp_find<datalog::MutableTags, F>::value];
                                                        if (first == no_dependent)
                                                            first = dependents.size();
                                                        dependents.emplace_back(fact, std::exchange(first, dependents.size()));
-                                                       m_stack.template get<G>().push_back(source);
+                                                       m_stack.get(G {}).push_back(source);
                                                    });
                                            });
                    if (!has_arc)
-                       m_base.template get<F>().push_back(fact);
+                       m_base.get(F {}).push_back(fact);
                }))
     {
     }
@@ -388,22 +388,22 @@ void LMCutImplementation<Kind>::mark_before_goal_zone()
     while (pop(m_base,
                [&]<formalism::FactKind F>(const Fact<F> fact)
                {
-                   if (!m_before_goal_zone.template get<F>().insert(fact).second)
+                   if (!m_before_goal_zone.get(F {}).insert(fact).second)
                        return;
-                   const auto& first_dependents = m_first_dependent.template get<F>();
+                   const auto& first_dependents = m_first_dependent.get(F {});
                    const auto it = first_dependents.find(fact);
                    if (it == first_dependents.end())
                        return;
                    boost::mp11::mp_for_each<datalog::MutableTags>(
                        [&]<typename G>(G)
                        {
-                           const auto& dependents = m_dependents.template get<G>();
+                           const auto& dependents = m_dependents.get(G {});
                            const auto first = it->second[boost::mp11::mp_find<datalog::MutableTags, G>::value];
                            if (first == no_dependent)
                                return;
                            for (auto dependent = first;; dependent = dependents[dependent].second)
                            {
-                               m_base.template get<G>().push_back(dependents[dependent].first);
+                               m_base.get(G {}).push_back(dependents[dependent].first);
                                if (dependents[dependent].second == dependent)  // the last names itself
                                    break;
                            }
@@ -440,7 +440,7 @@ void LMCutImplementation<Kind>::extract_cut()
     boost::mp11::mp_for_each<datalog::MutableTags>(
         [&]<typename F>(F)
         {
-            for (const auto head : m_goal_zone.template get<F>())
+            for (const auto head : m_goal_zone.get(F {}))
                 this->for_each_achiever(head,
                                         [&](const Witness& witness)
                                         {
@@ -451,7 +451,7 @@ void LMCutImplementation<Kind>::extract_cut()
                                                 return;
                                             auto from_before_goal_zone = true;
                                             witness_arc.visit_source([&]<formalism::FactKind G>(const Fact<G> source)
-                                                                     { from_before_goal_zone = m_before_goal_zone.template get<G>().contains(source); });
+                                                                     { from_before_goal_zone = m_before_goal_zone.get(G {}).contains(source); });
                                             if (!from_before_goal_zone)
                                                 return;
 

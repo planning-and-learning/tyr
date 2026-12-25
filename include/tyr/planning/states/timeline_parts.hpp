@@ -120,7 +120,7 @@ inline std::span<const TermEntry> of_term(std::span<const TermEntry> entries, ur
 using ActionRowKey = urd::key<formalism::ActionVariant<LiftedTag>, ygg::Row<formalism::ActionVariant<LiftedTag>>>;
 
 /// The timepoints a projection keeps, each with its new number, in the order they are first kept.
-using KeptTimepoints = urd::Store<urd::map<Timepoint, Timepoint>, urd::dense, urd::insertion_ordered>;
+using KeptTimepoints = urd::Map<Timepoint, Timepoint, urd::dense, urd::insertion_ordered>;
 
 /// `timepoint`'s new number in `kept`: the next one where it is kept for the first time.
 inline Timepoint keep(KeptTimepoints& kept, Timepoint timepoint)

@@ -29,9 +29,9 @@ template<::tyr::formalism::OneOfEnvironment E, typename C>
 struct builder<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>, C>
 {
     urd::key<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>> index;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Variable, C>>> variables;
+    urd::Sequence<urd::child<::tyr::formalism::Variable, C>> variables;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>, C> condition;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Outcome<::tyr::LiftedTag, E>, C>>> outcomes;
+    urd::Sequence<urd::child<::tyr::formalism::Outcome<::tyr::LiftedTag, E>, C>> outcomes;
 
     using fields =
         urd::Fields<urd::field<"variables", &builder::variables>, urd::field<"condition", &builder::condition>, urd::field<"outcomes", &builder::outcomes>>;
@@ -43,7 +43,7 @@ struct builder<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>, C>
 {
     urd::key<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>> index;
     urd::child<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>, C> condition;
-    urd::Store<urd::sequence<urd::child<::tyr::formalism::Outcome<::tyr::GroundTag, E>, C>>> outcomes;
+    urd::Sequence<urd::child<::tyr::formalism::Outcome<::tyr::GroundTag, E>, C>> outcomes;
 
     using fields = urd::Fields<urd::field<"condition", &builder::condition>, urd::field<"outcomes", &builder::outcomes>>;
 };

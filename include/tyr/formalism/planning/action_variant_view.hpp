@@ -31,12 +31,8 @@ namespace urd
 template<::tyr::TaskKind T, typename V>
 struct view_mixin<::tyr::formalism::ActionVariant<T>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
     /// The Action<T, E> it is: a view of one of them (std::visit reads it).
-    auto variant() const noexcept { return self().template member<&urd::record_of<V>::variant>(); }
+    auto variant() const noexcept { return member<&record_of<V>::variant>(*this); }
 
     /// Its name: the action's it is (a durative action's: its start's).
     [[nodiscard]] const urd::flat_string& name() const

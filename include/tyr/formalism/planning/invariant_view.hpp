@@ -14,15 +14,11 @@ namespace urd
 template<typename V>
 struct view_mixin<::tyr::formalism::Invariant, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    auto num_rigid_variables() const noexcept { return member<&record_of<V>::num_rigid_variables>(*this); }
 
-public:
-    auto num_rigid_variables() const noexcept { return self().template member<&urd::record_of<V>::num_rigid_variables>(); }
+    auto num_counted_variables() const noexcept { return member<&record_of<V>::num_counted_variables>(*this); }
 
-    auto num_counted_variables() const noexcept { return self().template member<&urd::record_of<V>::num_counted_variables>(); }
-
-    auto atoms() const noexcept { return self().template member<&urd::record_of<V>::atoms>(); }
+    auto atoms() const noexcept { return member<&record_of<V>::atoms>(*this); }
 };
 }  // namespace urd
 

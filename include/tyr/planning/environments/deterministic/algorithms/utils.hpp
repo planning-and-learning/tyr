@@ -61,7 +61,7 @@ struct SearchResult
     /// Idle time is summed worker time and may exceed the aggregate wall time.
     Statistics statistics {};
     /// Ordered by worker index. Shared task-repository memory is reported only by statistics.
-    urd::Store<urd::sequence<Statistics>> worker_statistics;
+    urd::Sequence<Statistics> worker_statistics;
 
     /// Fraction of aggregate search-worker capacity not spent waiting for work.
     [[nodiscard]] ygg::float_t worker_utilization() const noexcept

@@ -22,8 +22,8 @@ class Statistics
     using SolverStatistics = Stats;
 
 private:
-    urd::Store<urd::sequence<SearchStatistics>> m_search_statistics;
-    urd::Store<urd::sequence<SolverStatistics>> m_solver_statistics;
+    urd::Sequence<SearchStatistics> m_search_statistics;
+    urd::Sequence<SolverStatistics> m_solver_statistics;
 
 public:
     void clear()
@@ -38,9 +38,9 @@ public:
 
     [[nodiscard]] ygg::uint_t num_subsearches() const { return static_cast<ygg::uint_t>(m_search_statistics.size()); }
 
-    [[nodiscard]] const urd::Store<urd::sequence<SearchStatistics>>& search_statistics() const { return m_search_statistics; }
+    [[nodiscard]] const urd::Sequence<SearchStatistics>& search_statistics() const { return m_search_statistics; }
 
-    [[nodiscard]] const urd::Store<urd::sequence<SolverStatistics>>& solver_statistics() const { return m_solver_statistics; }
+    [[nodiscard]] const urd::Sequence<SolverStatistics>& solver_statistics() const { return m_solver_statistics; }
 };
 
 }  // namespace tyr::planning::serialized
