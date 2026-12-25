@@ -22,7 +22,7 @@ void Scheduler<GroundTag>::update_numeric_constraint_satisfaction(formalism::Rul
 {
     const auto rule_index = rule.index();
     auto& states = m_states;
-    auto& satisfied = states[static_cast<ygg::uint_t>(rule_index.value)].numeric_constraint_satisfied;
+    auto& satisfied = states[rule_index.value].numeric_constraint_satisfied;
     const auto numeric_constraints = rule.body().numeric_constraints();
 
     const auto fact_sets = FactSets { ctx.in().facts().fact_sets, ctx.out().facts().fact_sets };
@@ -32,7 +32,7 @@ void Scheduler<GroundTag>::update_numeric_constraint_satisfaction(formalism::Rul
             continue;
 
         satisfied.insert(i);
-        auto& unsatisfied_count = states[static_cast<ygg::uint_t>(rule_index.value)].unsatisfied_count;
+        auto& unsatisfied_count = states[rule_index.value].unsatisfied_count;
         assert(unsatisfied_count > 0);
         if (--unsatisfied_count == 0)
             m_ready.insert(rule.index());
@@ -50,7 +50,7 @@ void Scheduler<GroundTag>::notify_predicate_generated_for(formalism::PredicateRo
     const auto cost = ctx.out().annotations().fetch_cost(fact);
     const auto aggregate = support_aggregation<AP>();
     for (const auto dependent_rule : *dependent_rules)
-        if (m_states[ygg::uint_t(dependent_rule.index().value)].unsatisfied_count != 0)
+        if (m_states[dependent_rule.index().value].unsatisfied_count != 0)
             satisfy(dependent_rule, cost, aggregate);
 }
 
@@ -84,10 +84,10 @@ template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicy
 void Scheduler<GroundTag>::notify_generated(const CostBuckets::Bucket& bucket, ProgramExecutionContext<GroundTag, AP, TP, CP>& ctx)
 {
     // In any order: waking a rule only counts down its conditions and aggregates its support.
-    boost::mp11::mp_for_each<MutableTags>(
-        [&]<typename F>(F)
+    bucket.predicate.for_each(
+        [&](const auto& facts)
         {
-            for (const auto fact : bucket.predicate.get(F {}))
+            for (const auto fact : facts)
                 notify_predicate_generated(fact, ctx);
         });
 }

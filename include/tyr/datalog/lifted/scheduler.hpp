@@ -110,10 +110,10 @@ public:
     template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
     void notify_generated(const CostBuckets::Bucket& bucket, [[maybe_unused]] ProgramExecutionContext<LiftedTag, AP, TP, CP>& ctx)
     {
-        boost::mp11::mp_for_each<MutableTags>(
-            [&]<typename F>(F)
+        bucket.predicate.for_each_tag(
+            [&]<typename F>(F, const auto& facts)
             {
-                for (const auto fact : bucket.predicate.get(F {}))
+                for (const auto fact : facts)
                     activate(fact.template get<formalism::Predicate<F>>());
             });
     }

@@ -176,7 +176,7 @@ public:
             {
                 m_unary_compatible[parameter].insert(bit);
                 const auto object = domains[parameter].objects[bit];
-                const auto object_index = static_cast<size_t>(static_cast<ygg::uint_t>(object.value));
+                const auto object_index = static_cast<size_t>(object.value);
                 assert(object_index < num_objects);
                 if (object_index < num_objects)
                 {
@@ -390,7 +390,7 @@ inline PairwiseCompatibilityResult create_pairwise_compatibility_graph(const Var
     {
         partition_sizes.push_back(domain.objects.size());
         for (const auto object : domain.objects)
-            vertex_labels.push_back(static_cast<ygg::uint_t>(object.value));
+            vertex_labels.push_back(object.value);
     }
 
     const auto num_partitions = static_cast<ygg::uint_t>(domains.size());

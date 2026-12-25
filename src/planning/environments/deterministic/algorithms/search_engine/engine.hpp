@@ -126,7 +126,7 @@ public:
             environment(successor_generator, state_repository, axiom_evaluator),
             heuristic(std::move(heuristic_)),
             search(*heuristic, options),
-            rng(options.random_seed + static_cast<ygg::uint_t>(index.value)),
+            rng(options.random_seed + index.value),
             pruning_strategy(std::move(pruning_strategy_)),
             goal_strategy(std::move(goal_strategy_)),
             event_handler(std::move(event_handler_))
@@ -138,7 +138,7 @@ public:
         /// The search node of a state, created on demand.
         SearchNode& search_node(urd::index<State<Kind>> state)
         {
-            const auto i = static_cast<ygg::uint_t>(search_node_index(state).value);
+            const auto i = search_node_index(state).value;
             if (i >= search_nodes.size())
                 search_nodes.resize(i + 1);
             return search_nodes[i];

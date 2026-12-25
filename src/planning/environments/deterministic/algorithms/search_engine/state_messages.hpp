@@ -179,7 +179,7 @@ ygg::hash_t lifted_state_hash(const V& state, uint64_t seed)
     {
         const auto row = atom.row();
         auto atom_hash = boost::hash2::xxhash_64(seed);
-        const auto predicate = static_cast<ygg::uint_t>(row.relation().index().value);
+        const auto predicate = row.relation().index().value;
         atom_hash.update(&predicate, sizeof(predicate));
         for (const auto value : row.values())
         {

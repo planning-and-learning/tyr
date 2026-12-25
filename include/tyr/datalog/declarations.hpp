@@ -21,33 +21,9 @@ namespace tyr::datalog
 /// once per kind, a mutable kind more is one more tag here.
 using MutableTags = boost::mp11::mp_list<formalism::FluentTag, formalism::DerivedTag>;
 
-namespace details
-{
-template<template<typename> class M, typename Tags>
-struct FamilyOver;
-
-template<template<typename> class M, typename... Fs>
-struct FamilyOver<M, boost::mp11::mp_list<Fs...>>
-{
-    struct type : ygg::Family<M, Fs...>
-    {
-        using Family = ygg::Family<M, Fs...>;
-        using Family::Family;
-
-        template<formalism::FactKind F>
-        [[nodiscard]] M<F>& get(F /*kind*/) noexcept
-        { return Family::template get<F>(); }
-
-        template<formalism::FactKind F>
-        [[nodiscard]] const M<F>& get(F /*kind*/) const noexcept
-        { return Family::template get<F>(); }
-    };
-};
-}
-
 /// One M<F> for each mutable fact kind F (MutableTags), reached by get(F {}).
 template<template<typename> class M>
-using MutableFamily = typename details::FamilyOver<M, MutableTags>::type;
+using MutableFamily = ygg::TagFamily<M, MutableTags>;
 
 template<formalism::FactKind T>
 class PredicateAssignmentSet;

@@ -144,7 +144,7 @@ public:
         auto bytes = Bytes {};
         for (auto current = goal; !current.is_max();)
         {
-            const auto global = static_cast<size_t>(static_cast<ygg::uint_t>(current.worker.value));
+            const auto global = static_cast<size_t>(current.worker.value);
             const auto owner_rank = global / m_num_local_workers;
             bytes.clear();
             if (owner_rank == m_transport.rank())

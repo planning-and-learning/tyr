@@ -23,7 +23,6 @@
 #include "tyr/formalism/variable_view.hpp"
 
 #include <assert.h>
-#include <boost/mp11.hpp>
 #include <gtl/phmap.hpp>
 #include <type_traits>
 #include <urd/repr/sequences/sequence.hpp>
@@ -57,7 +56,7 @@ TypedRuleSchedulerStratum::TypedRuleSchedulerStratum(const formalism::analysis::
     m_active_rules(),
     m_full_enumeration_rules()
 {
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { m_active_predicates.get(F {}).reserve(program.predicates(F {}).size()); });
+    m_active_predicates.for_each_tag([&](auto kind, auto& active_predicates) { active_predicates.reserve(program.predicates(kind).size()); });
     m_active_functions.reserve(program.functions(formalism::FluentTag {}).size());
 }
 
@@ -84,8 +83,8 @@ void TypedRuleSchedulerStratum::on_finish_iteration()
 {
     m_active_rules.clear();
     m_full_enumeration_rules.clear();
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F)
-                                          { collect_active_rules(m_active_predicates.get(F {}), m_listeners->predicates(F {}), m_active_rules); });
+    m_active_predicates.for_each_tag([&](auto kind, auto& active_predicates)
+                                     { collect_active_rules(active_predicates, m_listeners->predicates(kind), m_active_rules); });
     collect_active_rules(m_active_functions, m_listeners->functions, m_full_enumeration_rules);
     m_active_rules.insert(m_full_enumeration_rules.begin(), m_full_enumeration_rules.end());
     rebuild_sorted_active_rules();

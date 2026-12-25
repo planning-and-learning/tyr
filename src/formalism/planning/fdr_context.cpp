@@ -114,7 +114,7 @@ std::optional<FDRFactView<FluentTag>> FDRContext::fact(AtomView<GroundTag, Fluen
 std::optional<FDRFactView<FluentTag>> FDRContext::find_fact(AtomView<GroundTag, FluentTag> atom) const
 {
     assert(m_context->contains(atom.index()));
-    const auto index = static_cast<ygg::uint_t>(atom.index().value);
+    const auto index = atom.index().value;
     if (index < m_facts.size())
     {
         const auto& slot = m_facts[index];
@@ -129,7 +129,7 @@ std::optional<FDRFactView<FluentTag>> FDRContext::find_fact(AtomView<GroundTag, 
 
 void FDRContext::ensure_fact_slot(AtomView<GroundTag, FluentTag> atom)
 {
-    const auto index = static_cast<ygg::uint_t>(atom.index().value);
+    const auto index = atom.index().value;
     while (m_facts.size() <= index)
         m_facts.emplace_back();
 }
@@ -137,7 +137,7 @@ void FDRContext::ensure_fact_slot(AtomView<GroundTag, FluentTag> atom)
 bool FDRContext::publish_fact(AtomView<GroundTag, FluentTag> atom, urd::data<FDRFact<FluentTag>> fact)
 {
     ensure_fact_slot(atom);
-    const auto index = static_cast<ygg::uint_t>(atom.index().value);
+    const auto index = atom.index().value;
     auto& slot = m_facts[index];
     if (slot.ready.load(std::memory_order_relaxed))
         return false;

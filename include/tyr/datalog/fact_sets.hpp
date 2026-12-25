@@ -281,7 +281,7 @@ public:
     template<TaskKind K>
     MutableFactSets(formalism::ProgramView<K> program, const formalism::Repository& repository)
     {
-        boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { this->get(F {}) = TaggedFactSets<F>(program, repository); });
+        for_each([&]<typename F>(TaggedFactSets<F>& sets) { sets = TaggedFactSets<F>(program, repository); });
     }
 };
 
@@ -302,21 +302,21 @@ template<formalism::FactKind F>
 template<TaskKind K>
 void insert_program_facts(MutableFactSets& facts, formalism::ProgramView<K> program)
 {
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { insert_program_facts(facts.get(F {}), program); });
+    facts.for_each([&](auto& sets) { insert_program_facts(sets, program); });
 }
 
 /// Adds the facts of `other`; whether any fact or interval changed.
 inline bool insert(MutableFactSets& facts, const MutableFactSets& other)
 {
     auto changed = false;
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { changed |= insert(facts.get(F {}), other.get(F {})); });
+    facts.for_each_tag([&](auto kind, auto& sets) { changed |= insert(sets, other.get(kind)); });
     return changed;
 }
 
 /// Removes every fact, keeping storage.
 inline void clear(MutableFactSets& facts) noexcept
 {
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { clear(facts.get(F {})); });
+    facts.for_each([&](auto& sets) { clear(sets); });
 }
 
 /// The facts of every kind: the static ones and those of each mutable kind.

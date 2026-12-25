@@ -14,7 +14,6 @@
 #include "tyr/datalog/policies/termination_concepts.hpp"
 
 #include <algorithm>
-#include <boost/mp11.hpp>
 #include <cassert>
 #include <cstddef>
 #include <type_traits>
@@ -125,10 +124,9 @@ private:
         m_out.annotations().clear();
         m_out.annotation_policy().clear_achievers();
 
-        boost::mp11::mp_for_each<MutableTags>(
-            [&]<typename F>(F)
+        m_out.facts().fact_sets.for_each_tag(
+            [&]<typename F>(F, const auto& facts)
             {
-                const auto& facts = m_out.facts().fact_sets.get(F {});
                 for (ygg::uint_t i = 0; i < facts.predicate.size(); ++i)
                     for (const auto id : facts.predicate[i])
                         m_out.annotation_policy().initialize_annotation(formalism::PredicateRowKey<F> { urd::index<formalism::Predicate<F>>(i), id },
@@ -146,10 +144,9 @@ private:
         auto& scheduler = m_out.scheduler();
         scheduler.reset(support_start<AP>());
         const auto aggregate = support_aggregation<AP>();
-        boost::mp11::mp_for_each<MutableTags>(
-            [&]<typename F>(F)
+        m_out.facts().fact_sets.for_each_tag(
+            [&]<typename F>(F, const auto& facts)
             {
-                const auto& facts = m_out.facts().fact_sets.get(F {});
                 for (ygg::uint_t i = 0; i < facts.predicate.size(); ++i)
                     for (const auto id : facts.predicate[i])
                     {

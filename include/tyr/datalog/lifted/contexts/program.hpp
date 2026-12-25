@@ -154,13 +154,12 @@ private:
         auto& out = this->out();
         // The engine's index is rebuilt from the facts the evaluation starts with.
         out.engine().assignment_sets.reset();
-        boost::mp11::mp_for_each<MutableTags>(
-            [&]<typename F>(F)
+        out.facts().fact_sets.for_each_tag(
+            [&](auto kind, const auto& facts)
             {
-                const auto& facts = out.facts().fact_sets.get(F {});
                 for (const auto binding : rows(facts))
                     out.annotation_policy().initialize_annotation(binding.index(), out.annotations());
-                out.engine().assignment_sets.get(F {}).insert(facts);
+                out.engine().assignment_sets.get(kind).insert(facts);
             });
     }
 

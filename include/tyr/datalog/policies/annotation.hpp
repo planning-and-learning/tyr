@@ -11,7 +11,6 @@
 #include "tyr/formalism/datalog/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 
-#include <boost/mp11.hpp>
 #include <concepts>
 #include <cstddef>
 #include <optional>
@@ -104,7 +103,7 @@ public:
     /// Sized for the predicates of each mutable kind of the program.
     void initialize(formalism::ProgramView<Kind> program)
     {
-        boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { m_achievers.get(F {}).initialize(program.predicates(F {}).size()); });
+        m_achievers.for_each_tag([&](auto kind, auto& achievers) { achievers.initialize(program.predicates(kind).size()); });
     }
 
     void clear_achievers() noexcept;

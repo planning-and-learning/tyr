@@ -41,7 +41,7 @@ bool StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::writes_to_
     m_writes.clear();
     for (const auto& change : hint.delta->numerics)
     {
-        const auto position = static_cast<ygg::uint_t>(change.fterm.value);
+        const auto position = change.fterm.value;
         m_writes.push_back(urd::Write<ygg::float_t> { position, values[position] });
     }
     return true;

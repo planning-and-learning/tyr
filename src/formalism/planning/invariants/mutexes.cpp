@@ -171,7 +171,7 @@ urd::Sequence<InstanceGroup> instantiate_groups(const AtomViewList<GroundTag, Fl
     auto is_initial = AtomSet {};
     for (const auto atom : initial_atoms)
     {
-        if (static_cast<ygg::uint_t>(atom.index().value) >= all_atoms.size())
+        if (atom.index().value >= all_atoms.size())
             throw std::invalid_argument("initial_atoms must be among all_atoms");
         is_initial.insert(atom.index());
     }
@@ -302,7 +302,7 @@ choose_groups_greedily(const InvariantViewList& invariants, const urd::Sequence<
 void check_atoms_are_indexed_densely(const AtomViewList<GroundTag, FluentTag>& all_atoms)
 {
     for (ygg::uint_t i = 0; i < all_atoms.size(); ++i)
-        if (static_cast<ygg::uint_t>(all_atoms[i].index().value) != i)
+        if (all_atoms[i].index().value != i)
             throw std::invalid_argument("all_atoms must be the fluent atoms ordered by index, without gaps");
 }
 

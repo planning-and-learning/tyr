@@ -21,7 +21,6 @@
 #include "tyr/formalism/predicate_view.hpp"
 
 #include <algorithm>
-#include <boost/mp11/algorithm.hpp>
 #include <cassert>
 #include <concepts>
 #include <cstddef>
@@ -32,6 +31,7 @@
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <urd/store/shape.hpp>
 #include <urd/tags.hpp>
 #include <utility>
 #include <yggdrasil/core/closed_interval.hpp>
@@ -45,30 +45,25 @@ template<typename Objects, std::invocable<size_t> Emit>
     requires std::ranges::forward_range<const Objects> && std::ranges::sized_range<const Objects>
              && std::same_as<std::ranges::range_value_t<const Objects>, urd::index<formalism::Object>>
              && std::convertible_to<std::ranges::range_reference_t<const Objects>, const urd::index<formalism::Object>&>
-void for_each_assignment_rank(const PerfectAssignmentHash& hash, const Objects& objects, urd::Sequence<ygg::uint_t>& remapped, Emit emit)
+void for_each_assignment_rank(const PerfectAssignmentHash& hash, const Objects& objects, urd::Sequence<ygg::uint_t>& numbers, Emit emit)
 {
     const auto arity = objects.size();
-    assert(remapped.size() == arity);
+    assert(numbers.size() == arity);
     auto position = size_t { 0 };
     for (const auto object : objects)
     {
-        assert(static_cast<ygg::uint_t>(object.value) < hash.m_num_objects);
-        remapped[position] = hash.m_remapping[position * hash.m_num_objects + static_cast<ygg::uint_t>(object.value)];
+        numbers[position] = hash.number(position, object);
         ++position;
     }
 
     for (size_t i = 0; i < arity; ++i)
     {
-        if (remapped[i] == 0)
+        if (numbers[i] == 0)
             continue;
-        emit(hash.m_vertex_offsets[i] + remapped[i] - 1);
+        emit(hash.rank(i, numbers[i]));
         for (size_t j = i + 1; j < arity; ++j)
-        {
-            if (remapped[j] == 0)
-                continue;
-            const auto width = hash.m_vertex_offsets[j + 1] - hash.m_vertex_offsets[j];
-            emit(hash.m_pair_offsets[i * arity + j] + (remapped[i] - 1) * width + remapped[j] - 1);
-        }
+            if (numbers[j] != 0)
+                emit(hash.rank(i, numbers[i], j, numbers[j]));
     }
 }
 
@@ -86,111 +81,82 @@ bool update_interval(ygg::ClosedInterval<T>& target, const ygg::ClosedInterval<T
  */
 
 PerfectAssignmentHash::PerfectAssignmentHash(const formalism::analysis::VariableDomainList& parameter_domains, size_t num_objects) :
-
-    m_num_objects(num_objects),
-    m_remapping(parameter_domains.size() * m_num_objects, 0),
+    m_numbers(urd::row_lengths(parameter_domains.size(), num_objects)),
     m_vertex_offsets(parameter_domains.size() + 1, 0),
-    m_pair_offsets(parameter_domains.size() * parameter_domains.size(), 0)
+    m_pair_offsets(urd::row_lengths(parameter_domains.size(), parameter_domains.size()))
 {
     const auto num_parameters = parameter_domains.size();
 
-    for (ygg::uint_t i = 0; i < num_parameters; ++i)
+    for (size_t i = 0; i < num_parameters; ++i)
     {
         m_vertex_offsets[i] = m_num_assignments;
 
-        const auto& parameter_domain = parameter_domains[i];
-        auto new_index = ygg::uint_t { 0 };
-        for (const auto object_index : parameter_domain.objects)
-            m_remapping[i * m_num_objects + static_cast<ygg::uint_t>(object_index.value)] = ++new_index;
-        m_num_assignments += parameter_domain.objects.size();
+        const auto& objects = parameter_domains[i].objects;
+        auto number = ygg::uint_t { 0 };
+        for (const auto object : objects)
+            m_numbers[i][object.value] = ++number;
+        m_num_assignments += objects.size();
     }
     m_vertex_offsets[num_parameters] = m_num_assignments;
 
-    for (ygg::uint_t i = 0; i < num_parameters; ++i)
-        for (ygg::uint_t j = i + 1; j < num_parameters; ++j)
+    for (size_t i = 0; i < num_parameters; ++i)
+        for (size_t j = i + 1; j < num_parameters; ++j)
         {
-            m_pair_offsets[i * num_parameters + j] = m_num_assignments;
-            m_num_assignments += (m_vertex_offsets[i + 1] - m_vertex_offsets[i]) * (m_vertex_offsets[j + 1] - m_vertex_offsets[j]);
+            m_pair_offsets[i][j] = m_num_assignments;
+            m_num_assignments += parameter_domains[i].objects.size() * parameter_domains[j].objects.size();
         }
+}
+
+ygg::uint_t PerfectAssignmentHash::number(size_t parameter, urd::index<formalism::Object> object) const noexcept
+{
+    assert(parameter < m_numbers.size() && object.value < m_numbers[parameter].size());
+    return m_numbers[parameter][object.value];
+}
+
+size_t PerfectAssignmentHash::rank(size_t i, ygg::uint_t number) const noexcept
+{
+    assert(number != 0);
+    return m_vertex_offsets[i] + number - 1;
+}
+
+size_t PerfectAssignmentHash::rank(size_t i, ygg::uint_t first_number, size_t j, ygg::uint_t second_number) const noexcept
+{
+    assert(i < j && first_number != 0 && second_number != 0);
+    const auto domain_size = m_vertex_offsets[j + 1] - m_vertex_offsets[j];
+    return m_pair_offsets[i][j] + (first_number - 1) * domain_size + second_number - 1;
 }
 
 size_t PerfectAssignmentHash::rank(const VertexAssignment& assignment) const noexcept
 {
     assert(assignment.is_valid());
-    const auto index = assignment.index.value;
-    const auto object = static_cast<ygg::uint_t>(assignment.object.value);
-    assert(index + 1 < m_vertex_offsets.size());
-    assert(object < m_num_objects);
-
-    const auto remapped_object = m_remapping[index * m_num_objects + object];
-    assert(remapped_object != 0);
-
-    const auto result = m_vertex_offsets[index] + remapped_object - 1;
-
-    assert(result < m_num_assignments);
-
-    return result;
+    const auto i = assignment.index.value;
+    return rank(i, number(i, assignment.object));
 }
 
 size_t PerfectAssignmentHash::rank(const EdgeAssignment& assignment) const noexcept
 {
     assert(assignment.is_valid());
-    const auto first_index = assignment.first_index.value;
-    const auto second_index = assignment.second_index.value;
-    const auto first_object = static_cast<ygg::uint_t>(assignment.first_object.value);
-    const auto second_object = static_cast<ygg::uint_t>(assignment.second_object.value);
-    const auto num_parameters = m_vertex_offsets.size() - 1;
-    assert(second_index < num_parameters);
-    assert(first_object < m_num_objects);
-    assert(second_object < m_num_objects);
-
-    const auto first_remapped_object = m_remapping[first_index * m_num_objects + first_object];
-    const auto second_remapped_object = m_remapping[second_index * m_num_objects + second_object];
-    assert(first_remapped_object != 0);
-    assert(second_remapped_object != 0);
-
-    const auto second_width = m_vertex_offsets[second_index + 1] - m_vertex_offsets[second_index];
-    const auto result = m_pair_offsets[first_index * num_parameters + second_index] + (first_remapped_object - 1) * second_width + second_remapped_object - 1;
-
-    assert(result < m_num_assignments);
-
-    return result;
+    const auto i = assignment.first_index.value;
+    const auto j = assignment.second_index.value;
+    return rank(i, number(i, assignment.first_object), j, number(j, assignment.second_object));
 }
 
 std::optional<size_t> PerfectAssignmentHash::find_rank(const VertexAssignment& assignment) const noexcept
 {
     assert(assignment.is_valid());
-    const auto index = assignment.index.value;
-    const auto object = static_cast<ygg::uint_t>(assignment.object.value);
-    assert(index + 1 < m_vertex_offsets.size());
-    assert(object < m_num_objects);
-
-    const auto remapped_object = m_remapping[index * m_num_objects + object];
-    if (remapped_object == 0)
-        return std::nullopt;
-
-    return m_vertex_offsets[index] + remapped_object - 1;
+    const auto i = assignment.index.value;
+    const auto object = number(i, assignment.object);
+    return object == 0 ? std::nullopt : std::optional(rank(i, object));
 }
 
 std::optional<size_t> PerfectAssignmentHash::find_rank(const EdgeAssignment& assignment) const noexcept
 {
     assert(assignment.is_valid());
-    const auto first_index = assignment.first_index.value;
-    const auto second_index = assignment.second_index.value;
-    const auto first_object = static_cast<ygg::uint_t>(assignment.first_object.value);
-    const auto second_object = static_cast<ygg::uint_t>(assignment.second_object.value);
-    const auto num_parameters = m_vertex_offsets.size() - 1;
-    assert(second_index < num_parameters);
-    assert(first_object < m_num_objects);
-    assert(second_object < m_num_objects);
-
-    const auto first_remapped_object = m_remapping[first_index * m_num_objects + first_object];
-    const auto second_remapped_object = m_remapping[second_index * m_num_objects + second_object];
-    if (first_remapped_object == 0 || second_remapped_object == 0)
-        return std::nullopt;
-
-    const auto second_width = m_vertex_offsets[second_index + 1] - m_vertex_offsets[second_index];
-    return m_pair_offsets[first_index * num_parameters + second_index] + (first_remapped_object - 1) * second_width + second_remapped_object - 1;
+    const auto i = assignment.first_index.value;
+    const auto j = assignment.second_index.value;
+    const auto first = number(i, assignment.first_object);
+    const auto second = number(j, assignment.second_object);
+    return first == 0 || second == 0 ? std::nullopt : std::optional(rank(i, first, j, second));
 }
 
 size_t PerfectAssignmentHash::size() const noexcept { return m_num_assignments; }
@@ -205,7 +171,7 @@ PredicateAssignmentSet<T>::PredicateAssignmentSet(formalism::PredicateView<T> pr
                                                   size_t num_objects) :
     m_predicate_index(predicate.index()),
     m_hash(PerfectAssignmentHash(parameter_domains, num_objects)),
-    m_remapped_objects(predicate.arity())
+    m_numbers(predicate.arity())
 {
 }
 
@@ -217,7 +183,7 @@ template<formalism::FactKind T>
 void PredicateAssignmentSet<T>::insert(formalism::PredicateRowView<T> binding)
 {
     assert(binding.index().template get<formalism::Predicate<T>>() == m_predicate_index);
-    for_each_assignment_rank(m_hash, binding.template get<urd::index<formalism::Object>>(), m_remapped_objects, [&](size_t rank) { m_ranks.insert(rank); });
+    for_each_assignment_rank(m_hash, binding.template get<urd::index<formalism::Object>>(), m_numbers, [&](size_t rank) { m_ranks.insert(rank); });
 }
 
 template<formalism::FactKind T>
@@ -271,7 +237,7 @@ PredicateAssignmentSets<T>::PredicateAssignmentSets(formalism::PredicateListView
     /* Validate inputs. */
     for (ygg::uint_t i = 0; i < predicates.size(); ++i)
     {
-        assert(static_cast<ygg::uint_t>(predicates[i].index().value) == i);
+        assert(predicates[i].index().value == i);
     }
 
     /* Initialize sets. */
@@ -293,7 +259,7 @@ void PredicateAssignmentSets<T>::insert(formalism::AtomView<GroundTag, T> ground
 
 template<formalism::FactKind T>
 void PredicateAssignmentSets<T>::insert(formalism::PredicateRowView<T> binding)
-{ m_sets[static_cast<ygg::uint_t>(binding.index().template get<formalism::Predicate<T>>().value)].insert(binding); }
+{ m_sets[binding.index().template get<formalism::Predicate<T>>().value].insert(binding); }
 
 template<formalism::FactKind T>
 void PredicateAssignmentSets<T>::insert(formalism::PredicateRowsView<T> bindings)
@@ -304,7 +270,7 @@ void PredicateAssignmentSets<T>::insert(formalism::PredicateRowsView<T> bindings
 
 template<formalism::FactKind T>
 const PredicateAssignmentSet<T>& PredicateAssignmentSets<T>::set(urd::index<formalism::Predicate<T>> index) const noexcept
-{ return m_sets[static_cast<ygg::uint_t>(index.value)]; }
+{ return m_sets[index.value]; }
 
 template<formalism::FactKind T>
 size_t PredicateAssignmentSets<T>::size() const noexcept
@@ -331,7 +297,7 @@ FunctionAssignmentSet<T>::FunctionAssignmentSet(formalism::FunctionView<T> funct
     m_function_index(function.index()),
     m_hash(PerfectAssignmentHash(parameter_domains, num_objects)),
     m_set(m_hash.size(), ygg::ClosedInterval<ygg::float_t>()),
-    m_remapped_objects(function.arity())
+    m_numbers(function.arity())
 {
 }
 
@@ -346,7 +312,7 @@ bool FunctionAssignmentSet<T>::insert(formalism::FunctionRowView<T> binding, con
     auto changed = update_interval(m_set[EmptyAssignment::rank], interval);
     for_each_assignment_rank(m_hash,
                              binding.template get<urd::index<formalism::Object>>(),
-                             m_remapped_objects,
+                             m_numbers,
                              [&](size_t rank) { changed |= update_interval(m_set[rank], interval); });
 
     return changed;
@@ -551,12 +517,12 @@ MutableAssignmentSets::MutableAssignmentSets(formalism::ProgramView<LiftedTag> p
                                              const formalism::analysis::ProgramVariableDomains& domains,
                                              const MutableFactSets& fact_sets)
 {
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { this->get(F {}) = TaggedAssignmentSets<F>(program, domains, fact_sets.get(F {})); });
+    for_each_tag([&]<typename F>(F kind, TaggedAssignmentSets<F>& sets) { sets = TaggedAssignmentSets<F>(program, domains, fact_sets.get(kind)); });
 }
 
 void MutableAssignmentSets::reset() noexcept
 {
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { this->get(F {}).reset(); });
+    for_each([](auto& sets) { sets.reset(); });
 }
 
 /**

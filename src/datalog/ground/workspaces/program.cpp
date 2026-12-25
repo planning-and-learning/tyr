@@ -6,7 +6,6 @@
 #include "tyr/datalog/applicability.hpp"
 #include "tyr/formalism/expression_properties.hpp"
 
-#include <boost/mp11.hpp>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -29,12 +28,12 @@ void initialize_dependencies(formalism::ProgramView<GroundTag> program, GroundRu
     for (const auto rule : program.rules())
     {
         const auto body = rule.body();
-        boost::mp11::mp_for_each<MutableTags>(
-            [&]<typename F>(F)
+        dependencies.precondition_to_rules.for_each_tag(
+            [&](auto kind, auto& waiting_rules)
             {
-                for (const auto literal : body.literals(F {}))
+                for (const auto literal : body.literals(kind))
                     if (literal.polarity())
-                        dependencies.precondition_to_rules.get(F {}).update(literal.atom().row().index(), [&](auto& rules, bool) { rules.push_back(rule); });
+                        waiting_rules.update(literal.atom().row().index(), [&](auto& rules, bool) { rules.push_back(rule); });
             });
     }
 }

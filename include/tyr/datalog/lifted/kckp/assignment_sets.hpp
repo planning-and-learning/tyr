@@ -26,6 +26,7 @@
 #include <optional>
 #include <urd/elements/index.hpp>
 #include <urd/kinds.hpp>
+#include <urd/repr/sequences/jagged.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/repr/values/dense_set.hpp>
 #include <urd/store.hpp>
@@ -36,15 +37,18 @@
 namespace tyr::datalog
 {
 
-struct PerfectAssignmentHash
+/// Ranks the assignments of a relation's parameters: first the empty one, then those of one parameter, then of two.
+class PerfectAssignmentHash
 {
-    size_t m_num_assignments = 1;
-    size_t m_num_objects;
-    urd::Sequence<ygg::uint_t> m_remapping;
-    urd::Sequence<size_t> m_vertex_offsets;
-    urd::Sequence<size_t> m_pair_offsets;
-
+public:
     PerfectAssignmentHash(const formalism::analysis::VariableDomainList& parameter_domains, size_t num_objects);
+
+    /// The object's number in the parameter's domain, from 1; 0 if the domain lacks it.
+    [[nodiscard]] ygg::uint_t number(size_t parameter, urd::index<formalism::Object> object) const noexcept;
+
+    /// The rank of the assignment of the object numbered `number` to parameter i, and of two to parameters i < j.
+    [[nodiscard]] size_t rank(size_t i, ygg::uint_t number) const noexcept;
+    [[nodiscard]] size_t rank(size_t i, ygg::uint_t first_number, size_t j, ygg::uint_t second_number) const noexcept;
 
     [[nodiscard]] size_t rank(const VertexAssignment& assignment) const noexcept;
     [[nodiscard]] size_t rank(const EdgeAssignment& assignment) const noexcept;
@@ -52,6 +56,12 @@ struct PerfectAssignmentHash
     [[nodiscard]] std::optional<size_t> find_rank(const EdgeAssignment& assignment) const noexcept;
 
     [[nodiscard]] size_t size() const noexcept;
+
+private:
+    size_t m_num_assignments = 1;
+    urd::Sequence<urd::Sequence<ygg::uint_t>, urd::fixed_shape> m_numbers;  ///< per parameter and object
+    urd::Sequence<size_t> m_vertex_offsets;
+    urd::Sequence<urd::Sequence<size_t>, urd::fixed_shape> m_pair_offsets;
 };
 
 template<formalism::FactKind T>
@@ -63,7 +73,7 @@ private:
     PerfectAssignmentHash m_hash;
     /// The ranks of the assignments held: a bitset that clears only the words it set.
     urd::Set<size_t, urd::dense, urd::proportional_clear> m_ranks;
-    urd::Sequence<ygg::uint_t> m_remapped_objects;
+    urd::Sequence<ygg::uint_t> m_numbers;  ///< of the objects of the row inserted
 
 public:
     PredicateAssignmentSet(formalism::PredicateView<T> predicate, const formalism::analysis::VariableDomainList& parameter_domains, size_t num_objects);
@@ -116,7 +126,7 @@ private:
 
     PerfectAssignmentHash m_hash;
     urd::Sequence<ygg::ClosedInterval<ygg::float_t>> m_set;
-    urd::Sequence<ygg::uint_t> m_remapped_objects;
+    urd::Sequence<ygg::uint_t> m_numbers;  ///< of the objects of the row inserted
 
 public:
     FunctionAssignmentSet(formalism::FunctionView<T> function, const formalism::analysis::VariableDomainList& parameter_domains, size_t num_objects);

@@ -110,7 +110,7 @@ public:
 
     WorkerData& get(urd::index<Worker> index) noexcept
     {
-        const auto value = static_cast<size_t>(static_cast<ygg::uint_t>(index.value));
+        const auto value = static_cast<size_t>(index.value);
         assert(value < m_workers.size());
         return *m_workers[value];
     }

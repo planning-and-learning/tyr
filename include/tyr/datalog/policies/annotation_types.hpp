@@ -154,10 +154,9 @@ void insert_pending_achiever(PendingPredicateAchieverFamily<Kind>& pending_famil
 template<TaskKind Kind, typename AnnotationPolicy>
 void publish_pending_achievers(PendingPredicateAchieverFamily<Kind>& pending_family, Cost max_cost, AnnotationPolicy& annotation_policy)
 {
-    boost::mp11::mp_for_each<MutableTags>(
-        [&]<typename F>(F)
+    pending_family.for_each(
+        [&](auto& pending)
         {
-            auto& pending = pending_family.get(F {});
             const auto end = pending.buckets.upper_bound(max_cost);
             if constexpr (AnnotationPolicy::records_propositional_achievers)
                 for (auto bucket = pending.buckets.begin(); bucket != end; ++bucket)
@@ -268,7 +267,7 @@ public:
     template<std::invocable<const Value&> Read>
     std::invoke_result_t<Read, const Value&> read(Key key, Read&& read, std::invoke_result_t<Read, const Value&> missing) const
     {
-        const auto relation = ygg::uint_t(key.template get<RelationTag>().value);
+        const auto relation = key.template get<RelationTag>().value;
         return relation < m_lanes.size() ? m_lanes[relation].visit(key.template get<ygg::Row<RelationTag>>(), std::forward<Read>(read), missing) : missing;
     }
 
@@ -279,7 +278,7 @@ public:
     template<std::invocable<Value&, bool> Update>
     decltype(auto) update(Relation relation, Row row, Update&& update)
     {
-        const auto index = ygg::uint_t(relation.value);
+        const auto index = relation.value;
         if constexpr (ThreadSafe)
             assert(index < m_lanes.size());
         else if (index >= m_lanes.size())
@@ -295,7 +294,7 @@ public:
 
     [[nodiscard]] const Value* find(Relation relation, Row row) const noexcept
     {
-        const auto index = ygg::uint_t(relation.value);
+        const auto index = relation.value;
         return index < m_lanes.size() ? m_lanes[index].visit(row, [](const Value& value) { return &value; }, static_cast<const Value*>(nullptr)) : nullptr;
     }
 
@@ -327,7 +326,7 @@ public:
     /// Sized for the predicates of each mutable kind of the program.
     explicit PredicateAnnotationMap(formalism::ProgramView<Kind> program)
     {
-        boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { m_annotations.get(F {}).initialize(program.predicates(F {}).size()); });
+        m_annotations.for_each_tag([&](auto kind, auto& annotations) { annotations.initialize(program.predicates(kind).size()); });
     }
 
     /// Resetting bumps the generation rather than touching the dense row span. Slots of older

@@ -56,7 +56,7 @@ public:
     [[nodiscard]] const SearchNode& search_node(urd::index<State<Kind>> state) const
     {
         assert(m_state_index_divisor > 0);
-        const auto index = static_cast<size_t>(ygg::uint_t(state.value)) / m_state_index_divisor;
+        const auto index = static_cast<size_t>(state.value) / m_state_index_divisor;
         assert(index < m_search_nodes->size());
         return (*m_search_nodes)[index];
     }
@@ -198,7 +198,7 @@ private:
     template<TaskKind Kind, SearchNodeConcept<WorkerStateIndex<Kind>> SearchNode>
     static const WorkerSearchSpaceView<Kind, SearchNode>& worker(WorkerStateIndex<Kind> state, std::span<const WorkerSearchSpaceView<Kind, SearchNode>> workers)
     {
-        const auto index = static_cast<size_t>(ygg::uint_t(state.worker.value));
+        const auto index = static_cast<size_t>(state.worker.value);
         assert(index < workers.size());
         return workers[index];
     }

@@ -130,11 +130,11 @@ private:
 
             m_goal_positions.clear();
             m_num_goal_atoms = 0;
-            boost::mp11::mp_for_each<MutableTags>(
-                [&]<typename F>(F)
+            m_goal_positions.for_each_tag(
+                [&](auto kind, auto& positions)
                 {
-                    for (const auto literal : goal->literals(F {}))
-                        if (m_goal_positions.get(F {}).emplace(literal.atom().row().index(), m_num_goal_atoms).second)
+                    for (const auto literal : goal->literals(kind))
+                        if (positions.emplace(literal.atom().row().index(), m_num_goal_atoms).second)
                             ++m_num_goal_atoms;
                 });
             // The added goals too: the cutoff stops once all of them are final.
@@ -153,12 +153,12 @@ private:
     {
         const auto& program_out = ctx.out().program();
         auto result = std::optional<Cost> {};
-        boost::mp11::mp_for_each<MutableTags>(
-            [&]<typename F>(F)
+        program_out.facts().delta_fact_sets.for_each(
+            [&](const auto& facts)
             {
                 if (result)
                     return;
-                for (const auto atom : rows(program_out.facts().delta_fact_sets.get(F {})))
+                for (const auto atom : rows(facts))
                     if (const auto* annotation = program_out.annotations().find(atom.index()))
                     {
                         result = cost(*annotation);
@@ -188,12 +188,12 @@ private:
         m_goal_final.clear();
         const auto& program_out = ctx.out().program();
         const auto facts = FactSets { m_ctx->in().facts().fact_sets, program_out.facts().fact_sets };
-        boost::mp11::mp_for_each<MutableTags>(
-            [&]<typename F>(F)
+        m_goal_positions.for_each_tag(
+            [&](auto kind, const auto& positions)
             {
-                for (const auto& [atom, i] : m_goal_positions.get(F {}))
+                for (const auto& [atom, i] : positions)
                 {
-                    if (contains(facts.get(F {}), atom))
+                    if (contains(facts.get(kind), atom))
                         observe_goal_atom(i, static_cast<Cost>(0));
                     else if (const auto* annotation = program_out.annotations().find(atom))
                         observe_goal_atom(i, cost(*annotation));
@@ -206,11 +206,10 @@ private:
     {
         if (!m_goal_cutoff_enabled || m_goal_cutoff_stopped)
             return;
-        boost::mp11::mp_for_each<MutableTags>(
-            [&]<typename F>(F)
+        m_goal_positions.for_each_tag(
+            [&](auto kind, const auto& positions)
             {
-                const auto& positions = m_goal_positions.get(F {});
-                for (const auto head : heads.get(F {}))
+                for (const auto head : heads.get(kind))
                     if (const auto it = positions.find(head); it != positions.end())
                         if (const auto* annotation = ctx.out().program().delta_annotations().find(head))
                             observe_goal_atom(it->second, cost(*annotation));
@@ -242,11 +241,11 @@ private:
         auto& out = ctx.out();
         auto& heads = out.head_bindings();
         heads.clear();
-        boost::mp11::mp_for_each<MutableTags>(
-            [&]<typename F>(F)
+        heads.for_each_tag(
+            [&](auto kind, auto& kind_heads)
             {
-                for (const auto head_atom : ctx.in().cws_rule().rule().heads(F {}))
-                    heads.get(F {}).push_back(formalism::ground_row(head_atom, out.ground_context()).first);
+                for (const auto head_atom : ctx.in().cws_rule().rule().heads(kind))
+                    kind_heads.push_back(formalism::ground_row(head_atom, out.ground_context()).first);
             });
         insert_propositional_update(std::as_const(heads), input, out.head_updates(), out.delta_annotations());
     }
@@ -356,7 +355,7 @@ private:
 
     template<formalism::FactKind F>
     bool is_committed_nullary_head(formalism::AtomView<LiftedTag, F> head)
-    { return head.terms().empty() && !stratum().out().program().facts().fact_sets.get(F {}).predicate[ygg::uint_t(head.predicate().index().value)].empty(); }
+    { return head.terms().empty() && !stratum().out().program().facts().fact_sets.get(F {}).predicate[head.predicate().index().value].empty(); }
 
     /// Whether no binding of the rule can update a head: each is a committed fact without terms, which are final.
     bool has_only_committed_nullary_heads(formalism::RuleView<LiftedTag> rule)
@@ -376,17 +375,17 @@ private:
         auto& ground_context = out.ground_context();
         auto& heads = out.head_bindings();
         heads.clear();
-        boost::mp11::mp_for_each<MutableTags>(
-            [&]<typename F>(F)
+        heads.for_each_tag(
+            [&](auto kind, auto& kind_heads)
             {
-                for (const auto head_atom : in.cws_rule().rule().heads(F {}))
+                for (const auto head_atom : in.cws_rule().rule().heads(kind))
                 {
                     if (committed_heads_are_final && is_known_committed_head(head_atom, ground_context))
                         continue;
                     const auto head = formalism::ground_row(head_atom, ground_context).first;
-                    if (committed_heads_are_final && contains(in.fact_sets().get(F {}), head))
+                    if (committed_heads_are_final && contains(in.fact_sets().get(kind), head))
                         continue;
-                    heads.get(F {}).push_back(head);
+                    kind_heads.push_back(head);
                 }
             });
     }
@@ -536,12 +535,11 @@ private:
             return result;
         };
 
-        boost::mp11::mp_for_each<MutableTags>(
-            [&]<typename F>(F tag)
+        anchors.for_each_tag(
+            [&](auto kind, const auto& kind_anchors)
             {
-                const auto& kind_anchors = anchors.get(F {});
-                const auto& kind_delta = delta_fact_sets.get(F {});
-                const auto num_kind_literals = hyperedge_condition.literals(F {}).size();
+                const auto& kind_delta = delta_fact_sets.get(kind);
+                const auto num_kind_literals = hyperedge_condition.literals(kind).size();
                 for (size_t i = 0; i < num_kind_literals; ++i)
                 {
                     for (const auto atom : rows(kind_delta, urd::resolve(kind_anchors.heads[i].predicate, *kind_delta.repository)))
@@ -556,7 +554,7 @@ private:
                                 if (goal_cutoff_stopped())
                                     return;
                                 create_general_binding(clique, graph, out.ground_context().binding());
-                                if (earlier_literal_has_new_atom(tag, i))
+                                if (earlier_literal_has_new_atom(kind, i))
                                     return;  // An earlier literal's new atom anchors this clique.
                                 process_binding(wrctx, true);
                             },
@@ -590,7 +588,7 @@ private:
             const auto object = objects[first->position];
             if (!std::ranges::all_of(terms, [&](const details::Term& term) { return !at(term) || objects[term.position] == object; }))
                 return false;
-            const auto vertex = graph.vertex(parameter, ygg::uint_t(object.value));
+            const auto vertex = graph.vertex(parameter, object.value);
             if (!vertex)
                 return false;
             vertices.push_back(*vertex);
@@ -676,7 +674,7 @@ private:
 
         for (const auto rule_index : ctx.out().scheduler().rules().active_rules())
         {
-            const auto i = ygg::uint_t(rule_index.value);
+            const auto i = rule_index.value;
             const auto& ws_rule = program_out.engine().rules[i];
 
             {

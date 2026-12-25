@@ -130,8 +130,7 @@ struct RPGPolicy<LiftedTag>
     static void visit_witness_rule_instance(Workspace& workspace, const datalog::WitnessAnnotation<LiftedTag>& witness, Callback&& callback)
     {
         const auto rule_binding = urd::resolve(witness.rule_key(), *workspace.workspace_repository);
-        const auto& const_rule_workspace =
-            *workspace.const_workspace->engine.rules[static_cast<ygg::uint_t>(witness.rule_key().template get<formalism::Rule<LiftedTag>>().value)];
+        const auto& const_rule_workspace = *workspace.const_workspace->engine.rules[witness.rule_key().template get<formalism::Rule<LiftedTag>>().value];
         auto binding = urd::Sequence<urd::index<formalism::Object>, urd::flat> {};
         for (const auto object : rule_binding.template get<urd::index<formalism::Object>>())
             binding.push_back(object);

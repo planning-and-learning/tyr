@@ -31,7 +31,7 @@ struct urd::view_mixin<::tyr::planning::AtomStorage<Kind>, V>
     [[nodiscard]] decltype(auto) indices() const noexcept { return member<&record_of<V>::indices>(*this); }
 
     [[nodiscard]] bool test(urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>> index) const
-    { return indices().contains(static_cast<ygg::uint_t>(index.value)); }
+    { return indices().contains(index.value); }
 
     /// Its derived atoms, by their bits.
     [[nodiscard]] auto atoms() const noexcept

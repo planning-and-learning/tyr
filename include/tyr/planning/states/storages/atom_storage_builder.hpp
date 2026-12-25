@@ -30,7 +30,7 @@ struct builder<::tyr::planning::AtomStorage<Kind>, C>
     urd::key<::tyr::planning::AtomStorage<Kind>> index;
     ::tyr::planning::StateBits indices;
 
-    void set(urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>> atom) { indices.insert(static_cast<ygg::uint_t>(atom.value)); }
+    void set(urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>> atom) { indices.insert(atom.value); }
 
     using fields = urd::Fields<urd::field<"indices", &builder::indices>>;
 

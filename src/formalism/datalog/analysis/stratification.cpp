@@ -52,14 +52,13 @@ struct RelationVertexMap
     size_t num_derived_predicates;
     size_t num_functions;
 
-    [[nodiscard]] ygg::uint_t vertex(urd::index<formalism::Predicate<formalism::FluentTag>> predicate) const
-    { return static_cast<ygg::uint_t>(predicate.value); }
+    [[nodiscard]] ygg::uint_t vertex(urd::index<formalism::Predicate<formalism::FluentTag>> predicate) const { return predicate.value; }
 
     [[nodiscard]] ygg::uint_t vertex(urd::index<formalism::Predicate<formalism::DerivedTag>> predicate) const
-    { return static_cast<ygg::uint_t>(num_fluent_predicates + static_cast<ygg::uint_t>(predicate.value)); }
+    { return static_cast<ygg::uint_t>(num_fluent_predicates + predicate.value); }
 
     [[nodiscard]] ygg::uint_t vertex(urd::index<formalism::Function<formalism::FluentTag>> function) const
-    { return static_cast<ygg::uint_t>(num_fluent_predicates + num_derived_predicates + static_cast<ygg::uint_t>(function.value)); }
+    { return static_cast<ygg::uint_t>(num_fluent_predicates + num_derived_predicates + function.value); }
 
     [[nodiscard]] size_t size() const { return num_fluent_predicates + num_derived_predicates + num_functions; }
 };

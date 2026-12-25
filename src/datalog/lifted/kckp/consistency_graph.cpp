@@ -37,12 +37,12 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <urd/graphs.hpp>
 #include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <urd/store/shape.hpp>
 #include <utility>
 #include <yggdrasil/core/closed_interval.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
@@ -197,8 +197,8 @@ template<typename Element>
 inline bool consistent_literals(const Element& element, const MutableLiterals& literals, const AssignmentSets& assignment_sets) noexcept
 {
     auto result = true;
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F)
-                                          { result = result && consistent_literals(element, literals.get(F {}), assignment_sets.get(F {}).predicate); });
+    literals.for_each_tag([&](auto kind, const auto& kind_literals)
+                          { result = result && consistent_literals(element, kind_literals, assignment_sets.get(kind).predicate); });
     return result;
 }
 
@@ -362,7 +362,7 @@ static urd::Sequence<details::Term> terms_of(const Terms& terms)
                 if constexpr (std::is_same_v<Alternative, formalism::ParameterPosition>)
                     result.push_back({ position, arg.value, false });
                 else  // formalism::ObjectView
-                    result.push_back({ position, static_cast<ygg::uint_t>(arg.index().value), true });
+                    result.push_back({ position, arg.index().value, true });
             },
             terms[position]);
     return result;
@@ -438,7 +438,7 @@ static auto constraint_terms_of(formalism::RuleBodyView<LiftedTag> element)
 static details::MutableLiterals literals_of(formalism::RuleBodyView<LiftedTag> element)
 {
     auto result = details::MutableLiterals {};
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { result.get(F {}) = literals_of(element.literals(F {}), element.arity()); });
+    result.for_each_tag([&](auto kind, auto& literals) { literals = literals_of(element.literals(kind), element.arity()); });
     return result;
 }
 
@@ -446,10 +446,8 @@ static auto classify_adjacency(const vefr::kckp::Graph& graph, const formalism::
 {
     const auto num_partitions = graph.num_parts();
     assert(num_partitions == dependency_graph.k());
-    auto result = urd::Sequence<vefr::kckp::AdjacencyKind> {};
-    if (num_partitions != 0 && num_partitions > result.max_size() / num_partitions)
-        throw std::overflow_error("StaticConsistencyGraph: partition-pair table size overflow");
-    result.assign(num_partitions * num_partitions, vefr::kckp::AdjacencyKind::IMPLICIT);
+    static_assert(vefr::kckp::AdjacencyKind {} == vefr::kckp::AdjacencyKind::IMPLICIT);
+    auto result = vefr::kckp::AdjacencyKinds(urd::row_lengths(num_partitions, num_partitions));
     const auto& dependencies = dependency_graph.binary();
 
     for (ygg::uint_t pi = 0; pi < num_partitions; ++pi)
@@ -465,7 +463,7 @@ static auto classify_adjacency(const vefr::kckp::Graph& graph, const formalism::
                     has_runtime_dependency = has_runtime_dependency || dependencies.has_literal_dependency<F, formalism::PositiveTag>(pi, pj)
                                              || dependencies.has_literal_dependency<F, formalism::NegativeTag>(pi, pj);
                 });
-            result[pi * num_partitions + pj] = has_runtime_dependency ? vefr::kckp::AdjacencyKind::RUNTIME : vefr::kckp::AdjacencyKind::STATIC_ONLY;
+            result[pi][pj] = has_runtime_dependency ? vefr::kckp::AdjacencyKind::RUNTIME : vefr::kckp::AdjacencyKind::STATIC_ONLY;
         }
 
     return result;

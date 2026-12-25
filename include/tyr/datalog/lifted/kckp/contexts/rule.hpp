@@ -153,7 +153,7 @@ struct RuleExecutionContext
     RuleExecutionContext(urd::index<formalism::Rule<LiftedTag>> rule, StratumExecutionContext<AP, TP, CP>& ctx) :
         m_ctx(&ctx),
         m_in(cws_rule(ctx.in().program().engine().rules, rule)),
-        m_out(*ctx.out().program().engine().rules[static_cast<ygg::uint_t>(rule.value)])
+        m_out(*ctx.out().program().engine().rules[rule.value])
     {
     }
 
@@ -183,7 +183,7 @@ private:
     /// Every rule a stratum schedules has a const workspace.
     static const ConstRuleWorkspace<LiftedTag>& cws_rule(const auto& cws_rules, urd::index<formalism::Rule<LiftedTag>> rule) noexcept
     {
-        const auto& cws_rule = cws_rules[static_cast<ygg::uint_t>(rule.value)];
+        const auto& cws_rule = cws_rules[rule.value];
         URD_ASSUME(cws_rule.has_value());
         return *cws_rule;
     }

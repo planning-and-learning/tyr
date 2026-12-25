@@ -10,7 +10,6 @@
 #include "tyr/datalog/policies/cost.hpp"
 #include "tyr/datalog/policies/termination.hpp"
 
-#include <boost/mp11.hpp>
 #include <cassert>
 #include <tuple>
 #include <urd/elements/flat_containers.hpp>
@@ -58,10 +57,10 @@ struct FFRPGHeuristic<Kind, V>::Impl : detail::RPGEvaluator<Impl, Kind, datalog:
 
     ygg::float_t compute_result(const V&)
     {
-        boost::mp11::mp_for_each<datalog::MutableTags>(
-            [&]<typename F>(F)
+        m_predicate_markings.for_each(
+            [&](auto& predicate_markings)
             {
-                for (auto& markings : m_predicate_markings.get(F {}))
+                for (auto& markings : predicate_markings)
                     markings.clear();
             });
 
@@ -93,8 +92,8 @@ private:
     /// One marking per predicate of each mutable kind: the fluent atoms and the derived ones (projections of split rules).
     void initialize_markings()
     {
-        boost::mp11::mp_for_each<datalog::MutableTags>(
-            [&]<typename F>(F) { m_predicate_markings.get(F {}).resize(this->workspace().facts.fact_sets.get(F {}).predicate.size()); });
+        m_predicate_markings.for_each_tag([&](auto kind, auto& predicate_markings)
+                                          { predicate_markings.resize(this->workspace().facts.fact_sets.get(kind).predicate.size()); });
     }
 
     /// Marks `head` and extracts what achieves it; false if it was marked already.
@@ -102,10 +101,8 @@ private:
     bool extract_relaxed_plan(formalism::PredicateRowView<F> head)
     {
         auto& markings = m_predicate_markings.get(F {});
-        assert(static_cast<ygg::uint_t>(head.index().template get<formalism::Predicate<F>>().value) < markings.size());
-        if (!markings[static_cast<ygg::uint_t>(head.index().template get<formalism::Predicate<F>>().value)]
-                 .insert(head.index().template get<ygg::Row<formalism::Predicate<F>>>())
-                 .second)
+        assert(head.index().template get<formalism::Predicate<F>>().value < markings.size());
+        if (!markings[head.index().template get<formalism::Predicate<F>>().value].insert(head.index().template get<ygg::Row<formalism::Predicate<F>>>()).second)
             return false;
 
         const auto* annotation = this->workspace().annotations.find(head.index());

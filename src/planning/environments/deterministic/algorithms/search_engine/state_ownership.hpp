@@ -81,7 +81,7 @@ public:
                 global / num_workers,
             };
         const auto owner = urd::index<Worker>(static_cast<ygg::uint_t>(global - m_first_worker));
-        const auto owner_index = static_cast<size_t>(static_cast<ygg::uint_t>(owner.value));
+        const auto owner_index = static_cast<size_t>(owner.value);
         assert(owner_index < sender.registration_repositories.size());
         auto& repository = *sender.registration_repositories[owner_index];
         if (owner != sender.index)
@@ -136,7 +136,7 @@ private:
         if constexpr (std::same_as<Kind, LiftedTag>)
             if (m_num_global_workers != 0)
                 return static_cast<size_t>(lifted_state_hash(state, m_seed) % num_global_workers);
-        return static_cast<size_t>(static_cast<ygg::uint_t>(m_dist_hash.owner(state, num_global_workers).value));
+        return static_cast<size_t>(m_dist_hash.owner(state, num_global_workers).value);
     }
 
     DistHash<Kind, HashKind> m_dist_hash;
@@ -172,7 +172,7 @@ public:
     static urd::index<Worker> owner(urd::index<State<Kind>> state, size_t num_workers) noexcept
     {
         assert(num_workers > 0);
-        return urd::index<Worker>(static_cast<ygg::uint_t>(static_cast<ygg::uint_t>(state.value) % num_workers));
+        return urd::index<Worker>(static_cast<ygg::uint_t>(state.value % num_workers));
     }
 
     template<typename Engine, typename WorkerData>
@@ -194,12 +194,12 @@ public:
     static urd::index<State<Kind>> search_node_index(urd::index<State<Kind>> state, [[maybe_unused]] urd::index<Worker> worker, size_t num_workers) noexcept
     {
         assert(owner(state, num_workers) == worker);
-        return urd::index<State<Kind>>(static_cast<ygg::uint_t>(static_cast<ygg::uint_t>(state.value) / num_workers));
+        return urd::index<State<Kind>>(static_cast<ygg::uint_t>(state.value / num_workers));
     }
 
     static uint64_t owned_state_count(uint64_t num_states, urd::index<Worker> worker, size_t num_workers) noexcept
     {
-        const auto worker_index = static_cast<uint64_t>(static_cast<ygg::uint_t>(worker.value));
+        const auto worker_index = static_cast<uint64_t>(worker.value);
         const auto worker_count = static_cast<uint64_t>(num_workers);
         return num_states <= worker_index ? uint64_t { 0 } : 1 + (num_states - 1 - worker_index) / worker_count;
     }

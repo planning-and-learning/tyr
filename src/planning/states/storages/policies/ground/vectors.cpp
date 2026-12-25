@@ -91,7 +91,7 @@ void StateComponentRepository<FactStorage<GroundTag>, Vectors<Tags...>, ThreadSa
     m_flips.clear();
     for (const auto& change : hint.delta->fluents)
     {
-        const auto& info = m_layout->fluent_infos[static_cast<ygg::uint_t>(change.variable.value)];
+        const auto& info = m_layout->fluent_infos[change.variable.value];
         append_int_flips(info.begin, info.offset, info.length, static_cast<ygg::uint_t>(change.from.value ^ change.to.value), m_flips);
     }
     normalize_flips(m_flips);

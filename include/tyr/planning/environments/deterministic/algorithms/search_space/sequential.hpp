@@ -42,7 +42,7 @@ NodeList<Kind> extract_node_trajectory(const urd::Sequence<SearchNode, urd::stab
     {
         const auto parent_state_index = cur_search_node->parent_state;
 
-        cur_search_node = &search_nodes.at(ygg::uint_t(cur_search_node->parent_state.value));
+        cur_search_node = &search_nodes.at(cur_search_node->parent_state.value);
 
         trajectory.push_back(keyed_node<Kind>(parent_state_index, cur_search_node->g_value, cur_search_node->accumulators));
     }

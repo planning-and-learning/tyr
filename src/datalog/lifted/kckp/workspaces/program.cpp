@@ -29,7 +29,7 @@ void initialize_const_rule_workspaces(formalism::ProgramView<LiftedTag> program,
     workspaces.resize(formalism::rule_index_bound(rules));
     auto builder = formalism::Builder {};
     for (const auto rule : rules)
-        workspaces[static_cast<ygg::uint_t>(rule.index().value)].emplace(rule, builder, program_repository, std::move(graphs.at(rule.index())));
+        workspaces[rule.index().value].emplace(rule, builder, program_repository, std::move(graphs.at(rule.index())));
 }
 }
 

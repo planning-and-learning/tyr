@@ -120,7 +120,7 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
 
         auto indices = urd::Set<ygg::uint_t> {};
         for (const auto variable : variables)
-            indices.insert(ygg::uint_t(variable.index().value));
+            indices.insert(variable.index().value);
         EXPECT_EQ(indices.size(), variables.size());
     }
 

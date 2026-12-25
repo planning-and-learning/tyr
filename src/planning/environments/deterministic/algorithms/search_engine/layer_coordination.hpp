@@ -143,7 +143,7 @@ private:
                 return;
 
             generation = m_layer_generation.load(std::memory_order_relaxed);
-            assert(static_cast<size_t>(static_cast<ygg::uint_t>(worker.index.value)) < engine.num_workers());
+            assert(static_cast<size_t>(worker.index.value) < engine.num_workers());
             m_waiting_workers.insert(worker.index);
             assert(m_waiting_workers.size() <= engine.num_workers());
             if (m_waiting_workers.size() == engine.num_workers())

@@ -39,14 +39,14 @@ void pack_facts(const StateLayout<GroundTag>& layout, std::span<const ygg::uint_
 /// XOR-ing old and new value into a variable's bits turns its old encoding into the new one.
 void append_flips(const StateLayout<GroundTag>& layout, const StateDelta::FluentChange& change, Flips& flips)
 {
-    const auto& info = layout.fluent_infos[static_cast<ygg::uint_t>(change.variable.value)];
+    const auto& info = layout.fluent_infos[change.variable.value];
     append_int_flips(info.begin, info.offset, info.length, static_cast<tree_bitset::Block>(change.from.value ^ change.to.value), flips);
 }
 
 /// Lifted fluent variables are binary and stored as one bit each, so every change flips the variable's bit.
 void append_flips(const StateLayout<LiftedTag>&, const StateDelta::FluentChange& change, Flips& flips)
 {
-    const auto bit = static_cast<ygg::uint_t>(change.variable.value);
+    const auto bit = change.variable.value;
     flips.push_back(
         tree_bitset::Flip { static_cast<ygg::uint_t>(bit / tree_bitset::bits_per_block), tree_bitset::Block { 1 } << (bit % tree_bitset::bits_per_block) });
 }

@@ -190,17 +190,15 @@ void compute_touched_delta(const StateContext<Kind>& parent, const StateContext<
         for (const auto fact : *facts)
             delta.fluents.push_back(
                 StateDelta::FluentChange { fact.variable, parent.fact_storage().get(fact.variable), successor.fact_storage().get(fact.variable) });
-    std::ranges::sort(delta.fluents, {}, [](const auto& change) { return ygg::uint_t(change.variable.value); });
-    delta.fluents.erase(std::ranges::unique(delta.fluents, {}, [](const auto& change) { return ygg::uint_t(change.variable.value); }).begin(),
-                        delta.fluents.end());
+    std::ranges::sort(delta.fluents, {}, [](const auto& change) { return change.variable.value; });
+    delta.fluents.erase(std::ranges::unique(delta.fluents, {}, [](const auto& change) { return change.variable.value; }).begin(), delta.fluents.end());
     erase_if(delta.fluents, [](const auto& change) { return change.from == change.to; });
 
     for (const auto& effect : fired.numerics())
         delta.numerics.push_back(
             StateDelta::NumericChange { effect.fterm, parent.numeric_storage().get(effect.fterm), successor.numeric_storage().get(effect.fterm) });
-    std::ranges::sort(delta.numerics, {}, [](const auto& change) { return ygg::uint_t(change.fterm.value); });
-    delta.numerics.erase(std::ranges::unique(delta.numerics, {}, [](const auto& change) { return ygg::uint_t(change.fterm.value); }).begin(),
-                         delta.numerics.end());
+    std::ranges::sort(delta.numerics, {}, [](const auto& change) { return change.fterm.value; });
+    delta.numerics.erase(std::ranges::unique(delta.numerics, {}, [](const auto& change) { return change.fterm.value; }).begin(), delta.numerics.end());
     erase_if(delta.numerics, [](const auto& change) { return urd::EqualTo<ygg::float_t> {}(change.from, change.to); });
 }
 

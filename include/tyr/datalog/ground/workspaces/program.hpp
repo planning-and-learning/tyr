@@ -17,7 +17,6 @@
 #include "tyr/formalism/datalog/analysis/stratification.hpp"
 #include "tyr/formalism/repository.hpp"
 
-#include <boost/mp11.hpp>
 #include <type_traits>
 #include <urd/repr/maps/unordered_flat_map.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -43,7 +42,7 @@ public:
     /// Sized for the predicates of each mutable kind of the program.
     explicit GroundRuleDependencies(formalism::ProgramView<GroundTag> program)
     {
-        boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { precondition_to_rules.get(F {}).initialize(program.predicates(F {}).size()); });
+        precondition_to_rules.for_each_tag([&](auto kind, auto& rules) { rules.initialize(program.predicates(kind).size()); });
     }
 
     /// The rules that wait on the fact, if any.

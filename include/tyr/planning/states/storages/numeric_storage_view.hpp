@@ -36,7 +36,7 @@ public:
     [[nodiscard]] decltype(auto) values() const noexcept { return member<&record_of<V>::values>(*this); }
 
     [[nodiscard]] ygg::float_t get(urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> index) const
-    { return ::tyr::get(static_cast<ygg::uint_t>(index.value), values(), std::numeric_limits<ygg::float_t>::quiet_NaN()); }
+    { return ::tyr::get(index.value, values(), std::numeric_limits<ygg::float_t>::quiet_NaN()); }
 
     /// The function terms with a value (not NaN) and their values, by ascending function term.
     [[nodiscard]] auto fterm_values() const noexcept

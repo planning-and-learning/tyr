@@ -32,22 +32,12 @@ struct builder<::tyr::planning::NumericStorage<Kind>, C>
     urd::Sequence<ygg::float_t> values;
 
     void set(urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> term, ygg::float_t value)
-    {
-        ::tyr::set(static_cast<ygg::uint_t>(term.value),
-                   ygg::FloatTolerance<ygg::float_t>::canonicalize(value),
-                   values,
-                   std::numeric_limits<ygg::float_t>::quiet_NaN());
-    }
+    { ::tyr::set(term.value, ygg::FloatTolerance<ygg::float_t>::canonicalize(value), values, std::numeric_limits<ygg::float_t>::quiet_NaN()); }
 
     /// Removes the value of `term`: it has none (a value that depends on a duration not fixed yet is its state's temporal
     /// part's).
     void unset(urd::index<::tyr::formalism::FunctionTerm<::tyr::GroundTag, ::tyr::formalism::FluentTag>> term)
-    {
-        ::tyr::set(static_cast<ygg::uint_t>(term.value),
-                   std::numeric_limits<ygg::float_t>::quiet_NaN(),
-                   values,
-                   std::numeric_limits<ygg::float_t>::quiet_NaN());
-    }
+    { ::tyr::set(term.value, std::numeric_limits<ygg::float_t>::quiet_NaN(), values, std::numeric_limits<ygg::float_t>::quiet_NaN()); }
 
     using fields = urd::Fields<urd::field<"values", &builder::values>>;
 

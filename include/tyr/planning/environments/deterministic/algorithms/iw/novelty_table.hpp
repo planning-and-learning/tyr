@@ -262,7 +262,7 @@ public:
         m_added_atoms.clear();
         for (const auto& change : delta.fluents)
             if (change.to != formalism::FDRValue::none())
-                m_added_atoms.push_back(ygg::uint_t(repository[change.variable]->atoms[change.to.value - 1].value));
+                m_added_atoms.push_back(repository[change.variable]->atoms[change.to.value - 1].value);
         if (m_added_atoms.empty())
             return false;
         std::ranges::sort(m_added_atoms);
@@ -312,7 +312,7 @@ private:
         for (const auto fact : state.fluent_facts())
         {
             if (const auto atom = fact.atom())
-                out.push_back(ygg::uint_t(atom->index().value));
+                out.push_back(atom->index().value);
         }
 
         std::ranges::sort(out);

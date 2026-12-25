@@ -144,7 +144,7 @@ public:
 
     /// The worker's index among the workers of all processes.
     [[nodiscard]] urd::index<Worker> global_worker(urd::index<Worker> worker) const noexcept
-    { return urd::index<Worker>(static_cast<ygg::uint_t>((m_distribution ? m_distribution->first_worker() : 0) + static_cast<ygg::uint_t>(worker.value))); }
+    { return urd::index<Worker>(static_cast<ygg::uint_t>((m_distribution ? m_distribution->first_worker() : 0) + worker.value)); }
 
     void initialize_best_h(ygg::float_t value) noexcept { m_best_h_value.store(value, std::memory_order_relaxed); }
 
@@ -311,8 +311,7 @@ public:
         auto& prepared = *target_prepared;
         if (prepared.remote_rank)
             return deliver_remote(engine, sender, source, action, prepared, g_value, accumulators, metadata);
-        const auto& repository =
-            uses_owner_repositories ? *sender.registration_repositories[static_cast<ygg::uint_t>(prepared.owner.value)] : *sender.state_repository;
+        const auto& repository = uses_owner_repositories ? *sender.registration_repositories[prepared.owner.value] : *sender.state_repository;
         const auto is_goal =
             sender.goal_strategy->is_dynamic_goal_satisfied(engine.start_node().state().unpack(), urd::resolve(prepared.node, repository).state().unpack());
         sender.statistics.increment_num_generated_candidates(prepared.owner != sender.index);

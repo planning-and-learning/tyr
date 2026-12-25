@@ -93,14 +93,14 @@ public:
     void clear() noexcept
     {
         for (const auto binding : m_bindings)
-            m_seen_rows[static_cast<ygg::uint_t>(binding.template get<formalism::Predicate<F>>().value)].clear();
+            m_seen_rows[binding.template get<formalism::Predicate<F>>().value].clear();
         m_bindings.clear();
         m_achievers.clear();
     }
 
     void insert(Binding binding)
     {
-        const auto relation = static_cast<size_t>(static_cast<ygg::uint_t>(binding.template get<formalism::Predicate<F>>().value));
+        const auto relation = static_cast<size_t>(binding.template get<formalism::Predicate<F>>().value);
         if (relation >= m_seen_rows.size())
             m_seen_rows.resize(relation + 1);
         if (m_seen_rows[relation].insert(binding.template get<ygg::Row<formalism::Predicate<F>>>()).second)
@@ -132,11 +132,10 @@ void reduce_predicate_head_updates(PredicateHeadUpdateFamily<Kind>& head_update_
                                    CostBuckets& cost_buckets,
                                    [[maybe_unused]] PendingPredicateAchieverFamily<Kind>& pending_achievers)
 {
-    boost::mp11::mp_for_each<MutableTags>(
-        [&]<typename F>(F)
+    head_update_family.for_each_tag(
+        [&](auto kind, auto& head_updates)
         {
-            auto& head_updates = head_update_family.get(F {});
-            const auto& fact_sets = facts.get(F {});
+            const auto& fact_sets = facts.get(kind);
             if constexpr (AP::records_propositional_achievers)
                 for (auto& achiever : head_updates.achievers())
                     insert_pending_achiever(pending_achievers, achiever);
@@ -462,17 +461,17 @@ RuleUpdateResult apply_propositional_candidate(const Heads& heads,
             return { RuleUpdateStatus::Unavailable, std::nullopt };
 
         // A staged annotation can still need its head restored to the cost frontier after resume.
-        boost::mp11::mp_for_each<MutableTags>(
-            [&]<typename F>(F)
+        head_updates.for_each_tag(
+            [&](auto kind, auto& updates)
             {
-                for (const auto head : heads.get(F {}))
-                    head_updates.get(F {}).insert(head);
+                for (const auto head : heads.get(kind))
+                    updates.insert(head);
             });
         return { RuleUpdateStatus::Pruned, std::nullopt };
     }
 
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F)
-                                          { apply_propositional_candidate_to(heads.get(F {}), input, head_updates.get(F {}), delta_annotations, *candidate); });
+    head_updates.for_each_tag([&](auto kind, auto& updates)
+                              { apply_propositional_candidate_to(heads.get(kind), input, updates, delta_annotations, *candidate); });
     return { RuleUpdateStatus::Completed, candidate->queue_label };
 }
 

@@ -259,10 +259,9 @@ template<typename Callback>
 bool LMCutImplementation<Kind>::pop(datalog::MutableFamily<FactStack>& stacks, Callback callback)
 {
     auto popped = false;
-    boost::mp11::mp_for_each<datalog::MutableTags>(
-        [&]<typename F>(F)
+    stacks.for_each(
+        [&](auto& stack)
         {
-            auto& stack = stacks.get(F {});
             if (popped || stack.empty())
                 return;
             const auto fact = stack.back();
@@ -282,14 +281,14 @@ void LMCutImplementation<Kind>::mark_goal_zone()
     if (const auto& goal = this->goal())
     {
         auto seeded = false;
-        boost::mp11::mp_for_each<datalog::MutableTags>(
-            [&]<typename F>(F)
+        m_goal_zone.for_each_tag(
+            [&](auto kind, auto& zone)
             {
-                for (const auto literal : goal->literals(F {}))
+                for (const auto literal : goal->literals(kind))
                     if (const auto head = literal.atom().row(); !seeded && literal.polarity() && this->predicate_cost(head) == goal_cost)
                     {
-                        m_goal_zone.get(F {}).insert(head);
-                        m_stack.get(F {}).push_back(head);
+                        zone.insert(head);
+                        m_stack.get(kind).push_back(head);
                         seeded = true;
                     }
             });
@@ -322,10 +321,10 @@ void LMCutImplementation<Kind>::mark_goal_zone()
 template<TaskKind Kind>
 void LMCutImplementation<Kind>::mark_before_goal_zone()
 {
-    boost::mp11::mp_for_each<datalog::MutableTags>(
-        [&]<typename F>(F)
+    m_goal_zone.for_each(
+        [&](const auto& zone)
         {
-            for (const auto head : m_goal_zone.get(F {}))
+            for (const auto head : zone)
                 this->for_each_achiever(head,
                                         [&](const Witness& witness)
                                         {
@@ -394,16 +393,15 @@ void LMCutImplementation<Kind>::mark_before_goal_zone()
                    const auto it = first_dependents.find(fact);
                    if (it == first_dependents.end())
                        return;
-                   boost::mp11::mp_for_each<datalog::MutableTags>(
-                       [&]<typename G>(G)
+                   m_dependents.for_each_tag(
+                       [&]<typename G>(G kind, const auto& dependents)
                        {
-                           const auto& dependents = m_dependents.get(G {});
                            const auto first = it->second[boost::mp11::mp_find<datalog::MutableTags, G>::value];
                            if (first == no_dependent)
                                return;
                            for (auto dependent = first;; dependent = dependents[dependent].second)
                            {
-                               m_base.get(G {}).push_back(dependents[dependent].first);
+                               m_base.get(kind).push_back(dependents[dependent].first);
                                if (dependents[dependent].second == dependent)  // the last names itself
                                    break;
                            }
@@ -437,10 +435,10 @@ void LMCutImplementation<Kind>::extract_cut()
     }
 
     const auto stopwatch = ygg::StopwatchScope(m_statistics.cut_time);
-    boost::mp11::mp_for_each<datalog::MutableTags>(
-        [&]<typename F>(F)
+    m_goal_zone.for_each(
+        [&](const auto& zone)
         {
-            for (const auto head : m_goal_zone.get(F {}))
+            for (const auto head : zone)
                 this->for_each_achiever(head,
                                         [&](const Witness& witness)
                                         {
