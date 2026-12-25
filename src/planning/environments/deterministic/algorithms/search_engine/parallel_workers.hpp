@@ -11,9 +11,11 @@
 
 #include <cassert>
 #include <cstddef>
+#include <fmt/format.h>
 #include <memory>
 #include <span>
 #include <stdexcept>
+#include <string_view>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
@@ -21,6 +23,16 @@
 /// The workers of a parallel search in this process.
 namespace tyr::planning::detail
 {
+
+/// The worker a heuristic or strategy made of itself. Throws std::invalid_argument if it made none: a user's own may not
+/// support parallel search.
+template<typename T>
+std::shared_ptr<T> require_worker(std::string_view what, std::shared_ptr<T> worker)
+{
+    if (!worker)
+        throw std::invalid_argument(fmt::format("Parallel search {} does not support worker construction.", what));
+    return worker;
+}
 
 template<TaskKind Kind, SearchPolicyConcept<Kind> SearchPolicy, ExecutionPolicyConcept<Kind, SearchPolicy> ExecutionPolicy, typename WorkerData>
 class WorkerPolicy<ParallelSearch, Kind, SearchPolicy, ExecutionPolicy, WorkerData>
@@ -64,34 +76,16 @@ public:
         {
             const auto index = urd::index<Worker>(static_cast<ygg::uint_t>(i));
             auto worker_state_repository = uses_owner_repositories ? m_owner_state_repositories[i] : state_repository.make_worker(StorageSharing::SHARED);
-            auto worker_axiom_evaluator = axiom_evaluator.make_worker();
-            auto worker_successor_generator = successor_generator.make_worker();
-            auto worker_heuristic = heuristic.make_worker();
-            if (!worker_state_repository)
-                throw std::invalid_argument("Parallel search state repository does not support worker construction.");
-            if (!worker_axiom_evaluator)
-                throw std::invalid_argument("Parallel search axiom evaluator does not support worker construction.");
-            if (!worker_successor_generator)
-                throw std::invalid_argument("Parallel search successor generator does not support worker construction.");
-            if (!worker_heuristic)
-                throw std::invalid_argument("Parallel search heuristic does not support worker construction.");
-            auto worker_pruning_strategy = pruning_strategy->make_worker(index);
-            if (!worker_pruning_strategy)
-                throw std::invalid_argument("Parallel search pruning strategy does not support worker construction.");
-            auto worker_goal_strategy = goal_strategy->make_worker(index);
-            if (!worker_goal_strategy)
-                throw std::invalid_argument("Parallel search goal strategy does not support worker construction.");
-            auto worker_event_handler = make_worker_event_handler(event_handler, index);
             m_workers.push_back(std::make_unique<WorkerData>(index,
                                                              std::move(worker_state_repository),
-                                                             std::move(worker_axiom_evaluator),
-                                                             std::move(worker_successor_generator),
-                                                             std::move(worker_heuristic),
+                                                             axiom_evaluator.make_worker(),
+                                                             successor_generator.make_worker(),
+                                                             require_worker("heuristic", heuristic.make_worker()),
                                                              num_workers,
                                                              options,
-                                                             std::move(worker_pruning_strategy),
-                                                             std::move(worker_goal_strategy),
-                                                             std::move(worker_event_handler)));
+                                                             require_worker("pruning strategy", pruning_strategy->make_worker(index)),
+                                                             require_worker("goal strategy", goal_strategy->make_worker(index)),
+                                                             make_worker_event_handler(event_handler, index)));
         }
 
         if constexpr (uses_owner_repositories)
@@ -103,11 +97,8 @@ public:
                 registration_repositories.reserve(num_workers);
                 for (size_t owner = 0; owner < num_workers; ++owner)
                 {
-                    auto repository =
-                        sender == owner ? m_owner_state_repositories[owner] : m_owner_state_repositories[owner]->make_worker(StorageSharing::SHARED);
-                    if (!repository)
-                        throw std::invalid_argument("Parallel search state repository does not support worker construction.");
-                    registration_repositories.push_back(std::move(repository));
+                    registration_repositories.push_back(sender == owner ? m_owner_state_repositories[owner] :
+                                                                          m_owner_state_repositories[owner]->make_worker(StorageSharing::SHARED));
                 }
             }
         }

@@ -4,6 +4,7 @@
 #include "module.hpp"
 
 #include "pytyr/module.hpp"
+#include "pytyr/options.hpp"
 #include "pytyr/planning/ground/module.hpp"
 #include "pytyr/planning/lifted/module.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -29,6 +30,7 @@
 #include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
 #include <optional>
+#include <tyr/planning/environments/deterministic/algorithms/interrupt.hpp>
 #include <urd/python/bindings.hpp>
 #include <urd/python/ranges.hpp>
 #include <urd/python/sequences/sequence.hpp>
@@ -138,12 +140,15 @@ void bind_module_definitions(nb::module_& m)
     using namespace nb::literals;
     urd::python::bind_index<Worker>(m);
 
-    nb::class_<SearchBudget>(m, "SearchBudget")
-        .def(nb::init<std::optional<ygg::uint_t>, std::optional<std::chrono::steady_clock::duration>>(),
-             "max_num_states"_a = nb::none(),
-             "max_time"_a = nb::none())
-        .def_rw("max_num_states", &SearchBudget::max_num_states)
-        .def_rw("max_time", &SearchBudget::max_time);
+    set_interrupt_check(
+        []
+        {
+            const auto gil = nb::gil_scoped_acquire();
+            if (PyErr_CheckSignals() != 0)
+                throw nb::python_error();
+        });
+
+    bind_options<SearchBudget>(m, "SearchBudget");
 
     /**
      * SearchStatus

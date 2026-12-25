@@ -8,6 +8,7 @@
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
 #include "tyr/planning/nodes/metric.hpp"
+#include "tyr/planning/require_same_task.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/timeline_parts.hpp"
@@ -31,8 +32,7 @@ NodeBuilder<Kind> normalize_start_node(const Environment<DeterministicTag, Kind>
         return state_repository.initial_node(axiom_evaluator).release();
 
     const auto& source = start_node->context();
-    if (source.task().get() != &task)
-        throw std::invalid_argument("normalize_start_node(...): start node belongs to a different task.");
+    require_same_task<Kind>("normalize_start_node(...): start node belongs to a different task.", state_repository, source);
     const auto metric = start_node->metric();
     if (!std::isfinite(metric))
         throw std::runtime_error("normalize_start_node(...): start node metric value is not finite.");

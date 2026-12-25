@@ -19,6 +19,7 @@
 #include "tyr/formalism/planning/grounder.hpp"
 #include "tyr/formalism/planning/initial_outcome_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/require_same_task.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/applicability_lifted.hpp"
@@ -31,7 +32,6 @@
 #include <cstdint>
 #include <optional>
 #include <span>
-#include <stdexcept>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
@@ -133,13 +133,10 @@ void read_action(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionVa
     TransitionPolicy<Kind, Impl>::visit_action(impl, action, [&](const auto& owner) { read_effects<Kind>(impl, binder, action, owner); });
 }
 
-/// Throws std::invalid_argument where `node`'s state belongs to another task than `task`.
-template<TaskKind Kind>
-void validate_task(const TaskPtr<Kind>& task, const NodeBuilderView<Kind>& node)
-{
-    if (node.context().task() != task)
-        throw std::invalid_argument("SuccessorGenerator: state belongs to a different task.");
-}
+/// Throws std::invalid_argument where `node`'s state belongs to another task than the generator's.
+template<TaskKind Kind, MadeForTask<Kind> Impl>
+void validate_task(const Impl& impl, const NodeBuilderView<Kind>& node)
+{ require_same_task<Kind>("SuccessorGenerator: state belongs to a different task.", impl, node.context()); }
 
 /**
  * Ending

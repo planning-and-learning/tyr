@@ -44,6 +44,9 @@ public:
     Heuristic() = default;
     virtual ~Heuristic() = default;
 
+    /// The task it was made for, or nullptr if it evaluates the states of any. A search of another task refuses it.
+    [[nodiscard]] virtual const Task<Kind>* task() const noexcept { return nullptr; }
+
     virtual void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) = 0;
 
     virtual ygg::float_t evaluate(const V& state) = 0;

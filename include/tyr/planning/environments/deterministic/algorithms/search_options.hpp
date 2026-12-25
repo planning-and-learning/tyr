@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <urd/elements/concepts.hpp>
 
 namespace tyr::planning
 {
@@ -35,6 +36,18 @@ struct SearchOptions
     DistHashMode dist_hash_mode = DistHashMode::RANDOM;
     uint64_t random_seed = 0;
     bool shuffle_successors = false;
+
+    using fields = urd::Fields<urd::field<"start_node", &SearchOptions::start_node>,
+                               urd::field<"event_handler", &SearchOptions::event_handler>,
+                               urd::field<"pruning_strategy", &SearchOptions::pruning_strategy>,
+                               urd::field<"goal_strategy", &SearchOptions::goal_strategy>,
+                               urd::field<"search_budget", &SearchOptions::search_budget>,
+                               urd::field<"num_shared_search_workers", &SearchOptions::num_shared_search_workers>,
+                               urd::field<"num_distributed_search_workers", &SearchOptions::num_distributed_search_workers>,
+                               urd::field<"state_ownership", &SearchOptions::state_ownership>,
+                               urd::field<"dist_hash_mode", &SearchOptions::dist_hash_mode>,
+                               urd::field<"random_seed", &SearchOptions::random_seed>,
+                               urd::field<"shuffle_successors", &SearchOptions::shuffle_successors>>;
 };
 
 }

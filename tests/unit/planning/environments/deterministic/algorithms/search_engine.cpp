@@ -15,6 +15,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/brfs/event_handler.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy/event_handler.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/interrupt.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw/event_handler.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/siw.hpp"
@@ -360,6 +361,23 @@ public:
     bool is_static_goal_satisfied(const tyr::planning::Task<Kind>&) override { return true; }
 
     bool is_dynamic_goal_satisfied(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateBuilderView<Kind>&) override { return true; }
+};
+
+/// No goal, and longer to tell than the time between two checks for an interrupt.
+template<TaskKind Kind>
+class SlowNeverGoalStrategy final : public tyr::planning::GoalStrategy<Kind>
+{
+public:
+    [[nodiscard]] tyr::planning::GoalStrategyPtr<Kind> make_worker(urd::index<tyr::planning::Worker>) const override
+    { return std::make_shared<SlowNeverGoalStrategy>(); }
+
+    bool is_static_goal_satisfied(const tyr::planning::Task<Kind>&) override { return true; }
+
+    bool is_dynamic_goal_satisfied(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateBuilderView<Kind>&) override
+    {
+        std::this_thread::sleep_for(tyr::planning::interrupt_interval + std::chrono::milliseconds(50));
+        return false;
+    }
 };
 
 template<TaskKind Kind>
@@ -748,6 +766,35 @@ void expect_foreign_start_handling(const tyr::planning::TaskPtr<Kind>& task, con
     EXPECT_THROW(tyr::tests::get_applicable_action_bindings(*caller.successor_generator, foreign_start, {}), std::invalid_argument);
     options.start_node = tyr::tests::packed<Kind>(foreign_start);
     EXPECT_THROW(tyr::planning::astar_eager::find_solution(*caller.environment, *heuristic, options), std::invalid_argument);
+
+    const auto heuristics = std::vector<tyr::planning::HeuristicPtr<Kind>> { tyr::planning::GoalCountHeuristic<Kind>::create(other_task),
+                                                                             tyr::planning::MaxRPGHeuristic<Kind>::create(other_task),
+                                                                             tyr::planning::AddRPGHeuristic<Kind>::create(other_task),
+                                                                             tyr::planning::FFRPGHeuristic<Kind>::create(other_task),
+                                                                             tyr::planning::LMCutHeuristic<Kind>::create(other_task) };
+    for (const auto& other_heuristic : heuristics)
+    {
+        EXPECT_EQ(other_heuristic->task(), other_task.get());
+        EXPECT_THROW(tyr::planning::astar_eager::find_solution(*caller.environment, *other_heuristic), std::invalid_argument);
+        EXPECT_THROW(tyr::planning::gbfs_lazy::find_solution(*caller.environment, *other_heuristic), std::invalid_argument);
+        EXPECT_NO_THROW(tyr::planning::gbfs_lazy::find_solution(*foreign.environment, *other_heuristic));
+    }
+}
+
+template<TaskKind Kind>
+void expect_interrupt_ends_search(const tyr::planning::TaskPtr<Kind>& task)
+{
+    auto environment = tyr::planning::Environment<tyr::DeterministicTag, Kind>(task);
+    auto heuristic = tyr::planning::BlindHeuristic<Kind> {};
+    for (const auto num_workers : { size_t(1), size_t(2) })
+    {
+        auto options = tyr::planning::astar_eager::Options<Kind> {};
+        options.num_shared_search_workers = num_workers;
+        options.goal_strategy = std::make_shared<SlowNeverGoalStrategy<Kind>>();
+        tyr::planning::set_interrupt_check([] { throw std::runtime_error("interrupted"); });
+        EXPECT_THROW(tyr::planning::astar_eager::find_solution(environment, heuristic, options), std::runtime_error);
+        tyr::planning::set_interrupt_check(nullptr);
+    }
 }
 
 template<TaskKind Kind>
@@ -1040,6 +1087,13 @@ TEST(TyrPlanningSearchEngineTest, MaterializesCompatibleForeignStartsAndRejectsD
     expect_foreign_start_handling(tasks.lifted, other_tasks.lifted);
 }
 
+TEST(TyrPlanningSearchEngineTest, InterruptEndsSearch)
+{
+    const auto tasks = parse_tasks("parallel_search_simple.pddl");
+    expect_interrupt_ends_search(tasks.ground);
+    expect_interrupt_ends_search(tasks.lifted);
+}
+
 TEST(TyrPlanningSearchEngineTest, RejectsNullParallelHeuristicWorkers)
 {
     const auto tasks = parse_tasks("parallel_search_simple.pddl");
@@ -1181,9 +1235,7 @@ TEST(TyrPlanningSearchEngineTest, LazyGbfsBestHCallbackReleasesTheWorkerLock)
     using Execution = tyr::planning::detail::ParallelExecutionPolicy<GroundTag, Policy, tyr::planning::detail::SharedStatePolicy<GroundTag>>;
 
     struct Worker
-    {
-        Execution::WorkerState execution;
-    } worker;
+    { Execution::WorkerState execution; } worker;
 
     struct Handler
     {

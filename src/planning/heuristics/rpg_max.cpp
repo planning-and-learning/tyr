@@ -48,6 +48,10 @@ MaxRPGHeuristicPtr<Kind, V> MaxRPGHeuristic<Kind, V>::create(TaskPtr<Kind> task,
 { return std::make_shared<MaxRPGHeuristic<Kind, V>>(std::move(task), cost_mode, split_rules); }
 
 template<TaskKind Kind, typename V>
+const Task<Kind>* MaxRPGHeuristic<Kind, V>::task() const noexcept
+{ return &m_impl->task(); }
+
+template<TaskKind Kind, typename V>
 void MaxRPGHeuristic<Kind, V>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
 { m_impl->set_goal(goal); }
 

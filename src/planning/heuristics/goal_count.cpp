@@ -22,6 +22,10 @@ std::shared_ptr<GoalCountHeuristic<Kind, V>> GoalCountHeuristic<Kind, V>::create
 { return std::make_shared<GoalCountHeuristic<Kind, V>>(std::move(task)); }
 
 template<TaskKind Kind, typename V>
+const Task<Kind>* GoalCountHeuristic<Kind, V>::task() const noexcept
+{ return m_task.get(); }
+
+template<TaskKind Kind, typename V>
 void GoalCountHeuristic<Kind, V>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
 { m_goal = goal; }
 

@@ -9,11 +9,13 @@
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
 
+#include <boost/mp11.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <urd/elements/concepts.hpp>
 #include <utility>
 
 namespace tyr::planning::gbfs_lazy
@@ -28,6 +30,11 @@ struct Options : SearchOptions<Kind, EventHandlerPtr<Kind>>
     CostMode cost_mode = CostMode::GENERAL;
     bool use_preferred_actions = true;
     ygg::uint_t boost_preferred_queue = default_boost_preferred_queue;
+
+    using fields = boost::mp11::mp_append<typename SearchOptions<Kind, EventHandlerPtr<Kind>>::fields,
+                                          urd::Fields<urd::field<"cost_mode", &Options::cost_mode>,
+                                                      urd::field<"use_preferred_actions", &Options::use_preferred_actions>,
+                                                      urd::field<"boost_preferred_queue", &Options::boost_preferred_queue>>>;
 };
 
 /// The search in `environment` (a deterministic one: an environment that exists fits its task, temporal ones included).

@@ -19,6 +19,7 @@
 #include "tyr/planning/heuristics/heuristic.hpp"
 #include "tyr/planning/nodes/metric.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/require_same_task.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/worker_state_index.hpp"
@@ -254,8 +255,7 @@ private:
         m_start_node_repository(environment.state_repository().get()),
         m_execution(options.random_seed),
         m_workers(environment, heuristic, options, m_event_handler)
-    {
-    }
+    { require_same_task<Kind>("find_solution(...): the heuristic belongs to a different task.", *environment.state_repository(), heuristic); }
 
     SearchResult<Kind> run(Environment<DeterministicTag, Kind>& environment)
     {

@@ -33,6 +33,9 @@ public:
     /// unless the environment gives the task its exact successors (supports), or where the services are not of one task.
     Environment(SuccessorGeneratorPtr<Kind> successor_generator, StateRepositoryPtr<Kind> state_repository, AxiomEvaluatorPtr<Kind> axiom_evaluator);
 
+    /// Over services of its own, made for `task`.
+    explicit Environment(const TaskPtr<Kind>& task);
+
     /// Every step at once: the successors of `node` (of the repository) that can happen, kept, their states closed under
     /// the axioms. With `insert` (the default) the states are registered; without, they stay builders. Each label is the
     /// successor's own.

@@ -31,22 +31,13 @@ public:
 };
 
 template<TaskKind Kind>
-void bind_options(nb::module_& m, const std::string& name)
-{
-    using T = Options<Kind>;
-
-    auto options = nb::class_<T>(m, name.c_str());
-    bind_search_options<Kind>(options);
-}
-
-template<TaskKind Kind>
 void bind_solver(nb::module_& m, const std::string& name)
 {
     using namespace nb::literals;
     using T = Solver<Kind>;
 
     nb::class_<T>(m, name.c_str())
-        .def(nb::init<std::shared_ptr<Environment<DeterministicTag, Kind>>, Options<Kind>>(), "environment"_a, "options"_a = Options<Kind>())
+        .def(nb::init<std::shared_ptr<Environment<DeterministicTag, Kind>>, Options<Kind>>(), "environment"_a, "options"_a.sig("Options()") = Options<Kind>())
         .def_prop_ro("environment", &T::environment)
         .def_prop_rw(
             "options",
@@ -60,7 +51,12 @@ template<TaskKind Kind>
 void bind_find_solution(nb::module_& m, const std::string& py_name)
 {
     using namespace nb::literals;
-    m.def(py_name.c_str(), &brfs::find_solution<Kind>, nb::call_guard<nb::gil_scoped_release>(), nb::keep_alive<0, 1>(), "environment"_a, "options"_a);
+    m.def(py_name.c_str(),
+          &brfs::find_solution<Kind>,
+          nb::call_guard<nb::gil_scoped_release>(),
+          nb::keep_alive<0, 1>(),
+          "environment"_a,
+          "options"_a.sig("Options()") = Options<Kind>());
 }
 
 template<TaskKind Kind>
@@ -94,7 +90,7 @@ void bind_default_event_handler(nb::module_& m, const std::string& name)
 template<TaskKind Kind>
 void bind_module_definitions_impl(nb::module_& m)
 {
-    bind_options<Kind>(m, "Options");
+    bind_options<Options<Kind>>(m, "Options");
     bind_solver<Kind>(m, "Solver");
     bind_find_solution<Kind>(m, "find_solution");
     bind_event_handler<Kind>(m, "EventHandler");

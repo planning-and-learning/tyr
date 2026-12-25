@@ -25,13 +25,11 @@ Pytyr is available at [PyPI](https://pypi.org/project/pytyr/) and can be install
 The Python interface for implementing search algorithms is:
 
 ```py
-from pypddl.formalism import ParserOptions
 import pytyr.formalism as formalism
 import pytyr.planning.lifted as lifted  # pytyr.planning.ground also exists
 
-parser_options = ParserOptions()
-parser = formalism.Parser("domain.pddl", parser_options)
-task = lifted.Task(parser.parse_task("problem.pddl", parser_options))
+parser = formalism.Parser("domain.pddl")
+task = lifted.Task(parser.parse_task("problem.pddl"))
 
 axiom_evaluator = lifted.AxiomEvaluator(task)
 state_repository = lifted.StateRepository(task)
@@ -40,12 +38,31 @@ successor_generator = lifted.SuccessorGenerator(task)
 initial_node = state_repository.initial_node(axiom_evaluator)
 ```
 
-### Simple
+### Solve a task
+
+The off-the-shelf searches run in the deterministic environment, which generates a task's successors;
+[Generate successors](#generate-successors) describes all environments. Each option is a keyword with a default. Ctrl-C
+ends a search with `KeyboardInterrupt`.
+
+```py
+from pytyr.planning import SearchBudget
+from pytyr.planning.lifted.deterministic import gbfs_lazy
+
+result = gbfs_lazy.find_solution(
+    lifted.deterministic.Environment(task),  # over services of its own
+    lifted.FFRPGHeuristic(task),
+    gbfs_lazy.Options(random_seed=1, search_budget=SearchBudget(max_time=300.0)),  # seconds
+)
+if result.plan is not None:
+    print(result.plan)
+```
+
+### Generate successors
 
 An environment says what nature does once a transition is chosen. Each is a class built from the successor generator,
-the state repository and the axiom evaluator; building one checks that the task fits it (`ValueError` otherwise). It
-generates (`successors`, `for_each_successor`, `successor`) and has its successor types; everything else is done by the
-objects it was built from.
+the state repository and the axiom evaluator, or from the task alone; building one checks that the task fits it
+(`ValueError` otherwise). It generates (`successors`, `for_each_successor`, `successor`) and has its successor types;
+everything else is done by the objects it was built from.
 
 - `deterministic`: nothing; a task without `oneof` and probabilistic effects, temporal ones included. Each successor is
   a labeled node, its label a transition (an action applied or started, a durative action ended, the next timed initial
@@ -97,7 +114,7 @@ for successor in by_kind.general:
             node, probability = outcome.node(), outcome.probability()
 ```
 
-### Expert
+### Generate successors step by step
 
 The steps apart, for implementing an algorithm. `for_each_successor` generates: it calls back with each successor, its
 states not yet closed under the axioms, its label its transition (borrowed during the call); a deterministic
@@ -197,8 +214,9 @@ The C++ interface for implementing search algorithms is:
 ```cpp
 #include <tyr/tyr.hpp>
 
-using Kind = tyr::LiftedTag;
+using namespace tyr;
 using namespace tyr::planning;
+using Kind = LiftedTag;
 
 auto parser = tyr::formalism::Parser("domain.pddl");
 auto task = Task<Kind>::create(parser.parse_task("problem.pddl"));
@@ -210,7 +228,24 @@ auto successor_generator = SuccessorGenerator<Kind>::create(task);
 const auto root = state_repository->initial_node(*axiom_evaluator);
 ```
 
-### Simple
+### Solve a task
+
+The off-the-shelf searches run in the deterministic environment, which generates a task's successors;
+[Generate successors](#generate-successors-1) describes all environments.
+
+```cpp
+auto environment = Environment<DeterministicTag, Kind>(task);  // over services of its own
+auto heuristic = FFRPGHeuristic<Kind>::create(task);
+auto options = gbfs_lazy::Options<Kind> {};
+options.random_seed = 1;
+options.search_budget.max_time = std::chrono::minutes(5);
+
+const auto result = gbfs_lazy::find_solution(environment, *heuristic, options);
+if (result.plan)
+    fmt::print("{}\n", *result.plan);
+```
+
+### Generate successors
 
 The environments are `Environment<E, Kind>` with `E` one of `DeterministicTag`, `NondeterministicTag`,
 `ProbabilisticTag` and `GeneralTag`, as in Python; constructing one that does not fit the task throws
@@ -269,7 +304,7 @@ for (const auto& successor : by_kind.general)
         }
 ```
 
-### Expert
+### Generate successors step by step
 
 ```cpp
 auto successors = std::vector<SuccessorBuilder<DeterministicTag, Kind>> {};

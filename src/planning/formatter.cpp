@@ -41,6 +41,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/iw/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/siw/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_builder.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
@@ -81,6 +82,7 @@
 #include <fmt/ranges.h>
 #include <ranges>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <urd/format.hpp>
@@ -219,6 +221,43 @@ fmt::format_context::iterator fmt::formatter<tyr::planning::ProgressStatistics>:
                           last.num_pruned());
 }
 
+namespace
+{
+std::string_view name_of(tyr::planning::SearchStatus status)
+{
+    using enum tyr::planning::SearchStatus;
+    switch (status)
+    {
+        case IN_PROGRESS:
+            return "IN_PROGRESS";
+        case OUT_OF_TIME:
+            return "OUT_OF_TIME";
+        case OUT_OF_STATES:
+            return "OUT_OF_STATES";
+        case FAILED:
+            return "FAILED";
+        case EXHAUSTED:
+            return "EXHAUSTED";
+        case CYCLE:
+            return "CYCLE";
+        case SOLVED:
+            return "SOLVED";
+        case UNSOLVABLE:
+            return "UNSOLVABLE";
+    }
+    throw std::logic_error("name_of(...): unknown search status.");
+}
+}
+
+template<::tyr::TaskKind Kind>
+fmt::format_context::iterator fmt::formatter<tyr::planning::SearchResult<Kind>>::format(const tyr::planning::SearchResult<Kind>& value,
+                                                                                        fmt::format_context& ctx) const
+{
+    if (!value.plan)
+        return fmt::format_to(ctx.out(), "SearchResult(status={})", name_of(value.status));
+    return fmt::format_to(ctx.out(), "SearchResult(status={}, plan_length={}, plan_cost={})", name_of(value.status), value.plan->length(), value.plan->cost());
+}
+
 template<::tyr::TaskKind Kind>
 fmt::format_context::iterator fmt::formatter<tyr::planning::iw::Statistics<Kind>>::format(const tyr::planning::iw::Statistics<Kind>& value,
                                                                                           fmt::format_context& ctx) const
@@ -260,11 +299,13 @@ fmt::format_context::iterator fmt::formatter<::tyr::planning::StateBuilderView<K
                                                                                               fmt::format_context& ctx) const
 { return write_state(value, ctx); }
 
+template struct fmt::formatter<tyr::planning::SearchResult<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::iw::Statistics<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::siw::Statistics<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::PlanBuilderView<tyr::DeterministicTag, ::tyr::GroundTag>>;
 template struct fmt::formatter<::tyr::planning::SharedStateBuilderView<::tyr::GroundTag>>;
 template struct fmt::formatter<::tyr::planning::StateBuilderView<::tyr::GroundTag>>;
+template struct fmt::formatter<tyr::planning::SearchResult<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::iw::Statistics<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::siw::Statistics<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::PlanBuilderView<tyr::DeterministicTag, ::tyr::LiftedTag>>;

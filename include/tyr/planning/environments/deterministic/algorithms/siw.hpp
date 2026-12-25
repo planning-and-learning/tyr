@@ -15,6 +15,7 @@
 #include <limits>
 #include <optional>
 #include <stdexcept>
+#include <urd/elements/concepts.hpp>
 #include <utility>
 
 namespace tyr::planning::siw
@@ -30,7 +31,11 @@ struct Options
     GoalStrategyPtr<Kind> goal_strategy = nullptr;
     ygg::uint_t max_num_subsearches = std::numeric_limits<ygg::uint_t>::max();
 
-    Options() = default;
+    using fields = urd::Fields<urd::field<"start_node", &Options::start_node>,
+                               urd::field<"event_handler", &Options::event_handler>,
+                               urd::field<"subgoal_strategy", &Options::subgoal_strategy>,
+                               urd::field<"goal_strategy", &Options::goal_strategy>,
+                               urd::field<"max_num_subsearches", &Options::max_num_subsearches>>;
 };
 
 template<TaskKind Kind>

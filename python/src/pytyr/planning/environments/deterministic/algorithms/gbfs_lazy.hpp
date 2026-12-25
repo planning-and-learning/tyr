@@ -31,18 +31,6 @@ public:
 };
 
 template<TaskKind Kind>
-void bind_options(nb::module_& m, const std::string& name)
-{
-    using T = Options<Kind>;
-
-    auto options = nb::class_<T>(m, name.c_str());
-    bind_search_options<Kind>(options);
-    options.def_rw("cost_mode", &T::cost_mode)
-        .def_rw("use_preferred_actions", &T::use_preferred_actions)
-        .def_rw("boost_preferred_queue", &T::boost_preferred_queue);
-}
-
-template<TaskKind Kind>
 void bind_solver(nb::module_& m, const std::string& name)
 {
     using namespace nb::literals;
@@ -52,7 +40,7 @@ void bind_solver(nb::module_& m, const std::string& name)
         .def(nb::init<std::shared_ptr<Environment<DeterministicTag, Kind>>, HeuristicPtr<Kind>, Options<Kind>>(),
              "environment"_a,
              "heuristic"_a,
-             "options"_a = Options<Kind>())
+             "options"_a.sig("Options()") = Options<Kind>())
         .def_prop_ro("environment", &T::environment)
         .def_prop_ro("heuristic", &T::heuristic)
         .def_prop_rw(
@@ -73,7 +61,7 @@ void bind_find_solution(nb::module_& m, const std::string& py_name)
           nb::keep_alive<0, 1>(),
           "environment"_a,
           "heuristic"_a,
-          "options"_a);
+          "options"_a.sig("Options()") = Options<Kind>());
 }
 
 template<TaskKind Kind>
@@ -106,7 +94,7 @@ void bind_default_event_handler(nb::module_& m, const std::string& name)
 template<TaskKind Kind>
 void bind_module_definitions_impl(nb::module_& m)
 {
-    bind_options<Kind>(m, "Options");
+    bind_options<Options<Kind>>(m, "Options");
     bind_solver<Kind>(m, "Solver");
     bind_find_solution<Kind>(m, "find_solution");
     bind_event_handler<Kind>(m, "EventHandler");

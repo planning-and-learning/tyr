@@ -181,7 +181,7 @@ struct SuccessorGenerator<GroundTag>::Impl
     /// Validates the node and the filter's action: an enumeration generates the applicable actions.
     void evaluate(Evaluation& /*evaluation*/, const Source& node, const ActionBindingFilter<GroundTag>& filter)
     {
-        validate_task(definition->task, node);
+        validate_task<GroundTag>(*this, node);
         if (filter.action.has_value())
             schema_match_tree(*filter.action);
     }
@@ -223,6 +223,8 @@ struct SuccessorGenerator<GroundTag>::Impl
     void print_summary(size_t /*verbosity*/) const {}
 
     void absorb_statistics(const Impl& /*worker*/) {}
+
+    [[nodiscard]] const TaskPtr<GroundTag>& task() const noexcept { return definition->task; }
 
     std::shared_ptr<const Definition> definition;
     Evaluator evaluator;

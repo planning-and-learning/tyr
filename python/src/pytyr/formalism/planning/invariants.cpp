@@ -3,6 +3,7 @@
 
 #include "bindings.hpp"
 #include "pytyr/module.hpp"
+#include "pytyr/options.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/formalism/planning/invariants/matcher.hpp"
 #include "tyr/formalism/planning/invariants/mutexes.hpp"
@@ -151,11 +152,7 @@ void bind_invariants(nb::module_& m)
         .value("MaxResidualAtoms", invariant::InvariantOrderCriterion::MaxResidualAtoms)
         .value("Lexicographic", invariant::InvariantOrderCriterion::Lexicographic)
         .value("Random", invariant::InvariantOrderCriterion::Random);
-    nb::class_<invariant::InvariantOrderOptions>(m, "InvariantOrderOptions")
-        .def(nb::init<>())
-        .def(nb::init<urd::Store<urd::sequence<invariant::InvariantOrderCriterion>>, std::uint64_t>(), "criteria"_a, "random_seed"_a = 0)
-        .def_rw("criteria", &invariant::InvariantOrderOptions::criteria)
-        .def_rw("random_seed", &invariant::InvariantOrderOptions::random_seed);
+    bind_options<invariant::InvariantOrderOptions>(m, "InvariantOrderOptions");
     // Two overloads instead of a default InvariantOrderOptions object, which nanobind would keep for the module's lifetime.
     m.def("compute_invariant_order_greedy", &invariant::compute_invariant_order_greedy, "invariants"_a, "options"_a);
     m.def(

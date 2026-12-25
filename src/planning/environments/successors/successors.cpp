@@ -16,6 +16,7 @@
 #include "tyr/planning/environments/successors/environment.hpp"
 #include "tyr/planning/nodes/metric.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/require_same_task.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
@@ -74,10 +75,11 @@ void require(const SuccessorGeneratorPtr<Kind>& generator, const StateRepository
         throw std::invalid_argument(
             fmt::format("Environment: the {} environment is made from a successor generator, a state repository and an axiom evaluator.",
                         environment_name<E>()));
-    if (repository->task() != generator->task() || axiom_evaluator->task() != generator->task())
-        throw std::invalid_argument(
-            fmt::format("Environment: the {} environment's successor generator, state repository and axiom evaluator are not of one task.",
-                        environment_name<E>()));
+    require_same_task<Kind>(
+        fmt::format("Environment: the {} environment's successor generator, state repository and axiom evaluator are not of one task.", environment_name<E>()),
+        *generator,
+        *repository,
+        *axiom_evaluator);
     const auto task = generator->task()->task();
     if (!supports<E, Kind>(task))
     {
@@ -786,6 +788,12 @@ Environment<DeterministicTag, Kind>::Environment(SuccessorGeneratorPtr<Kind> suc
 { detail::require<DeterministicTag>(m_successor_generator, m_state_repository, m_axiom_evaluator); }
 
 template<TaskKind Kind>
+Environment<DeterministicTag, Kind>::Environment(const TaskPtr<Kind>& task) :
+    Environment(SuccessorGenerator<Kind>::create(task), StateRepository<Kind>::create(task), AxiomEvaluator<Kind>::create(task))
+{
+}
+
+template<TaskKind Kind>
 bool Environment<DeterministicTag, Kind>::enumerate(const NodeBuilderView<Kind>& node,
                                                     const std::function<bool(SuccessorBuilder<DeterministicTag, Kind>&)>& visit,
                                                     const SuccessorOptions<Kind>& options)
@@ -821,6 +829,12 @@ Environment<E, Kind>::Environment(SuccessorGeneratorPtr<Kind> successor_generato
 { detail::require<E>(m_successor_generator, m_state_repository, m_axiom_evaluator); }
 
 template<OutcomeEnvironment E, TaskKind Kind>
+Environment<E, Kind>::Environment(const TaskPtr<Kind>& task) :
+    Environment(SuccessorGenerator<Kind>::create(task), StateRepository<Kind>::create(task), AxiomEvaluator<Kind>::create(task))
+{
+}
+
+template<OutcomeEnvironment E, TaskKind Kind>
 urd::Store<urd::sequence<OwnedSuccessorBuilderView<E, Kind>>> Environment<E, Kind>::successors(const NodeBuilderView<Kind>& node, bool insert)
 { return detail::successors<E>(*m_successor_generator, node, *m_state_repository, *m_axiom_evaluator, insert); }
 
@@ -846,6 +860,12 @@ Environment<GeneralTag, Kind>::Environment(SuccessorGeneratorPtr<Kind> successor
     m_state_repository(std::move(state_repository)),
     m_axiom_evaluator(std::move(axiom_evaluator))
 { detail::require<GeneralTag>(m_successor_generator, m_state_repository, m_axiom_evaluator); }
+
+template<TaskKind Kind>
+Environment<GeneralTag, Kind>::Environment(const TaskPtr<Kind>& task) :
+    Environment(SuccessorGenerator<Kind>::create(task), StateRepository<Kind>::create(task), AxiomEvaluator<Kind>::create(task))
+{
+}
 
 template<TaskKind Kind>
 GeneralSuccessors<Kind> Environment<GeneralTag, Kind>::successors(const NodeBuilderView<Kind>& node, bool insert)

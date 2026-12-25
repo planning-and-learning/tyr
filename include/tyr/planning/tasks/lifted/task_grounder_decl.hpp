@@ -12,6 +12,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <urd/elements/concepts.hpp>
 
 namespace tyr::planning
 {
@@ -35,6 +36,9 @@ struct GroundTaskInstantiationOptions
     /// exactly these invariants, in this order (see compute_mutex_groups_in_order). Each must be an invariant
     /// synthesize_invariants interned into the repository of the task's domain. Unlisted invariants are not used.
     std::optional<formalism::InvariantViewList> invariant_order = std::nullopt;
+
+    using fields = urd::Fields<urd::field<"disable_invariant_synthesis", &GroundTaskInstantiationOptions::disable_invariant_synthesis>,
+                               urd::field<"invariant_order", &GroundTaskInstantiationOptions::invariant_order>>;
 };
 
 }

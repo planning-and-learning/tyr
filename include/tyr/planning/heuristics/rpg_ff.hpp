@@ -36,6 +36,8 @@ public:
 
     using Heuristic<Kind, V>::evaluate;
 
+    [[nodiscard]] const Task<Kind>* task() const noexcept override;
+
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) override;
     ygg::float_t evaluate(const V& state) override;
     [[nodiscard]] HeuristicPtr<Kind, V> make_worker() const override;

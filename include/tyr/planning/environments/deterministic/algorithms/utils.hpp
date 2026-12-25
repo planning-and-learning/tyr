@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <fmt/format.h>
 #include <optional>
 #include <stdexcept>
 #include <urd/repr/sequences/sequence.hpp>
@@ -22,6 +23,7 @@
 #include <utility>
 #include <vector>
 #include <yggdrasil/core/config.hpp>
+#include <yggdrasil/formatting/without_format_spec.hpp>
 
 namespace tyr::planning
 {
@@ -76,5 +78,12 @@ struct SearchResult
 };
 
 }
+
+/// Its status and, where it has a plan, the plan's length and cost.
+template<::tyr::TaskKind Kind>
+struct fmt::formatter<tyr::planning::SearchResult<Kind>, char> : ygg::without_format_spec
+{
+    fmt::format_context::iterator format(const tyr::planning::SearchResult<Kind>& value, fmt::format_context& ctx) const;
+};
 
 #endif

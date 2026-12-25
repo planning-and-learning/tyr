@@ -66,6 +66,7 @@ void bind_deterministic_environment(nb::module_& m)
              "state_repository"_a,
              "axiom_evaluator"_a,
              "Raises ValueError unless the task fits the deterministic environment (no oneof and no probabilistic effects).")
+        .def(nb::init<const TaskPtr<Kind>&>(), "task"_a, "Over services of its own, made for the task.")
         .def("successor_generator", &E::successor_generator)
         .def("state_repository", &E::state_repository)
         .def("axiom_evaluator", &E::axiom_evaluator)

@@ -17,11 +17,9 @@ Author: Dominik Drexler (dominik.drexler@liu.se)
 import argparse
 from pathlib import Path
 
-from pypddl.formalism import ParserOptions
-
 from pytyr.formalism import Parser
 from pytyr.planning import distributed_rank
-from pytyr.planning.lifted import AxiomEvaluator, MaxRPGHeuristic, StateRepository, SuccessorGenerator, Task
+from pytyr.planning.lifted import MaxRPGHeuristic, Task
 from pytyr.planning.lifted.deterministic import Environment
 from pytyr.planning.lifted.deterministic.astar_eager import Options, find_solution
 
@@ -47,16 +45,14 @@ def main() -> None:
     )
     args = arg_parser.parse_args()
 
-    parser_options = ParserOptions()
-    parser = Parser(str(args.domain_filepath), parser_options)
-    task = Task(parser.parse_task(str(args.problem_filepath), parser_options))
-    environment = Environment(SuccessorGenerator(task), StateRepository(task), AxiomEvaluator(task))
-
-    options = Options()
-    options.num_shared_search_workers = args.num_shared_search_workers
-    options.num_distributed_search_workers = args.num_distributed_search_workers
+    parser = Parser(args.domain_filepath)
+    task = Task(parser.parse_task(args.problem_filepath))
+    options = Options(
+        num_shared_search_workers=args.num_shared_search_workers,
+        num_distributed_search_workers=args.num_distributed_search_workers,
+    )
     # Every process takes part and returns the same result.
-    search_result = find_solution(environment, MaxRPGHeuristic(task), options)
+    search_result = find_solution(Environment(task), MaxRPGHeuristic(task), options)
 
     if distributed_rank() == 0:
         print("Search status:", search_result.status)

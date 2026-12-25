@@ -14,7 +14,6 @@ Author: Dominik Drexler (dominik.drexler@liu.se)
 import argparse
 from pathlib import Path
 
-from pypddl.formalism import ParserOptions
 from typing_extensions import override
 
 from pytyr.formalism import ConjunctiveConditionGround, Parser
@@ -22,7 +21,6 @@ from pytyr.planning import SearchStatus, StateDelta, Statistics
 
 # Note: we can easily switch between lifted and ground planning by swapping the submodule,
 # e.g., from pytyr.planning.ground import ..., and from pytyr.planning.ground.deterministic.astar_eager import ...
-# However, some heuristics, like MaxRPGHeuristic might not be available yet.
 from pytyr.planning.lifted import (
     AxiomEvaluator,
     ConjunctiveGoalStrategy,
@@ -143,22 +141,21 @@ def main() -> None:
     domain_filepath: Path = args.domain_filepath
     problem_filepath: Path = args.problem_filepath
 
-    parser_options = ParserOptions()
-    parser = Parser(str(domain_filepath), parser_options)
-    lifted_task = Task(parser.parse_task(str(problem_filepath), parser_options))
+    parser = Parser(domain_filepath)
+    lifted_task = Task(parser.parse_task(problem_filepath))
     heuristic = GoalCountHeuristic(lifted_task)
     axiom_evaluator = AxiomEvaluator(lifted_task)
     state_repository = StateRepository(lifted_task)
     successor_generator = SuccessorGenerator(lifted_task)
 
-    options = Options()  # Search defaults to one worker.
-    options.event_handler = DefaultEventHandler(0)  # Prints search progress when verbosity is nonzero.
-    options.goal_strategy = ConjunctiveGoalStrategy(
-        axiom_evaluator
-    )  # Terminates the search when reaching a state that satisfies the task's goal.
-    options.pruning_strategy = PruningStrategy()  # Never prunes
+    # Every option has a default: Options() alone would do here.
+    options = Options(
+        event_handler=DefaultEventHandler(0),  # Prints search progress when verbosity is nonzero.
+        goal_strategy=ConjunctiveGoalStrategy(axiom_evaluator),  # Ends in a state that satisfies the task's goal.
+        pruning_strategy=PruningStrategy(),  # Never prunes
+    )
 
-    # The search's deterministic environment over the three services.
+    # The deterministic environment over the three services; Environment(lifted_task) makes services of its own.
     environment = Environment(successor_generator, state_repository, axiom_evaluator)
     search_result = find_solution(environment, heuristic, options)
 

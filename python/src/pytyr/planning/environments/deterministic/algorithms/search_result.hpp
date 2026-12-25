@@ -28,15 +28,16 @@ void bind_search_result(nb::module_& m, const std::string& name)
 {
     using T = SearchResult<Kind>;
 
-    nb::class_<T>(m, name.c_str())
-        .def(nb::init<>())
-        .def_rw("status", &T::status)
-        .def_ro("plan", &T::plan)
-        .def_rw("goal_node", &T::goal_node, nb::for_setter(nb::keep_alive<1, 2>()))
-        .def_rw("cycle_range", &T::cycle_range)
-        .def_rw("statistics", &T::statistics)
-        .def_rw("worker_statistics", &T::worker_statistics)
-        .def_prop_ro("worker_utilization", &T::worker_utilization);
+    auto cls = nb::class_<T>(m, name.c_str())
+                   .def(nb::init<>())
+                   .def_rw("status", &T::status)
+                   .def_ro("plan", &T::plan)
+                   .def_rw("goal_node", &T::goal_node, nb::for_setter(nb::keep_alive<1, 2>()))
+                   .def_rw("cycle_range", &T::cycle_range)
+                   .def_rw("statistics", &T::statistics)
+                   .def_rw("worker_statistics", &T::worker_statistics)
+                   .def_prop_ro("worker_utilization", &T::worker_utilization);
+    urd::python::add_print(cls);
 }
 
 }  // namespace tyr::planning

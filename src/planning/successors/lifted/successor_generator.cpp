@@ -273,6 +273,8 @@ struct SuccessorGenerator<LiftedTag>::Impl
     void print_summary(size_t verbosity) const;
     void absorb_statistics(const Impl& worker);
 
+    [[nodiscard]] const TaskPtr<LiftedTag>& task() const noexcept { return definition->task; }
+
     std::shared_ptr<const Definition> definition;
     Evaluator evaluator;
 };
@@ -303,7 +305,7 @@ SuccessorGenerator<LiftedTag>::Impl::Evaluator::Evaluator(const Definition& defi
 
 void SuccessorGenerator<LiftedTag>::Impl::evaluate(Evaluation& evaluation, const Source& node, const ActionBindingFilter<LiftedTag>& filter)
 {
-    validate_task(definition->task, node);
+    validate_task<LiftedTag>(*this, node);
     auto* schema = filter.action ? &schema_evaluator(*filter.action) : nullptr;
     const auto source_state = node.state().unpack();
     const auto state_context = state_context_of(node, source_state);

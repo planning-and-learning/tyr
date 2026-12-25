@@ -19,6 +19,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <urd/elements/concepts.hpp>
 #include <utility>
 
 namespace tyr::planning::iw
@@ -37,7 +38,12 @@ struct Options
     uint64_t random_seed = 0;
     bool shuffle_successors = false;
 
-    Options() = default;
+    using fields = urd::Fields<urd::field<"start_node", &Options::start_node>,
+                               urd::field<"event_handler", &Options::event_handler>,
+                               urd::field<"goal_strategy", &Options::goal_strategy>,
+                               urd::field<"search_budget", &Options::search_budget>,
+                               urd::field<"random_seed", &Options::random_seed>,
+                               urd::field<"shuffle_successors", &Options::shuffle_successors>>;
 };
 
 template<TaskKind Kind>

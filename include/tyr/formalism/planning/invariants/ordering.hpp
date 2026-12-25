@@ -8,6 +8,7 @@
 #include "tyr/formalism/planning/invariant_view.hpp"
 
 #include <cstdint>
+#include <urd/elements/concepts.hpp>
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -45,6 +46,8 @@ struct InvariantOrderOptions
                                                                     InvariantOrderCriterion::MaxResidualAtoms,
                                                                     InvariantOrderCriterion::Lexicographic };
     std::uint64_t random_seed = 0;
+
+    using fields = urd::Fields<urd::field<"criteria", &InvariantOrderOptions::criteria>, urd::field<"random_seed", &InvariantOrderOptions::random_seed>>;
 };
 
 /// Repeatedly takes the invariant the criteria choose among those whose residual is informative, or among all remaining

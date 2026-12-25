@@ -174,6 +174,8 @@ public:
 
     void absorb_statistics(const RPGEvaluator& worker) { ::tyr::planning::absorb_statistics(m_workspace, worker.m_workspace); }
 
+    const Task<Kind>& task() const noexcept { return *m_definition->task; }
+
 protected:
     void begin_state_evaluation() { install_goal(Policy::begin_state_evaluation(*m_definition, m_workspace, m_source_goal)); }
 
@@ -326,8 +328,6 @@ protected:
         for (const auto& achiever : *achievers)
             callback(achiever);
     }
-
-    const Task<Kind>& task() const noexcept { return *m_definition->task; }
 
     Workspace& workspace() noexcept { return m_workspace; }
 

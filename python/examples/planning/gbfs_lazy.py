@@ -21,8 +21,6 @@ from enum import Enum
 from pathlib import Path
 from queue import PriorityQueue
 
-from pypddl.formalism import ParserOptions
-
 from pytyr.formalism import Parser
 from pytyr.planning import SearchStatus
 from pytyr.planning.lifted import (
@@ -249,9 +247,8 @@ def main() -> None:
     domain_filepath: Path = args.domain_filepath
     problem_filepath: Path = args.problem_filepath
 
-    parser_options = ParserOptions()
-    parser = Parser(str(domain_filepath), parser_options)
-    lifted_task = Task(parser.parse_task(str(problem_filepath), parser_options))
+    parser = Parser(domain_filepath)
+    lifted_task = Task(parser.parse_task(problem_filepath))
     heuristic = FFRPGHeuristic(lifted_task)
     axiom_evaluator = AxiomEvaluator(lifted_task)
     state_repository = StateRepository(lifted_task)

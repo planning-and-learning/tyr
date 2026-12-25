@@ -6,6 +6,7 @@
 
 #include <chrono>
 #include <optional>
+#include <urd/elements/concepts.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::planning
@@ -17,6 +18,8 @@ struct SearchBudget
     /// exceeds it.
     std::optional<ygg::uint_t> max_num_states = std::nullopt;
     std::optional<std::chrono::steady_clock::duration> max_time = std::nullopt;
+
+    using fields = urd::Fields<urd::field<"max_num_states", &SearchBudget::max_num_states>, urd::field<"max_time", &SearchBudget::max_time>>;
 };
 
 }  // namespace tyr::planning

@@ -4,6 +4,7 @@
 #include "pytyr/planning/tasks/lifted/task.hpp"
 
 #include "pytyr/module.hpp"
+#include "pytyr/options.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/formalism/planning/planning_task.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
@@ -38,11 +39,7 @@ void bind_lifted_task(nb::module_& m)
         .def_rw("task", &GroundTaskInstantiationResult::task)
         .def_rw("status", &GroundTaskInstantiationResult::status);
 
-    nb::class_<GroundTaskInstantiationOptions>(m, "GroundTaskInstantiationOptions")
-        .def(nb::init<>())
-        .def(nb::init<bool>(), "disable_invariant_synthesis"_a = true)
-        .def_rw("disable_invariant_synthesis", &GroundTaskInstantiationOptions::disable_invariant_synthesis)
-        .def_rw("invariant_order", &GroundTaskInstantiationOptions::invariant_order);
+    bind_options<GroundTaskInstantiationOptions>(m, "GroundTaskInstantiationOptions");
 
     auto task = nb::class_<Task<LiftedTag>>(m, "Task")  //
                     .def(nb::init<formalism::PlanningTask<LiftedTag>>(),

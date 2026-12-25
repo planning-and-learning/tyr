@@ -48,6 +48,10 @@ AddRPGHeuristicPtr<Kind, V> AddRPGHeuristic<Kind, V>::create(TaskPtr<Kind> task,
 { return std::make_shared<AddRPGHeuristic<Kind, V>>(std::move(task), cost_mode, split_rules); }
 
 template<TaskKind Kind, typename V>
+const Task<Kind>* AddRPGHeuristic<Kind, V>::task() const noexcept
+{ return &m_impl->task(); }
+
+template<TaskKind Kind, typename V>
 void AddRPGHeuristic<Kind, V>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
 { m_impl->set_goal(goal); }
 

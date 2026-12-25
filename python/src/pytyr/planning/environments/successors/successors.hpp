@@ -103,6 +103,7 @@ void bind_nature_environment(nb::module_& m)
              "state_repository"_a,
              "axiom_evaluator"_a,
              "Raises ValueError unless the environment gives the task its exact successors.")
+        .def(nb::init<const TaskPtr<Kind>&>(), "task"_a, "Over services of its own, made for the task.")
         .def("successor_generator", &Env::successor_generator)
         .def("state_repository", &Env::state_repository)
         .def("axiom_evaluator", &Env::axiom_evaluator)
@@ -183,6 +184,7 @@ void bind_general_environment(nb::module_& m)
              "state_repository"_a,
              "axiom_evaluator"_a,
              "Raises ValueError unless the environment gives the task its exact successors.")
+        .def(nb::init<const TaskPtr<Kind>&>(), "task"_a, "Over services of its own, made for the task.")
         .def("successor_generator", &Env::successor_generator)
         .def("state_repository", &Env::state_repository)
         .def("axiom_evaluator", &Env::axiom_evaluator)

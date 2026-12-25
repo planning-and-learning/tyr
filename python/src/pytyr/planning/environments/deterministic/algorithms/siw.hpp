@@ -4,6 +4,7 @@
 #ifndef TYR_PYTHON_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SIW_HPP_
 #define TYR_PYTHON_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SIW_HPP_
 
+#include "pytyr/planning/environments/deterministic/algorithms/search_options.hpp"
 #include "pytyr/planning/planning.hpp"
 
 #include <nanobind/trampoline.h>
@@ -55,38 +56,13 @@ void bind_statistics(nb::module_& m, const std::string& name)
 }
 
 template<TaskKind Kind>
-void bind_options(nb::module_& m, const std::string& name)
-{
-    using T = Options<Kind>;
-
-    nb::class_<T>(m, name.c_str())
-        .def(nb::init<>())
-        .def_prop_rw(
-            "start_node",
-            [](const T& self) { return self.start_node; },
-            [](T& self, const std::optional<NodeForm<Kind>>& node)
-            {
-                // A node of any form, kept by its state's key (keyed_node) through its repository.
-                if (node.has_value())
-                    self.start_node.emplace(keyed_node<Kind>(*node), &node->context());
-                else
-                    self.start_node.reset();
-            },
-            nb::for_setter(nb::keep_alive<1, 2>()))
-        .def_rw("event_handler", &T::event_handler)
-        .def_rw("subgoal_strategy", &T::subgoal_strategy)
-        .def_rw("goal_strategy", &T::goal_strategy)
-        .def_rw("max_num_subsearches", &T::max_num_subsearches);
-}
-
-template<TaskKind Kind>
 void bind_solver(nb::module_& m, const std::string& name)
 {
     using namespace nb::literals;
     using T = Solver<Kind>;
 
     nb::class_<T>(m, name.c_str())
-        .def(nb::init<iw::Solver<Kind>, Options<Kind>>(), "iw_solver"_a, "options"_a = Options<Kind>())
+        .def(nb::init<iw::Solver<Kind>, Options<Kind>>(), "iw_solver"_a, "options"_a.sig("Options()") = Options<Kind>())
         .def_prop_ro("iw_solver", &T::iw_solver)
         .def_prop_rw(
             "options",
@@ -100,7 +76,12 @@ template<TaskKind Kind>
 void bind_find_solution(nb::module_& m, const std::string& py_name)
 {
     using namespace nb::literals;
-    m.def(py_name.c_str(), &siw::find_solution<Kind>, nb::call_guard<nb::gil_scoped_release>(), nb::keep_alive<0, 1>(), "iw_solver"_a, "options"_a);
+    m.def(py_name.c_str(),
+          &siw::find_solution<Kind>,
+          nb::call_guard<nb::gil_scoped_release>(),
+          nb::keep_alive<0, 1>(),
+          "iw_solver"_a,
+          "options"_a.sig("Options()") = Options<Kind>());
 }
 
 template<TaskKind Kind>
@@ -135,7 +116,7 @@ template<TaskKind Kind>
 void bind_module_definitions_impl(nb::module_& m)
 {
     bind_statistics<Kind>(m, "Statistics");
-    bind_options<Kind>(m, "Options");
+    bind_options<Options<Kind>>(m, "Options");
     bind_solver<Kind>(m, "Solver");
     bind_find_solution<Kind>(m, "find_solution");
     bind_event_handler<Kind>(m, "EventHandler");

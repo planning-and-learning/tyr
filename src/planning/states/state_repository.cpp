@@ -38,6 +38,7 @@
 #include "tyr/planning/environments/general/successors/successor_builder.hpp"
 #include "tyr/planning/environments/successors/successor_builder.hpp"
 #include "tyr/planning/nodes/node_builder.hpp"
+#include "tyr/planning/require_same_task.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_data.hpp"
 #include "tyr/planning/states/state_delta.hpp"
@@ -402,18 +403,12 @@ namespace
 template<TaskKind Kind>
 void register_closed(StateRepository<Kind>& repository, AxiomEvaluator<Kind>& axiom_evaluator, StateBuilder<Kind>& state)
 {
+    require_same_task<Kind>("state repository: the axiom evaluator belongs to a different task.", repository, axiom_evaluator);
     if (!repository.find(state).has_value())
     {
         axiom_evaluator.extend(state, repository);
         repository.insert(state);
     }
-}
-
-template<TaskKind Kind>
-void check_task(const StateRepository<Kind>& repository, const AxiomEvaluator<Kind>& axiom_evaluator)
-{
-    if (axiom_evaluator.task() != repository.task())
-        throw std::invalid_argument("state repository: the axiom evaluator belongs to a different task.");
 }
 }  // namespace
 
@@ -428,8 +423,7 @@ StateBuilderHandle<Kind> StateRepository<Kind>::state_builder() const
 template<TaskKind Kind>
 StateBuilderHandle<Kind> StateRepository<Kind>::insert(const StateBuilderView<Kind>& source)
 {
-    if (source.context().task().get() != task().get())
-        throw std::invalid_argument("insert(...): source state belongs to a different task.");
+    require_same_task<Kind>("insert(...): source state belongs to a different task.", *this, source.context());
     auto state = state_builder();
     state->assign(source);
     state->index = {};
@@ -449,7 +443,6 @@ StateBuilderHandle<Kind> StateRepository<Kind>::initial_state(AxiomEvaluator<Kin
     insert_initial_fluent_facts(planning_task, *state);
     for (const auto fterm_value : planning_task.task().template fterm_values<formalism::FluentTag>())
         state->set(fterm_value.fterm().index(), fterm_value.value());
-    check_task(*this, axiom_evaluator);
     register_closed(*this, axiom_evaluator, *state);
     return state;
 }
@@ -465,7 +458,6 @@ StateBuilderHandle<Kind> StateRepository<Kind>::create_state(
         state->set(fact);
     for (const auto& [fterm, value] : fterm_values)
         state->set(fterm, value);
-    check_task(*this, axiom_evaluator);
     register_closed(*this, axiom_evaluator, *state);
     return state;
 }
@@ -482,7 +474,6 @@ StateRepository<Kind>::create_state(AxiomEvaluator<Kind>& axiom_evaluator,
         state->set(fact);
     for (const auto& [fterm, value] : fterm_values)
         state->set(fterm.index(), value);
-    check_task(*this, axiom_evaluator);
     register_closed(*this, axiom_evaluator, *state);
     return state;
 }

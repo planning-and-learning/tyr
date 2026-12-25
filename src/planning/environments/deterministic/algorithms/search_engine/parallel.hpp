@@ -14,6 +14,7 @@
 #include "sequential.hpp"
 #include "state_messages.hpp"
 #include "state_ownership.hpp"
+#include "tyr/planning/environments/deterministic/algorithms/interrupt.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_space/parallel.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
@@ -37,6 +38,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <semaphore>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -174,6 +176,7 @@ public:
     template<typename Engine>
     void invoke(Engine& engine)
     {
+        auto finished = std::counting_semaphore<> { 0 };
         try
         {
             auto threads = urd::Store<urd::sequence<std::jthread>> {};
@@ -181,7 +184,7 @@ public:
             for (size_t i = 0; i < engine.num_workers(); ++i)
             {
                 threads.emplace_back(
-                    [this, &engine, i]
+                    [this, &engine, &finished, i]
                     {
                         try
                         {
@@ -191,8 +194,12 @@ public:
                         {
                             record_exception(engine, std::current_exception());
                         }
+                        finished.release();
                     });
             }
+            for (size_t i = 0; i < engine.num_workers(); ++i)
+                while (!finished.try_acquire_for(interrupt_interval))
+                    interrupt_workers(engine);
         }
         catch (...)
         {
@@ -201,6 +208,20 @@ public:
         while (distributed() && !m_distribution->finished())
             if (!poll(engine))
                 std::this_thread::yield();
+    }
+
+    /// Stops the workers if the program interrupts the search: their threads end before the exception is thrown.
+    template<typename Engine>
+    void interrupt_workers(Engine& engine)
+    {
+        try
+        {
+            check_interrupt();
+        }
+        catch (...)
+        {
+            record_exception(engine, std::current_exception());
+        }
     }
 
     template<typename Engine, typename WorkerData>

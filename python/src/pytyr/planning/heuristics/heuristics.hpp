@@ -6,6 +6,7 @@
 
 #include "pytyr/planning/module.hpp"
 
+#include <concepts>
 #include <memory>
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/optional.h>
@@ -69,6 +70,7 @@ void bind_heuristic(nb::module_& m, const std::string& name)
 
     nb::class_<T, PyHeuristic<Kind>>(m, name.c_str())  //
         .def(nb::init<>())
+        .def("task", &T::task, nb::rv_policy::reference_internal, "The task it was made for, or None if it evaluates the states of any.")
         .def("set_goal", &T::set_goal, "goal"_a)
         .def("evaluate",
              &T::evaluate,
@@ -103,14 +105,17 @@ void bind_goal_count_heuristic(nb::module_& m, const std::string& name)
         .def(nb::init<std::shared_ptr<const Task<Kind>>>(), nb::arg("task"));
 }
 
-/// The RPG and LM-cut heuristics share one constructor signature.
+/// The RPG heuristics and LM-cut, which has no rules to split.
 template<TaskKind Kind, typename T>
 void bind_task_heuristic(nb::module_& m, const std::string& name)
 {
     using namespace nb::literals;
 
-    nb::class_<T, Heuristic<Kind>>(m, name.c_str())  //
-        .def(nb::init<TaskPtr<Kind>, CostMode>(), "task"_a, "cost_mode"_a = CostMode::UNIT);
+    auto cls = nb::class_<T, Heuristic<Kind>>(m, name.c_str());
+    if constexpr (std::constructible_from<T, TaskPtr<Kind>, CostMode, bool>)
+        cls.def(nb::init<TaskPtr<Kind>, CostMode, bool>(), "task"_a, "cost_mode"_a = CostMode::UNIT, "split_rules"_a = true);
+    else
+        cls.def(nb::init<TaskPtr<Kind>, CostMode>(), "task"_a, "cost_mode"_a = CostMode::UNIT);
 }
 
 }  // namespace tyr::planning

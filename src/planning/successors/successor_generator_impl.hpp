@@ -161,7 +161,7 @@ bool SuccessorGenerator<Kind>::write_end_successor(const Source& node,
                                                    SuccessorBuilder<DeterministicTag, Kind>& out,
                                                    Recording& recording)
 {
-    validate_task(m_impl->definition->task, node);
+    validate_task<Kind>(*m_impl, node);
     auto written = DeterministicOutcome<Kind> { &out, false };
     end_transition<Kind>(*m_impl, node, repository, open, recording, written);
     return written.written;
@@ -174,7 +174,7 @@ bool SuccessorGenerator<Kind>::write_timed_literal_successor(const Source& node,
                                                              SuccessorBuilder<DeterministicTag, Kind>& out,
                                                              Recording& recording)
 {
-    validate_task(m_impl->definition->task, node);
+    validate_task<Kind>(*m_impl, node);
     auto written = DeterministicOutcome<Kind> { &out, false };
     timed_literal_transition(
         m_impl->evaluator.transitions,
@@ -259,7 +259,7 @@ void SuccessorGenerator<Kind>::generate_end_successor(const Source& node,
                                                       const StateRepository<Kind>& repository,
                                                       SuccessorBuilder<E, Kind>& out)
 {
-    validate_task(m_impl->definition->task, node);
+    validate_task<Kind>(*m_impl, node);
     auto nothing = NoRecording {};
     end_transition<Kind>(*m_impl, node, repository, open, nothing, out);
 }
@@ -268,7 +268,7 @@ template<TaskKind Kind>
 template<NatureEnvironment E>
 void SuccessorGenerator<Kind>::generate_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out)
 {
-    validate_task(m_impl->definition->task, node);
+    validate_task<Kind>(*m_impl, node);
     auto nothing = NoRecording {};
     timed_literal_transition(
         m_impl->evaluator.transitions,
@@ -284,7 +284,7 @@ bool SuccessorGenerator<Kind>::generate_initial_successor(const Source& node,
                                                           const StateRepository<Kind>& repository,
                                                           SuccessorBuilder<DeterministicTag, Kind>& out)
 {
-    validate_task(m_impl->definition->task, node);
+    validate_task<Kind>(*m_impl, node);
     auto written = DeterministicOutcome<Kind> { &out, false };
     initial_transition(node, repository, written);
     return written.written;
@@ -294,7 +294,7 @@ template<TaskKind Kind>
 template<NatureEnvironment E>
 void SuccessorGenerator<Kind>::generate_initial_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out)
 {
-    validate_task(m_impl->definition->task, node);
+    validate_task<Kind>(*m_impl, node);
     initial_transition(node, repository, out);
 }
 

@@ -496,6 +496,8 @@ struct LMCutHeuristic<Kind, V>::Impl
     Impl& operator=(Impl&&) = delete;
     ~Impl() = default;
 
+    const Task<Kind>& task() const noexcept { return m_implementation.task(); }
+
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) { m_implementation.set_goal(goal); }
 
     ygg::float_t evaluate(const V& state) { return m_implementation.evaluate(state); }
@@ -532,6 +534,10 @@ LMCutHeuristic<Kind, V>& LMCutHeuristic<Kind, V>::operator=(LMCutHeuristic&&) no
 template<TaskKind Kind, typename V>
 LMCutHeuristicPtr<Kind, V> LMCutHeuristic<Kind, V>::create(TaskPtr<Kind> task, CostMode cost_mode)
 { return std::make_shared<LMCutHeuristic<Kind, V>>(std::move(task), cost_mode); }
+
+template<TaskKind Kind, typename V>
+const Task<Kind>* LMCutHeuristic<Kind, V>::task() const noexcept
+{ return &m_impl->task(); }
 
 template<TaskKind Kind, typename V>
 void LMCutHeuristic<Kind, V>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
