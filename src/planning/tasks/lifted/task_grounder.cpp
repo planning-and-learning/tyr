@@ -124,9 +124,9 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
         ground_task.requirements.push_back(requirement);
     ground_task.domain = task.domain();
     for (const auto predicate : task.derived_predicates())
-        ground_task.derived_predicates.push_back(urd::copy(predicate, *repository, builder));
+        urd::append(ground_task.derived_predicates, urd::copy(predicate, *repository, builder));
     for (const auto object : task.objects())
-        ground_task.objects.push_back(urd::copy(object, *repository, builder));
+        urd::append(ground_task.objects, urd::copy(object, *repository, builder));
 
     auto initial_atoms = formalism::AtomViewList<GroundTag, formalism::FluentTag> {};
     for (const auto atom : task.atoms<formalism::FluentTag>())
@@ -197,9 +197,9 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
         static_atoms.push_back(copied.index());
     }
     for (const auto atom : fluent_atoms)
-        ground_task.fluent_atoms.push_back(urd::copy(atom, *repository, builder));
+        urd::append(ground_task.fluent_atoms, urd::copy(atom, *repository, builder));
     for (const auto atom : derived_atoms)
-        ground_task.derived_atoms.push_back(urd::copy(atom, *repository, builder));
+        urd::append(ground_task.derived_atoms, urd::copy(atom, *repository, builder));
     auto static_fterm_values = urd::Store<urd::sequence<urd::index<formalism::FunctionTermValue<GroundTag, formalism::StaticTag>>>, urd::flat>();
     for (const auto fterm_value : task.fterm_values<formalism::StaticTag>())
     {
@@ -208,15 +208,15 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
         static_fterm_values.push_back(copied.index());
     }
     for (const auto fterm_value : task.fterm_values<formalism::FluentTag>())
-        ground_task.fluent_fterm_values.push_back(urd::copy(fterm_value, *repository, builder));
+        urd::append(ground_task.fluent_fterm_values, urd::copy(fterm_value, *repository, builder));
     if (const auto fterm_value = task.total_cost_fterm_value(); fterm_value.has_value())
         ground_task.total_cost_fterm_value = urd::copy(*fterm_value, *repository, builder);
     if (task.metric())
         ground_task.metric = urd::copy(task.metric().value(), *repository, builder);
     for (const auto axiom : task.axioms())
-        ground_task.axioms.push_back(urd::copy(axiom, *repository, builder));
+        urd::append(ground_task.axioms, urd::copy(axiom, *repository, builder));
     for (const auto outcome : task.initial_outcomes())
-        ground_task.initial_outcomes.push_back(urd::copy(outcome, *repository, builder));
+        urd::append(ground_task.initial_outcomes, urd::copy(outcome, *repository, builder));
     ground_task.goal_reward = task.goal_reward();
 
     /// --- Create FDR timed literals: an atom no mutex group holds (one only a timed literal deletes) gets its own variable.
@@ -303,7 +303,7 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
             assert(is_statically_applicable(ground_action, static_state));
 
             if (is_consistent(ground_action, fluent_assign, derived_assign))
-                ground_task.ground_actions.push_back(ground_action.index());
+                urd::append(ground_task.ground_actions, ground_action.index());
         }
 
     /// --- Ground Axioms
