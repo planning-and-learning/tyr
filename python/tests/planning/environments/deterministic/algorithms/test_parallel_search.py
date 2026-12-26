@@ -86,8 +86,7 @@ def _check_parallel_search_ground(task: planning.ground.Task) -> None:
 
     assert result.status == planning.SearchStatus.SOLVED
     assert result.plan is not None
-    assert result.goal_node is not None
-    assert result.goal_node.state().context() == state_repository
+    assert result.plan.goal_node().state().context() == state_repository
     assert result.statistics.num_expanded() > 0
     assert event_handler.end_status == result.status
     assert event_handler.num_expanded == result.statistics.num_expanded()
@@ -101,8 +100,8 @@ def _check_parallel_search_ground(task: planning.ground.Task) -> None:
         brfs_options,
     )
     assert brfs_result.status == planning.SearchStatus.SOLVED
-    assert brfs_result.goal_node is not None
-    assert brfs_result.goal_node.state().context() == state_repository
+    assert brfs_result.plan is not None
+    assert brfs_result.plan.goal_node().state().context() == state_repository
     _assert_worker_statistics(brfs_result, 2)
 
     astar_options = planning.ground.deterministic.astar_eager.Options()
@@ -158,8 +157,7 @@ def _check_parallel_search_lifted(task: planning.lifted.Task) -> None:
 
     assert result.status == planning.SearchStatus.SOLVED
     assert result.plan is not None
-    assert result.goal_node is not None
-    assert result.goal_node.state().context() == state_repository
+    assert result.plan.goal_node().state().context() == state_repository
     assert result.statistics.num_expanded() > 0
     assert event_handler.end_status == result.status
     assert event_handler.num_expanded == result.statistics.num_expanded()
@@ -173,8 +171,8 @@ def _check_parallel_search_lifted(task: planning.lifted.Task) -> None:
         brfs_options,
     )
     assert brfs_result.status == planning.SearchStatus.SOLVED
-    assert brfs_result.goal_node is not None
-    assert brfs_result.goal_node.state().context() == state_repository
+    assert brfs_result.plan is not None
+    assert brfs_result.plan.goal_node().state().context() == state_repository
     _assert_worker_statistics(brfs_result, 2)
 
     astar_options = planning.lifted.deterministic.astar_eager.Options()

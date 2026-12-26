@@ -16,6 +16,7 @@
 #include <span>
 #include <stdexcept>
 #include <string_view>
+#include <urd/elements/view.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
@@ -122,8 +123,7 @@ public:
             callback(*worker);
     }
 
-    std::pair<OwnedPlanBuilderView<DeterministicTag, Kind>, OwnedNodeBuilderView<Kind>> reconstruct_solution(WorkerStateIndex<Kind> goal,
-                                                                                                             const OptionsT<SearchPolicy>& options)
+    OwnedPlanBuilderView<DeterministicTag, Kind> reconstruct_solution(WorkerStateIndex<Kind> goal, const OptionsT<SearchPolicy>& options)
     {
         auto views = urd::Sequence<WorkerSearchSpaceView<Kind, SearchNodeT<SearchPolicy>>> {};
         views.reserve(size());
@@ -143,9 +143,7 @@ public:
                                                                                  std::span<const WorkerSearchSpaceView<Kind, SearchNodeT<SearchPolicy>>>(views),
                                                                                  *m_caller_state_repository,
                                                                                  options.cost_mode);
-        auto owned = OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), m_caller_state_repository);
-        auto goal_node = OwnedNodeBuilderView<Kind>(keyed_node<Kind>(owned.goal_node()), m_caller_state_repository);
-        return { std::move(owned), std::move(goal_node) };
+        return urd::resolve(std::move(plan), *m_caller_state_repository);
     }
 
 private:

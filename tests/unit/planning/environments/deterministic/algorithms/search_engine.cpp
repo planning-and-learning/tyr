@@ -1784,7 +1784,6 @@ TEST(TyrPlanningSearchEngineTest, TimedLiteralSearchIsIndependentOfSuccessorOrde
                 {
                     ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
                     ASSERT_TRUE(result.plan);
-                    ASSERT_TRUE(result.goal_node);
                     const auto times = result.plan->times();
                     ASSERT_FALSE(times.empty());
                     const auto finish = std::ranges::max(times);
@@ -1797,7 +1796,7 @@ TEST(TyrPlanningSearchEngineTest, TimedLiteralSearchIsIndependentOfSuccessorOrde
                     {
                         EXPECT_NE(std::ranges::find(times, 3), times.end());
                     }
-                    EXPECT_EQ(result.goal_node->total_time(), finish);
+                    EXPECT_EQ(result.plan->goal_node().total_time(), finish);
                     expect_plan_replays(context, *result.plan);
                 };
                 for (std::uint64_t seed = 0; seed < (workers == 1 ? 12U : 1U); ++seed)
@@ -1905,8 +1904,6 @@ TEST(TyrPlanningSearchEngineTest, SearchesMinimizedMetrics)
         auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
         const auto result = tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, tyr::planning::astar_eager::Options<Kind> {});
         ASSERT_TRUE(result.plan);
-        ASSERT_TRUE(result.goal_node);
-        EXPECT_EQ(result.goal_node->accumulators(), result.plan->goal_node().accumulators());
         EXPECT_DOUBLE_EQ(result.plan->cost(), cost);
     };
     const auto reject = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task)

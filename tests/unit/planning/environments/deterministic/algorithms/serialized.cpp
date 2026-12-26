@@ -32,6 +32,7 @@
 #include <tyr/planning/environments/deterministic/algorithms/utils.hpp>
 #include <tyr/planning/environments/deterministic/plans/plan_view.hpp>
 #include <tyr/planning/environments/deterministic/successors/successor_view.hpp>
+#include <tyr/planning/heuristics/blind.hpp>
 #include <tyr/planning/nodes/node_concepts.hpp>
 #include <tyr/planning/nodes/node_view.hpp>
 #include <tyr/planning/states/state_repository.hpp>
@@ -184,8 +185,7 @@ struct ScriptedSolver
         if (!environment)
             throw std::invalid_argument("ScriptedSolver::normalize_start_node(): context is required.");
         const auto node = tyr::planning::normalize_start_node(*environment, start_node);
-        return tyr::planning::OwnedNodeBuilderView<GroundTag>(tyr::planning::keyed_node<GroundTag>(urd::resolve(node, state_repository())),
-                                                              &state_repository());
+        return urd::resolve(tyr::planning::keyed_node<GroundTag>(urd::resolve(node, state_repository())), state_repository());
     }
 
     [[nodiscard]] tyr::planning::StateRepository<GroundTag>& state_repository() const
@@ -462,7 +462,6 @@ TEST(TyrPlanningSerialized, BorrowsNoncopyableReaderAndCopiesEachCustomPayload)
     auto first = tyr::planning::SearchResult<GroundTag> {};
     first.status = tyr::planning::SearchStatus::SOLVED;
     first.plan = tyr::tests::make_plan<GroundTag>(start, { tyr::tests::labeled_successor<GroundTag>(*context.state_repository, *successor) });
-    first.goal_node = tyr::tests::packed<GroundTag>(successor->node());
     first.statistics.increment_num_generated_successors();
     auto second = tyr::planning::SearchResult<GroundTag> {};
     second.status = tyr::planning::SearchStatus::EXHAUSTED;
@@ -569,11 +568,10 @@ TEST(TyrPlanningSerialized, ZeroSubsearchesUsesDefaultStartAndReturnsExhaustedPa
 
     ASSERT_EQ(result.status, tyr::planning::SearchStatus::EXHAUSTED);
     ASSERT_TRUE(result.plan);
-    ASSERT_TRUE(result.goal_node);
     EXPECT_TRUE(result.plan.value().empty());
     EXPECT_EQ(tyr::tests::built_state(result.plan.value().start_node()).pack(), tyr::tests::built_state(initial_node).pack());
     EXPECT_EQ(result.plan.value().start_node().metric(), initial_node.metric());
-    EXPECT_EQ(result.goal_node.value(), tyr::tests::packed<GroundTag>(initial_node));
+    EXPECT_EQ(tyr::tests::packed<GroundTag>(result.plan.value().goal_node()), tyr::tests::packed<GroundTag>(initial_node));
     EXPECT_EQ(event_handler->num_search_starts, 1);
     EXPECT_EQ(event_handler->num_search_ends, 1);
     EXPECT_EQ(event_handler->num_subsearch_starts, 0);
@@ -617,7 +615,6 @@ TEST(TyrPlanningSerialized, ZeroSubsearchesReturnsUnsolvableForStaticGoal)
 
     EXPECT_EQ(result.status, tyr::planning::SearchStatus::UNSOLVABLE);
     EXPECT_FALSE(result.plan);
-    EXPECT_FALSE(result.goal_node);
 }
 
 TEST(TyrPlanningSerialized, ZeroSubsearchesMaterializesCompatibleForeignStart)
@@ -686,7 +683,6 @@ TEST(TyrPlanningSerialized, RejectsNonFiniteSubplanMetrics)
 
     auto sub_result = tyr::planning::SearchResult<GroundTag> {};
     sub_result.status = tyr::planning::SearchStatus::SOLVED;
-    sub_result.goal_node = tyr::tests::packed<GroundTag>(successors.front().node());
     sub_result.plan =
         tyr::tests::make_plan<GroundTag>(tyr::tests::node_of_state<GroundTag>(tyr::tests::built_state(start), std::numeric_limits<ygg::float_t>::infinity()),
                                          { tyr::tests::labeled_successor<GroundTag>(*context.state_repository, successors.front()) });
@@ -826,7 +822,6 @@ TEST(TyrPlanningSerialized, FinalGoalUsesNormalizedStartAsStableSeed)
 
     auto sub_result = tyr::planning::SearchResult<GroundTag> {};
     sub_result.status = tyr::planning::SearchStatus::SOLVED;
-    sub_result.goal_node = tyr::tests::packed<GroundTag>(successor_it->node());
     sub_result.plan = tyr::tests::make_plan<GroundTag>(initial_node, { tyr::tests::labeled_successor<GroundTag>(*context.state_repository, *successor_it) });
 
     auto solver = ScriptedSolver(results_of(std::move(sub_result)),
@@ -889,6 +884,26 @@ TEST(TyrPlanningSerialized, BrfsWrapperMatchesDirectBrfs)
     EXPECT_EQ(event_handler->statistics().solver_statistics().size(), event_handler->statistics().num_subsearches());
 }
 
+// A metric that reads the state (not total-cost) counts what was spent before a subsearch once.
+TEST(TyrPlanningSerialized, AMetricOfTheStateMatchesDirectAStar)
+{
+    const auto task =
+        tyr::planning::Task<LiftedTag>::create(make_test_parser(task_fixture("state-metric/domain.pddl")).parse_task(task_fixture("state-metric/task.pddl")));
+    const auto environment = std::make_shared<tyr::planning::Environment<DeterministicTag, LiftedTag>>(task);
+    auto astar_solver = tyr::planning::astar_eager::Solver<LiftedTag>(environment, tyr::planning::BlindHeuristic<LiftedTag>::create(), {});
+    const auto direct_result = astar_solver.solve();
+
+    auto options = tyr::planning::serialized::Options<LiftedTag> {};
+    options.subgoal_strategy = tyr::planning::SerializedGoalStrategy<LiftedTag>::create(task);
+    options.goal_strategy = tyr::planning::ConjunctiveGoalStrategy<LiftedTag>::create(environment->axiom_evaluator());
+    const auto serialized_result = tyr::planning::serialized::find_solution(astar_solver, options);
+
+    ASSERT_TRUE(direct_result.plan);
+    ASSERT_TRUE(serialized_result.plan);
+    EXPECT_EQ(direct_result.plan->cost(), 25);
+    EXPECT_EQ(serialized_result.plan->cost(), 25);
+}
+
 TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)
 {
     auto context = create_gripper_context();
@@ -918,7 +933,6 @@ TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)
     first_subresult.statistics.set_predicate_bindings_memory_usage(40);
     first_subresult.statistics.set_axiom_bindings_memory_usage(5);
     first_subresult.statistics.set_function_bindings_memory_usage(80);
-    first_subresult.goal_node = tyr::tests::packed<GroundTag>(first_goal_node);
     first_subresult.plan =
         tyr::tests::make_plan<GroundTag>(start_node, { tyr::tests::labeled_successor<GroundTag>(*context.state_repository, first_labeled_succ_node) });
 
@@ -932,7 +946,6 @@ TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)
     second_subresult.statistics.set_predicate_bindings_memory_usage(35);
     second_subresult.statistics.set_axiom_bindings_memory_usage(7);
     second_subresult.statistics.set_function_bindings_memory_usage(70);
-    second_subresult.goal_node = tyr::tests::packed<GroundTag>(repeated_start_node);
     second_subresult.plan =
         tyr::tests::make_plan<GroundTag>(second_start_node,
                                          { tyr::tests::labeled_successor<GroundTag>(*context.state_repository,
@@ -991,7 +1004,6 @@ TEST(TyrPlanningSerialized, DetectsCycleUsingCanonicalSubplanStateIdentity)
     const auto first_goal = tyr::tests::node_of_state<GroundTag>(foreign_successor_state, 1);
     auto first_subresult = tyr::planning::SearchResult<GroundTag> {};
     first_subresult.status = tyr::planning::SearchStatus::SOLVED;
-    first_subresult.goal_node = tyr::tests::packed<GroundTag>(first_goal);
     first_subresult.plan = tyr::tests::make_plan<GroundTag>(
         foreign_start,
         { tyr::tests::labeled_successor<GroundTag>(*foreign.state_repository, tyr::tests::label_binding(successor.label()), first_goal) });
@@ -1000,7 +1012,6 @@ TEST(TyrPlanningSerialized, DetectsCycleUsingCanonicalSubplanStateIdentity)
     const auto second_goal = tyr::tests::node_of_state<GroundTag>(tyr::tests::built_state(foreign_start), 1);
     auto second_subresult = tyr::planning::SearchResult<GroundTag> {};
     second_subresult.status = tyr::planning::SearchStatus::SOLVED;
-    second_subresult.goal_node = tyr::tests::packed<GroundTag>(second_goal);
     second_subresult.plan = tyr::tests::make_plan<GroundTag>(
         second_start,
         { tyr::tests::labeled_successor<GroundTag>(*foreign.state_repository, tyr::tests::label_binding(successor.label()), second_goal) });

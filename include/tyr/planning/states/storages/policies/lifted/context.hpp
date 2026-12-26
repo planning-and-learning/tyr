@@ -25,10 +25,8 @@ namespace tyr::planning
 template<typename... Tags, bool ThreadSafe>
 struct StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>
 {
-    using UintVectorSet =
-        urd::urd::Pool<urd::Sequence<ygg::uint_t, urd::frozen>, Tags..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
-    using FloatVectorSet =
-        urd::urd::Pool<urd::Sequence<ygg::float_t, urd::frozen>, Tags..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
+    using UintVectorSet = urd::Pool<urd::Sequence<ygg::uint_t, urd::frozen>, Tags..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
+    using FloatVectorSet = urd::Pool<urd::Sequence<ygg::float_t, urd::frozen>, Tags..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
 
     explicit StateStorageContext(const Task<LiftedTag>&) noexcept {}
 

@@ -336,7 +336,6 @@ def test_search_result_exposes_all_result_fields() -> None:
 
         assert result.status == planning.SearchStatus.IN_PROGRESS
         assert result.plan is None
-        assert result.goal_node is None
         assert result.cycle_range is None
         assert isinstance(result.statistics, planning.Statistics)
         assert result.worker_statistics == []

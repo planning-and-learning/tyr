@@ -90,6 +90,7 @@ add_gtest(planning_search_engine "planning/environments/deterministic/algorithms
 target_include_directories(planning_search_engine PRIVATE ${PROJECT_SOURCE_DIR}/src)
 add_gtest(planning_message_vocabulary "planning/environments/deterministic/algorithms/message_vocabulary.cpp")
 target_include_directories(planning_message_vocabulary PRIVATE ${PROJECT_SOURCE_DIR}/src)
+add_gtest(tyr_umbrella_header "tyr.cpp")
 add_gtest(planning_workers "planning/workers.cpp")
 add_gtest(planning_task_layers "planning/tasks/task_layers.cpp")
 add_gtest(planning_state_routing "planning/environments/deterministic/algorithms/state_routing.cpp")

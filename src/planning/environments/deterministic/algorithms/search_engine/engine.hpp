@@ -311,7 +311,6 @@ private:
             auto plan = PlanBuilder<DeterministicTag, Kind>();
             urd::builder_of(plan.start_node, m_start_node_repository->builders()) = built_node<Kind>(start_node());
             m_result.plan.emplace(std::move(plan), m_start_node_repository);
-            m_result.goal_node = OwnedNodeBuilderView<Kind>(keyed_node<Kind>(m_result.plan->goal_node()), m_start_node_repository);
             return SearchStatus::SOLVED;
         }
 
@@ -367,15 +366,13 @@ private:
         {
             const auto goal = m_execution.goal();
             assert(goal);
-            auto [plan, goal_node] = [&]
+            m_result.plan = [&]
             {
                 if constexpr (requires { m_execution.reconstruct_solution(*this, *goal); })
                     if (m_execution.distributed())
                         return m_execution.reconstruct_solution(*this, *goal);
                 return m_workers.reconstruct_solution(*goal, *m_options);
             }();
-            m_result.plan = std::move(plan);
-            m_result.goal_node = std::move(goal_node);
         }
         return status;
     }

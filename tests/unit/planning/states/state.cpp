@@ -336,7 +336,7 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
     labeled_builder.label = tyr::tests::transition_of(repository, label);
     urd::builder_of(labeled_builder.node, registered.context().builders()) =
         tyr::planning::NodeBuilder<Kind> { .state = std::move(labeled_state), .metric = 3, .total_cost = 3, .total_time = 0 };
-    const auto labeled = tyr::planning::OwnedSuccessorBuilderView<tyr::DeterministicTag, Kind>(std::move(labeled_builder), &registered.context());
+    const auto labeled = urd::resolve(std::move(labeled_builder), registered.context());
     static_assert(!Packable<decltype(labeled)>);  // a successor is a builder only: it packs into no record
     EXPECT_EQ(labeled.node(), tyr::planning::NodeBuilderView<Kind>(node));
     // Kept apart from it: its label and node copied.
@@ -836,7 +836,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
 
         expect_same_node(borrowed, cheap->node());
 
-        const auto raised_packed = tyr::planning::OwnedNodeBuilderView<Kind>(tyr::planning::keyed_node<Kind>(raised), repository.get());
+        const auto raised_packed = urd::resolve(tyr::planning::keyed_node<Kind>(raised), *repository);
         EXPECT_EQ(tyr::tests::get_packed_successor_node(*generator, borrowed, *raise, *repository, *axioms), raised_packed);
         if constexpr (std::same_as<Kind, GroundTag>)
         {

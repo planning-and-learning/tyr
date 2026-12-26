@@ -63,7 +63,7 @@ public:
             start_node = m_options.start_node;
 
         const auto node = tyr::planning::normalize_start_node(*m_environment, start_node);
-        return OwnedNodeBuilderView<Kind>(keyed_node<Kind>(urd::resolve(node, state_repository())), &state_repository());
+        return urd::resolve(keyed_node<Kind>(urd::resolve(node, state_repository())), state_repository());
     }
 
     SearchResult<Kind> solve() { return find_solution(*m_environment, m_options); }

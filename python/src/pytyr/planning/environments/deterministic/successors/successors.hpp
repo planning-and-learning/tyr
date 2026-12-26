@@ -29,6 +29,7 @@
 #include <tyr/planning/states/state_repository.hpp>
 #include <tyr/planning/successors/successor_generator.hpp>
 #include <tyr/planning/successors/transition_view.hpp>
+#include <urd/elements/view.hpp>
 #include <urd/python/bindings.hpp>
 #include <urd/python/owner.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -125,7 +126,7 @@ void bind_deterministic_environment(nb::module_& m)
             {
                 auto plan =
                     replay_transitions(self, NodeBuilderView<Kind>(urd::unpacked(node)), std::span<const TransitionVariantChildView<Kind>>(transitions));
-                return OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), self.state_repository().get());
+                return urd::resolve(std::move(plan), *self.state_repository());
             },
             "node"_a,
             "transitions"_a,

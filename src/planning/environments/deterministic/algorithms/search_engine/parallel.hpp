@@ -436,7 +436,7 @@ public:
 
     /// The plan of a distributed search, in every process.
     template<typename Engine>
-    std::pair<OwnedPlanBuilderView<DeterministicTag, Kind>, OwnedNodeBuilderView<Kind>> reconstruct_solution(Engine& engine, WorkerStateIndex<Kind> goal)
+    OwnedPlanBuilderView<DeterministicTag, Kind> reconstruct_solution(Engine& engine, WorkerStateIndex<Kind> goal)
     {
         const auto trajectory = m_distribution->collect_trajectory(engine, goal);
         auto& caller_repository = engine.m_workers.caller_state_repository();
@@ -444,9 +444,7 @@ public:
                                                                                          std::span<const TrajectoryNode<Kind>>(trajectory),
                                                                                          caller_repository,
                                                                                          engine.m_options->cost_mode);
-        auto owned = OwnedPlanBuilderView<DeterministicTag, Kind>(std::move(plan), &caller_repository);
-        auto goal_node = OwnedNodeBuilderView<Kind>(keyed_node<Kind>(owned.goal_node()), &caller_repository);
-        return { std::move(owned), std::move(goal_node) };
+        return urd::resolve(std::move(plan), caller_repository);
     }
 
     // For the layer coordination and the communication between processes (Distribution).

@@ -141,9 +141,7 @@ concept WorkerPolicyConcept = TaskKind<Kind> && SearchPolicyConcept<SearchPolicy
                                      {
                                          policy.for_each([](WorkerData&) {})
                                      } -> std::same_as<void>;
-                                     {
-                                         policy.reconstruct_solution(goal, options)
-                                     } -> std::same_as<std::pair<OwnedPlanBuilderView<DeterministicTag, Kind>, OwnedNodeBuilderView<Kind>>>;
+                                     { policy.reconstruct_solution(goal, options) } -> std::same_as<OwnedPlanBuilderView<DeterministicTag, Kind>>;
                                  };
 
 template<SearchKind Search,

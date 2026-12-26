@@ -1,0 +1,6 @@
+(define (problem state-metric-3)
+  (:domain state-metric)
+  (:objects a b c - item)
+  (:init (= (fuel-used) 10))
+  (:goal (and (done a) (done b) (done c)))
+  (:metric minimize (fuel-used)))
