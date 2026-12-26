@@ -900,8 +900,8 @@ TEST(TyrPlanningSerialized, AMetricOfTheStateMatchesDirectAStar)
 
     ASSERT_TRUE(direct_result.plan);
     ASSERT_TRUE(serialized_result.plan);
-    EXPECT_EQ(direct_result.plan->cost(), 25);
-    EXPECT_EQ(serialized_result.plan->cost(), 25);
+    EXPECT_EQ(direct_result.plan.value().cost(), 25);
+    EXPECT_EQ(serialized_result.plan.value().cost(), 25);
 }
 
 TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)

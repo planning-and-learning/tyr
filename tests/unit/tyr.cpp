@@ -19,7 +19,7 @@ TEST(Tyr, SolvesATaskThroughTheUmbrellaHeader)
 
     EXPECT_EQ(result.status, planning::SearchStatus::SOLVED);
     ASSERT_TRUE(result.plan);
-    EXPECT_EQ(result.plan->size(), 3);
+    EXPECT_EQ(result.plan.value().size(), 3);
 }
 
 }

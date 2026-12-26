@@ -87,7 +87,7 @@ ParsedTask parse(const std::filesystem::path& domain_file, const std::function<f
 {
     auto parser = make_test_parser(domain_file);
     const auto domain = parser.formalism_domain();
-    auto invariants = formalism::invariant::synthesize_invariants(domain, *domain.repository());
+    auto invariants = formalism::invariant::synthesize_invariants(domain.view(), *domain.repository());
     return ParsedTask { planning::Task<LiftedTag>::create(parse_task(parser)), std::move(invariants) };
 }
 

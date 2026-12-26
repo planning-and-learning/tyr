@@ -786,7 +786,7 @@ void expect_interrupt_ends_search(const tyr::planning::TaskPtr<Kind>& task)
 {
     auto environment = tyr::planning::Environment<tyr::DeterministicTag, Kind>(task);
     auto heuristic = tyr::planning::BlindHeuristic<Kind> {};
-    for (const auto num_workers : { size_t(1), size_t(2) })
+    for (const auto num_workers : { size_t { 1 }, size_t { 2 } })
     {
         auto options = tyr::planning::astar_eager::Options<Kind> {};
         options.num_shared_search_workers = num_workers;
