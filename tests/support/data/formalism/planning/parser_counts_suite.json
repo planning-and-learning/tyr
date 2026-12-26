@@ -82,9 +82,9 @@
                         "axioms": 2
                     },
                     "task": {
-                        "objects": 19,
+                        "objects": 21,
                         "derived_predicates": 0,
-                        "static_atoms": 122,
+                        "static_atoms": 128,
                         "fluent_atoms": 6,
                         "static_fterm_values": 0,
                         "fluent_fterm_values": 0,
@@ -109,9 +109,9 @@
                         "axioms": 2
                     },
                     "task": {
-                        "objects": 19,
+                        "objects": 21,
                         "derived_predicates": 0,
-                        "static_atoms": 122,
+                        "static_atoms": 128,
                         "fluent_atoms": 6,
                         "static_fterm_values": 0,
                         "fluent_fterm_values": 0,
