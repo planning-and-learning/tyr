@@ -4,8 +4,7 @@
 
 import pathlib as _pathlib
 import tomllib as _tomllib
-from importlib import import_module as _import_module
-from importlib import metadata as _metadata
+from importlib import import_module as _import_module, metadata as _metadata
 
 # Load native dependency packages before this package loads native extensions.
 _import_module("pypddl")

@@ -1,6 +1,7 @@
 # Copyright (C) 2026 Dominik Drexler
 # SPDX-License-Identifier: AGPL-3.0-only
 
+import pytest
 from python.tests.planning.support.components import (
     GroundSuccessor,
     GroundSuccessors,
@@ -11,7 +12,6 @@ from python.tests.planning.support.components import (
     make_gripper_tasks,
 )
 
-import pytest
 from pytyr import planning
 
 

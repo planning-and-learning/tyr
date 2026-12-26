@@ -13,7 +13,7 @@ namespace tyr::planning
 
 StateLayout<GroundTag>::StateLayout(const Task<GroundTag>& task)
 {
-    constexpr auto bits_per_block = static_cast<ygg::uint_t>(urd::bits::bits_per_block_v<ygg::uint_t>);
+    constexpr auto block_bits = static_cast<ygg::uint_t>(urd::bits::bits_per_block_v<ygg::uint_t>);
 
     auto current_bit = ygg::uint_t { 0 };
     for (const auto variable : task.formalism_task().fluent_variables())
@@ -22,15 +22,15 @@ StateLayout<GroundTag>::StateLayout(const Task<GroundTag>& task)
         const auto length = static_cast<ygg::uint_t>(urd::bits::bits_needed(domain_size));
 
         fluent_infos.push_back(VariableInfo {
-            .begin = current_bit / bits_per_block,
-            .offset = static_cast<uint8_t>(current_bit % bits_per_block),
+            .begin = current_bit / block_bits,
+            .offset = static_cast<uint8_t>(current_bit % block_bits),
             .length = static_cast<uint8_t>(length),
         });
 
         current_bit += length;
     }
 
-    fluent_num_blocks = urd::bits::ceil_div(current_bit, bits_per_block);
+    fluent_num_blocks = urd::bits::ceil_div(current_bit, block_bits);
     derived_num_bits = static_cast<ygg::uint_t>(task.formalism_task().atoms(formalism::DerivedTag {}).size());
 }
 
