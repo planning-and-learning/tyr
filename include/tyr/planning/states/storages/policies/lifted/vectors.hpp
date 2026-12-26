@@ -8,15 +8,15 @@
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/storages/policies/lifted/context.hpp"
 #include "tyr/planning/states/storages/policies/policy.hpp"
+#include "tyr/planning/states/storages/policies/scratch.hpp"
 #include "tyr/planning/states/storages/policies/tags.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
 
-#include <optional>
 #include <span>
 #include <type_traits>
 #include <urd/memory.hpp>
 #include <urd/repr/pools/pools.hpp>
-#include <urd/repr/pools/tree_vector.hpp>
+#include <urd/repr/pools/tree.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
@@ -34,15 +34,15 @@ public:
     using Handle = typename Context::UintVectorSet::handle_type;
     using Key = urd::key<S>;
 
-    explicit BitPositionsRepository(Context& ctx);
+    BitPositionsRepository(Context& ctx, StorageScratch& scratch);
 
     /// The store of a state repository's storages of S (urd's InsertsRecordsOf, FindsRecordsOf, ContainsKeysOf; the
     /// derived pool hands its records out): a record's true positions, stored once under their handle.
     template<typename Make>
     std::pair<Key, bool> insert(const urd::data<S>& record, Make&& /*make*/)
     {
-        positions(std::span<const urd::word_t>(record.indices.words.data(), record.indices.words.size()), m_buffer);
-        const auto [handle, inserted] = m_uint_vectors->insert(m_buffer);
+        positions(std::span<const urd::word_t>(record.indices.words.data(), record.indices.words.size()), m_scratch->row);
+        const auto [handle, inserted] = m_uint_vectors->insert(m_scratch->row);
         return { Key(handle), inserted };
     }
 
@@ -59,9 +59,8 @@ public:
 
     [[nodiscard]] std::size_t base() const noexcept { return 0; }
 
-    /// Its own memory (urd::memory_usage): its buffers; its pool's set is its state repository's (memory_usage()).
-    static constexpr auto memory_members() noexcept
-    { return urd::Members<&BitPositionsRepository::m_buffer, &BitPositionsRepository::m_parent, &BitPositionsRepository::m_writes> {}; }
+    /// None of its own (urd::memory_usage): its set is its state repository's, its buffers its worker's.
+    static constexpr auto memory_members() noexcept { return urd::Members<> {}; }
 
     /// Interns a builder (urd's insert_built): its key, and whether it was stored now.
     std::pair<Key, bool> insert_built(const Unpacked& unpacked);
@@ -71,11 +70,11 @@ public:
     std::pair<Key, bool> insert_built(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint);
 
     /// The key of a builder's bits, where they are stored; else none: nothing is stored (urd's find_built).
-    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked) const;
+    [[nodiscard]] Key find_built(const Unpacked& unpacked) const;
 
     /// Likewise, the bits looked up as writes to its parent's (the hint) where it has as many true positions, as
     /// insert_built would store them; else in full.
-    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) const;
+    [[nodiscard]] Key find_built(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) const;
 
     void unpack(const Handle& packed, Unpacked& unpacked) const;
 
@@ -87,36 +86,32 @@ private:
     static void positions(std::span<const urd::word_t> words, urd::Sequence<ygg::uint_t>& result);
     /// A stored storage's bits, read into `bits`.
     void read(const Handle& packed, StateBits& bits) const;
-    /// The writes that turn the parent's true positions (the hint) into the builder's, into m_writes, where it has as
+    /// The writes that turn the parent's true positions (the hint) into the builder's, into the scratch's writes, where it has as
     /// many (a write cannot grow or shrink a stored row): whether it has. What insert_built and find_built with a hint
     /// share; the positions to write are found by comparing with the parent's, so the changes are not needed.
     bool writes_to_parent(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) const;
 
     typename Context::UintVectorSet* m_uint_vectors;
-
-    /// Its buffers, reused by inserts and lookups alike.
-    mutable urd::Sequence<ygg::uint_t> m_buffer;
-    mutable urd::Sequence<ygg::uint_t> m_parent;
-    mutable urd::Sequence<urd::Write<ygg::uint_t>> m_writes;
+    StorageScratch* m_scratch;
 };
 
 template<typename... Tags, bool ThreadSafe>
-class StateComponentRepository<FactStorage<LiftedTag>, Vectors<Tags...>, ThreadSafe> :
-    public BitPositionsRepository<FactStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>>
+class StateComponentRepository<FactStorage<LiftedTag>, Vectors<Sparse, Tags...>, ThreadSafe> :
+    public BitPositionsRepository<FactStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Sparse, Tags...>, ThreadSafe>>
 {
 public:
-    using BitPositionsRepository<FactStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>>::BitPositionsRepository;
+    using BitPositionsRepository<FactStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Sparse, Tags...>, ThreadSafe>>::BitPositionsRepository;
 
     [[nodiscard]] StoredStorage<FactStorage<LiftedTag>, StateComponentRepository> operator[](urd::key<FactStorage<LiftedTag>> key) const noexcept
     { return { *this, key }; }
 };
 
 template<typename... Tags, bool ThreadSafe>
-class StateComponentRepository<AtomStorage<LiftedTag>, Vectors<Tags...>, ThreadSafe> :
-    public BitPositionsRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>>
+class StateComponentRepository<AtomStorage<LiftedTag>, Vectors<Sparse, Tags...>, ThreadSafe> :
+    public BitPositionsRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Sparse, Tags...>, ThreadSafe>>
 {
 public:
-    using BitPositionsRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>>::BitPositionsRepository;
+    using BitPositionsRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Sparse, Tags...>, ThreadSafe>>::BitPositionsRepository;
 
     [[nodiscard]] StoredStorage<AtomStorage<LiftedTag>, StateComponentRepository> operator[](urd::key<AtomStorage<LiftedTag>> key) const noexcept
     { return { *this, key }; }

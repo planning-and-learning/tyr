@@ -18,7 +18,6 @@
 #include <cstddef>
 #include <fmt/format.h>
 #include <limits>
-#include <optional>
 #include <ranges>
 #include <span>
 #include <string_view>
@@ -75,8 +74,7 @@ struct StateLayout
 };
 
 /// A state's bits by position (derived atoms; a lifted state's binary fluent variables): a dense set, equal and hashed
-/// by its keys however many words it keeps. The rows of the TreeBitset pool are these, so they go in and come back by
-/// their words.
+/// by its keys however many words it keeps. The pools of the Dense encoding store their blocks.
 using StateBits = urd::Set<ygg::uint_t, urd::dense, urd::sorted>;
 
 /// A state's bits as its storage's record holds them, flat: the words of their dense set (StateBits), which is their
@@ -110,18 +108,16 @@ concept StateStorageKind = S::state_storage;
 /// The pool of a state's storage S: the component repository of the build's storage policy, shared by the workers of a
 /// state repository (thread-safe).
 template<typename S>
-using StoragePool = StateComponentRepository<S, StateStoragePolicyTag, true>;
+struct storage_pool;
 
-/// A pool's lookup of a builder as find_built gives it: the key of the handle its set found, none where the set found
-/// none (the key of the none handle is none).
-template<typename S, typename Handle>
-[[nodiscard]] std::optional<urd::key<S>> found_key(Handle handle)
+template<template<TaskKind> class S, TaskKind Kind>
+struct storage_pool<S<Kind>>
 {
-    const auto key = urd::key<S>(handle);
-    if (key.is_none())
-        return std::nullopt;
-    return key;
-}
+    using type = StateComponentRepository<S<Kind>, StateStoragePolicy<Kind>, true>;
+};
+
+template<typename S>
+using StoragePool = typename storage_pool<S>::type;
 
 /// What a lookup of a stored storage hands out (urd::compressed_form): its pool and its key there, by value; its fields
 /// read unpacked, in their built form, as a builder holds them.

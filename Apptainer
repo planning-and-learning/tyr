@@ -51,7 +51,8 @@ Stage: build
         -DTYR_BUILD_PYTYR=OFF \
         -DTYR_BUILD_EXECUTABLES=ON \
         -DTYR_HEADER_INSTANTIATION=OFF \
-        -DTYR_STATE_STORAGE_POLICY=TreeBitset
+        -DTYR_STATE_STRUCTURAL_SHARING=ON \
+        -DTYR_LIFTED_STATE_ENCODING=Dense
     cmake --build build -j2
 
     # Install Tyr to a staging directory

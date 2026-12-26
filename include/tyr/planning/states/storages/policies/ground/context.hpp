@@ -4,7 +4,7 @@
 #ifndef TYR_PLANNING_STATES_STORAGES_POLICIES_GROUND_CONTEXT_HPP_
 #define TYR_PLANNING_STATES_STORAGES_POLICIES_GROUND_CONTEXT_HPP_
 
-// The storage context of ground states under the vector policies (TreeVector, Hashset).
+// The storage context of ground states (Dense), as trees or whole.
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/storages/ground/state_layout.hpp"
 #include "tyr/planning/states/storages/policies/tags.hpp"
@@ -14,7 +14,7 @@
 #include <type_traits>
 #include <urd/memory.hpp>
 #include <urd/repr/pools/pools.hpp>
-#include <urd/repr/pools/tree_vector.hpp>
+#include <urd/repr/pools/tree.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
@@ -22,11 +22,11 @@
 namespace tyr::planning
 {
 
-/// Fluent facts and derived atoms packed bitwise into blocks, each interned whole; numeric values in a pool with `Tags`.
+/// Fluent facts and derived atoms packed bitwise into blocks, numeric values as vectors; all in pools with `Tags`.
 template<typename... Tags, bool ThreadSafe>
-struct StateStorageContext<GroundTag, Vectors<Tags...>, ThreadSafe>
+struct StateStorageContext<GroundTag, Vectors<Dense, Tags...>, ThreadSafe>
 {
-    using ArraySet = urd::Pool<urd::Sequence<ygg::uint_t, urd::frozen>, std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
+    using ArraySet = urd::Pool<urd::Sequence<ygg::uint_t, urd::frozen>, BlocksTag<Tags>..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
     using FloatVectorSet = urd::Pool<urd::Sequence<ygg::float_t, urd::frozen>, Tags..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
 
     explicit StateStorageContext(const Task<GroundTag>& task) : layout(task) {}

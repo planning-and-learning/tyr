@@ -4,7 +4,7 @@
 #ifndef TYR_PLANNING_STATES_STORAGES_POLICIES_LIFTED_CONTEXT_HPP_
 #define TYR_PLANNING_STATES_STORAGES_POLICIES_LIFTED_CONTEXT_HPP_
 
-// The storage context of lifted states under the vector policies (TreeVector, Hashset).
+// The storage context of lifted states encoded as Sparse, as trees or whole.
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/storages/policies/tags.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
@@ -13,7 +13,7 @@
 #include <type_traits>
 #include <urd/memory.hpp>
 #include <urd/repr/pools/pools.hpp>
-#include <urd/repr/pools/tree_vector.hpp>
+#include <urd/repr/pools/tree.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
@@ -23,7 +23,7 @@ namespace tyr::planning
 
 /// Fluent facts and derived atoms as the vectors of their true positions, numeric values as vectors; both in pools with `Tags`.
 template<typename... Tags, bool ThreadSafe>
-struct StateStorageContext<LiftedTag, Vectors<Tags...>, ThreadSafe>
+struct StateStorageContext<LiftedTag, Vectors<Sparse, Tags...>, ThreadSafe>
 {
     using UintVectorSet = urd::Pool<urd::Sequence<ygg::uint_t, urd::frozen>, Tags..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
     using FloatVectorSet = urd::Pool<urd::Sequence<ygg::float_t, urd::frozen>, Tags..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;

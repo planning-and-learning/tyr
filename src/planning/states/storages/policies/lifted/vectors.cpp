@@ -11,28 +11,15 @@
 #include "tyr/planning/states/successor_hint.hpp"
 
 #include <bit>
-#include <concepts>
 #include <cstddef>
 #include <limits>
 #include <span>
 
 namespace tyr::planning
 {
-namespace
-{
-/// The key of a state's storage S (its fluent facts or derived atoms) in its parent's record (the hint).
-template<typename S>
-urd::key<S> parent_key(const SuccessorHint<LiftedTag>& hint)
-{
-    if constexpr (std::same_as<S, FactStorage<LiftedTag>>)
-        return hint.parent->fact_storage;
-    else
-        return hint.parent->atom_storage;
-}
-}
 
 template<typename U, typename Context>
-BitPositionsRepository<U, Context>::BitPositionsRepository(Context& ctx) : m_uint_vectors(&ctx.uint_vectors)
+BitPositionsRepository<U, Context>::BitPositionsRepository(Context& ctx, StorageScratch& scratch) : m_uint_vectors(&ctx.uint_vectors), m_scratch(&scratch)
 {
 }
 
@@ -48,8 +35,8 @@ void BitPositionsRepository<U, Context>::positions(std::span<const urd::word_t> 
 template<typename U, typename Context>
 auto BitPositionsRepository<U, Context>::insert_built(const Unpacked& unpacked) -> std::pair<Key, bool>
 {
-    positions(unpacked.indices.significant_words(), m_buffer);
-    const auto [handle, inserted] = m_uint_vectors->insert(m_buffer);
+    positions(unpacked.indices.significant_words(), m_scratch->row);
+    const auto [handle, inserted] = m_uint_vectors->insert(m_scratch->row);
     return { Key(handle), inserted };
 }
 
@@ -70,15 +57,15 @@ bool BitPositionsRepository<U, Context>::writes_to_parent(const Unpacked& unpack
     if (bits.size() != m_uint_vectors->row_size(parent))
         return false;
 
-    m_parent.resize(m_uint_vectors->row_size(parent));
-    m_uint_vectors->copy(parent, m_parent);
+    m_scratch->parent_row.resize(m_uint_vectors->row_size(parent));
+    m_uint_vectors->copy(parent, m_scratch->parent_row);
 
-    m_writes.clear();
+    m_scratch->writes.clear();
     auto position = std::size_t { 0 };
     for (const auto i : bits)
     {
-        if (m_parent[position] != i)
-            m_writes.push_back(urd::Write<ygg::uint_t> { position, i });
+        if (m_scratch->parent_row[position] != i)
+            m_scratch->writes.push_back(urd::Write<ygg::uint_t> { position, i });
         ++position;
     }
     return true;
@@ -89,23 +76,23 @@ auto BitPositionsRepository<U, Context>::insert_built(const Unpacked& unpacked, 
 {
     if (!writes_to_parent(unpacked, hint))
         return insert_built(unpacked);
-    const auto [handle, inserted] = m_uint_vectors->insert(parent_key<U>(hint).value, m_writes);
+    const auto [handle, inserted] = m_uint_vectors->insert(parent_key<U>(hint).value, m_scratch->writes);
     return { Key(handle), inserted };
 }
 
 template<typename U, typename Context>
-auto BitPositionsRepository<U, Context>::find_built(const Unpacked& unpacked) const -> std::optional<Key>
+auto BitPositionsRepository<U, Context>::find_built(const Unpacked& unpacked) const -> Key
 {
-    positions(unpacked.indices.significant_words(), m_buffer);
-    return found_key<U>(m_uint_vectors->find(m_buffer));
+    positions(unpacked.indices.significant_words(), m_scratch->row);
+    return Key(m_uint_vectors->find(m_scratch->row));
 }
 
 template<typename U, typename Context>
-auto BitPositionsRepository<U, Context>::find_built(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) const -> std::optional<Key>
+auto BitPositionsRepository<U, Context>::find_built(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) const -> Key
 {
     if (!writes_to_parent(unpacked, hint))
         return find_built(unpacked);
-    return found_key<U>(m_uint_vectors->find(parent_key<U>(hint).value, m_writes));
+    return Key(m_uint_vectors->find(parent_key<U>(hint).value, m_scratch->writes));
 }
 
 template<typename U, typename Context>
@@ -130,7 +117,7 @@ void BitPositionsRepository<U, Context>::read(const Handle& packed, StateBits& b
     bits.insert(positions.begin(), positions.end());
 }
 
-template class BitPositionsRepository<FactStorage<LiftedTag>, StateStorageContext<LiftedTag, StateStoragePolicyTag, true>>;
-template class BitPositionsRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, StateStoragePolicyTag, true>>;
+template class BitPositionsRepository<FactStorage<LiftedTag>, StateStorageContext<LiftedTag, StateStoragePolicy<LiftedTag>, true>>;
+template class BitPositionsRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, StateStoragePolicy<LiftedTag>, true>>;
 
 }

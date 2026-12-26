@@ -33,6 +33,17 @@ struct SuccessorHint
     const StateDelta* delta;
 };
 
+/// The key of the parent's stored S: its fluent facts (FactStorage) or its derived atoms (AtomStorage).
+template<typename S, TaskKind Kind>
+    requires std::same_as<S, FactStorage<Kind>> || std::same_as<S, AtomStorage<Kind>>
+urd::key<S> parent_key(const SuccessorHint<Kind>& hint)
+{
+    if constexpr (std::same_as<S, FactStorage<Kind>>)
+        return hint.parent->fact_storage;
+    else
+        return hint.parent->atom_storage;
+}
+
 }
 
 #endif

@@ -38,8 +38,11 @@ option(
     OFF
 )
 option(TYR_ENABLE_SEMI_NAIVE "Enable semi-naive lifted Datalog evaluation." ON)
-set(TYR_STATE_STORAGE_POLICY "TreeBitset" CACHE STRING "Policy used for storing states.")
-set_property(CACHE TYR_STATE_STORAGE_POLICY PROPERTY STRINGS TreeVector TreeBitset Hashset)
+option(TYR_STATE_STRUCTURAL_SHARING "Store states as trees that share structure, not whole in hash tables." ON)
+set(TYR_STATE_TREE_ARITY 4 CACHE STRING "Children per node of the trees states are stored as (a power of two, 2 to 256).")
+set_property(CACHE TYR_STATE_TREE_ARITY PROPERTY STRINGS 2 4 8 16 32 64 128 256)
+set(TYR_LIFTED_STATE_ENCODING "Dense" CACHE STRING "Lifted states as bitsets (Dense) or as lists of their true atoms (Sparse).")
+set_property(CACHE TYR_LIFTED_STATE_ENCODING PROPERTY STRINGS Dense Sparse)
 option(TYR_BUILD_PYTYR "Build pytyr Python bindings." OFF)
 option(TYR_BUILD_TESTS "Build Tyr tests." OFF)
 option(TYR_BUILD_EXECUTABLES "Build Tyr executables." OFF)
@@ -74,8 +77,19 @@ if(TYR_HEADER_INSTANTIATION)
     add_compile_definitions(TYR_HEADER_INSTANTIATION)
 endif()
 
-if(NOT TYR_STATE_STORAGE_POLICY MATCHES "^(TreeVector|TreeBitset|Hashset)$")
-    message(FATAL_ERROR "TYR_STATE_STORAGE_POLICY must be TreeVector, TreeBitset, or Hashset")
+if(DEFINED TYR_STATE_STORAGE_POLICY)
+    message(
+        FATAL_ERROR
+        "TYR_STATE_STORAGE_POLICY is replaced by TYR_STATE_STRUCTURAL_SHARING and TYR_LIFTED_STATE_ENCODING: "
+        "TreeBitset is ON and Dense (the defaults), TreeVector is ON and Sparse, Hashset is OFF and Sparse. "
+        "Remove it from an existing build directory with -UTYR_STATE_STORAGE_POLICY."
+    )
+endif()
+if(NOT TYR_LIFTED_STATE_ENCODING MATCHES "^(Dense|Sparse)$")
+    message(FATAL_ERROR "TYR_LIFTED_STATE_ENCODING must be Dense or Sparse")
+endif()
+if(NOT TYR_STATE_TREE_ARITY MATCHES "^(2|4|8|16|32|64|128|256)$")
+    message(FATAL_ERROR "TYR_STATE_TREE_ARITY must be a power of two from 2 to 256")
 endif()
 
 if(MSVC)

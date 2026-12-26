@@ -92,7 +92,7 @@ Headers
        │   └── storages/               how a state's parts are stored
        │       ├── ground/
        │       ├── lifted/
-       │       └── policies/           tree_bitset/ and vectors
+       │       └── policies/           the pools of each encoding, as trees or whole
        │           ├── ground/
        │           └── lifted/
        ├── axioms/                     closing a state under the axioms

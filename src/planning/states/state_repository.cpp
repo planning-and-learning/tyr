@@ -168,7 +168,7 @@ struct StateRepository<Kind>::Impl
         }
 
         ygg::uint_t identity;
-        StateStorageContext<Kind, StateStoragePolicyTag, true> context;
+        StateStorageContext<Kind, StateStoragePolicy<Kind>, true> context;
         typename StateRepository<Kind>::Symbols records;
         /// Its states' timelines.
         std::shared_ptr<StateSymbolRepository> symbols;
@@ -176,21 +176,27 @@ struct StateRepository<Kind>::Impl
         bool temporal;
     };
 
-    /// A worker's own: the stores of its storages over the shared pools (their scratch buffers its own), and its builder
+    /// A worker's own: the stores of its storages over the shared pools, the scratch they share, and its builder
     /// storage.
     struct Evaluator
     {
         explicit Evaluator(std::shared_ptr<Storage> storage_) :
             storage(std::move(storage_)),
-            fact_repository(storage->context),
-            atom_repository(storage->context),
-            numeric_repository(storage->context),
+            scratch(),
+            fact_repository(storage->context, scratch),
+            atom_repository(storage->context, scratch),
+            numeric_repository(storage->context, scratch),
             builders(),
             buffers()
         {
         }
 
+        // Its stores point to its scratch.
+        Evaluator(const Evaluator&) = delete;
+        Evaluator& operator=(const Evaluator&) = delete;
+
         std::shared_ptr<Storage> storage;
+        StorageScratch scratch;
         StoragePool<FactStorage<Kind>> fact_repository;
         StoragePool<AtomStorage<Kind>> atom_repository;
         StoragePool<NumericStorage<Kind>> numeric_repository;

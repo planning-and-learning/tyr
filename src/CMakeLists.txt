@@ -164,7 +164,6 @@ brokkr_unity_directories(
         planning/programs/lifted
         planning/states
         planning/states/storages/ground
-        planning/states/storages/policies/tree_bitset
         planning/successors
         planning/successors/ground
         planning/tasks
@@ -202,17 +201,23 @@ if(TYR_ENABLE_SEMI_NAIVE)
     target_compile_definitions(core PUBLIC TYR_ENABLE_SEMI_NAIVE)
 endif()
 
-# The pools of the state storage policy the build chooses, and only those: a state's storage keys are that policy's
-# handles (urd::compressed_form in tyr/planning/states/storages/state_storage.hpp).
-if(TYR_STATE_STORAGE_POLICY STREQUAL "TreeBitset")
-    target_sources(core PRIVATE planning/states/storages/policies/tree_bitset/atom.cpp planning/states/storages/policies/tree_bitset/fact.cpp)
-    set(TYR_STATE_STORAGE_POLICY_HEADER "tyr/planning/states/storages/policies/tree_bitset.hpp")
+# How states are stored (tyr/planning/states/storages/policies/config.hpp), and the lifted pools of that encoding.
+target_sources(core PRIVATE planning/states/storages/policies/ground/vectors.cpp)
+if(TYR_LIFTED_STATE_ENCODING STREQUAL "Dense")
+    target_sources(core PRIVATE planning/states/storages/policies/lifted/bitset.cpp)
+    set(TYR_LIFTED_STATE_POOLS_HEADER "tyr/planning/states/storages/policies/lifted/bitset.hpp")
 else()
-    target_sources(core PRIVATE planning/states/storages/policies/ground/vectors.cpp planning/states/storages/policies/lifted/vectors.cpp)
-    set(TYR_STATE_STORAGE_POLICY_HEADER "tyr/planning/states/storages/policies/vectors.hpp")
+    target_sources(core PRIVATE planning/states/storages/policies/lifted/vectors.cpp)
+    set(TYR_LIFTED_STATE_POOLS_HEADER "tyr/planning/states/storages/policies/lifted/vectors.hpp")
 endif()
-target_compile_definitions(core PUBLIC "TYR_STATE_STORAGE_POLICY_HEADER=\"${TYR_STATE_STORAGE_POLICY_HEADER}\"")
-target_compile_definitions(core PUBLIC TYR_STATE_STORAGE_POLICY=${TYR_STATE_STORAGE_POLICY})
+target_compile_definitions(
+    core
+    PUBLIC
+        TYR_STATE_STRUCTURAL_SHARING=$<BOOL:${TYR_STATE_STRUCTURAL_SHARING}>
+        TYR_STATE_TREE_ARITY=${TYR_STATE_TREE_ARITY}
+        TYR_LIFTED_STATE_ENCODING=${TYR_LIFTED_STATE_ENCODING}
+        "TYR_LIFTED_STATE_POOLS_HEADER=\"${TYR_LIFTED_STATE_POOLS_HEADER}\""
+)
 
 target_include_directories(
     core

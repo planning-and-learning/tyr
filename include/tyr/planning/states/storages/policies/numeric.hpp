@@ -5,9 +5,9 @@
 #define TYR_PLANNING_STATES_STORAGES_POLICIES_NUMERIC_HPP_
 
 #include "tyr/planning/states/state_delta.hpp"
+#include "tyr/planning/states/storages/policies/scratch.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
 
-#include <optional>
 #include <span>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -36,7 +36,7 @@ public:
     using Handle = typename Context::FloatVectorSet::handle_type;
     using Key = urd::key<NumericStorage<Kind>>;
 
-    explicit StateComponentRepository(Context& ctx);
+    StateComponentRepository(Context& ctx, StorageScratch& scratch);
 
     /// The store of a state repository's numeric storages (urd's InsertsRecordsOf, FindsRecordsOf, HandsOutRecordsOf,
     /// ContainsKeysOf): a record, canonical (prepare_for_insert), stored once under its handle.
@@ -62,8 +62,8 @@ public:
 
     [[nodiscard]] std::size_t base() const noexcept { return 0; }
 
-    /// Its own memory (urd::memory_usage): its buffers; its pool's set is its state repository's (memory_usage()).
-    static constexpr auto memory_members() noexcept { return urd::Members<&StateComponentRepository::m_writes> {}; }
+    /// None of its own (urd::memory_usage): its set is its state repository's, its buffers its worker's.
+    static constexpr auto memory_members() noexcept { return urd::Members<> {}; }
 
     /// Interns a builder (urd's insert_built): its key, and whether it was stored now. Its values are canonical already
     /// (its set writes them so, and a builder read out of a record or another builder holds a record's).
@@ -74,11 +74,11 @@ public:
     std::pair<Key, bool> insert_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint);
 
     /// The key of a builder's values, where they are stored; else none: nothing is stored (urd's find_built).
-    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked) const;
+    [[nodiscard]] Key find_built(const Unpacked& unpacked) const;
 
     /// Likewise, the values looked up as the changes to its parent's (the hint), as insert_built would store them: only
     /// the tree paths to changed values are looked up.
-    [[nodiscard]] std::optional<Key> find_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const;
+    [[nodiscard]] Key find_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const;
 
     void unpack(const Handle& packed, Unpacked& unpacked) const;
 
@@ -86,15 +86,13 @@ public:
     void unpack_built(Key key, Unpacked& unpacked) const { unpack(key.value, unpacked); }
 
 private:
-    /// The writes that turn the parent's values (the hint) into the builder's, into m_writes, where the parent has as
+    /// The writes that turn the parent's values (the hint) into the builder's, into the scratch's float_writes, where the parent has as
     /// many values (a write cannot grow a stored vector): whether it has. What insert_built and find_built with a hint
     /// share.
     bool writes_to_parent(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const;
 
     typename Context::FloatVectorSet* m_float_vectors;
-
-    /// Its buffer of writes, reused by inserts and lookups alike.
-    mutable urd::Sequence<urd::Write<ygg::float_t>> m_writes;
+    StorageScratch* m_scratch;
 };
 
 }

@@ -4,11 +4,16 @@
 #ifndef TYR_PLANNING_STATES_STORAGES_POLICIES_POLICY_HPP_
 #define TYR_PLANNING_STATES_STORAGES_POLICIES_POLICY_HPP_
 
-// The pools of the state storage policy the build chooses (TYR_STATE_STORAGE_POLICY, its header
-// TYR_STATE_STORAGE_POLICY_HEADER), and only those: a state's storage keys are that policy's handles
-// (urd::compressed_form, state_storage.hpp).
+// The pools the build stores states in, and only those: a state's storage keys are their handles (urd::compressed_form,
+// state_storage.hpp). Lifted states' are those of their encoding (TYR_LIFTED_STATE_ENCODING), in
+// TYR_LIFTED_STATE_POOLS_HEADER.
+// clang-format off
+// The contexts first: a storage's key (state_data.hpp, which the pools include) reads its handle from the context's sets.
+#include "tyr/planning/states/storages/policies/ground/context.hpp"
+#include "tyr/planning/states/storages/policies/lifted/context.hpp"
 #include "tyr/planning/states/storages/policies/numeric.hpp"
-
-#include TYR_STATE_STORAGE_POLICY_HEADER
+#include "tyr/planning/states/storages/policies/ground/vectors.hpp"
+#include TYR_LIFTED_STATE_POOLS_HEADER
+// clang-format on
 
 #endif

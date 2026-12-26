@@ -76,7 +76,8 @@ cmake -S . -B build \
   -DTYR_BUILD_PYTYR=OFF \
   -DTYR_HEADER_INSTANTIATION=OFF \
   -DTYR_ENABLE_SEMI_NAIVE=ON \
-  -DTYR_STATE_STORAGE_POLICY=TreeBitset
+  -DTYR_STATE_STRUCTURAL_SHARING=ON \
+  -DTYR_LIFTED_STATE_ENCODING=Dense
 
 cmake --build build --target gbfs_lazy -j16
 ```

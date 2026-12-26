@@ -477,7 +477,9 @@ CMake options:
 | `TYR_USE_LLD` | `ON` | Use LLVM `lld` with Clang when available. |
 | `TYR_ENABLE_LTO` | `ON` | Enable link-time optimization for Release builds. |
 | `TYR_PGO` | `OFF` | Profile-guided optimization of Release builds with GCC: `GENERATE` a profile in `TYR_PGO_DIR`, or `USE` it. |
-| `TYR_STATE_STORAGE_POLICY` | `TreeBitset` | State storage backend; accepted values are `TreeVector`, `TreeBitset`, and `Hashset`. `TreeBitset` stores fluent facts and derived atoms as position-stable bitset trees and inserts successors as deltas to their parent. `TreeVector` and `Hashset` store them as vectors, as trees with shared structure or whole in hash tables. |
+| `TYR_STATE_STRUCTURAL_SHARING` | `ON` | Store ground and lifted states as trees that share structure, inserting a successor as the changes to its parent where possible. `OFF` stores them whole in hash tables. |
+| `TYR_STATE_TREE_ARITY` | `4` | Children per node of those trees: a power of two from `2` to `256`. Without effect where `TYR_STATE_STRUCTURAL_SHARING` is `OFF`. |
+| `TYR_LIFTED_STATE_ENCODING` | `Dense` | Encoding of a lifted state's fluent facts and derived atoms: `Dense` as bitsets, `Sparse` as lists of the true atoms. Ground states are always dense. |
 
 `Repository(parent_repository=None)` makes a repository layer over `parent_repository` (none: a root).
 
