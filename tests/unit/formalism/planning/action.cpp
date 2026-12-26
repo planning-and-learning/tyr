@@ -65,7 +65,7 @@ TEST(TyrFormalismPlanningAction, PreservesOriginalArityAfterNormalization)
     const auto parser = tyr::formalism::Parser(task_fixture("witness/domain.pddl"));
     const auto domain = parser.formalism_domain();
     auto num_actions = 0;
-    tyr::formalism::for_each_action(domain,
+    tyr::formalism::for_each_action(domain.view(),
                                     [&](auto action)
                                     {
                                         ++num_actions;
