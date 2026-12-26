@@ -3,9 +3,9 @@ Building Tyr
 
 Tyr consumes native third-party dependencies from Python packages:
 
-- ``pyyggdrasil>=0.18.0,<0.19`` provides shared libraries, headers, and CMake packages for common native dependencies.
-- ``pypddl>=1.19.0,<1.20`` provides Loki's PDDL parser library, headers, and CMake package.
-- ``pypddl-datasets>=0.0.22,<0.1`` provides the PDDL benchmark data used by the C++ tests and benchmarks
+- ``pyyggdrasil>=0.19.0,<0.20`` provides shared libraries, headers, and CMake packages for common native dependencies.
+- ``pypddl>=1.20.0,<1.21`` provides Loki's PDDL parser library, headers, and CMake package.
+- ``pypddl-datasets>=0.0.24,<0.1`` provides the PDDL benchmark data used by the C++ tests and benchmarks
   (resolved from its cache at CMake configure time).
 
 Requirements
@@ -23,7 +23,7 @@ Create a virtual environment and install the native dependency providers:
 .. code:: console
 
    uv venv
-   uv pip install 'pyyggdrasil>=0.18.0,<0.19' 'pypddl>=1.19.0,<1.20' 'pypddl-datasets>=0.0.22,<0.1'
+   uv pip install 'pyyggdrasil>=0.19.0,<0.20' 'pypddl>=1.20.0,<1.21' 'pypddl-datasets>=0.0.24,<0.1'
 
 For plain ``pip``, use:
 
@@ -31,7 +31,7 @@ For plain ``pip``, use:
 
    python -m venv .venv
    .venv/bin/python -m pip install --upgrade pip
-   .venv/bin/python -m pip install 'pyyggdrasil>=0.18.0,<0.19' 'pypddl>=1.19.0,<1.20' 'pypddl-datasets>=0.0.22,<0.1'
+   .venv/bin/python -m pip install 'pyyggdrasil>=0.19.0,<0.20' 'pypddl>=1.20.0,<1.21' 'pypddl-datasets>=0.0.24,<0.1'
 
 C++ Build
 ---------
