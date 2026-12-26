@@ -67,7 +67,7 @@ namespace
 {
 /// The ground function term (reward) of PPDDL, where the task gives it an initial value.
 template<typename TaskView>
-std::optional<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>> reward_of(TaskView task)
+std::optional<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>> reward_of(const TaskView& task)
 {
     for (const auto value : task.fluent_fterm_values())
         if (std::string_view(value.fterm().function().name()) == "reward" && value.fterm().function().arity() == 0)
@@ -81,7 +81,7 @@ Task<LiftedTag>::Task(formalism::PlanningTask<LiftedTag> task) :
     m_task(std::move(task)),
     m_repository(ygg::formalism::layer_over(m_task.repository())),
     m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.fdr_context().get(), m_repository)),
-    m_static_state(m_task),
+    m_static_state(m_task.view()),
     m_reward(reward_of(m_task))
 {
 }
@@ -95,7 +95,7 @@ Task<GroundTag>::Task(formalism::PlanningTask<GroundTag> task) :
     m_task(std::move(task)),
     m_repository(ygg::formalism::layer_over(m_task.repository())),
     m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.fdr_context().get(), m_repository)),
-    m_static_state(m_task),
+    m_static_state(m_task.view()),
     m_reward(reward_of(m_task))
 {
 }

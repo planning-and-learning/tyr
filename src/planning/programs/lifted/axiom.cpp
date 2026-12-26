@@ -97,7 +97,7 @@ auto create_axiom_program(formalism::TaskView<LiftedTag> task, formalism::Reposi
 
 auto create_axiom_datalog_program(const formalism::PlanningTask<LiftedTag>& planning_task)
 {
-    const formalism::TaskView<LiftedTag> task = planning_task;
+    const formalism::TaskView<LiftedTag> task = planning_task.view();
     auto repository = ygg::formalism::layer_over(planning_task.repository());
     const auto program = create_axiom_program(task, *repository);
 

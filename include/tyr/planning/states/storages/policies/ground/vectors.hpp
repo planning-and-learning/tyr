@@ -8,7 +8,6 @@
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/storages/ground/state_layout.hpp"
 #include "tyr/planning/states/storages/policies/ground/context.hpp"
-#include "tyr/planning/states/storages/policies/policy.hpp"
 #include "tyr/planning/states/storages/policies/scratch.hpp"
 #include "tyr/planning/states/storages/policies/tags.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
@@ -90,7 +89,7 @@ private:
     void read(const Handle& packed, urd::Sequence<ygg::uint_t>& values, urd::Sequence<ygg::uint_t>& blocks) const;
     /// The flips of a successor's changes to its parent's blocks (the hint), into the scratch's flips, and the blocks of
     /// the row the pool stores: what insert_built and find_built with a hint share.
-    std::size_t flips_to_parent(const Unpacked& unpacked, const SuccessorHint<GroundTag>& hint) const;
+    [[nodiscard]] std::size_t flips_to_parent(const Unpacked& unpacked, const SuccessorHint<GroundTag>& hint) const;
 
     typename Context::ArraySet* m_array_set;
     const StateLayout<GroundTag>* m_layout;
@@ -159,7 +158,7 @@ private:
     void read(const Handle& packed, StateBits& bits, urd::Sequence<ygg::uint_t>& blocks) const;
     /// The flips that turn its parent's atoms (the hint) into the builder's, into the scratch's flips, and the blocks of
     /// the row the pool stores: what insert_built and find_built with a hint share.
-    std::size_t flips_to_parent(const Unpacked& unpacked, const SuccessorHint<GroundTag>& hint) const;
+    [[nodiscard]] std::size_t flips_to_parent(const Unpacked& unpacked, const SuccessorHint<GroundTag>& hint) const;
 
     typename Context::ArraySet* m_array_set;
     /// The blocks of the task's derived atoms.

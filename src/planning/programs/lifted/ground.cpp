@@ -252,7 +252,7 @@ static auto create_ground_datalog_program(const formalism::PlanningTask<LiftedTa
                                           MappingActions& actions,
                                           GroundTaskProgram::AppPredicateToAxiomMapping& predicate_to_axioms)
 {
-    const formalism::TaskView<LiftedTag> task = planning_task;
+    const formalism::TaskView<LiftedTag> task = planning_task.view();
     auto repository = ygg::formalism::layer_over(planning_task.repository());
     auto program = create_ground_program(task, actions, predicate_to_axioms, *repository);
     return datalog::Program<LiftedTag>(program, std::move(repository));

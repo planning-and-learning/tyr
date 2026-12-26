@@ -188,7 +188,7 @@ auto create_action_datalog_program(const formalism::PlanningTask<LiftedTag>& pla
                                    ApplicableActionProgram::SchemaPrograms& schema_programs,
                                    std::optional<ApplicableActionProgram::SchemaProgram>& applicability_program)
 {
-    const formalism::TaskView<LiftedTag> task = planning_task;
+    const formalism::TaskView<LiftedTag> task = planning_task.view();
     auto source_repository = ygg::formalism::layer_over(planning_task.repository());
     const auto source_program = create_action_program(task, actions, *source_repository);
 

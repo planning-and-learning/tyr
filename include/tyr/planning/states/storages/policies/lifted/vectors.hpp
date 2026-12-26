@@ -7,7 +7,6 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/storages/policies/lifted/context.hpp"
-#include "tyr/planning/states/storages/policies/policy.hpp"
 #include "tyr/planning/states/storages/policies/scratch.hpp"
 #include "tyr/planning/states/storages/policies/tags.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
@@ -89,7 +88,7 @@ private:
     /// The writes that turn the parent's true positions (the hint) into the builder's, into the scratch's writes, where it has as
     /// many (a write cannot grow or shrink a stored row): whether it has. What insert_built and find_built with a hint
     /// share; the positions to write are found by comparing with the parent's, so the changes are not needed.
-    bool writes_to_parent(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) const;
+    [[nodiscard]] bool writes_to_parent(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) const;
 
     typename Context::UintVectorSet* m_uint_vectors;
     StorageScratch* m_scratch;

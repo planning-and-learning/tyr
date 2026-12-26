@@ -89,7 +89,7 @@ private:
     /// The writes that turn the parent's values (the hint) into the builder's, into the scratch's float_writes, where the parent has as
     /// many values (a write cannot grow a stored vector): whether it has. What insert_built and find_built with a hint
     /// share.
-    bool writes_to_parent(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const;
+    [[nodiscard]] bool writes_to_parent(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const;
 
     typename Context::FloatVectorSet* m_float_vectors;
     StorageScratch* m_scratch;

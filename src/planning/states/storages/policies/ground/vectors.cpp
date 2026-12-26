@@ -259,8 +259,8 @@ StateBits StateComponentRepository<AtomStorage<GroundTag>, Vectors<Dense, Tags..
 template<typename... Tags, bool ThreadSafe>
 void StateComponentRepository<AtomStorage<GroundTag>, Vectors<Dense, Tags...>, ThreadSafe>::read(const Handle& packed,
                                                                                                  StateBits& bits,
-                                                                                                 urd::Sequence<ygg::uint_t>& buffer) const
-{ assign_blocks(bits, stored_blocks(*m_array_set, packed, m_num_blocks, buffer)); }
+                                                                                                 urd::Sequence<ygg::uint_t>& blocks) const
+{ assign_blocks(bits, stored_blocks(*m_array_set, packed, m_num_blocks, blocks)); }
 
 template class StateComponentRepository<FactStorage<GroundTag>, StateStoragePolicy<GroundTag>, true>;
 template class StateComponentRepository<AtomStorage<GroundTag>, StateStoragePolicy<GroundTag>, true>;

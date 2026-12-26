@@ -36,6 +36,9 @@ public:
             throw std::invalid_argument("Domain context does not match the given Repository.");
     }
 
+    /// The domain's content alone, without what keeps it alive.
+    [[nodiscard]] const DomainView& view() const noexcept { return *this; }
+
     [[nodiscard]] const auto& repository() const noexcept { return m_repository; }
 
     [[nodiscard]] const auto& path() const noexcept { return m_path; }

@@ -194,6 +194,9 @@ struct StateRepository<Kind>::Impl
         // Its stores point to its scratch.
         Evaluator(const Evaluator&) = delete;
         Evaluator& operator=(const Evaluator&) = delete;
+        Evaluator(Evaluator&&) = delete;
+        Evaluator& operator=(Evaluator&&) = delete;
+        ~Evaluator() = default;
 
         std::shared_ptr<Storage> storage;
         StorageScratch scratch;

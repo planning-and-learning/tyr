@@ -84,7 +84,7 @@ TEST(TyrFormalismPlanningFormatter, PrintsTheParserCountsSuiteAsPddlThatParsesBa
 
             auto parser = tyr::formalism::Parser(domain_file, options);
             const auto task = parser.parse_task(task_file, options);
-            EXPECT_EQ(counts(task), expected);
+            EXPECT_EQ(counts(task.view()), expected);
 
             // The text is the domain, then the problem.
             const auto text = fmt::format("{}", task);
@@ -98,7 +98,7 @@ TEST(TyrFormalismPlanningFormatter, PrintsTheParserCountsSuiteAsPddlThatParsesBa
 
             auto reparser = tyr::formalism::Parser(domain_text, std::nullopt, options);
             const auto reparsed = reparser.parse_task(problem_text, std::nullopt, options);
-            EXPECT_EQ(counts(reparsed), expected);
+            EXPECT_EQ(counts(reparsed.view()), expected);
             EXPECT_EQ(fmt::format("{}", reparsed), text);
         }
     }

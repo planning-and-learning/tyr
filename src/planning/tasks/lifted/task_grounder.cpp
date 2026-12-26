@@ -114,7 +114,7 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
     const auto& planning_task = lifted_task.formalism_task();
     const auto& planning_domain = planning_task.formalism_domain();
 
-    const formalism::TaskView<LiftedTag> task = planning_task;
+    const formalism::TaskView<LiftedTag> task = planning_task.view();
 
     auto grounding_context = formalism::GroundingContext { builder, *repository };
 

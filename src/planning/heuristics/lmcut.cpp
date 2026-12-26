@@ -498,7 +498,7 @@ struct LMCutHeuristic<Kind, V>::Impl
     Impl& operator=(Impl&&) = delete;
     ~Impl() = default;
 
-    const Task<Kind>& task() const noexcept { return m_implementation.task(); }
+    [[nodiscard]] const Task<Kind>& task() const noexcept { return m_implementation.task(); }
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) { m_implementation.set_goal(goal); }
 

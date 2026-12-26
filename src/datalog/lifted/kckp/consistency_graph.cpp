@@ -240,24 +240,24 @@ public:
     {
     }
 
-    bool is_satisfiable(formalism::BooleanOperatorView<LiftedTag> element) const
+    [[nodiscard]] bool is_satisfiable(formalism::BooleanOperatorView<LiftedTag> element) const
     { return apply_existential(element.operation(), interval(element.left_operand()), interval(element.right_operand())); }
 
 private:
     using Interval = ygg::ClosedInterval<ygg::float_t>;
 
-    Interval interval(formalism::FunctionExpressionView<LiftedTag> element) const
+    [[nodiscard]] Interval interval(formalism::FunctionExpressionView<LiftedTag> element) const
     {
         return visit([&](const auto& arg) { return interval(arg); }, element);
     }
 
-    Interval interval(formalism::UnaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element) const
+    [[nodiscard]] Interval interval(formalism::UnaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element) const
     { return apply(element.operation(), interval(element.operand())); }
 
-    Interval interval(formalism::BinaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element) const
+    [[nodiscard]] Interval interval(formalism::BinaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element) const
     { return apply(element.operation(), interval(element.left_operand()), interval(element.right_operand())); }
 
-    Interval interval(formalism::MultiOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element) const
+    [[nodiscard]] Interval interval(formalism::MultiOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element) const
     {
         const auto operands = element.operands();
         return std::accumulate(std::next(operands.begin()),
@@ -266,16 +266,16 @@ private:
                                [&](const auto& value, const auto& operand) { return apply(element.operation(), value, interval(operand)); });
     }
 
-    Interval interval(ygg::float_t value) const { return Interval(value, value); }
+    [[nodiscard]] Interval interval(ygg::float_t value) const { return Interval(value, value); }
 
     /// ?duration: any value (the relaxation does not bound a duration).
-    Interval interval(formalism::Duration /*duration*/) const
+    [[nodiscard]] Interval interval(formalism::Duration /*duration*/) const
     { return Interval(-std::numeric_limits<ygg::float_t>::infinity(), std::numeric_limits<ygg::float_t>::infinity()); }
 
-    Interval interval(formalism::FunctionTermView<LiftedTag, formalism::StaticTag> element) const
+    [[nodiscard]] Interval interval(formalism::FunctionTermView<LiftedTag, formalism::StaticTag> element) const
     { return consistent_interval(m_terms->static_terms, element.index(), *m_structure, m_assignment_sets->get(formalism::StaticTag {}).function); }
 
-    Interval interval(formalism::FunctionTermView<LiftedTag, formalism::FluentTag> element) const
+    [[nodiscard]] Interval interval(formalism::FunctionTermView<LiftedTag, formalism::FluentTag> element) const
     { return consistent_interval(m_terms->fluent_terms, element.index(), *m_structure, m_assignment_sets->get(formalism::FluentTag {}).function); }
 
     const GraphStructure* m_structure;

@@ -36,7 +36,7 @@ public:
 
     [[nodiscard]] const auto& formalism_domain() const noexcept { return m_task.formalism_domain(); }
 
-    [[nodiscard]] formalism::TaskView<GroundTag> task() const noexcept { return m_task; }
+    [[nodiscard]] formalism::TaskView<GroundTag> task() const noexcept { return m_task.view(); }
 
     /// This task's own layers over the formalism task's frozen repository and FDR context: what its search grounds
     /// and registers goes here.

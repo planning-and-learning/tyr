@@ -389,12 +389,12 @@ urd::Sequence<AtomViewList<GroundTag, FluentTag>> choose_mutex_groups(const Plan
     auto groups = urd::Sequence<MutexGroup> {};
     if (!invariant_order.has_value())
     {
-        groups = compute_mutex_groups(initial_atoms, fluent_atoms, synthesize_invariants(planning_domain, repository));
+        groups = compute_mutex_groups(initial_atoms, fluent_atoms, synthesize_invariants(planning_domain.view(), repository));
     }
     else
     {
         if (!invariant_order->empty())
-            validate_invariant_order(*invariant_order, synthesize_invariants(planning_domain, repository), *planning_domain.repository());
+            validate_invariant_order(*invariant_order, synthesize_invariants(planning_domain.view(), repository), *planning_domain.repository());
         groups = compute_mutex_groups_in_order(initial_atoms, fluent_atoms, *invariant_order);
     }
 

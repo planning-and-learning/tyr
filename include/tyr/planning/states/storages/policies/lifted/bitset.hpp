@@ -109,7 +109,7 @@ private:
     void read(const Handle& packed, StateBits& bits, Blocks& blocks) const;
     /// The flips that turn the parent's bits (the hint) into the builder's, into the scratch's flips, and the builder's
     /// number of blocks: what insert_built and find_built with a hint share.
-    std::size_t flips_to_parent(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) const;
+    [[nodiscard]] std::size_t flips_to_parent(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) const;
 
     typename Context::BlockVectorSet* m_block_vectors;
     StorageScratch* m_scratch;

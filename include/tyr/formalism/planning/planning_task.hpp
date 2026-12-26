@@ -42,6 +42,9 @@ public:
                  PlanningDomain domain,
                  std::optional<std::filesystem::path> path = std::nullopt);
 
+    /// The task's content alone, without what keeps it alive.
+    [[nodiscard]] const TaskView<T>& view() const noexcept { return *this; }
+
     [[nodiscard]] const auto& repository() const noexcept { return m_repository; }
 
     [[nodiscard]] const auto& fdr_context() const noexcept { return m_fdr_context; }
